@@ -364,6 +364,16 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
   }
 });
 
+async function useNorwegianCatalog(page: Page) {
+  allowLocaleFallback("nb-NO");
+  const url = "/api/v1/users/self/settings";
+  const current = await page.request.get(url);
+  expect(current.ok()).toBeTruthy();
+  const { item } = await current.json();
+  const saved = await page.request.put(url, { data: { ...item, language: "nb-NO" } });
+  expect(saved.ok()).toBeTruthy();
+}
+
 test("Cable Library round trips a proprietary connector and a modular tip", async ({ page }) => {
   // These multi-page round trips can exceed the default test budget on hosted WebKit.
   test.setTimeout(60_000);
@@ -420,12 +430,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
     `/item/${tip}?tab=equipment`
   );
 
-  allowLocaleFallback("nb-NO");
-  await page.addInitScript(() => {
-    const key = "homebox/preferences/location";
-    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...preferences, language: "nb-NO" }));
-  });
+  await useNorwegianCatalog(page);
   await page.goto("/cables");
   await expect(page.getByRole("heading", { name: "Kabelbibliotek" })).toBeVisible();
   await expect(page.getByText(/1 profil\b/)).toBeVisible();
@@ -613,12 +618,7 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await expect(page.getByText(/No cable matched/)).toBeVisible();
   await expect(item).toHaveCount(0);
 
-  allowLocaleFallback("nb-NO");
-  await page.addInitScript(() => {
-    const key = "homebox/preferences/location";
-    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...preferences, language: "nb-NO" }));
-  });
+  await useNorwegianCatalog(page);
   await page.goto("/cables");
   await expect(page.getByRole("heading", { name: "1 treff" })).toBeVisible();
   const localizedDownload = page.waitForEvent("download");

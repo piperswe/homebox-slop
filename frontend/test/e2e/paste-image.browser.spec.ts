@@ -247,13 +247,12 @@ test.describe("paste image from clipboard", () => {
       await action.click();
       await expect(page.getByLabel(label)).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(page.getByLabel(label)).not.toBeVisible();
+      await expect(page.getByLabel(label)).toHaveCount(0);
     }
     await openQuickMenu();
     const search = page.getByRole("combobox", { name: "Quick menu" });
     await search.press("1");
     await expect(search).toHaveValue("1");
-    await search.fill("");
     await search.press("Shift+Digit2");
     await expect(page.getByLabel(/^Location Name/)).toBeVisible();
     await page.keyboard.press("Escape");

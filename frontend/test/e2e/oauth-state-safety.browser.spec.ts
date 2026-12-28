@@ -474,7 +474,7 @@ test("successful password reset is single-flight and navigates to sign-in with t
     await expect(submit).toBeDisabled();
     await page
       .locator("#reset-password-form")
-      .evaluate(form => form.dispatchEvent(new Event("submit", { bubbles: true })));
+      .evaluate(form => form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true })));
     expect(calls).toBe(1);
     hold.resolve();
     await expect(page.locator("#login-form")).toBeVisible();

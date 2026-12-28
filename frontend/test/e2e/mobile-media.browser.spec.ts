@@ -454,8 +454,20 @@ test.describe("mobile media", () => {
       await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
       const uploads = (url: URL) => url.pathname.endsWith(`/entities/${fixture.itemId}/attachments`);
+      // WebKit's intercepted multipart body can omit file bytes. Use the
+      // known fixture for the server write and inject only the response under test.
+      const storeVideo = async (file: ReturnType<typeof video>) => {
+        const response = await request.post(`/api/v1/entities/${fixture.itemId}/attachments`, {
+          headers: { Authorization: fixture.token },
+          multipart: { file, title: file.name, type: "video" },
+        });
+        expect(response.ok(), `Fixture upload returned ${response.status()}`).toBe(true);
+        return response;
+      };
+      const identified = video("identified.webm");
+      const refreshed = video("refreshed.webm", Buffer.concat([WEBM, Buffer.from([0])]));
       await page.route(uploads, async route => {
-        const response = await route.fetch();
+        const response = await storeVideo(identified);
         const item = await response.json();
         const attachment = item.attachments.find(
           (a: Attachment) => a.id === response.headers()["x-homebox-attachment-id"]
@@ -478,20 +490,19 @@ test.describe("mobile media", () => {
         });
       });
       const input = page.getByTestId("attach-file-input");
-      await input.setInputFiles(video("identified.webm"));
+      await input.setInputFiles(identified);
       await expect(page.getByText("identified.webm", { exact: true })).toBeVisible();
+      await expect(page.getByText("Attachment uploaded", { exact: true })).toBeVisible();
       await expect(page.getByText("other-upload.webm", { exact: true })).toHaveCount(0);
 
       await page.unroute(uploads);
       await page.route(uploads, async route => {
-        const response = await route.fetch();
-        const headers = response.headers();
-        delete headers["x-homebox-attachment-id"];
+        const response = await storeVideo(refreshed);
         const item = await response.json();
         delete item.attachmentId;
-        await route.fulfill({ response, headers, json: item });
+        await route.fulfill({ status: response.status(), json: item });
       });
-      await input.setInputFiles(video("refreshed.webm", Buffer.concat([WEBM, Buffer.from([0])])));
+      await input.setInputFiles(refreshed);
       await expect(page.getByText("refreshed.webm", { exact: true })).toBeVisible();
       await expect(page.getByText("other-upload.webm", { exact: true })).toHaveCount(0);
     });

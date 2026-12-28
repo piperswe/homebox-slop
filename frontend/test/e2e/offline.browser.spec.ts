@@ -91,7 +91,6 @@ async function throughWorker(page: Page, url: string) {
 
 test("offline data follows the worker controller and recovers from a failed refresh", async ({ page, request }) => {
   const session = await signUp(request);
-  await page.goto("/");
   await setSessionCookies(page, session);
   await page.addInitScript(() => {
     Object.defineProperty(navigator.serviceWorker, "controller", { configurable: true, value: null });

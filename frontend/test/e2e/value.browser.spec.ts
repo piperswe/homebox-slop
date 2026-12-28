@@ -227,7 +227,14 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   events.send(JSON.stringify({ event: "entity.mutation" }));
   await started;
   const received = page.waitForEvent("console", {
-    predicate: message => message.text().startsWith("received event") && message.text().includes("tag.mutation"),
+    predicate: async message => {
+      const [label, payload] = message.args();
+      return (
+        !!payload &&
+        (await label.jsonValue()) === "received event" &&
+        (await payload.jsonValue())?.event === "tag.mutation"
+      );
+    },
   });
   events.send(JSON.stringify({ event: "tag.mutation" }));
   await received;

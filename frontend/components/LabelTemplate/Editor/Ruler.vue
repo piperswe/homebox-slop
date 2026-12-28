@@ -66,10 +66,11 @@
         <text
           v-for="label in horizontalLabels"
           :key="label.index"
-          :x="label.position"
-          y="8"
-          class="fill-muted-foreground text-[8px]"
-          font-size="8"
+          :x="rulerWidth < 9 ? rulerWidth / 2 : label.position"
+          :text-anchor="rulerWidth < 9 ? 'middle' : 'start'"
+          y="9"
+          class="fill-muted-foreground font-mono"
+          :font-size="rulerWidth < 9 ? 5 : 7"
         >
           {{ label.text }}
         </text>
@@ -102,11 +103,10 @@
         <text
           v-for="label in verticalLabels"
           :key="label.index"
-          x="1"
+          :x="label.text.length >= 4 ? 1 : 3"
           :y="label.position"
-          v-bind="label.text.length >= 4 ? { textLength: 18, lengthAdjust: 'spacingAndGlyphs' } : {}"
-          class="fill-muted-foreground text-[8px]"
-          font-size="8"
+          class="fill-muted-foreground font-mono"
+          :font-size="label.text.length >= 4 ? 6 : 7"
         >
           {{ label.text }}
         </text>

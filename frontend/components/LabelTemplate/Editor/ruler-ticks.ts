@@ -30,12 +30,12 @@ export function rulerLabels(ticks: ReturnType<typeof rulerTicks>, pixels: number
   let spaceUsed = 0;
   for (const tick of ticks) {
     if (!tick.label) continue;
-    const width = tick.label.length === 1 ? 6.5 : tick.label.length * 6 + 2;
-    const size = vertical ? 10 : width;
+    const width = tick.label.length === 1 ? 7.5 : tick.label.length * 6 + 5;
+    const size = vertical ? 11 : width;
     if (size > pixels) continue;
     const start = Math.min(tick.position, pixels - size);
     if (start < spaceUsed) continue;
-    labels.push({ text: tick.label, position: start + (vertical ? 8 : 1), index: tick.index });
+    labels.push({ text: tick.label, position: start + (vertical ? 8 : 3), index: tick.index });
     spaceUsed = start + size;
   }
   return labels;

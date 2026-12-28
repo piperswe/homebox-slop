@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright";
 
+// The held-save test needs Playwright to intercept the browser request.
+test.use({ serviceWorkers: "block" });
+
 const EMAIL = "demo@example.com";
 const PASSWORD = process.env.E2E_PASSWORD || "demodemo";
 
@@ -96,18 +99,19 @@ test.describe("label template editor", () => {
         const viewport = axis.getBoundingClientRect();
         return Array.from(axis.querySelectorAll("text"), label => {
           const glyph = label.getBoundingClientRect();
-          return (
-            glyph.left >= viewport.left - 0.5 &&
-            glyph.right <= viewport.right + 0.5 &&
-            glyph.top >= viewport.top - 0.5 &&
-            glyph.bottom <= viewport.bottom + 0.5
-          );
+          return {
+            text: label.textContent?.trim(),
+            left: glyph.left - viewport.left,
+            right: viewport.right - glyph.right,
+            top: glyph.top - viewport.top,
+            bottom: viewport.bottom - glyph.bottom,
+          };
         });
       })
     );
     for (const axis of boxes) {
       expect(axis.length).toBeGreaterThan(1);
-      expect(axis.every(Boolean)).toBe(true);
+      expect(axis.filter(({ left, right, top, bottom }) => Math.min(left, right, top, bottom) < -0.5)).toEqual([]);
     }
 
     await page.getByRole("button", { name: "100%", exact: true }).click();
@@ -146,13 +150,13 @@ test.describe("label template editor", () => {
       const vertical = page.locator('[data-ruler-axis="vertical"]');
       const last = vertical.locator("text").filter({ hasText: /^1000$/ });
       await expect(last).toHaveCount(1);
-      expect(
-        await last.evaluate(label => {
-          const axis = label.closest("svg")!.getBoundingClientRect();
-          const glyph = label.getBoundingClientRect();
-          return glyph.right <= axis.right && glyph.bottom <= axis.bottom;
-        })
-      ).toBe(true);
+      const bounds = await last.evaluate(label => {
+        const axis = label.closest("svg")!.getBoundingClientRect();
+        const glyph = label.getBoundingClientRect();
+        return { right: axis.right - glyph.right, bottom: axis.bottom - glyph.bottom };
+      });
+      expect(bounds.right).toBeGreaterThanOrEqual(0);
+      expect(bounds.bottom).toBeGreaterThanOrEqual(0);
 
       const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
       for (let step = 0; step < 20 && (await zoomOut.isEnabled()); step++) await zoomOut.click();
@@ -160,11 +164,11 @@ test.describe("label template editor", () => {
       const horizontal = page.locator('[data-ruler-axis="horizontal"]');
       const zero = horizontal.locator("text").filter({ hasText: /^0$/ });
       await expect(zero).toHaveCount(1);
-      expect(
-        await zero.evaluate(
-          label => label.getBoundingClientRect().right <= label.closest("svg")!.getBoundingClientRect().right
-        )
-      ).toBe(true);
+      const right = await zero.evaluate(
+        label => label.closest("svg")!.getBoundingClientRect().right - label.getBoundingClientRect().right
+      );
+      // Fractional SVG widths can round differently from the glyph bounds.
+      expect(right).toBeGreaterThanOrEqual(-0.5);
     } finally {
       await page.request.delete(`/api/v1/label-templates/${tall}`, { headers: { Authorization: token } });
     }
