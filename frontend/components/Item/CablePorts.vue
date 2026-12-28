@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { Button } from "~/components/ui/button";
+  import { useI18n } from "vue-i18n";
   import type {
     CableConnections,
     CablesCatalog,
@@ -8,6 +10,8 @@
   } from "~/lib/api/types/data-contracts";
   import { cableUUID } from "~/lib/cable-profile";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  const { t } = useI18n();
+  const { optionLabel } = useCableDisplay();
   const props = defineProps<{ itemId: string; catalog: CablesCatalog }>();
   const api = useUserApi();
   const data = ref<CableConnections>();
@@ -41,7 +45,7 @@
     open.value = (e.target as HTMLDetailsElement).open;
     if (!open.value) return;
     const res = await api.items.cableConnections(props.itemId);
-    if (res.error) message.value = "Could not load connections.";
+    if (res.error) message.value = t("cables.ui.load_connections");
     else data.value = res.data;
   }
   function edit(port?: DevicePort) {
@@ -150,43 +154,77 @@
 </script>
 <template>
   <details class="my-2 rounded border p-3" @toggle="toggle">
-    <summary>Device ports and connections</summary>
+    <summary class="cable-disclosure">{{ $t("cables.ui.ports") }}</summary>
     <p role="status">{{ message }}</p>
     <div v-if="open && data" class="space-y-2">
       <div v-for="p in data.ports" :key="p.id" class="flex flex-wrap items-center gap-2">
-        <strong>{{ p.label || "Unspecified port" }}</strong> {{ p.connector }} · {{ p.termination }} · {{ p.role }}
+        <strong>{{ p.label || $t("cables.ui.unspecified_port") }}</strong> {{ p.connector }} ·
+        {{ optionLabel(p.termination) }} · {{ optionLabel(p.role) }}
         {{ p.position }}
-        <span v-if="occupied(p.id)">In use</span>
+        <span v-if="occupied(p.id)">{{ $t("cables.ui.in_use") }}</span>
         <template v-else>
-          <button type="button" @click="connect(p)">Connect cable</button>
-          <button type="button" @click="edit(p)">Edit port</button>
-          <NuxtLink class="underline" :to="{ path: '/cables', query: finderQuery(p) }">Find a cable</NuxtLink>
+          <Button
+            type="button"
+            variant="outline"
+            class="h-auto min-h-9 whitespace-normal border-foreground/70"
+            @click="connect(p)"
+            >{{ $t("cables.ui.connect") }}</Button
+          >
+          <Button
+            type="button"
+            variant="outline"
+            class="h-auto min-h-9 whitespace-normal border-foreground/70"
+            @click="edit(p)"
+            >{{ $t("cables.ui.edit_port") }}</Button
+          >
+          <NuxtLink class="underline" :to="{ path: '/cables', query: finderQuery(p) }">{{
+            $t("cables.ui.find_cable")
+          }}</NuxtLink>
         </template>
       </div>
-      <button type="button" @click="edit()">Add port</button>
+      <Button
+        type="button"
+        variant="outline"
+        class="h-auto min-h-9 whitespace-normal border-foreground/70"
+        @click="edit()"
+        >{{ $t("cables.ui.add_port") }}</Button
+      >
       <form v-if="draft" @submit.prevent="send({ action: 'save_port', port: draft })">
         <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
-          <label>Port label<input v-model.trim="draft.label" maxlength="255" placeholder="Unspecified port" /></label>
-          <label
-            >Port connector<select v-model="draft.connector">
+          <label class="cable-label"
+            >Port label<input
+              v-model.trim="draft.label"
+              class="cable-field"
+              maxlength="255"
+              placeholder="Unspecified port"
+          /></label>
+          <label class="cable-label"
+            >Port connector<select v-model="draft.connector" class="cable-field">
               <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
             </select></label
           >
-          <label
-            >Port termination<select v-model="draft.termination">
+          <label class="cable-label"
+            >Port termination<select v-model="draft.termination" class="cable-field">
               <option v-for="v in catalog.terminations" :key="v">{{ v }}</option>
             </select></label
           >
-          <label
-            >Port role<select v-model="draft.role">
+          <label class="cable-label"
+            >Port role<select v-model="draft.role" class="cable-field">
               <option v-for="v in catalog.roles" :key="v">{{ v }}</option>
             </select></label
           >
-          <label>Position<input v-model.trim="draft.position" maxlength="255" /></label>
-          <label>Keying or dimensions<input v-model.trim="draft.subtype" maxlength="255" /></label>
-          <label>Port details<input v-model.trim="draft.details" maxlength="2048" /></label>
-          <label
+          <label class="cable-label"
+            >Position<input v-model.trim="draft.position" class="cable-field" maxlength="255"
+          /></label>
+          <label class="cable-label"
+            >Keying or dimensions<input v-model.trim="draft.subtype" class="cable-field" maxlength="255"
+          /></label>
+          <label class="cable-label"
+            >Port details<input v-model.trim="draft.details" class="cable-field" maxlength="2048"
+          /></label>
+          <label class="cable-label"
             >Documented polarity<select
+              class="cable-field"
               :value="draft.claims?.find(c => c.property === 'power.polarity')?.keyValue ?? ''"
               @change="setPolarity(($event.target as HTMLSelectElement).value)"
             >
@@ -198,9 +236,10 @@
           <fieldset>
             <legend>Documented limits</legend>
             <p>Leave unknown limits blank. Port ratings can exclude routes but cannot verify a cable.</p>
-            <label v-for="limit in limits" :key="limit.property">
+            <label v-for="limit in limits" :key="limit.property" class="cable-label">
               {{ limit.label }} ({{ limit.unit }})
               <input
+                class="cable-field"
                 type="number"
                 min="1"
                 step="1"
@@ -210,14 +249,26 @@
               />
             </label>
           </fieldset>
-          <button type="submit">Save port</button>
+          <Button type="submit">Save port</Button>
           <p v-if="hasHistory(draft.id)">
             This port is kept for connection history. You can edit it or reconnect a cable.
           </p>
-          <button v-else-if="draft.revision" type="button" @click="send({ action: 'delete_port', port: draft })">
+          <Button
+            v-else-if="draft.revision"
+            type="button"
+            variant="outline"
+            class="h-auto min-h-9 whitespace-normal border-foreground/70"
+            @click="send({ action: 'delete_port', port: draft })"
+          >
             Remove unused port
-          </button>
-          <button type="button" @click="draft = undefined">Cancel</button>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            class="h-auto min-h-9 whitespace-normal border-foreground/70"
+            @click="draft = undefined"
+            >Cancel</Button
+          >
         </fieldset>
       </form>
       <form
@@ -236,36 +287,48 @@
         <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
           <legend>Record an existing connection to {{ target.label || target.connector }}</legend>
           <CableComponentPicker v-model="cable" :item-id="itemId" label="Cable item" snapshot="" required />
-          <label v-if="detail"
-            >Connected endpoint<select v-model="endpoint" required>
+          <label v-if="detail" class="cable-label"
+            >Connected endpoint<select v-model="endpoint" class="cable-field" required>
               <option value="">Choose end</option>
               <option v-for="end in detail.profile.endpoints" :key="end.id" :value="end.id">
                 {{ end.label }} · {{ end.connector }}
               </option>
             </select></label
           >
-          <label v-if="detail?.profile.configurations?.length"
-            >Installed configuration<select v-model="configuration" required>
+          <label v-if="detail?.profile.configurations?.length" class="cable-label"
+            >Installed configuration<select v-model="configuration" class="cable-field" required>
               <option value="">Choose configuration</option>
               <option v-for="c in detail.profile.configurations" :key="c.id" :value="c.id">{{ c.label }}</option>
             </select></label
           >
-          <label>Connection notes<input v-model="notes" maxlength="2048" /></label>
-          <button type="submit" :disabled="!endpoint">Record connection</button>
-          <button type="button" @click="target = undefined">Cancel</button>
+          <label class="cable-label"
+            >Connection notes<input v-model="notes" class="cable-field" maxlength="2048"
+          /></label>
+          <Button type="submit" :disabled="!endpoint">Record connection</Button>
+          <Button
+            type="button"
+            variant="outline"
+            class="h-auto min-h-9 whitespace-normal border-foreground/70"
+            @click="target = undefined"
+            >Cancel</Button
+          >
         </fieldset>
       </form>
       <div v-for="link in data.links" :key="link.id">
-        <p>{{ link.snapshot }} · {{ new Date(link.connectedAt).toLocaleString() }}</p>
-        <span v-if="link.disconnectedAt">Disconnected {{ new Date(link.disconnectedAt).toLocaleString() }}</span>
-        <button
+        <p>{{ link.snapshot }} · {{ fmtDate(link.connectedAt, "short", "datetime") }}</p>
+        <span v-if="link.disconnectedAt">{{
+          $t("cables.ui.disconnected", { date: fmtDate(link.disconnectedAt, "short", "datetime") })
+        }}</span>
+        <Button
           v-else
           type="button"
+          variant="outline"
+          class="h-auto min-h-9 whitespace-normal border-foreground/70"
           :disabled="busy"
           @click="send({ action: 'disconnect', linkId: link.id, expectedRevision: link.revision })"
         >
-          Disconnect
-        </button>
+          {{ $t("cables.ui.disconnect") }}
+        </Button>
       </div>
     </div>
   </details>

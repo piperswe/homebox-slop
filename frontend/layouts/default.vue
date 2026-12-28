@@ -514,7 +514,7 @@
       icon: MdiCableData,
       id: 14,
       active: computed(() => route.path === "/cables"),
-      name: computed(() => "Cable Library"),
+      name: computed(() => t("cables.settings.title")),
       to: "/cables",
     },
     {

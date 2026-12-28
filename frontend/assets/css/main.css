@@ -1127,3 +1127,30 @@ h6 {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+@layer components {
+  .cable-field:not([type="checkbox"], [type="radio"]) {
+    @apply h-10 w-full min-w-0 rounded-md border border-foreground/70 bg-background px-3 text-base text-foreground placeholder:text-muted-foreground disabled:opacity-50 md:text-sm;
+  }
+
+  .cable-field:is([type="checkbox"], [type="radio"]) {
+    @apply size-4 shrink-0 accent-primary;
+  }
+
+  .cable-field,
+  .cable-disclosure {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  .cable-label {
+    @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium;
+  }
+
+  .cable-label:has(> input:is([type="checkbox"], [type="radio"])) {
+    @apply flex-row items-center gap-2;
+  }
+
+  .cable-disclosure {
+    @apply cursor-pointer rounded-sm font-semibold;
+  }
+}
