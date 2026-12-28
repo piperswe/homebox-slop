@@ -1,0 +1,31 @@
+backend/internal/data/ent/migrate/schema.go
+  s_63cfe4bc05be83::t_034fcb7edf826b 5990-5993,6071-6074,6103-6106
+backend/internal/data/ent/schema/cable.go
+  s_63cfe4bc05be83::t_0ffe5bb684e08f 6,244-249
+backend/internal/data/ent/schema/garage_inspections.go
+  s_63cfe4bc05be83::t_910d5eb32712c7 6,23-28
+backend/internal/data/ent/schema/garage_ownership.go
+  s_63cfe4bc05be83::t_86bf08dac2ef35 18-23
+backend/internal/data/ent/schema/templates/query_eager.tmpl
+  s_63cfe4bc05be83::t_4d719d81a429b6 1-577
+backend/internal/data/ent/schema/templates/update_contracts.tmpl
+  s_63cfe4bc05be83::t_39bbc598ee9036 40-44
+backend/internal/data/repo/ent_query_contract_test.go
+  s_63cfe4bc05be83::t_da7f5a6ed30f01 58-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3620ccbb8fade93d09a47dc5705acb13a65595d",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
