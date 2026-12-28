@@ -1,0 +1,28 @@
+frontend/components/Detail/TabList.vue
+  s_ddd5c1cf86f8c1::t_c9e9d750f9bf0c 46
+  s_ddd5c1cf86f8c1::t_0ff44980a412ef 5,7-9,11-18,34-45,47-60
+frontend/pages/item/[id]/index.vue
+  s_ddd5c1cf86f8c1::t_3bbce535119d63 45,1087,1091,1096-1106
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_ddd5c1cf86f8c1::t_0de46f0271669d 62-66,100-103
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_ddd5c1cf86f8c1::t_642a2f99ec91c6 93
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_ddd5c1cf86f8c1::t_866b5ac7ac51f5 555
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a10d6c9f9d54cf6a219e028720272e1e2a0acd11",
+  "prompts": {},
+  "sessions": {
+    "s_ddd5c1cf86f8c1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bdc5-3b27-71d3-b321-95ddd54c212a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
