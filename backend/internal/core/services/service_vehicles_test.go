@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -335,4 +337,65 @@ func checkVehicleInventoryGuards(t *testing.T, f garageFixture, owner Context, c
 	assert.Equal(t, car.ID, archived.Vehicles[0].EntityID)
 	require.ErrorIs(t, f.repos.Entities.Patch(ctx, gid, car.ID, repo.EntityPatch{Archived: new(false)}), repo.ErrGarageResume)
 	require.NoError(t, f.repos.Entities.Patch(ctx, gid, car.ID, repo.EntityPatch{Archived: new(false), ConfirmGarageResume: true}))
+}
+
+func TestVehicleCandidateEligibilityDatabaseParity(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			checkVehicleCandidateEligibility(t, f)
+		})
+	}
+}
+
+func checkVehicleCandidateEligibility(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, _ := usageFixture(t, f)
+	g := f.svc.Garage
+	const prefix = "Vehicle eligibility fixture"
+	items := make([]uuid.UUID, 0, 5)
+	for range 5 {
+		items = append(items, newGaragePartItem(t, f, sc, prefix, 1).ID)
+	}
+	slices.SortFunc(items, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+	wheel, supply, purchase := items[0], items[1], items[2]
+	_, err := g.SaveWheelItem(sc, wheel, repo.WheelItemInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "wheel-eligibility"}, WheelSpec: garage.WheelSpec{Kind: garage.TireKind},
+	}, usageTestNow)
+	require.NoError(t, err)
+	require.NoError(t, f.client.GarageStockMovement.Create().SetGroupID(sc.GID).SetItemID(supply).
+		SetPurchaseItemID(purchase).SetSourceLineID(uuid.New()).SetDelta(-1).Exec(sc))
+
+	query := repo.VehicleQuery{Search: prefix, Limit: 1}
+	page, err := g.Vehicles(sc, query, true, false)
+	require.NoError(t, err)
+	require.Len(t, page.Vehicles, 1)
+	require.Equal(t, items[3], page.Vehicles[0].EntityID)
+	require.NotNil(t, page.NextCursor)
+	require.Equal(t, items[3], *page.NextCursor)
+	query.Cursor = *page.NextCursor
+	page, err = g.Vehicles(sc, query, true, false)
+	require.NoError(t, err)
+	require.Len(t, page.Vehicles, 1)
+	require.Equal(t, items[4], page.Vehicles[0].EntityID)
+	require.Nil(t, page.NextCursor)
+	for index, id := range items {
+		detail, err := g.Vehicle(sc, id, false, false)
+		require.NoError(t, err)
+		require.Equal(t, index >= 3, detail.CanEnable)
+		update := repo.VehicleUpdate{Kind: "automobile", RequestKey: "vehicle-candidate-" + id.String()}
+		_, previewErr := g.PreviewVehicle(sc, id, update)
+		_, saveErr := g.SaveVehicle(sc, id, update, usageTestNow)
+		switch id {
+		case wheel:
+			require.ErrorIs(t, previewErr, repo.ErrVehicleIneligible)
+			require.ErrorIs(t, saveErr, repo.ErrVehicleIneligible)
+		case supply, purchase:
+			require.ErrorIs(t, previewErr, garage.ErrStockConflict)
+			require.ErrorIs(t, saveErr, garage.ErrStockConflict)
+		default:
+			require.NoError(t, previewErr)
+			require.NoError(t, saveErr)
+		}
+	}
 }
