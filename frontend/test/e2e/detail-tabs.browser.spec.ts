@@ -1,5 +1,5 @@
 import { expect, test } from "../playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -28,6 +28,94 @@ async function cableItem(page: Page) {
 
   return id as string;
 }
+
+async function expectToolbarAlignment(bar: Locator, wrapped: boolean) {
+  const controls = await bar
+    .getByRole("tab")
+    .or(bar.getByRole("link"))
+    .evaluateAll(elements =>
+      elements.map(element => {
+        const { top, height } = element.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        return {
+          label: element.textContent?.trim(),
+          top,
+          height,
+          textOffset: text.top + text.height / 2 - top - height / 2,
+        };
+      })
+    );
+  const [reference] = controls;
+  if (!reference) throw new Error("Expected item toolbar controls");
+  const rows = new Set(controls.map(control => Math.round(control.top))).size;
+  expect(rows > 1).toBe(wrapped);
+  expect(await bar.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  for (const control of controls) {
+    expect(control.height, `${control.label} hit height`).toBeGreaterThanOrEqual(40);
+    expect(Math.abs(control.height - reference.height), `${control.label} height difference`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(control.textOffset - reference.textOffset),
+      `${control.label} label center relative to its control`
+    ).toBeLessThanOrEqual(1);
+  }
+}
+
+test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ page }) => {
+  await collection(page);
+  const group = await (await page.request.get("/api/v1/groups")).json();
+  const settings = await page.request.put("/api/v1/groups", {
+    data: { name: group.name, currency: group.currency, garage: { enabled: true, remindersPaused: true } },
+  });
+  expect(settings.ok()).toBe(true);
+  const created = await page.request.post("/api/v1/entities", { data: { name: "Toolbar kit", quantity: 1 } });
+  expect(created.status()).toBe(201);
+  const { id } = await created.json();
+  const update = await page.request.patch(`/api/v1/entities/${id}`, { data: { id, purchasePrice: 42 } });
+  expect(update.ok()).toBe(true);
+  const child = await page.request.post("/api/v1/entities", {
+    data: { name: "Toolbar kit component", quantity: 1, parentId: id },
+  });
+  expect(child.status()).toBe(201);
+
+  const path = `/item/${id}`;
+  const tabs = page.getByRole("tablist", { name: "Item sections" });
+  const bar = tabs.locator("..");
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/profile");
+  await page.getByTestId("theme-system").click();
+  await page.goto(path);
+  await expect(tabs.getByRole("tab")).toHaveText([
+    "Overview",
+    "Attachments",
+    "Financial",
+    "Equipment",
+    "Ownership",
+    "Contents",
+  ]);
+  const maintenance = bar.getByRole("link", { name: "Maintenance", exact: true });
+  const edit = bar.getByRole("link", { name: "Edit", exact: true });
+  await expect(maintenance).toHaveAttribute("href", `${path}/maintenance`);
+  await expect(edit).toHaveAttribute("href", `${path}/edit`);
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme === "light" ? "homebox" : "night");
+    for (const width of [1280, 390]) {
+      await test.step(`${colorScheme} at ${width}px`, async () => {
+        await page.setViewportSize({ width, height: 820 });
+        await expectToolbarAlignment(bar, width === 390);
+      });
+    }
+  }
+
+  await maintenance.press("Enter");
+  const current = page.getByRole("link", { name: "Maintenance", exact: true }).and(page.locator("[aria-current=page]"));
+  await expect(current).toBeVisible();
+  await expectToolbarAlignment(current.locator(".."), true);
+});
 
 test("switches item tabs by keyboard, keeps URL history, and opens old financial links", async ({ page }) => {
   await collection(page);
