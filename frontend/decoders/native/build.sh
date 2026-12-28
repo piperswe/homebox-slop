@@ -137,7 +137,9 @@ python3 "$here/patch-cad.py" dwg
 autoreconf -fi
 mkdir build-wasm
 cd build-wasm
-emconfigure ../configure CFLAGS="-O2 -sUSE_ZLIB=1 -DNDEBUG" CC=emcc \
+emconfigure ../configure CFLAGS="-O2 -sUSE_ZLIB=1 -DNDEBUG" \
+    CC="$toolchain/emscripten/emcc" CXX="$toolchain/emscripten/em++" \
+    AR="$toolchain/emscripten/emar" RANLIB="$toolchain/emscripten/emranlib" \
     --enable-release --disable-docs --disable-python --disable-bindings --disable-shared --disable-json
 emmake make -C src -j "$jobs"
 for memory in 256 512; do
