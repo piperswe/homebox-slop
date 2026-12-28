@@ -79,6 +79,7 @@
     if (!id) return;
     const controller = new AbortController();
     request = controller;
+    const localBeforeRequest = new Set(localInvites.value.map(invite => invite.id));
     const current = () => revision === scopeRevision && !controller.signal.aborted;
     try {
       const res = await nuxt.runWithContext(() => useUserApi(id).group.getInvitations(controller.signal));
@@ -87,13 +88,20 @@
         error.value = requestError(res);
         return;
       }
-      invites.value = res.data.filter(invite => !deleted.has(invite.id));
-      res.data.forEach(invite => {
-        const local = localInvites.value.find(candidate => candidate.id === invite.id);
-        if (!local) return;
-        local.uses = invite.uses;
-        local.expiresAt = invite.expiresAt;
-      });
+      const localIds = new Set(localInvites.value.map(invite => invite.id));
+      invites.value = res.data.filter(invite => !deleted.has(invite.id) && !(res.fromCache && localIds.has(invite.id)));
+      if (!res.fromCache) {
+        const listed = new Set(invites.value.map(invite => invite.id));
+        localInvites.value = localInvites.value.filter(
+          invite => !localBeforeRequest.has(invite.id) || listed.has(invite.id)
+        );
+        invites.value.forEach(invite => {
+          const local = localInvites.value.find(candidate => candidate.id === invite.id);
+          if (!local) return;
+          local.uses = invite.uses;
+          local.expiresAt = invite.expiresAt;
+        });
+      }
       updateClock();
     } catch (e) {
       if (current()) error.value = e instanceof Error ? e.message : String(e);

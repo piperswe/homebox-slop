@@ -1,78 +1,108 @@
 <script setup lang="ts">
-  import { Input } from "@/components/ui/input";
-  import { Switch } from "@/components/ui/switch";
-  import { Label } from "@/components/ui/label";
-  import type { DuplicateSettings } from "~/composables/use-preferences";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import type { DuplicateSettings } from "~/composables/use-preferences";
 
-  type Props = {
-    modelValue: DuplicateSettings;
-  };
+type Props = {
+  modelValue: DuplicateSettings;
+};
 
-  type Emits = {
-    (e: "update:modelValue", value: DuplicateSettings): void;
-  };
+type Emits = {
+  (e: "update:modelValue", value: DuplicateSettings): void;
+};
 
-  const props = defineProps<Props>();
+const props = defineProps<Props>();
 
-  const enableCustomPrefix = ref(props.modelValue.copyPrefixOverride !== null);
-  const prefix = ref(props.modelValue.copyPrefixOverride ?? "");
+const emit = defineEmits<Emits>();
+const id = useId();
+const enabled = computed(() => props.modelValue.copyPrefixOverride !== null);
+const lastPrefix = ref(props.modelValue.copyPrefixOverride ?? "");
 
-  const emit = defineEmits<Emits>();
+watch(
+  () => props.modelValue.copyPrefixOverride,
+  (value) => {
+    // A disabled override keeps its last draft until a new prefix is supplied.
+    if (value !== null) lastPrefix.value = value;
+  },
+  { flush: "sync" },
+);
 
-  const settings = computed({
-    get: () => props.modelValue,
-    set: value => emit("update:modelValue", value),
-  });
+function update<K extends keyof DuplicateSettings>(
+  key: K,
+  value: DuplicateSettings[K],
+) {
+  emit("update:modelValue", { ...props.modelValue, [key]: value });
+}
+
+function setPrefix(value: string | number) {
+  if (!enabled.value) return;
+  const text = String(value);
+  lastPrefix.value = text;
+  update("copyPrefixOverride", text);
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col gap-3">
       <div class="flex items-center gap-2">
-        <Switch id="copy-maintenance" v-model="settings.copyMaintenance" />
-        <Label for="copy-maintenance">
+        <Switch
+          :id="`${id}-maintenance`"
+          :model-value="modelValue.copyMaintenance"
+          @update:model-value="update('copyMaintenance', $event)"
+        />
+        <Label :for="`${id}-maintenance`">
           {{ $t("items.duplicate.copy_maintenance") }}
         </Label>
       </div>
 
       <div class="flex items-center gap-2">
-        <Switch id="copy-attachments" v-model="settings.copyAttachments" />
-        <Label for="copy-attachments">
+        <Switch
+          :id="`${id}-attachments`"
+          :model-value="modelValue.copyAttachments"
+          @update:model-value="update('copyAttachments', $event)"
+        />
+        <Label :for="`${id}-attachments`">
           {{ $t("items.duplicate.copy_attachments") }}
         </Label>
       </div>
 
       <div class="flex items-center gap-2">
-        <Switch id="copy-custom-fields" v-model="settings.copyCustomFields" />
-        <Label for="copy-custom-fields">
+        <Switch
+          :id="`${id}-custom-fields`"
+          :model-value="modelValue.copyCustomFields"
+          @update:model-value="update('copyCustomFields', $event)"
+        />
+        <Label :for="`${id}-custom-fields`">
           {{ $t("items.duplicate.copy_custom_fields") }}
         </Label>
       </div>
 
       <div class="flex items-center gap-2">
         <Switch
-          id="copy-prefix"
-          v-model="enableCustomPrefix"
+          :id="`${id}-enable-prefix`"
+          :model-value="enabled"
           @update:model-value="
-            v => {
-              settings.copyPrefixOverride = v ? prefix : null;
-            }
+            update('copyPrefixOverride', $event ? lastPrefix : null)
           "
         />
-        <Label for="copy-prefix">{{ $t("items.duplicate.enable_custom_prefix") }}</Label>
+        <Label :for="`${id}-enable-prefix`">{{
+          $t("items.duplicate.enable_custom_prefix")
+        }}</Label>
       </div>
 
       <div class="flex flex-col gap-2">
-        <Label for="copy-prefix" :class="{ 'opacity-50': !enableCustomPrefix }">
+        <Label :for="`${id}-prefix`" :class="{ 'opacity-50': !enabled }">
           {{ $t("items.duplicate.custom_prefix") }}
         </Label>
         <Input
-          id="copy-prefix"
-          v-model="prefix"
-          :disabled="!enableCustomPrefix"
+          :id="`${id}-prefix`"
+          :model-value="modelValue.copyPrefixOverride ?? lastPrefix"
+          :disabled="!enabled"
           :placeholder="$t('items.duplicate.prefix')"
           class="w-full"
-          @input="settings.copyPrefixOverride = prefix"
+          @update:model-value="setPrefix"
         />
         <p class="text-sm text-muted-foreground">
           {{ $t("items.duplicate.prefix_instructions") }}

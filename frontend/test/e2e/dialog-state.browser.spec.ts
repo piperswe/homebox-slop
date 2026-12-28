@@ -382,3 +382,91 @@ test("reports a failed clipboard fallback without blaming HTTP on localhost", as
   await expect(failure).toContainText("Failed to copy text to clipboard");
   await expect(failure).not.toContainText("HTTPS is required");
 });
+
+test("cached collection count cannot authorize deletion with live membership", async ({
+  page,
+}) => {
+  const response = await page.request.get("/api/v1/users/self");
+  const { item: user } = await response.json();
+  await page.route("**/api/v1/groups/all", (route) =>
+    route.fulfill({
+      headers: { "X-HB-Cache": "hit" },
+      json: [
+        { id: user.defaultGroupId, name: "Home" },
+        {
+          id: "a6f5f1c5-fe9d-4d7e-b946-44b4b6ba8c00",
+          name: "Cached collection",
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/v1/groups/members", (route) =>
+    route.fulfill({
+      json: [
+        { id: user.id, name: user.name, email: user.email, role: "owner" },
+      ],
+    }),
+  );
+  await page.goto("/collection/members");
+  await expect(
+    page.getByRole("row").filter({ hasText: user.email }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Collection action unavailable" }),
+  ).toBeDisabled();
+});
+
+test("duplicate settings retain the current prefix and preserve trailing spaces in item requests", async ({
+  page,
+}) => {
+  const created = await page.request.post("/api/v1/entities", {
+    data: { name: "Duplicate settings fixture", quantity: 1 },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id } = await created.json();
+  await page.goto("/profile");
+  await page
+    .getByRole("button", { name: "Duplicate Settings", exact: true })
+    .click();
+  const profile = page.getByRole("dialog");
+  const profileSwitch = profile.getByRole("switch", {
+    name: "Enable Custom Prefix",
+  });
+  if (!(await profileSwitch.isChecked())) await profileSwitch.click();
+  await profile.getByRole("textbox", { name: "Copy Prefix" }).fill("PROFILE ");
+  await profileSwitch.click();
+  await expect(
+    profile.getByRole("textbox", { name: "Copy Prefix" }),
+  ).toBeDisabled();
+  await profileSwitch.click();
+  await expect(
+    profile.getByRole("textbox", { name: "Copy Prefix" }),
+  ).toHaveValue("PROFILE ");
+  await page.keyboard.press("Escape");
+
+  await page.route(`**/api/v1/entities/${id}/duplicate`, (route) =>
+    route.fulfill({ status: 400, json: { error: "test stop" } }),
+  );
+  await page.goto("/item/" + id);
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page
+    .getByRole("menuitem", { name: "Duplicate", exact: true })
+    .click({ modifiers: ["Shift"] });
+  const draft = page.getByRole("dialog");
+  const prefixSwitch = draft.getByRole("switch", {
+    name: "Enable Custom Prefix",
+  });
+  if (!(await prefixSwitch.isChecked())) await prefixSwitch.click();
+  const prefix = draft.getByRole("textbox", { name: "Copy Prefix" });
+  await draft
+    .locator("label")
+    .filter({ hasText: /^Copy Prefix$/ })
+    .click();
+  await expect(prefix).toBeFocused();
+  await prefix.fill("DUP ");
+  const submitted = page.waitForRequest((request) =>
+    request.url().endsWith("/" + id + "/duplicate"),
+  );
+  await draft.getByRole("button", { name: "Duplicate", exact: true }).click();
+  expect((await submitted).postDataJSON().copyPrefix).toBe("DUP ");
+});

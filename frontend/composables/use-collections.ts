@@ -13,6 +13,8 @@ const selectedId = ref<string | null>(null);
 const refreshing = ref(false);
 let generation = 0;
 const validatedOwner = ref<string | null>(null);
+const liveMemberships = ref(false);
+const selectionRevision = ref(0);
 
 /** Has the current user's membership list actually validated this tab's selection? */
 export function hasValidatedCollectionSelection(owner: string, selection: string | null) {
@@ -23,9 +25,15 @@ export function hasValidatedCollectionSelection(owner: string, selection: string
   );
 }
 
+export function hasLiveCollectionSelection(owner: string, selection: string | null) {
+  return liveMemberships.value && hasValidatedCollectionSelection(owner, selection);
+}
+
 export function resetCollections() {
   generation++;
   validatedOwner.value = null;
+  liveMemberships.value = false;
+  selectionRevision.value++;
   collections.value = [];
   selectedId.value = null;
   refreshing.value = false;
@@ -43,6 +51,7 @@ export const useCollections = () => {
       return;
     }
     refreshing.value = true;
+    liveMemberships.value = false;
     const requestGeneration = generation;
     console.debug("[useCollections] Starting load");
 
@@ -52,12 +61,12 @@ export const useCollections = () => {
       const prefs = useViewPreferences();
 
       console.debug("[useCollections] Fetching current user");
-      const { data: userResp, error: userError } = await api.user.self();
+      const { data: userResp, error: userError, fromCache: cachedUser } = await api.user.self();
       const user = userResp?.item;
       console.debug("[useCollections] User loaded", { userId: user?.id, defaultGroupId: user?.defaultGroupId });
 
       console.debug("[useCollections] Fetching all groups");
-      const { data: allGroups, error: groupsError } = await api.group.getAll();
+      const { data: allGroups, error: groupsError, fromCache: cachedGroups } = await api.group.getAll();
 
       // A failed load says nothing about which collections exist. Acting on it
       // would drop the selected one.
@@ -110,6 +119,7 @@ export const useCollections = () => {
         console.warn("[useCollections] No collection selected - empty list");
       }
       validatedOwner.value = user.id;
+      liveMemberships.value = !cachedUser && !cachedGroups && Array.isArray(allGroups);
     } catch (e) {
       console.error("[useCollections] Error loading collections:", e);
     } finally {
@@ -119,6 +129,7 @@ export const useCollections = () => {
   };
 
   const set = (id: string | null) => {
+    selectionRevision.value++;
     selectedId.value = id;
     try {
       const prefs = useViewPreferences();
@@ -139,6 +150,7 @@ export const useCollections = () => {
     selectedId,
     selectedCollection,
     refreshing,
+    selectionRevision,
     load,
     set,
     clear,

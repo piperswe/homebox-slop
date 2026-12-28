@@ -15,7 +15,7 @@
   import MdiDelete from "~icons/mdi/delete";
   import type { GroupMemberSummary } from "~/lib/api/types/data-contracts";
   import { collectionMembersKey, collectionRequestError } from "~/composables/use-collection-members";
-  import { hasValidatedCollectionSelection } from "~/composables/use-collections";
+  import { hasLiveCollectionSelection } from "~/composables/use-collections";
 
   definePageMeta({
     middleware: ["auth"],
@@ -81,6 +81,7 @@
     collections,
     selectedCollection,
     selectedId,
+    selectionRevision,
     clear: clearCollection,
     load: reloadCollections,
   } = useCollections();
@@ -101,7 +102,7 @@
     if (!actor.value || !selectedCollection.value) return null;
     if (
       actor.value.role === "owner" &&
-      hasValidatedCollectionSelection(actor.value.id, selectedCollection.value.id) &&
+      hasLiveCollectionSelection(actor.value.id, selectedCollection.value.id) &&
       collections.value.length > 1
     ) {
       return "delete";
@@ -216,8 +217,11 @@
       } else {
         toast.success(t(action === "delete" ? "collection.deleted_collection" : "collection.left_collection"));
         clearCollection();
+        const selection = selectionRevision.value;
         await reloadCollections();
-        if (!disposed && auth.sessionVersion === session) window.location.reload();
+        if (!disposed && auth.sessionVersion === session && selectionRevision.value === selection) {
+          window.location.reload();
+        }
       }
     } catch (e) {
       if (current()) toast.error(e instanceof Error ? e.message : String(e));
