@@ -67,7 +67,7 @@ func mcpJSON(r http.Handler, method, target string, payload any, origin string, 
 // sessionCookies are the two cookies v1.GetCookies requires.
 func sessionCookies(token string) []*http.Cookie {
 	return []*http.Cookie{
-		{Name: "hb.auth.token", Value: token},
+		{Name: testSessionCookie, Value: token},
 		{Name: testRememberCookie, Value: "true"},
 	}
 }

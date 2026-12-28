@@ -183,6 +183,7 @@ func (ctrl *V1Controller) HandleUserSelfDelete() errchain.HandlerFunc {
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		span.SetAttributes(attribute.String("delete.outcome", "success"))
+		ctrl.unsetCookies(w, r)
 
 		return server.JSON(w, http.StatusNoContent, nil)
 	}

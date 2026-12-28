@@ -755,17 +755,18 @@ type (
 	}
 )
 
-// oidcLinkErrorStatus maps link/unlink service errors to HTTP statuses.
-func oidcLinkErrorStatus(err error) int {
+// oidcLinkRequestError distinguishes failed credential confirmation from an
+// expired session, which the authentication middleware reports as 401.
+func oidcLinkRequestError(err error) error {
 	switch {
 	case errors.Is(err, services.ErrorInvalidLogin):
-		return http.StatusUnauthorized
+		return validate.NewRequestError(errors.New("oidc_password_mismatch"), http.StatusUnprocessableEntity)
 	case errors.Is(err, services.ErrOIDCPasswordRequired),
 		errors.Is(err, services.ErrOIDCAlreadyLinked),
 		errors.Is(err, services.ErrOIDCNotLinked):
-		return http.StatusConflict
+		return validate.NewRequestError(err, http.StatusConflict)
 	default:
-		return http.StatusInternalServerError
+		return validate.NewRequestError(err, http.StatusInternalServerError)
 	}
 }
 
@@ -800,7 +801,7 @@ func (ctrl *V1Controller) HandleOIDCLinkStart() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		if err := ctrl.svc.User.CheckOIDCLinkAllowed(ctx, body.Password); err != nil {
 			span.SetAttributes(attribute.String("oidc.link.outcome", "rejected"))
-			return validate.NewRequestError(err, oidcLinkErrorStatus(err))
+			return oidcLinkRequestError(err)
 		}
 
 		oauth.ClearIntentCookie(w, ctrl.config.Web.AppBase, ctrl.secureCookies(r))
@@ -842,7 +843,7 @@ func (ctrl *V1Controller) HandleOIDCUnlink() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		if err := ctrl.svc.User.UnlinkOIDC(ctx, body.Password); err != nil {
 			span.SetAttributes(attribute.String("oidc.unlink.outcome", "rejected"))
-			return validate.NewRequestError(err, oidcLinkErrorStatus(err))
+			return oidcLinkRequestError(err)
 		}
 
 		span.SetAttributes(attribute.String("oidc.unlink.outcome", "unlinked"))

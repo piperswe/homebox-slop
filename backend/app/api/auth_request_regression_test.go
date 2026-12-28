@@ -18,6 +18,8 @@ import (
 const testRememberCookie = "hb.auth.remember"
 const testRememberCookieFalse = "false"
 
+const testSessionCookie = "hb.auth.token"
+
 func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 	a, router, _, _ := newFullPasskeyTestRouter(t, nil)
 	for _, tc := range []struct {
@@ -36,7 +38,7 @@ func TestAuthRefreshPreservesRememberedSessionAndResponse(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/users/refresh", nil)
 			req.Header.Set("Authorization", "Bearer "+old.Raw)
 			if tc.cookie != "" {
-				req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: old.Raw})
+				req.AddCookie(&http.Cookie{Name: testSessionCookie, Value: old.Raw})
 				req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: tc.cookie})
 			}
 			rec := httptest.NewRecorder()
@@ -90,7 +92,7 @@ func TestExplicitBearerTakesPrecedenceOverSessionCookie(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/users/self", nil)
 			req.Header["Authorization"] = tc.headers
-			req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: tc.cookie})
+			req.AddCookie(&http.Cookie{Name: testSessionCookie, Value: tc.cookie})
 			req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: testRememberCookieFalse})
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
@@ -133,7 +135,7 @@ func TestWebSocketEventsApplySameOriginPolicy(t *testing.T) {
 		req.Header.Set("Sec-WebSocket-Version", "13")
 		req.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
 		req.Header.Set("Sec-WebSocket-Protocol", "hb-auth, "+tokens.AttachmentToken)
-		req.AddCookie(&http.Cookie{Name: "hb.auth.token", Value: tokens.Raw})
+		req.AddCookie(&http.Cookie{Name: testSessionCookie, Value: tokens.Raw})
 		req.AddCookie(&http.Cookie{Name: testRememberCookie, Value: testRememberCookieFalse})
 		if tc.origin != "" {
 			req.Header.Set("Origin", tc.origin)
