@@ -1,0 +1,47 @@
+frontend/pages/item/[id]/index.vue
+  s_76c863c6f885fe::t_afdb961b625606 87-88,117,127-142,144-148,151-156,168,170-178,186,189,194-197,208,226,234,258,263-264,270,577,579-580,585,587,591,743-749,773,775-787,852
+frontend/pages/item/[id]/index/edit.vue
+  s_63cfe4bc05be83::t_7bed0eab175924 76,96,98,100-101,104,129,136,155-156,161,167,203-210,212-214,225-228,230,274-277,279,282-286,291-292,300,302,611-614,616,618-620,623-629
+frontend/composables/use-item-detail-context.ts
+  s_63cfe4bc05be83::t_ae8bee8f8e11ce 1-50
+frontend/composables/use-serial-entity-save.ts
+  s_d165075b80c29f::t_c4e078f4f06a3c 4-6,17
+frontend/lib/garage.ts
+  s_d165075b80c29f::t_2795a4d5c5e02c 37
+frontend/locales/en.json
+  s_d165075b80c29f::t_4ef95a4115f619 2389
+frontend/locales/nb-NO.json
+  s_d165075b80c29f::t_a9d0c09191a2eb 2372
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9a5140b540de9c6f00f68a1c1b56d5c99c08a95",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_76c863c6f885fe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb53-d801-73b3-8b84-49646dd02c76",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d165075b80c29f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba98-eeec-7bf3-8837-9d23ca7f3d0d",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
