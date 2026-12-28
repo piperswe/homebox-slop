@@ -1,0 +1,18 @@
+backend/internal/core/garage/quantities.go
+  h_cb7f8177e9a94f 33-36,39,99
+backend/internal/core/garage/quantity_roundtrip_test.go
+  h_cb7f8177e9a94f 1-52
+backend/internal/core/services/service_usage_roundtrip_test.go
+  h_cb7f8177e9a94f 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54f307dbf9ede4e0595e8f283bd00c42b5062dfc",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

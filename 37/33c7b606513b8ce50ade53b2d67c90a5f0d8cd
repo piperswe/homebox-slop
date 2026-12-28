@@ -1,0 +1,23 @@
+backend/internal/core/garage/quantities.go
+  s_93eba7114ca65c::t_21765689f673e6 33-36,39,99
+backend/internal/core/garage/quantity_roundtrip_test.go
+  s_93eba7114ca65c::t_d3a4a3886a5a81 1-52
+backend/internal/core/services/service_usage_roundtrip_test.go
+  s_93eba7114ca65c::t_b9c7c25cf310d9 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3733c7b606513b8ce50ade53b2d67c90a5f0d8cd",
+  "prompts": {},
+  "sessions": {
+    "s_93eba7114ca65c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2badb-72e3-7fb1-9120-8c597acbd1e9",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
