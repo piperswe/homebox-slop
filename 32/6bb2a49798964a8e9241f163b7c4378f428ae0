@@ -1,0 +1,25 @@
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_63cfe4bc05be83::t_974039b63f0a65 77-156
+frontend/test/e2e/asset-matches.browser.spec.ts
+  s_63cfe4bc05be83::t_974039b63f0a65 1-188
+frontend/components/global/AlphabetJumpRail.vue
+  s_63cfe4bc05be83::t_59b22f97e5056e 14,16-31,35-38,42,45-46,50-64,79-80
+frontend/pages/assets/[id].vue
+  s_63cfe4bc05be83::t_f045480df1e4a9 7-8,16-68,70-83,85-95,100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "326bb2a49798964a8e9241f163b7c4378f428ae0",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
