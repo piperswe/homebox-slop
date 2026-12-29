@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
@@ -119,18 +120,49 @@ func decodeHistoryCursor(cursor string) (time.Time, uuid.UUID, error) {
 	return time.UnixMicro(n).UTC(), id, nil
 }
 
-// List returns one page of an item's history, newest first. cursor is the
-// NextCursor of the previous page, or empty for the first. limit is clamped
-// to 1–200 and defaults to 50. An item in another collection has no history
-// here, so the page is empty.
+// ItemHistoryView is what one caller may see of an item's history.
+type ItemHistoryView struct {
+	// Cables is true for a caller who may read cable profiles. Without it
+	// the cable rows are left out.
+	Cables bool
+	// Identifiers is true for a caller who may read vehicle identifiers.
+	// Without it the serial number of an item with a vehicle profile is
+	// withheld: the row says that it changed, not to what.
+	Identifiers bool
+}
+
+// List returns one page of an item's history, newest first, with nothing
+// withheld. It is for code acting for the system. Anything answering a
+// caller uses ListVisible.
 func (r *ItemHistoryRepository) List(ctx context.Context, gid, entityID uuid.UUID, cursor string, limit int) (ItemHistoryPage, error) {
+	return r.ListVisible(ctx, gid, entityID, cursor, limit, ItemHistoryView{Cables: true, Identifiers: true})
+}
+
+// ListVisible returns one page of an item's history as view allows, newest
+// first. cursor is the NextCursor of the previous page, or empty for the
+// first. limit is clamped to 1–200 and defaults to 50. An item in another
+// collection has no history here, so the page is empty.
+func (r *ItemHistoryRepository) ListVisible(ctx context.Context, gid, entityID uuid.UUID, cursor string, limit int, view ItemHistoryView) (ItemHistoryPage, error) {
 	switch {
 	case limit <= 0:
 		limit = itemHistoryDefaultLimit
 	case limit > itemHistoryMaxLimit:
 		limit = itemHistoryMaxLimit
 	}
+	maskSerial := false
+	if !view.Identifiers {
+		// The rule is about the item as it is now, so it also covers rows
+		// written before the item became a vehicle.
+		var err error
+		maskSerial, err = r.db.VehicleProfile.Query().Where(vehicleprofile.EntityID(entityID)).Exist(ctx)
+		if err != nil {
+			return ItemHistoryPage{}, err
+		}
+	}
 	q := r.db.ItemHistory.Query().Where(itemhistory.GroupID(gid), itemhistory.EntityID(entityID))
+	if !view.Cables {
+		q = q.Where(itemhistory.KindNEQ(HistoryCableProfile))
+	}
 	if cursor != "" {
 		at, id, err := decodeHistoryCursor(cursor)
 		if err != nil {
@@ -152,7 +184,11 @@ func (r *ItemHistoryRepository) List(ctx context.Context, gid, entityID uuid.UUI
 		rows = rows[:limit]
 	}
 	for _, row := range rows {
-		page.Changes = append(page.Changes, mapItemChange(row))
+		change := mapItemChange(row)
+		if maskSerial && change.Kind == HistoryFieldKind && change.Field == HistoryFieldSerialNumber {
+			change.Old, change.New, change.Masked = json.RawMessage("null"), json.RawMessage("null"), true
+		}
+		page.Changes = append(page.Changes, change)
 	}
 	return page, nil
 }

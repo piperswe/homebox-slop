@@ -133,7 +133,7 @@ func TestCableDetailAccess(t *testing.T) {
 			require.NoError(t, err)
 			item, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Cable", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(3).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(ctx))
+			require.NoError(t, f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(3).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(repo.FixtureCtx(ctx)))
 			get := func(scope string) repo.ItemDetailContext {
 				auth := Context{Context: repo.WithCableActor(ctx, owner.ID, scope), GID: g.ID, UID: owner.ID}
 				d, err := f.svc.Garage.ItemDetail(auth, item.ID)

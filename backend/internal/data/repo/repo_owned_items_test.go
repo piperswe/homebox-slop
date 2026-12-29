@@ -23,7 +23,7 @@ func (f valueFixture) addToGarage(id uuid.UUID) {
 		SetKind("automobile").SetDefinitionVersion(1).SetRevision(1).SetIdentifierFormat("vin").
 		SetWheelLayout("x").SetPropulsion("x").SetFinalDrive("x").SetSuspension("x").SetBattery("x").
 		SetRegistration(true).SetDistanceUnit("km").SetRidingHours(false).
-		Exec(context.Background()))
+		Exec(FixtureCtx(context.Background())))
 }
 
 func TestItemValue(t *testing.T) {

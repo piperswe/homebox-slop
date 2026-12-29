@@ -158,7 +158,7 @@ func seedCableSearch(t *testing.T, db *ent.Client, gid, kind uuid.UUID, count, p
 		if len(leads) == 0 {
 			continue
 		}
-		require.NoError(t, db.CableProfile.CreateBulk(leads...).Exec(ctx))
+		require.NoError(t, db.CableProfile.CreateBulk(leads...).Exec(repo.FixtureCtx(ctx)))
 		require.NoError(t, db.CableEndpoint.CreateBulk(ends...).Exec(ctx))
 		require.NoError(t, db.CableEvidence.CreateBulk(evidence...).Exec(ctx))
 		require.NoError(t, db.CableAssertion.CreateBulk(facts...).Exec(ctx))

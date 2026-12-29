@@ -97,7 +97,7 @@ func usageMigrationFixture(t *testing.T, dialect, dsn string, upgrade bool) gara
 			SetPropulsion(capabilities.Propulsion).SetFinalDrive(capabilities.FinalDrive).
 			SetSuspension(capabilities.Suspension).SetBattery(capabilities.Battery).
 			SetRegistration(capabilities.Registration).SetDistanceUnit(capabilities.DistanceUnit).
-			SetRidingHours(capabilities.RidingHours).Exec(priorContext)
+			SetRidingHours(capabilities.RidingHours).Exec(repo.FixtureCtx(priorContext))
 		require.NoError(t, err)
 	})
 	profile, err := fixture.svc.Garage.Vehicle(priorContext, itemID, true, true)

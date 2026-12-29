@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -11,8 +12,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
@@ -680,4 +685,447 @@ func TestHistory_SplitRecordsCreationAndSource(t *testing.T) {
 	assert.JSONEq(t, `{"amount":"60","known":true}`, string(price.New))
 	assert.Empty(t, changesOfKind(changed, HistoryCreated))
 	assert.Equal(t, made[0].ChangeSet, quantity.ChangeSet, "one operation, one change set")
+}
+
+// ---------------------------------------------------------------------------
+// Custom fields, attachments and profiles
+
+const (
+	historyFieldUPC   = "UPC"
+	historyFieldText  = "text"
+	historyPhotoTitle = "front.jpg"
+)
+
+// dropDetails removes an item's custom fields and profiles when the test
+// ends. The SQLite collection is shared, and other tests count its fields
+// and wipe it without cable access.
+func dropDetails(t *testing.T, env testEnv, id uuid.UUID) {
+	t.Helper()
+	t.Cleanup(func() {
+		ctx := FixtureCtx(context.Background())
+		_, _ = env.client.EntityField.Delete().Where(entityfield.HasEntityWith(entity.ID(id))).Exec(ctx)
+		_, _ = env.client.CableProfile.Delete().Where(cableprofile.EntityID(id)).Exec(ctx)
+		_, _ = env.client.VehicleProfile.Delete().Where(vehicleprofile.EntityID(id)).Exec(ctx)
+	})
+}
+
+func textField(name, value string) EntityFieldData {
+	return EntityFieldData{Name: name, Type: historyFieldText, TextValue: value}
+}
+
+// saveFields saves the item with fields as its custom fields. The fields
+// keep the IDs the caller gives them, so a test chooses whether to send any.
+func saveFields(t *testing.T, env testEnv, id uuid.UUID, fields ...EntityFieldData) EntityOut {
+	t.Helper()
+	dropDetails(t, env, id)
+	out, err := env.repos.Entities.UpdateByGroup(historyActorCtx(env), env.group.ID,
+		updateFrom(t, env.reload(t, id), func(u *EntityUpdate) { u.Fields = fields }))
+	require.NoError(t, err)
+	return out
+}
+
+func TestHistory_CustomFieldSetChangedCleared(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		e := env.item(t, "Barcode scanner")
+
+		saved := saveFields(t, env, e.ID, textField(historyFieldUPC, "0123"))
+		require.Len(t, saved.Fields, 1)
+		rowID := saved.Fields[0].ID
+		changes := env.history(t, e.ID)
+		require.Len(t, changes, 1)
+		added := changes[0]
+		assert.Equal(t, HistoryCustomField, added.Kind)
+		assert.Equal(t, historyFieldUPC, added.Field)
+		assert.Equal(t, historyFieldUPC, added.RefLabel)
+		require.NotNil(t, added.RefID)
+		assert.Equal(t, rowID, *added.RefID)
+		assert.JSONEq(t, `null`, string(added.Old))
+		assert.JSONEq(t, `{"name":"UPC","type":"text","value":"0123"}`, string(added.New))
+
+		changed := saved.Fields[0]
+		changed.TextValue = "0456"
+		saveFields(t, env, e.ID, changed)
+		changes = env.history(t, e.ID)
+		require.Len(t, changes, 2)
+		assert.JSONEq(t, `{"name":"UPC","type":"text","value":"0123"}`, string(changes[1].Old))
+		assert.JSONEq(t, `{"name":"UPC","type":"text","value":"0456"}`, string(changes[1].New))
+		assert.Equal(t, rowID, *changes[1].RefID)
+
+		saveFields(t, env, e.ID)
+		changes = env.history(t, e.ID)
+		require.Len(t, changes, 3)
+		assert.Equal(t, HistoryCustomField, changes[2].Kind)
+		assert.Equal(t, historyFieldUPC, changes[2].Field)
+		assert.JSONEq(t, `{"name":"UPC","type":"text","value":"0456"}`, string(changes[2].Old))
+		assert.JSONEq(t, `null`, string(changes[2].New))
+		assert.Equal(t, rowID, *changes[2].RefID)
+	})
+}
+
+// A time field keeps its default in the columns its type does not use, and a
+// text field keeps a zero time. Neither is a change when the item is saved
+// back.
+func TestHistory_CustomFieldUnchangedWritesNothing(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		e := env.item(t, "Torque wrench")
+		calibrated := FieldTime{Time: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
+		saved := saveFields(t, env, e.ID,
+			textField("Case", "Blue"),
+			EntityFieldData{Name: "Calibrated", Type: "time", TimeValue: &calibrated},
+			EntityFieldData{Name: "Range", Type: string(entityfield.TypeNumber), NumberValue: 60},
+			EntityFieldData{Name: "Boxed", Type: "boolean", BooleanValue: true},
+		)
+		first := env.history(t, e.ID)
+		require.Len(t, first, 4)
+		var when ItemChange
+		for _, c := range first {
+			if c.Field == "Calibrated" {
+				when = c
+			}
+		}
+		assert.JSONEq(t, `{"name":"Calibrated","type":"time","value":"2026-03-04T05:06:07Z"}`, string(when.New),
+			"a time keeps its full timestamp")
+
+		for range 2 {
+			again := saveFields(t, env, e.ID, env.reload(t, e.ID).Fields...)
+			require.Len(t, again.Fields, len(saved.Fields))
+		}
+		assert.Len(t, env.history(t, e.ID), len(first), "saving the same custom fields records nothing")
+	})
+}
+
+// A caller that sends its fields without IDs means the fields the item
+// already has. They are updated in place, keep their rows, and an unchanged
+// one records nothing.
+func TestHistory_CustomFieldResaveWithoutIDs(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Bench vise")
+	saved := saveFields(t, env, e.ID, textField(historyFieldUPC, "0123"), textField("Jaw", "100 mm"))
+	before := env.history(t, e.ID)
+	ids := map[string]uuid.UUID{}
+	for _, f := range saved.Fields {
+		ids[f.Name] = f.ID
+	}
+
+	ref := uuid.New()
+	withRef := textField(historyFieldUPC, "0123")
+	withRef.ClientRef = &ref
+	again := saveFields(t, env, e.ID, withRef, textField("Jaw", "100 mm"))
+	assert.Len(t, env.history(t, e.ID), len(before), "an unchanged resave without IDs records nothing")
+	for _, f := range again.Fields {
+		assert.Equal(t, ids[f.Name], f.ID, "field %q keeps its row", f.Name)
+	}
+	assert.Equal(t, ids[historyFieldUPC], again.CreatedFieldIDs[ref.String()],
+		"a client reference resolves to the row the field was matched to")
+
+	saveFields(t, env, e.ID, textField(historyFieldUPC, "0456"), textField("Jaw", "100 mm"))
+	after := env.history(t, e.ID)
+	require.Len(t, after, len(before)+1)
+	last := after[len(after)-1]
+	assert.Equal(t, ids[historyFieldUPC], *last.RefID)
+	assert.JSONEq(t, `{"name":"UPC","type":"text","value":"0456"}`, string(last.New))
+}
+
+// Two fields may share a name. Without IDs there is no telling which is
+// which, so they are not paired with rows and both remain.
+func TestHistory_CustomFieldsNamedAlikeStayTwo(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Patch panel")
+	saved := saveFields(t, env, e.ID, textField("Port", "1"), textField("Port", "2"))
+	require.Len(t, saved.Fields, 2)
+
+	again := saveFields(t, env, e.ID, textField("Port", "1"), textField("Port", "2"))
+	require.Len(t, again.Fields, 2)
+	values := []string{again.Fields[0].TextValue, again.Fields[1].TextValue}
+	assert.ElementsMatch(t, []string{"1", "2"}, values)
+
+	// Addressed by ID, only that row changes.
+	target := again.Fields[0]
+	other := again.Fields[1]
+	before := len(env.history(t, e.ID))
+	target.TextValue = "9"
+	saveFields(t, env, e.ID, target, other)
+	after := env.history(t, e.ID)
+	require.Len(t, after, before+1)
+	assert.Equal(t, target.ID, *after[len(after)-1].RefID)
+	for _, f := range env.reload(t, e.ID).Fields {
+		if f.ID == other.ID {
+			assert.Equal(t, other.TextValue, f.TextValue)
+		}
+	}
+}
+
+func TestHistory_CreateWithCustomFieldsWritesOneRow(t *testing.T) {
+	env := sqliteEnv()
+	fields := make([]EntityFieldData, 0, 5)
+	for _, name := range []string{"A", "B", "C", "D", "E"} {
+		fields = append(fields, textField(name, "x"))
+	}
+	created, err := env.repos.Entities.Create(historyActorCtx(env), env.group.ID, EntityCreate{
+		Name: "Crimp tool", EntityTypeID: useItemEntityType(t).ID, Fields: fields,
+	})
+	require.NoError(t, err)
+	dropDetails(t, env, created.ID)
+	require.Len(t, env.reload(t, created.ID).Fields, 5)
+	changes := env.history(t, created.ID)
+	require.Len(t, changes, 1)
+	assert.Equal(t, HistoryCreated, changes[0].Kind)
+}
+
+func TestHistory_ColumnAndCustomFieldShareAChangeSet(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Heat gun")
+	dropDetails(t, env, e.ID)
+	_, err := env.repos.Entities.UpdateByGroup(historyActorCtx(env), env.group.ID, updateFrom(t, e, func(u *EntityUpdate) {
+		u.Manufacturer = historyTestMaker
+		u.Fields = []EntityFieldData{textField(historyFieldUPC, "0123")}
+	}))
+	require.NoError(t, err)
+	changes := env.history(t, e.ID)
+	require.Len(t, changes, 2)
+	assert.Equal(t, changes[0].ChangeSet, changes[1].ChangeSet)
+	assert.NotEqual(t, uuid.Nil, changes[0].ChangeSet)
+}
+
+func TestHistory_CustomFieldRenameAndTypeChange(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Label tape")
+	saved := saveFields(t, env, e.ID, textField("Width", "12"))
+	field := saved.Fields[0]
+
+	field.Name = "Tape width"
+	saveFields(t, env, e.ID, field)
+	changes := env.history(t, e.ID)
+	require.Len(t, changes, 2)
+	assert.Equal(t, "Tape width", changes[1].Field, "the row is filed under the name after the change")
+	assert.JSONEq(t, `{"name":"Width","type":"text","value":"12"}`, string(changes[1].Old))
+	assert.JSONEq(t, `{"name":"Tape width","type":"text","value":"12"}`, string(changes[1].New))
+
+	field.Type, field.TextValue, field.NumberValue = string(entityfield.TypeNumber), "", 12
+	saveFields(t, env, e.ID, field)
+	changes = env.history(t, e.ID)
+	require.Len(t, changes, 3)
+	assert.JSONEq(t, `{"name":"Tape width","type":"number","value":"12"}`, string(changes[2].New))
+	assert.Equal(t, field.ID, *changes[2].RefID)
+}
+
+func historyPhoto(t *testing.T, env testEnv, id uuid.UUID, title string) *ent.Attachment {
+	t.Helper()
+	att, err := env.repos.Attachments.Create(historyActorCtx(env), id,
+		ItemCreateAttachment{Title: title, Content: bytes.NewReader(testPNGBytes(t))}, attachment.TypePhoto, false)
+	require.NoError(t, err)
+	return att
+}
+
+func TestHistory_AttachmentAddedAndRemoved(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		e := env.item(t, "Bench lamp")
+		att := historyPhoto(t, env, e.ID, historyPhotoTitle)
+
+		changes := env.history(t, e.ID)
+		require.Len(t, changes, 1, "the thumbnail of a photo is not an attachment of its own")
+		assert.Equal(t, HistoryAttachmentAdded, changes[0].Kind)
+		assert.Equal(t, string(attachment.TypePhoto), changes[0].Field)
+		assert.Equal(t, att.ID, *changes[0].RefID)
+		assert.Equal(t, att.Title, changes[0].RefLabel)
+		assert.JSONEq(t, `null`, string(changes[0].Old))
+		assert.Equal(t, historyTestUser, changes[0].Actor.Label)
+
+		require.NoError(t, env.repos.Attachments.Delete(historyActorCtx(env), env.group.ID, att.ID))
+		changes = env.history(t, e.ID)
+		require.Len(t, changes, 2)
+		assert.Equal(t, HistoryAttachmentRemoved, changes[1].Kind)
+		assert.Equal(t, att.ID, *changes[1].RefID)
+		assert.Equal(t, att.Title, changes[1].RefLabel)
+		assert.JSONEq(t, `null`, string(changes[1].New))
+	})
+}
+
+func TestHistory_ThumbnailNotRecorded(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Desk fan")
+	ctx := historyActorCtx(env)
+	var thumb *ent.Attachment
+	require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+		var err error
+		thumb, err = tx.Attachment.Create().SetType(attachment.TypeThumbnail).SetTitle("thumb").
+			SetPath("fixture/thumb.webp").SetMimeType("image/webp").SetEntityID(e.ID).Save(ctx)
+		return err
+	}))
+	assert.Empty(t, env.history(t, e.ID))
+	require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+		return tx.Attachment.DeleteOneID(thumb.ID).Exec(ctx)
+	}))
+	assert.Empty(t, env.history(t, e.ID))
+}
+
+// Editing an attachment's details is not a change to the item.
+func TestHistory_AttachmentDetailsNotRecorded(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Router")
+	att := historyPhoto(t, env, e.ID, historyPhotoTitle)
+	title := "Front panel"
+	_, err := env.repos.Attachments.UpdateMetadata(historyActorCtx(env), env.group.ID, e.ID, att.ID, &title, nil, nil)
+	require.NoError(t, err)
+	assert.Len(t, env.history(t, e.ID), 1)
+}
+
+func TestHistory_AttachmentMovedBetweenItems(t *testing.T) {
+	env := sqliteEnv()
+	from := env.item(t, "Old drill")
+	to := env.item(t, "New drill")
+	att := historyPhoto(t, env, from.ID, historyPhotoTitle)
+	ctx := historyActorCtx(env)
+	require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+		return tx.Attachment.UpdateOneID(att.ID).SetEntityID(to.ID).Exec(ctx)
+	}))
+	left := env.history(t, from.ID)
+	require.Len(t, left, 2)
+	assert.Equal(t, HistoryAttachmentRemoved, left[1].Kind)
+	assert.Equal(t, att.ID, *left[1].RefID)
+	arrived := env.history(t, to.ID)
+	require.Len(t, arrived, 1)
+	assert.Equal(t, HistoryAttachmentAdded, arrived[0].Kind)
+	assert.Equal(t, att.ID, *arrived[0].RefID)
+}
+
+// Deleting an item removes its attachments first. That writes nothing, and
+// the delete itself still goes through.
+func TestHistory_DeleteItemWithAttachment(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Broken kettle")
+	historyPhoto(t, env, e.ID, historyPhotoTitle)
+	require.NoError(t, env.repos.Entities.DeleteByGroup(historyActorCtx(env), env.group.ID, e.ID))
+	n, err := env.client.ItemHistory.Query().Where(itemhistory.EntityID(e.ID)).Count(context.Background())
+	require.NoError(t, err)
+	assert.Zero(t, n)
+}
+
+func historyVehicle(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	return tx.VehicleProfile.Create().SetEntityID(id).
+		SetKind("automobile").SetDefinitionVersion(1).SetRevision(1).SetIdentifierFormat("vin").
+		SetWheelLayout("x").SetPropulsion("x").SetFinalDrive("x").SetSuspension("x").SetBattery("x").
+		SetRegistration(true).SetDistanceUnit("km").SetRidingHours(false).
+		SetTrim("Base").SetVin("1M8GDM9AXKP042788").Exec(ctx)
+}
+
+func TestHistory_VehicleProfileFields(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		e := env.item(t, "Hatchback")
+		dropDetails(t, env, e.ID)
+		ctx := historyActorCtx(env)
+		require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error { return historyVehicle(ctx, tx, e.ID) }))
+
+		created := changesOfKind(env.history(t, e.ID), HistoryVehicleProfile)
+		require.NotEmpty(t, created)
+		assert.JSONEq(t, `"Base"`, string(changeFor(t, created, HistoryVehicleProfile, "trim").New))
+		vin := changeFor(t, created, HistoryVehicleProfile, "vin")
+		assert.JSONEq(t, `null`, string(vin.Old))
+		assert.JSONEq(t, `null`, string(vin.New), "an identifier is recorded as changed, never with its value")
+		for _, c := range created {
+			assert.NotContains(t, string(c.New), "1M8GDM9AXKP042788")
+			assert.NotContains(t, []string{"revision", "definitionVersion", "entityId", "id"}, c.Field)
+		}
+
+		require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+			return tx.VehicleProfile.Update().Where(vehicleprofile.EntityID(e.ID)).SetTrim("Sport").AddRevision(1).Exec(ctx)
+		}))
+		after := changesOfKind(env.history(t, e.ID), HistoryVehicleProfile)
+		require.Len(t, after, len(created)+1, "a trim-only save writes one row")
+		trim := after[len(after)-1]
+		assert.Equal(t, "trim", trim.Field)
+		assert.JSONEq(t, `"Base"`, string(trim.Old))
+		assert.JSONEq(t, `"Sport"`, string(trim.New))
+
+		require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+			return tx.VehicleProfile.Update().Where(vehicleprofile.EntityID(e.ID)).SetFrameNumber("FR-000123").Exec(ctx)
+		}))
+		after = changesOfKind(env.history(t, e.ID), HistoryVehicleProfile)
+		frame := after[len(after)-1]
+		assert.Equal(t, "frameNumber", frame.Field)
+		assert.JSONEq(t, `null`, string(frame.New))
+	})
+}
+
+func historyCable(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID) error {
+	return tx.CableProfile.Create().SetGroupID(gid).SetEntityID(id).SetDefinitionVersion(1).SetRevision(1).
+		SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").
+		SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(ctx)
+}
+
+func TestHistory_CableProfileFieldsAndVisibility(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		e := env.item(t, "Patch lead")
+		dropDetails(t, env, e.ID)
+		ctx := historyActorCtx(env)
+		// An ordinary change beside the cable rows, so a page without them is
+		// not empty.
+		_, err := env.repos.Entities.UpdateByGroup(ctx, env.group.ID, updateFrom(t, e, func(u *EntityUpdate) { u.Manufacturer = historyTestMaker }))
+		require.NoError(t, err)
+		require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+			return historyCable(ctx, tx, env.group.ID, e.ID)
+		}))
+		created := changesOfKind(env.history(t, e.ID), HistoryCableProfile)
+		require.NotEmpty(t, created)
+
+		require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error {
+			return tx.CableProfile.Update().Where(cableprofile.EntityID(e.ID)).SetJacket("PVC").AddRevision(1).Exec(ctx)
+		}))
+		after := changesOfKind(env.history(t, e.ID), HistoryCableProfile)
+		require.Len(t, after, len(created)+1, "a jacket-only save writes one row")
+		jacket := after[len(after)-1]
+		assert.Equal(t, "jacket", jacket.Field)
+		assert.JSONEq(t, `""`, string(jacket.Old))
+		assert.JSONEq(t, `"PVC"`, string(jacket.New))
+
+		hidden, err := env.repos.ItemHistory.ListVisible(context.Background(), env.group.ID, e.ID, "", 0, ItemHistoryView{})
+		require.NoError(t, err)
+		assert.Empty(t, changesOfKind(hidden.Changes, HistoryCableProfile), "a caller without cable access does not see cable rows")
+		assert.Len(t, changesOfKind(hidden.Changes, HistoryFieldKind), 1)
+
+		// With one row per page the hidden rows are skipped, not returned as gaps.
+		paged, err := env.repos.ItemHistory.ListVisible(context.Background(), env.group.ID, e.ID, "", 1, ItemHistoryView{})
+		require.NoError(t, err)
+		require.Len(t, paged.Changes, 1)
+		assert.Empty(t, paged.NextCursor)
+
+		shown, err := env.repos.ItemHistory.ListVisible(context.Background(), env.group.ID, e.ID, "", 0, ItemHistoryView{Cables: true})
+		require.NoError(t, err)
+		assert.Len(t, changesOfKind(shown.Changes, HistoryCableProfile), len(after))
+	})
+}
+
+// The serial number of a vehicle is an identifier. Its history says that it
+// changed. The value is for a caller allowed identifiers, and that includes
+// the rows written before the item became a vehicle.
+func TestHistory_SerialMaskedForVehicles(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Scooter")
+	dropDetails(t, env, e.ID)
+	ctx := historyActorCtx(env)
+	_, err := env.repos.Entities.UpdateByGroup(ctx, env.group.ID, updateFrom(t, e, func(u *EntityUpdate) { u.SerialNumber = "SN-OLD-1" }))
+	require.NoError(t, err)
+
+	open, err := env.repos.ItemHistory.ListVisible(context.Background(), env.group.ID, e.ID, "", 0, ItemHistoryView{})
+	require.NoError(t, err)
+	plain := changeFor(t, open.Changes, HistoryFieldKind, HistoryFieldSerialNumber)
+	assert.JSONEq(t, `"SN-OLD-1"`, string(plain.New), "an ordinary item's serial number is not withheld")
+	assert.False(t, plain.Masked)
+
+	require.NoError(t, env.inTx(ctx, t, func(ctx context.Context, tx *ent.Tx) error { return historyVehicle(ctx, tx, e.ID) }))
+
+	passive, err := env.repos.ItemHistory.ListVisible(context.Background(), env.group.ID, e.ID, "", 0, ItemHistoryView{Cables: true})
+	require.NoError(t, err)
+	masked := changeFor(t, passive.Changes, HistoryFieldKind, HistoryFieldSerialNumber)
+	assert.True(t, masked.Masked)
+	assert.JSONEq(t, `null`, string(masked.Old))
+	assert.JSONEq(t, `null`, string(masked.New))
+	assert.Equal(t, historyTestUser, masked.Actor.Label, "who changed it and when stay visible")
+	assert.False(t, masked.At.IsZero())
+
+	allowed, err := env.repos.ItemHistory.ListVisible(context.Background(), env.group.ID, e.ID, "", 0, ItemHistoryView{Identifiers: true})
+	require.NoError(t, err)
+	seen := changeFor(t, allowed.Changes, HistoryFieldKind, HistoryFieldSerialNumber)
+	assert.False(t, seen.Masked)
+	assert.JSONEq(t, `"SN-OLD-1"`, string(seen.New))
 }

@@ -143,7 +143,7 @@ func TestStatsSQLiteDefaultTimeFormat(t *testing.T) {
 		SetPropulsion(caps.Propulsion).SetFinalDrive(caps.FinalDrive).
 		SetSuspension(caps.Suspension).SetBattery(caps.Battery).
 		SetRegistration(caps.Registration).SetDistanceUnit(caps.DistanceUnit).
-		SetRidingHours(caps.RidingHours).Exec(ctx))
+		SetRidingHours(caps.RidingHours).Exec(FixtureCtx(ctx)))
 	require.NoError(t, client.Entity.UpdateOneID(disposed.ID).
 		SetGarageDispositionKind(string(garage.DispositionGift)).SetGarageDispositionPrecision(string(garage.DispositionUndated)).
 		SetEstimatedMarketValue(25000).SetWarrantyExpires(now.Add(time.Hour)).Exec(FixtureCtx(ctx)))

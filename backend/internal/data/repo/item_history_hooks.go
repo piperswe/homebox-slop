@@ -721,6 +721,3 @@ func tagHistoryHook(next ent.Mutator) ent.Mutator {
 		return next.Mutate(ctx, m)
 	})
 }
-
-// registerDetailHistory installs the hooks for the rows an item owns.
-func registerDetailHistory(_ *ent.Client) {}

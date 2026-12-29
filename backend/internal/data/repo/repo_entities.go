@@ -2248,7 +2248,9 @@ func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollect
 	if err != nil {
 		return 0, err
 	}
-	if err := deleteAttachmentRows(ctx, tx, gid, files); err != nil {
+	// The items go next, and their history with them, so their attachments
+	// are not recorded as removed first.
+	if err := deleteAttachmentRows(withItemsBeingDeleted(ctx), tx, gid, files); err != nil {
 		return 0, err
 	}
 	return tx.Entity.Delete().Where(filters...).Exec(ctx)
@@ -2674,8 +2676,21 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 
 	createdFields := 0
 	updatedFields := 0
+	matched := matchFieldsByName(fields, data.Fields)
+	existing := make(map[uuid.UUID]*ent.EntityField, len(fields))
+	for _, row := range fields {
+		existing[row.ID] = row
+	}
 	// Update Existing Fields
-	for _, f := range data.Fields {
+	for i, f := range data.Fields {
+		if id, ok := matched[i]; ok {
+			// The caller sent no ID, but this is the row it means. Its
+			// client reference resolves to that row.
+			f.ID = id
+			if createdFieldIDs != nil && f.ClientRef != nil {
+				createdFieldIDs[f.ClientRef.String()] = id
+			}
+		}
 		if f.ID == uuid.Nil {
 			create := db.EntityField.Create().
 				SetEntityID(data.ID).
@@ -2700,6 +2715,11 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 				createdFieldIDs[f.ClientRef.String()] = saved.ID
 			}
 			createdFields++
+			continue
+		}
+
+		if row := existing[f.ID]; row != nil && fieldUnchanged(row, f) {
+			fieldIds.Remove(f.ID)
 			continue
 		}
 
@@ -2752,6 +2772,59 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	)
 	fieldsSpan.End()
 	return nil
+}
+
+// matchFieldsByName pairs incoming custom fields that carry no ID with the
+// rows they mean, by index into incoming. Fields sent with an ID claim their
+// rows first. Of the rest, a field is paired only when it is the one incoming
+// field, and the row the one unclaimed row, with that name and type: several
+// fields may share a name, and guessing between them would move a value to
+// the wrong one.
+func matchFieldsByName(existing []*ent.EntityField, incoming []EntityFieldData) map[int]uuid.UUID {
+	type key struct{ name, kind string }
+	claimed := make(map[uuid.UUID]bool, len(incoming))
+	for _, f := range incoming {
+		if f.ID != uuid.Nil {
+			claimed[f.ID] = true
+		}
+	}
+	rows := map[key][]uuid.UUID{}
+	for _, row := range existing {
+		if !claimed[row.ID] {
+			k := key{row.Name, string(row.Type)}
+			rows[k] = append(rows[k], row.ID)
+		}
+	}
+	wanted := map[key][]int{}
+	for i, f := range incoming {
+		if f.ID == uuid.Nil {
+			k := key{f.Name, f.Type}
+			wanted[k] = append(wanted[k], i)
+		}
+	}
+	out := map[int]uuid.UUID{}
+	for k, indexes := range wanted {
+		if len(indexes) == 1 && len(rows[k]) == 1 {
+			out[indexes[0]] = rows[k][0]
+		}
+	}
+	return out
+}
+
+// fieldUnchanged reports whether saving f over row would change nothing.
+func fieldUnchanged(row *ent.EntityField, f EntityFieldData) bool {
+	if string(row.Type) != f.Type || row.Name != f.Name || row.TextValue != f.TextValue ||
+		row.NumberValue != f.NumberValue || row.BooleanValue != f.BooleanValue {
+		return false
+	}
+	switch {
+	case f.TimeValue != nil:
+		return row.TimeValue.Equal(f.TimeValue.Time)
+	case entityfield.Type(f.Type) == entityfield.TypeTime:
+		return row.TimeValue.IsZero()
+	default:
+		return true
+	}
 }
 
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
