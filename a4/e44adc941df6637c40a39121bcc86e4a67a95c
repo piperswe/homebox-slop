@@ -1,0 +1,19 @@
+backend/internal/data/migrations/fork_history.go
+  s_a22b5dc46efad1::t_1d6f90ed42d0b8 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4e44adc941df6637c40a39121bcc86e4a67a95c",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
