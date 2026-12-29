@@ -504,13 +504,6 @@
         "decimals": 2
     },
     {
-        "code": "GBP",
-        "local": "England",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
-    },
-    {
         "code": "XAF",
         "local": "Equatorial Guinea",
         "symbol": "Fr",
@@ -686,13 +679,6 @@
         "decimals": 2
     },
     {
-        "code": "GBP",
-        "local": "Guernsey",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
-    },
-    {
         "code": "GGP",
         "local": "Guernsey",
         "symbol": "£",
@@ -791,13 +777,6 @@
         "decimals": 2
     },
     {
-        "code": "GBP",
-        "local": "Isle of Man",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
-    },
-    {
         "code": "IMP",
         "local": "Isle of Man",
         "symbol": "£",
@@ -838,13 +817,6 @@
         "symbol": "¥",
         "name": "Japanese yen",
         "decimals": 0
-    },
-    {
-        "code": "GBP",
-        "local": "Jersey",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
     },
     {
         "code": "JEP",
@@ -1239,13 +1211,6 @@
         "decimals": 2
     },
     {
-        "code": "GBP",
-        "local": "Northern Ireland",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
-    },
-    {
         "code": "USD",
         "local": "Northern Mariana Islands",
         "symbol": "$",
@@ -1421,13 +1386,6 @@
         "decimals": 2
     },
     {
-        "code": "GBP",
-        "local": "Saint Helena, Ascension and Tristan da Cunha",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
-    },
-    {
         "code": "SHP",
         "local": "Saint Helena, Ascension and Tristan da Cunha",
         "symbol": "£",
@@ -1488,13 +1446,6 @@
         "local": "Saudi Arabia",
         "symbol": "ر.س",
         "name": "Saudi riyal",
-        "decimals": 2
-    },
-    {
-        "code": "GBP",
-        "local": "Scotland",
-        "symbol": "£",
-        "name": "British pound",
         "decimals": 2
     },
     {
@@ -1579,13 +1530,6 @@
         "local": "South Africa",
         "symbol": "R",
         "name": "South African rand",
-        "decimals": 2
-    },
-    {
-        "code": "GBP",
-        "local": "South Georgia",
-        "symbol": "£",
-        "name": "British pound",
         "decimals": 2
     },
     {
@@ -1799,6 +1743,69 @@
         "decimals": 2
     },
     {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
+        "code": "GBP",
+        "local": "United Kingdom",
+        "symbol": "£",
+        "name": "British pound",
+        "decimals": 2
+    },
+    {
         "code": "USD",
         "local": "United States",
         "symbol": "$",
@@ -1860,13 +1867,6 @@
         "symbol": "₫",
         "name": "Vietnamese đồng",
         "decimals": 0
-    },
-    {
-        "code": "GBP",
-        "local": "United Kingdom",
-        "symbol": "£",
-        "name": "British pound",
-        "decimals": 2
     },
     {
         "code": "XPF",
