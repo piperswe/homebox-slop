@@ -50,8 +50,9 @@
 
   const unavailable = useUnavailableOffline(
     () => reload(),
-    () => state.value === "loading"
+    () => state.value === "loading" || pulling
   );
+  let pulling = false;
   const { state, read, checked, lost, retry } = useRecordState({ scopeCurrent: context.scopeCurrent });
   const {
     data: tag,
@@ -78,7 +79,8 @@
     pending,
     async current => {
       const target = context.capture(tagId.value);
-      const response = await api.tags.get(target.id);
+      pulling = true;
+      const response = await api.tags.get(target.id).finally(() => (pulling = false));
       if (!target.current()) throw new Error("Tag changed");
       if (!current()) return undefined;
       const result = checked(target.id, response);

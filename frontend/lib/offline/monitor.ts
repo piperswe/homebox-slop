@@ -40,6 +40,8 @@ export function createMonitor(options: MonitorOptions) {
     state = reduce(state, event);
     const next = status();
     if (next !== previous) {
+      // Being back is reported once: here, or else by the next good probe.
+      if (next === "online") cameBack = false;
       options.onChange(next, previous, answered);
     }
   }

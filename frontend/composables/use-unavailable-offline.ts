@@ -45,13 +45,29 @@ export function useUnavailableOffline(refetch: () => unknown, loading: () => boo
     end();
   });
 
+  /** The probe for a failure may come too soon, and the next routine one is a minute away. */
+  function arm() {
+    timer ??= setTimeout(
+      () => {
+        timer = undefined;
+        notBefore = 0;
+        if (document.visibilityState !== "hidden") void probe();
+      },
+      Math.max(notBefore - Date.now(), RETRY_PAUSE_MS)
+    );
+  }
+
   // A proxy can refuse this data while the server itself is well. Each failure
   // starts a probe, so without a pause the two would chase each other.
   function reachable(how: Reachability) {
     // Also while a load is under way: should that fail, the next need not wait.
     if (how !== "checked") noPause();
     if (fetching || Date.now() < notBefore) return;
-    if (how !== "back" && loading()) return;
+    if (how !== "back" && loading()) {
+      // It may fail without a word to this function, so look again.
+      arm();
+      return;
+    }
     // In the background nothing is fetched; the monitor looks again when the page is shown.
     if (document.visibilityState === "hidden") return;
     disarm();
@@ -73,15 +89,7 @@ export function useUnavailableOffline(refetch: () => unknown, loading: () => boo
     if (!fetching) toast.error($i18nGlobal.t("offline.not_cached"), { id: "offline-not-cached" });
     fetching = false;
     stop ??= onVerifiedReachability(reachable);
-    // The probe for this failure may come too soon, and the next routine one is a minute away.
-    timer ??= setTimeout(
-      () => {
-        timer = undefined;
-        notBefore = 0;
-        if (document.visibilityState !== "hidden") void probe();
-      },
-      Math.max(notBefore - Date.now(), RETRY_PAUSE_MS)
-    );
+    arm();
     return true;
   };
 }

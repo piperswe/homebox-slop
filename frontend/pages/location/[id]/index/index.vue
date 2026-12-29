@@ -66,8 +66,9 @@
 
   const unavailable = useUnavailableOffline(
     () => reload(),
-    () => state.value === "loading"
+    () => state.value === "loading" || pulling
   );
+  let pulling = false;
   const { state, read, checked, lost, retry } = useRecordState({
     scopeCurrent: pageContext.scopeCurrent,
     isRecord: isEntityRecord,
@@ -96,7 +97,8 @@
     pending,
     async current => {
       const target = pageContext.capture(locationId.value);
-      const response = await api.items.getLocation(target.id);
+      pulling = true;
+      const response = await api.items.getLocation(target.id).finally(() => (pulling = false));
       if (!target.current()) throw new Error("Location changed");
       if (!current()) return undefined;
       const result = checked(target.id, response);

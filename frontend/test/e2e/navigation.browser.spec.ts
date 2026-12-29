@@ -1179,51 +1179,91 @@ test.describe("a record that could not be reached for a moment, while the server
     });
   }
 
-  /** From here on no timer of the page runs. Its requests do. */
-  async function stopClock(page: Page) {
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
-  }
-
-  /** Counts the checks of the connection that the page has dealt with, not just received. */
-  async function countChecks(page: Page) {
+  /**
+   * Counts the probes that the page's connection monitor has dealt with, not just received,
+   * and can hold them back. Other parts of the page ask for the status as well.
+   */
+  async function watchChecks(page: Page) {
     await page.addInitScript(() => {
-      const counter = window as unknown as { __checks: number };
-      counter.__checks = 0;
+      const checks = Object.assign(Promise.withResolvers<void>(), { done: 0, held: false });
+      (window as unknown as { __checks: typeof checks }).__checks = checks;
       const send = window.fetch.bind(window);
       window.fetch = async (...request) => {
+        const probe =
+          String(request[0]).endsWith("/api/v1/status") &&
+          Object.keys(request[1] ?? {})
+            .sort()
+            .join() === "cache,signal";
+        if (!probe) return send(...request);
+        if (checks.held) await checks.promise;
         const response = await send(...request);
-        if (!response.url.endsWith("/api/v1/status")) return response;
         const read = response.json.bind(response);
         response.json = async () => {
           const body = await read();
           // A message arrives after everything that follows from this answer at once.
           const { port1, port2 } = new MessageChannel();
-          port1.onmessage = () => counter.__checks++;
+          port1.onmessage = () => checks.done++;
           port2.postMessage(null);
           return body;
         };
         return response;
       };
     });
-    return () => page.evaluate(() => (window as unknown as { __checks: number }).__checks);
+    type Checked = Window & { __checks: PromiseWithResolvers<void> & { done: number; held: boolean } };
+    return {
+      done: () => page.evaluate(() => (window as unknown as Checked).__checks.done),
+      hold: () => page.evaluate(() => void ((window as unknown as Checked).__checks.held = true)),
+      release: () =>
+        page.evaluate(() => {
+          const checks = (window as unknown as Checked).__checks;
+          checks.held = false;
+          checks.resolve();
+        }),
+    };
+  }
+
+  /** What the page was about to send has been sent once this returns. */
+  const roundTrip = (page: Page) =>
+    page.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await (await fetch("/api/v1/status")).text();
+    });
+
+  /** Stops the clock at a point where a check of a server that is well no longer leads to an attempt. */
+  async function pauseAttempts(
+    page: Page,
+    outage: Awaited<ReturnType<typeof unreachable>>,
+    checks: Awaited<ReturnType<typeof watchChecks>>
+  ) {
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
+    await expect(async () => {
+      const [before, done] = [outage.attempts.length, await checks.done()];
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await expect.poll(checks.done).toBeGreaterThan(done);
+      await roundTrip(page);
+      await expect.poll(() => outage.failed).toBe(outage.attempts.length);
+      expect(outage.attempts.length).toBe(before);
+    }).toPass();
+  }
+
+  /** Lets time pass until the page has checked the server by itself, and could go on to load. */
+  async function pastPause(page: Page, checks: Awaited<ReturnType<typeof watchChecks>>) {
+    const before = await checks.done();
+    await expect(async () => {
+      // In steps, as a check gives up after five seconds on this clock.
+      await page.clock.runFor(2_000);
+      expect(await checks.done()).toBeGreaterThan(before);
+    }).toPass();
+    await roundTrip(page);
   }
 
   for (const kind of ["tag", "assets"] as const) {
     test(`${kind}: loads at once when the network is back, not at the next check`, async ({ page }) => {
       const { session, ...ids } = await signIn(page);
       const id = kind === "tag" ? ids.tag : (await send(page, session, "GET", `/entities/${ids.item}`)).assetId;
-      const checks = await countChecks(page);
+      const checks = await watchChecks(page);
       await page.clock.install();
       const outage = await unreachable(page, `/${kind}/${id}`, id, pathname => pathname.includes(id));
-      await stopClock(page);
-      // Until a check of a server that is well no longer leads to an attempt.
-      await expect(async () => {
-        const [before, checked] = [outage.attempts.length, await checks()];
-        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-        await expect.poll(checks).toBeGreaterThan(checked);
-        await expect.poll(() => outage.failed).toBe(outage.attempts.length);
-        expect(outage.attempts.length).toBe(before);
-      }).toPass();
+      await pauseAttempts(page, outage, checks);
       outage.over = true;
       await page.evaluate(() => window.dispatchEvent(new Event("online")));
       await expect.poll(() => outage.loaded).toBeTruthy();
@@ -1254,40 +1294,92 @@ test.describe("a record that could not be reached for a moment, while the server
     await expect.poll(failures).toHaveLength(2);
   });
 
-  test("item: what a load by hand has found is not lost to the page's own attempt", async ({ page }) => {
-    const { item } = await signIn(page);
-    const checks = await countChecks(page);
-    const started = Promise.withResolvers<void>();
-    const byHand = Promise.withResolvers<Route>();
-    let reads = 0;
-    await page.route(`**/api/v1/entities/${item}`, route => route.abort("failed"));
-    await page.route(`**/api/v1/entities/${item}/detail-context`, route => {
-      reads++;
-      // The first is never answered, and the page gives up on it.
-      if (reads === 1) return started.resolve();
-      if (reads === 2) return byHand.resolve(route);
-      return route.fulfill({ status: 502, body: "Bad gateway" });
+  for (const [found, heading] of [
+    ["there", "Cordless drill"],
+    ["gone", "Item not found"],
+  ] as const) {
+    test(`item: that a load by hand has found it ${found} is not lost to the page's own attempt`, async ({ page }) => {
+      const { item } = await signIn(page);
+      const checks = await watchChecks(page);
+      const started = Promise.withResolvers<void>();
+      const byHand = Promise.withResolvers<Route>();
+      let reads = 0;
+      await page.route(`**/api/v1/entities/${item}`, route => route.abort("failed"));
+      await page.route(`**/api/v1/entities/${item}/detail-context`, route => {
+        reads++;
+        // The first is never answered, and the page gives up on it.
+        if (reads === 1) return started.resolve();
+        if (reads === 2) return byHand.resolve(route);
+        return route.fulfill({ status: 502, body: "Bad gateway" });
+      });
+      await page.goto(`/item/${item}`);
+      await started.promise;
+      await expect.poll(checks.done).toBeGreaterThan(0);
+      // The page's own attempt has to wait for a check, which comes only after the click.
+      await checks.hold();
+      await page.getByRole("alert").getByRole("button", { name: "Try again" }).click({ timeout: 20_000 });
+      const route = await byHand.promise;
+      const before = await checks.done();
+      await checks.release();
+      await expect.poll(checks.done).toBeGreaterThan(before);
+      await (found === "there" ? route.continue() : refuse(404)(route));
+      await expect(title(page, heading)).toBeVisible();
+      await roundTrip(page);
+      expect(reads).toBe(2);
+      await expect(title(page, heading)).toBeVisible();
     });
-    await page.goto(`/item/${item}`);
-    await started.promise;
-    await expect.poll(checks).toBeGreaterThan(0);
-    // The page's own attempt has to wait for a check, which comes only after the click.
-    const clicked = Promise.withResolvers<void>();
-    await page.route("**/api/v1/status**", async route => {
-      await clicked.promise;
-      await route.continue().catch(() => undefined);
-    });
-    await page.getByRole("alert").getByRole("button", { name: "Try again" }).click({ timeout: 20_000 });
-    const route = await byHand.promise;
-    const before = await checks();
-    clicked.resolve();
-    await expect.poll(checks).toBeGreaterThan(before);
-    await route.continue();
-    await expect(title(page, "Cordless drill")).toBeVisible();
-    // Whatever was waiting behind that load has been sent before this.
-    await page.evaluate(() => fetch("/api/v1/status").then(response => response.text()));
-    expect(reads).toBe(2);
-    await expect(title(page, "Cordless drill")).toBeVisible();
+  }
+
+  test.describe("and is pulled", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    for (const [kind, name] of [
+      ["tag", "Workshop"],
+      ["location", "Tool cupboard"],
+    ] as const) {
+      test(`${kind}: the page's own attempt waits for the pull, and follows if that fails`, async ({ page }) => {
+        const { [kind]: id } = await signIn(page);
+        const checks = await watchChecks(page);
+        await page.clock.install();
+        const outage = await unreachable(page, `/${kind}/${id}`, id, pathname => pathname.includes(id));
+        await pauseAttempts(page, outage, checks);
+        const pulls = [Promise.withResolvers<Route>(), Promise.withResolvers<Route>()];
+        let reads = 0;
+        await page.route(
+          (url: URL) => url.pathname.startsWith("/api/") && url.pathname.endsWith(id),
+          route => (pulls[reads] ? pulls[reads++]!.resolve(route) : refuse(500)(route))
+        );
+        await pullToRefresh(page);
+        const first = await pulls[0]!.promise;
+        await pastPause(page, checks);
+        expect(reads).toBe(1);
+        await first.abort("failed");
+        // Now it is the page's turn.
+        await page.clock.resume();
+        await (await pulls[1]!.promise).continue();
+        await expect(title(page, name)).toBeVisible();
+      });
+
+      test(`${kind}: what a pull has found is used`, async ({ page }) => {
+        const { [kind]: id } = await signIn(page);
+        const checks = await watchChecks(page);
+        await page.clock.install();
+        const outage = await unreachable(page, `/${kind}/${id}`, id, pathname => pathname.includes(id));
+        await pauseAttempts(page, outage, checks);
+        const pull = Promise.withResolvers<Route>();
+        let reads = 0;
+        await page.route(
+          (url: URL) => url.pathname.startsWith("/api/") && url.pathname.endsWith(id),
+          route => (reads++ ? refuse(500)(route) : pull.resolve(route))
+        );
+        await pullToRefresh(page);
+        const route = await pull.promise;
+        await pastPause(page, checks);
+        await route.continue();
+        await expect(title(page, name)).toBeVisible();
+        await page.clock.resume();
+        expect(reads).toBe(1);
+      });
+    }
   });
 
   for (const [kind, path, record, name] of [
@@ -1322,6 +1414,8 @@ test.describe("a record that could not be reached for a moment, while the server
       // Now nothing gets through, and after two failed checks in a row the server counts as gone.
       const rest = (url: URL) => url.pathname.startsWith("/api/") && !url.pathname.endsWith(id + record);
       await page.route(rest, route => route.abort("failed"));
+      const status = "**/api/v1/status**";
+      await page.route(status, route => route.abort("failed"));
       await page.evaluate(() => window.dispatchEvent(new Event("online")));
       const gone = () => page.evaluate(() => sessionStorage.getItem("hb.offline.unreachable"));
       await expect.poll(gone, { timeout: 15_000 }).toBe("1");
@@ -1329,7 +1423,7 @@ test.describe("a record that could not be reached for a moment, while the server
       await again.click();
       const route = await byHand.promise;
       expect(await gone()).toBe("1");
-      // The first answer to get through is the one to that click.
+      // The first answer to get through is the one to that click, not a check.
       await page.unroute(rest);
       await route.continue();
       const field = page.getByRole("main").getByLabel(/^\W*Name/);
@@ -1350,18 +1444,16 @@ test.describe("a record that could not be reached for a moment, while the server
       if (reads === 1) return held.resolve(route);
       return refuse(500)(route);
     });
-    const checks = await countChecks(page);
-    await page.clock.install();
+    const checks = await watchChecks(page);
     await page.goto(`/template/${id}`);
     await expect(page.getByRole("alert").getByRole("button", { name: "Try again" })).toBeVisible();
     await collectionSettled(page, first);
-    await stopClock(page);
     await switchCollection(page, second);
     const route = await held.promise;
-    const before = await checks();
-    await page.clock.runFor(60_000);
-    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await expect.poll(checks).toBeGreaterThan(before);
+    const before = await checks.done();
+    // Were the page still waiting for the first collection, this would replace the load.
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect.poll(checks.done).toBeGreaterThan(before);
     await route.continue();
     await expect(title(page, "Template not found")).toBeVisible();
     expect(reads).toBe(1);

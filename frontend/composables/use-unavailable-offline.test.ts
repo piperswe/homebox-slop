@@ -175,6 +175,13 @@ test("only the server or the network coming back replaces a load under way", () 
   // Perhaps that very load, whose answer the page has yet to see.
   answered();
   expect(refetch).not.toHaveBeenCalled();
+  // That load may fail without a word, so the server is asked again.
+  vi.advanceTimersByTime(RETRY_PAUSE_MS);
+  expect(probe).toHaveBeenCalledTimes(1);
+  confirmOnline();
+  vi.advanceTimersByTime(RETRY_PAUSE_MS);
+  expect(probe).toHaveBeenCalledTimes(2);
+  expect(refetch).not.toHaveBeenCalled();
   reconnect();
   expect(refetch).toHaveBeenCalledTimes(1);
 

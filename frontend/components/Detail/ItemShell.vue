@@ -322,11 +322,11 @@
       if (target.current()) await refresh();
     });
   }
-  /** The page's own attempt. One by hand may be under way, and what that loads is not to be lost. */
+  /** The page's own attempt. One by hand may be under way, and what that finds out is not to be lost. */
   function loadMissing(): Promise<void> {
     const target = pageContext.capture(itemId.value);
     return itemWrites.run(async () => {
-      if (target.current() && !context.value) await refresh();
+      if (target.current() && !context.value && missingNetwork.value) await refresh();
     });
   }
   // A bulk operation may still be writing when the user opens a result.

@@ -83,6 +83,23 @@ describe("connectivity monitor", () => {
     expect(confirmed).toHaveBeenLastCalledWith(true);
   });
 
+  test("reports only once that the browser is back online", async () => {
+    const confirmed = vi.fn();
+    const changed = vi.fn();
+    const m = createMonitor({
+      probe: async () => true,
+      browserOnline: () => true,
+      visible: () => false,
+      onChange: changed,
+      onConfirmedOnline: confirmed,
+    });
+    m.browserChanged(false);
+    m.browserChanged(true);
+    expect(changed).toHaveBeenLastCalledWith("online", "offline", false);
+    await m.check();
+    expect(confirmed.mock.calls).toEqual([[false]]);
+  });
+
   test("tells an answer to an ordinary request from a probe", async () => {
     const changed = vi.fn();
     const probe = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
