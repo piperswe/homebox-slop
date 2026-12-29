@@ -1,0 +1,24 @@
+backend/internal/data/repo/item_history_hooks_test.go
+  s_93ad40ea3dcf93::t_a52ed01a260a3a 810,824-836
+  s_93ad40ea3dcf93::t_8551b1df48f452 837-838
+backend/internal/data/repo/repo_entities.go
+  s_93ad40ea3dcf93::t_a52ed01a260a3a 2788,2809-2811
+frontend/test/e2e/item-page.browser.spec.ts
+  s_93ad40ea3dcf93::t_a52ed01a260a3a 88,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d6e1eb80e4b17fe8da0a364e97cb725c7d72843f",
+  "prompts": {},
+  "sessions": {
+    "s_93ad40ea3dcf93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6a3a8cd-b7f3-42ec-844f-609f31ff88b3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
