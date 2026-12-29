@@ -1,0 +1,29 @@
+frontend/components/Garage/SchedulePanel.vue
+  s_07a18cadcf9dc4::t_b7b28576fe764d 60
+  s_07a18cadcf9dc4::t_946664a0618a86 242,261,949
+frontend/components/Garage/AppointmentsPanel.vue
+  s_07a18cadcf9dc4::t_f5f00777cc2f50 92,196-203,206,210-211
+  s_07a18cadcf9dc4::t_9f81614f46e758 24-25
+  s_07a18cadcf9dc4::t_946664a0618a86 83-88,205,207-209,242-243,386
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_07a18cadcf9dc4::t_29f3700b00b657 797
+  s_07a18cadcf9dc4::t_ceef3c908bdb66 794-796,798-802,982,1268-1273,1277-1278,1280-1287,1289
+frontend/components/Garage/ServiceHistoryList.vue
+  s_07a18cadcf9dc4::t_f5f00777cc2f50 64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55d5b9474f7afc70cd78b67f4a147bedfdfc0d29",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}

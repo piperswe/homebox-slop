@@ -1,0 +1,28 @@
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_07a18cadcf9dc4::t_f74a7ab683b7c8 1302,1304,1319,1389
+  s_07a18cadcf9dc4::t_a1aad25d050e75 1419,1421-1448,1450-1451
+  s_07a18cadcf9dc4::t_88bd9d957dca3e 969-970,980,985-1017,1329-1388,1390-1418
+  s_07a18cadcf9dc4::t_d0732603ce366e 1449
+  s_07a18cadcf9dc4::t_71f26d63859fa4 1420
+frontend/components/Garage/AppointmentsPanel.vue
+  s_07a18cadcf9dc4::t_a1aad25d050e75 336-337
+  s_07a18cadcf9dc4::t_153ff4a79bb1cc 26-28,38,87-88,168-169,197-210,213,235-239,247,250,268
+frontend/components/Garage/SchedulePanel.vue
+  s_07a18cadcf9dc4::t_153ff4a79bb1cc 61,244,952-953
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "16db833b986124404f5a636361c81585abff0865",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
