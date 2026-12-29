@@ -82,3 +82,34 @@ func TestSetUserCtxClearsInheritedCableActor(t *testing.T) {
 		})
 	}
 }
+
+func TestSetUserCtx_SetsActor(t *testing.T) {
+	uid := uuid.New()
+	ctx := SetUserCtx(context.Background(), &repo.UserOut{ID: uid, Name: "Ada"}, "tok")
+	assert.Equal(t, repo.Actor{Kind: repo.ActorUser, Origin: repo.OriginWeb, UserID: uid, Label: "Ada"}, repo.ActorFrom(ctx))
+
+	key := repo.ActorFrom(SetAPIKeyAuth(ctx))
+	assert.Equal(t, repo.Actor{Kind: repo.ActorAPIKey, Origin: repo.OriginAPI, UserID: uid, Label: "Ada"}, key)
+
+	// A user loaded through a key is labelled with the key's name.
+	named := SetAPIKeyAuth(SetUserCtx(context.Background(), &repo.UserOut{ID: uid, Name: "Ada", CredentialLabel: "Garage scanner"}, "tok"))
+	assert.Equal(t, "Garage scanner", repo.ActorFrom(named).Label)
+	assert.Equal(t, uid, repo.ActorFrom(named).UserID)
+
+	workload := SetWorkloadIdentityAuth(SetUserCtx(context.Background(), &repo.UserOut{ID: uid, Name: "Ada", CredentialLabel: "CI"}, "tok"), uuid.New())
+	assert.Equal(t, repo.ActorAPIKey, repo.ActorFrom(workload).Kind)
+	assert.Equal(t, "CI", repo.ActorFrom(workload).Label)
+}
+
+func TestSetUserCtx_KeepsMCPOrigin(t *testing.T) {
+	uid := uuid.New()
+	ctx := SetUserCtx(repo.WithActorOrigin(context.Background(), repo.OriginMCP), &repo.UserOut{ID: uid, Name: "Ada", CredentialLabel: "Desk agent"}, "tok")
+	assert.Equal(t, repo.Actor{Kind: repo.ActorUser, Origin: repo.OriginMCP, UserID: uid, Label: "Ada"}, repo.ActorFrom(ctx))
+	assert.Equal(t, repo.Actor{Kind: repo.ActorAPIKey, Origin: repo.OriginMCP, UserID: uid, Label: "Desk agent"}, repo.ActorFrom(SetAPIKeyAuth(ctx)))
+}
+
+func TestSetUserCtx_NilResetsActorToSystem(t *testing.T) {
+	ctx := SetUserCtx(context.Background(), &repo.UserOut{ID: uuid.New(), Name: "Ada"}, "tok")
+	ctx = SetUserCtx(ctx, nil, "")
+	assert.Equal(t, repo.Actor{Kind: repo.ActorSystem, Origin: repo.OriginSystem}, repo.ActorFrom(ctx))
+}

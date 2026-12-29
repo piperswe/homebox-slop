@@ -88,6 +88,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -4080,6 +4081,75 @@ func init() {
 	itemeditreceiptDescID := itemeditreceiptMixinFields0[0].Descriptor()
 	// itemeditreceipt.DefaultID holds the default value on creation for the id field.
 	itemeditreceipt.DefaultID = itemeditreceiptDescID.Default.(func() uuid.UUID)
+	itemhistoryMixin := schema.ItemHistory{}.Mixin()
+	itemhistoryMixinFields0 := itemhistoryMixin[0].Fields()
+	_ = itemhistoryMixinFields0
+	itemhistoryFields := schema.ItemHistory{}.Fields()
+	_ = itemhistoryFields
+	// itemhistoryDescCreatedAt is the schema descriptor for created_at field.
+	itemhistoryDescCreatedAt := itemhistoryMixinFields0[1].Descriptor()
+	// itemhistory.DefaultCreatedAt holds the default value on creation for the created_at field.
+	itemhistory.DefaultCreatedAt = itemhistoryDescCreatedAt.Default.(func() time.Time)
+	// itemhistoryDescUpdatedAt is the schema descriptor for updated_at field.
+	itemhistoryDescUpdatedAt := itemhistoryMixinFields0[2].Descriptor()
+	// itemhistory.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	itemhistory.DefaultUpdatedAt = itemhistoryDescUpdatedAt.Default.(func() time.Time)
+	// itemhistory.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	itemhistory.UpdateDefaultUpdatedAt = itemhistoryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// itemhistoryDescActorKind is the schema descriptor for actor_kind field.
+	itemhistoryDescActorKind := itemhistoryFields[3].Descriptor()
+	// itemhistory.ActorKindValidator is a validator for the "actor_kind" field. It is called by the builders before save.
+	itemhistory.ActorKindValidator = itemhistoryDescActorKind.Validators[0].(func(string) error)
+	// itemhistoryDescActorOrigin is the schema descriptor for actor_origin field.
+	itemhistoryDescActorOrigin := itemhistoryFields[4].Descriptor()
+	// itemhistory.DefaultActorOrigin holds the default value on creation for the actor_origin field.
+	itemhistory.DefaultActorOrigin = itemhistoryDescActorOrigin.Default.(string)
+	// itemhistory.ActorOriginValidator is a validator for the "actor_origin" field. It is called by the builders before save.
+	itemhistory.ActorOriginValidator = itemhistoryDescActorOrigin.Validators[0].(func(string) error)
+	// itemhistoryDescActorLabel is the schema descriptor for actor_label field.
+	itemhistoryDescActorLabel := itemhistoryFields[6].Descriptor()
+	// itemhistory.DefaultActorLabel holds the default value on creation for the actor_label field.
+	itemhistory.DefaultActorLabel = itemhistoryDescActorLabel.Default.(string)
+	// itemhistory.ActorLabelValidator is a validator for the "actor_label" field. It is called by the builders before save.
+	itemhistory.ActorLabelValidator = itemhistoryDescActorLabel.Validators[0].(func(string) error)
+	// itemhistoryDescKind is the schema descriptor for kind field.
+	itemhistoryDescKind := itemhistoryFields[9].Descriptor()
+	// itemhistory.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	itemhistory.KindValidator = itemhistoryDescKind.Validators[0].(func(string) error)
+	// itemhistoryDescField is the schema descriptor for field field.
+	itemhistoryDescField := itemhistoryFields[10].Descriptor()
+	// itemhistory.DefaultField holds the default value on creation for the field field.
+	itemhistory.DefaultField = itemhistoryDescField.Default.(string)
+	// itemhistoryDescOldValue is the schema descriptor for old_value field.
+	itemhistoryDescOldValue := itemhistoryFields[11].Descriptor()
+	// itemhistory.DefaultOldValue holds the default value on creation for the old_value field.
+	itemhistory.DefaultOldValue = itemhistoryDescOldValue.Default.(string)
+	// itemhistoryDescNewValue is the schema descriptor for new_value field.
+	itemhistoryDescNewValue := itemhistoryFields[12].Descriptor()
+	// itemhistory.DefaultNewValue holds the default value on creation for the new_value field.
+	itemhistory.DefaultNewValue = itemhistoryDescNewValue.Default.(string)
+	// itemhistoryDescRefLabel is the schema descriptor for ref_label field.
+	itemhistoryDescRefLabel := itemhistoryFields[14].Descriptor()
+	// itemhistory.DefaultRefLabel holds the default value on creation for the ref_label field.
+	itemhistory.DefaultRefLabel = itemhistoryDescRefLabel.Default.(string)
+	// itemhistoryDescBasis is the schema descriptor for basis field.
+	itemhistoryDescBasis := itemhistoryFields[15].Descriptor()
+	// itemhistory.DefaultBasis holds the default value on creation for the basis field.
+	itemhistory.DefaultBasis = itemhistoryDescBasis.Default.(string)
+	// itemhistory.BasisValidator is a validator for the "basis" field. It is called by the builders before save.
+	itemhistory.BasisValidator = itemhistoryDescBasis.Validators[0].(func(string) error)
+	// itemhistoryDescSource is the schema descriptor for source field.
+	itemhistoryDescSource := itemhistoryFields[16].Descriptor()
+	// itemhistory.DefaultSource holds the default value on creation for the source field.
+	itemhistory.DefaultSource = itemhistoryDescSource.Default.(string)
+	// itemhistoryDescImported is the schema descriptor for imported field.
+	itemhistoryDescImported := itemhistoryFields[17].Descriptor()
+	// itemhistory.DefaultImported holds the default value on creation for the imported field.
+	itemhistory.DefaultImported = itemhistoryDescImported.Default.(bool)
+	// itemhistoryDescID is the schema descriptor for id field.
+	itemhistoryDescID := itemhistoryMixinFields0[0].Descriptor()
+	// itemhistory.DefaultID holds the default value on creation for the id field.
+	itemhistory.DefaultID = itemhistoryDescID.Default.(func() uuid.UUID)
 	labeltemplateMixin := schema.LabelTemplate{}.Mixin()
 	labeltemplateMixinFields0 := labeltemplateMixin[0].Fields()
 	_ = labeltemplateMixinFields0

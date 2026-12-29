@@ -641,6 +641,18 @@ func garageArchiveForVersion(t *testing.T, raw []byte, version int) []byte {
 		if version < attachmentOrganizationArchiveVersion && name == "attachments.json" {
 			return legacyAttachmentTable(t, data)
 		}
+		if version < itemHistoryArchiveVersion && name == entitiesTable+".json" {
+			// Archives before version 25 have no AI description or native barcode.
+			var rows []map[string]any
+			require.NoError(t, json.Unmarshal(data, &rows))
+			for _, row := range rows {
+				delete(row, "ai_description")
+				delete(row, "product_barcode")
+			}
+			out, err := json.Marshal(rows)
+			require.NoError(t, err)
+			return out
+		}
 		if version < wheelWarningsArchiveVersion && name == partsActions+".json" {
 			var rows []map[string]any
 			require.NoError(t, json.Unmarshal(data, &rows))

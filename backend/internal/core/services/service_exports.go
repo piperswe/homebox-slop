@@ -38,7 +38,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = maintenanceCostArchiveVersion
+const ExportSchemaVersion = itemHistoryArchiveVersion
 const maintenanceCostArchiveVersion = 24
 const wheelWarningsArchiveVersion = 23
 const attachmentOrganizationArchiveVersion = 22
@@ -296,7 +296,7 @@ var exportTables = slices.Concat([]tableSpec{
 		omitColumns:  []string{"actor_id"},
 	},
 }, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
-	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables)
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables, itemHistoryArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -486,6 +486,7 @@ func (s *ExportService) checkRestoreSeeds(ctx context.Context, db sqlQuerier, gi
             AND quantity=1 AND asset_id=0 AND NOT insured AND NOT archived AND NOT sync_child_entity_locations
             AND entity_children IS NULL AND entity_location_entities IS NULL AND entity_type_entities IS NOT NULL
             AND COALESCE(serial_number,'')='' AND COALESCE(model_number,'')='' AND COALESCE(manufacturer,'')=''
+            AND COALESCE(ai_description,'')='' AND COALESCE(product_barcode,'')=''
             AND NOT lifetime_warranty AND NOT notify_warranty_expiration AND warranty_expires IS NULL AND COALESCE(warranty_details,'')=''
             AND purchase_date IS NULL AND purchase_price=0 AND COALESCE(purchase_from,'')='' AND NOT garage_purchase_price_known
             AND estimated_market_value IS NULL AND estimated_market_value_date IS NULL AND COALESCE(estimated_market_value_justification,'')=''
@@ -2542,6 +2543,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
 			}
+			remapItemHistoryRef(spec.name, row, idMap)
 			newID, err := remapImportRow(row, spec, gid, userID, remapFK, idMap.remember)
 			if err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
@@ -2650,6 +2652,10 @@ func prepareArchiveRow(spec tableSpec, version int, legacyCostCutoff string, row
 		}
 	case "garage_corrections":
 		row["historical"] = true
+	case itemHistoryTable:
+		// Runs are not in archives, and a restored row is marked so nothing
+		// treats it as written by this instance.
+		row["imported"] = true
 	case maintenanceArchiveTable:
 		if err := normalizeArchiveDates(row, version, "date", "scheduled_date"); err != nil {
 			return err

@@ -130,6 +130,7 @@ func (r *APIKeyRepository) GetUserFromToken(ctx context.Context, tokenHash []byt
 
 	out := mapUserOut(key.Edges.User)
 	out.CredentialCableScope = key.CableScope
+	out.CredentialLabel = key.Name
 	span.SetAttributes(
 		attribute.Bool("api_key.found", true),
 		attribute.String("api_key.id", key.ID.String()),

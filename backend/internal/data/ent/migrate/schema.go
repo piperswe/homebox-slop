@@ -4464,6 +4464,62 @@ var (
 			},
 		},
 	}
+	// ItemHistoriesColumns holds the columns for the "item_histories" table.
+	ItemHistoriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "change_set", Type: field.TypeUUID},
+		{Name: "actor_kind", Type: field.TypeString, Size: 16},
+		{Name: "actor_origin", Type: field.TypeString, Size: 16, Default: "system"},
+		{Name: "actor_user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "actor_label", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "run_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "attempt_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kind", Type: field.TypeString, Size: 24},
+		{Name: "field", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "old_value", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "new_value", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "ref_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "ref_label", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "basis", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "source", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "imported", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// ItemHistoriesTable holds the schema information for the "item_histories" table.
+	ItemHistoriesTable = &schema.Table{
+		Name:       "item_histories",
+		Columns:    ItemHistoriesColumns,
+		PrimaryKey: []*schema.Column{ItemHistoriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "item_histories_groups_group",
+				Columns:    []*schema.Column{ItemHistoriesColumns[19]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "item_histories_entities_entity",
+				Columns:    []*schema.Column{ItemHistoriesColumns[20]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "item_history_entity",
+				Unique:  false,
+				Columns: []*schema.Column{ItemHistoriesColumns[20], ItemHistoriesColumns[1], ItemHistoriesColumns[0]},
+			},
+			{
+				Name:    "item_history_run",
+				Unique:  false,
+				Columns: []*schema.Column{ItemHistoriesColumns[19], ItemHistoriesColumns[8]},
+			},
+		},
+	}
 	// LabelTemplatesColumns holds the columns for the "label_templates" table.
 	LabelTemplatesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6176,6 +6232,7 @@ var (
 		HistoricalEventsTable,
 		InvoiceAllocationsTable,
 		ItemEditReceiptsTable,
+		ItemHistoriesTable,
 		LabelTemplatesTable,
 		MaintenanceEntriesTable,
 		MeterSegmentsTable,
@@ -6496,6 +6553,8 @@ func init() {
 	InvoiceAllocationsTable.ForeignKeys[0].RefTable = ServiceInvoicesTable
 	InvoiceAllocationsTable.ForeignKeys[1].RefTable = ServiceVisitsTable
 	ItemEditReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
+	ItemHistoriesTable.ForeignKeys[0].RefTable = GroupsTable
+	ItemHistoriesTable.ForeignKeys[1].RefTable = EntitiesTable
 	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = EntitiesTable
