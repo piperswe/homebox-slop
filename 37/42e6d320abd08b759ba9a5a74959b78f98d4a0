@@ -1,0 +1,19 @@
+.github/workflows/partial-backend.yaml
+  s_93ad40ea3dcf93::t_0e172f0c87c9ad 51,58-62,139-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3742e6d320abd08b759ba9a5a74959b78f98d4a0",
+  "prompts": {},
+  "sessions": {
+    "s_93ad40ea3dcf93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6a3a8cd-b7f3-42ec-844f-609f31ff88b3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
