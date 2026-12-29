@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"time"
+
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
@@ -40,6 +42,10 @@ func (Group) Fields() []ent.Field {
 		field.Bool("garage_enabled").Default(false),
 		field.String("garage_time_zone").MaxLen(128).Default("UTC"),
 		field.Bool("garage_effects_paused").Default(true),
+		// Set once the one-time move of legacy "Product Barcode" custom fields
+		// into entities.product_barcode has run. New collections start with it set.
+		// Only collections that predate the column (NULL after migration 45) are ever moved.
+		field.Time("legacy_barcodes_moved_at").Optional().Nillable().Default(time.Now).StructTag(`json:"-" swaggerignore:"true"`),
 	}
 }
 

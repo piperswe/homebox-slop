@@ -170,6 +170,7 @@ func checkCaptureDraftRoom(ctx context.Context, db *ent.Client, gid uuid.UUID, n
 }
 
 func (r *GarageRepository) CreateCaptureDraft(ctx context.Context, gid, itemID uuid.UUID, in CaptureDraftCreate, now time.Time) (*ent.CaptureDraft, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -356,6 +357,7 @@ func (r *GarageRepository) ExistingCaptureSourceKeys(ctx context.Context, gid, i
 // PreviewCaptureReadings evaluates a batch in order against the same meter
 // transaction used for confirmation. No records or reminder state commit.
 func (r *GarageRepository) PreviewCaptureReadings(ctx context.Context, gid uuid.UUID, changes []UsageReadingChange, now time.Time) ([]error, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err

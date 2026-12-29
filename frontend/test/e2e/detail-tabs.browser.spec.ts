@@ -138,6 +138,7 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
     "Contents",
     "Issues",
     "Maintenance",
+    "History",
   ]);
   const maintenance = bar.getByRole("tab", { name: "Maintenance", exact: true });
   const edit = page.getByRole("link", { name: "Edit", exact: true });

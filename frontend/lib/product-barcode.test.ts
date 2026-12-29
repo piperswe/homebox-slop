@@ -9,14 +9,16 @@ import {
   fieldValue,
   gtinEquivalents,
   newTextField,
-  normalizeProductBarcodeFields,
+  normalizeProductBarcode,
   parseProductBarcode,
-  PRODUCT_BARCODE_FIELD,
   PRODUCT_BARCODE_RAW_FIELD,
   setProductBarcode,
   snapshotProductBarcode,
-  upsertTextField,
+  TEMPLATE_BARCODE_FIELD,
+  templateBarcode,
+  type BarcodeHolder,
 } from "./product-barcode";
+import vectors from "../../backend/pkgs/gtin/testdata/vectors.json";
 
 const A = "036000291452";
 const B = "4006381333931";
@@ -93,76 +95,116 @@ describe("parseProductBarcode", () => {
   });
 });
 
-describe("managed fields", () => {
-  const other = { ...newTextField("Colour", "red"), id: "1" };
-
-  it("adds, updates and removes both fields without touching others", () => {
-    const added = setProductBarcode([other], A, `0${A}`);
-    expect(added).toHaveLength(3);
-    expect(added[0]).toBe(other);
-    expect(fieldValue(added, PRODUCT_BARCODE_FIELD)).toBe(A);
-    expect(fieldValue(added, PRODUCT_BARCODE_RAW_FIELD)).toBe(`0${A}`);
-
-    const withIds = added.map((f, i) => ({ ...f, id: String(i + 1) }));
-    const updated = setProductBarcode(withIds, B, B);
-    expect(updated.map(f => f.id)).toEqual(["1", "2", "3"]);
-    expect(setProductBarcode(updated, "", "")).toEqual([other]);
+describe("shared vectors", () => {
+  // The server reads the same file, so the two parsers accept the same codes.
+  it("parses every vector as the server does", () => {
+    expect(vectors.parse.length).toBeGreaterThan(0);
+    for (const { input, code } of vectors.parse as { input: string; code: string | null }[]) {
+      expect(parseProductBarcode(input)?.code ?? null, JSON.stringify(input)).toBe(code);
+    }
   });
 
-  const loadedFields = setProductBarcode([other], A, `0${A}`);
-  const loaded = snapshotProductBarcode(loadedFields);
-  const save = (value: string, applied: ReturnType<typeof parseProductBarcode> = null) => {
-    const fields = upsertTextField(loadedFields, PRODUCT_BARCODE_FIELD, value);
-    return normalizeProductBarcodeFields(fields, loaded, applied);
-  };
-  const raw = (fields: ReturnType<typeof save>) => fieldValue(fields ?? [], PRODUCT_BARCODE_RAW_FIELD);
+  it("spells a code the ways the server does", () => {
+    for (const { code, variants } of vectors.variants) {
+      expect(barcodeVariants(code), code).toEqual(variants);
+    }
+  });
+});
+
+describe("the item's barcode and its raw scan", () => {
+  const other = { ...newTextField("Colour", "red"), id: "1" };
+  const item = (productBarcode: string, fields = [other]): BarcodeHolder => ({ productBarcode, fields });
+
+  it("sets, updates and removes the barcode and the raw scan without touching other fields", () => {
+    const added = setProductBarcode(item(""), A, `0${A}`);
+    expect(added.productBarcode).toBe(A);
+    expect(added.fields).toHaveLength(2);
+    expect(added.fields[0]).toBe(other);
+    expect(fieldValue(added.fields, PRODUCT_BARCODE_RAW_FIELD)).toBe(`0${A}`);
+
+    const withIds = { ...added, fields: added.fields.map((f, i) => ({ ...f, id: String(i + 1) })) };
+    const updated = setProductBarcode(withIds, B, B);
+    expect(updated.productBarcode).toBe(B);
+    expect(updated.fields.map(f => f.id)).toEqual(["1", "2"]);
+    expect(setProductBarcode(updated, "", "")).toEqual({ productBarcode: "", fields: [other] });
+  });
+
+  it("never stores the code in a custom field, and never reads one as the code", () => {
+    const own = newTextField(TEMPLATE_BARCODE_FIELD, B);
+    const set = setProductBarcode(item("", [own]), A, A);
+    expect(set.fields.filter(f => f.name === TEMPLATE_BARCODE_FIELD)).toEqual([own]);
+    expect(snapshotProductBarcode(item("", [own])).value).toBe("");
+    // Clearing the barcode leaves the owner's field of that name alone.
+    expect(setProductBarcode(set, "", "").fields).toEqual([own]);
+  });
+
+  const loadedItem = setProductBarcode(item(""), A, `0${A}`);
+  const loaded = snapshotProductBarcode(loadedItem);
+  const save = (value: string, applied: ReturnType<typeof parseProductBarcode> = null) =>
+    normalizeProductBarcode({ ...loadedItem, productBarcode: value }, loaded, applied);
+  const raw = (saved: ReturnType<typeof save>) => fieldValue(saved?.fields ?? [], PRODUCT_BARCODE_RAW_FIELD);
 
   it("leaves an untouched value alone, even an invalid one", () => {
-    const legacy = setProductBarcode([], "not-a-code", "x");
-    expect(normalizeProductBarcodeFields(legacy, snapshotProductBarcode(legacy))).toBe(legacy);
+    const stored = setProductBarcode(item("", []), "not-a-code", "x");
+    expect(normalizeProductBarcode(stored, snapshotProductBarcode(stored))).toBe(stored);
   });
 
   it("restores the stored raw value when an applied lookup is undone", () => {
     const applied = parseProductBarcode("4006381333931")!;
-    const stored = setProductBarcode([], "036000291452", "0036000291452");
+    const stored = setProductBarcode(item("", []), "036000291452", "0036000291452");
     const scanned = setProductBarcode(stored, applied.code, applied.raw);
-    const undone = upsertTextField(scanned, PRODUCT_BARCODE_FIELD, "036000291452");
-    expect(normalizeProductBarcodeFields(undone, snapshotProductBarcode(stored), applied)).toEqual(stored);
+    const undone = { ...scanned, productBarcode: "036000291452" };
+    expect(normalizeProductBarcode(undone, snapshotProductBarcode(stored), applied)).toEqual(stored);
 
-    const cleared = upsertTextField(setProductBarcode([], applied.code, applied.raw), PRODUCT_BARCODE_FIELD, "");
-    expect(normalizeProductBarcodeFields(cleared, snapshotProductBarcode([]), applied)).toEqual([]);
+    const cleared = { ...setProductBarcode(item("", []), applied.code, applied.raw), productBarcode: "" };
+    expect(normalizeProductBarcode(cleared, snapshotProductBarcode(item("", [])), applied)).toEqual(item("", []));
   });
 
-  it("refuses a second managed field", () => {
-    const stored = setProductBarcode([], "036000291452", "036000291452");
-    const doubled = [...stored, newTextField(PRODUCT_BARCODE_FIELD, "nonsense")];
-    expect(normalizeProductBarcodeFields(doubled, snapshotProductBarcode(stored))).toBeNull();
+  it("refuses a second raw-scan field", () => {
+    const stored = setProductBarcode(item("", []), "036000291452", "036000291452");
+    const doubled = { ...stored, fields: [...stored.fields, newTextField(PRODUCT_BARCODE_RAW_FIELD, "nonsense")] };
+    expect(normalizeProductBarcode(doubled, snapshotProductBarcode(stored))).toBeNull();
     // One that was stored that way already does not block a save.
-    expect(normalizeProductBarcodeFields(doubled, snapshotProductBarcode(doubled))).toBe(doubled);
+    expect(normalizeProductBarcode(doubled, snapshotProductBarcode(doubled))).toBe(doubled);
   });
 
-  it("displaces a template's barcode only when the item has none", () => {
-    const template = [{ name: PRODUCT_BARCODE_FIELD }];
+  it("reads a template's barcode only from one valid text field", () => {
+    const field = (textValue: string, type = "text") => ({ name: TEMPLATE_BARCODE_FIELD, type, textValue });
+    expect(templateBarcode([field(A)])).toBe(A);
+    expect(templateBarcode([field(`0${A}`)])).toBe(`0${A}`);
+    expect(templateBarcode([field("not a code")])).toBe("");
+    expect(templateBarcode([field(A, "number")])).toBe("");
+    expect(templateBarcode([field(A), field(B)])).toBe("");
+    expect(templateBarcode([{ name: "Colour", type: "text", textValue: A }])).toBe("");
+    expect(templateBarcode(null)).toBe("");
+  });
+
+  it("displaces a template's raw scan only when the item has none", () => {
+    const template = [{ name: TEMPLATE_BARCODE_FIELD }, { name: PRODUCT_BARCODE_RAW_FIELD }];
     expect(displaceTemplateBarcode([], template).map(f => [f.name, f.textValue])).toEqual([
-      [PRODUCT_BARCODE_FIELD, ""],
+      [PRODUCT_BARCODE_RAW_FIELD, ""],
     ]);
-    const own = setProductBarcode([], "036000291452", "036000291452");
+    // The code is sent as the item's barcode, not as a field.
+    expect(displaceTemplateBarcode([], [{ name: TEMPLATE_BARCODE_FIELD }])).toEqual([]);
+    const own = setProductBarcode(item("", []), "036000291452", "036000291452").fields;
     expect(displaceTemplateBarcode(own, template)).toEqual(own);
   });
 
   it("refuses a changed invalid value and drops a cleared one", () => {
     expect(save("123")).toBeNull();
-    expect(save("")).toEqual([other]);
+    expect(save("")).toEqual({ productBarcode: "", fields: [other] });
   });
 
   it("canonicalises a typed value and keeps what was typed as raw", () => {
     const saved = save("400638 1333931")!;
-    expect(fieldValue(saved, PRODUCT_BARCODE_FIELD)).toBe(B);
+    expect(saved.productBarcode).toBe(B);
     expect(raw(saved)).toBe("400638 1333931");
   });
 
   it("keeps the original raw value for an equivalent code", () => {
-    expect(raw(save(` ${A}`))).toBe(`0${A}`);
+    const saved = save(` ${A}`)!;
+    expect(saved.productBarcode).toBe(A);
+    expect(raw(saved)).toBe(`0${A}`);
   });
 
   it("does not attach a stale scan to a later edit", () => {

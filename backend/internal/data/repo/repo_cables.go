@@ -238,6 +238,7 @@ func readCablePaths(ctx context.Context, db *ent.Client, gid uuid.UUID, d *Cable
 }
 
 func (r *EntityRepository) SaveCable(ctx context.Context, gid, id uuid.UUID, in CableSave, autoAsset bool) (CableDetail, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return CableDetail{}, err

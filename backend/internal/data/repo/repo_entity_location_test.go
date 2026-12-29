@@ -420,13 +420,13 @@ func TestEntityLocation_TreeKeepsChildWhoseOverrideIsNoLongerALocation(t *testin
 	cases := map[string]func(t *testing.T, f locationFixture, spare EntityOut){
 		// The Basement becomes an item.
 		"target no longer a location": func(t *testing.T, f locationFixture, _ EntityOut) {
-			require.NoError(t, tClient.Entity.UpdateOneID(f.basement.ID).SetEntityTypeID(f.itemType).Exec(context.Background()))
+			require.NoError(t, tClient.Entity.UpdateOneID(f.basement.ID).SetEntityTypeID(f.itemType).Exec(FixtureCtx(context.Background())))
 		},
 		// The override points at a location in another group. Writes reject
 		// this, so it can only come from bad data.
 		"target in another group": func(t *testing.T, f locationFixture, spare EntityOut) {
 			other := newLocationFixture(t, "loc-tree-stale-override-other")
-			require.NoError(t, tClient.Entity.UpdateOneID(spare.ID).SetLocationID(other.basement.ID).Exec(context.Background()))
+			require.NoError(t, tClient.Entity.UpdateOneID(spare.ID).SetLocationID(other.basement.ID).Exec(FixtureCtx(context.Background())))
 		},
 	}
 
@@ -765,7 +765,7 @@ func TestEntityLocation_RejectsPlacementLoops(t *testing.T) {
 		// or the box itself, is stored.
 		// Simulate a legacy malformed location (new writes reject locations
 		// under items), so cycle detection also protects historical data.
-		require.NoError(t, tClient.Entity.UpdateOneID(f.basement.ID).SetParentID(pouch).Exec(ctx))
+		require.NoError(t, tClient.Entity.UpdateOneID(f.basement.ID).SetParentID(pouch).Exec(FixtureCtx(ctx)))
 		rejects(t, locationField, update(bag, box, f.basement.ID))
 		rejects(t, locationField, tRepos.Entities.Patch(ctx, f.gid, bag, EntityPatch{LocationID: f.basement.ID}))
 		require.NoError(t, update(f.basement.ID, uuid.Nil, uuid.Nil))
@@ -794,8 +794,8 @@ func TestEntityLocation_ExistingLoopStaysEditable(t *testing.T) {
 		ids = append(ids, out.ID)
 	}
 	one, two, three := ids[0], ids[1], ids[2]
-	require.NoError(t, tClient.Entity.UpdateOneID(one).SetParentID(two).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(two).SetParentID(one).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(one).SetParentID(two).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(two).SetParentID(one).Exec(FixtureCtx(ctx)))
 
 	update := func(id, parent uuid.UUID) error {
 		_, err := tRepos.Entities.UpdateByGroup(ctx, f.gid, EntityUpdate{ID: id, Name: "Renamed", Quantity: 1, ParentID: parent})

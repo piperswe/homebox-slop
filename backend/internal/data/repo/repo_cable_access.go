@@ -95,6 +95,7 @@ func (r *ExportRepository) MarkCableArchive(ctx context.Context, gid, id uuid.UU
 
 // SetCableViewer is exposed only to interactive collection owners.
 func (r *GroupRepository) SetCableViewer(ctx context.Context, gid, userID uuid.UUID, viewer bool) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

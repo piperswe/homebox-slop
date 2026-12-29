@@ -28,8 +28,8 @@ func TestZeroOutTimeFieldsOnlyUpdatesNoncanonicalDates(t *testing.T) {
 	normalized := makeItem("Already normalized")
 	legacy := makeItem("Legacy date")
 	date := time.Date(2025, 4, 3, 0, 0, 0, 0, time.UTC)
-	require.NoError(t, tClient.Entity.UpdateOneID(normalized.ID).SetPurchaseDate(date).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(legacy.ID).SetPurchaseDate(date.Add(6*time.Hour)).SetWarrantyExpires(time.Time{}).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(normalized.ID).SetPurchaseDate(date).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(legacy.ID).SetPurchaseDate(date.Add(6*time.Hour)).SetWarrantyExpires(time.Time{}).Exec(FixtureCtx(ctx)))
 	before, err := tClient.Entity.Get(ctx, clean.ID)
 	require.NoError(t, err)
 	count, err := tRepos.Entities.ZeroOutTimeFields(ctx, f.gid)
@@ -143,10 +143,10 @@ func TestStatsSQLiteDefaultTimeFormat(t *testing.T) {
 		SetPropulsion(caps.Propulsion).SetFinalDrive(caps.FinalDrive).
 		SetSuspension(caps.Suspension).SetBattery(caps.Battery).
 		SetRegistration(caps.Registration).SetDistanceUnit(caps.DistanceUnit).
-		SetRidingHours(caps.RidingHours).Exec(ctx))
+		SetRidingHours(caps.RidingHours).Exec(FixtureCtx(ctx)))
 	require.NoError(t, client.Entity.UpdateOneID(disposed.ID).
 		SetGarageDispositionKind(string(garage.DispositionGift)).SetGarageDispositionPrecision(string(garage.DispositionUndated)).
-		SetEstimatedMarketValue(25000).SetWarrantyExpires(now.Add(time.Hour)).Exec(ctx))
+		SetEstimatedMarketValue(25000).SetWarrantyExpires(now.Add(time.Hour)).Exec(FixtureCtx(ctx)))
 	// Add an active future warranty whose local textual timestamp is much
 	// earlier than UTC; lexical comparisons would misclassify this instant.
 	active, err := repos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Active offset warranty", EntityTypeID: typ.ID})

@@ -101,6 +101,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -312,6 +313,8 @@ type Client struct {
 	InvoiceAllocation *InvoiceAllocationClient
 	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
 	ItemEditReceipt *ItemEditReceiptClient
+	// ItemHistory is the client for interacting with the ItemHistory builders.
+	ItemHistory *ItemHistoryClient
 	// LabelTemplate is the client for interacting with the LabelTemplate builders.
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
@@ -476,6 +479,7 @@ func (c *Client) init() {
 	c.HistoricalEvent = NewHistoricalEventClient(c.config)
 	c.InvoiceAllocation = NewInvoiceAllocationClient(c.config)
 	c.ItemEditReceipt = NewItemEditReceiptClient(c.config)
+	c.ItemHistory = NewItemHistoryClient(c.config)
 	c.LabelTemplate = NewLabelTemplateClient(c.config)
 	c.MaintenanceEntry = NewMaintenanceEntryClient(c.config)
 	c.MeterSegment = NewMeterSegmentClient(c.config)
@@ -687,6 +691,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
 		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
+		ItemHistory:                 NewItemHistoryClient(cfg),
 		LabelTemplate:               NewLabelTemplateClient(cfg),
 		MaintenanceEntry:            NewMaintenanceEntryClient(cfg),
 		MeterSegment:                NewMeterSegmentClient(cfg),
@@ -825,6 +830,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
 		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
+		ItemHistory:                 NewItemHistoryClient(cfg),
 		LabelTemplate:               NewLabelTemplateClient(cfg),
 		MaintenanceEntry:            NewMaintenanceEntryClient(cfg),
 		MeterSegment:                NewMeterSegmentClient(cfg),
@@ -912,13 +918,13 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.ItemEditReceipt, c.LabelTemplate, c.MaintenanceEntry,
-		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
-		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
-		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
-		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
-		c.ServiceAppointment, c.ServiceAppointmentTarget, c.ServiceEvidence,
-		c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
+		c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory, c.LabelTemplate,
+		c.MaintenanceEntry, c.MeterSegment, c.Notifier, c.PasskeyChallenge,
+		c.PasskeyCredential, c.PasswordResetTokens, c.ScheduleCatalogSource,
+		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
+		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
+		c.ScheduleRuleRevision, c.ServiceAppointment, c.ServiceAppointmentTarget,
+		c.ServiceEvidence, c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
 		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
 		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
 		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
@@ -954,13 +960,13 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.ItemEditReceipt, c.LabelTemplate, c.MaintenanceEntry,
-		c.MeterSegment, c.Notifier, c.PasskeyChallenge, c.PasskeyCredential,
-		c.PasswordResetTokens, c.ScheduleCatalogSource, c.ScheduleCompletion,
-		c.ScheduleConditionReport, c.ScheduleContext, c.ScheduleDecision,
-		c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit, c.ScheduleRuleRevision,
-		c.ServiceAppointment, c.ServiceAppointmentTarget, c.ServiceEvidence,
-		c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
+		c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory, c.LabelTemplate,
+		c.MaintenanceEntry, c.MeterSegment, c.Notifier, c.PasskeyChallenge,
+		c.PasskeyCredential, c.PasswordResetTokens, c.ScheduleCatalogSource,
+		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
+		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
+		c.ScheduleRuleRevision, c.ServiceAppointment, c.ServiceAppointmentTarget,
+		c.ServiceEvidence, c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
 		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
 		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
 		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
@@ -1142,6 +1148,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.InvoiceAllocation.mutate(ctx, m)
 	case *ItemEditReceiptMutation:
 		return c.ItemEditReceipt.mutate(ctx, m)
+	case *ItemHistoryMutation:
+		return c.ItemHistory.mutate(ctx, m)
 	case *LabelTemplateMutation:
 		return c.LabelTemplate.mutate(ctx, m)
 	case *MaintenanceEntryMutation:
@@ -16570,6 +16578,171 @@ func (c *ItemEditReceiptClient) mutate(ctx context.Context, m *ItemEditReceiptMu
 	}
 }
 
+// ItemHistoryClient is a client for the ItemHistory schema.
+type ItemHistoryClient struct {
+	config
+}
+
+// NewItemHistoryClient returns a client for the ItemHistory from the given config.
+func NewItemHistoryClient(c config) *ItemHistoryClient {
+	return &ItemHistoryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `itemhistory.Hooks(f(g(h())))`.
+func (c *ItemHistoryClient) Use(hooks ...Hook) {
+	c.hooks.ItemHistory = append(c.hooks.ItemHistory, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `itemhistory.Intercept(f(g(h())))`.
+func (c *ItemHistoryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ItemHistory = append(c.inters.ItemHistory, interceptors...)
+}
+
+// Create returns a builder for creating a ItemHistory entity.
+func (c *ItemHistoryClient) Create() *ItemHistoryCreate {
+	mutation := newItemHistoryMutation(c.config, OpCreate)
+	return &ItemHistoryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ItemHistory entities.
+func (c *ItemHistoryClient) CreateBulk(builders ...*ItemHistoryCreate) *ItemHistoryCreateBulk {
+	return &ItemHistoryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ItemHistoryClient) MapCreateBulk(slice any, setFunc func(*ItemHistoryCreate, int)) *ItemHistoryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ItemHistoryCreateBulk{err: fmt.Errorf("calling to ItemHistoryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ItemHistoryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ItemHistoryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ItemHistory.
+func (c *ItemHistoryClient) Update() *ItemHistoryUpdate {
+	mutation := newItemHistoryMutation(c.config, OpUpdate)
+	return &ItemHistoryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ItemHistoryClient) UpdateOne(_m *ItemHistory) *ItemHistoryUpdateOne {
+	mutation := newItemHistoryMutation(c.config, OpUpdateOne, withItemHistory(_m))
+	return &ItemHistoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ItemHistoryClient) UpdateOneID(id uuid.UUID) *ItemHistoryUpdateOne {
+	mutation := newItemHistoryMutation(c.config, OpUpdateOne, withItemHistoryID(id))
+	return &ItemHistoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ItemHistory.
+func (c *ItemHistoryClient) Delete() *ItemHistoryDelete {
+	mutation := newItemHistoryMutation(c.config, OpDelete)
+	return &ItemHistoryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ItemHistoryClient) DeleteOne(_m *ItemHistory) *ItemHistoryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ItemHistoryClient) DeleteOneID(id uuid.UUID) *ItemHistoryDeleteOne {
+	builder := c.Delete().Where(itemhistory.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ItemHistoryDeleteOne{builder}
+}
+
+// Query returns a query builder for ItemHistory.
+func (c *ItemHistoryClient) Query() *ItemHistoryQuery {
+	return &ItemHistoryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeItemHistory},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ItemHistory entity by its id.
+func (c *ItemHistoryClient) Get(ctx context.Context, id uuid.UUID) (*ItemHistory, error) {
+	return c.Query().Where(itemhistory.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ItemHistoryClient) GetX(ctx context.Context, id uuid.UUID) *ItemHistory {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a ItemHistory.
+func (c *ItemHistoryClient) QueryGroup(_m *ItemHistory) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(itemhistory.Table, itemhistory.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, itemhistory.GroupTable, itemhistory.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a ItemHistory.
+func (c *ItemHistoryClient) QueryEntity(_m *ItemHistory) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(itemhistory.Table, itemhistory.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, itemhistory.EntityTable, itemhistory.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ItemHistoryClient) Hooks() []Hook {
+	return c.hooks.ItemHistory
+}
+
+// Interceptors returns the client interceptors.
+func (c *ItemHistoryClient) Interceptors() []Interceptor {
+	return c.inters.ItemHistory
+}
+
+func (c *ItemHistoryClient) mutate(ctx context.Context, m *ItemHistoryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ItemHistoryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ItemHistoryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ItemHistoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ItemHistoryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ItemHistory mutation op: %q", m.Op())
+	}
+}
+
 // LabelTemplateClient is a client for the LabelTemplate schema.
 type LabelTemplateClient struct {
 	config
@@ -22589,8 +22762,8 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, ItemEditReceipt, LabelTemplate, MaintenanceEntry,
-		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,
@@ -22622,8 +22795,8 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, ItemEditReceipt, LabelTemplate, MaintenanceEntry,
-		MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
+		InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
+		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
 		ScheduleRule, ScheduleRuleLimit, ScheduleRuleRevision, ServiceAppointment,

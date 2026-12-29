@@ -73,7 +73,7 @@ func testCatalogAdoptionBudget(t *testing.T, dialect string) {
 	t.Helper()
 	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
-	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "budget-profile",
 		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
@@ -190,7 +190,7 @@ func TestCatalogAdoptionDatabaseParity(t *testing.T) {
 			year := 2026
 			update := repo.VehicleUpdate{Kind: catalogAutomobile, RequestKey: "catalog-profile", VehicleDescription: repo.VehicleDescription{
 				ModelYear: &year, Market: "US", Trim: "base", Powertrain: "gasoline", Drivetrain: "RWD"}}
-			_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("BMW").SetModelNumber("M3").Save(sc)
+			_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("BMW").SetModelNumber("M3").Save(repo.FixtureCtx(sc))
 			require.NoError(t, err)
 			profile, err := g.SaveVehicle(sc, item.ID, update, usageTestNow)
 			require.NoError(t, err)
@@ -333,7 +333,7 @@ func testCatalogObservationReplay(t *testing.T, dialect string) {
 	t.Helper()
 	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
-	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "bike-profile", VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
 	require.NoError(t, err)
@@ -562,7 +562,7 @@ func testCatalogServiceEvidence(t *testing.T, dialect string, paused bool) {
 	t.Helper()
 	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
-	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	profile := repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "history-profile", VehicleDescription: repo.VehicleDescription{Market: "US", Trim: "Original trim", ModelYear: new(2024)}}
 	vehicle, err := f.svc.Garage.SaveVehicle(sc, item.ID, profile, usageTestNow)
@@ -671,7 +671,7 @@ func TestCatalogUpdatePreservesExactLifetime(t *testing.T) {
 			} {
 				t.Run(string(tc.dimension), func(t *testing.T) {
 					sc, item := usageFixture(t, f)
-					_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer(fixtureMake).SetModelNumber("Road").Save(sc)
+					_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer(fixtureMake).SetModelNumber("Road").Save(repo.FixtureCtx(sc))
 					require.NoError(t, err)
 					_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "lifetime-profile",
 						VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
@@ -752,7 +752,7 @@ func testCatalogUpdateCarriesDecision(t *testing.T, dialect string, kind garage.
 	t.Helper()
 	f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 	sc, item := usageFixture(t, f)
-	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(sc)
+	_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Fixture Cycles").SetModelNumber("Road").Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	profile, err := f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "update-profile", VehicleDescription: repo.VehicleDescription{Market: "US", Trim: "Original trim label", ModelYear: new(2024)}}, usageTestNow)
 	require.NoError(t, err)

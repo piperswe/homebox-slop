@@ -163,6 +163,20 @@ func (_c *GroupCreate) SetNillableGarageEffectsPaused(v *bool) *GroupCreate {
 	return _c
 }
 
+// SetLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field.
+func (_c *GroupCreate) SetLegacyBarcodesMovedAt(v time.Time) *GroupCreate {
+	_c.mutation.SetLegacyBarcodesMovedAt(v)
+	return _c
+}
+
+// SetNillableLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableLegacyBarcodesMovedAt(v *time.Time) *GroupCreate {
+	if v != nil {
+		_c.SetLegacyBarcodesMovedAt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *GroupCreate) SetID(v uuid.UUID) *GroupCreate {
 	_c.mutation.SetID(v)
@@ -390,6 +404,10 @@ func (_c *GroupCreate) defaults() {
 		v := group.DefaultGarageEffectsPaused
 		_c.mutation.SetGarageEffectsPaused(v)
 	}
+	if _, ok := _c.mutation.LegacyBarcodesMovedAt(); !ok {
+		v := group.DefaultLegacyBarcodesMovedAt()
+		_c.mutation.SetLegacyBarcodesMovedAt(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := group.DefaultID()
 		_c.mutation.SetID(v)
@@ -506,6 +524,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.GarageEffectsPaused(); ok {
 		_spec.SetField(group.FieldGarageEffectsPaused, field.TypeBool, value)
 		_node.GarageEffectsPaused = value
+	}
+	if value, ok := _c.mutation.LegacyBarcodesMovedAt(); ok {
+		_spec.SetField(group.FieldLegacyBarcodesMovedAt, field.TypeTime, value)
+		_node.LegacyBarcodesMovedAt = &value
 	}
 	if nodes := _c.mutation.UsersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

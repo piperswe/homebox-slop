@@ -106,6 +106,11 @@ func GarageEffectsPaused(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldGarageEffectsPaused, v))
 }
 
+// LegacyBarcodesMovedAt applies equality check predicate on the "legacy_barcodes_moved_at" field. It's identical to LegacyBarcodesMovedAtEQ.
+func LegacyBarcodesMovedAt(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldLegacyBarcodesMovedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldCreatedAt, v))
@@ -559,6 +564,56 @@ func GarageEffectsPausedEQ(v bool) predicate.Group {
 // GarageEffectsPausedNEQ applies the NEQ predicate on the "garage_effects_paused" field.
 func GarageEffectsPausedNEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldNEQ(FieldGarageEffectsPaused, v))
+}
+
+// LegacyBarcodesMovedAtEQ applies the EQ predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtEQ(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldLegacyBarcodesMovedAt, v))
+}
+
+// LegacyBarcodesMovedAtNEQ applies the NEQ predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtNEQ(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldLegacyBarcodesMovedAt, v))
+}
+
+// LegacyBarcodesMovedAtIn applies the In predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtIn(vs ...time.Time) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldLegacyBarcodesMovedAt, vs...))
+}
+
+// LegacyBarcodesMovedAtNotIn applies the NotIn predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtNotIn(vs ...time.Time) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldLegacyBarcodesMovedAt, vs...))
+}
+
+// LegacyBarcodesMovedAtGT applies the GT predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtGT(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldLegacyBarcodesMovedAt, v))
+}
+
+// LegacyBarcodesMovedAtGTE applies the GTE predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtGTE(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldLegacyBarcodesMovedAt, v))
+}
+
+// LegacyBarcodesMovedAtLT applies the LT predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtLT(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldLegacyBarcodesMovedAt, v))
+}
+
+// LegacyBarcodesMovedAtLTE applies the LTE predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtLTE(v time.Time) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldLegacyBarcodesMovedAt, v))
+}
+
+// LegacyBarcodesMovedAtIsNil applies the IsNil predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtIsNil() predicate.Group {
+	return predicate.Group(sql.FieldIsNull(FieldLegacyBarcodesMovedAt))
+}
+
+// LegacyBarcodesMovedAtNotNil applies the NotNil predicate on the "legacy_barcodes_moved_at" field.
+func LegacyBarcodesMovedAtNotNil() predicate.Group {
+	return predicate.Group(sql.FieldNotNull(FieldLegacyBarcodesMovedAt))
 }
 
 // HasUsers applies the HasEdge predicate on the "users" edge.

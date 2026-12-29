@@ -45,6 +45,61 @@ To delete an item, follow these steps:
     3. Click "Delete" to confirm deletion.
 </Steps>
 
+## Product barcode
+
+Every item has a **Product barcode**: the UPC or EAN code printed on the product's packaging. Type it in the item form,
+scan it when you create the item, or use **Look up barcode** on the edit page. Homebox accepts UPC-A, EAN-13 and EAN-8
+codes, and UPC-E codes read by the scanner. Spaces and hyphens are removed, the check digit is verified, and a UPC-A
+written with a leading zero is stored in its 12-digit form, so the same product always has the same code. A value that
+is not a valid code is refused.
+
+The barcode is searchable, and a product lookup warns you when an item with the same barcode already exists. When a scanner supplied the code, what it
+read is kept beside the barcode in a custom field named `Product Barcode Raw Value`.
+
+A template can carry a barcode for the items made from it: give the template one text field named `Product Barcode`
+with a valid code. The create form shows that code, where you can change or clear it, and the new item gets it as its
+product barcode rather than as a custom field.
+
+### Barcodes from earlier versions
+
+Earlier versions kept the barcode in a custom field named `Product Barcode`. The first time a newer version starts,
+each collection is converted once:
+
+- A text field holding a valid code becomes the item's product barcode, and the custom field is removed.
+- Anything else in a field of that name, such as a number, an invalid code, or a second code that disagrees with the
+  first, is kept and renamed `Legacy product barcode`. Nothing is deleted.
+
+The conversion appears in each affected item's [history](#history) as a change made by the system. Restoring a backup
+made by an earlier version converts the restored collection in the same way. Afterwards a custom field named
+`Product Barcode` on an item is an ordinary custom field and is not read as a barcode.
+
+### Copying barcodes from another custom field
+
+If you kept barcodes in a custom field of your own, for example `UPC`, a collection owner can copy them across:
+open **Collection → Tools**, find **Copy Product Barcodes From a Custom Field** under **Inventory Actions**, choose
+the field and select **Copy Barcodes**. Each item that has no product barcode and a valid code in that field gets the
+code. Items that already have a barcode, values that are not valid codes, and items with two fields of that name that
+disagree are skipped. The custom field is left in place, and each copy is recorded in the item's history.
+
+## AI Description
+
+**AI Description** is a second description that Homebox's AI enrichment writes for an item. It is shown under your
+own description on the item page and is searched wherever the description is. You cannot edit it. Select **Clear**
+to remove it; your own description is never changed by enrichment or by clearing. The block is hidden while the item
+has no AI Description.
+
+## History
+
+The **History** tab on an item lists every recorded change, newest first: the field, its old and new value, when it
+changed, who changed it, and how (the web app, the API, an MCP client, an import, or Homebox itself). Changes saved
+together are shown as one group. History covers the item's own fields, tags, custom fields, added and removed
+attachments, and vehicle and cable details.
+
+History starts when the feature is installed; earlier changes are not listed. Some values are deliberately left out:
+a vehicle's VIN and frame number are recorded as changed without their values, a vehicle's serial number is hidden
+from the list, and cable details are shown only to members who can see the cable library. History is included in
+collection backups.
+
 ## Move items with the scanner
 
 Open **Scanner** and choose **Bulk Move**. Scan a location or bin label, or select a location by name. Once the destination appears, select **Start moving** and point the camera at each item's HomeBox label in turn.

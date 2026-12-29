@@ -219,6 +219,7 @@ func (r *MaintenanceEntryRepository) create(ctx context.Context, gid, itemID uui
 	// entry against it. Without this check, a caller in group A could POST a
 	// maintenance entry to any item UUID guessed in group B; the entry would
 	// then surface in B's maintenance log with no audit trail.
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return MaintenanceEntry{}, err
@@ -295,6 +296,7 @@ func (r *MaintenanceEntryRepository) patch(ctx context.Context, gid, id uuid.UUI
 	if !input.valid() {
 		return MaintenanceEntry{}, validate.NewRequestError(errors.New("supply valid maintenance fields to update"), http.StatusBadRequest)
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return MaintenanceEntry{}, err
@@ -370,6 +372,7 @@ func ensureEditableMaintenance(ctx context.Context, db *ent.Client, gid, id uuid
 }
 
 func (r *MaintenanceEntryRepository) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -412,6 +415,7 @@ func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.
 	if date.Time().IsZero() {
 		return types.Date{}, false, validate.NewRequestError(errors.New("completion date is required"), http.StatusBadRequest)
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return types.Date{}, false, err

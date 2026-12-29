@@ -1029,6 +1029,18 @@ func (f ItemEditReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ItemEditReceiptMutation", m)
 }
 
+// The ItemHistoryFunc type is an adapter to allow the use of ordinary
+// function as ItemHistory mutator.
+type ItemHistoryFunc func(context.Context, *ent.ItemHistoryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ItemHistoryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ItemHistoryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ItemHistoryMutation", m)
+}
+
 // The LabelTemplateFunc type is an adapter to allow the use of ordinary
 // function as LabelTemplate mutator.
 type LabelTemplateFunc func(context.Context, *ent.LabelTemplateMutation) (ent.Value, error)

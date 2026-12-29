@@ -1,8 +1,20 @@
 import type { EntityFieldData } from "./api/types/data-contracts";
 
-/** Custom fields an item's product barcode is stored in. */
-export const PRODUCT_BARCODE_FIELD = "Product Barcode";
+/**
+ * An item's product barcode is its own `productBarcode` value. What the
+ * scanner read, before it was reduced to that code, is kept beside it in this
+ * custom field.
+ */
 export const PRODUCT_BARCODE_RAW_FIELD = "Product Barcode Raw Value";
+/**
+ * The custom field that held the code before items had a barcode of their
+ * own. A template still carries its barcode this way. On an item it is an
+ * ordinary custom field and is never read as the barcode.
+ */
+export const TEMPLATE_BARCODE_FIELD = "Product Barcode";
+
+/** The parts of an item that hold its barcode. */
+export type BarcodeHolder = { productBarcode?: string | null; fields: EntityFieldData[] };
 
 export type BarcodeSymbology = "UPC-A" | "EAN-13" | "EAN-8" | "UPC-E";
 
@@ -162,65 +174,77 @@ export function upsertTextField(fields: EntityFieldData[], name: string, textVal
   return fields.map((f, i) => (i === index ? { ...f, type: "text", textValue } : f));
 }
 
-/** Writes both managed fields; an empty code removes them. */
-export function setProductBarcode(fields: EntityFieldData[], code: string, raw: string): EntityFieldData[] {
+/** Sets the item's barcode and the raw scan beside it; an empty code removes both. */
+export function setProductBarcode<T extends BarcodeHolder>(holder: T, code: string, raw: string): T {
   if (!code) {
-    return fields.filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD);
+    return { ...holder, productBarcode: "", fields: holder.fields.filter(f => f.name !== PRODUCT_BARCODE_RAW_FIELD) };
   }
-  return upsertTextField(upsertTextField(fields, PRODUCT_BARCODE_FIELD, code), PRODUCT_BARCODE_RAW_FIELD, raw);
+  return { ...holder, productBarcode: code, fields: upsertTextField(holder.fields, PRODUCT_BARCODE_RAW_FIELD, raw) };
 }
 
-export type BarcodeSnapshot = { value: string; raw: string; values: number; raws: number };
+export type BarcodeSnapshot = { value: string; raw: string; raws: number };
 
-/** Copies the managed values, so later in-place edits can be told apart. */
-export function snapshotProductBarcode(fields: EntityFieldData[]): BarcodeSnapshot {
+/** Copies the barcode values, so later in-place edits can be told apart. */
+export function snapshotProductBarcode(holder: BarcodeHolder): BarcodeSnapshot {
   return {
-    value: fieldValue(fields, PRODUCT_BARCODE_FIELD),
-    raw: fieldValue(fields, PRODUCT_BARCODE_RAW_FIELD),
-    values: fields.filter(f => f.name === PRODUCT_BARCODE_FIELD).length,
-    raws: fields.filter(f => f.name === PRODUCT_BARCODE_RAW_FIELD).length,
+    value: holder.productBarcode ?? "",
+    raw: fieldValue(holder.fields, PRODUCT_BARCODE_RAW_FIELD),
+    raws: holder.fields.filter(f => f.name === PRODUCT_BARCODE_RAW_FIELD).length,
   };
 }
 
-/** Whether a managed field was added a second time; only the first one is checked. */
+/** Whether the raw-scan field was added a second time; only the first one is checked. */
 export function hasAddedDuplicate(fields: EntityFieldData[], loaded: BarcodeSnapshot): boolean {
-  const now = snapshotProductBarcode(fields);
-  return now.values > Math.max(1, loaded.values) || now.raws > Math.max(1, loaded.raws);
+  return fields.filter(f => f.name === PRODUCT_BARCODE_RAW_FIELD).length > Math.max(1, loaded.raws);
 }
 
 /**
- * A template's fields apply unless the request names them, so a new item with no
- * barcode says so by sending the template's managed fields empty.
+ * The barcode a template carries, as it was typed: the value of its one text
+ * field named TEMPLATE_BARCODE_FIELD when that is a valid code, else "". The
+ * server reads a template the same way.
+ */
+export function templateBarcode(
+  templateFields: { name: string; type: string; textValue: string }[] | null | undefined
+): string {
+  const named = templateFields?.filter(f => f.name === TEMPLATE_BARCODE_FIELD) ?? [];
+  if (named.length !== 1 || named[0]!.type !== "text") return "";
+  return parseProductBarcode(named[0]!.textValue) ? named[0]!.textValue : "";
+}
+
+/**
+ * A template's fields apply unless the request names them, so a new item with
+ * no raw scan says so by sending the template's raw-scan field empty. The
+ * barcode itself is sent as `productBarcode`, which replaces the template's.
  */
 export function displaceTemplateBarcode(
   fields: EntityFieldData[],
   templateFields: { name: string }[] | null | undefined
 ): EntityFieldData[] {
-  const missing = [PRODUCT_BARCODE_FIELD, PRODUCT_BARCODE_RAW_FIELD].filter(
-    name => templateFields?.some(f => f.name === name) && !fields.some(f => f.name === name)
-  );
-  return [...fields, ...missing.map(name => newTextField(name, ""))];
+  const missing =
+    templateFields?.some(f => f.name === PRODUCT_BARCODE_RAW_FIELD) &&
+    !fields.some(f => f.name === PRODUCT_BARCODE_RAW_FIELD);
+  return missing ? [...fields, newTextField(PRODUCT_BARCODE_RAW_FIELD, "")] : fields;
 }
 
 /**
- * The fields to save for an edited item, or null when a changed barcode is
- * invalid. An untouched value is left alone, so an old invalid one never blocks
- * a save. `applied` is the last barcode a scan or lookup put in.
+ * The barcode and fields to save for an edited item, or null when a changed
+ * barcode is invalid. An untouched value is left alone. `applied` is the last
+ * barcode a scan or lookup put in.
  */
-export function normalizeProductBarcodeFields(
-  fields: EntityFieldData[],
+export function normalizeProductBarcode<T extends BarcodeHolder>(
+  holder: T,
   loaded: BarcodeSnapshot,
   applied: ProductBarcode | null = null
-): EntityFieldData[] | null {
-  if (hasAddedDuplicate(fields, loaded)) return null;
-  const value = fieldValue(fields, PRODUCT_BARCODE_FIELD);
+): T | null {
+  if (hasAddedDuplicate(holder.fields, loaded)) return null;
+  const value = holder.productBarcode ?? "";
   if (value === loaded.value) {
     // A lookup that was applied and then undone by hand leaves its raw value behind.
-    if (!applied || fieldValue(fields, PRODUCT_BARCODE_RAW_FIELD) === loaded.raw) return fields;
-    if (loaded.raw) return upsertTextField(fields, PRODUCT_BARCODE_RAW_FIELD, loaded.raw);
-    return fields.filter(f => f.name !== PRODUCT_BARCODE_RAW_FIELD && (value || f.name !== PRODUCT_BARCODE_FIELD));
+    if (!applied || fieldValue(holder.fields, PRODUCT_BARCODE_RAW_FIELD) === loaded.raw) return holder;
+    if (loaded.raw) return { ...holder, fields: upsertTextField(holder.fields, PRODUCT_BARCODE_RAW_FIELD, loaded.raw) };
+    return { ...holder, fields: holder.fields.filter(f => f.name !== PRODUCT_BARCODE_RAW_FIELD) };
   }
-  if (!value.trim()) return setProductBarcode(fields, "", "");
+  if (!value.trim()) return setProductBarcode(holder, "", "");
 
   const parsed = parseProductBarcode(value);
   if (!parsed) return null;
@@ -228,5 +252,5 @@ export function normalizeProductBarcodeFields(
   let raw = parsed.raw;
   if (loaded.raw && parseProductBarcode(loaded.value)?.code === parsed.code) raw = loaded.raw;
   else if (applied?.code === parsed.code) raw = applied.raw;
-  return setProductBarcode(fields, parsed.code, raw);
+  return setProductBarcode(holder, parsed.code, raw);
 }

@@ -231,6 +231,7 @@ func (r *FederatedCredentialRepository) GetUserFromToken(ctx context.Context, to
 
 	out := mapUserOut(tok.Edges.Credential.Edges.User)
 	out.CredentialCableScope = tok.Edges.Credential.CableScope
+	out.CredentialLabel = tok.Edges.Credential.Name
 	span.SetAttributes(
 		attribute.Bool("federated_token.found", true),
 		attribute.String("federated_credential.id", tok.CredentialID.String()),

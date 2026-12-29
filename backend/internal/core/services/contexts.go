@@ -62,7 +62,10 @@ func SetUserCtx(ctx context.Context, user *repo.UserOut, token string) context.C
 			scope = repo.CableWrite
 		}
 		ctx = repo.WithCableActor(ctx, user.ID, scope)
+		ctx = repo.WithActor(ctx, repo.Actor{Kind: repo.ActorUser, Origin: actorOrigin(ctx, repo.OriginWeb), UserID: user.ID, Label: user.Name})
 	} else {
+		// The same goes for the history actor: no user means system.
+		ctx = repo.WithActor(ctx, repo.Actor{Kind: repo.ActorSystem})
 		// Context values are inherited. Mask any cable actor associated with
 		// the removed user, rather than leaving its authorization behind.
 		ctx = repo.WithCableActor(ctx, uuid.Nil, repo.CableNone)
@@ -70,6 +73,32 @@ func SetUserCtx(ctx context.Context, user *repo.UserOut, token string) context.C
 	ctx = context.WithValue(ctx, ContextUser, user)
 	ctx = context.WithValue(ctx, ContextUserToken, token)
 	return ctx
+}
+
+// actorOrigin keeps an origin a caller set before the user was known (MCP
+// does), and otherwise uses fallback.
+func actorOrigin(ctx context.Context, fallback string) string {
+	if origin := repo.ActorFrom(ctx).Origin; origin == repo.OriginMCP {
+		return origin
+	}
+	return fallback
+}
+
+// apiKeyActor turns the user actor in ctx into its API key or federated
+// credential.
+func apiKeyActor(ctx context.Context) context.Context {
+	actor := repo.ActorFrom(ctx)
+	if actor.Kind != repo.ActorUser && actor.Kind != repo.ActorAPIKey {
+		return ctx
+	}
+	actor.Kind = repo.ActorAPIKey
+	if actor.Origin == repo.OriginWeb {
+		actor.Origin = repo.OriginAPI
+	}
+	if user := UseUserCtx(ctx); user != nil && user.CredentialLabel != "" {
+		actor.Label = user.CredentialLabel
+	}
+	return repo.WithActor(ctx, actor)
 }
 
 // UseUserCtx is a helper function that returns the user from the context.
@@ -105,7 +134,11 @@ func SetTenantCtx(ctx context.Context, tenantID uuid.UUID) context.Context {
 // SetAPIKeyAuth marks the request context as authenticated via a static API
 // key rather than a session token. Handlers that are session-specific (logout,
 // refresh) consult this flag via IsAPIKeyAuth.
+//
+// The history actor becomes the key: kind api_key, labelled with the key's
+// name when the user was loaded through one, and still carrying the user ID.
 func SetAPIKeyAuth(ctx context.Context) context.Context {
+	ctx = apiKeyActor(ctx)
 	return context.WithValue(ctx, ContextAPIKey, true)
 }
 
@@ -126,6 +159,7 @@ var ContextWorkloadIdentity = &contextKeys{name: "WorkloadIdentity"}
 // SetWorkloadIdentityAuth marks the request as authenticated through a
 // federated credential. The ID of the credential is recorded for auditing.
 func SetWorkloadIdentityAuth(ctx context.Context, credentialID uuid.UUID) context.Context {
+	ctx = apiKeyActor(ctx)
 	return context.WithValue(ctx, ContextWorkloadIdentity, credentialID)
 }
 

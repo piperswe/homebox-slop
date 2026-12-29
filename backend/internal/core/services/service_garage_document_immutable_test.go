@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -22,13 +24,13 @@ func TestGarageDocumentRejectsImmutableEdgeMutation(t *testing.T) {
 			require.NoError(t, err)
 			ty, err := f.client.EntityType.Create().SetGroupID(group.ID).SetName("Document guard type").Save(ctx)
 			require.NoError(t, err)
-			vehicle, err := f.client.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(1).SetName("Document owner").Save(ctx)
+			vehicle, err := f.client.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(1).SetName("Document owner").Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
-			other, err := f.client.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(2).SetName("Other document owner").Save(ctx)
+			other, err := f.client.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(2).SetName("Other document owner").Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
-			original, err := f.client.Attachment.Create().SetEntityID(vehicle.ID).SetTitle("Original synthetic file").Save(ctx)
+			original, err := f.client.Attachment.Create().SetEntityID(vehicle.ID).SetTitle("Original synthetic file").Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
-			replacement, err := f.client.Attachment.Create().SetEntityID(other.ID).SetTitle("Other synthetic file").Save(ctx)
+			replacement, err := f.client.Attachment.Create().SetEntityID(other.ID).SetTitle("Other synthetic file").Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
 			now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
 			doc, err := f.client.GarageDocument.Create().SetEntityID(vehicle.ID).SetAttachmentID(original.ID).SetCategory("manual").SetTitle("Indexed file").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)

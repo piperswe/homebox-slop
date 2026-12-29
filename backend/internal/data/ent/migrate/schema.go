@@ -1772,6 +1772,8 @@ var (
 		{Name: "search_fold_manufacturer", Type: field.TypeBytes, Nullable: true},
 		{Name: "search_fold_notes", Type: field.TypeBytes, Nullable: true},
 		{Name: "search_fold_purchase_from", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_ai_description", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_product_barcode", Type: field.TypeBytes, Nullable: true},
 		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -1787,6 +1789,8 @@ var (
 		{Name: "serial_number", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "model_number", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "manufacturer", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "product_barcode", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "ai_description", Type: field.TypeString, Size: 80000, Default: ""},
 		{Name: "lifetime_warranty", Type: field.TypeBool, Default: false},
 		{Name: "warranty_expires", Type: field.TypeTime, Nullable: true},
 		{Name: "warranty_details", Type: field.TypeString, Nullable: true, Size: 1000},
@@ -1821,25 +1825,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[44]},
+				Columns:    []*schema.Column{EntitiesColumns[48]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entities_location_entities",
-				Columns:    []*schema.Column{EntitiesColumns[45]},
+				Columns:    []*schema.Column{EntitiesColumns[49]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entity_types_entities",
-				Columns:    []*schema.Column{EntitiesColumns[46]},
+				Columns:    []*schema.Column{EntitiesColumns[50]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[47]},
+				Columns:    []*schema.Column{EntitiesColumns[51]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1848,32 +1852,37 @@ var (
 			{
 				Name:    "entity_name",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[11]},
+				Columns: []*schema.Column{EntitiesColumns[13]},
 			},
 			{
 				Name:    "entity_manufacturer",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[22]},
+				Columns: []*schema.Column{EntitiesColumns[24]},
 			},
 			{
 				Name:    "entity_model_number",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[21]},
+				Columns: []*schema.Column{EntitiesColumns[23]},
 			},
 			{
 				Name:    "entity_serial_number",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[20]},
+				Columns: []*schema.Column{EntitiesColumns[22]},
 			},
 			{
 				Name:    "entity_archived",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[17]},
+				Columns: []*schema.Column{EntitiesColumns[19]},
 			},
 			{
 				Name:    "entity_asset_id",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[18]},
+				Columns: []*schema.Column{EntitiesColumns[20]},
+			},
+			{
+				Name:    "entity_product_barcode",
+				Unique:  false,
+				Columns: []*schema.Column{EntitiesColumns[25]},
 			},
 		},
 	}
@@ -4332,6 +4341,7 @@ var (
 		{Name: "garage_enabled", Type: field.TypeBool, Default: false},
 		{Name: "garage_time_zone", Type: field.TypeString, Size: 128, Default: "UTC"},
 		{Name: "garage_effects_paused", Type: field.TypeBool, Default: true},
+		{Name: "legacy_barcodes_moved_at", Type: field.TypeTime, Nullable: true},
 	}
 	// GroupsTable holds the schema information for the "groups" table.
 	GroupsTable = &schema.Table{
@@ -4513,6 +4523,62 @@ var (
 				Name:    "item_edit_expiry",
 				Unique:  false,
 				Columns: []*schema.Column{ItemEditReceiptsColumns[8], ItemEditReceiptsColumns[9]},
+			},
+		},
+	}
+	// ItemHistoriesColumns holds the columns for the "item_histories" table.
+	ItemHistoriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "change_set", Type: field.TypeUUID},
+		{Name: "actor_kind", Type: field.TypeString, Size: 16},
+		{Name: "actor_origin", Type: field.TypeString, Size: 16, Default: "system"},
+		{Name: "actor_user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "actor_label", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "run_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "attempt_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kind", Type: field.TypeString, Size: 24},
+		{Name: "field", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "old_value", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "new_value", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "ref_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "ref_label", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "basis", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "source", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "imported", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// ItemHistoriesTable holds the schema information for the "item_histories" table.
+	ItemHistoriesTable = &schema.Table{
+		Name:       "item_histories",
+		Columns:    ItemHistoriesColumns,
+		PrimaryKey: []*schema.Column{ItemHistoriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "item_histories_groups_group",
+				Columns:    []*schema.Column{ItemHistoriesColumns[19]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "item_histories_entities_entity",
+				Columns:    []*schema.Column{ItemHistoriesColumns[20]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "item_history_entity",
+				Unique:  false,
+				Columns: []*schema.Column{ItemHistoriesColumns[20], ItemHistoriesColumns[1], ItemHistoriesColumns[0]},
+			},
+			{
+				Name:    "item_history_run",
+				Unique:  false,
+				Columns: []*schema.Column{ItemHistoriesColumns[19], ItemHistoriesColumns[8]},
 			},
 		},
 	}
@@ -6230,6 +6296,7 @@ var (
 		HistoricalEventsTable,
 		InvoiceAllocationsTable,
 		ItemEditReceiptsTable,
+		ItemHistoriesTable,
 		LabelTemplatesTable,
 		MaintenanceEntriesTable,
 		MeterSegmentsTable,
@@ -6558,6 +6625,8 @@ func init() {
 	InvoiceAllocationsTable.ForeignKeys[0].RefTable = ServiceInvoicesTable
 	InvoiceAllocationsTable.ForeignKeys[1].RefTable = ServiceVisitsTable
 	ItemEditReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
+	ItemHistoriesTable.ForeignKeys[0].RefTable = GroupsTable
+	ItemHistoriesTable.ForeignKeys[1].RefTable = EntitiesTable
 	LabelTemplatesTable.ForeignKeys[0].RefTable = GroupsTable
 	LabelTemplatesTable.ForeignKeys[1].RefTable = UsersTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = EntitiesTable

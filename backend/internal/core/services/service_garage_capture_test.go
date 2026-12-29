@@ -259,6 +259,9 @@ func runCaptureParity(t *testing.T, multiple bool) {
 				goose.SetBaseFS(fsys)
 				require.NoError(t, goose.SetDialect(dialect))
 				require.Error(t, goose.DownTo(f.client.Sql(), dialect, 20261231000039))
+				// The refused downgrade still undid the migrations above it, which
+				// remove entity columns. Reapply them before reading items again.
+				require.NoError(t, goose.Up(f.client.Sql(), dialect))
 				require.Equal(t, 11, f.client.CaptureSource.Query().CountX(ctx))
 				checkCaptureArchive(t, f, ctx, 11)
 			} else {

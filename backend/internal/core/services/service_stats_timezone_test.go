@@ -77,8 +77,8 @@ func TestLegacyDateCleanupInPostgresSessionTimeZone(t *testing.T) {
 	}
 	clean, canonical, legacy := makeItem("No dates"), makeItem("Canonical"), makeItem("Legacy")
 	day := time.Date(2025, 4, 3, 0, 0, 0, 0, time.UTC)
-	require.NoError(t, f.client.Entity.UpdateOneID(canonical.ID).SetPurchaseDate(day).Exec(ctx))
-	require.NoError(t, f.client.Entity.UpdateOneID(legacy.ID).SetPurchaseDate(day.Add(6*time.Hour)).SetWarrantyExpires(time.Time{}).Exec(ctx))
+	require.NoError(t, f.client.Entity.UpdateOneID(canonical.ID).SetPurchaseDate(day).Exec(repo.FixtureCtx(ctx)))
+	require.NoError(t, f.client.Entity.UpdateOneID(legacy.ID).SetPurchaseDate(day.Add(6*time.Hour)).SetWarrantyExpires(time.Time{}).Exec(repo.FixtureCtx(ctx)))
 	cleanBefore, err := f.client.Entity.Get(ctx, clean.ID)
 	require.NoError(t, err)
 	canonicalBefore, err := f.client.Entity.Get(ctx, canonical.ID)

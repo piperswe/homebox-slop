@@ -161,8 +161,8 @@ func TestMCPMergePreservesPrimaryPhotoAndCurrencyPrecision(t *testing.T) {
 	if first.String() > second.String() {
 		first, second = second, first
 	}
-	require.NoError(t, o.a.db.Attachment.UpdateOneID(first).SetPrimary(false).Exec(ctx))
-	primary, err := o.a.db.Attachment.UpdateOneID(second).SetPrimary(true).Save(ctx)
+	require.NoError(t, o.a.db.Attachment.UpdateOneID(first).SetPrimary(false).Exec(repo.FixtureCtx(ctx)))
+	primary, err := o.a.db.Attachment.UpdateOneID(second).SetPrimary(true).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	o.ok("items_merge", map[string]any{
 		testMergeSourceID: source, testMergeTargetID: target, testMergeAttachmentMode: "copy",

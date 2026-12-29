@@ -562,7 +562,7 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 			return
 		}
 
-		ctx := services.SetUserCtx(tools.WithOrigin(r.Context(), origin), authRes.User, hbToken)
+		ctx := services.SetUserCtx(repo.WithActorOrigin(tools.WithOrigin(r.Context(), origin), repo.OriginMCP), authRes.User, hbToken)
 		ctx = services.SetTenantCtx(ctx, tenantID)
 		if delegated {
 			ctx = oauth.WithGrantScopes(ctx, grantScopes)

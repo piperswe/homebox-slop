@@ -27,6 +27,7 @@ type ServiceAppointmentCompletion struct {
 }
 
 func (r *GarageRepository) PreviewAppointmentCompletion(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceAppointmentCompletion, exponent int, settings ServicePartSettings, now time.Time) (ServiceVisit, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ServiceVisit{}, err

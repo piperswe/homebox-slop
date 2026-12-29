@@ -29,6 +29,7 @@ type AllRepos struct {
 	Value               *ValueRepository
 	Garage              *GarageRepository
 	Enrich              *EnrichRepository
+	ItemHistory         *ItemHistoryRepository
 }
 
 // New constructs the repository container. searchEngine selects the free-text
@@ -37,6 +38,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 	if searchEngine == nil {
 		searchEngine = search.NewDatabaseEngine(db)
 	}
+	RegisterHistory(db)
 	attachments := &AttachmentRepo{db, storage, pubSubConn, thumbnail, bus}
 	entities := &EntityRepository{db, bus, attachments, searchEngine}
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
@@ -62,5 +64,6 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		Value:               &ValueRepository{db},
 		Garage:              &GarageRepository{db},
 		Enrich:              NewEnrichRepository(db),
+		ItemHistory:         &ItemHistoryRepository{db},
 	}
 }

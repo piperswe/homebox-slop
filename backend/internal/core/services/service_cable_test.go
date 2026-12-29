@@ -55,9 +55,9 @@ func TestCableFoundation(t *testing.T) {
 			profile := func() *ent.CableProfileCreate {
 				return db.CableProfile.Create().SetGroupID(g.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false)
 			}
-			p, err := profile().Save(ctx)
+			p, err := profile().Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
-			require.Error(t, profile().Exec(ctx))
+			require.Error(t, profile().Exec(repo.FixtureCtx(ctx)))
 			evidence, err := db.CableEvidence.Create().SetProfileID(p.ID).SetGroupID(g.ID).SetSourceClass("marker").SetObservedAt(time.Now()).SetCitation("").SetNotes("").Save(ctx)
 			require.NoError(t, err)
 			observation := func(status string) *ent.CableAssertionCreate {
@@ -101,7 +101,7 @@ func TestCableArchive(t *testing.T) {
 			require.NoError(t, from.client.Group.UpdateOneID(src.ID).SetCablesEnabled(true).Exec(ctx))
 			item, err := from.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Cable", Quantity: 1})
 			require.NoError(t, err)
-			p, err := from.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(ctx)
+			p, err := from.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
 			run, err := from.client.CableRun.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetObservedAt(time.Now()).SetMethod("E-marker reader").SetOperatorLabel("Operator").SetConditions("Bench").SetOutcome("pass").SetRawText("40 Gbit/s").SetTesterSnapshot("Reader").Save(ctx)
 			require.NoError(t, err)
@@ -110,7 +110,7 @@ func TestCableArchive(t *testing.T) {
 			require.NoError(t, from.client.CableAssertion.Create().SetProfileID(p.ID).SetEvidenceID(ev.ID).SetGroupID(src.ID).SetPropertyKey("future.rate").SetFamily("usb").SetVersion(2).SetStatus("supported").SetValueKind("number").SetNumberValue(40_000_000_000).SetUnit("bit/s").SetObservedAt(time.Now()).SetIsCurrent(true).Exec(ctx))
 			spool, err := from.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Coil", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, from.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(spool.ID).SetDefinitionVersion(1).SetRevision(5).SetKind(cables.Spool).SetLengthEvidence(cables.Unknown).SetColors("").SetConstruction(cables.Unknown).SetShielding(cables.Unknown).SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(ctx))
+			require.NoError(t, from.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(spool.ID).SetDefinitionVersion(1).SetRevision(5).SetKind(cables.Spool).SetLengthEvidence(cables.Unknown).SetColors("").SetConstruction(cables.Unknown).SetShielding(cables.Unknown).SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(repo.FixtureCtx(ctx)))
 			sameTime := time.Now().UTC().Truncate(time.Second)
 			entry := func(sequence int64) *ent.CableStockMovementCreate {
 				return from.client.CableStockMovement.Create().SetGroupID(src.ID).SetSpoolID(spool.ID).SetSequenceNo(sequence).SetOccurredAt(sameTime).SetSnapshot("Coil").SetWasteMm(0).SetAmountMinor(0).SetCurrency("usd")
@@ -296,7 +296,7 @@ func TestDisabledCableLifecycle(t *testing.T) {
 			cable := create("Cable", 1)
 			device := create("Device", 2)
 			create("Legacy duplicate", 2)
-			p, err := f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(cable.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(ctx)
+			p, err := f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(cable.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
 			require.ErrorIs(t, f.repos.Entities.Patch(ctx, g.ID, cable.ID, repo.EntityPatch{Quantity: new(2.0)}), repo.ErrCableIdentity)
 			_, err = f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Collision", Quantity: 1, AssetID: 1})
@@ -707,7 +707,7 @@ func TestCableUnknownBalanceCut(t *testing.T) {
 
 			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(repo.FixtureCtx(ctx)))
 			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
 			require.NoError(t, err)
 
@@ -747,7 +747,7 @@ func TestCableCorrectionUpgrade(t *testing.T) {
 				require.NoError(t, prior.client.Group.UpdateOneID(src.ID).SetCablesEnabled(true).Exec(ctx))
 				item, err := prior.repos.Entities.Create(ctx, src.ID, repo.EntityCreate{Name: "Cable", Quantity: 1})
 				require.NoError(t, err)
-				p, err := prior.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(ctx)
+				p, err := prior.client.CableProfile.Create().SetGroupID(src.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(1).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Save(repo.FixtureCtx(ctx))
 				require.NoError(t, err)
 				run, err := prior.client.CableRun.Create().SetGroupID(src.ID).SetProfileID(p.ID).SetObservedAt(time.Now()).SetMethod("E-marker reader").SetOperatorLabel("Operator").SetConditions("Bench").SetOutcome("pass").SetRawText("40 Gbit/s").SetTesterSnapshot("Reader").Save(ctx)
 				require.NoError(t, err)
@@ -821,7 +821,7 @@ func TestCableSpoolCut(t *testing.T) {
 
 			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(repo.FixtureCtx(ctx)))
 			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
 			require.NoError(t, err)
 			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(10000)), Source: "Tape"})
@@ -964,7 +964,7 @@ func TestCableBatch(t *testing.T) {
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("JPY").Exec(ctx))
 			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen pair", Quantity: 2})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(repo.FixtureCtx(ctx)))
 			pair := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
 			yenPlan, err := e.BatchCables(ctx, g.ID, yen.ID, pair, true, f.svc.Currencies)
 			require.NoError(t, err)
@@ -978,10 +978,10 @@ func TestCableBatch(t *testing.T) {
 			for _, qty := range []int{1, 3} {
 				lot, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Lot", Quantity: float64(qty)})
 				require.NoError(t, err)
-				require.NoError(t, f.client.Entity.UpdateOneID(lot.ID).SetPurchasePrice(10).SetEstimatedMarketValue(8.11).SetSoldPrice(7.99).SetAssetID(int64(500+qty)).Exec(ctx))
-				photo := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
-				primary := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SetPrimary(true).SaveX(ctx)
-				retained := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
+				require.NoError(t, f.client.Entity.UpdateOneID(lot.ID).SetPurchasePrice(10).SetEstimatedMarketValue(8.11).SetSoldPrice(7.99).SetAssetID(int64(500+qty)).Exec(repo.FixtureCtx(ctx)))
+				photo := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(repo.FixtureCtx(ctx))
+				primary := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SetPrimary(true).SaveX(repo.FixtureCtx(ctx))
+				retained := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(repo.FixtureCtx(ctx))
 				split := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, Keep: 1, PhysicalCount: max(2, qty), Profile: profile, Units: []repo.CableUnit{{Name: "Red", Photos: []uuid.UUID{photo.ID}}, {Name: "Black"}}}
 				if qty == 3 {
 					split.Units = append(split.Units, repo.CableUnit{Name: "White", Photos: []uuid.UUID{primary.ID}})
@@ -1068,11 +1068,11 @@ func TestCableConnections(t *testing.T) {
 			require.Len(t, routes.Routes, 1)
 			require.Equal(t, lead.ID, routes.Routes[0].Segments[0].ID)
 			row := f.client.CableProfile.Query().Where(cableprofile.EntityID(lead.ID)).OnlyX(ctx)
-			f.client.CableProfile.UpdateOne(row).SetReserved(true).ExecX(ctx)
+			f.client.CableProfile.UpdateOne(row).SetReserved(true).ExecX(repo.FixtureCtx(ctx))
 			routes, err = e.FindCables(ctx, g.ID, constrained)
 			require.NoError(t, err)
 			require.Empty(t, routes.Routes)
-			f.client.CableProfile.UpdateOne(row).SetReserved(false).ExecX(ctx)
+			f.client.CableProfile.UpdateOne(row).SetReserved(false).ExecX(repo.FixtureCtx(ctx))
 			foreign, err := f.repos.Groups.GroupCreate(ctx, "Other", uuid.Nil)
 			require.NoError(t, err)
 			other, err := e.Create(ctx, foreign.ID, repo.EntityCreate{Name: "Foreign device", Quantity: 1})

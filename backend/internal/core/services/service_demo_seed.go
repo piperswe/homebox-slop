@@ -25,6 +25,8 @@ func (svc *EntityService) SeedDemoInventory(ctx context.Context, uid uuid.UUID, 
 		}
 	}
 
+	// Demo fixtures are not anyone's change, so they record no history.
+	ctx = repo.WithoutHistory(ctx)
 	return svc.repo.RunDemoSeed(ctx, uid, email, func(work *repo.InventoryCSVTransaction, gid uuid.UUID) error {
 		if err := retainMissingDemoRows(ctx, work, gid, &sheet); err != nil || len(sheet.Rows) == 0 {
 			return err

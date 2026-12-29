@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -27,12 +29,12 @@ func TestPostgresSearchFoldUpgradeAndRestore(t *testing.T) {
 			ctx, item := usageFixture(t, prior)
 			scope, originalID = ctx, item.ID
 			client := prior.client
-			tag := client.Tag.Create().SetID(uuid.Nil).SetName("Maße").SetGroupID(scope.GID).SaveX(scope)
+			tag := client.Tag.Create().SetID(uuid.Nil).SetName("Maße").SetGroupID(scope.GID).SaveX(repo.FixtureCtx(scope))
 			field := client.EntityField.Create().SetName("Custom").SetType("text").
-				SetTextValue("Καφές").SaveX(scope)
+				SetTextValue("Καφές").SaveX(repo.FixtureCtx(scope))
 			fieldID = field.ID
 			client.Entity.UpdateOneID(originalID).SetName("Étage Straße 50%_").
-				SetDescription("\U00011385").SetModelNumber(streamSafe).SetNotes("").AddTag(tag).AddFields(field).SaveX(scope)
+				SetDescription("\U00011385").SetModelNumber(streamSafe).SetNotes("").AddTag(tag).AddFields(field).SaveX(repo.FixtureCtx(scope))
 		})
 
 	client := f.client
@@ -76,7 +78,7 @@ func TestPostgresSearchFoldUpgradeAndRestore(t *testing.T) {
 	match(scope.GID, "bucher", originalID)
 	match(scope.GID, "strasse")
 
-	_, err = client.Entity.Update().Where(entity.ID(originalID)).SetName("BUCHER").Save(scope)
+	_, err = client.Entity.Update().Where(entity.ID(originalID)).SetName("BUCHER").Save(repo.FixtureCtx(scope))
 	require.NoError(t, err)
 	repair(0)
 	match(scope.GID, "bücher", originalID)
@@ -104,7 +106,7 @@ func TestPostgresSearchFoldUpgradeAndRestore(t *testing.T) {
 	repair(0)
 
 	// Updating a custom text value to an empty string keeps its fold populated.
-	client.EntityField.UpdateOneID(fieldID).SetTextValue("").SaveX(scope)
+	client.EntityField.UpdateOneID(fieldID).SetTextValue("").SaveX(repo.FixtureCtx(scope))
 	repair(0)
 	match(scope.GID, "καφεσ")
 	match(dest.ID, "καφεσ", restored.ID)
@@ -113,6 +115,6 @@ func TestPostgresSearchFoldUpgradeAndRestore(t *testing.T) {
 	require.NoError(t, err)
 	bulk := client.Entity.CreateBulk(
 		client.Entity.Create().SetName("Große").SetGroupID(scope.GID).SetEntityTypeID(itemType.ID),
-	).SaveX(scope)
+	).SaveX(repo.FixtureCtx(scope))
 	match(scope.GID, "grosse", bulk[0].ID)
 }

@@ -101,7 +101,7 @@ func TestWheelOdometersPreflightAllHostsBeforeRecording(t *testing.T) {
 	ctx := t.Context()
 	hosts := useEntities(t, 2)
 	for _, host := range hosts {
-		require.NoError(t, tClient.Entity.UpdateOneID(host.ID).SetQuantity(1).Exec(ctx))
+		require.NoError(t, tClient.Entity.UpdateOneID(host.ID).SetQuantity(1).Exec(FixtureCtx(ctx)))
 	}
 	tx, err := tClient.Tx(ctx)
 	require.NoError(t, err)

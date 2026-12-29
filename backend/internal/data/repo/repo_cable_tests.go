@@ -18,6 +18,7 @@ import (
 // RecordCableTest executes previews in a rolled-back transaction, using the
 // same validation, correction and assessment paths as a confirmed submission.
 func (r *EntityRepository) RecordCableTest(ctx context.Context, gid, id uuid.UUID, in CableTestInput) (CableHistory, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return CableHistory{}, err

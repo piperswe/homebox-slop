@@ -208,7 +208,7 @@ func verifyRetiredIssueHistory(t *testing.T, f garageFixture, sc Context, item, 
 			if lifecycle == garage.Former {
 				change.SetSoldDate(usageTestNow)
 			}
-			require.NoError(t, change.Exec(sc))
+			require.NoError(t, change.Exec(repo.FixtureCtx(sc)))
 			detail, err := g.Vehicle(sc, item, false, false)
 			require.NoError(t, err)
 			require.Equal(t, lifecycle, detail.Lifecycle)

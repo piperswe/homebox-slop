@@ -45,7 +45,7 @@ func checkVehicleLifecycle(t *testing.T, f garageFixture) { //nolint:gocyclo // 
 	car, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Unvalued car", Quantity: 1})
 	require.NoError(t, err)
 	legacyPurchaseDate := time.Date(1, time.January, 1, 0, 0, 0, 0, time.FixedZone("legacy CST", -6*60*60))
-	_, err = f.client.Entity.UpdateOneID(car.ID).SetSerialNumber("Original serial").SetPurchaseDate(legacyPurchaseDate).Save(ctx)
+	_, err = f.client.Entity.UpdateOneID(car.ID).SetSerialNumber("Original serial").SetPurchaseDate(legacyPurchaseDate).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	update := repo.VehicleUpdate{Kind: "automobile", RequestKey: "enable", VIN: fixtureVIN}
 	_, err = f.svc.Garage.SaveVehicle(owner, car.ID, update, now)
@@ -211,12 +211,12 @@ func TestGarageListIncludesInventorySummaryOnRequest(t *testing.T) {
 	})
 	require.NoError(t, err)
 	_, err = f.client.Entity.UpdateOneID(car.ID).SetAssetID(42).SetInsured(true).SetPurchasePrice(2500).
-		SetSerialNumber("private-list-serial").Save(ctx)
+		SetSerialNumber("private-list-serial").Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
-	thumbnail, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetPath("fixture/thumbnail.webp").Save(ctx)
+	thumbnail, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetPath("fixture/thumbnail.webp").Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	photo, err := f.client.Attachment.Create().SetType(attachment.TypePhoto).SetPath("fixture/photo.jpg").
-		SetPrimary(true).SetEntityID(car.ID).SetThumbnailID(thumbnail.ID).Save(ctx)
+		SetPrimary(true).SetEntityID(car.ID).SetThumbnailID(thumbnail.ID).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	inventory, err := f.repos.Entities.QueryByGroup(ctx, group.ID, repo.EntityQuery{Search: q.Search, Page: -1, PageSize: -1})
 	require.NoError(t, err)

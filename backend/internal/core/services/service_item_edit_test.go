@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -185,7 +186,8 @@ func TestAtomicDetailFaults(t *testing.T) {
 			require.False(t, f.client.ItemEditReceipt.Query().OnlyX(sc).Pending)
 			db := f.client.Sql()
 			require.NoError(t, goose.DownTo(db, driver, 20261231000038))
-			require.Equal(t, fields.Name, f.client.Entity.GetX(sc, item.ID).Name)
+			// Read only the name: the downgraded schema lacks entity columns added by later migrations.
+			require.Equal(t, fields.Name, f.client.Entity.Query().Where(entity.ID(item.ID)).Select(entity.FieldName).StringX(sc))
 			require.NoError(t, goose.Up(db, driver))
 			require.Zero(t, f.client.ItemEditReceipt.Query().CountX(sc))
 			require.Equal(t, 1, get().Vehicle.Revision)

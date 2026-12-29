@@ -1,6 +1,16 @@
 import type { ItemDetailContext } from "./api/types/data-contracts";
 
-const vehicleTabs = ["overview", "service", "issues", "equipment", "usage", "ownership", "files", "more"] as const;
+const vehicleTabs = [
+  "overview",
+  "service",
+  "issues",
+  "equipment",
+  "usage",
+  "ownership",
+  "files",
+  "more",
+  "history",
+] as const;
 const inventoryTabs = ["financial", "equipment", "ownership", "contents"] as const;
 export type ItemTab =
   | (typeof vehicleTabs)[number]
@@ -34,6 +44,7 @@ export function itemTabs(features: DetailFeatures): ItemTab[] {
   tabs.push(...inventoryTabs.filter(tab => features.inventory.includes(tab)));
   if (!cable && features.issues) tabs.push("issues");
   tabs.push("maintenance");
+  tabs.push("history");
   return tabs;
 }
 

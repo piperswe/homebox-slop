@@ -43,7 +43,7 @@ func TestCleanupPreservesAllLiveAttachmentPathSpellings(t *testing.T) {
 					a, err := f.repos.Attachments.Create(ctx, item.ID, repo.ItemCreateAttachment{Title: tc.name, Content: strings.NewReader(string(content))}, attachment.TypeManual, false)
 					require.NoError(t, err)
 					canonical, alias := a.Path, tc.alias(a.Path)
-					require.NoError(t, f.client.Attachment.UpdateOneID(a.ID).SetPath(alias).Exec(ctx))
+					require.NoError(t, f.client.Attachment.UpdateOneID(a.ID).SetPath(alias).Exec(repo.FixtureCtx(ctx)))
 					live, err := f.repos.Attachments.Get(ctx, g.ID, a.ID)
 					require.NoError(t, err)
 					downloadKey, err := f.repos.Attachments.AttachmentBlobKey(g.ID, live.Path, live.MimeType)

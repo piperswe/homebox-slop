@@ -1,13 +1,11 @@
 import type { BarcodeProduct, EntitySummary } from "./api/types/data-contracts";
-import { barcodeVariants, parseProductBarcode, type ProductBarcode } from "./product-barcode";
+import { barcodeVariants, type ProductBarcode } from "./product-barcode";
 import type { LookupProblem, LookupResult } from "./product-lookup";
 import { rankInventory, sortMatches, type InventoryMatch } from "./product-match";
 
 /** Read-only access to the inventory and the providers. Each throws on failure. */
 export type InventoryDeps = {
-  /** Every stored `Product Barcode` value. */
-  barcodeValues: () => Promise<string[]>;
-  /** Every item, archived included, holding one of these exact values. */
+  /** Every item, archived included, whose product barcode is one of these exact values. */
   itemsByBarcode: (values: string[]) => Promise<EntitySummary[]>;
   allItems: () => Promise<EntitySummary[]>;
   lookup: (code: string) => Promise<LookupResult>;
@@ -24,7 +22,7 @@ export type InventoryCheck =
       problems: LookupProblem[];
     };
 
-/** "Do I already own this?" Exact stored barcodes first, providers only if none. */
+/** "Do I already own this?" Items with this product barcode first, providers only if none. */
 export async function findInventoryMatches(
   barcode: ProductBarcode,
   deps: InventoryDeps,
@@ -39,9 +37,8 @@ export async function findInventoryMatches(
 
   let exact: EntitySummary[];
   try {
-    // Values typed by hand may be spaced differently, so compare by meaning.
-    const stored = (await deps.barcodeValues()).filter(v => parseProductBarcode(v)?.code === barcode.code);
-    exact = await deps.itemsByBarcode([...new Set([...barcodeVariants(barcode.code), ...stored])]);
+    // The server stores a barcode in its canonical form, so its spellings are known.
+    exact = await deps.itemsByBarcode(barcodeVariants(barcode.code));
   } catch (error) {
     console.error("Inventory barcode search failed:", error);
     return { status: "local-error" };

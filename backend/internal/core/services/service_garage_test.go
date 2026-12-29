@@ -240,9 +240,9 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 		items[name] = item
 	}
 	car := items["Unvalued car"]
-	_, err = f.client.Entity.UpdateOneID(car.ID).AddTagIDs(childTag.ID).Save(ctx)
+	_, err = f.client.Entity.UpdateOneID(car.ID).AddTagIDs(childTag.ID).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
-	_, err = f.client.Entity.UpdateOneID(items["Sold car"].ID).SetSoldDate(time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC)).Save(ctx)
+	_, err = f.client.Entity.UpdateOneID(items["Sold car"].ID).SetSoldDate(time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC)).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	drill := items["Household drill"]
 	now := time.Date(2026, 12, 25, 13, 12, 11, 0, time.UTC)
@@ -326,7 +326,7 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	originalProfile, err := f.client.Entity.Query().Where(entity.ID(car.ID)).QueryVehicleProfile().Only(ctx)
 	require.NoError(t, err)
-	_, err = f.client.Entity.UpdateOneID(car.ID).SetSoldDate(now).Save(ctx)
+	_, err = f.client.Entity.UpdateOneID(car.ID).SetSoldDate(now).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 
 	// Exercise an unknown definition version without a schema change.
@@ -641,6 +641,18 @@ func garageArchiveForVersion(t *testing.T, raw []byte, version int) []byte {
 		if version < attachmentOrganizationArchiveVersion && name == "attachments.json" {
 			return legacyAttachmentTable(t, data)
 		}
+		if version < itemHistoryArchiveVersion && name == entitiesTable+".json" {
+			// Archives before version 25 have no AI description or native barcode.
+			var rows []map[string]any
+			require.NoError(t, json.Unmarshal(data, &rows))
+			for _, row := range rows {
+				delete(row, "ai_description")
+				delete(row, "product_barcode")
+			}
+			out, err := json.Marshal(rows)
+			require.NoError(t, err)
+			return out
+		}
 		if version < wheelWarningsArchiveVersion && name == partsActions+".json" {
 			var rows []map[string]any
 			require.NoError(t, json.Unmarshal(data, &rows))
@@ -761,9 +773,9 @@ func checkGarageAttachmentRollback(t *testing.T, dialect string) {
 	defer func() { _ = bucket.Close() }()
 	thumbPath, _ := f.repos.Attachments.ComputeContentPath(g.ID, []byte("thumbnail"))
 	require.NoError(t, bucket.WriteAll(ctx, f.repos.Attachments.GetFullPath(thumbPath), []byte("thumbnail"), nil))
-	thumb, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetPath(thumbPath).Save(ctx)
+	thumb, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetPath(thumbPath).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
-	require.NoError(t, f.client.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
+	require.NoError(t, f.client.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(repo.FixtureCtx(ctx)))
 	_, err = f.client.Sql().ExecContext(ctx, "CREATE TABLE fixture_link (attachment_id uuid NOT NULL REFERENCES attachments(id) ON DELETE RESTRICT)")
 	require.NoError(t, err)
 	_, err = f.client.Sql().ExecContext(ctx, rebindPlaceholders("INSERT INTO fixture_link VALUES (?)", dialect), thumb.ID.String())
@@ -863,7 +875,7 @@ func TestGarageInventoryGuardsLeaveRowsUnchanged(t *testing.T) {
 	require.NoError(t, err)
 	ordinary, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Ordinary", Quantity: 1})
 	require.NoError(t, err)
-	_, err = f.client.Entity.UpdateOneID(item.ID).SetSerialNumber("secret serial").Save(ctx)
+	_, err = f.client.Entity.UpdateOneID(item.ID).SetSerialNumber("secret serial").Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	now := time.Now()
 	_, _, err = f.svc.Garage.Command(ctx, g.ID, now, repo.GarageCommand{Caller: "fixture", Name: "correction", Key: "1", Digest: "1"}, func(tx *ent.Tx) (string, error) {

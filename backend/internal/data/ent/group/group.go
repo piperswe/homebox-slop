@@ -35,6 +35,8 @@ const (
 	FieldGarageTimeZone = "garage_time_zone"
 	// FieldGarageEffectsPaused holds the string denoting the garage_effects_paused field in the database.
 	FieldGarageEffectsPaused = "garage_effects_paused"
+	// FieldLegacyBarcodesMovedAt holds the string denoting the legacy_barcodes_moved_at field in the database.
+	FieldLegacyBarcodesMovedAt = "legacy_barcodes_moved_at"
 	// EdgeUsers holds the string denoting the users edge name in mutations.
 	EdgeUsers = "users"
 	// EdgeEntityTypes holds the string denoting the entity_types edge name in mutations.
@@ -149,6 +151,7 @@ var Columns = []string{
 	FieldGarageEnabled,
 	FieldGarageTimeZone,
 	FieldGarageEffectsPaused,
+	FieldLegacyBarcodesMovedAt,
 }
 
 var (
@@ -188,6 +191,8 @@ var (
 	GarageTimeZoneValidator func(string) error
 	// DefaultGarageEffectsPaused holds the default value on creation for the "garage_effects_paused" field.
 	DefaultGarageEffectsPaused bool
+	// DefaultLegacyBarcodesMovedAt holds the default value on creation for the "legacy_barcodes_moved_at" field.
+	DefaultLegacyBarcodesMovedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -248,6 +253,11 @@ func ByGarageTimeZone(opts ...sql.OrderTermOption) OrderOption {
 // ByGarageEffectsPaused orders the results by the garage_effects_paused field.
 func ByGarageEffectsPaused(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldGarageEffectsPaused, opts...).ToFunc()
+}
+
+// ByLegacyBarcodesMovedAt orders the results by the legacy_barcodes_moved_at field.
+func ByLegacyBarcodesMovedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLegacyBarcodesMovedAt, opts...).ToFunc()
 }
 
 // ByUsersCount orders the results by users count.

@@ -2,8 +2,8 @@ import { truncateUtf8 } from "./utils";
 import type { BarcodeProduct, EntityFieldData } from "./api/types/data-contracts";
 import {
   barcodesEquivalent,
-  PRODUCT_BARCODE_FIELD,
   PRODUCT_BARCODE_RAW_FIELD,
+  TEMPLATE_BARCODE_FIELD,
   newTextField,
   setProductBarcode,
   type ProductBarcode,
@@ -26,10 +26,10 @@ function productValue(product: BarcodeProduct, key: TextKey): string {
   return truncateUtf8(value ?? "", MAX_LENGTH[key]);
 }
 
-/** Provider extras, never allowed to write the managed barcode fields. */
+/** Provider extras, never allowed to write the barcode's own fields. */
 function productFields(product: BarcodeProduct): EntityFieldData[] {
   return (product.fields ?? [])
-    .filter(f => f.name !== PRODUCT_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD)
+    .filter(f => f.name !== TEMPLATE_BARCODE_FIELD && f.name !== PRODUCT_BARCODE_RAW_FIELD)
     .map(f => ({
       ...f,
       textValue: truncateUtf8(f.textValue ?? "", MAX_FIELD_BYTES),
@@ -157,16 +157,14 @@ function replaceTextFields(fields: EntityFieldData[], name: string, values: stri
 }
 
 /** Applies the ticked rows to the item, leaving everything else as it is. */
-export function applyDiff<T extends Record<TextKey, string> & { fields: EntityFieldData[] }>(
-  item: T,
-  rows: DiffRow[],
-  barcode: ProductBarcode
-): T {
-  const next: T = { ...item };
+export function applyDiff<
+  T extends Record<TextKey, string> & { productBarcode?: string | null; fields: EntityFieldData[] },
+>(item: T, rows: DiffRow[], barcode: ProductBarcode): T {
+  let next: T = { ...item };
   for (const row of rows) {
     if (!row.selected) continue;
     if (row.kind === "text") (next as Record<TextKey, string>)[row.key as TextKey] = row.next;
-    else if (row.kind === "barcode") next.fields = setProductBarcode(next.fields, barcode.code, barcode.raw);
+    else if (row.kind === "barcode") next = setProductBarcode(next, barcode.code, barcode.raw);
     else next.fields = replaceTextFields(next.fields, row.key, row.values ?? [row.next]);
   }
   return next;

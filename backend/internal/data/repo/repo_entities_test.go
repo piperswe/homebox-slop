@@ -1337,7 +1337,7 @@ func TestEntityRepository_QueryByGroup_TimestampOrderDefaultsDesc(t *testing.T) 
 	third := mustCreateEntity(t, "ts-third", itemET.ID, uuid.Nil)
 
 	// Touch the first entity so it becomes the most recently updated.
-	_, err := tClient.Entity.UpdateOneID(first.ID).SetDescription("touched").Save(ctx)
+	_, err := tClient.Entity.UpdateOneID(first.ID).SetDescription("touched").Save(FixtureCtx(ctx))
 	require.NoError(t, err)
 
 	// The test group is shared, so only the entities created here are ordered.

@@ -3,11 +3,14 @@ package reporting
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/gtin"
 )
 
 func (s *IOSheet) Has(tag string) bool {
@@ -27,7 +30,7 @@ func (s *IOSheet) Overlay(i int, item repo.EntityOut) (repo.EntityUpdate, error)
 	for j := 0; j < row.NumField(); j++ {
 		f := row.Type().Field(j)
 		switch f.Name {
-		case "ID", "EntityKind", "ImportRef", "ParentImportRef", "LocationImportRef", "URL", "Location", "TagStr", "Fields", "AssetID":
+		case "ID", "EntityKind", "ImportRef", "ParentImportRef", "LocationImportRef", "URL", "Location", "TagStr", "Fields", "AssetID", "ProductBarcode":
 			continue
 		}
 		if f.Name == "Quantity" && !s.HasQuantity(i) {
@@ -40,10 +43,53 @@ func (s *IOSheet) Overlay(i int, item repo.EntityOut) (repo.EntityUpdate, error)
 	if !s.Rows[i].AssetID.Nil() {
 		u.AssetID = s.Rows[i].AssetID
 	}
+	// The barcode is a pointer on the update: an absent column leaves the stored
+	// value alone, an empty cell clears it and anything else is validated on save.
+	cells := s.cells[i]
+	if s.Has(productBarcodeHeader) {
+		code := strings.TrimSpace(restoreCSVCell(s.Rows[i].ProductBarcode))
+		u.ProductBarcode = &code
+	} else {
+		u.ProductBarcode = nil
+		if code, rest, ok := promoteBarcodeCell(cells); ok {
+			u.ProductBarcode = &code
+			cells = rest
+		}
+	}
 	if len(s.custom) > 0 {
-		u.Fields, err = mergeFields(u.Fields, s.cells[i])
+		u.Fields, err = mergeFields(u.Fields, cells)
 	}
 	return u, err
+}
+
+const productBarcodeHeader = "HB.product_barcode"
+
+// promoteBarcodeCell reads an old sheet's "Product Barcode" custom-field column
+// as the native barcode. It does so only when the row has exactly one such
+// column, the column is text and its value is a valid code; otherwise every
+// such column stays an ordinary custom field. The promoted cell is emptied, so
+// a field of that name left on the item is removed, not duplicated.
+func promoteBarcodeCell(cells []ExportItemFields) (string, []ExportItemFields, bool) {
+	index := -1
+	for i, cell := range cells {
+		if cell.Name != repo.ProductBarcodeFieldName {
+			continue
+		}
+		if index != -1 {
+			return "", cells, false
+		}
+		index = i
+	}
+	if index == -1 || (cells[index].Type != "" && cells[index].Type != "text") {
+		return "", cells, false
+	}
+	code, ok := gtin.Parse(cells[index].Value)
+	if !ok {
+		return "", cells, false
+	}
+	rest := slices.Clone(cells)
+	rest[index].Value = ""
+	return code, rest, true
 }
 
 func orderFields(fields []repo.EntityFieldData) {

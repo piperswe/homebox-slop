@@ -268,6 +268,7 @@ func (r *EntityRepository) SaveDetail(ctx context.Context, p EditPrincipal, id u
 	if err != nil {
 		return DetailResult{}, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return DetailResult{}, err

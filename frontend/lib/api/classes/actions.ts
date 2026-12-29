@@ -32,6 +32,14 @@ export class ActionsAPI extends BaseAPI {
     });
   }
 
+  /** Copies a custom field's valid barcodes into items that have no product barcode. */
+  copyBarcodes(field: string) {
+    return this.http.post<{ field: string }, ActionAmountResult>({
+      url: route("/actions/copy-barcodes"),
+      body: { field },
+    });
+  }
+
   wipeInventory(options?: { wipeTags?: boolean; wipeLocations?: boolean; wipeMaintenance?: boolean }) {
     return this.http.post<
       { wipeTags?: boolean; wipeLocations?: boolean; wipeMaintenance?: boolean },
