@@ -188,10 +188,10 @@ func run(cfg *config.Config) error {
 	captureLimits := inferenceLimits(cfg)
 	aiCtx, stopAI := context.WithCancel(context.Background())
 	defer stopAI()
-	managed, err := ai.Open(aiCtx, c.Sql(), cfg, cfg.AI.PolicyFile, captureLimits, search.IndexCapacity(c.Dialect(), cfg.AI.IndexBytes))
-	if err != nil {
-		return fmt.Errorf("initialize AI settings: %w", err)
+	if os.Getenv("HBOX_AI_POLICY_PATH") != "" {
+		log.Warn().Msg("HBOX_AI_POLICY_PATH is ignored. Configure AI in collection settings.")
 	}
+	managed := ai.Open(c.Sql(), cfg, captureLimits, search.IndexCapacity(c.Dialect(), cfg.AI.IndexBytes))
 	searchEngine, err := search.NewEngine(cfg.Search, c, app.bus, managed)
 	if err != nil {
 		log.Error().Err(err).Str("driver", cfg.Search.Driver).Msg("failed to create search engine")

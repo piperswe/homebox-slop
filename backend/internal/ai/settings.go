@@ -25,18 +25,23 @@ type Settings struct {
 	WarningMicros int64                            `json:"warningMicros"`
 }
 
-// Connection references a single exact operator-approved destination.
+// Connection stores only public settings. Credentials are written separately.
 type Connection struct {
-	ID                string   `json:"id"`
-	Name              string   `json:"name"`
-	Grant             string   `json:"grant"`
-	Allow             []string `json:"allow"`
-	Deny              []string `json:"deny"`
-	Timeout           int      `json:"timeout"`
-	Attempts          int      `json:"attempts"`
-	Concurrency       int      `json:"concurrency"`
-	Enabled           bool     `json:"enabled"`
-	CredentialVersion int64    `json:"credentialVersion"`
+	ID                string           `json:"id"`
+	Name              string           `json:"name"`
+	Provider          string           `json:"provider"`
+	Endpoint          string           `json:"endpoint"`
+	Account           string           `json:"account"`
+	Source            string           `json:"source"`
+	Local             bool             `json:"local"`
+	Prices            map[string]Price `json:"prices,omitempty"`
+	Allow             []string         `json:"allow"`
+	Deny              []string         `json:"deny"`
+	Timeout           int              `json:"timeout"`
+	Attempts          int              `json:"attempts"`
+	Concurrency       int              `json:"concurrency"`
+	Enabled           bool             `json:"enabled"`
+	CredentialVersion int64            `json:"credentialVersion"`
 }
 
 // Profile records an exact upstream ID, independent of catalog availability.
@@ -67,7 +72,6 @@ type Profile struct {
 	Temperature    *float64 `json:"temperature,omitempty"`
 	Reasoning      string   `json:"reasoning,omitempty"`
 	OutputMode     string   `json:"outputMode,omitempty"`
-	Extensions     string   `json:"extensions,omitempty"`
 }
 
 // Assignment is disabled by default. Alternatives are explicit capture choices.
@@ -80,9 +84,8 @@ type Assignment struct {
 
 // Assignment modes. Missing entries default to disabled after migration.
 const (
-	ModeDisabled  = "disabled"
-	ModeInherited = "inherited"
-	ModeAssigned  = "assigned"
+	ModeDisabled = "disabled"
+	ModeAssigned = "assigned"
 )
 
 func (s Settings) connection(id string) (Connection, bool) {
@@ -107,13 +110,12 @@ func validName(s string) bool {
 	return strings.TrimSpace(s) != "" && utf8.ValidString(s) && len(s) <= 256 && !strings.ContainsAny(s, "\x00\n\r")
 }
 
-func (c Connection) permits(g Grant, model string) bool {
+func (c Connection) permits(model string) bool {
 	return validName(model) && strings.TrimSpace(model) == model &&
-		(len(g.Models) == 0 || slices.Contains(g.Models, model)) && !slices.Contains(g.Deny, model) &&
 		(len(c.Allow) == 0 || slices.Contains(c.Allow, model)) && !slices.Contains(c.Deny, model)
 }
 
-func validateConnection(c Connection, g Grant) error {
+func validateConnection(c Connection, g Target) error {
 	if !identifier.MatchString(c.ID) || !validName(c.Name) || c.CredentialVersion < 0 {
 		return ErrInvalid
 	}
@@ -124,7 +126,7 @@ func validateConnection(c Connection, g Grant) error {
 		return ErrInvalid
 	}
 	for _, id := range c.Allow {
-		if !c.permits(g, id) {
+		if !c.permits(id) {
 			return ErrPolicy
 		}
 	}
@@ -136,16 +138,13 @@ func validateConnection(c Connection, g Grant) error {
 	return nil
 }
 
-func (p Policy) validateConnections(gid uuid.UUID, s, prior Settings) error {
+func (p Options) validateConnections(gid uuid.UUID, s, prior Settings) error {
 	if len(s.Connections) > 64 || len(s.Profiles) > 128 || s.MonthlyMicros < 0 || s.WarningMicros < 0 {
 		return ErrInvalid
 	}
-	if p.MonthlyMicros > 0 && s.MonthlyMicros > p.MonthlyMicros {
-		return ErrPolicy
-	}
 	seen := map[string]bool{}
 	for i, c := range s.Connections {
-		g, err := p.grant(gid, c.Grant)
+		g, err := p.target(gid, c)
 		if err != nil {
 			return err
 		}
@@ -156,9 +155,9 @@ func (p Policy) validateConnections(gid uuid.UUID, s, prior Settings) error {
 		if err := validateConnection(c, g); err != nil {
 			return fmt.Errorf("connections[%d]: %w", i, err)
 		}
-		prev, _ := prior.connection(c.ID)
-		if prev.Grant != c.Grant {
-			prev.CredentialVersion = 0
+		prev, exists := prior.connection(c.ID)
+		if exists && !prev.sameDestination(c) {
+			return ErrConflict
 		}
 		if c.CredentialVersion != prev.CredentialVersion {
 			return ErrConflict

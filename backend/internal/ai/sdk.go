@@ -62,7 +62,7 @@ type wireResult struct {
 }
 
 // sdkRequest accepts only requests built by our adapters. The relay verifies
-// the complete wire request, then invokes a closed-over, policy-bound send.
+// the complete wire request, then invokes a closed-over, destination-bound send.
 // No client-controlled URL, headers or bytes are forwarded from the listener.
 // Retain the original response so validation can detect missing fields and
 // private model IDs are never rewritten by Bifrost's provider-prefix parser.

@@ -14,8 +14,8 @@ func TestDurableReservations(t *testing.T) {
 		t.Run(driver, func(t *testing.T) {
 			db := fixtureDB(t, driver)
 			scope := addScope(t, db)
-			policy := Policy{Enabled: true, RequestsPerDay: 100, Grants: []Grant{testGrant()}}
-			a, b := NewStore(db, policy), NewStore(db, policy)
+			options := Options{TestTargets: []Target{testTarget()}}
+			a, b := NewStore(db, options), NewStore(db, options)
 			now := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
 			clock := func() time.Time { return now }
 			a.now, b.now = clock, clock

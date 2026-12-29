@@ -26,7 +26,7 @@ func TestPublication(t *testing.T) {
 			})
 			rt.robust = true
 			rt.deployment.Driver = embeddingDriver
-			rt.policy.Grants[0].Features = []string{FeatureRerank}
+			rt.options.TestTargets[0].Features = []string{FeatureRerank}
 			scope := addScope(t, rt.db)
 			ctx := t.Context()
 			d := testDraft()
@@ -77,9 +77,8 @@ func TestPublication(t *testing.T) {
 			_, err = rt.Disable(ctx, scope, 5, "one")
 			require.NoError(t, err)
 			require.ErrorIs(t, newBinding.check(ctx), ErrPolicy)
-			rt.policy.Enabled = false
 			snap, err = rt.Resolve(ctx, scope)
-			require.ErrorIs(t, err, ErrPolicy)
+			require.NoError(t, err)
 			require.True(t, snap.Managed)
 		})
 	}
@@ -123,7 +122,7 @@ func TestStagedPlan(t *testing.T) {
 	// runtime over the same persistent store, without sleeping in the test.
 	first, err := snap.Lookup(ctx, FeatureSearch, "")
 	require.NoError(t, err)
-	restarted := NewRuntime(NewStore(rt.db, rt.policy), rt.limits)
+	restarted := NewRuntime(NewStore(rt.db, rt.options), rt.limits)
 	restarted.deployment = rt.deployment
 	restarted.index = rt.index
 	now := rt.now().Add(2 * time.Minute)
@@ -179,7 +178,7 @@ func TestStagedPlan(t *testing.T) {
 	d.Profiles[0].Model = "Bar"
 	v, err = rt.SaveDraft(ctx, scope, v, d)
 	require.NoError(t, err)
-	_, err = rt.secret(ctx, rt.db, scope.Group, st.Active.Connections[0], rt.policy.Grants[0])
+	_, err = rt.secret(ctx, rt.db, scope.Group, st.Active.Connections[0], rt.options.TestTargets[0])
 	require.ErrorIs(t, err, ErrPolicy)
 	v, err = rt.SetCredential(ctx, scope, v, "one", "replacement")
 	require.NoError(t, err)

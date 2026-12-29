@@ -40,10 +40,9 @@ type Catalog struct {
 type catalogRoute struct {
 	route
 	access string
-	key    int
 }
 
-func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, draft bool, index int) (catalogRoute, error) {
+func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, draft bool) (catalogRoute, error) {
 	st, err := rt.state(ctx, rt.db, scope.Group)
 	if err != nil {
 		return catalogRoute{}, err
@@ -56,21 +55,18 @@ func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, dra
 	if !ok || rev == 0 {
 		return catalogRoute{}, ErrMissing
 	}
-	g, err := rt.policy.grant(scope.Group, c.Grant)
+	g, err := rt.options.target(scope.Group, c)
 	if err != nil || validateConnection(c, g) != nil || !draft && slices.Contains(st.Disabled, id) {
 		return catalogRoute{}, ErrPolicy
 	}
 	if !draft && settings.Destinations[id] != g.destination() {
 		return catalogRoute{}, ErrPolicy
 	}
-	if index < 0 || index >= max(1, len(g.Keys)) {
-		return catalogRoute{}, ErrInvalid
-	}
 	// Changing key scope must make the previous private catalog unreachable,
 	// including from a still-open selector.
-	access := digest([]any{scope.Group, c.ID, c.CredentialVersion, g, index, c.Allow, c.Deny})
-	r := route{runtime: rt, scope: scope, connection: c, grant: g, feature: "catalog", profile: Profile{ID: c.ID, Operation: opList}, revision: rev, draft: draft, monthly: st.Active.MonthlyMicros}
-	return catalogRoute{route: r, access: access, key: index}, nil
+	access := digest([]any{scope.Group, c.ID, c.CredentialVersion, g, c.Allow, c.Deny})
+	r := route{runtime: rt, scope: scope, connection: c, target: g, feature: "catalog", profile: Profile{ID: c.ID, Operation: opList}, revision: rev, draft: draft, monthly: st.Active.MonthlyMicros}
+	return catalogRoute{route: r, access: access}, nil
 }
 
 func (r catalogRoute) read(ctx context.Context) (Catalog, error) {
@@ -96,11 +92,11 @@ func (r catalogRoute) read(ctx context.Context) (Catalog, error) {
 }
 
 // Models is a local-only read. It never schedules a refresh.
-func (rt *Runtime) Models(ctx context.Context, scope Scope, id string, draft bool, key, offset, limit int) (Catalog, error) {
+func (rt *Runtime) Models(ctx context.Context, scope Scope, id string, draft bool, offset, limit int) (Catalog, error) {
 	if offset < 0 || limit < 1 || limit > 200 {
 		return Catalog{}, ErrInvalid
 	}
-	r, err := rt.catalogRoute(ctx, scope, id, draft, key)
+	r, err := rt.catalogRoute(ctx, scope, id, draft)
 	if err != nil {
 		return Catalog{}, err
 	}
@@ -117,7 +113,7 @@ func (r catalogRoute) claim(ctx context.Context, force bool) (string, error) {
 	if err := r.check(ctx); err != nil {
 		return "", err
 	}
-	if !slices.Contains(reviewedContracts()[r.grant.Provider].operations, opList) {
+	if !slices.Contains(reviewedContracts()[r.target.Provider].operations, opList) {
 		return "", ErrPolicy
 	}
 	now := r.runtime.now().Unix()
@@ -170,7 +166,7 @@ func (r catalogRoute) refresh(ctx context.Context, lease string) error {
 		return errProtocol
 	}
 	now := r.runtime.now().Unix()
-	period := int64(max(1, r.runtime.policy.RefreshMinutes)) * 60
+	period := int64(360) * 60
 	next := now + period - period/20 + rand.Int64N(period/10+1)
 	result, err := r.runtime.db.ExecContext(finish, `UPDATE ai_catalogs SET snapshot=$1,status='complete',last_success=$2,refresh_at=$3,retry_at=0,lease='',lease_until=0
  WHERE group_id=$4 AND connection_id=$5 AND scope=$6 AND lease=$7 AND lease_until>$2`, string(raw), now, next, r.scope.Group, r.connection.ID, r.access, lease)
@@ -189,8 +185,8 @@ func failureCode(err error) string {
 		return "probe"
 	case errors.Is(err, ErrAuth):
 		return "authentication"
-	case errors.Is(err, ErrPolicy), errors.Is(err, ErrKey):
-		return "policy"
+	case errors.Is(err, ErrPolicy):
+		return "access"
 	case errors.Is(err, ErrQuota), errors.Is(err, ErrBudget), errors.Is(err, ErrCapacity), embed.IsRateLimited(err):
 		return "quota"
 	case errors.Is(err, context.DeadlineExceeded):
@@ -218,12 +214,12 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 		e.Available = false
 		models[e.ID] = e
 	}
-	endpoint := r.grant.Endpoint + "/models"
+	endpoint := r.target.Endpoint + "/models"
 	target := endpoint
 	now := r.runtime.now().Unix()
 	remaining := int64(4 << 20)
 	for page := 0; page < 20; page++ {
-		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, sdk: true, keyIndex: r.key, limit: remaining}, nil)
+		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, sdk: true, limit: remaining}, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -236,7 +232,7 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 			if !validName(item.ID) {
 				return nil, errProtocol
 			}
-			if !r.connection.permits(r.grant, item.ID) {
+			if !r.connection.permits(item.ID) {
 				continue
 			}
 			e := models[item.ID]
@@ -281,12 +277,12 @@ type catalogJob struct {
 }
 
 // RefreshModels queues a bounded job. Only explicit owner requests may
-// discover a draft connection, including when the operator selects manual mode.
-func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, draft bool, key int, force bool) (bool, error) {
-	if (draft || force) && scope.Actor == uuid.Nil || !force && (draft || rt.policy.ManualOnly) {
+// discover a draft connection, even if discovery is otherwise automatic.
+func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, draft bool, force bool) (bool, error) {
+	if (draft || force) && scope.Actor == uuid.Nil || !force && (draft || rt.options.ManualOnly) {
 		return false, ErrPolicy
 	}
-	r, err := rt.catalogRoute(ctx, scope, id, draft, key)
+	r, err := rt.catalogRoute(ctx, scope, id, draft)
 	if err != nil {
 		return false, err
 	}
@@ -309,9 +305,6 @@ func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, dr
 // RunCatalogs is started once for the lifetime of the application. Expired
 // leases are reclaimed on the next tick without delaying search startup.
 func (rt *Runtime) RunCatalogs(ctx context.Context) {
-	if !rt.policy.Enabled || rt.policy.Offline {
-		return
-	}
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	rt.scheduleCatalogs(ctx)
@@ -328,7 +321,7 @@ func (rt *Runtime) RunCatalogs(ctx context.Context) {
 }
 
 func (rt *Runtime) scheduleCatalogs(ctx context.Context) {
-	if rt.policy.ManualOnly {
+	if rt.options.ManualOnly {
 		return
 	}
 	rows, err := rt.db.QueryContext(ctx, "SELECT group_id FROM ai_settings WHERE active_revision>0")
@@ -355,7 +348,7 @@ func (rt *Runtime) scheduleCatalogs(ctx context.Context) {
 }
 
 func (rt *Runtime) scheduleGroup(ctx context.Context, gid uuid.UUID) {
-	if rt.policy.ManualOnly || rt.policy.Offline {
+	if rt.options.ManualOnly {
 		return
 	}
 	st, err := rt.state(ctx, rt.db, gid)
@@ -363,15 +356,13 @@ func (rt *Runtime) scheduleGroup(ctx context.Context, gid uuid.UUID) {
 		return
 	}
 	for _, c := range st.Active.Connections {
-		g, err := rt.policy.grant(gid, c.Grant)
+		_, err := rt.options.target(gid, c)
 		if err != nil || !c.Enabled {
 			continue
 		}
-		for index := 0; index < max(1, len(g.Keys)); index++ {
-			if len(rt.jobs) >= cap(rt.jobs) {
-				return
-			}
-			_, _ = rt.RefreshModels(ctx, Scope{Group: gid}, c.ID, false, index, false)
+		if len(rt.jobs) >= cap(rt.jobs) {
+			return
 		}
+		_, _ = rt.RefreshModels(ctx, Scope{Group: gid}, c.ID, false, false)
 	}
 }

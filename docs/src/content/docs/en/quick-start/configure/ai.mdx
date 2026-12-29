@@ -4,97 +4,46 @@ title: Collection AI settings
 
 Collection owners can open **Collection → Tools → Manage AI** to inspect the deployment defaults. This includes tag suggestions, both Garage tasks and the search features supported by the current [search driver](/en/quick-start/configure/search/). Opening the page does not contact a model provider. Existing deployments keep using their current settings until an owner explicitly applies a revision.
 
-## Pilot with one collection
+## Connect a provider
 
-1. Record the collection UUID. Back up the database and attachments. Start with a test collection and synthetic items.
-2. Create a 32-byte random key encoded as standard base64 outside the database. For example, run `(umask 077 && openssl rand -base64 32 > /run/secrets/homebox-ai-key)` once on a persistent, protected volume. Securely back up this key separately. Make it readable only by the Homebox service.
-3. Install a JSON policy file, set `HBOX_AI_POLICY_PATH` to its absolute path and restart each replica. All replicas need the same policy, key and database. The operator controls destinations, authentication, access to models, allowed data and ceilings. Never put a secret, a signed URL or a query string in an endpoint.
-4. Replace the example group ID with your test collection. This example grants one Decisions model for tag suggestions. You can use it with the database search driver. The owner must still supply the API key, pass a test and approve the assignment.
+You can use tag suggestions and Garage capture with the default database search driver. No policy file, encryption key or extra volume is required. Each collection has its own connections.
 
-```json
-{
-  "enabled": true,
-  "keyFile": "/run/secrets/homebox-ai-key",
-  "requestsPerDay": 100,
-  "manualOnly": true,
-  "grants": [
-    {
-      "id": "tag-service",
-      "groups": ["b0ed90b7-2718-45e1-ac12-ef3bb9ff4952"],
-      "version": 1,
-      "provider": "openrouter",
-      "endpoint": "https://openrouter.ai/api/v1",
-      "source": "secret",
-      "models": ["cloudflare/clef-2"],
-      "features": ["tags"],
-      "data": ["name", "paths"],
-      "timeout": 25,
-      "concurrency": 2,
-      "attempts": 1
-    }
-  ]
-}
-```
+1. Open **Connections** and choose **OpenRouter** for Decisions tag suggestions, **Workers AI** for Cloudflare, or **OpenAI or compatible server** for a custom API. Choose **Add connection**.
+2. Enter a name. For Workers AI, enter the 32-character account ID. For a compatible server, enter the API base URL including any version prefix, for example `https://api.openai.com/v1`. Leave out the final operation, trailing slash, credentials and query parameters.
+3. Select **API key** or **No authentication** if the server accepts unauthenticated calls. Save the draft. For a keyed connection, enter the key and choose **Store key**. To change the destination or authentication method, add a new connection.
 
-Keep grants as narrow as possible. The wildcard group `*` grants access to every collection. An empty model allowlist permits arbitrary model IDs for a secret or keyless connection. An explicit denylist takes priority. Use `networks` only for intentional LAN connections, with narrow CIDRs. Plain HTTP requires an explicit network grant. Redirects, ambient proxies, link-local destinations and credentials in URLs are prohibited.
+Homebox stores API keys **in plain text in its database**. Anyone who can read the SQLite file, PostgreSQL tables or database backups can read the keys. Restrict database access and encrypt backups. Homebox never displays saved keys or includes them in collection transfer archives. Use **Replace key** to rotate a key, then test and apply the draft. **Disable immediately** revokes the connection including rollback credentials.
 
-| Provider ID | Intended use |
-| --- | --- |
-| `openai` | Approved OpenAI-compatible base URL with models, embeddings, reranking, chat completions or Responses |
-| `openrouter` | OpenRouter at the base URL above, including native Decisions |
-| `cloudflare` | Native Workers AI, with the 32-character `account` and matching `https://api.cloudflare.com/client/v4/accounts/ACCOUNT/ai` |
-| `homebox-gemini` | Gemini multimodal embeddings through OpenRouter |
-| `homebox-image`, `homebox-regions` | Homebox image encoding and region detection protocols |
+### Local servers
 
-The provider catalog distinguishes SDK availability from reviewed operations. A provider requiring additional authentication or a different wire format stays unavailable until its transport is verified. Bifrost updates run the compatibility check against the reviewed manifest. Review removals and migration impact before accepting a changed manifest.
+Public providers require HTTPS. To use a private or loopback server, disable public registration with `HBOX_OPTIONS_ALLOW_REGISTRATION=false` and restart Homebox. Demo mode must be off. Only do this if you trust every collection owner, including users who can sign up through OIDC. Check existing accounts before closing registration.
 
-### Credentials
+Choose **Local server** and enter an address reachable from Homebox, for example `http://ollama:11434/v1` on a shared container network. Inside a container, localhost points to that container. HTTP exposes requests and keys to anyone able to observe the connection. Use HTTPS where available. All addresses returned by DNS must be private or loopback. Reopening registration blocks local connections, including background requests. To replace a blocked local connection, choose **Disable immediately**, remove its assignments and profiles, then remove the connection from the draft.
 
-Use `source: "secret"` for a write-only collection key or `source: "keyless"` for an explicitly authorized unauthenticated service. For an operator-managed credential use `source: "handle"`, list the exact allowed models, and supply one to sixteen file references. For example, a pool with two keys for one account can use the following array.
+## Test and publish
 
-```json
-{"keys":[{"file":"/run/secrets/model-a","weight":3},{"file":"/run/secrets/model-b","weight":1}]}
-```
-
-Use keys with identical access and recipient policies. Every key must pass the synthetic test. Homebox selects a key based on outstanding work and weight. Rotate file contents and increment the grant version together, then retest. The version change invalidates old discovery and test evidence. For a collection secret, save the replacement in the draft, retest and apply. The original key remains in use until publication. **Disable immediately** cancels affected builds and deletes all stored collection keys for this connection, including rollback versions. Supply a new key and retest before reactivation. Operator-managed files stay under operator control. An hourly cleanup removes obsolete key versions once no draft, active revision, build or eligible rollback still uses them.
-
-## Set up and publish
-
-1. Review all active routes on **Overview**. The migration preview matches exact models and endpoints to approved handles or keyless destinations. Resolve any mismatches before copying deployment settings. A new configuration starts with features disabled, so check the list of features that will stop working.
-2. Under **Connections**, choose the granted destination and save the draft. Enter the key if required. **Refresh models** uses the selected credential and can incur a request charge. An unavailable listing does not prevent manual model entry. Removing a profile or connection requires clearing references to it.
+1. Review **Overview** for existing deployment settings. Only matching keyless routes can be copied. Enter keys separately. A new draft starts with features disabled, so review which existing features would stop working.
+2. **Refresh models** uses the saved credential and can incur a request charge. You can also enter a model ID manually. For OpenRouter tag suggestions choose the `decisions` operation and a model supporting Decisions.
 3. Under **Model profiles**, choose the operation and enter the exact model ID. Set dimensions and query options for embeddings or the output format and token budget for extraction. Save. Select a feature and one to five saved profiles, consent to sending synthetic examples and run the test or comparison. Inspect the measured latency, capabilities and usage. A comparison leaves assignments unchanged. An override needs a reason and cannot replace a successful test.
 4. Under **Assignments**, choose a default profile for each desired feature. Only Garage accepts user-selectable alternatives. Grant the minimum fields needed. Text search and reranking require search queries and at least one document field. Tag decisions require the name and tag paths. Invoice capture requires documents and photos. Odometer capture requires photos. Image, crop and cross-modal capabilities have separate tests.
 5. Save and choose **Review changes**. Check each recipient, model and data category. Approve each changed flow and confirm any permanent clearing before applying. A concurrent edit invalidates the preview. Reload and review the changes again.
-6. Check member behavior, usage, failures and index progress before expanding the grant to another group.
 
 Members can request **Suggest tags** in the create and edit forms. If the owner enables **Review selected tags**, members can also review existing selections. Each proposed addition or removal changes only the open draft. Saving the item is a separate action. Tag review sends only selected candidate paths. The model cannot create tags or change other fields. Garage users must preview the source and recipient and confirm the extracted draft separately. A changed recipient requires a new preview.
 
 ## Discovery, usage and limits
 
-By default active catalogs refresh when stale at startup and after apply, then about every six hours with jitter. Set `refreshMinutes` to change the interval or `manualOnly` for explicit discovery. Draft connections require an explicit refresh. Failed pages leave the last complete catalog in place. Model disappearance does not change assignments.
-
-The operator can supply a daily `metadataFile` or public HTTPS `metadataUrl`. A snapshot contains a version and exact model records, for example:
-
-```json
-{"version":1,"models":[{"provider":"openai","operation":"embeddings","model":"example/model","fields":{"contextLength":"8192"}}]}
-```
-
-Metadata is advisory. Homebox retains the last successful snapshot. Approved extension fields are scoped by operation under the grant's `extensions` map. Raw headers, arbitrary routes, tools, prompts, schema changes and budget overrides are prohibited.
+Active catalogs refresh when stale at startup and after apply, then about every six hours with jitter. Draft connections require an explicit refresh. Failed pages leave the last complete catalog in place. Model disappearance does not change assignments.
 
 Usage is aggregated by UTC day, feature and profile. Filter by member UUID when diagnosing quotas. Reservations and network attempts are counted separately. Requests can exhaust a daily allowance even when a later step fails. Usage and administrative audit records have a 90-day retention target.
 
-The operator’s `requestsPerDay` defaults to 1,000 attempts per UTC day. The deployment, collection and user counters all apply. Catalog requests, synthetic tests, retries, searches and index batches consume this allowance. Size it for the combined workload. After a quota pause, resume the build from **Jobs** after the UTC reset.
-
-Amounts are integer millionths of a US dollar. Set the collection warning and hard limit under **Usage and costs**. The operator can set a deployment `monthlyMicros` limit. Both limits apply. Supply conservative prices in each grant, keyed by exact model ID, for example `"prices": {"example/model": {"request": 400}}`. A request price represents an upper bound per attempt. Use explicit zero for free calls. Metered rates use `inputPerMillion` and `outputPerMillion`. A hard limit blocks operations without a reliable upper bound, including unpriced discovery. Missing usage remains unknown and can leave the full reservation charged. Check actual charges with your provider.
+**Usage and costs** shows activity and lets you enter a warning, a hard monthly limit and an estimated upper cost per request for each model. Amounts are integer millionths of a US dollar. Enter 400 for $0.0004 per request, zero for a free model or leave it blank for unknown pricing. A zero collection limit disables the cap. A hard limit blocks unpriced requests, including unpriced discovery. Retries can incur additional charges. Check actual costs with your provider.
 
 ## Index changes and recovery
 
-Enabling collection settings leaves the deployment search driver in place. Set `managedOnly` only for an embedding deployment that should use database fallback until the first managed encoder is active. Allow space for both generations. SQLite checks local free space. For PostgreSQL set `HBOX_AI_INDEX_BYTES` to the available build budget in bytes.
-
-The upgrade labels existing text and grounded photo indexes as generation zero in place. An exact text import stages matching rows locally, then checks each content hash. Changed inputs and incompatible routes require new embeddings. Managed photo keys use a separate scope and are regenerated. Review the proposed clearing of old vectors before applying.
+Semantic search requires the [embedding search driver](/en/quick-start/configure/search/). Photo search requires experimental mode and reranking requires robust search. Allow space for both generations. SQLite checks local free space. For PostgreSQL set `HBOX_AI_INDEX_BYTES` to the available build budget in bytes.
 
 Changing a model, dimensions, processing options or approved index fields can require a rebuild. Continue using the old generation during staging unless its access has been revoked. Owners can pause, resume, retry or cancel the job, repair missing entries, or force a rebuild for an upstream alias. Members can check progress under **Reports → Search index**. Activation waits for reconciliation. The previous revision is available for seven days. Rollback rechecks permissions, current credentials and probe evidence and reconciles inventory changes. Clearing restricted vectors is permanent.
 
-Set `enabled` to false and restart all replicas to stop managed calls. Previously activated collections stay managed and cannot silently fall back to legacy providers. `offline` also blocks outbound managed requests. These settings do not turn off independent deployment integrations for collections that have never opted in.
+To stop a feature, disable its assignment and apply the draft. To stop all use of a connection without waiting for publication, choose **Disable immediately**. Once a collection applies a revision it stays managed, even when every feature is disabled.
 
-Restore the database, attachments, policy, handle files and separate encryption key together. Test recovery on an isolated instance before enabling outbound access. A missing or incorrect key prevents decryption. Restore the original key or replace affected credentials, test and republish. Collection transfer archives do not carry the AI credential store.
+Restore the database and attachments together. Test backups on an isolated instance with outbound access blocked. Old encrypted AI credentials are discarded on upgrade. Enter any needed keys in the new connection form.

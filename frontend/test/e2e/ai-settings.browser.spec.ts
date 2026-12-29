@@ -20,92 +20,44 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/collection/tools");
   await page.getByText("Manage AI", { exact: true }).click();
-  await expect(page.getByText(/operator has disabled collection-managed/)).toBeVisible();
-  await expect(page.getByText(/Unavailable with the database/).first()).toBeVisible();
-  await expect(button("Save draft")).toHaveCount(0);
-  let saved: unknown,
-    conflict = false;
-  const writes: string[] = [];
-  await page.route("**/api/v1/groups/ai**", async route => {
-    const req = route.request(),
-      path = new URL(req.url()).pathname.split("/groups/ai")[1];
-    if (req.method() !== "GET") {
-      writes.push(path!);
-      if (path !== "/draft") return route.abort();
-      if (conflict) return route.fulfill({ status: 409, json: { error: "conflict" } });
-      saved = req.postDataJSON().draft;
-      return route.fulfill({ json: { version: 1 } });
-    }
-    if (path?.endsWith("/models")) return route.fulfill({ json: { models: [], stale: true, total: 0 } });
-    const res = await route.fetch();
-    const o = await res.json();
-    if (!path) {
-      o.state.enabled = true;
-      if (saved) {
-        o.state.version = 1;
-        o.state.draft = saved;
-      }
-    }
-    if (path === "/index/jobs")
-      Object.assign(o, { revision: 8, status: "failed", failure: "rate_limited", processed: 11, remaining: 5 });
-    if (path === "/providers") {
-      const fields = [
-        { key: "name", label: "Name", type: "text" },
-        { key: "endpoint", type: "url", lock: "operator" },
-        { key: "apiKey", type: "secret" },
-        { key: "enabled", type: "boolean" },
-      ];
-      o.manifest.providers.push({
-        id: "new-api",
-        name: "Example API",
-        ready: true,
-        fields,
-        operations: ["models", "decisions"],
-      });
-      o.manifest.protocols.push({
-        id: "future-protocol",
-        name: "Private service",
-        ready: true,
-        fields,
-        operations: ["decisions"],
-      });
-      const grant = {
-        endpoint: "https://models.example.test/v1",
-        source: "secret",
-        keys: 1,
-        timeout: 15,
-        attempts: 1,
-        concurrency: 1,
-        features: ["tags"],
-        models: [],
-        data: ["name", "paths"],
-      };
-      o.destinations = [
-        { ...grant, id: "Studio", provider: "new-api" },
-        { ...grant, id: "Local", provider: "future-protocol" },
-      ];
-    }
-    await route.fulfill({ json: o });
-  });
-  await button("Reload saved settings").click();
   await expect(button("Save draft")).toBeVisible();
   await button("Connections").focus();
   await page.keyboard.press("Enter");
   await button("Add connection").click();
-  await expect(page.getByText(/models.example.test.*Operator controlled/)).toBeVisible();
   await expect(page.getByLabel("API key")).toBeDisabled();
   await button("Save draft").click();
-  await expect(page.getByLabel("API key")).toBeEnabled();
+  const key = page.getByLabel("API key");
+  await expect(key).toBeEnabled();
+  await key.fill("fixture-write-only-key");
+  await button("Store key").click();
+  await expect(button("Replace key")).toBeVisible();
+  await expect(key).toHaveValue("");
+  const reloaded = page.waitForResponse(
+    r => new URL(r.url()).pathname === "/api/v1/groups/ai" && r.request().method() === "GET"
+  );
+  await button("Reload saved settings").click();
+  expect(await (await reloaded).text()).not.toContain("fixture-write-only-key");
+  await expect(key).toBeEnabled();
+  await expect(button("Replace key")).toBeDisabled();
   await page.screenshot({ path: info.outputPath("owner-connections.png"), fullPage: true });
-  await choose(page.getByLabel("Approved destination"), "Local");
+  await choose(page.getByRole("combobox", { name: "Provider", exact: true }), "openai");
   await button("Add connection").click();
-  await expect(page.getByLabel("API key")).toHaveCount(2);
+  await expect(page.getByText("Local server", { exact: true })).toHaveCount(0);
+  await page.getByLabel("API base URL").fill("https://models.example.test/v1");
+  await choose(page.getByRole("combobox", { name: "Credential source" }), "keyless");
+  await button("Save draft").click();
+  await expect(page.getByText(/models.example.test.*Fixed/)).toBeVisible();
   await button("Model profiles").click();
   await button("Add profile").click();
   await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "decisions");
   await page.getByLabel("Exact model ID").fill("private/model-v1");
   await page.getByLabel("Name", { exact: true }).fill("Tag check");
   await page.getByLabel("Allow members to review selected tags").check();
+  await button("Usage and costs").click();
+  await page.getByLabel(/Cost per request/).fill("400");
+  await button("Save draft").click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByLabel(/Cost per request/)).toHaveValue("400");
   await button("Assignments").click();
   const tags = page.locator("[data-ai-settings] h3").filter({ hasText: "Tag suggestions" }).locator("..");
   await choose(tags.getByRole("combobox", { name: "Mode" }), "assigned");
@@ -119,15 +71,12 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   await tags.getByLabel("Paths", { exact: true }).check();
   await expect(tags.getByLabel("Photos")).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
-  await tags.scrollIntoViewIfNeeded();
+  await tags.evaluate(element => element.scrollIntoView({ block: "center" }));
   await page.screenshot({ path: info.outputPath("tag-assignment.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  conflict = true;
+  await page.route("**/api/v1/groups/ai/draft", route => route.fulfill({ status: 409, json: { error: "Conflict" } }));
   await button("Save draft").click();
   await expect(page.getByText(/Someone changed/)).toBeVisible();
-  await button("Search index").click();
-  await expect(page.getByText(/11 processed.*5 remaining.*rate_limited/)).toBeVisible();
-  expect(writes).toEqual(["/draft", "/draft"]);
 });
 
 test("members see index progress without owner controls", async ({ page }) => {

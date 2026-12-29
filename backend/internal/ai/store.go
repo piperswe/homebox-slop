@@ -14,14 +14,14 @@ import (
 // Store keeps all mutable state in the shared database. No process-local
 // active pointer may outlive publication or revocation by another replica.
 type Store struct {
-	db     *sql.DB
-	policy Policy
-	now    func() time.Time
+	db      *sql.DB
+	options Options
+	now     func() time.Time
 }
 
 // NewStore requires the migrated application database.
-func NewStore(db *sql.DB, policy Policy) *Store {
-	return &Store{db: db, policy: policy, now: time.Now}
+func NewStore(db *sql.DB, options Options) *Store {
+	return &Store{db: db, options: options, now: time.Now}
 }
 
 // Scope must come from the authenticated session, never the request body.
@@ -41,8 +41,6 @@ type State struct {
 	Draft            Settings `json:"draft"`
 	Active           Settings `json:"active"`
 	Disabled         []string `json:"disabled"`
-	Enabled          bool     `json:"enabled"`
-	Recovery         bool     `json:"recovery"`
 }
 
 type reader interface {
@@ -65,7 +63,7 @@ func revision(ctx context.Context, q reader, gid uuid.UUID, n int64) (Settings, 
 }
 
 func (s *Store) state(ctx context.Context, q reader, gid uuid.UUID) (State, error) {
-	st := State{Enabled: s.policy.Enabled}
+	var st State
 	if gid == uuid.Nil {
 		return State{}, ErrPolicy
 	}
@@ -81,40 +79,23 @@ func (s *Store) state(ctx context.Context, q reader, gid uuid.UUID) (State, erro
 	if json.Unmarshal([]byte(raw), &st.Draft) != nil || json.Unmarshal([]byte(disabled), &st.Disabled) != nil {
 		return State{}, ErrInvalid
 	}
+	// An obsolete file-backed draft cannot authorize a new connection.
+	if slices.ContainsFunc(st.Draft.Connections, func(c Connection) bool { return c.Provider == "" }) {
+		st.Draft = Settings{}
+	}
+	for _, a := range st.Draft.Assignments {
+		if a.Mode == "inherited" {
+			st.Draft = Settings{}
+			break
+		}
+	}
 	st.Active, err = revision(ctx, q, gid, st.ActiveRevision)
 	return st, err
 }
 
 // Read has no side effects and does not opt a group into management.
 func (s *Store) Read(ctx context.Context, gid uuid.UUID) (State, error) {
-	st, err := s.state(ctx, s.db, gid)
-	if err != nil {
-		return State{}, err
-	}
-	if len(s.policy.key) != 32 {
-		for _, grant := range s.policy.Grants {
-			if grant.Source == sourceSecret {
-				if _, err := s.policy.grant(gid, grant.ID); err == nil {
-					st.Recovery = true
-					break
-				}
-			}
-		}
-	}
-	for _, config := range []Settings{st.Active, st.Draft} {
-		for _, c := range config.Connections {
-			if c.CredentialVersion == 0 {
-				continue
-			}
-			g, err := s.policy.grant(gid, c.Grant)
-			if err == nil {
-				if _, err := s.secret(ctx, s.db, gid, c, g); errors.Is(err, ErrKey) {
-					st.Recovery = true
-				}
-			}
-		}
-	}
-	return st, nil
+	return s.state(ctx, s.db, gid)
 }
 
 type change func(*sql.Tx, *State) error
@@ -122,7 +103,7 @@ type change func(*sql.Tx, *State) error
 // edit takes the write lock before reading dependent rows. This also avoids
 // upgrading a stale SQLite read transaction when two owners publish at once.
 func (s *Store) edit(ctx context.Context, scope Scope, expected int64, action string, fields []string, apply change) (version int64, result error) {
-	if !s.policy.Enabled || scope.Group == uuid.Nil || scope.Actor == uuid.Nil || expected < 0 {
+	if scope.Group == uuid.Nil || scope.Actor == uuid.Nil || expected < 0 {
 		return 0, ErrPolicy
 	}
 	// Log rejected mutations only after the write transaction has rolled
@@ -198,10 +179,10 @@ func saveState(ctx context.Context, tx *sql.Tx, gid uuid.UUID, st State) error {
 // SaveDraft does not perform discovery, inference or index work.
 func (s *Store) SaveDraft(ctx context.Context, scope Scope, expected int64, draft Settings) (int64, error) {
 	return s.edit(ctx, scope, expected, "draft", []string{"connections", "profiles", "assignments", "limits"}, func(tx *sql.Tx, st *State) error {
-		if err := s.policy.validateConnections(scope.Group, draft, st.Draft); err != nil {
+		if err := s.options.validateConnections(scope.Group, draft, st.Draft); err != nil {
 			return err
 		}
-		if err := s.policy.validateProfiles(scope.Group, draft); err != nil {
+		if err := s.options.validateProfiles(scope.Group, draft); err != nil {
 			return err
 		}
 		if err := s.checkDependencies(ctx, tx, scope.Group, st, draft); err != nil {
@@ -223,6 +204,11 @@ func (s *Store) SaveDraft(ctx context.Context, scope Scope, expected int64, draf
 func (s *Store) checkDependencies(ctx context.Context, tx *sql.Tx, gid uuid.UUID, st *State, draft Settings) error {
 	for _, c := range st.Draft.Connections {
 		if _, exists := draft.connection(c.ID); exists {
+			continue
+		}
+		// After registration reopens, a local connection can no longer pass
+		// validation. Let owners remove it once Disable has revoked every revision.
+		if c.Local && !s.options.Local && slices.Contains(st.Disabled, c.ID) {
 			continue
 		}
 		for _, n := range []int64{st.ActiveRevision, st.PendingRevision, st.PreviousRevision} {

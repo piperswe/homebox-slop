@@ -13,13 +13,13 @@
     minScore?: number;
   }>();
   const { t } = useI18n();
-  const grant = computed(() =>
-    props.destinations.find(d => d.id === props.connections.find(c => c.id === profile.value.connection)?.grant)
+  const adapter = computed(() =>
+    props.destinations.find(d => d.id === props.connections.find(c => c.id === profile.value.connection)?.provider)
   );
   const operations = computed(
     () =>
       props.providers
-        .find(p => p.id === grant.value?.provider)
+        .find(p => p.id === adapter.value?.provider)
         ?.operations?.filter(o => !["models", "joint", "cross-modal"].includes(o)) ?? []
   );
   // Resolve Auto before testing. The stored operation is explicit and cannot
@@ -103,10 +103,7 @@
       />
       <datalist :id="'ids-' + profile.id">
         <option
-          v-for="id in new Set([
-            ...(grant?.models ?? []),
-            ...(catalog?.models ?? []).filter(m => m.available).map(m => m.id),
-          ])"
+          v-for="id in new Set([...(catalog?.models ?? []).filter(m => m.available).map(m => m.id)])"
           :key="id"
           :value="id"
         />
@@ -168,11 +165,5 @@
           ]"
       /></label>
     </template>
-    <label v-if="grant?.extensions?.[profile.operation]" class="sm:col-span-2"
-      >{{ t("ai.extensions")
-      }}<textarea v-model="profile.extensions" rows="3" spellcheck="false" class="font-mono" /><small>{{
-        Object.keys(grant.extensions[profile.operation] ?? {}).join(", ")
-      }}</small></label
-    >
   </div>
 </template>

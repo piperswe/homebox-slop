@@ -99,18 +99,10 @@ func TestNativeEmbeddingMigration(t *testing.T) {
 	r := d.Routes[0]
 	require.False(t, r.RequestDimensions)
 	require.InDelta(t, 0.30, r.MinScore, 1e-8)
-	g := testGrant()
-	g.Source = sourceHandle
-	g.Endpoint = "https://api.openai.com/v1"
-	g.Data = Requirements()[0].Data
-	rt := NewRuntime(NewStore(nil, Policy{Enabled: true, Grants: []Grant{g}}), nil)
+	rt := NewRuntime(NewStore(nil, Options{}), nil)
 	rt.deployment = d
 	rt.legacyEndpoints = legacyEndpoints(&cfg, d)
 	s, blocked := rt.Migration(Scope{Group: uuid.New()})
-	require.Empty(t, blocked)
-	require.Len(t, s.Profiles, 1)
-	require.NotContains(t, s.Assignments[FeatureSearch].Data, "serials")
-	p := s.Profiles[0]
-	require.True(t, p.OmitDimensions)
-	require.InDelta(t, 0.30, Binding{route: route{profile: p}}.Text().DefaultMinScore(), 1e-8)
+	require.NotEmpty(t, blocked)
+	require.Empty(t, s.Profiles)
 }

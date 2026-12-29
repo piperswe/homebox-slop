@@ -60,7 +60,7 @@ func (m *meter) record(price Price, in, out int64) {
 func (b Binding) evidenceID() string {
 	p := b.profile
 	p.Name, p.Daily, p.ReviewSelected = p.ID, 0, false
-	return digest([]any{b.scope.Group, b.feature, p, b.connection.CredentialVersion, b.grant.destination(), b.grant.Version, b.grant.Keys})
+	return digest([]any{b.scope.Group, b.feature, p, b.connection.CredentialVersion, b.target.destination(), b.target.Version})
 }
 
 func (b Binding) evidence(ctx context.Context, q reader) (Evidence, error) {
@@ -86,11 +86,11 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 	if !ok || !found || !connected || !c.Enabled || !slices.Contains(req.Operations, p.Operation) {
 		return Binding{}, ErrInvalid
 	}
-	g, err := rt.policy.grant(scope.Group, c.Grant)
-	if err != nil || !slices.Contains(g.Features, feature) || !c.permits(g, p.Model) || validateConnection(c, g) != nil || validateOptions(p, g) != nil {
+	g, err := rt.options.target(scope.Group, c)
+	if err != nil || !slices.Contains(g.Features, feature) || !c.permits(p.Model) || validateConnection(c, g) != nil || validateOptions(p, g) != nil {
 		return Binding{}, ErrPolicy
 	}
-	b := Binding{route: route{runtime: rt, scope: scope, connection: c, grant: g, profile: p, feature: feature, revision: rev, monthly: s.MonthlyMicros}, data: s.Assignments[feature].Data, keyIndex: -1}
+	b := Binding{route: route{runtime: rt, scope: scope, connection: c, target: g, profile: p, feature: feature, revision: rev, monthly: s.MonthlyMicros}, data: s.Assignments[feature].Data}
 	if _, err := b.endpoint(); err != nil {
 		return Binding{}, err
 	}
@@ -122,14 +122,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	b.data = req.Data
 	start := time.Now()
 	b.meter = &meter{}
-	var signals []string
-	for i := 0; i < max(1, len(b.grant.Keys)); i++ {
-		b.keyIndex = i
-		signals, err = b.test(ctx)
-		if err != nil {
-			break
-		}
-	}
+	signals, err := b.test(ctx)
 	b.meter.mu.Lock()
 	e := b.meter.value
 	b.meter.mu.Unlock()

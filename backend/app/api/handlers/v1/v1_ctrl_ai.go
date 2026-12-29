@@ -36,7 +36,6 @@ type AICredential struct {
 // AIRefresh requests one credential-scoped listing.
 type AIRefresh struct {
 	Draft bool `json:"draft"`
-	Key   int  `json:"key"`
 	Force bool `json:"force"`
 }
 
@@ -79,8 +78,6 @@ func aiError(err error) error {
 		return validate.NewRequestError(ai.ErrMissing, http.StatusNotFound)
 	case errors.Is(err, ai.ErrInvalid), errors.Is(err, ai.ErrProbe):
 		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
-	case errors.Is(err, ai.ErrKey):
-		return validate.NewRequestError(ai.ErrKey, http.StatusServiceUnavailable)
 	case errors.Is(err, ai.ErrQuota), errors.Is(err, ai.ErrCapacity), errors.Is(err, ai.ErrBudget):
 		return validate.NewRequestError(err, http.StatusTooManyRequests)
 	default:
@@ -202,20 +199,18 @@ func (ctrl *V1Controller) HandleAIDisable() errchain.HandlerFunc {
 //	@Param		draft	query		boolean	false	"Catalog scope and pagination"
 //	@Param		offset	query		int		false	"Catalog scope and pagination"
 //	@Param		limit	query		int		false	"Catalog scope and pagination"
-//	@Param		key		query		int		false	"Catalog scope and pagination"
 //	@Success	200		{object}	ai.Catalog
 //	@Router		/v1/groups/ai/connections/{id}/models [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAIModels() errchain.HandlerFunc {
 	return aiAction(ctrl, func(r *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, id string, _ struct{}) (ai.Catalog, error) {
 		q := r.URL.Query()
-		key, _ := strconv.Atoi(q.Get("key"))
 		offset, _ := strconv.Atoi(q.Get("offset"))
 		limit, _ := strconv.Atoi(q.Get("limit"))
 		if limit == 0 {
 			limit = 100
 		}
-		return rt.Models(ctx, scope, id, q.Get("draft") == "true", key, offset, limit)
+		return rt.Models(ctx, scope, id, q.Get("draft") == "true", offset, limit)
 	})
 }
 
@@ -232,7 +227,7 @@ func (ctrl *V1Controller) HandleAIModels() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAIRefresh() errchain.HandlerFunc {
 	return aiAction(ctrl, func(_ *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, id string, in AIRefresh) (AIQueued, error) {
-		queued, err := rt.RefreshModels(ctx, scope, id, in.Draft, in.Key, in.Force)
+		queued, err := rt.RefreshModels(ctx, scope, id, in.Draft, in.Force)
 		return AIQueued{queued}, err
 	})
 }

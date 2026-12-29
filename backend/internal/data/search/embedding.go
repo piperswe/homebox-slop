@@ -299,9 +299,7 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 	e.settings = cfg
 	if len(managed) > 0 && managed[0] != nil {
 		e.inference = managed[0].Limits()
-		if !managed[0].LegacyOnly() {
-			e.runtime = managed[0]
-		}
+		e.runtime = managed[0]
 		if e.imageSlots == nil {
 			e.imageSlots = make(chan struct{}, 4)
 		}

@@ -32,7 +32,6 @@ type Runtime struct {
 	pools           map[string]*pool
 	jobs            chan catalogJob
 	deployment      Deployment
-	legacyOnly      bool
 	robust          bool
 	index           IndexCheck
 	legacyEndpoints map[string]string
@@ -41,9 +40,8 @@ type Runtime struct {
 type pool struct {
 	background int
 	waiting    chan struct{}
-	active     []int
-	total      int
-	credit     []int
+
+	total int
 }
 
 // NewRuntime must be constructed before starting either indexing worker.
@@ -55,7 +53,7 @@ type route struct {
 	runtime    *Runtime
 	scope      Scope
 	connection Connection
-	grant      Grant
+	target     Target
 	profile    Profile
 	feature    string
 	revision   int64
@@ -71,7 +69,7 @@ type route struct {
 // a different replica. Never use a draft version to authorize active traffic.
 func (r route) check(ctx context.Context) error {
 	s := r.runtime.Store
-	if !s.policy.Enabled || s.policy.Offline || !r.connection.Enabled || r.revision <= 0 {
+	if r.connection.Local && !s.options.Local || !r.connection.Enabled || r.revision <= 0 {
 		return ErrPolicy
 	}
 	var active, pending, version int64
@@ -111,50 +109,14 @@ func (r route) check(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// selectKey runs under the runtime lock, alongside admission and release.
-func (p *pool) selectKey(g Grant, fixed int) int {
-	index := fixed
-	if index < 0 {
-		index = 0
-		if len(g.Keys) > 1 {
-			// Smooth weighted round robin among the least-loaded keys. A
-			// sequential workload must not starve smaller pool members.
-			weight := 0
-			for j, k := range g.Keys {
-				if p.active[j]*g.Keys[index].Weight < p.active[index]*k.Weight {
-					index = j
-				}
-			}
-			for j, k := range g.Keys {
-				if p.active[j]*g.Keys[index].Weight != p.active[index]*k.Weight {
-					continue
-				}
-				p.credit[j] += k.Weight
-				weight += k.Weight
-				if p.credit[j] > p.credit[index] {
-					index = j
-				}
-			}
-			p.credit[index] -= weight
-		}
-	}
-	return index
-}
-
-// acquire balances only credentials within the same operator-locked grant.
-// A fixed index is used for per-credential discovery and synthetic tests.
-func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
+func (r route) acquire(ctx context.Context) (string, func(), error) {
 	runtime := r.runtime
-	g := r.grant
-	count := max(1, len(g.Keys))
-	if fixed >= count {
-		return "", nil, ErrPolicy
-	}
+	g := r.target
 	name := r.scope.Group.String() + "/" + r.connection.ID + "/" + g.ID
 	runtime.mu.Lock()
 	p := runtime.pools[name]
 	if p == nil {
-		p = &pool{active: make([]int, count), credit: make([]int, count)}
+		p = &pool{}
 		runtime.pools[name] = p
 	}
 	capacity := r.connection.Concurrency
@@ -175,7 +137,7 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 		runtime.mu.Lock()
 		p.waiting = nil
 		if ctx.Err() != nil {
-			if p.total == 0 && count == 1 {
+			if p.total == 0 {
 				delete(runtime.pools, name)
 			}
 			runtime.mu.Unlock()
@@ -186,8 +148,6 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 		runtime.mu.Unlock()
 		return "", nil, ErrCapacity
 	}
-	index := p.selectKey(g, fixed)
-	p.active[index]++
 	p.total++
 	if background {
 		p.background++
@@ -196,7 +156,7 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 	release := func() {
 		runtime.mu.Lock()
 		p.total--
-		p.active[index]--
+
 		if background {
 			p.background--
 		}
@@ -207,12 +167,12 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 			case p.waiting <- struct{}{}:
 			default:
 			}
-		} else if p.total == 0 && count == 1 {
+		} else if p.total == 0 {
 			delete(runtime.pools, name)
 		}
 		runtime.mu.Unlock()
 	}
-	key, err := r.credential(ctx, index)
+	key, err := r.credential(ctx)
 	if err != nil {
 		release()
 		return "", nil, err
@@ -220,21 +180,12 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 	return key, release, nil
 }
 
-func (r route) credential(ctx context.Context, index int) (string, error) {
-	switch r.grant.Source {
+func (r route) credential(ctx context.Context) (string, error) {
+	switch r.target.Source {
 	case sourceKeyless:
 		return "", nil
 	case sourceSecret:
-		return r.runtime.secret(ctx, r.runtime.db, r.scope.Group, r.connection, r.grant)
-	case sourceHandle:
-		if index < 0 || index >= len(r.grant.Keys) {
-			return "", ErrPolicy
-		}
-		secret, err := boundedFile(r.grant.Keys[index].File, 8192)
-		if err != nil || len(secret) == 0 || bytes.ContainsAny(secret, "\r\n\x00") {
-			return "", ErrKey
-		}
-		return string(secret), nil
+		return r.runtime.secret(ctx, r.runtime.db, r.scope.Group, r.connection, r.target)
 	default:
 		return "", ErrPolicy
 	}
@@ -245,13 +196,12 @@ type outbound struct {
 	endpoint  string
 	payload   []byte
 	sdk       bool
-	keyIndex  int
 	limit     int64
 }
 
 func (r route) allowance() Allowance {
-	a := Allowance{Scope: r.scope, Feature: r.feature, Profile: r.profile.ID, Grant: r.grant.ID,
-		ProfileLimit: r.profile.Daily, GrantLimit: r.grant.Daily, MonthlyMicros: r.monthly, Price: r.grant.Prices[r.profile.Model]}
+	a := Allowance{Scope: r.scope, Feature: r.feature, Profile: r.profile.ID,
+		ProfileLimit: r.profile.Daily, MonthlyMicros: r.monthly, Price: r.target.Prices[r.profile.Model]}
 	switch r.feature {
 	case FeatureTags:
 		a.GlobalLimit = dailyLimit(r.runtime.deployment.TagLimit)
@@ -272,12 +222,12 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	if req.limit < 1 || req.limit > 16<<20 || len(req.payload) > 32<<20 {
 		return nil, ErrInvalid
 	}
-	if req.endpoint != r.grant.Endpoint && !strings.HasPrefix(req.endpoint, r.grant.Endpoint+"/") {
+	if req.endpoint != r.target.Endpoint && !strings.HasPrefix(req.endpoint, r.target.Endpoint+"/") {
 		return nil, ErrPolicy
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(r.connection.Timeout)*time.Second)
 	defer cancel()
-	key, release, err := r.acquire(ctx, req.keyIndex)
+	key, release, err := r.acquire(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +276,7 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		if err := r.check(ctx); err != nil {
 			return err
 		}
-		client, err := httputil.DestinationClient(req.endpoint, r.grant.Networks, time.Duration(r.connection.Timeout)*time.Second)
+		client, err := httputil.DestinationClient(req.endpoint, r.target.Networks, time.Duration(r.connection.Timeout)*time.Second)
 		if err != nil {
 			return ErrPolicy
 		}

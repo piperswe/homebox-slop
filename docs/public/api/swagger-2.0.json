@@ -11753,12 +11753,6 @@
                         "description": "Catalog scope and pagination",
                         "name": "limit",
                         "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Catalog scope and pagination",
-                        "name": "key",
-                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -15426,6 +15420,9 @@
         "ai.Connection": {
             "type": "object",
             "properties": {
+                "account": {
+                    "type": "string"
+                },
                 "allow": {
                     "type": "array",
                     "items": {
@@ -15450,13 +15447,28 @@
                 "enabled": {
                     "type": "boolean"
                 },
-                "grant": {
+                "endpoint": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
                 },
+                "local": {
+                    "type": "boolean"
+                },
                 "name": {
+                    "type": "string"
+                },
+                "prices": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/ai.Price"
+                    }
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "source": {
                     "type": "string"
                 },
                 "timeout": {
@@ -15534,16 +15546,10 @@
         "ai.Destination": {
             "type": "object",
             "properties": {
-                "account": {
-                    "type": "string"
-                },
                 "attempts": {
                     "type": "integer"
                 },
                 "concurrency": {
-                    "type": "integer"
-                },
-                "daily": {
                     "type": "integer"
                 },
                 "data": {
@@ -15552,23 +15558,8 @@
                         "type": "string"
                     }
                 },
-                "deny": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "endpoint": {
                     "type": "string"
-                },
-                "extensions": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
-                    }
                 },
                 "features": {
                     "type": "array",
@@ -15578,21 +15569,6 @@
                 },
                 "id": {
                     "type": "string"
-                },
-                "keys": {
-                    "type": "integer"
-                },
-                "models": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "prices": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/ai.Price"
-                    }
                 },
                 "provider": {
                     "type": "string"
@@ -15900,9 +15876,6 @@
                 "documentTask": {
                     "type": "string"
                 },
-                "extensions": {
-                    "type": "string"
-                },
                 "id": {
                     "type": "string"
                 },
@@ -16080,26 +16053,17 @@
         "ai.Setup": {
             "type": "object",
             "properties": {
-                "daily": {
-                    "type": "integer"
-                },
                 "destinations": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ai.Destination"
                     }
                 },
+                "local": {
+                    "type": "boolean"
+                },
                 "manifest": {
                     "$ref": "#/definitions/ai.ProviderManifest"
-                },
-                "manualOnly": {
-                    "type": "boolean"
-                },
-                "monthlyMicros": {
-                    "type": "integer"
-                },
-                "offline": {
-                    "type": "boolean"
                 },
                 "requirements": {
                     "type": "array",
@@ -16147,9 +16111,6 @@
                 "draft": {
                     "$ref": "#/definitions/ai.Settings"
                 },
-                "enabled": {
-                    "type": "boolean"
-                },
                 "pendingRevision": {
                     "type": "integer"
                 },
@@ -16158,9 +16119,6 @@
                 },
                 "previousUntil": {
                     "type": "integer"
-                },
-                "recovery": {
-                    "type": "boolean"
                 },
                 "version": {
                     "type": "integer"
@@ -34720,9 +34678,6 @@
                 },
                 "force": {
                     "type": "boolean"
-                },
-                "key": {
-                    "type": "integer"
                 }
             }
         },

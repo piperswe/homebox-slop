@@ -342,15 +342,20 @@ export interface AiCatalogEntry {
 }
 
 export interface AiConnection {
+  account: string;
   allow: string[];
   attempts: number;
   concurrency: number;
   credentialVersion: number;
   deny: string[];
   enabled: boolean;
-  grant: string;
+  endpoint: string;
   id: string;
+  local: boolean;
   name: string;
+  prices: Record<string, AiPrice>;
+  provider: string;
+  source: string;
   timeout: number;
 }
 
@@ -377,19 +382,12 @@ export interface AiDescriptor {
 }
 
 export interface AiDestination {
-  account: string;
   attempts: number;
   concurrency: number;
-  daily: number;
   data: string[];
-  deny: string[];
   endpoint: string;
-  extensions: Record<string, Record<string, string>>;
   features: string[];
   id: string;
-  keys: number;
-  models: string[];
-  prices: Record<string, AiPrice>;
   provider: string;
   source: string;
   timeout: number;
@@ -495,7 +493,6 @@ export interface AiProfile {
   daily: number;
   dimensions: number;
   documentTask: string;
-  extensions: string;
   id: string;
   joint: boolean;
   model: string;
@@ -549,12 +546,9 @@ export interface AiSettings {
 }
 
 export interface AiSetup {
-  daily: number;
   destinations: AiDestination[];
+  local: boolean;
   manifest: AiProviderManifest;
-  manualOnly: boolean;
-  monthlyMicros: number;
-  offline: boolean;
   requirements: AiRequirement[];
   unavailable: string[];
 }
@@ -570,11 +564,9 @@ export interface AiState {
   activeRevision: number;
   disabled: string[];
   draft: AiSettings;
-  enabled: boolean;
   pendingRevision: number;
   previousRevision: number;
   previousUntil: number;
-  recovery: boolean;
   version: number;
 }
 
@@ -6760,7 +6752,6 @@ export interface AIQueued {
 export interface AIRefresh {
   draft: boolean;
   force: boolean;
-  key: number;
 }
 
 export interface AIVersion {

@@ -8,22 +8,15 @@ import (
 
 // Destination omits credential locations, other groups and network internals.
 type Destination struct {
-	ID          string                       `json:"id"`
-	Provider    string                       `json:"provider"`
-	Endpoint    string                       `json:"endpoint"`
-	Source      string                       `json:"source"`
-	Account     string                       `json:"account"`
-	Keys        int                          `json:"keys"`
-	Features    []string                     `json:"features"`
-	Data        []string                     `json:"data"`
-	Models      []string                     `json:"models"`
-	Deny        []string                     `json:"deny"`
-	Timeout     int                          `json:"timeout"`
-	Attempts    int                          `json:"attempts"`
-	Concurrency int                          `json:"concurrency"`
-	Daily       int                          `json:"daily"`
-	Extensions  map[string]map[string]string `json:"extensions"`
-	Prices      map[string]Price             `json:"prices"`
+	ID          string   `json:"id"`
+	Provider    string   `json:"provider"`
+	Endpoint    string   `json:"endpoint"`
+	Source      string   `json:"source"`
+	Features    []string `json:"features"`
+	Data        []string `json:"data"`
+	Timeout     int      `json:"timeout"`
+	Attempts    int      `json:"attempts"`
+	Concurrency int      `json:"concurrency"`
 }
 
 // Setup is the collection-filtered form schema.
@@ -32,32 +25,18 @@ type Setup struct {
 	Destinations []Destination    `json:"destinations"`
 	Requirements []Requirement    `json:"requirements"`
 	Unavailable  []string         `json:"unavailable"`
-	ManualOnly   bool             `json:"manualOnly"`
-	Offline      bool             `json:"offline"`
-	Daily        int              `json:"daily"`
-	Monthly      int64            `json:"monthlyMicros"`
+	Local        bool             `json:"local"`
 }
 
-// Setup makes the operator's grants visible without exposing the policy file.
-func (rt *Runtime) Setup(scope Scope) Setup {
-	p := rt.policy
-	out := Setup{Manifest: ProviderDescriptors(), Destinations: []Destination{}, Requirements: Requirements(), Unavailable: []string{}, ManualOnly: p.ManualOnly, Offline: p.Offline, Daily: p.RequestsPerDay, Monthly: p.MonthlyMicros}
-	granted := map[string]bool{}
-	for _, g := range p.Grants {
-		if _, err := p.grant(scope.Group, g.ID); err != nil {
+// Setup lists reviewed adapters independently of saved connections.
+func (rt *Runtime) Setup(_ Scope) Setup {
+	out := Setup{Manifest: ProviderDescriptors(), Requirements: Requirements(), Unavailable: []string{}, Local: rt.options.Local}
+	for _, d := range out.Manifest.Providers {
+		if !d.Ready {
 			continue
 		}
-		granted[g.Provider] = true
-		out.Destinations = append(out.Destinations, Destination{g.ID, g.Provider, g.Endpoint, g.Source, g.Account, max(1, len(g.Keys)), g.Features, g.Data, g.Models, g.Deny, g.Timeout, g.Attempts, g.Concurrency, g.Daily, g.Extensions, g.Prices})
-	}
-	for _, list := range [][]Descriptor{out.Manifest.Providers, out.Manifest.Protocols} {
-		for i, d := range list {
-			if d.Ready && !granted[d.ID] {
-				list[i].Ready = false
-				list[i].Reason = "not_granted"
-				list[i].Fields = []Field{}
-			}
-		}
+		g := template(d.ID)
+		out.Destinations = append(out.Destinations, Destination{ID: g.ID, Provider: g.Provider, Endpoint: g.Endpoint, Source: g.Source, Features: g.Features, Data: g.Data, Timeout: g.Timeout, Attempts: g.Attempts, Concurrency: g.Concurrency})
 	}
 	for _, r := range out.Requirements {
 		if !rt.available(r.Feature) {
@@ -98,7 +77,7 @@ func (rt *Runtime) Administration(ctx context.Context, scope Scope) (Administrat
 		return Administration{}, err
 	}
 	out := Administration{State: st, Legacy: rt.deployment, History: []Audit{}}
-	if st.PendingRevision == 0 && len(st.Active.Spaces) > 0 && rt.index != nil && rt.policy.Enabled && !rt.policy.Offline {
+	if st.PendingRevision == 0 && len(st.Active.Spaces) > 0 && rt.index != nil {
 		current := st.Active
 		current.Reactivate = nil
 		out.CanRebuild = rt.buildReady(ctx, rt.db, scope, current, st.ActiveRevision, st.Disabled) == nil

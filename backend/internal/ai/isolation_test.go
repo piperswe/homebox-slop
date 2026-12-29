@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -39,11 +37,11 @@ func TestManagedIsolation(t *testing.T) {
 			scopes := []Scope{addScope(t, rt.db), addScope(t, rt.db)}
 			bindings := make([]Binding, 2)
 			for i, scope := range scopes {
-				g := &rt.policy.Grants[i]
-				g.Groups = []string{scope.Group.String()}
+				g := &rt.options.TestTargets[i]
+
 				g.Features = []string{FeatureRerank}
 				d := testDraft()
-				d.Connections[0].Grant = g.ID
+				d.Connections[0].Provider = g.ID
 				d.Profiles[0] = Profile{ID: "p1", Name: "Rank", Model: "test/rank", Connection: "one", Operation: opRerank, Candidates: 1}
 				d.Assignments = map[string]Assignment{FeatureRerank: {Mode: ModeAssigned, Profile: "p1", Data: []string{"name", fieldQuery}}}
 				_, err := rt.SaveDraft(ctx, scope, 0, d)
@@ -104,46 +102,16 @@ func TestManagedIsolation(t *testing.T) {
 	}
 }
 
-func TestPoolWeightsAndCapacity(t *testing.T) {
-	ctx := t.Context()
-	rt := mockRuntime(t, config.DriverSqlite3, func(http.ResponseWriter, *http.Request) { t.Error("unexpected provider call") })
-	g := testGrant()
-	g.Source = sourceHandle
-	for i, weight := range []int{3, 1} {
-		file := filepath.Join(t.TempDir(), "key")
-		require.NoError(t, os.WriteFile(file, []byte(fmt.Sprintf("key-%d", i)), 0600))
-		g.Keys = append(g.Keys, KeyRef{File: file, Weight: weight})
-	}
-	r := route{runtime: rt, scope: addScope(t, rt.db), grant: g, connection: Connection{ID: "c", Concurrency: 2}}
-	counts := map[string]int{}
-	for range 20 {
-		k, release, err := r.acquire(ctx, -1)
-		require.NoError(t, err)
-		counts[k]++
-		release()
-	}
-	require.Equal(t, map[string]int{"key-0": 15, "key-1": 5}, counts)
-	_, first, err := r.acquire(ctx, 0)
-	require.NoError(t, err)
-	defer first()
-	key, second, err := r.acquire(ctx, -1)
-	require.NoError(t, err)
-	defer second()
-	require.Equal(t, "key-1", key)
-	_, _, err = r.acquire(ctx, -1)
-	require.ErrorIs(t, err, ErrCapacity)
-}
-
 func TestSingleSlotInteractivePriority(t *testing.T) {
 	ctx := t.Context()
 	rt := mockRuntime(t, config.DriverSqlite3, func(http.ResponseWriter, *http.Request) { t.Error("unexpected provider call") })
-	r := route{runtime: rt, scope: addScope(t, rt.db), grant: Grant{Source: sourceKeyless}, connection: Connection{ID: "local", Concurrency: 1}}
+	r := route{runtime: rt, scope: addScope(t, rt.db), target: Target{Source: sourceKeyless}, connection: Connection{ID: "local", Concurrency: 1}}
 	background := rt.limits.Context(ctx, true)
-	_, release, err := r.acquire(background, -1)
+	_, release, err := r.acquire(background)
 	require.NoError(t, err)
 	done := make(chan error, 1)
 	go func() {
-		_, finish, err := r.acquire(ctx, -1)
+		_, finish, err := r.acquire(ctx)
 		if err == nil {
 			finish()
 		}
@@ -159,7 +127,7 @@ func TestSingleSlotInteractivePriority(t *testing.T) {
 		}
 		return false
 	}, time.Second, time.Millisecond)
-	_, _, err = r.acquire(background, -1)
+	_, _, err = r.acquire(background)
 	require.ErrorIs(t, err, ErrCapacity)
 	release()
 	require.NoError(t, <-done)

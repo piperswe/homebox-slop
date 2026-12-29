@@ -11756,12 +11756,6 @@ const docTemplate = `{
                         "description": "Catalog scope and pagination",
                         "name": "limit",
                         "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Catalog scope and pagination",
-                        "name": "key",
-                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -15429,6 +15423,9 @@ const docTemplate = `{
         "ai.Connection": {
             "type": "object",
             "properties": {
+                "account": {
+                    "type": "string"
+                },
                 "allow": {
                     "type": "array",
                     "items": {
@@ -15453,13 +15450,28 @@ const docTemplate = `{
                 "enabled": {
                     "type": "boolean"
                 },
-                "grant": {
+                "endpoint": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
                 },
+                "local": {
+                    "type": "boolean"
+                },
                 "name": {
+                    "type": "string"
+                },
+                "prices": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/ai.Price"
+                    }
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "source": {
                     "type": "string"
                 },
                 "timeout": {
@@ -15537,16 +15549,10 @@ const docTemplate = `{
         "ai.Destination": {
             "type": "object",
             "properties": {
-                "account": {
-                    "type": "string"
-                },
                 "attempts": {
                     "type": "integer"
                 },
                 "concurrency": {
-                    "type": "integer"
-                },
-                "daily": {
                     "type": "integer"
                 },
                 "data": {
@@ -15555,23 +15561,8 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
-                "deny": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "endpoint": {
                     "type": "string"
-                },
-                "extensions": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
-                    }
                 },
                 "features": {
                     "type": "array",
@@ -15581,21 +15572,6 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
-                },
-                "keys": {
-                    "type": "integer"
-                },
-                "models": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "prices": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/ai.Price"
-                    }
                 },
                 "provider": {
                     "type": "string"
@@ -15903,9 +15879,6 @@ const docTemplate = `{
                 "documentTask": {
                     "type": "string"
                 },
-                "extensions": {
-                    "type": "string"
-                },
                 "id": {
                     "type": "string"
                 },
@@ -16083,26 +16056,17 @@ const docTemplate = `{
         "ai.Setup": {
             "type": "object",
             "properties": {
-                "daily": {
-                    "type": "integer"
-                },
                 "destinations": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ai.Destination"
                     }
                 },
+                "local": {
+                    "type": "boolean"
+                },
                 "manifest": {
                     "$ref": "#/definitions/ai.ProviderManifest"
-                },
-                "manualOnly": {
-                    "type": "boolean"
-                },
-                "monthlyMicros": {
-                    "type": "integer"
-                },
-                "offline": {
-                    "type": "boolean"
                 },
                 "requirements": {
                     "type": "array",
@@ -16150,9 +16114,6 @@ const docTemplate = `{
                 "draft": {
                     "$ref": "#/definitions/ai.Settings"
                 },
-                "enabled": {
-                    "type": "boolean"
-                },
                 "pendingRevision": {
                     "type": "integer"
                 },
@@ -16161,9 +16122,6 @@ const docTemplate = `{
                 },
                 "previousUntil": {
                     "type": "integer"
-                },
-                "recovery": {
-                    "type": "boolean"
                 },
                 "version": {
                     "type": "integer"
@@ -34723,9 +34681,6 @@ const docTemplate = `{
                 },
                 "force": {
                     "type": "boolean"
-                },
-                "key": {
-                    "type": "integer"
                 }
             }
         },

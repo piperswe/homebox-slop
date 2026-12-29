@@ -1,0 +1,36 @@
+package ai
+
+import (
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+)
+
+func TestHouseholdDestinations(t *testing.T) {
+	gid := uuid.New()
+	for _, tc := range []struct{ registration, demo bool }{{true, false}, {false, true}, {false, false}} {
+		var cfg config.Config
+		cfg.Options.AllowRegistration = tc.registration
+		cfg.Demo = tc.demo
+		rt := Open(nil, &cfg, nil, nil)
+		c := Connection{Provider: protocolOpenAI, Endpoint: "https://example.com/v1", Source: sourceSecret}
+		_, err := rt.options.target(gid, c)
+		require.NoError(t, err)
+		for _, endpoint := range []string{"http://example.com", "https://localhost", "https://127.0.0.1", "https://user:key@example.com", "https://example.com/v1?key=secret", "https://example.com:99999", "https://127.1", "https://0x7f000001", "https://example.com/./api", "https://[fe80::1%25en0]"} {
+			c.Endpoint = endpoint
+			_, err = rt.options.target(gid, c)
+			require.Error(t, err, endpoint)
+		}
+		c.Local = true
+		for _, endpoint := range []string{"http://ollama:11434/v1", "http://127.0.0.1:8080", "https://[::1]", "http://192.168.0.3"} {
+			c.Endpoint = endpoint
+			_, err = rt.options.target(gid, c)
+			require.Equal(t, tc.registration || tc.demo, err != nil, endpoint)
+		}
+		c.Provider = providerRouter
+		_, err = rt.options.target(gid, c)
+		require.Error(t, err)
+	}
+}

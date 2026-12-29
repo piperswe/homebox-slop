@@ -13,6 +13,7 @@
     AiSetup,
     AiSettings,
     AiProfile,
+    AiPrice,
     AiUsage,
     AiJobProgress,
     AiCatalog,
@@ -44,7 +45,6 @@
   const job = ref<AiJobProgress>();
   const includeUnverified = ref(true);
   const catalogs = ref<Record<string, AiCatalog>>({});
-  const keys = ref<Record<string, number>>({});
   const impact = ref<AiImpact>();
   const approved = ref<string[]>([]);
   const clear = ref(false);
@@ -52,7 +52,7 @@
   const busy = ref(false);
   const error = ref("");
   const notice = ref("");
-  const grant = ref("");
+  const provider = ref("");
   const consent = ref(false);
   const compare = ref<string[]>([]);
   const comparison = ref<AiEvidence[]>([]);
@@ -140,7 +140,8 @@
     baseline.value = JSON.stringify(draft.value);
     job.value = cleanResponse(report);
     usage.value = cleanResponse(costs) ?? [];
-    grant.value = setup.value.destinations[0]?.id ?? "";
+    provider.value =
+      setup.value.destinations.find(d => d.id === "openrouter")?.id ?? setup.value.destinations[0]?.id ?? "";
     impact.value = undefined;
     consent.value = false;
     approved.value = [];
@@ -191,7 +192,6 @@
       catalogs.value = {};
       comparison.value = [];
       impact.value = undefined;
-      keys.value = {};
       reason.value = "";
       principal.value = "";
       job.value = undefined;
@@ -236,27 +236,38 @@
       if (c === client) notice.value = t("ai.saved");
     });
   }
+  function setPrice(connection: string, model: string, event: Event) {
+    const c = draft.value?.connections.find(row => row.id === connection);
+    if (!c) return;
+    const el = event.target as HTMLInputElement;
+    c.prices = { ...c.prices, [model]: { request: el.valueAsNumber } as AiPrice };
+    if (!el.value) c.prices = Object.fromEntries(Object.entries(c.prices).filter(([name]) => name !== model));
+  }
   function addConnection() {
-    const d = destination(grant.value);
+    const d = destination(provider.value);
     if (!d || !draft.value) return;
     draft.value.connections.push({
       id: id(),
-      name: d.id,
-      grant: d.id,
+      name: descriptor(d.id)?.name ?? d.id,
+      provider: d.id,
+      endpoint: d.endpoint,
+      source: d.source,
+      account: "",
+      local: false,
+      prices: {},
       enabled: true,
       allow: [],
       deny: [],
-      timeout: d.timeout,
-      attempts: d.attempts,
-      concurrency: d.concurrency,
+      timeout: 25,
+      attempts: 1,
+      concurrency: 1,
       credentialVersion: 0,
     });
   }
   async function list(c: Client, key: string, offset = 0) {
-    const credential = keys.value[key] ?? 0;
     const revision = version.value;
-    const cat = cleanResponse(await c.models(key, credential, true, offset));
-    if (client !== c || revision !== version.value || credential !== (keys.value[key] ?? 0)) return;
+    const cat = cleanResponse(await c.models(key, true, offset));
+    if (client !== c || revision !== version.value) return;
     cat.models ??= [];
     if (offset) cat.models = [...(catalogs.value[key]?.models ?? []), ...cat.models];
     catalogs.value[key] = cat;
@@ -264,29 +275,25 @@
   async function openModels(key: string) {
     const c = client;
     const connection = view.value?.state.draft.connections?.find(x => x.id === key);
-    if (!c || !connection?.enabled || !descriptor(connection.grant)?.operations.includes("models")) return;
+    if (!c || !connection?.enabled || !descriptor(connection.provider)?.operations.includes("models")) return;
     const active = view.value?.state.active.connections?.find(x => x.id === key);
     const revision = version.value;
-    const credential = keys.value[key] ?? 0;
     try {
       await list(c, key);
       if (
         client !== c ||
         revision !== version.value ||
-        credential !== (keys.value[key] ?? 0) ||
         !active?.enabled ||
         view.value?.state.disabled?.includes(key) ||
-        connection.grant !== active.grant ||
+        connection.provider !== active.provider ||
         connection.credentialVersion !== active.credentialVersion ||
         JSON.stringify(connection.allow) !== JSON.stringify(active.allow) ||
         JSON.stringify(connection.deny) !== JSON.stringify(active.deny) ||
-        setup.value?.manualOnly ||
-        setup.value?.offline ||
         !catalogs.value[key]?.stale ||
         catalogs.value[key]?.running
       )
         return;
-      await c.refresh(key, { key: credential, draft: false, force: false });
+      await c.refresh(key, { draft: false, force: false });
       if (client !== c) return;
       await list(c, key);
       schedule(c);
@@ -311,7 +318,6 @@
     return perform(async c => {
       const result = cleanResponse(
         await c.refresh(key, {
-          key: keys.value[key] ?? 0,
           draft: true,
           force: true,
         })
@@ -383,7 +389,7 @@
       draft.value?.profiles.filter(
         p =>
           req?.operations.includes(p.operation) &&
-          destination(draft.value?.connections.find(c => c.id === p.connection)?.grant ?? "")?.features.includes(f)
+          destination(draft.value?.connections.find(c => c.id === p.connection)?.provider ?? "")?.features.includes(f)
       ) ?? []
     );
   }
@@ -392,7 +398,7 @@
     if (!a) return false;
     return [a.profile, ...a.alternatives].every(id => {
       const p = draft.value?.profiles.find(p => p.id === id);
-      const g = destination(draft.value?.connections.find(c => c.id === p?.connection)?.grant ?? "");
+      const g = destination(draft.value?.connections.find(c => c.id === p?.connection)?.provider ?? "");
       return g?.data.includes(k) && (k !== "photos" || f !== "tags" || p?.vision);
     });
   }
@@ -484,7 +490,7 @@
       (!impact.value.purge.length || clear.value) &&
       impact.value.flows.every(f => !f.changed || approved.value.includes(f.digest))
   );
-  const chosen = computed(() => (grant.value ? destination(grant.value) : undefined));
+  const chosen = computed(() => (provider.value ? destination(provider.value) : undefined));
   const saved = (key: string) => !dirty.value && view.value?.state.draft.connections?.some(c => c.id === key) === true;
 </script>
 <template>
@@ -521,14 +527,11 @@
             <small>{{ t("ai.month") }}</small><b>{{ amount(view.spendMicros) }}</b>
           </div>
         </div>
-        <p v-if="!view.state.enabled">{{ t("ai.disabled_notice") }}</p>
-        <p v-if="view.state.recovery" role="alert">{{ t("ai.recovery") }}</p>
-        <p v-if="setup.offline">{{ t("ai.offline") }}</p>
         <p v-if="blockedFeatures.length" role="status">
           {{ t("ai.needs_review", { features: blockedFeatures.join(", ") }) }}
         </p>
         <p v-if="view.warning" role="alert">{{ t("ai.warning") }}</p>
-        <div v-if="view.state.enabled" class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2">
           <Button :disabled="busy || !dirty" @click="update(c => c.save({ version, draft: draft! }))">{{
             t("ai.save")
           }}</Button>
@@ -595,7 +598,7 @@
           >{{ t("ai." + tab) }}</Button
         >
       </nav>
-      <fieldset :disabled="busy || !view.state.enabled" class="grid min-w-0 gap-4">
+      <fieldset :disabled="busy" class="grid min-w-0 gap-4">
         <Card v-if="section === 'overview'" class="grid gap-4 p-5">
           <h3>{{ t("ai.current") }}</h3>
           <div
@@ -626,9 +629,7 @@
                   :key="p.id"
                 >
                   {{ p.name }} · {{ p.model
-                  }}<small>{{
-                    destination(view.state.active.connections.find(c => c.id === p.connection)?.grant ?? "")?.endpoint
-                  }}</small>
+                  }}<small>{{ view.state.active.connections.find(c => c.id === p.connection)?.endpoint }}</small>
                 </p></template
               >
             </div>
@@ -669,23 +670,23 @@
         <template v-else-if="section === 'connections'">
           <Card class="grid gap-3 p-5">
             <h3>{{ t("ai.connections") }}</h3>
-            <p>{{ t("ai.grants") }}</p>
+            <p>{{ t("ai.connection_help") }}</p>
             <div class="flex flex-wrap items-end gap-3">
               <label class="min-w-0 flex-1"
                 >{{ t("ai.destination")
                 }}<FormSelect
-                  v-model="grant"
+                  v-model="provider"
                   :options="
-                    setup.destinations.map(d => ({ value: d.id, label: `${descriptor(d.id)?.name} · ${d.id}` }))
+                    setup.destinations.map(d => ({
+                      value: d.id,
+                      label: d.id === 'openai' ? t('ai.compatible') : (descriptor(d.id)?.name ?? d.id),
+                    }))
                   "
               /></label>
-              <Button :disabled="!chosen || !descriptor(grant)?.ready" @click="addConnection">{{
+              <Button :disabled="!chosen || !descriptor(provider)?.ready" @click="addConnection">{{
                 t("ai.add_connection")
               }}</Button>
             </div>
-            <small v-if="chosen"
-              >{{ chosen.endpoint }} · {{ chosen.source }} · {{ t("ai.keys", { count: chosen.keys }) }}</small
-            >
             <details>
               <summary>{{ t("ai.catalog") }}</summary>
               <p v-for="d in [...setup.manifest.providers, ...setup.manifest.protocols]" :key="d.id + String(d.custom)">
@@ -696,14 +697,16 @@
           </Card>
           <Card v-for="(c, i) in draft.connections" :key="c.id" class="grid gap-4 p-5">
             <h3>
-              {{ c.name }} <Badge variant="secondary">{{ c.grant }}</Badge>
+              {{ c.name }} <Badge variant="secondary">{{ c.provider }}</Badge>
             </h3>
             <ConnectionFields
-              v-if="destination(c.grant) && descriptor(c.grant)"
+              v-if="destination(c.provider) && descriptor(c.provider)"
               v-model="draft.connections[i]!"
-              :destination="destination(c.grant)!"
-              :descriptor="descriptor(c.grant)!"
+              :destination="destination(c.provider)!"
+              :descriptor="descriptor(c.provider)!"
               :saved="saved(c.id)"
+              :local-allowed="setup.local"
+              :locked="!!view.state.draft.connections?.some(x => x.id === c.id)"
               @credential="secret => update(api => api.secret(c.id, { version, secret }))"
             />
             <p v-else>{{ t("ai.unavailable") }}</p>
@@ -717,22 +720,10 @@
               }}</small
             >
             <div class="flex flex-wrap items-center gap-2">
-              <label v-if="(destination(c.grant)?.keys ?? 0) > 1"
-                >{{ t("ai.key")
-                }}<FormSelect
-                  v-model="keys[c.id]"
-                  :options="
-                    Array.from({ length: destination(c.grant)?.keys ?? 0 }, (_, i) => ({
-                      value: i,
-                      label: String(i + 1),
-                    }))
-                  "
-                  @change="perform(api => list(api, c.id))"
-              /></label>
               <Button
                 size="sm"
                 variant="outline"
-                :disabled="!saved(c.id) || setup.offline || !descriptor(c.grant)?.operations.includes('models')"
+                :disabled="!saved(c.id) || !descriptor(c.provider)?.operations.includes('models')"
                 @click="discover(c.id)"
                 >{{ t("ai.discover") }}</Button
               >
@@ -800,16 +791,13 @@
                   consent = false;
                 "
               />
-              {{ p.name }} · {{ p.model }} ·
-              {{ destination(draft.connections.find(c => c.id === p.connection)?.grant ?? "")?.endpoint }}</label
+              {{ p.name }} · {{ p.model }} · {{ draft.connections.find(c => c.id === p.connection)?.endpoint }}</label
             >
             <label><Checkbox v-model="consent" /> {{ t("ai.consent") }}</label>
             <div class="flex flex-wrap gap-2">
-              <Button
-                :disabled="!consent || !compare.length || !!dirty || setup.offline"
-                @click="testProfiles(compare, feature)"
-                >{{ t(compare.length > 1 ? "ai.compare" : "ai.probe") }}</Button
-              >
+              <Button :disabled="!consent || !compare.length || !!dirty" @click="testProfiles(compare, feature)">{{
+                t(compare.length > 1 ? "ai.compare" : "ai.probe")
+              }}</Button>
               <Button variant="outline" :disabled="!draft.connections.length" @click="addProfile()">{{
                 t("ai.new_profile")
               }}</Button>
@@ -926,9 +914,6 @@
                 :model-value="draft.assignments[r.feature]!.mode"
                 :options="[
                   { value: 'disabled', label: t('ai.disabled') },
-                  ...(view.migration.assignments?.[r.feature] && !view.blocked.some(k => k.startsWith(r.feature + '/'))
-                    ? [{ value: 'inherited', label: t('ai.inherited') }]
-                    : []),
                   { value: 'assigned', label: t('ai.assigned'), disabled: setup.unavailable.includes(r.feature) },
                 ]"
                 @update:model-value="changeMode(r.feature, $event)"
@@ -992,14 +977,22 @@
           <Card class="grid gap-3 p-5">
             <h3>{{ t("ai.budget") }}</h3>
             <p>{{ t("ai.micro") }}</p>
-            <p>
-              {{
-                t("ai.ceiling", {
-                  daily: setup.daily || "—",
-                  cost: setup.monthlyMicros ? amount(setup.monthlyMicros) : "—",
-                })
-              }}
-            </p>
+            <p>{{ t("ai.price_help") }}</p>
+            <template v-for="c in draft.connections" :key="c.id">
+              <label
+                v-for="model in new Set(draft.profiles.filter(p => p.connection === c.id && p.model).map(p => p.model))"
+                :key="model"
+              >
+                {{ c.name }} · {{ model }} · {{ t("ai.price") }}
+                <input
+                  type="number"
+                  min="0"
+                  max="1000000000"
+                  :value="c.prices?.[model]?.request"
+                  @change="setPrice(c.id, model, $event)"
+                />
+              </label>
+            </template>
             <label>{{ t("ai.warn") }}<input v-model.number="draft.warningMicros" type="number" min="0" /></label>
             <label>{{ t("ai.cap") }}<input v-model.number="draft.monthlyMicros" type="number" min="0" /></label>
           </Card>
