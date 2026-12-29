@@ -211,9 +211,17 @@ func (rt *Runtime) ModelFacts(ctx context.Context, scope Scope, s Settings, evid
 			}
 		}
 		for _, entry := range catalogs[c.ID].Models {
-			if entry.ID == p.Model && entry.ContextLength > 0 {
+			if entry.ID != p.Model {
+				continue
+			}
+			// A missing ID is only meaningful when this exact credential
+			// previously saw it in a complete listing. Manual IDs stay unknown.
+			if !entry.Available {
+				fields["listing"] = Annotation{Value: "unlisted", At: catalogs[c.ID].LastSuccess, Source: "provider"}
+			} else if entry.ContextLength > 0 {
 				fields["contextLength"] = Annotation{Value: strconv.Itoa(entry.ContextLength), At: entry.LastSeen, Source: "provider"}
 			}
+			break
 		}
 		for _, e := range evidence {
 			if e.Profile == p.ID && e.Status == supportedStatus {

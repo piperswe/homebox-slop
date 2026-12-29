@@ -402,6 +402,7 @@ export interface AiEvidence {
   latencyMs: number;
   outputTokens: number;
   profile: string;
+  revision: number;
   signals: string[];
   status: string;
   testedAt: number;

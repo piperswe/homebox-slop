@@ -35,6 +35,7 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
       saved = req.postDataJSON().draft;
       return route.fulfill({ json: { version: 1 } });
     }
+    if (path?.endsWith("/models")) return route.fulfill({ json: { models: [], stale: true, total: 0 } });
     const res = await route.fetch();
     const o = await res.json();
     if (!path) {
@@ -107,7 +108,12 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   await button("Assignments").click();
   const tags = page.locator("[data-ai-settings] h3").filter({ hasText: "Tag suggestions" }).locator("..");
   await tags.getByLabel("Mode").selectOption("assigned");
+  const include = page.getByLabel("Include unverified models");
+  await include.uncheck();
+  await expect(tags.getByLabel("Default profile").locator("option")).toHaveCount(1);
+  await include.check();
   await tags.getByLabel("Default profile").selectOption({ index: 1 });
+  await expect(page.getByText(/Assignments needing a profile check or test.*Tag suggestions/)).toBeVisible();
   await tags.getByLabel("Name", { exact: true }).check();
   await tags.getByLabel("Paths", { exact: true }).check();
   await expect(tags.getByLabel("Photos")).toBeDisabled();

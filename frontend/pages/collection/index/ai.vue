@@ -52,6 +52,7 @@
       })
     );
   });
+  const includeUnverified = ref(true);
   const catalogs = ref<Record<string, AiCatalog>>({});
   const keys = ref<Record<string, number>>({});
   const impact = ref<AiImpact>();
@@ -196,6 +197,7 @@
       error.value = "";
       notice.value = "";
       section.value = "overview";
+      includeUnverified.value = true;
       catalogs.value = {};
       comparison.value = [];
       impact.value = undefined;
@@ -273,17 +275,28 @@
     const c = client;
     const connection = view.value?.state.draft.connections?.find(x => x.id === key);
     if (!c || !connection?.enabled || !descriptor(connection.grant)?.operations.includes("models")) return;
+    const active = view.value?.state.active.connections?.find(x => x.id === key);
+    const revision = version.value;
+    const credential = keys.value[key] ?? 0;
     try {
       await list(c, key);
       if (
         client !== c ||
+        revision !== version.value ||
+        credential !== (keys.value[key] ?? 0) ||
+        !active?.enabled ||
+        view.value?.state.disabled?.includes(key) ||
+        connection.grant !== active.grant ||
+        connection.credentialVersion !== active.credentialVersion ||
+        JSON.stringify(connection.allow) !== JSON.stringify(active.allow) ||
+        JSON.stringify(connection.deny) !== JSON.stringify(active.deny) ||
         setup.value?.manualOnly ||
         setup.value?.offline ||
         !catalogs.value[key]?.stale ||
         catalogs.value[key]?.running
       )
         return;
-      await c.refresh(key, { key: keys.value[key] ?? 0, draft: true, force: false });
+      await c.refresh(key, { key: credential, draft: false, force: false });
       if (client !== c) return;
       await list(c, key);
       schedule(c);
@@ -297,7 +310,10 @@
       draft.value?.profiles.filter(
         p =>
           (a?.profile === p.id || a?.alternatives?.includes(p.id)) &&
-          catalogs.value[p.connection]?.models.some(m => m.id === p.model && !m.available)
+          (catalogs.value[p.connection]?.models.find(m => m.id === p.model)?.available === false ||
+            (!catalogs.value[p.connection]?.models.some(m => m.id === p.model) &&
+              matchesSaved(p) &&
+              view.value?.facts?.[p.id]?.listing?.value === "unlisted"))
       ) ?? []
     );
   }
@@ -332,6 +348,45 @@
         } as AiProfile);
     s.profiles.push(copy);
   }
+  function matchesSaved(p: AiProfile) {
+    return JSON.stringify(view.value?.state.draft.profiles?.find(x => x.id === p.id)) === JSON.stringify(p);
+  }
+  function verification(p: AiProfile, f: string) {
+    if (!matchesSaved(p)) return "unknown";
+    const e = view.value?.evidence?.find(x => x.feature === f && x.profile === p.id);
+    return e?.status ?? "unknown";
+  }
+  function choices(f: string) {
+    const assignment = draft.value?.assignments[f];
+    return options(f)
+      .filter(
+        p =>
+          includeUnverified.value ||
+          verification(p, f) === "supported" ||
+          assignment?.profile === p.id ||
+          assignment?.alternatives?.includes(p.id)
+      )
+      .sort((a, b) => Number(verification(b, f) === "supported") - Number(verification(a, f) === "supported"));
+  }
+  const blockedFeatures = computed(() =>
+    (setup.value?.requirements ?? [])
+      .filter(r => {
+        const a = draft.value?.assignments[r.feature];
+        if (a?.mode !== "assigned") return false;
+        return (
+          setup.value?.unavailable.includes(r.feature) ||
+          [a.profile, ...a.alternatives].some(id => {
+            const p = options(r.feature).find(p => p.id === id);
+            return (
+              !p ||
+              verification(p, r.feature) !== "supported" ||
+              !draft.value?.connections.find(c => c.id === p.connection)?.enabled
+            );
+          })
+        );
+      })
+      .map(r => label(r.feature))
+  );
   function options(f: string) {
     const req = setup.value?.requirements.find(r => r.feature === f);
     return (
@@ -479,6 +534,9 @@
         <p v-if="!view.state.enabled">{{ t("ai.disabled_notice") }}</p>
         <p v-if="view.state.recovery" role="alert">{{ t("ai.recovery") }}</p>
         <p v-if="setup.offline">{{ t("ai.offline") }}</p>
+        <p v-if="blockedFeatures.length" role="status">
+          {{ t("ai.needs_review", { features: blockedFeatures.join(", ") }) }}
+        </p>
         <p v-if="view.warning" role="alert">{{ t("ai.warning") }}</p>
         <div v-if="view.state.enabled" class="flex flex-wrap gap-2">
           <Button :disabled="busy || !dirty" @click="update(c => c.save({ version, draft: draft! }))">{{
@@ -609,7 +667,7 @@
           >
           <details>
             <summary>{{ t("ai.history") }}</summary>
-            <p v-for="a in view.history" :key="a.revision">
+            <p v-for="(a, index) in view.history" :key="index">
               {{ formatTime(a.at) }} · {{ a.actor }} · {{ a.action }} #{{ a.revision }} · {{ a.changes }} ·
               {{ a.result }}
             </p>
@@ -789,10 +847,16 @@
                   .join(", ") || "—"
               }}</small
             >
-            <p v-for="e in view.evidence?.filter(e => e.profile === p.id)" :key="e.feature">
-              {{ label(e.feature) }} · {{ e.status }} · {{ e.signals?.join(", ") }} · {{ formatTime(e.testedAt) }}
-            </p>
-            <details>
+            <template v-if="matchesSaved(p)">
+              <p v-for="e in view.evidence?.filter(e => e.profile === p.id)" :key="e.feature">
+                {{ label(e.feature) }} · {{ e.status }} · {{ e.signals?.join(", ") }} · {{ formatTime(e.testedAt) }}
+                <small v-if="e.testedAt"
+                  >{{ t("ai.test_details", { revision: e.revision, latency: e.latencyMs }) }}
+                  {{ e.dimensions ? e.dimensions + "D" : "" }}</small
+                >
+              </p>
+            </template>
+            <details v-if="matchesSaved(p)">
               <summary>{{ t("ai.facts") }}</summary>
               <p v-for="(fact, k) in view.facts?.[p.id]" :key="k">
                 {{ k }} · {{ fact.value }} · {{ fact.source }} · {{ formatTime(fact.at) }} {{ fact.reason }}
@@ -849,6 +913,7 @@
         </template>
         <template v-else-if="section === 'assignments'">
           <p>{{ t("ai.sensitive") }}</p>
+          <label><input v-model="includeUnverified" type="checkbox" /> {{ t("ai.include_unverified") }}</label>
           <Card v-for="r in setup.requirements" :key="r.feature" class="grid gap-3 p-5">
             <h3>{{ label(r.feature) }}</h3>
             <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
@@ -886,15 +951,15 @@
                   "
                 >
                   <option value="" disabled>{{ t("ai.choose") }}</option>
-                  <option v-for="p in options(r.feature)" :key="p.id" :value="p.id">
-                    {{ p.name }} · {{ p.model }}
+                  <option v-for="p in choices(r.feature)" :key="p.id" :value="p.id">
+                    {{ p.name }} · {{ p.model }} · {{ verification(p, r.feature) }}
                   </option>
                 </select></label
               >
               <template v-if="['invoice', 'odometer'].includes(r.feature)">
                 <p>{{ t("ai.alternatives") }}</p>
                 <label
-                  v-for="p in options(r.feature).filter(p => p.id !== draft?.assignments[r.feature]?.profile)"
+                  v-for="p in choices(r.feature).filter(p => p.id !== draft?.assignments[r.feature]?.profile)"
                   :key="p.id"
                   ><input v-model="draft.assignments[r.feature]!.alternatives" type="checkbox" :value="p.id" />
                   {{ p.name }}</label

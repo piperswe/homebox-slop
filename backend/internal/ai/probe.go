@@ -21,6 +21,7 @@ import (
 
 // Evidence is the sanitized outcome of a task-specific test of every key.
 type Evidence struct {
+	Revision   int64    `json:"revision"`
 	Profile    string   `json:"profile"`
 	Feature    string   `json:"feature"`
 	Status     string   `json:"status"`
@@ -132,6 +133,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	b.meter.mu.Lock()
 	e := b.meter.value
 	b.meter.mu.Unlock()
+	e.Revision = version
 	e.Feature, e.Profile, e.TestedAt, e.Latency = feature, id, rt.now().Unix(), time.Since(start).Milliseconds()
 	e.Status = supportedStatus
 	if err != nil {

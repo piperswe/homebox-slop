@@ -64,6 +64,7 @@ func TestCatalogIsolation(t *testing.T) {
 	})
 	a, b := addScope(t, rt.db), addScope(t, rt.db)
 	d := testDraft()
+	d.Profiles[0].Model = "Model/A"
 	second := d.Connections[0]
 	second.ID = "two"
 	second.Grant = "text1"
@@ -92,6 +93,10 @@ func TestCatalogIsolation(t *testing.T) {
 		return job.route.refresh(ctx, job.lease)
 	}
 	require.Empty(t, read(a, "one").Models)
+	_, err := rt.RefreshModels(ctx, a, "one", true, 0, false)
+	require.ErrorIs(t, err, ErrPolicy)
+	_, err = rt.RefreshModels(ctx, a, "one", false, 0, false)
+	require.ErrorIs(t, err, ErrPolicy)
 	require.Zero(t, calls.Load())
 	require.NoError(t, refresh("one"))
 	require.EqualValues(t, 2, calls.Load())
@@ -102,14 +107,23 @@ func TestCatalogIsolation(t *testing.T) {
 	state.Store(2)
 	require.NoError(t, refresh("one"))
 	require.False(t, read(a, "one").Models[0].Available)
+	owner, err := rt.Administration(ctx, a)
+	require.NoError(t, err)
+	require.Equal(t, "unlisted", owner.Facts["p1"]["listing"].Value)
+	other, err := rt.Administration(ctx, b)
+	require.NoError(t, err)
+	require.NotContains(t, other.Facts["p1"], "listing")
 	state.Store(0)
 	require.NoError(t, refresh("one"))
 	require.True(t, read(a, "one").Models[0].Available)
+	owner, err = rt.Administration(ctx, a)
+	require.NoError(t, err)
+	require.NotContains(t, owner.Facts["p1"], "listing")
 	state.Store(1)
 	require.Error(t, refresh("one"))
 	require.True(t, read(a, "one").Stale)
 	require.Len(t, read(a, "one").Models, 2)
-	_, err := rt.SetCredential(ctx, a, 3, "one", "rotated")
+	_, err = rt.SetCredential(ctx, a, 3, "one", "rotated")
 	require.NoError(t, err)
 	require.Empty(t, read(a, "one").Models)
 }

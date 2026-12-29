@@ -15625,6 +15625,9 @@ const docTemplate = `{
                 "profile": {
                     "type": "string"
                 },
+                "revision": {
+                    "type": "integer"
+                },
                 "signals": {
                     "type": "array",
                     "items": {

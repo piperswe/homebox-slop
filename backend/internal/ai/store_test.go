@@ -131,6 +131,9 @@ func testDraftCAS(t *testing.T, s *Store, scope Scope) {
 	require.Equal(t, int64(1), v)
 	_, err = s.SaveDraft(ctx, scope, 0, testDraft())
 	require.ErrorIs(t, err, ErrConflict)
+	var count int
+	require.NoError(t, s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM ai_audit WHERE group_id=$1 AND result='conflict' AND changes='[]'", scope.Group).Scan(&count))
+	require.Equal(t, 1, count)
 	v, err = s.SetCredential(ctx, scope, v, "one", "example-secret")
 	require.NoError(t, err)
 	require.Equal(t, int64(2), v)
@@ -147,7 +150,6 @@ func testDraftCAS(t *testing.T, s *Store, scope Scope) {
 	st.Draft.Connections[0].CredentialVersion = 1
 	_, err = s.SaveDraft(ctx, scope, v, st.Draft)
 	require.ErrorIs(t, err, ErrConflict)
-	var count int
-	require.NoError(t, s.db.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM ai_audit WHERE group_id=$1", scope.Group).Scan(&count))
+	require.NoError(t, s.db.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM ai_audit WHERE group_id=$1 AND result='ok'", scope.Group).Scan(&count))
 	require.Equal(t, 2, count)
 }

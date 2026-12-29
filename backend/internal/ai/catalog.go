@@ -283,7 +283,7 @@ type catalogJob struct {
 // RefreshModels queues a bounded job. Only explicit owner requests may
 // discover a draft connection, including when the operator selects manual mode.
 func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, draft bool, key int, force bool) (bool, error) {
-	if draft && scope.Actor == uuid.Nil {
+	if (draft || force) && scope.Actor == uuid.Nil || !force && (draft || rt.policy.ManualOnly) {
 		return false, ErrPolicy
 	}
 	r, err := rt.catalogRoute(ctx, scope, id, draft, key)

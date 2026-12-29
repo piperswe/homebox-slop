@@ -111,7 +111,7 @@ func (rt *Runtime) Administration(ctx context.Context, scope Scope) (Administrat
 		return Administration{}, err
 	}
 	out.Warning = st.Active.WarningMicros > 0 && out.Spend >= st.Active.WarningMicros
-	rows, err := rt.db.QueryContext(ctx, "SELECT actor,action,occurred_at,revision,changes,result FROM ai_audit WHERE group_id=$1 ORDER BY revision DESC LIMIT 50", scope.Group)
+	rows, err := rt.db.QueryContext(ctx, "SELECT actor,action,occurred_at,revision,changes,result FROM ai_audit WHERE group_id=$1 ORDER BY occurred_at DESC,revision DESC LIMIT 50", scope.Group)
 	if err != nil {
 		return Administration{}, err
 	}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -118,7 +119,40 @@ func TestStagedPlan(t *testing.T) {
 	require.EqualValues(t, 3, st.PendingRevision)
 	snap, epoch, err := rt.claimBuild(ctx)
 	require.NoError(t, err)
-	require.NoError(t, rt.activateBuild(ctx, snap, epoch, JobProgress{}))
+	// A crashed worker loses its lease. Restart with an empty process-local
+	// runtime over the same persistent store, without sleeping in the test.
+	first, err := snap.Lookup(ctx, FeatureSearch, "")
+	require.NoError(t, err)
+	restarted := NewRuntime(NewStore(rt.db, rt.policy), rt.limits)
+	restarted.deployment = rt.deployment
+	restarted.index = rt.index
+	now := rt.now().Add(2 * time.Minute)
+	restarted.now = func() time.Time { return now }
+	recovered, current, err := restarted.claimBuild(ctx)
+	require.NoError(t, err)
+	require.Equal(t, epoch, current)
+	require.NotEqual(t, snap.lease, recovered.lease)
+	require.ErrorIs(t, first.check(ctx), ErrConflict)
+	require.ErrorIs(t, rt.activateBuild(ctx, snap, epoch, JobProgress{}), ErrConflict)
+	require.NoError(t, restarted.activateBuild(ctx, recovered, current, JobProgress{}))
+	rt = restarted
+	st, err = rt.Read(ctx, scope.Group)
+	require.NoError(t, err)
+	generation := st.Active.Spaces[FeatureSearch].Generation
+	rotated, err := rt.SetCredential(ctx, scope, st.Version, "one", "rotated")
+	require.NoError(t, err)
+	_, err = rt.Probe(ctx, scope, rotated, FeatureSearch, "p1", true)
+	require.NoError(t, err)
+	plan, err = rt.Plan(ctx, scope, rotated, false)
+	require.NoError(t, err)
+	require.Empty(t, plan.Blocked)
+	require.Empty(t, plan.Rebuild)
+	_, err = rt.Apply(ctx, scope, Approval{Version: rotated, Digest: plan.Digest}, false)
+	require.NoError(t, err)
+	st, err = rt.Read(ctx, scope.Group)
+	require.NoError(t, err)
+	require.Equal(t, generation, st.Active.Spaces[FeatureSearch].Generation)
+	require.Zero(t, st.PendingRevision)
 	st, err = rt.Read(ctx, scope.Group)
 	require.NoError(t, err)
 	v, err := rt.Disable(ctx, scope, st.Version, "one")

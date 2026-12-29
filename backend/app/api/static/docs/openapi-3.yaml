@@ -10296,6 +10296,8 @@ components:
           type: integer
         profile:
           type: string
+        revision:
+          type: integer
         signals:
           type: array
           items:

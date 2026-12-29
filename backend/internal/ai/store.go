@@ -65,7 +65,7 @@ func revision(ctx context.Context, q reader, gid uuid.UUID, n int64) (Settings, 
 }
 
 func (s *Store) state(ctx context.Context, q reader, gid uuid.UUID) (State, error) {
-	st := State{Enabled: s.policy.Enabled, Recovery: s.policy.Enabled && len(s.policy.key) != 32}
+	st := State{Enabled: s.policy.Enabled}
 	if gid == uuid.Nil {
 		return State{}, ErrPolicy
 	}
@@ -91,6 +91,16 @@ func (s *Store) Read(ctx context.Context, gid uuid.UUID) (State, error) {
 	if err != nil {
 		return State{}, err
 	}
+	if len(s.policy.key) != 32 {
+		for _, grant := range s.policy.Grants {
+			if grant.Source == sourceSecret {
+				if _, err := s.policy.grant(gid, grant.ID); err == nil {
+					st.Recovery = true
+					break
+				}
+			}
+		}
+	}
 	for _, config := range []Settings{st.Active, st.Draft} {
 		for _, c := range config.Connections {
 			if c.CredentialVersion == 0 {
@@ -111,10 +121,27 @@ type change func(*sql.Tx, *State) error
 
 // edit takes the write lock before reading dependent rows. This also avoids
 // upgrading a stale SQLite read transaction when two owners publish at once.
-func (s *Store) edit(ctx context.Context, scope Scope, expected int64, action string, fields []string, apply change) (int64, error) {
+func (s *Store) edit(ctx context.Context, scope Scope, expected int64, action string, fields []string, apply change) (version int64, result error) {
 	if !s.policy.Enabled || scope.Group == uuid.Nil || scope.Actor == uuid.Nil || expected < 0 {
 		return 0, ErrPolicy
 	}
+	// Log rejected mutations only after the write transaction has rolled
+	// back. Never retain unvalidated identifiers, request data or raw errors.
+	defer func() {
+		if result == nil {
+			return
+		}
+		audit, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		defer cancel()
+		code := failureCode(result)
+		if errors.Is(result, ErrConflict) {
+			code = "conflict"
+		} else if errors.Is(result, ErrInvalid) {
+			code = "invalid"
+		}
+		_, _ = s.db.ExecContext(audit, `INSERT INTO ai_audit(group_id,id,actor,occurred_at,revision,action,changes,result)
+ SELECT group_id,$1,$2,$3,version,$4,'[]',$5 FROM ai_settings WHERE group_id=$6`, uuid.New(), scope.Actor, s.now().Unix(), action, code, scope.Group)
+	}()
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err

@@ -19,6 +19,9 @@
         .find(p => p.id === grant.value?.provider)
         ?.operations?.filter(o => !["models", "joint", "cross-modal"].includes(o)) ?? []
   );
+  // Resolve Auto before testing. The stored operation is explicit and cannot
+  // switch transports later during capture or a retry.
+  const automatic = computed(() => ["chat/completions", "responses"].find(op => operations.value.includes(op)));
   const numbers: Record<string, string[]> = {
     embeddings: ["dimensions", "batchSize", "truncate", "threshold"],
     image: ["dimensions"],
@@ -33,6 +36,7 @@
     decisions: ["vision", "reviewSelected"],
   };
   function operation(value: string) {
+    if (value === "auto") value = automatic.value ?? "";
     const { id, name, connection, model, modelRevision, daily } = profile.value;
     const defaults: Record<string, number | string> = {
       dimensions: 1024,
@@ -77,6 +81,7 @@
       >{{ t("ai.operation")
       }}<select :value="profile.operation" @change="operation(($event.target as HTMLSelectElement).value)">
         <option value="" disabled>{{ t("ai.choose") }}</option>
+        <option v-if="automatic" value="auto">{{ t("ai.auto_operation", { operation: automatic }) }}</option>
         <option v-for="op in operations" :key="op" :value="op">{{ op }}</option>
       </select></label
     >
