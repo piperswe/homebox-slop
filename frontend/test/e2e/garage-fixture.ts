@@ -44,3 +44,13 @@ export async function openServiceSetup(page: Page) {
   await expandEditorSection(setup.locator("summary").first());
   return setup;
 }
+
+/** Opens "Set up this item as…" on an item page and picks what it becomes. */
+export async function setUpItemAs(page: Page, choice: string) {
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Set up this item as" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: new RegExp("^" + choice) })
+    .click();
+}

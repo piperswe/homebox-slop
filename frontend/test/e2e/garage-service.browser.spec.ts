@@ -1737,7 +1737,7 @@ test("opens one legacy Maintenance editor for an item with children and refreshe
   expect(entry.ok(), await entry.text()).toBeTruthy();
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}/maintenance`);
-  await expect(page.getByText("Child maintenance fixture", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Contents", exact: true })).toBeVisible();
   await expect(page.getByText("Legacy scheduled work", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialogs = page.locator('[role="dialog"][data-state="open"]');
