@@ -134,7 +134,14 @@ type ServiceHistoryPage struct {
 }
 
 func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.UUID, visitCursor, historyCursor uuid.UUID, limit int, paused bool, now time.Time) (ServiceHistoryPage, error) {
-	g, err := r.db.Group.Get(ctx, gid)
+	// One snapshot, so a record is not paired with the lines of its next revision.
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return ServiceHistoryPage{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	db := tx.Client()
+	g, err := db.Group.Get(ctx, gid)
 	if err != nil {
 		return ServiceHistoryPage{}, err
 	}
@@ -144,10 +151,10 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 	if err != nil {
 		return out, err
 	}
-	visits := r.db.ServiceVisit.Query().Where(servicevisit.GroupID(gid))
-	historical := r.db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.ReconciledVisitIDIsNil())
+	visits := db.ServiceVisit.Query().Where(servicevisit.GroupID(gid))
+	historical := db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.ReconciledVisitIDIsNil())
 	if itemID != uuid.Nil {
-		item, err := usageItem(ctx, r.db, gid, itemID)
+		item, err := usageItem(ctx, db, gid, itemID)
 		if err != nil {
 			return out, err
 		}
@@ -177,7 +184,7 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 		hrows = hrows[:limit]
 		out.NextHistorical = &hrows[limit-1].ID
 	}
-	return visitHistoryLines(ctx, r.db, out, vrows, hrows)
+	return visitHistoryLines(ctx, db, out, vrows, hrows)
 }
 
 // An all-ones cursor means the client has exhausted one of the two series.
