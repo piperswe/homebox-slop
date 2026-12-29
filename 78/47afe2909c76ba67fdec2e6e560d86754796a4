@@ -1,0 +1,37 @@
+backend/internal/ai/catalog.go
+  s_6629e73bcbd412::t_a579b8fbfffd36 12,27-30,70,75-81,213-216,221-223,226-242,251-255,274,291-297,303,306,308-311
+  s_6629e73bcbd412::t_19e05bc8a9ed20 224-225,259,270-273
+backend/internal/ai/providers.go
+  s_6629e73bcbd412::t_a579b8fbfffd36 95-97,165-166
+backend/internal/ai/transport.go
+  s_6629e73bcbd412::t_a579b8fbfffd36 331,548-552,556-566
+backend/internal/ai/pricing.go
+  s_6629e73bcbd412::t_67a8033c8e6243 29-33,35-49,67,71,73-76,78,80,82-83,85
+  s_6629e73bcbd412::t_a579b8fbfffd36 1-28,34,50-66,68-70,72,77,79,81,84,86-216
+backend/internal/ai/pricing_test.go
+  s_6629e73bcbd412::t_14d4ece3e28f8b 60
+  s_6629e73bcbd412::t_99af06e215a938 178
+  s_6629e73bcbd412::t_9243803c4a4e20 1-15,19-56,59,61-78,81-113,115-126,129,131-177,179-216,218-268,271-312,314-352
+  s_6629e73bcbd412::t_67a8033c8e6243 16-18,114,127-128,130,217,313
+  s_6629e73bcbd412::t_2b9ec58b75db3c 57-58,79-80,269-270
+backend/internal/ai/metadata.go
+  s_6629e73bcbd412::t_67a8033c8e6243 21-23,118,120,130,134
+  s_6629e73bcbd412::t_a579b8fbfffd36 32,124-129,131-133,135
+  s_6629e73bcbd412::t_78abe42ad9875c 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7847afe2909c76ba67fdec2e6e560d86754796a4",
+  "prompts": {},
+  "sessions": {
+    "s_6629e73bcbd412": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d975e8a6-b207-4201-b957-04d3992e92a0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
