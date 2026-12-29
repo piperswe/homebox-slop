@@ -1,0 +1,197 @@
+backend/app/api/garage_credential_policy_test.go
+  s_26426733550e2a::t_f3f97f26350a01 75-85
+backend/app/api/static/docs/docs.go
+  s_26426733550e2a::t_af0b64632aa061 24164-24181,24336-24340,25743-25753,28430-28432,29379-29382,29476-29489,29564-29568
+backend/app/api/static/docs/openapi-3.json
+  s_26426733550e2a::t_054ec213112e93 25554-25571,25726-25730,27133-27143,29820-29822,30769-30772,30866-30879,30954-30958
+backend/app/api/static/docs/openapi-3.yaml
+  s_26426733550e2a::t_3824439f49c5d1 16215-16227,16334-16337,17364-17376,19213-19214,19861-19863,19924-19933,19983-19986
+backend/app/api/static/docs/swagger.json
+  s_26426733550e2a::t_5f9289c0cf69de 24161-24178,24333-24337,25740-25750,28427-28429,29376-29379,29473-29486,29561-29565
+backend/app/api/static/docs/swagger.yaml
+  s_26426733550e2a::t_adca75622720bc 6135-6147,6253-6256,7266-7276,9114-9115,9762-9764,9825-9834,9884-9887
+backend/internal/core/garage/ownership_costs.go
+  s_26426733550e2a::t_47e8cf2b7aaca9 77-90
+backend/internal/core/services/service_exports_disposition.go
+  s_26426733550e2a::t_0f66548e4d84a6 98-99
+backend/internal/core/services/service_item_records_test.go
+  s_26426733550e2a::t_3181dd1f61461f 1-261
+backend/internal/core/services/service_ownership_costs_test.go
+  s_26426733550e2a::t_204b6313058896 240-247,250-257
+backend/internal/core/services/service_vehicles.go
+  s_26426733550e2a::t_f39904232d4bf7 93-100
+backend/internal/data/repo/repo_disposition.go
+  s_26426733550e2a::t_f4345cdc8d3313 22,83-104,131-133,137,177-184
+backend/internal/data/repo/repo_entities.go
+  s_26426733550e2a::t_282e55ca304acb 194-197,2496-2500,2503-2508
+backend/internal/data/repo/repo_item_detail.go
+  s_26426733550e2a::t_cdc033e978ebd9 13,15-18,47-107
+backend/internal/data/repo/repo_item_edit.go
+  s_26426733550e2a::t_69a4b9c98cf9d2 109-112
+backend/internal/data/repo/repo_ownership_reports.go
+  s_26426733550e2a::t_5595c8e16f9bce 122-127,247-249
+backend/internal/data/repo/repo_ownership_transactions.go
+  s_26426733550e2a::t_3a31f585eda450 29,121-123,127-130,143
+docs/public/api/openapi-3.0.json
+  s_26426733550e2a::t_affd74183a6bb7 25554-25571,25726-25730,27133-27143,29820-29822,30769-30772,30866-30879,30954-30958
+docs/public/api/openapi-3.0.yaml
+  s_26426733550e2a::t_54aa824beab895 16215-16227,16334-16337,17364-17376,19213-19214,19861-19863,19924-19933,19983-19986
+docs/public/api/swagger-2.0.json
+  s_26426733550e2a::t_98fa4a9a1581ef 24161-24178,24333-24337,25740-25750,28427-28429,29376-29379,29473-29486,29561-29565
+docs/public/api/swagger-2.0.yaml
+  s_26426733550e2a::t_f37d9e667ec64c 6135-6147,6253-6256,7266-7276,9114-9115,9762-9764,9825-9834,9884-9887
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_26426733550e2a::t_fecd194d5a87ec 15,28-29
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_26426733550e2a::t_6aea46423714bf 24,27,125,129,139,258,260
+docs/src/content/docs/en/user-guide/attachment-organization.mdx
+  s_26426733550e2a::t_58a7f9fe092f4d 6
+docs/superpowers/evidence/garage-service-controls/README.md
+  s_26426733550e2a::t_329d1194938896 1-5
+docs/superpowers/plans/2026-12-29-garage-service-controls.md
+  s_26426733550e2a::t_34a70c85d11d81 1-78
+frontend/components/Detail/ItemPhoto.vue
+  s_26426733550e2a::t_05b62520904917 1-43
+frontend/components/Detail/ItemShell.vue
+  s_26426733550e2a::t_a4186ef3532c38 2-11,17-19,49,251,322-323,326,478-505,507-513,516-517,548-564,575,579,585,591,597,611,652,674,683,691,704,709,716,726,741,745,750,757,766,780,785,792,799,808-864,985-1069,1075,1078-1079,1084-1094,1098-1099,1193-1205,1217,1220,1410,1559-1566,1606-1645,1648,1666,1677-1678,1773-1848,1850-1852,1855-1879,1881,1902,1904,1907,1914-1917,1928,1930,1932-1933,1948,1956,1964-1965,1968,1970,1974,1976,1980,1983
+frontend/components/Detail/MissingFields.vue
+  s_26426733550e2a::t_0f16e2919d4595 1-23
+frontend/components/Detail/SetupDialog.vue
+  s_26426733550e2a::t_e7952cf35010e3 1-78
+frontend/components/Detail/VehiclePanels.vue
+  s_26426733550e2a::t_7f0d693e8c303d 28-30,113,181,185-189
+frontend/components/Entity/CreateModal.vue
+  s_26426733550e2a::t_ca444e35503388 71-76,388-391,522-523,538-543,548-568,570-574,674,692-698,718,740,792-793,804,824-830,856,978-984
+frontend/components/Form/Select.vue
+  s_26426733550e2a::t_c3d33745b118c7 149-150
+frontend/components/Garage/AppointmentsPanel.vue
+  s_26426733550e2a::t_5e3687d81c7c85 4,156-159,168,432-437,440,452,467-468,470-471,507
+frontend/components/Garage/CatalogPanel.vue
+  s_26426733550e2a::t_598f0472cf4db1 2,4,432-438,442-449,488,490-495,519-525,534,539-540
+frontend/components/Garage/OwnershipCostPanel.vue
+  s_26426733550e2a::t_ceeca31a26c7c0 23-37,42,53-54,86-113,121-122,137,139,153,165-168,222,225-226,247-251,329-341,484-492,509,542,591,601
+frontend/components/Garage/OwnershipPanel.vue
+  s_26426733550e2a::t_aec597c49b6796 12-13,133,169-172
+frontend/components/Garage/OwnershipTransactionForm.vue
+  s_26426733550e2a::t_c3ab2c0854bd69 20,42-46,49-54,56-58,73,109,113-115,134-155,162,213-215,240,279,281-283,289,301,323,327,333-335,342,352
+frontend/components/Garage/OwnershipWarranties.vue
+  s_26426733550e2a::t_411782095e2f81 56-64,319-349,582
+frontend/components/Garage/SchedulePanel.vue
+  s_26426733550e2a::t_df89d1bc155f89 6,70-74,80-85,161-176,258,964-967,975-976,1006,1033,1038-1044,1052-1059,1072-1083,1086,1091,1197-1198,1207,1210
+frontend/components/Garage/ServiceEditor.vue
+  s_26426733550e2a::t_a1aff1f3ef0acd 6,8,257,506,509,514,516-522,526,529,533,535-541,545,547-553,558,565-573,577-586,590-593,598,602,611,618-619,650-656,659-662,709,711-715,718,743,747,749-750,756,758-762,766,770,773,777,803,805-810,814,816-821
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_26426733550e2a::t_cce2959ac79eed 5,7,231,458,462-465,472,476,478-482,485,515-516,519-527,530,533,537,544,548,550-556,561,569,575,615-622,644,646,651,669,672,674-680,685,695
+frontend/components/Garage/ServicePanel.vue
+  s_26426733550e2a::t_43b976aaa1caa3 385
+frontend/components/Garage/WheelsPanel.vue
+  s_26426733550e2a::t_4278fb7d8879ab 282
+frontend/components/Item/AttachmentCategoryPicker.vue
+  s_26426733550e2a::t_367457491194ac 16-19,73-75,83-84,176-216,218-221
+frontend/components/Item/AttachmentFilters.vue
+  s_26426733550e2a::t_ffed405d956943 109-110
+frontend/components/Item/AttachmentUploadControls.vue
+  s_26426733550e2a::t_ca11b360006949 2-3,31,56-61,65,81,96-97,109,114,120-121,128-129,139,145-146,158,160-166,171-261
+frontend/components/Item/CablePanel.vue
+  s_26426733550e2a::t_aa562a2c0f7905 263-268
+frontend/components/Item/EditField.vue
+  s_26426733550e2a::t_ab6db9a2eb4ed7 1-52
+frontend/components/Item/EditSection.vue
+  s_26426733550e2a::t_8948bab859ba45 1-37
+frontend/components/Location/Selector.vue
+  s_26426733550e2a::t_2616a958abfe99 12,17-25,74,92-93,102-103
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_26426733550e2a::t_76d000654d89e3 7,62
+frontend/components/global/DetailsSection/types.ts
+  s_26426733550e2a::t_c8b0a01e08e858 10-13,51
+frontend/components/ui/dialog-provider/utils.ts
+  s_26426733550e2a::t_6ccef793a9542d 40
+frontend/components/ui/select/SelectContent.vue
+  s_26426733550e2a::t_9e43843ba2a736 14,68
+frontend/components/ui/select/viewport.ts
+  s_26426733550e2a::t_9d0ae511def4e6 1-22
+frontend/composables/use-preferences.ts
+  s_26426733550e2a::t_3f9461c7bf18a6 35-36,80
+frontend/lib/attachments/upload.test.ts
+  s_26426733550e2a::t_e8939b4f99edf6 3,119-159
+frontend/lib/attachments/upload.ts
+  s_26426733550e2a::t_fa04cfb0bb8819 1,32-51
+frontend/lib/item-detail.test.ts
+  s_26426733550e2a::t_e33131377dbcfa 2,126-180
+frontend/lib/item-detail.ts
+  s_26426733550e2a::t_1308869b4dcb16 17-18,49,113-115,120,131-155
+frontend/lib/item-form.test.ts
+  s_26426733550e2a::t_475d38313ae5c8 1-36
+frontend/lib/item-form.ts
+  s_26426733550e2a::t_7d4cd8db2b6b3e 1-84
+frontend/lib/native-controls.test.ts
+  s_26426733550e2a::t_ceed730ec661a7 7,16-22
+frontend/locales/en.json
+  s_26426733550e2a::t_72f6902b94396f 131-132,219,769-774,782,2112,2119-2121,2129-2131,2177-2178,3395-3431,3434-3439,3458-3459,3498-3503,4783,4786,4788,4796,4798-4800
+frontend/pages/garage/index.vue
+  s_26426733550e2a::t_e70433338864a3 73
+frontend/pages/item/[id]/index/edit.vue
+  s_26426733550e2a::t_7fb779f7645f99 14-23,38,43-45,185-212,227-229,231,420-421,516,535,539-543,563-568,583-584,586-587,603-609,615-619,621-671,673-689,691-717,719-721,724,726,768,781,787,800-802,1015,1024-1027,1031-1036,1047,1063,1092,1113,1131,1135-1141,1174-1192,1194-1206,1208-1218,1220-1222,1224-1237,1240-1309,1311-1314
+frontend/pages/item/[id]/index/maintenance.vue
+  s_26426733550e2a::t_d70defc7908959 10,19
+frontend/pages/location/[id]/index/edit.vue
+  s_26426733550e2a::t_3c1361ba4ac85e 5,229,233-234,262,273
+frontend/pages/location/[id]/index/index.vue
+  s_26426733550e2a::t_8ad79db6efe9be 237
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_26426733550e2a::t_f24906579eb119 32,38-41,58-61,160,185-187,189
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_26426733550e2a::t_c6890792f58d49 3,62,66,70,77-80,147,151-152,217-224,447,449,517-520,523,527
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_26426733550e2a::t_bac360288a3f6c 360,448,470,544,548
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_26426733550e2a::t_c7bee95c2e9042 116-118,133,174,182,241,423-424
+frontend/test/e2e/form-controls.browser.spec.ts
+  s_26426733550e2a::t_aa0b7e3dc7829c 133-134,277-325,329
+frontend/test/e2e/form-controls.ts
+  s_26426733550e2a::t_e490b6c9a5e1f9 19-20,28-32
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_26426733550e2a::t_5adb5717d66e15 81,116,162,191-199,201,203,224,226-227,305,366,433,570,687-717
+frontend/test/e2e/garage-fixture.ts
+  s_26426733550e2a::t_7ba1667f35acba 47-56
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_26426733550e2a::t_222649c2357800 152,154,156,159,166,438-439,444,457,474,483,486,579,594,596
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_26426733550e2a::t_43dc4cc9821956 69-70
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_26426733550e2a::t_cca0f93f8aabbc 2,8-10,175,503,505-506,556,558-559,596,598-599,607-608,610,677,679,691-695,706-709,863,865,880,922,924,965,1197,1199
+frontend/test/e2e/garage-service-controls.browser.spec.ts
+  s_26426733550e2a::t_5264173e0eae44 1-625
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_26426733550e2a::t_dd1036a861e671 370-474,1456-1458
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_26426733550e2a::t_68c76c04e238ac 10,315,318,325,327,349,900,1399,1740
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_26426733550e2a::t_3ebaf210c9f49b 292,421,491,684,961
+frontend/test/e2e/garage.browser.spec.ts
+  s_26426733550e2a::t_9dcc5684538403 1,96-99,105,240,1101
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_26426733550e2a::t_d6eec80959a13a 306-307,309,421-422,457
+frontend/test/e2e/item-page.browser.spec.ts
+  s_26426733550e2a::t_3ad5e031053cce 1-929
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_26426733550e2a::t_10fcebe98952be 113-120,129,177,217,233,321-324,333,336,339,354-355,365,368,424,433
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_26426733550e2a::t_b5440e39547142 58-64,66,167,170-172,262-263
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93210fb7edfa744b5cf89cae7448416724f92f36",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
