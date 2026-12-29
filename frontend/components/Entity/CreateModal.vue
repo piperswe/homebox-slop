@@ -68,7 +68,12 @@
     </template>
 
     <form class="flex min-w-0 flex-col gap-2" @submit.prevent="create()">
-      <LocationSelector v-model="form.location" @update:model-value="locationChosen = !!$event?.id" />
+      <LocationSelector
+        ref="locationField"
+        v-model="form.location"
+        :error="locationMissing ? $t('components.entity.create_modal.toast.please_select_location') : undefined"
+        @update:model-value="locationChosen = !!$event?.id"
+      />
 
       <!-- Template Info Display - Collapsible banner with distinct styling -->
       <div v-if="templateData" class="rounded-lg border-l-4 border-l-primary bg-primary/5 p-3">
@@ -321,6 +326,7 @@
   } from "~~/lib/product-barcode";
   import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
+  import { canonicalRecordId } from "~~/lib/record-state";
   import EntitySelector from "~/components/Entity/Selector.vue";
 
   const { t } = useI18n();
@@ -352,19 +358,13 @@
   });
   const subItemCreate = ref();
 
-  const tagId = computed(() => {
-    if (route.fullPath.includes("/tag/")) {
-      return route.params.id;
-    }
-    return null;
-  });
-
-  const locationId = computed(() => {
-    if (route.fullPath.includes("/location/")) {
-      return route.params.id;
-    }
-    return null;
-  });
+  /** The record whose page is open, if it is in that section. A search for such an address is not one. */
+  function pageRecordId(section: "tag" | "location") {
+    const id = route.params.id;
+    return typeof id === "string" && route.path.startsWith(`/${section}/`) ? canonicalRecordId(id) : null;
+  }
+  const tagId = computed(() => pageRecordId("tag"));
+  const locationId = computed(() => pageRecordId("location"));
 
   const itemId = computed(() => {
     if (route.fullPath.includes("/item/")) {
@@ -380,6 +380,10 @@
   let dialogGeneration = 0;
   let draftGeneration = 0;
   let locationChosen = false;
+  // A subitem starts out where its parent is. Once shown, that place stays, also
+  // for another parent, until the user changes it.
+  let locationFollowsParent = false;
+  const pendingLocations = ref(0);
   let tagsChosen = false;
   let templateIntent: { id: string; explicit: boolean } | undefined;
   let templateRequestGeneration = 0;
@@ -510,7 +514,8 @@
   type PhotoDraft = PhotoPreview & { barcodeCover?: true };
   type CreatePhoto = PhotoDraft & { id: string };
   const form = reactive({
-    location: (locations.value[0] ?? null) as EntitySummary | null,
+    // Empty until there is a reason for a place: the page, a parent or a template.
+    location: null as EntitySummary | null,
     parentId: null,
     name: "",
     quantity: 1,
@@ -525,14 +530,43 @@
     photos: [] as CreatePhoto[],
   });
 
+  const locationField = useTemplateRef("locationField");
+  const locationMissing = ref(false);
+  watch([() => form.location?.id, () => form.parentId, () => selectedEntityType.value?.id], () => {
+    locationMissing.value = false;
+  });
+
   function routeTag() {
     return tags.value.find(tag => tag.id === tagId.value)?.id;
   }
 
+  /**
+   * Fills in a location the user did not choose. The page, a parent or a template
+   * can name one before the list is here, so check again that it still applies.
+   */
+  async function applyDefaultLocation(id: string, applies: () => boolean) {
+    const draft = draftGeneration;
+    if (locationsStore.Locations === null) {
+      pendingLocations.value++;
+      try {
+        await locationsStore.ensureLocationsFetched();
+      } catch (error) {
+        console.error("Locations fetch error:", error);
+      } finally {
+        pendingLocations.value--;
+      }
+    }
+    if (draft !== draftGeneration || locationChosen || !applies()) return;
+    const found = locations.value.find(location => location.id === id);
+    if (found) form.location = found;
+  }
+
   function applyTemplateContext(data: EntityTemplateOut) {
-    if (!locationChosen && !locationId.value && !form.parentId && data.defaultLocation) {
-      const found = locations.value.find(location => location.id === data.defaultLocation!.id);
-      if (found) form.location = found;
+    if (data.defaultLocation) {
+      void applyDefaultLocation(
+        data.defaultLocation.id,
+        () => templateData.value?.id === data.id && !locationId.value && !form.parentId && !parentPending
+      );
     }
     if (!tagsChosen) {
       const tag = routeTag();
@@ -632,6 +666,7 @@
     () =>
       templateLoading.value ||
       initializingParent.value ||
+      pendingLocations.value > 0 ||
       (!!form.parentId && !selectedEntityType.value?.isLocation && inheritedLocation.value?.parentId !== form.parentId)
   );
 
@@ -646,6 +681,13 @@
     } catch (error) {
       console.error("Parent item fetch error:", error);
       return null;
+    }
+  }
+
+  function setInheritedLocation(parentId: string, id: string | null) {
+    inheritedLocation.value = { parentId, locationId: id };
+    if (id && locationFollowsParent && !form.location?.id) {
+      void applyDefaultLocation(id, () => form.parentId === parentId);
     }
   }
 
@@ -668,7 +710,7 @@
     if (cachedParent && cachedParent.id === parentId) {
       const locationId = await childInheritedLocation(cachedParent);
       if (lookup !== parentLookup || dialog !== dialogGeneration) return;
-      inheritedLocation.value = { parentId, locationId };
+      setInheritedLocation(parentId, locationId);
       return;
     }
 
@@ -690,7 +732,7 @@
         ? newParent.parent.id
         : null;
     if (lookup !== parentLookup || dialog !== dialogGeneration) return;
-    inheritedLocation.value = { parentId, locationId };
+    setInheritedLocation(parentId, locationId);
   }
 
   watch(parent, resolveParent, { immediate: true, flush: "sync" });
@@ -742,20 +784,19 @@
         draftGeneration++;
         resetDraft();
         locationChosen = false;
-        form.location = params.baseType === "location" ? null : (locations.value[0] ?? null);
+        form.location = null;
+        locationMissing.value = false;
       }
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
-      let parentItemLocationId: string | null = null;
       // Coming back from a lookup, the form is still the same subitem, or not one.
       if (!draft) {
         subItemCreate.value = false;
-        // A fresh location is a root unless this invocation supplies a parent.
-        if (params.baseType === "location") form.location = null;
         parent.value = {};
         resolvedParent.value = null;
         form.parentId = null;
         parentPending = params.baseType === "item" && !!params.subItem;
+        locationFollowsParent = parentPending;
       }
       importedProduct ||= incoming;
       // A confirmed cover stays with its draft until another product takes over.
@@ -774,6 +815,13 @@
         console.error("Entity types fetch error:", error);
       }
       if (dialog !== dialogGeneration) return;
+
+      // Before any template, whose loading the user may cut short. A draft keeps
+      // the location it has.
+      const pageLocation = String(locationId.value ?? "");
+      if (pageLocation && !(draft && form.location?.id)) {
+        void applyDefaultLocation(pageLocation, () => locationId.value === pageLocation);
+      }
 
       if (params.baseType === "item") {
         const keptType = entityTypes.value.find(type => type.id === previousTypeId);
@@ -800,10 +848,8 @@
           if (!parent.value?.id) {
             const { data } = result;
             resolvedParent.value = data;
+            // Its location follows in resolveParent.
             parent.value = data;
-            parentItemLocationId = await childInheritedLocation(data);
-            if (dialog !== dialogGeneration) return;
-            if (parent.value?.id !== data.id) parentItemLocationId = null;
           }
         } else if (draft && form.parentId && inheritedLocation.value?.parentId !== form.parentId) {
           // Leaving for the lookup dropped the answer about the chosen parent.
@@ -869,16 +915,6 @@
         selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
       }
 
-      const locId = locationId.value ? locationId.value : parentItemLocationId;
-
-      // A draft keeps its location, unless its parent has only now arrived.
-      if (locId && !locationChosen && !(draft && form.location?.id && !parentItemLocationId)) {
-        const found = locations.value.find(l => l.id === locId);
-        if (found) {
-          form.location = found;
-        }
-      }
-
       const tag = routeTag();
       if (tag && !draft && !tagsChosen && !form.tags.includes(tag)) form.tags = [...form.tags, tag];
     });
@@ -934,10 +970,13 @@
       return;
     }
 
-    // Items must live somewhere, but a top-level location has no parent, so the
-    // parent location selector is optional when creating a location.
-    if (!selectedEntityType.value?.isLocation && !form.location?.id) {
-      toast.error(t("components.entity.create_modal.toast.please_select_location"));
+    // Items must live somewhere, but a top-level location has no parent, and a
+    // subitem is wherever its parent is, if that has a place.
+    const inherited = form.parentId && inheritedLocation.value?.locationId;
+    if (!selectedEntityType.value?.isLocation && !form.location?.id && !inherited) {
+      locationMissing.value = true;
+      await nextTick();
+      locationField.value?.focus();
       return;
     }
 

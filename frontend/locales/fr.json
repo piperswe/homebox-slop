@@ -937,7 +937,6 @@
         "tips": "Conseils",
         "tips_sub": "Conseils pour la recherche",
         "toast": {
-            "asset_not_found": "Ressource introuvable",
             "attachment_deleted": "Pièce jointe supprimée",
             "attachment_too_large": "La pièce jointe est trop grande : la taille dépasse la limite de téléversement du serveur",
             "attachment_updated": "Pièce jointe mise à jour",
@@ -1024,7 +1023,6 @@
         "show_items": "afficher les elements",
         "toast": {
             "failed_delete_location": "Échec de la suppression de l'emplacement",
-            "failed_load_location": "Échec du chargement de l'emplacement",
             "failed_update_location": "Échec de la mise à jour de l’emplacement",
             "location_deleted": "Emplacement supprimé",
             "location_updated": "Emplacement mis à jour"
@@ -1238,7 +1236,6 @@
         "tag_delete_confirm": "Êtes-vous sûr de vouloir supprimer ? Cette action ne peut pas être annulée.",
         "toast": {
             "failed_delete_tag": "Échec lors de la suppression de balise",
-            "failed_load_tag": "Échec du chargement de l'étiquette",
             "failed_update_tag": "Échec de la mise à jour de l'étiquette",
             "tag_deleted": "Étiquette supprimée",
             "tag_updated": "Étiquette mise à jour"
@@ -1317,9 +1314,6 @@
         },
         "reports": "Rapports",
         "reports_set": {
-            "asset_labels": "Étiquettes d’ID de ressource",
-            "asset_labels_button": "Générateur d'étiquettes",
-            "asset_labels_sub": "Génère un fichier PDF imprimable pour une plage d'identifiants d'actifs. Ils ne sont pas spécifiques à votre inventaire donc vous pouvez les imprimer en avance et les appliquer à votre inventaire par la suite.",
             "bill_of_materials": "Nomenclature",
             "bill_of_materials_button": "Générer une nomenclature",
             "bill_of_materials_sub": "Génère un fichier CSV (valeurs séparées par des virgules) qui peut être importé dans un tableur. Il s'agit d'un aperçu de votre inventaire contenant les informations essentielles."

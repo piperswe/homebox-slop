@@ -1,12 +1,26 @@
 <script setup lang="ts">
-  import { itemPath, resolveItemLink, itemTabs, type DetailFeatures, type ItemTab } from "~/lib/item-detail";
+  import {
+    itemPath,
+    resolveItemLink,
+    itemTabs,
+    requestedSections,
+    type DetailFeatures,
+    type ItemTab,
+    type OptionalSection,
+    type SetupChoice,
+  } from "~/lib/item-detail";
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import { isRecordId, isRefusal, recordFailure, type RecordFailure } from "~/lib/record-state";
   import VehicleOverview from "./VehicleOverview.vue";
   import DetailHistory from "./History.vue";
   import { AiDescriptionBlock } from "~/lib/ai-description";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
+  import ItemPhoto from "./ItemPhoto.vue";
+  import MissingFields from "./MissingFields.vue";
+  import SetupDialog from "./SetupDialog.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
@@ -36,7 +50,7 @@
   import MdiDotsVertical from "~icons/mdi/dots-vertical";
   import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
   import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
-  import { Separator } from "@/components/ui/separator";
+  import MdiShapePlusOutline from "~icons/mdi/shape-plus-outline";
   import {
     DropdownMenu,
     DropdownMenuContent,
@@ -73,6 +87,7 @@
   import PageQRCode from "~/components/global/PageQRCode.vue";
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
+  import { Separator } from "@/components/ui/separator";
   import BaseCard from "@/components/Base/Card.vue";
   import CopyText from "@/components/global/CopyText.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
@@ -83,6 +98,7 @@
 
   const { t } = useI18n();
   const garageNavigation = useGarageNavigation();
+  const cableNavigation = useCableNavigation();
   const confirmGarageResume = useConfirmGarageResume();
 
   const { openDialog, closeDialog } = useDialog();
@@ -106,7 +122,8 @@
   const FileUses = defineAsyncComponent(() => import("./FileUses.vue"));
   const VehiclePanels = defineAsyncComponent(() => import("./VehiclePanels.vue"));
   const snapshot = ref(false);
-  let denied = false;
+  // The last answer that this item is not to be shown. Losing the connection afterwards does not undo it.
+  let refusal: { status: number } | null = null;
   const cachedGroup = useCachedGroupScope();
   const { tenant, session, readOnly } = useGarageContext();
   const groupAtMount = tenant.value;
@@ -136,6 +153,7 @@
   const cableQuery = reactive(emptyQuery());
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
   const failed = ref(false);
+  const failure = ref<RecordFailure>("failed");
   const missingNetwork = ref(false);
   const detailReadTimeout = 5_000;
   const snapshotReadTimeout = 8_000;
@@ -164,6 +182,21 @@
   // By route record: the URL may carry a trailing slash, query or fragment.
   const hasNested = computed<boolean>(() => route.matched.length > 1);
 
+  // Vehicles and cables have a section of their own while its feature is on.
+  const section = computed(() => {
+    const profile = context.value?.profile;
+    if (profile === "vehicle" && garageNavigation.enabled.value) return "garage" as const;
+    if (profile === "cable" && cableNavigation.enabled.value) return "cables" as const;
+    return null;
+  });
+  useNavigationSection(() => section.value);
+  const back = computed(() => {
+    if (hasNested.value && item.value) return { to: `/item/${itemId.value}`, label: item.value.name };
+    if (section.value === "garage") return { to: "/garage", label: t("garage.title") };
+    if (section.value === "cables") return { to: "/cables", label: t("cables.settings.title") };
+    return { to: "/search", label: t("menu.search") };
+  });
+
   // Created here, in the page that stays mounted across the item's tabs, and
   // before the first fetch, which reads it.
   const uploader = useAttachmentUploader(itemId);
@@ -185,7 +218,7 @@
     return response;
   }
 
-  const unavailable = useUnavailableOffline(() => reload());
+  const unavailable = useUnavailableOffline(() => loadMissing());
   // Workbox can wait beyond its network timeout when an entry is not cached.
   async function boundedRead<T>(request: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
     const timeout = AbortSignal.timeout(ms);
@@ -197,9 +230,21 @@
       throw error;
     }
   }
+  /** Nothing of a record that is gone stays on screen, also when it is a panel or the editor that finds out. */
+  function recordMissing() {
+    failed.value = true;
+    failure.value = "missing";
+    refusal = { status: 404 };
+    snapshot.value = false;
+    context.value = undefined;
+  }
   async function readItem(id: string) {
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
+    if (!isRecordId(id)) {
+      recordMissing();
+      throw new Error(t("items.toast.failed_load_item"));
+    }
     const target = pageContext.capture(id);
     const current = () => target.current() && !scope.signal.aborted;
     missingNetwork.value = false;
@@ -209,7 +254,10 @@
         : await boundedRead(signal => api.items.detailContext(id, group, signal), detailReadTimeout);
     if (!current()) throw new DOMException("Item scope ended", "AbortError");
     const networkError = !response || response.networkError;
-    if (!context.value && networkError && !denied) {
+    // The server is back, so this load need not be repeated once a probe says so.
+    if (!networkError) unavailable({});
+    if (response && isRefusal(response)) refusal = response;
+    if (!context.value && networkError && !refusal) {
       const cached = cachedGroup.value;
       if (readOnly.value || (cached?.tenant === group && cached.session === session.value)) {
         const saved = await boundedRead(signal => api.items.inventorySnapshot(id, group, signal), snapshotReadTimeout);
@@ -220,23 +268,25 @@
           // A pre-upgrade worker may have stored a full entity under this key.
           return { ...saved, data: { ...saved.data, serialNumber: "" } };
         }
-        if (saved && [401, 403, 404].includes(saved.status)) denied = true;
+        if (saved && isRefusal(saved)) {
+          refusal = saved;
+          unavailable({});
+        }
       }
     }
     if (!response || response.error || response.data.garage?.groupId !== group || response.data.item?.id !== id) {
       failed.value = true;
-      missingNetwork.value = networkError && !denied;
+      failure.value = recordFailure(networkError ? (refusal ?? response) : response, isRecordId(id));
+      if (refusal) context.value = undefined;
+      missingNetwork.value = networkError && !refusal;
       snapshot.value = false;
-      if (response && [401, 403, 404].includes(response.status)) {
-        denied = true;
-        context.value = undefined;
-      }
       if (!context.value && missingNetwork.value) unavailable({ networkError });
       throw new Error(t("items.toast.failed_load_item"));
     }
     snapshot.value = false;
-    denied = false;
+    refusal = null;
     context.value = response.data;
+    if (!isEditing.value) itemPending.value = false;
     // Prime only the redacted inventory URL under the ordinary scoped key.
     if (navigator.serviceWorker?.controller)
       void api.items.inventorySnapshot(id, group, scope.signal).catch(() => undefined);
@@ -275,6 +325,13 @@
       if (target.current()) await refresh();
     });
   }
+  /** The page's own attempt. One by hand may be under way, and what that finds out is not to be lost. */
+  function loadMissing(): Promise<void> {
+    const target = pageContext.capture(itemId.value);
+    return itemWrites.run(async () => {
+      if (target.current() && !context.value && missingNetwork.value) await refresh();
+    });
+  }
   // A bulk operation may still be writing when the user opens a result.
   // Let them navigate immediately. The editor waits for itemWrites.idle()
   // before reading the authoritative draft, and mutations remain serialized.
@@ -307,8 +364,11 @@
 
   // By route record: the URL may carry a trailing slash or a query.
   const isEditing = computed(() => route.matched.some(record => record.path.endsWith("/edit")));
+  // From leaving the edit form until the item was read again.
+  const itemPending = ref(false);
   watch(isEditing, (editing, wasEditing) => {
     if (wasEditing && !editing) {
+      itemPending.value = true;
       reload();
     }
   });
@@ -460,35 +520,46 @@
     return useTagStore().withAncestors(item.value?.tags || []);
   });
 
-  const photos = computed<Photo[]>(() => {
-    if (!item.value) {
-      return [];
-    }
-    return (
-      displayedAttachments.value.reduce((acc, cur) => {
-        if (isGalleryPhoto(cur)) {
-          const photo: Photo = {
-            originalSrc: api.authURL(`/entities/${item.value!.id}/attachments/${cur.id}`),
-            originalType: cur.mimeType,
-            title: cur.title,
-            format: initialAttachmentFormat(cur),
-            attachmentId: cur.id,
-            filename: attachmentFilename(cur),
-            originalFilename: cur.filename ?? null,
-          };
-          if (cur.thumbnail) {
-            photo.thumbnailSrc = api.authURL(`/entities/${item.value!.id}/attachments/${cur.thumbnail.id}`);
-          } else {
-            photo.thumbnailSrc = photo.format === "image" ? photo.originalSrc : undefined;
-          }
-          acc.push(photo);
-        }
-        return acc;
-      }, [] as Photo[]) || []
-    );
+  function toPhoto(itemId: string, cur: EntityOut["attachments"][number]): Photo {
+    const originalSrc = api.authURL(`/entities/${itemId}/attachments/${cur.id}`);
+    const format = initialAttachmentFormat(cur);
+    return {
+      originalSrc,
+      originalType: cur.mimeType,
+      title: cur.title,
+      format,
+      attachmentId: cur.id,
+      filename: attachmentFilename(cur),
+      originalFilename: cur.filename ?? null,
+      thumbnailSrc: cur.thumbnail
+        ? api.authURL(`/entities/${itemId}/attachments/${cur.thumbnail.id}`)
+        : format === "image"
+          ? originalSrc
+          : undefined,
+    };
+  }
+
+  const photos = computed<Photo[]>(() =>
+    displayedAttachments.value.filter(isGalleryPhoto).map(file => toPhoto(item.value!.id, file))
+  );
+
+  // The Overview photo ignores the attachment filter, which only narrows its own tab.
+  const galleryPhotos = computed(() => (item.value?.attachments ?? []).filter(isGalleryPhoto));
+  const mainPhoto = computed(() => {
+    const file = galleryPhotos.value.find(photo => photo.primary) ?? galleryPhotos.value[0];
+    return item.value && file ? toPhoto(item.value.id, file) : undefined;
   });
+  const filterGeneration = ref(0);
+  const filesTab = computed(() => (vehicle.value || cablePage.value ? "files" : "attachments"));
+  async function showAllPhotos() {
+    attachmentMatches.value = null;
+    filterGeneration.value++;
+    await selectTab(filesTab.value);
+  }
 
   const attachmentMatches = shallowRef<Set<string> | null>(null);
+  // The filter forgets its words when it leaves the page, so forget its matches too.
+  watch([hasNested, () => !!item.value?.attachments.length], () => (attachmentMatches.value = null));
   const displayedAttachments = computed(() =>
     (item.value?.attachments ?? []).filter(
       attachment => !attachmentMatches.value || attachmentMatches.value.has(attachment.id)
@@ -519,6 +590,23 @@
   // locationId is only set when the item has a location of its own.
   const hasOwnLocation = computed(() => hasParentItem.value && !!item.value?.locationId);
 
+  const emptyFieldsShown = computed(() => preferences.value.showEmptyItemFields);
+  function visibleRows(details: Details) {
+    return emptyFieldsShown.value ? details : filterZeroValues(details);
+  }
+  // Hidden rows are named with a link, so an empty field can still be found and filled.
+  const canFillFields = computed(() => !snapshot.value && !readOnly.value && !failed.value && !!context.value);
+  function missingRows(details: Details, fallback: string) {
+    if (emptyFieldsShown.value || !canFillFields.value) return [];
+    return details
+      .filter(detail => !filterZeroValues([detail]).length)
+      .map((detail, index) => ({
+        key: `${detail.id ?? detail.name}:${index}`,
+        label: detail.literalName ? detail.name : t(detail.name),
+        hash: detail.field ? "edit-" + detail.field : fallback,
+      }));
+  }
+
   const itemDetails = computed<Details>(() => {
     if (!item.value) {
       return [];
@@ -529,24 +617,29 @@
         name: "items.quantity",
         text: item.value?.quantity,
         slot: "quantity",
+        always: true,
       },
       {
         name: "items.location",
+        field: "location",
         text: item.value?.location?.name || "",
         slot: "location",
       },
       {
         name: "items.serial_number",
+        field: "serialNumber",
         text: item.value?.serialNumber,
         copyable: true,
       },
       {
         name: "items.model_number",
+        field: "modelNumber",
         text: item.value?.modelNumber,
         copyable: true,
       },
       {
         name: "items.manufacturer",
+        field: "manufacturer",
         text: item.value?.manufacturer,
         copyable: true,
       },
@@ -560,6 +653,7 @@
       },
       {
         name: "items.notes",
+        field: "notes",
         type: "markdown",
         text: item.value?.notes,
       },
@@ -588,14 +682,8 @@
       const serial = ret.findIndex(row => row.name === "items.serial_number");
       if (serial >= 0) ret.splice(serial, 1);
     }
-    if (!preferences.value.showEmpty) {
-      return filterZeroValues(ret);
-    }
-
     return ret;
   });
-
-  const showAttachments = computed(() => preferences.value?.showEmpty || attachmentGroups.value.length > 0);
 
   const attachmentDetails = computed(() =>
     attachmentGroups.value.map(group => ({
@@ -606,10 +694,7 @@
     }))
   );
 
-  const showWarranty = computed(() => {
-    if (preferences.value.showEmpty) {
-      return true;
-    }
+  const hasWarranty = computed(() => {
     return (
       item.value?.lifetimeWarranty || validDate(item.value?.warrantyExpires) || !!item.value?.warrantyDetails?.trim()
     );
@@ -631,6 +716,7 @@
     } else {
       details.push({
         name: "items.warranty_expires",
+        field: "warrantyExpires",
         text: item.value?.warrantyExpires || "",
         type: "date",
         date: true,
@@ -639,21 +725,15 @@
 
     details.push({
       name: "items.warranty_details",
+      field: "warrantyDetails",
       type: "markdown",
       text: item.value?.warrantyDetails || "",
     });
 
-    if (!preferences.value.showEmpty) {
-      return filterZeroValues(details);
-    }
-
     return details;
   });
 
-  const showPurchase = computed(() => {
-    if (preferences.value.showEmpty) {
-      return true;
-    }
+  const hasPurchase = computed(() => {
     return !!(
       item.value?.purchaseFrom?.trim() ||
       item.value?.purchasePrice ||
@@ -666,33 +746,29 @@
     const v: Details = [
       {
         name: "items.purchased_from",
+        field: "purchaseFrom",
         text: item.value?.purchaseFrom || "",
       },
       {
         name: "items.purchase_price",
+        field: "purchasePrice",
         text: String(item.value?.purchasePrice ?? 0),
         type: "currency",
         showZero: item.value?.purchasePriceKnown,
       },
       {
         name: "items.purchase_date",
+        field: "purchaseDate",
         text: item.value?.purchaseDate || "",
         type: "date",
         date: true,
       },
     ];
 
-    if (!preferences.value.showEmpty) {
-      return filterZeroValues(v);
-    }
-
     return v;
   });
 
-  const showEstimatedMarketValue = computed(() => {
-    if (preferences.value.showEmpty) {
-      return true;
-    }
+  const hasMarketValue = computed(() => {
     return (
       item.value?.estimatedMarketValue != null ||
       validDate(item.value?.estimatedMarketValueDate) ||
@@ -707,35 +783,32 @@
             name: "items.estimated_market_value",
             text: String(item.value.estimatedMarketValue),
             type: "currency",
+            showZero: true,
           }
         : {
             name: "items.estimated_market_value",
+            field: "estimatedMarketValue",
             text: "",
           },
       {
         name: "items.estimated_market_value_date",
+        field: "estimatedMarketValueDate",
         text: item.value?.estimatedMarketValueDate || "",
         type: "date",
         date: true,
       },
       {
         name: "items.estimated_market_value_justification",
+        field: "estimatedMarketValueJustification",
         type: "markdown",
         text: item.value?.estimatedMarketValueJustification || "",
       },
     ];
 
-    if (!preferences.value.showEmpty) {
-      return filterZeroValues(v);
-    }
-
     return v;
   });
 
-  const showSold = computed(() => {
-    if (preferences.value.showEmpty) {
-      return true;
-    }
+  const hasSale = computed(() => {
     return !!(
       item.value?.soldTo?.trim() ||
       item.value?.soldPrice ||
@@ -749,33 +822,90 @@
     const v: Details = [
       {
         name: "items.sold_to",
+        field: "soldTo",
         text: item.value?.soldTo || "",
       },
       {
         name: "items.sold_price",
+        field: "soldPrice",
         text: String(item.value?.soldPrice ?? 0),
         type: "currency",
         showZero: item.value?.soldPriceKnown,
       },
       {
         name: "items.sold_at",
+        field: "soldDate",
         text: item.value?.soldDate || "",
         type: "date",
         date: true,
       },
       {
         name: "items.sold_notes",
+        field: "soldNotes",
         type: "markdown",
         text: item.value?.soldNotes || "",
       },
     ];
 
-    if (!preferences.value.showEmpty) {
-      return filterZeroValues(v);
-    }
-
     return v;
   });
+
+  const saleInGarage = computed(() => !!vehicle.value && (vehicle.value.canWrite || !!item.value?.dispositionRecorded));
+  const saleLink = computed(() => itemPath("", itemId.value, { tab: "ownership", section: "costs" }));
+
+  const financialGroups = computed(() =>
+    [
+      {
+        id: "purchase-details",
+        edit: "purchase",
+        title: "items.purchase_details",
+        filled: hasPurchase.value,
+        details: purchaseDetails.value,
+      },
+      {
+        id: "market-value-details",
+        edit: "market-value",
+        title: "items.estimated_market_value_details",
+        filled: hasMarketValue.value,
+        details: estimatedMarketValueDetails.value,
+      },
+      {
+        id: "warranty-details",
+        edit: "warranty",
+        title: "items.warranty_details",
+        filled: hasWarranty.value,
+        details: warrantyDetails.value,
+      },
+      {
+        id: "sold-details",
+        edit: "sale",
+        title: "items.sold_details",
+        filled: hasSale.value,
+        details: soldDetails.value,
+      },
+    ].map(group => ({
+      ...group,
+      shown: emptyFieldsShown.value || !!group.filled,
+      rows: visibleRows(group.details),
+      missing: missingRows(group.details, group.edit).flatMap(row => {
+        // Garage keeps when and for how much a vehicle left, so the edit form has no such field.
+        if (!saleInGarage.value || !["edit-soldPrice", "edit-soldDate"].includes(row.hash)) return [row];
+        return vehicle.value?.canWrite ? [{ ...row, to: saleLink.value }] : [];
+      }),
+    }))
+  );
+  // A group with nothing in it is one entry that keeps the group's own anchor.
+  const missingFinancial = computed(() =>
+    canFillFields.value
+      ? financialGroups.value
+          .filter(group => !group.shown)
+          .map(group => ({ key: group.id, id: group.id, label: t(group.title), hash: group.edit }))
+      : []
+  );
+  const missingDetails = computed(() => [
+    ...missingRows(itemDetails.value, "custom-fields"),
+    ...(vehicle.value || baseTabs.value.some(tab => tab.id === "financial") ? [] : missingFinancial.value),
+  ]);
 
   onViewerAttachmentDeleted(target => {
     if (!scopeCurrent.value || itemId.value !== target.itemId) return;
@@ -887,10 +1017,7 @@
   );
 
   const cable = useTemplateRef("cable");
-  const meters = useTemplateRef("meters");
-  const parts = useTemplateRef("parts");
   const wheels = useTemplateRef("wheels");
-  const ownership = useTemplateRef("ownership");
   const contentsItem = ref<string>();
   watch(
     [items, itemId],
@@ -900,29 +1027,121 @@
     { immediate: true }
   );
 
+  // Sections a link or the set-up dialog asked for stay for the rest of the visit.
+  const asked = reactive(new Set<OptionalSection>());
+  watch(
+    () => route.fullPath,
+    path => {
+      for (const section of requestedSections(path)) asked.add(section);
+    },
+    { immediate: true, flush: "sync" }
+  );
+  const isLocation = computed(() => !!item.value?.entityType?.isLocation);
+  const garageEnabled = computed(() => !!context.value?.garage.enabled);
+  const records = computed(() => context.value?.records);
+  // Meters, parts, wheels and ownership records belong to one physical thing.
+  const single = computed(() => item.value?.quantity === 1 && !isLocation.value);
+  // An archived or sold item keeps its records but starts no new work.
+  const active = computed(
+    () => !item.value?.archived && !validDate(item.value?.soldDate) && !item.value?.dispositionRecorded
+  );
+  // A lot of cables, unlike those, is set up as a whole and without Garage. It
+  // splits into one item each, at most 500 at a time.
+  const cableEligible = computed(
+    () =>
+      !!context.value &&
+      !!item.value &&
+      Number.isInteger(item.value.quantity) &&
+      item.value.quantity >= 1 &&
+      item.value.quantity <= 500 &&
+      !isLocation.value &&
+      !cablePage.value &&
+      (context.value.cableAccess === "write" || context.value.cableAccess === "read") &&
+      !context.value.identityLocked
+  );
+  // Reading the library shows the ports of a single item; only a writer can split a lot.
+  const cableSetup = computed(
+    () =>
+      cableEligible.value &&
+      context.value?.cableAccess === "write" &&
+      (item.value?.quantity === 1 || !item.value?.archived)
+  );
+  const cablePanelShown = computed(
+    () => (single.value && cableEligible.value) || (cableSetup.value && asked.has("cable"))
+  );
+  const equipmentShown = computed(() => {
+    if (!context.value || vehicle.value) return false;
+    const tracked = single.value && (garageEnabled.value || !!records.value?.equipment);
+    if (cablePage.value) return spool.value || tracked;
+    if (!asked.has("equipment") && !records.value?.equipment) return false;
+    return tracked || cablePanelShown.value;
+  });
+  const ownershipShown = computed(() => {
+    if (!context.value || vehicle.value || !single.value) return false;
+    if (records.value?.ownership) return true;
+    return garageEnabled.value && (cablePage.value || asked.has("ownership"));
+  });
+  const issuesShown = computed(() => {
+    const detail = context.value;
+    if (detail?.garage.hasIssueHistory) return true;
+    return !!detail?.canCreateIssue && (detail.profile !== "ordinary" || asked.has("issues"));
+  });
+  const plansShown = computed(
+    () =>
+      context.value?.profile !== "ordinary" ||
+      !!records.value?.schedules ||
+      (asked.has("plans") && single.value && active.value && garageEnabled.value)
+  );
+
+  const setupChoices = computed<SetupChoice[]>(() => {
+    const detail = context.value;
+    if (!detail || !item.value || snapshot.value || readOnly.value || failed.value || hasNested.value) return [];
+    const ordinary = detail.profile === "ordinary";
+    const garage = ordinary && garageEnabled.value && detail.garage.canWrite && !isLocation.value;
+    // Splitting a lot into cables starts from the same place as describing one.
+    const lot = ordinary && cableSetup.value && item.value.quantity > 1;
+    const allowed: Record<SetupChoice, boolean> = {
+      vehicle: detail.garage.canWrite && detail.garage.canEnable,
+      cable: detail.canSetupCable || lot,
+      wheels: garage && single.value && active.value && !wheels.value?.panelVisible,
+      equipment: garage && single.value && !equipmentShown.value,
+      ownership: garage && single.value && !ownershipShown.value,
+      issues: ordinary && detail.canCreateIssue && !issuesShown.value,
+      plans: garage && single.value && active.value && !plansShown.value,
+    };
+    return (Object.keys(allowed) as SetupChoice[]).filter(choice => allowed[choice]);
+  });
+
   const baseTabs = computed(() => {
     const result: DetailTab[] = [
       { id: "overview", label: "global.overview" },
       { id: "attachments", label: "items.attachments" },
     ];
-    if (showPurchase.value || showEstimatedMarketValue.value || showWarranty.value || showSold.value) {
+    if (asked.has("financial") || financialGroups.value.some(group => group.shown)) {
       result.push({ id: "financial", label: "detail_tabs.financial" });
     }
-    if (
-      (cablePage.value && spool.value) ||
-      [cable.value, meters.value, parts.value, wheels.value].some(panel => panel?.panelVisible)
-    ) {
-      result.push({ id: "equipment", label: "detail_tabs.equipment" });
-    }
-    if (ownership.value?.panelVisible) result.push({ id: "ownership", label: "garage.tabs.ownership" });
+    if (equipmentShown.value) result.push({ id: "equipment", label: "detail_tabs.equipment" });
+    if (ownershipShown.value) result.push({ id: "ownership", label: "garage.tabs.ownership" });
     if (contentsItem.value === itemId.value) result.push({ id: "contents", label: "detail_tabs.contents" });
     return result;
   });
 
+  // Sections a link can name although this item has nothing to show there.
+  const missingSections = computed<SetupChoice[]>(() => {
+    if (!context.value || context.value.profile === "vehicle") return [];
+    const missing: SetupChoice[] = [];
+    if (!plansShown.value || !garageEnabled.value) missing.push("plans");
+    if (context.value.profile !== "ordinary") return missing;
+    // A reader still finds the ports that a device already has.
+    if (!cableSetup.value && !(cablePanelShown.value && records.value?.equipment)) missing.push("cable");
+    if (wheels.value && !wheels.value.panelVisible && !wheels.value.loading) missing.push("wheels");
+    return missing;
+  });
   const features = computed<DetailFeatures>(() => ({
     profile: context.value?.profile ?? "ordinary",
     cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
-    issues: !!(context.value?.canCreateIssue || context.value?.garage.hasIssueHistory),
+    issues: issuesShown.value,
+    missingSections: missingSections.value,
     inventory: baseTabs.value
       .map(tab => tab.id)
       .filter((tab): tab is DetailFeatures["inventory"][number] =>
@@ -1017,8 +1236,19 @@
     const canonical = itemPath(path, itemId.value, target.value, target.value.record);
     if (path !== canonical) void router.replace(canonical);
   });
-  const nestedPanelAttrs = computed(() =>
-    hasNested.value ? { role: undefined, "aria-labelledby": undefined, tabindex: undefined } : {}
+  // The edit form and the maintenance page stand on their own: no tab is open
+  // beside them, even when their address names one. Mounted panels keep drafts.
+  const openTab = computed(() => (isEditing.value || (hasNested.value && !vehicle.value) ? "" : selectedTab.value));
+  watch(
+    [openTab, () => target.value.section, () => wheels.value?.panelVisible],
+    ([tab, section, visible], _, onCleanup) => {
+      if (tab !== "equipment" || section !== "wheels" || !visible) return;
+      const frame = requestAnimationFrame(() =>
+        document.getElementById("item-wheels")?.scrollIntoView({ block: "start" })
+      );
+      onCleanup(() => cancelAnimationFrame(frame));
+    },
+    { flush: "post" }
   );
 
   watch(
@@ -1030,11 +1260,10 @@
       () => item.value?.id,
       () => cable.value?.panelVisible,
       cableData,
-      showPurchase,
-      showEstimatedMarketValue,
+      financialGroups,
     ],
     ([hash, targetTab, selected, nested], _, onCleanup) => {
-      if (!item.value || !targetTab || (nested ? targetTab === "financial" : targetTab !== selected)) return;
+      if (!item.value || !targetTab || nested || targetTab !== selected) return;
       // Reka updates the native hidden attribute after the selected value changes.
       const frame = requestAnimationFrame(() => {
         const target = document.getElementById(hash.slice(1));
@@ -1233,13 +1462,15 @@
 </script>
 
 <template>
-  <DetailStatus v-if="!item || (!context && !snapshot)" :failed="failed || !!loadError" @retry="reload" />
+  <BaseContainer v-if="!item || (!context && !snapshot)">
+    <DetailStatus record="item" :state="failed || loadError ? failure : 'loading'" @retry="reload" />
+  </BaseContainer>
   <BaseContainer v-else-if="context?.profile === 'conflict' && item">
-    <h1>{{ item.name }}</h1>
+    <AppPageHeader :title="item.name" :back="back" />
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
   <BaseContainer v-else-if="scopeCurrent && item?.id === itemId">
-    <DetailStatus v-if="failed" failed @retry="reload" />
+    <DetailStatus v-if="failed" record="item" state="failed" @retry="reload" />
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
@@ -1247,6 +1478,7 @@
     <ItemDocumentDialog :read-only="snapshot" />
     <ItemVideoDialog :read-only="snapshot" />
     <ItemVideoUploadDialog v-if="!snapshot" />
+    <SetupDialog v-if="setupChoices.length" :item-id="itemId" :item-name="item.name" :choices="setupChoices" />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
       <DialogContent>
         <DialogHeader>
@@ -1286,144 +1518,140 @@
           {{ $t("items.restore_from_archive") }}
         </Button>
       </div>
-      <Card class="p-3">
-        <header :class="{ 'mb-2': item.description }">
-          <div class="flex flex-wrap items-end gap-2">
-            <div
-              class="mb-auto flex size-12 items-center justify-center rounded-full"
-              :style="
-                item.entityType?.color
-                  ? {
-                      backgroundColor: item.entityType.color,
-                      color: getContrastTextColor(item.entityType.color),
-                    }
-                  : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
-              "
-            >
-              <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
-            </div>
-            <div class="min-w-0 max-w-full">
-              <Breadcrumb v-if="fullpath && fullpath.length > 0">
-                <BreadcrumbList>
-                  <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
-                    <BreadcrumbLink
-                      v-if="idx < fullpath.length - 1"
-                      as-child
-                      class="text-foreground/70 hover:underline"
-                    >
-                      <NuxtLink :to="`/${part.type}/${part.id}`">
-                        {{ part.name }}
-                      </NuxtLink>
-                    </BreadcrumbLink>
-                    <template v-else>
+      <AppPageHeader :title="item.name" :back="back">
+        <template #leading>
+          <div
+            class="flex size-12 shrink-0 items-center justify-center rounded-full"
+            :style="
+              item.entityType?.color
+                ? {
+                    backgroundColor: item.entityType.color,
+                    color: getContrastTextColor(item.entityType.color),
+                  }
+                : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+            "
+          >
+            <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
+          </div>
+        </template>
+        <template #eyebrow>
+          <Breadcrumb v-if="fullpath && fullpath.length > 0">
+            <BreadcrumbList>
+              <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
+                <BreadcrumbLink v-if="idx < fullpath.length - 1" as-child class="text-foreground/70 hover:underline">
+                  <NuxtLink :to="`/${part.type}/${part.id}`">
+                    {{ part.name }}
+                  </NuxtLink>
+                </BreadcrumbLink>
+                <template v-else>
+                  {{ part.name }}
+                </template>
+                <BreadcrumbSeparator v-if="idx < fullpath.length - 1" :key="`sep-${part.id}`" />
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div
+            v-if="ownLocationPath && ownLocationPath.length > 0"
+            class="flex flex-wrap items-center gap-1 text-sm text-foreground/70"
+          >
+            <MdiMapMarkerOutline class="size-4 shrink-0" />
+            <Breadcrumb :aria-label="$t('items.location')">
+              <BreadcrumbList>
+                <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
+                  <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                    <NuxtLink :to="`/${part.type}/${part.id}`">
                       {{ part.name }}
-                    </template>
-                    <BreadcrumbSeparator v-if="idx < fullpath.length - 1" :key="`sep-${part.id}`" />
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
-              <div
-                v-if="ownLocationPath && ownLocationPath.length > 0"
-                class="flex flex-wrap items-center gap-1 text-sm text-foreground/70"
-              >
-                <MdiMapMarkerOutline class="size-4 shrink-0" />
-                <Breadcrumb :aria-label="$t('items.location')">
-                  <BreadcrumbList>
-                    <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
-                      <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
-                        <NuxtLink :to="`/${part.type}/${part.id}`">
-                          {{ part.name }}
-                        </NuxtLink>
-                      </BreadcrumbLink>
-                      <BreadcrumbSeparator v-if="idx < ownLocationPath.length - 1" :key="`sep-${part.id}`" />
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
-                <span>({{ $t("items.own_location") }})</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
-                <h1 class="text-wrap text-2xl">{{ item.name }}</h1>
-                <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
-                <Badge v-if="item.totalPrice != null" variant="secondary">
-                  {{ $t("global.value") }}
-                  <Currency :amount="item.totalPrice" />
-                </Badge>
-              </div>
-              <div class="flex flex-wrap gap-2 pb-1">
-                <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
-              </div>
-              <div class="flex flex-wrap gap-1 text-wrap text-xs">
-                <div>
-                  {{ $t("items.created_at") }}
-                  <DateTime :date="item?.createdAt" />
-                </div>
-                -
-                <div>
-                  {{ $t("items.updated_at") }}
-                  <DateTime :date="item?.updatedAt" />
-                </div>
-              </div>
+                    </NuxtLink>
+                  </BreadcrumbLink>
+                  <BreadcrumbSeparator v-if="idx < ownLocationPath.length - 1" :key="`sep-${part.id}`" />
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <span>({{ $t("items.own_location") }})</span>
+          </div>
+        </template>
+        <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
+        <Badge v-if="item.totalPrice != null" variant="secondary">
+          {{ $t("global.value") }}
+          <Currency :amount="item.totalPrice" />
+        </Badge>
+        <template #description>
+          <div v-if="itemTags?.length" class="flex flex-wrap gap-2 py-1">
+            <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
+          </div>
+          <div class="flex flex-wrap gap-1 text-wrap text-xs">
+            <div>
+              {{ $t("items.created_at") }}
+              <DateTime :date="item?.createdAt" />
             </div>
-            <div v-if="!snapshot" class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <Button v-if="!isEditing" v-write-guard as-child>
-                <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
-                  $t("global.edit")
-                }}</NuxtLink>
-              </Button>
-              <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
-              <Button as-child variant="outline" class="w-9 md:w-auto">
-                <NuxtLink :to="{ path: '/box-finder', query: { item: item.id } }" :aria-label="$t('box_finder.action')">
-                  <MdiCrosshairsGps />
-                  <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
-                </NuxtLink>
-              </Button>
-              <PageQRCode :name="item.name" :asset-id="item.assetId" :url="shareUrl" />
-              <Button
-                v-write-guard
-                class="w-9 md:w-auto"
-                :aria-label="$t('global.create_subitem')"
-                @click="createSubitem"
-              >
-                <MdiPlus />
-                <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
-              </Button>
-
-              <!-- More actions dropdown -->
-              <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="icon" :aria-label="$t('global.more_actions')">
-                    <MdiDotsVertical class="size-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="w-48">
-                  <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
-                    <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
-                    {{ $t("global.duplicate") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem v-write-guard @click="saveAsTemplate">
-                    <MdiContentSaveEdit class="mr-2 size-4" />
-                    {{ $t("components.template.save_as_template") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    v-if="!snapshot && canArchive"
-                    v-write-guard
-                    :disabled="archiving"
-                    @click="setArchived(!item.archived)"
-                  >
-                    <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
-                    {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
-                    <MdiDelete class="mr-2 size-4" />
-                    {{ $t("global.delete") }}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            -
+            <div>
+              {{ $t("items.updated_at") }}
+              <DateTime :date="item?.updatedAt" />
             </div>
           </div>
-        </header>
-        <Separator v-if="item.description" />
+        </template>
+        <template v-if="!snapshot" #actions>
+          <Button v-if="!isEditing" v-write-guard as-child>
+            <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
+              $t("global.edit")
+            }}</NuxtLink>
+          </Button>
+          <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
+          <Button as-child variant="outline" class="w-9 md:w-auto">
+            <NuxtLink :to="{ path: '/box-finder', query: { item: item.id } }" :aria-label="$t('box_finder.action')">
+              <MdiCrosshairsGps />
+              <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
+            </NuxtLink>
+          </Button>
+          <PageQRCode :name="item.name" :asset-id="item.assetId" :url="shareUrl" />
+          <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
+            <MdiPlus />
+            <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
+          </Button>
+
+          <!-- More actions dropdown -->
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="icon" :aria-label="$t('global.more_actions')">
+                <MdiDotsVertical class="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-56">
+              <template v-if="setupChoices.length">
+                <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
+                  <MdiShapePlusOutline class="mr-2 size-4" />
+                  {{ $t("item_setup.action") }}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </template>
+              <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
+                <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
+                {{ $t("global.duplicate") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem v-write-guard @click="saveAsTemplate">
+                <MdiContentSaveEdit class="mr-2 size-4" />
+                {{ $t("components.template.save_as_template") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="!snapshot && canArchive"
+                v-write-guard
+                :disabled="archiving"
+                @click="setArchived(!item.archived)"
+              >
+                <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
+                {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
+                <MdiDelete class="mr-2 size-4" />
+                {{ $t("global.delete") }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </template>
+      </AppPageHeader>
+      <Card v-if="item.description || item.aiDescription" class="p-3">
         <div v-if="item.description" class="prose max-w-full p-1">
           <Markdown class="text-base" :source="item.description" />
         </div>
@@ -1433,7 +1661,7 @@
           :confirm="confirmClearAIDescription"
           :clear="clearAIDescription"
         >
-          <Separator />
+          <Separator v-if="item.description" />
           <section class="p-1" data-testid="ai-description" :aria-label="$t('items.ai_description.title')">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-sm font-semibold text-muted-foreground">{{ $t("items.ai_description.title") }}</h2>
@@ -1456,58 +1684,54 @@
       </Card>
     </section>
 
-    <Button
-      v-if="!failed && !readOnly && context?.garage.canWrite && context.garage.canEnable && !hasNested"
-      v-write-guard
-      as-child
-      variant="outline"
-      class="mt-3"
-    >
-      <NuxtLink
-        :to="{ path: `/item/${itemId}/edit`, query: { setup: 'vehicle' }, state: { itemReturn: route.fullPath } }"
-        >{{ $t("garage.enable_vehicle") }}</NuxtLink
-      >
-    </Button>
-    <Button
-      v-if="!failed && !readOnly && context?.canSetupCable && !hasNested"
-      v-write-guard
-      as-child
-      variant="outline"
-      class="mt-3"
-    >
-      <NuxtLink :to="{ path: '/item/' + itemId, query: { tab: 'equipment' }, hash: '#cable-profile' }">{{
-        $t("detail_tabs.setup_cable")
-      }}</NuxtLink>
-    </Button>
     <p v-if="cablePage && cableFailed && !hasNested" role="alert">
       {{ $t("cables.ui.load_details") }} <Button variant="outline" @click="reload">{{ $t("global.retry") }}</Button>
     </p>
     <p v-if="target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
     <DefineFinancialDetails>
-      <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
-        <template #title> {{ $t("items.purchase_details") }} </template>
-        <DetailsSection :details="purchaseDetails" />
-      </BaseCard>
-
-      <BaseCard v-if="showEstimatedMarketValue" id="market-value-details" collapsable>
-        <template #title>
-          {{ $t("items.estimated_market_value_details") }}
-        </template>
-        <DetailsSection :details="estimatedMarketValueDetails" />
-      </BaseCard>
-
-      <BaseCard v-if="showWarranty" collapsable>
-        <template #title> {{ $t("items.warranty_details") }} </template>
-        <DetailsSection :details="warrantyDetails" />
-      </BaseCard>
-
-      <BaseCard v-if="showSold" collapsable>
-        <template #title> {{ $t("items.sold_details") }} </template>
-        <DetailsSection :details="soldDetails" />
-      </BaseCard>
+      <template v-for="group in financialGroups" :key="group.id">
+        <BaseCard v-if="group.shown" :id="group.id" class="scroll-mt-24" collapsable>
+          <template #title> {{ $t(group.title) }} </template>
+          <DetailsSection :details="group.rows" />
+          <div
+            v-if="
+              group.missing.length ||
+              (group.id === 'warranty-details' && records?.warranties) ||
+              (group.id === 'sold-details' && saleInGarage && !snapshot)
+            "
+            class="border-t px-4 py-2 sm:px-6"
+          >
+            <MissingFields :item-id="itemId" :fields="group.missing" />
+            <NuxtLink
+              v-if="group.id === 'warranty-details' && records?.warranties"
+              class="inline-flex min-h-10 items-center text-sm underline underline-offset-4"
+              :to="{ path: '/item/' + itemId, hash: '#garage-ownership' }"
+              >{{ $t("items.additional_warranties", records.warranties) }}</NuxtLink
+            >
+            <template v-if="group.id === 'sold-details' && saleInGarage && !snapshot">
+              <NuxtLink
+                v-if="vehicle?.canWrite"
+                class="inline-flex min-h-10 items-center text-sm underline underline-offset-4"
+                :to="saleLink"
+                >{{
+                  $t(
+                    validDate(item.soldDate) || item.dispositionRecorded
+                      ? "items.edit.sale_change"
+                      : "items.edit.sale_record"
+                  )
+                }}</NuxtLink
+              >
+              <p v-else class="text-sm">{{ $t("items.edit.sale_locked") }}</p>
+            </template>
+          </div>
+        </BaseCard>
+      </template>
+      <Card v-if="missingFinancial.length" class="px-4 py-3 shadow-xl sm:px-6">
+        <MissingFields :item-id="itemId" :fields="missingFinancial" />
+      </Card>
     </DefineFinancialDetails>
     <TabsRoot
-      :model-value="selectedTab"
+      :model-value="openTab"
       :unmount-on-hide="false"
       activation-mode="manual"
       class="mt-3 space-y-4"
@@ -1525,7 +1749,7 @@
       <NuxtPage
         v-if="context && (!vehicle || isEditing)"
         :item="item"
-        v-bind="isEditing && context ? { adaptiveContext: context } : {}"
+        v-bind="isEditing ? { adaptiveContext: context, onMissing: recordMissing } : { showPlans: plansShown }"
         :page-key="itemId"
       />
       <p v-if="vehicle && !vehicle.enabled" role="status">{{ $t("garage.disabled") }}</p>
@@ -1536,6 +1760,8 @@
         :opened="opened"
         :meter-revision="meterRevision"
         :active-tab="selectedTab"
+        :show-plans="plansShown"
+        :item-pending="itemPending"
         :section="target.section"
         :accept-record-link="!!target.record"
         @record-link-handled="consumeRecord"
@@ -1630,92 +1856,115 @@
         </TabsContent>
       </template>
       <TabsContent v-if="!hasNested" value="overview">
-        <section v-if="cablePage && cableData" class="mb-4 rounded-lg bg-card p-4 text-card-foreground shadow">
-          <CableFacts summary :data="cableData" @select="selectTab" />
-        </section>
-        <VehicleOverview
-          v-if="vehicle && context"
-          :context="context"
-          :active="selectedTab === 'overview'"
-          @select="selectTab"
-        />
-        <BaseCard collapsable>
-          <template #title> {{ $t("items.details") }} </template>
-          <template #title-actions>
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
-              <Label class="flex cursor-pointer items-center gap-2">
-                <Switch v-model="preferences.showEmpty" />
-                {{ $t("items.show_empty") }}
-              </Label>
-              <div class="space-x-1">
-                <CopyText :text="shareUrl" :icon-size="16" />
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <ItemPhoto
+            v-if="mainPhoto"
+            :title="mainPhoto.title"
+            :thumbnail="mainPhoto.thumbnailSrc"
+            :original="mainPhoto.format === 'image' ? mainPhoto.originalSrc : undefined"
+            :count="galleryPhotos.length"
+            @open="openImageDialog(mainPhoto, item.id)"
+            @all="showAllPhotos"
+          />
+          <div class="min-w-0 grow">
+            <section v-if="cablePage && cableData" class="mb-4 rounded-lg bg-card p-4 text-card-foreground shadow">
+              <CableFacts summary :data="cableData" @select="selectTab" />
+            </section>
+            <VehicleOverview
+              v-if="vehicle && context"
+              :context="context"
+              :active="selectedTab === 'overview'"
+              @select="selectTab"
+            />
+            <BaseCard collapsable>
+              <template #title> {{ $t("items.details") }} </template>
+              <template #title-actions>
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
+                  <Label class="flex cursor-pointer items-center gap-2">
+                    <Switch v-model="preferences.showEmptyItemFields" />
+                    {{ $t("items.show_empty") }}
+                  </Label>
+                  <div class="space-x-1">
+                    <CopyText :text="shareUrl" :icon-size="16" />
+                  </div>
+                </div>
+              </template>
+              <DetailsSection :details="visibleRows(itemDetails)">
+                <template #location="{ detail }">
+                  <NuxtLink v-if="item.location" :to="`/location/${item.location.id}`" class="hover:underline">
+                    {{ detail.text }}
+                  </NuxtLink>
+                  <span v-if="item.location && hasParentItem" class="ml-1 text-foreground/70">
+                    ({{ hasOwnLocation ? $t("items.own_location") : $t("items.location_from_parent") }})
+                  </span>
+                </template>
+                <template #quantity="{ detail }">
+                  <div class="flex items-center">
+                    {{ detail.text }}
+                    <!-- only dimmed where there is a pointer that can hover to reveal them -->
+                    <span
+                      v-if="!snapshot && !context?.identityLocked"
+                      class="ml-4 inline-flex gap-2 transition-opacity duration-75 [@media(hover:hover)]:-my-1.5 [@media(hover:hover)]:opacity-10 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+                    >
+                      <Button
+                        v-write-guard
+                        size="icon"
+                        variant="outline"
+                        class="size-11 rounded-full [@media(hover:hover)]:size-8"
+                        :aria-label="$t('items.decrease_quantity')"
+                        @click="adjustQuantity(-1)"
+                      >
+                        <MdiMinus class="size-4 [@media(hover:hover)]:size-3" />
+                      </Button>
+                      <Button
+                        v-write-guard
+                        size="icon"
+                        variant="outline"
+                        class="size-11 rounded-full [@media(hover:hover)]:size-8"
+                        :aria-label="$t('items.increase_quantity')"
+                        @click="adjustQuantity(1)"
+                      >
+                        <MdiPlus class="size-4 [@media(hover:hover)]:size-3" />
+                      </Button>
+                    </span>
+                  </div>
+                </template>
+              </DetailsSection>
+              <div v-if="missingDetails.length" class="border-t px-4 py-2 sm:px-6">
+                <MissingFields :item-id="itemId" :fields="missingDetails" />
               </div>
-            </div>
-          </template>
-          <DetailsSection :details="itemDetails">
-            <template #location="{ detail }">
-              <NuxtLink v-if="item.location" :to="`/location/${item.location.id}`" class="hover:underline">
-                {{ detail.text }}
-              </NuxtLink>
-              <span v-if="item.location && hasParentItem" class="ml-1 text-foreground/70">
-                ({{ hasOwnLocation ? $t("items.own_location") : $t("items.location_from_parent") }})
-              </span>
-            </template>
-            <template #quantity="{ detail }">
-              <div class="flex items-center">
-                {{ detail.text }}
-                <!-- only dimmed where there is a pointer that can hover to reveal them -->
-                <span
-                  v-if="!snapshot && !context?.identityLocked"
-                  class="my-0 ml-4 inline-flex gap-2 transition-opacity duration-75 [@media(hover:hover)]:opacity-10 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
-                >
-                  <Button
-                    v-write-guard
-                    size="icon"
-                    variant="outline"
-                    class="size-11 rounded-full [@media(hover:hover)]:size-8"
-                    :aria-label="$t('items.decrease_quantity')"
-                    @click="adjustQuantity(-1)"
-                  >
-                    <MdiMinus class="size-4 [@media(hover:hover)]:size-3" />
-                  </Button>
-                  <Button
-                    v-write-guard
-                    size="icon"
-                    variant="outline"
-                    class="size-11 rounded-full [@media(hover:hover)]:size-8"
-                    :aria-label="$t('items.increase_quantity')"
-                    @click="adjustQuantity(1)"
-                  >
-                    <MdiPlus class="size-4 [@media(hover:hover)]:size-3" />
-                  </Button>
-                </span>
-              </div>
-            </template>
-          </DetailsSection>
-        </BaseCard>
+            </BaseCard>
+          </div>
+        </div>
       </TabsContent>
 
-      <TabsContent v-if="!hasNested" :value="vehicle || cablePage ? 'files' : 'attachments'" class="space-y-4">
-        <NuxtLink
-          v-if="vehicle?.canWrite"
-          class="mr-4 inline-flex min-h-10 items-center text-sm underline"
-          :to="itemPath(route.fullPath, itemId, { tab: 'more', section: 'imports' })"
-          >{{ $t("garage.tabs.imports") }}</NuxtLink
-        >
-        <NuxtLink class="text-sm underline" to="/attachment-search">{{
-          $t("attachment_catalog.browse_attachments")
-        }}</NuxtLink>
-        <OwnershipPanel v-if="vehicle && opened.has('files')" mode="documents" :item-id="itemId" show-offline />
-        <ItemAttachmentFilters :entity-id="item.id" @filtered="attachmentMatches = $event" />
-        <BaseCard v-if="!snapshot" collapsable>
-          <template #title>
-            {{ $t("components.item.upload_controls.title") }}
-          </template>
-          <div class="border-t p-4">
-            <ItemAttachmentUploadControls />
+      <TabsContent v-if="!hasNested" :value="filesTab" class="space-y-4">
+        <Card v-if="!snapshot" class="p-4 shadow-xl">
+          <h2 class="mb-3 text-lg font-medium leading-6">{{ $t("components.item.upload_controls.title") }}</h2>
+          <ItemAttachmentUploadControls />
+        </Card>
+        <div v-if="item.attachments.length || vehicle?.canWrite" class="space-y-1">
+          <ItemAttachmentFilters
+            v-if="item.attachments.length"
+            :key="filterGeneration"
+            :entity-id="item.id"
+            @filtered="attachmentMatches = $event"
+          />
+          <div class="flex flex-wrap gap-x-4">
+            <NuxtLink
+              v-if="item.attachments.length"
+              class="inline-flex min-h-10 items-center text-sm underline"
+              to="/attachment-search"
+              >{{ $t("attachment_catalog.browse_attachments") }}</NuxtLink
+            >
+            <NuxtLink
+              v-if="vehicle?.canWrite"
+              class="inline-flex min-h-10 items-center text-sm underline"
+              :to="itemPath(route.fullPath, itemId, { tab: 'more', section: 'imports' })"
+              >{{ $t("garage.tabs.imports") }}</NuxtLink
+            >
           </div>
-        </BaseCard>
+        </div>
 
         <BaseCard v-if="photos && photos.length > 0">
           <template #title> {{ $t("items.photos") }} </template>
@@ -1736,23 +1985,22 @@
           </div>
         </BaseCard>
 
-        <BaseCard v-if="showAttachments" collapsable>
+        <BaseCard v-if="attachmentDetails.length > 0" collapsable>
           <template #title> {{ $t("items.attachments") }} </template>
-          <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
+          <DetailsSection :details="attachmentDetails">
             <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
               <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id">
-                <template v-if="context && opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
+                <template v-if="context && opened.has(filesTab)" #uses="{ file }"
                   ><FileUses :file="file" :owner="item.id"
                 /></template>
               </ItemAttachmentsList>
             </template>
           </DetailsSection>
-          <div v-else>
-            <p class="px-6 pb-4 text-foreground/70">
-              {{ $t("items.no_attachments") }}
-            </p>
-          </div>
         </BaseCard>
+        <p v-if="!displayedAttachments.length" class="text-sm text-muted-foreground" role="status">
+          {{ $t("items.no_attachments") }}
+        </p>
+        <OwnershipPanel v-if="vehicle && opened.has('files')" mode="documents" :item-id="itemId" show-offline />
       </TabsContent>
 
       <TabsContent
@@ -1763,26 +2011,12 @@
         <FinancialDetails />
       </TabsContent>
 
-      <TabsContent
-        v-if="!snapshot && !vehicle"
-        value="equipment"
-        :force-mount="hasNested"
-        v-bind="nestedPanelAttrs"
-        class="space-y-4"
-      >
+      <TabsContent v-if="equipmentShown && opened.has('equipment')" value="equipment" class="space-y-4">
         <CablePanel
-          v-if="
-            item &&
-            item.quantity >= 1 &&
-            !item.entityType?.isLocation &&
-            !hasNested &&
-            !cablePage &&
-            (context?.cableAccess === 'write' || context?.cableAccess === 'read') &&
-            !context.identityLocked
-          "
+          v-if="cablePanelShown"
           ref="cable"
-          :key="`cable-${itemId}`"
-          :ports-only="context?.cableAccess === 'read'"
+          :key="`cable-${itemId}-${item.quantity}`"
+          :ports-only="context?.cableAccess === 'read' || !asked.has('cable')"
           :readonly="context?.cableAccess !== 'write'"
           :can-setup="context?.canSetupCable"
           :item="item"
@@ -1797,8 +2031,7 @@
           @changed="reload"
         />
         <MeterPanel
-          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-          ref="meters"
+          v-if="single"
           :key="`${itemId}:${item.archived}:${item.soldDate}`"
           class="mt-6"
           :item-id="itemId"
@@ -1806,8 +2039,7 @@
           @changed="meterChanged"
         />
         <PartsPanel
-          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-          ref="parts"
+          v-if="single"
           :key="`parts-${itemId}`"
           class="mt-6"
           :item-id="itemId"
@@ -1815,25 +2047,26 @@
           @changed="meterChanged"
         />
         <WheelsPanel
-          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
+          v-if="single"
+          id="item-wheels"
           ref="wheels"
           :key="`wheels-${itemId}-${item.archived}-${item.soldDate}`"
-          class="mt-6"
+          class="mt-6 scroll-mt-24"
           :item-id="itemId"
-          :can-register="garageNavigation.enabled.value"
+          :can-register="garageNavigation.enabled.value && (cablePage || asked.has('wheels'))"
           @changed="meterChanged"
         />
       </TabsContent>
-      <TabsContent v-if="!snapshot && !vehicle" value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">
+      <TabsContent v-if="ownershipShown && opened.has('ownership')" value="ownership">
         <OwnershipPanel
-          v-if="item?.quantity === 1 && !item.entityType?.isLocation"
-          ref="ownership"
+          v-if="single"
           class="mt-6"
           :item-id="itemId"
           :show-offline="garageNavigation.enabled.value"
+          @item-changed="reload"
         />
       </TabsContent>
-      <TabsContent v-if="!vehicle" value="contents" :force-mount="hasNested" v-bind="nestedPanelAttrs">
+      <TabsContent v-if="!vehicle" value="contents">
         <ItemViewSelectable
           v-if="items?.length"
           :items="items"

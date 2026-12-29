@@ -76,7 +76,7 @@ func (p *HTTPRegionProvider) send(req *http.Request) ([]Region, error) {
 		Boxes *[]Region `json:"boxes"`
 	}
 	if len(b) > 65536 || json.Unmarshal(b, &result) != nil || result.Model != t.model || result.Boxes == nil || len(*result.Boxes) > 128 {
-		return nil, fmt.Errorf("invalid region provider output")
+		return nil, fmt.Errorf("invalid region provider output: %w", ErrInvalidResponse)
 	}
 	valid := []Region{}
 	for _, r := range *result.Boxes {

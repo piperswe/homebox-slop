@@ -184,7 +184,7 @@ test("a query typed while a search is being pulled still reaches the address", a
   test.skip(browserName !== "chromium", "Synthesizing a touch gesture needs the Chrome DevTools protocol");
   await signIn(page);
   await page.goto("/search");
-  const box = page.getByRole("textbox", { name: "Search", exact: true });
+  const box = page.getByRole("searchbox", { name: "Search", exact: true });
   await expect(box).toBeVisible();
   await page.waitForLoadState("networkidle");
 
@@ -218,7 +218,7 @@ test("a pull still waiting when the search page is left leaves the address alone
   await tabBar(page).getByRole("link", { name: "Items" }).click();
   await page.waitForLoadState("networkidle");
   await page.route("**/api/v1/entities?*", route => route.abort());
-  await page.getByRole("textbox", { name: "Search", exact: true }).fill("lantern");
+  await page.getByRole("searchbox", { name: "Search", exact: true }).fill("lantern");
   await expect(page.getByText("Failed to search items").first()).toBeVisible();
   await page.unroute("**/api/v1/entities?*");
 
@@ -241,7 +241,7 @@ test("a pull still waiting when the search page is left leaves the address alone
   // and back again: the same path, but no longer the page that was pulled
   await page.unroute("**/api/v1/entities?*");
   await tabBar(page).getByRole("link", { name: "Items" }).click();
-  await page.getByRole("textbox", { name: "Search", exact: true }).fill("chair");
+  await page.getByRole("searchbox", { name: "Search", exact: true }).fill("chair");
   await expect(page).toHaveURL(/q=chair/);
   release();
 

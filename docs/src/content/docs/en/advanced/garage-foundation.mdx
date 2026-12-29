@@ -21,10 +21,10 @@ Open the same vehicle from Garage, inventory, search or its label. Bookmark the 
 | Check parts, wheels, fitted components and device ports | **Equipment** |
 | Record readings, fuel or charging and review corrections | **Usage** |
 | Review purchase, valuation, warranty, costs, provenance or transfer | **Ownership** |
-| Upload an original, see where it is used or manage indexed documents | **Files** |
+| Upload an original, see where it is used or manage labeled documents | **Files** |
 | Review activity, contents, imports and connections | **More** |
 
-To start, open an eligible single item and enable its vehicle profile. Use **Edit** to save inventory and vehicle changes together. If someone changed the record, review the latest version before saving again. After a dropped response, retry the original save to check its outcome. A completed upload remains on the item even if you cancel the edit.
+To start, open an eligible single item, choose **Set up this item as…** under **More actions**, and pick **Vehicle**. **Add vehicle** in Garage opens the same form. The menu entry also adds wheel, equipment, ownership, issue and service plan sections to an item that has none. Use **Edit** to save inventory and vehicle changes together. If someone changed the record, review the latest version before saving again. After a dropped response, retry the original save to check its outcome. A completed upload remains on the item even if you cancel the edit.
 
 When a scanned invoice looks familiar, compare the number, shop, date, amount and currency with existing visits. Choose an existing visit to attach another scan without adding spend. Only dismiss the matches and create a new charge for separate work. If the choices have changed, review them again.
 
@@ -122,11 +122,11 @@ Open **Ownership costs** in the vehicle’s **Ownership** tab for its itemized c
 
 The collection currency is the default. Select another currency to keep the original amount. Enter a converted amount only when you have documentation for it. Without that conversion, the report keeps a separate currency total and legacy Maintenance totals exclude the foreign visit. Garage accepts currencies with zero to eight decimal places. A priced record retains its saved precision for edits in that currency. Financing, separate tax accounting, tolls, parking and insurance are excluded from these reports. Amounts already included in a purchase or an invoice stay in that record.
 
-Record the purchase and any dated market estimates. Garage calculates estimated ownership cost as purchase plus net expenses less the most recent dated estimate. A dated sale uses the proceeds instead to calculate realized cost. Depreciation is also shown separately. Estimates over one year old are flagged. A missing amount or an uncertain date can leave the total partial. Operating cost per unit needs a positive, continuous counter delta and confirmed readings at both date boundaries. A counter gap leaves the rate unavailable.
+Record the purchase in the item editor and any dated market estimates here. Garage calculates estimated ownership cost as purchase plus net expenses less the most recent dated estimate. A dated sale uses the proceeds instead to calculate realized cost. Depreciation is also shown separately. Estimates over one year old are flagged. A missing amount or an uncertain date can leave the total partial. Operating cost per unit needs a positive, continuous counter delta and confirmed readings at both date boundaries. A counter gap leaves the rate unavailable.
 
 Restoration reports show budgets, task estimates, commitments and actual payments separately. Link a visit or expense to a project to attribute its actual cost. An active unfinished task contributes its known commitment or estimate to projected spend. Once the vehicle is retired, its projects retain their actuals and leave active projections.
 
-Use **Record sale** to review open work and retained parts and enter the sale date and known proceeds. A dated sale moves the vehicle to **Former vehicles** and stops its reminders. Its private cost records and service history remain available.
+Use **Record sale or other disposal** to review open work and retained parts and enter the sale date and known proceeds. The buyer and sale notes belong to the item and are edited in the item editor. A dated sale moves the vehicle to **Former vehicles** and stops its reminders. Its private cost records and service history remain available.
 
 If parts are still fitted or registered to this vehicle, confirm which parts transfer with the vehicle and which stay with you. The sale requires current part revisions. Record a removal or transfer before saving the sale if a fitted part will stay with you.
 
@@ -136,7 +136,7 @@ REST clients can use `/api/v1/garage/ownership-costs` or `/api/v1/entities/{id}/
 
 ## Track documents and ownership
 
-Open **Ownership records** in the vehicle’s **Ownership** tab or on a single inventory item. **Documents** indexes attachment originals already stored in HomeBox. Choose a category such as title, build sheet, registration, invoice, or service literature. A document can be indexed on a different item in the same collection, such as a car with a photo stored on a removed part. Opening an original uses its attachment permissions. Remove the index entries on surviving items before replacing or deleting their originals.
+Open **Ownership records** in the vehicle’s **Ownership** tab or on a single inventory item. **Labeled documents** gives attachments already stored in HomeBox a title, category and date. Choose a category such as title, build sheet, registration, invoice, or service literature. A label can point at a file on a different item in the same collection, such as a car with a photo stored on a removed part. Opening an original uses its attachment permissions. Remove the labels on surviving items before replacing or deleting their originals.
 
 Link documents to statutory terms, warranties, component observations, provenance claims, or existing service evidence. Visits, historical events, and invoices use the same evidence links as Service history. Record previous-owner testimony and matching-number claims with their source, confidence, and date precision. Originality is a recorded classification and can remain unknown.
 
@@ -255,9 +255,9 @@ The MCP tools `vehicles_preview_capture`, `vehicles_prepare_capture` and `vehicl
 
 ### Record a vehicle disposition
 
-Open **Ownership costs** on the vehicle and choose **Record disposition**. Select sale, gift, other disposal, or unknown type. Use the precision your source provides. A known month or year needs only that period, and an unknown date can stay empty. Leave proceeds empty when they are unknown, or enter zero if no money changed hands. Save any source notes and review pending work and retained parts before confirming.
+Open **Ownership costs** on the vehicle and choose **Record sale or other disposal**. Select sale, gift, other disposal, or unknown type. Use the precision your source provides. A known month or year needs only that period, and an unknown date can stay empty. Leave proceeds empty when they are unknown, or enter zero if no money changed hands. Save any source notes and review pending work and retained parts before confirming.
 
-Garage lists the item in **Former vehicles** and pauses active tracking and reminders. Service history and private exports remain available. Edit the disposition to document a correction. If it was recorded in error, review pending work before clearing it. Clearing an imported disposition keeps the original document and lets you review that source again in a new CSV dry run.
+Garage lists the item in **Former vehicles** and pauses active tracking and reminders. Service history and private exports remain available. Edit the disposition to document a correction. If it was recorded in error, review pending work before clearing it. The buyer and sale notes stay on the item, and undoing a sale also keeps its price. Clearing an imported disposition keeps the original document and lets you review that source again in a new CSV dry run.
 
 For a history import, open **Imports → Capture documents and mileage**, select **CSV**, and add a `disposition` row with `disposition_type`, `date_precision`, and the original `date` if known. The precision values are `day`, `month`, `year`, and `unknown`. Optional `proceeds_minor` uses the collection currency with no decimal separator. For example, enter `1250` for 12.50 in a two-decimal currency. Use a stable `source_id` when the source supplies one. Review and confirm the dry run. For an exact date with retained-part choices, complete the disposition in the vehicle editor.
 

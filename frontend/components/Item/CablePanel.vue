@@ -260,7 +260,12 @@
     class="mt-6 space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
     :aria-label="$t('cables.ui.profile')"
   >
-    <h2 :id="embedded ? undefined : 'cable-profile'" tabindex="-1" class="scroll-mt-24 text-lg font-semibold">
+    <h2
+      v-if="!portsOnly"
+      :id="embedded ? undefined : 'cable-profile'"
+      tabindex="-1"
+      class="scroll-mt-24 text-lg font-semibold"
+    >
       <span aria-hidden="true">{{ $t("cables.ui.profile") }}</span><span class="sr-only">{{
         $t("cables.ui.profile_for", { name: item.name })
       }}</span>

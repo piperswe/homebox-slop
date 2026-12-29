@@ -130,6 +130,8 @@ test("a required select stops the form, says so and takes the focus", async ({ p
 
   await choose(hostSelect, host);
   await expect(hostSelect).not.toHaveAttribute("aria-invalid");
+  // The service forms ask with this selector whether they can be saved.
+  expect(await element.evaluate(node => !!node.parentElement!.querySelector("select:invalid"))).toBe(false);
   await expect(message).toHaveCount(0);
   await choose(field(page, "Equipment position"), { label: "Front pads" });
   await choose(field(page, "Compatibility evidence"), "incompatible");
@@ -272,10 +274,59 @@ test("provenance claims save their four choices", async ({ page, request }) => {
   await expect(field(panel, "Date precision")).toHaveAttribute("data-value", "year");
 });
 
+test("a list opens at its field on a phone, also after a link to another section", async ({ page, request }) => {
+  const { item, call } = await garage(page, request);
+  const id = await item("Linked tire");
+  await call("put", `/entities/${id}/wheel-item`, { kind: "tire", requestKey: "tire" });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(`/item/${id}#garage-ownership`);
+  const panel = page.locator("#garage-ownership");
+  await button(panel, "Warranties").click();
+  await button(panel, "Add warranty").click();
+  await choose(field(panel, "Warranty type"), "tire");
+  const usage = field(panel, "Usage evidence");
+  const position = () => page.evaluate(() => Math.round(window.scrollY));
+
+  // In the middle of the screen, and partly behind the bar at its lower edge.
+  // Moved as by the keyboard: WebKit treats a page scrolled by hand differently.
+  for (const fromBottom of [332, 40]) {
+    await usage.evaluate((element, fromBottom) => {
+      window.scrollBy({ top: element.getBoundingClientRect().bottom - innerHeight + fromBottom, behavior: "instant" });
+      (element as HTMLElement).focus({ preventScroll: true });
+    }, fromBottom);
+    const before = await position();
+    // Far enough from the linked section to notice a jump back to it.
+    expect(await panel.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(-100);
+    // The rest of the page is hidden from roles while the list is open, so keep the element.
+    const control = (await usage.elementHandle())!;
+    const fieldBox = () => control.evaluate(element => element.getBoundingClientRect().toJSON() as DOMRect);
+    expect(Math.abs((await fieldBox()).bottom - (664 - fromBottom))).toBeLessThan(2);
+    await page.keyboard.press("Enter");
+    const list = page.getByRole("listbox");
+    await expect(list.getByRole("option")).toHaveCount(3);
+    // A style element is what makes WebKit scroll back to the linked section.
+    await expect(list.locator("style")).toHaveCount(0);
+    // The list touches its field, below or above it.
+    await expect
+      .poll(async () => {
+        const [trigger, box] = [await fieldBox(), (await list.boundingBox())!];
+        return Math.min(Math.abs(box.y - trigger.bottom), Math.abs(trigger.top - box.y - box.height));
+      })
+      .toBeLessThan(10);
+    for (const option of await list.getByRole("option").all()) await expect(option).toBeInViewport({ ratio: 0.99 });
+    await list.locator("[data-value=mounted]").click({ trial: true });
+    expect(await position()).toBe(before);
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+  }
+  await choose(usage, "mounted");
+  await expect(page).toHaveURL(/#garage-ownership$/);
+});
+
 test("a tire set saves its layout, covered positions and optional choices", async ({ page, request }) => {
   const { item, call } = await garage(page, request);
   const id = await item("Winter tires");
-  await page.goto(`/item/${id}?tab=equipment`);
+  await page.goto(`/item/${id}?tab=equipment&section=wheels`);
   await button(page, "Register wheel item").click();
   await choose(field(page, "Inventory kind"), "tire_set");
   await choose(field(page, "Wheel layout"), "four");

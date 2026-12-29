@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
   import { Button } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -21,6 +22,7 @@
 
 <template>
   <div class="space-y-4">
+    <AppPageHeader :level="2" :title="$t('collection.tabs.members')" class="mb-0" />
     <div v-if="loading" class="rounded-md border bg-card p-4 text-sm text-muted-foreground">
       {{ $t("global.loading") }}
     </div>

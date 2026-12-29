@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "providers": [
     {
       "id": "anthropic",
@@ -117,19 +117,9 @@
           "label": "Credential source",
           "required": true,
           "choices": [
-            "secret",
-            "handle"
+            "secret"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -187,7 +177,32 @@
           "required": false,
           "default": "true"
         }
-      ]
+      ],
+      "models": {
+        "@cf/baai/bge-reranker-base": [
+          "rerank"
+        ],
+        "@cf/baai/bge-reranker-base-v2": [
+          "rerank"
+        ],
+        "@cf/google/embeddinggemma-2": [
+          "embeddings",
+          "image",
+          "cross-modal",
+          "joint"
+        ],
+        "@cf/moondream/moondream3.1-9B-A2B": [
+          "regions"
+        ],
+        "@cf/qwen/qwen3-embedding-0.6b": [
+          "embeddings"
+        ]
+      },
+      "formats": {
+        "embeddings": [
+          "native"
+        ]
+      }
     },
     {
       "id": "cohere",
@@ -303,19 +318,9 @@
           "label": "Credential source",
           "required": true,
           "choices": [
-            "secret",
-            "handle"
+            "secret"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -373,7 +378,15 @@
           "required": false,
           "default": "true"
         }
-      ]
+      ],
+      "models": {
+        "google/gemini-embedding-2": [
+          "embeddings",
+          "image",
+          "cross-modal",
+          "joint"
+        ]
+      }
     },
     {
       "id": "homebox-image",
@@ -398,7 +411,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -408,18 +421,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -500,7 +504,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -510,18 +514,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -683,7 +678,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -693,18 +688,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -798,7 +784,10 @@
         "embeddings",
         "rerank",
         "chat/completions",
-        "decisions"
+        "decisions",
+        "image",
+        "cross-modal",
+        "joint"
       ],
       "fields": [
         {
@@ -814,19 +803,9 @@
           "label": "Credential source",
           "required": true,
           "choices": [
-            "secret",
-            "handle"
+            "secret"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -884,7 +863,15 @@
           "required": false,
           "default": "true"
         }
-      ]
+      ],
+      "models": {
+        "google/gemini-embedding-2": [
+          "embeddings",
+          "image",
+          "cross-modal",
+          "joint"
+        ]
+      }
     },
     {
       "id": "parasail",
@@ -1122,7 +1109,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -1132,18 +1119,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",

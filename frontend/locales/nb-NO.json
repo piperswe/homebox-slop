@@ -1,6 +1,5 @@
 {
   "box_finder": {
-    "back": "Tilbake",
     "close": "Lukk",
     "enable_sound": "Trykk for å slå på lyd",
     "retry": "Prøv igjen",
@@ -913,7 +912,6 @@
           "title": "Arkoppsett"
         },
         "text_toolbar_hint": "Velg et tekstelement for å endre formateringen",
-        "not_found": "Fant ikke malen",
         "tools": {
           "title": "Verktøy",
           "select": "Velg",
@@ -938,7 +936,6 @@
           "bottom": "Nedre kant"
         },
         "header": {
-          "back": "Tilbake til etikettmaler",
           "name_label": "Malnavn",
           "unsaved": "Ulagrede endringer",
           "units": "Måleenheter",
@@ -1052,7 +1049,6 @@
     }
   },
   "diagnostics": {
-    "back": "Tilbake til HomeBox",
     "copied": "Kopiert",
     "copy_manually": "Kopiering er ikke tilgjengelig her. Marker og kopier denne teksten:",
     "copy_report": "Kopier diagnoserapporten",
@@ -1300,7 +1296,6 @@
       "unknown_location": "Ukjent plassering · {name}",
       "choose_two": "Velg to kontakter",
       "search_error": "Kunne ikke søke. Kontroller filtrene og samlingstilgangen.",
-      "disabled": "Kabelbiblioteket er utilgjengelig i denne samlingen.",
       "invalid_filters": "Kunne ikke lese delte filtre.",
       "scan_next": "Skann neste objekt",
       "scan_code": "Objekt-ID eller Homebox QR-lenke",
@@ -2958,7 +2953,6 @@
       "failed_restore_item": "Kunne ikke gjenopprette objektet",
       "item_archived": "Objektet er arkivert",
       "item_restored": "Objektet er gjenopprettet fra arkivet",
-      "asset_not_found": "Fant ikke objektet",
       "attachment_deleted": "Vedlegget er slettet",
       "attachment_too_large": "Vedlegget overskrider serverens størrelsesgrense for opplasting",
       "attachment_updated": "Vedlegget er oppdatert",
@@ -2978,7 +2972,6 @@
       "failed_save": "Kunne ikke lagre objektet",
       "failed_save_no_location": "Velg en lokasjon for å lagre objektet",
       "failed_search_items": "Kunne ikke søke i objektene",
-      "failed_to_load_asset": "Kunne ikke laste inn objektet",
       "failed_update_attachment": "Kunne ikke oppdatere vedlegget",
       "failed_upload_attachment": "Kunne ikke laste opp vedlegget",
       "item_deleted": "Objektet er slettet",
@@ -3062,7 +3055,6 @@
     "show_items": "Vis objekter",
     "toast": {
       "failed_delete_location": "Kunne ikke slette lokasjonen",
-      "failed_load_location": "Kunne ikke laste inn lokasjonen",
       "failed_update_location": "Kunne ikke oppdatere lokasjonen",
       "location_deleted": "Lokasjonen er slettet",
       "location_updated": "Lokasjonen er oppdatert"
@@ -3625,7 +3617,6 @@
     "tag_delete_confirm": "Er du sikker på at du vil slette denne merkelappen? Handlingen kan ikke angres.",
     "toast": {
       "failed_delete_tag": "Kunne ikke slette merkelappen",
-      "failed_load_tag": "Kunne ikke laste inn merkelappen",
       "failed_update_tag": "Kunne ikke oppdatere merkelappen",
       "tag_deleted": "Merkelappen er slettet",
       "tag_updated": "Merkelappen er oppdatert"
@@ -3642,7 +3633,6 @@
     "subtitle": "Søkeindeks for gjeldende samling",
     "description": "Se fremdriften for indeksering av tekst og bilder med visuell kontekst.",
     "open": "Vis fremdrift",
-    "back": "Tilbake til verktøy",
     "refresh": "Oppdater",
     "loading": "Laster inn status for indeksering…",
     "failed": "Kunne ikke oppdatere statusen for indekseringen. Prøv igjen for å se de nyeste tallene.",
@@ -3747,9 +3737,6 @@
     "import_export_sub": "Importer beholdningen fra en CSV-fil eller eksporter den til en CSV-fil. Dette kan brukes til å flytte beholdningen til en ny Homebox-instans.",
     "reports": "Rapporter",
     "reports_set": {
-      "asset_labels": "Asset-ID-etiketter",
-      "asset_labels_button": "Etikettgenerator",
-      "asset_labels_sub": "Skriver ut etiketter for et intervall av Asset-ID-er med en av etikettmalene dine, slik at du kan skrive dem ut på forhånd og feste dem på objektene etter hvert som de kommer inn.",
       "bill_of_materials": "Materialliste",
       "bill_of_materials_button": "Generer materialliste",
       "bill_of_materials_sub": "Genererer en CSV-fil som kan importeres i et regnearkprogram. Filen oppsummerer beholdningen med grunnleggende opplysninger om objekter og priser."
@@ -3770,16 +3757,6 @@
       "restore_requires_empty": "Gjenoppretting krever en samling uten objekter. Bytt til en ny samling og prøv igjen. Standardlokasjoner og standardmerkelapper kan ligge i samlingen.",
       "restore_started": "Gjenopprettingen har startet. Last siden på nytt om litt for å se de importerte objektene.",
       "wipe_inventory_success": "Beholdningen er tømt. { results } objekter ble slettet."
-    },
-    "labels": "Etiketter",
-    "labels_sub": "Lag etikettmaler og skriv ut etiketter for objekter og lokasjoner.",
-    "labels_set": {
-      "templates": "Etikettmaler",
-      "templates_sub": "Lag etiketter med tekst, datafelt, strekkoder og bilder til etikettprodukter fra Brother, Dymo og Avery.",
-      "templates_button": "Åpne maler",
-      "batch": "Masseutskrift",
-      "batch_sub": "Velg flere objekter eller lokasjoner og en mal. Skriv ut på en etikettskriver, til PDF eller på ark.",
-      "batch_button": "Masseutskrift"
     }
   },
   "value": {

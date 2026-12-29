@@ -19,6 +19,7 @@ var ErrDispositionConflict = errors.New("use the Garage disposition editor to ch
 type DispositionInput struct {
 	garage.DispositionFields
 	AmountMinor        *int64                 `json:"amountMinor,omitempty"        extensions:"x-nullable,x-omitempty"`
+	KeepAmount         bool                   `json:"keepAmount,omitempty"         extensions:"x-nullable,x-omitempty"`
 	ExpectedUpdatedAt  time.Time              `json:"expectedUpdatedAt"`
 	RequestKey         string                 `json:"requestKey"`
 	ReviewDisposition  bool                   `json:"reviewDisposition"`
@@ -79,6 +80,28 @@ func checkDispositionVersion(item *ent.Entity, version time.Time) error {
 	return nil
 }
 
+// salePrice returns the amount to store. A kept amount stays exactly as it was
+// recorded, but must be one that a backup of the sale can be restored with.
+func salePrice(item *ent.Entity, minor *int64, keep bool, currency string, exponent int) (float64, bool, error) {
+	if keep {
+		if minor != nil {
+			return 0, false, fmt.Errorf("%w: send a new amount or keep the recorded one, not both", garage.ErrOwnershipCost)
+		}
+		if err := garage.ValidateRecordedAmount(item.SoldPrice, currency, exponent, item.GarageSalePriceKnown); err != nil {
+			return 0, false, err
+		}
+		return item.SoldPrice, item.GarageSalePriceKnown, nil
+	}
+	if minor == nil {
+		return 0, false, nil
+	}
+	amount := garage.CostAmount{Minor: *minor, Exponent: exponent, Currency: currency}
+	if err := amount.Validate(); err != nil {
+		return 0, false, err
+	}
+	return float64(amount.Minor) / math.Pow10(exponent), true, nil
+}
+
 func (r *GarageRepository) ApplyDisposition(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, in DispositionInput, exponent int, now time.Time, imported bool) (uuid.UUID, error) {
 	item, err := vehicleItem(ctx, tx.Client(), gid, itemID)
 	if err != nil {
@@ -105,17 +128,13 @@ func (r *GarageRepository) ApplyDisposition(ctx context.Context, tx *ent.Tx, gid
 	if !in.ReviewDisposition || days.From > today || (days.To != "" && days.To < types.DateFromDBTime(item.PurchaseDate).String()) {
 		return uuid.Nil, fmt.Errorf("%w: review the disposition and choose a period consistent with acquisition and today", garage.ErrOwnershipCost)
 	}
-	price := float64(0)
-	if in.AmountMinor != nil {
-		amount := garage.CostAmount{Minor: *in.AmountMinor, Exponent: exponent, Currency: collection.Currency}
-		if err := amount.Validate(); err != nil {
-			return uuid.Nil, err
-		}
-		price = float64(amount.Minor) / math.Pow10(exponent)
+	price, known, err := salePrice(item, in.AmountMinor, in.KeepAmount, collection.Currency, exponent)
+	if err != nil {
+		return uuid.Nil, err
 	}
 	update := tx.Entity.UpdateOneID(itemID).SetGarageDispositionKind(string(in.Kind)).
 		SetGarageDispositionPrecision(string(in.Precision)).SetGarageDispositionDate(in.Date).
-		SetGarageDispositionNotes(in.Notes).SetSoldPrice(price).SetGarageSalePriceKnown(in.AmountMinor != nil)
+		SetGarageDispositionNotes(in.Notes).SetSoldPrice(price).SetGarageSalePriceKnown(known)
 	if in.Precision == garage.DispositionDay {
 		day := types.DateFromString(in.Date).Time()
 		if err := checkPartsSale(ctx, tx.Client(), gid, itemID, day, in.GarageSaleIncludes, in.GarageSaleKeeps); err != nil {
@@ -131,9 +150,6 @@ func (r *GarageRepository) ApplyDisposition(ctx context.Context, tx *ent.Tx, gid
 			return uuid.Nil, ErrPartsSale
 		}
 		update.ClearSoldDate()
-	}
-	if in.Kind != garage.DispositionSale {
-		update.SetSoldTo("").SetSoldNotes("")
 	}
 	if err := disconnectCables(ctx, tx.Client(), gid, itemID, nil); err != nil {
 		return uuid.Nil, err
@@ -158,11 +174,14 @@ func (r *GarageRepository) ClearDisposition(ctx context.Context, tx *ent.Tx, gid
 	if dispositionFields(item) == nil {
 		return itemID, nil
 	}
-	err = tx.Entity.UpdateOneID(itemID).SetGarageDispositionKind("").SetGarageDispositionPrecision("").
-		SetGarageDispositionDate("").SetGarageDispositionNotes("").ClearSoldDate().SetSoldPrice(0).
-		SetSoldTo("").SetSoldNotes("").
-		SetGarageSalePriceKnown(false).Exec(ctx)
-	if err != nil {
+	// The buyer and sale notes belong to the item, not to the disposition. A
+	// plain inventory sale is only a date, so undoing it leaves the price too.
+	update := tx.Entity.UpdateOneID(itemID).ClearSoldDate()
+	if item.GarageDispositionKind != "" {
+		update.SetGarageDispositionKind("").SetGarageDispositionPrecision("").SetGarageDispositionDate("").
+			SetGarageDispositionNotes("").SetSoldPrice(0).SetGarageSalePriceKnown(false)
+	}
+	if err := update.Exec(ctx); err != nil {
 		return uuid.Nil, err
 	}
 	// An explicit clear removes the accepted disposition, so its source can

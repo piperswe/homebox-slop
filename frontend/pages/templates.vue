@@ -1,12 +1,12 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import MdiPlus from "~icons/mdi/plus";
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import TemplateCard from "~/components/Template/Card.vue";
   import TemplateCreateModal from "~/components/Template/CreateModal.vue";
 
@@ -41,13 +41,14 @@
 </script>
 <template>
   <BaseContainer>
-    <div class="mb-4 flex justify-between">
-      <BaseSectionHeader as="h1">{{ $t("pages.templates.title") }}</BaseSectionHeader>
-      <Button v-write-guard @click="openDialog(DialogID.CreateTemplate)">
-        <MdiPlus class="mr-2" />
-        {{ $t("global.create") }}
-      </Button>
-    </div>
+    <AppPageHeader :title="$t('pages.templates.title')">
+      <template #actions>
+        <Button v-write-guard @click="openDialog(DialogID.CreateTemplate)">
+          <MdiPlus />
+          {{ $t("global.create") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
     <TemplateCreateModal @created="handleRefresh" />
 

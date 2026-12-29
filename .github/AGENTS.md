@@ -15,6 +15,7 @@ Please follow these guidelines when contributing:
 ## UI Changes
 - When developing new UIs, take screenshots and review them to verify the UI looks as intended.
 - Include screenshots of the new or updated UI in every pull request that adds or changes a UI.
+- To audit the usability of the whole UI or one section, use the `ui-usability-audit` skill (`.agents/skills/ui-usability-audit/SKILL.md`, symlinked at `.claude/skills/ui-usability-audit`).
 
 ## Required Before Each Commit
 - Generate Swagger Files: `task swag --force`

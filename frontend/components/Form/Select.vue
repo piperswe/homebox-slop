@@ -146,7 +146,8 @@
       @invalid="explain"
       @focus="trigger?.$el.focus()"
     >
-      <option :value="missing ? '' : 'chosen'"></option>
+      <!-- Replaced, because Firefox keeps `:invalid` on a select when only the value of its option changes. -->
+      <option :key="String(missing)" :value="missing ? '' : 'chosen'"></option>
     </select>
     <span v-if="message" :id="messageId" aria-hidden="true" class="mt-1 block text-sm font-normal text-destructive">{{
       message

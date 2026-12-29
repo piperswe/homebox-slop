@@ -3,6 +3,9 @@
   import { useI18n } from "vue-i18n";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { ItemBrowseView } from "~/components/Item/View/browse";
+  import BaseContainer from "~/components/Base/Container.vue";
+  import AppFeatureOff from "~/components/App/FeatureOff.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
   import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
@@ -13,6 +16,7 @@
     type GarageVehicleKind,
     type VehiclePage,
   } from "~/lib/api/types/data-contracts";
+  import MdiPlus from "~icons/mdi/plus";
   import { garagePhotoURL, vehicleKindName } from "~/lib/garage";
   import { utf8Length } from "~/lib/utils";
 
@@ -70,7 +74,7 @@
       )
   );
   function detailLink(id: string, setup: boolean) {
-    return `/item/${id}${setup ? "?tab=issues" : ""}`;
+    return `/item/${id}${setup ? "/edit?setup=vehicle" : ""}`;
   }
   const browse: ItemBrowseView = {
     href: item => detailLink(item.id, view.value !== "list"),
@@ -225,23 +229,20 @@
 </script>
 
 <template>
-  <main class="mx-auto w-full space-y-5 p-4 sm:p-6">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ $t("garage.title") }}</h1>
-      <Button v-if="page?.canWrite && view === 'list'" @click="changeView('suggestions')">{{
-        $t("garage.add")
-      }}</Button>
-      <Button v-if="view !== 'list'" variant="outline" @click="changeView('list')">{{ $t("garage.back") }}</Button>
-    </header>
+  <BaseContainer class="space-y-5">
+    <AppPageHeader :title="$t('garage.title')" class="mb-0">
+      <template #actions>
+        <Button v-if="page?.canWrite && view === 'list'" @click="changeView('suggestions')">
+          <MdiPlus />
+          {{ $t("garage.add") }}
+        </Button>
+        <Button v-if="view !== 'list'" variant="outline" @click="changeView('list')">{{ $t("garage.back") }}</Button>
+      </template>
+    </AppPageHeader>
 
     <p v-if="readOnly" role="status" class="rounded-lg border bg-card p-4">{{ $t("garage.offline") }}</p>
     <template v-else>
-      <p v-if="page && !page.enabled" class="rounded-lg border bg-card p-4">
-        {{ $t("garage.disabled") }}
-        <NuxtLink class="font-medium underline" to="/collection/settings">{{
-          $t("collection.tabs.settings")
-        }}</NuxtLink>
-      </p>
+      <AppFeatureOff v-if="tenant && page && !page.enabled" :feature="$t('garage.title')" :collection="tenant" />
       <p v-else-if="page && !page.canWrite" class="rounded-lg border bg-card p-4">{{ $t("garage.paused") }}</p>
       <OwnershipCostPanel v-if="page?.enabled && view === 'list'" />
       <nav v-if="view === 'list'" :aria-label="$t('garage.lifecycle_filter')" class="flex flex-wrap gap-2">
@@ -353,5 +354,5 @@
         >{{ $t("garage.load_more") }}</Button
       >
     </template>
-  </main>
+  </BaseContainer>
 </template>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { AttachmentTypes } from "../api/types/non-generated";
-import { uploadBatch, withAdded } from "./upload";
+import { AUTOMATIC_CATEGORY, linkCategory, uploadBatch, uploadCategory, withAdded } from "./upload";
 
 const file = (name: string, type: string, size = 4) => new File([new Uint8Array(size)], name, { type });
 const item = (name: string) => ({ id: name, attachments: [] });
@@ -115,4 +115,45 @@ test("withAdded appends only what is new and restores nothing else", () => {
     { id: "b" },
     { id: "c" },
   ]);
+});
+
+describe("category choices", () => {
+  const files = [
+    file("a.jpg", "image/jpeg"),
+    file("scan.HEIC", ""),
+    file("clip.mov", "video/quicktime"),
+    file("manual.pdf", "application/pdf"),
+  ];
+  async function filed(choice: string) {
+    const { type, customCategoryId } = uploadCategory(choice);
+    const types: AttachmentTypes[] = [];
+    await uploadBatch(files, type, {
+      send: async (_, category) => {
+        types.push(category);
+        return { data: null, error: true, status: 500 };
+      },
+    });
+    return { types, customCategoryId };
+  }
+  const { Photo, Video, Attachment, Receipt } = AttachmentTypes;
+
+  test("without a choice every file is filed by its own kind", async () => {
+    expect(await filed(AUTOMATIC_CATEGORY)).toEqual({ types: [Photo, Photo, Video, Attachment] });
+  });
+  test("an explicit choice applies to the whole batch, except that only images can be photos", async () => {
+    expect((await filed(Receipt)).types).toEqual([Receipt, Receipt, Receipt, Receipt]);
+    expect((await filed(Attachment)).types).toEqual([Attachment, Attachment, Attachment, Attachment]);
+    expect((await filed(Photo)).types).toEqual([Photo, Photo, Video, Attachment]);
+  });
+  test("a custom category goes along as such", async () => {
+    expect(await filed(uploadId)).toEqual({
+      types: [Attachment, Attachment, Attachment, Attachment],
+      customCategoryId: uploadId,
+    });
+  });
+  test("a link without a choice is a plain attachment", () => {
+    expect(linkCategory(AUTOMATIC_CATEGORY)).toEqual({ type: Attachment });
+    expect(linkCategory(Receipt)).toEqual({ type: Receipt });
+    expect(linkCategory(uploadId)).toEqual({ type: Attachment, customCategoryId: uploadId });
+  });
 });

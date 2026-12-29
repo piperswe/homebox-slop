@@ -11977,12 +11977,6 @@ const docTemplate = `{
                         "description": "Catalog scope and pagination",
                         "name": "limit",
                         "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Catalog scope and pagination",
-                        "name": "key",
-                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -12277,7 +12271,7 @@ const docTemplate = `{
                 "tags": [
                     "AI"
                 ],
-                "summary": "Get provider descriptors and grants",
+                "summary": "Get provider descriptors and available features",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -15468,6 +15462,13 @@ const docTemplate = `{
                 "canRebuild": {
                     "type": "boolean"
                 },
+                "costMicros": {
+                    "description": "Cost is what settled requests of this month are known to have cost.\nEstimated is the part of it that no provider stated. UnknownCost\ncounts the requests Cost leaves out.",
+                    "type": "integer"
+                },
+                "estimatedMicros": {
+                    "type": "integer"
+                },
                 "evidence": {
                     "type": "array",
                     "items": {
@@ -15496,10 +15497,14 @@ const docTemplate = `{
                     "$ref": "#/definitions/ai.Settings"
                 },
                 "spendMicros": {
+                    "description": "Spend is counted against the monthly limit and includes reservations.",
                     "type": "integer"
                 },
                 "state": {
                     "$ref": "#/definitions/ai.State"
+                },
+                "unknownCostRequests": {
+                    "type": "integer"
                 },
                 "warning": {
                     "type": "boolean"
@@ -15633,6 +15638,10 @@ const docTemplate = `{
                 "available": {
                     "type": "boolean"
                 },
+                "canonicalSlug": {
+                    "description": "CanonicalSlug is the name the provider answers with for this model.",
+                    "type": "string"
+                },
                 "contextLength": {
                     "type": "integer"
                 },
@@ -15644,12 +15653,23 @@ const docTemplate = `{
                 },
                 "lastSeen": {
                     "type": "integer"
+                },
+                "price": {
+                    "description": "Price is what the provider's catalog lists, if it lists a usable one.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ai.Rates"
+                        }
+                    ]
                 }
             }
         },
         "ai.Connection": {
             "type": "object",
             "properties": {
+                "account": {
+                    "type": "string"
+                },
                 "allow": {
                     "type": "array",
                     "items": {
@@ -15674,13 +15694,28 @@ const docTemplate = `{
                 "enabled": {
                     "type": "boolean"
                 },
-                "grant": {
+                "endpoint": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
                 },
+                "local": {
+                    "type": "boolean"
+                },
                 "name": {
+                    "type": "string"
+                },
+                "prices": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/ai.Price"
+                    }
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "source": {
                     "type": "string"
                 },
                 "timeout": {
@@ -15729,8 +15764,28 @@ const docTemplate = `{
                         "$ref": "#/definitions/ai.Field"
                     }
                 },
+                "formats": {
+                    "description": "Formats lists the request formats an operation offers besides its default.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "id": {
                     "type": "string"
+                },
+                "models": {
+                    "description": "Models lists the operations of each model the provider documents.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
                 },
                 "name": {
                     "type": "string"
@@ -15758,16 +15813,10 @@ const docTemplate = `{
         "ai.Destination": {
             "type": "object",
             "properties": {
-                "account": {
-                    "type": "string"
-                },
                 "attempts": {
                     "type": "integer"
                 },
                 "concurrency": {
-                    "type": "integer"
-                },
-                "daily": {
                     "type": "integer"
                 },
                 "data": {
@@ -15776,23 +15825,8 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
-                "deny": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "endpoint": {
                     "type": "string"
-                },
-                "extensions": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
-                    }
                 },
                 "features": {
                     "type": "array",
@@ -15802,21 +15836,6 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
-                },
-                "keys": {
-                    "type": "integer"
-                },
-                "models": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "prices": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/ai.Price"
-                    }
                 },
                 "provider": {
                     "type": "string"
@@ -15838,11 +15857,18 @@ const docTemplate = `{
                 "costMicros": {
                     "type": "integer"
                 },
+                "detail": {
+                    "type": "string"
+                },
                 "dimensions": {
                     "type": "integer"
                 },
                 "feature": {
                     "type": "string"
+                },
+                "httpStatus": {
+                    "description": "HTTPStatus and Detail describe the last attempt when it failed.",
+                    "type": "integer"
                 },
                 "inputTokens": {
                     "type": "integer"
@@ -15856,8 +15882,16 @@ const docTemplate = `{
                 "profile": {
                     "type": "string"
                 },
+                "reportedCost": {
+                    "description": "Reported is true when the provider stated every cost counted here.\nOtherwise the cost is an estimate from a price.",
+                    "type": "boolean"
+                },
                 "revision": {
                     "type": "integer"
+                },
+                "servedModel": {
+                    "description": "Served is the model that answered when it is not the one requested.",
+                    "type": "string"
                 },
                 "signals": {
                     "type": "array",
@@ -16124,7 +16158,8 @@ const docTemplate = `{
                 "documentTask": {
                     "type": "string"
                 },
-                "extensions": {
+                "format": {
+                    "description": "Format selects a request format the provider offers for the operation.",
                     "type": "string"
                 },
                 "id": {
@@ -16202,6 +16237,32 @@ const docTemplate = `{
                     }
                 },
                 "version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ai.Rates": {
+            "type": "object",
+            "properties": {
+                "generation": {
+                    "description": "Generation means a generated reply can cost extra, for reasoning,\ntools or other output that is not metered here.",
+                    "type": "boolean"
+                },
+                "imageInput": {
+                    "description": "ImageInput means image inputs cost extra, at a rate not metered here.",
+                    "type": "boolean"
+                },
+                "inputPerMillion": {
+                    "type": "integer"
+                },
+                "opaque": {
+                    "description": "Opaque means the catalog lists a charge whose meaning is not known.",
+                    "type": "boolean"
+                },
+                "outputPerMillion": {
+                    "type": "integer"
+                },
+                "request": {
                     "type": "integer"
                 }
             }
@@ -16304,26 +16365,17 @@ const docTemplate = `{
         "ai.Setup": {
             "type": "object",
             "properties": {
-                "daily": {
-                    "type": "integer"
-                },
                 "destinations": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ai.Destination"
                     }
                 },
+                "local": {
+                    "type": "boolean"
+                },
                 "manifest": {
                     "$ref": "#/definitions/ai.ProviderManifest"
-                },
-                "manualOnly": {
-                    "type": "boolean"
-                },
-                "monthlyMicros": {
-                    "type": "integer"
-                },
-                "offline": {
-                    "type": "boolean"
                 },
                 "requirements": {
                     "type": "array",
@@ -16371,9 +16423,6 @@ const docTemplate = `{
                 "draft": {
                     "$ref": "#/definitions/ai.Settings"
                 },
-                "enabled": {
-                    "type": "boolean"
-                },
                 "pendingRevision": {
                     "type": "integer"
                 },
@@ -16382,9 +16431,6 @@ const docTemplate = `{
                 },
                 "previousUntil": {
                     "type": "integer"
-                },
-                "recovery": {
-                    "type": "boolean"
                 },
                 "version": {
                     "type": "integer"
@@ -16404,6 +16450,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "errors": {
+                    "type": "integer"
+                },
+                "estimatedMicros": {
                     "type": "integer"
                 },
                 "feature": {
@@ -16428,6 +16477,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "unknownCost": {
+                    "type": "integer"
+                },
+                "unsettled": {
                     "type": "integer"
                 }
             }
@@ -24472,6 +24524,24 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.DetailRecords": {
+            "type": "object",
+            "properties": {
+                "equipment": {
+                    "type": "boolean"
+                },
+                "ownership": {
+                    "type": "boolean"
+                },
+                "schedules": {
+                    "type": "boolean"
+                },
+                "warranties": {
+                    "description": "Warranties counts the contracts kept in addition to the item's own warranty.",
+                    "type": "integer"
+                }
+            }
+        },
         "repo.DetailReference": {
             "type": "object",
             "properties": {
@@ -24623,6 +24693,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.RetainedComponent"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "keepAmount": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -26154,6 +26229,17 @@ const docTemplate = `{
                 "serialNumber": {
                     "description": "Identifications",
                     "type": "string"
+                },
+                "setPurchasePriceKnown": {
+                    "description": "A zero price can mean \"free\" or \"not recorded\". Set these only to say\nwhich; without them a price keeps its meaning until it changes.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "setSoldPriceKnown": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "soldDate": {
                     "description": "Sold",
@@ -28884,6 +28970,9 @@ const docTemplate = `{
                 "readingUnavailable": {
                     "type": "boolean"
                 },
+                "records": {
+                    "$ref": "#/definitions/repo.DetailRecords"
+                },
                 "workDeferred": {
                     "type": "boolean"
                 },
@@ -29844,6 +29933,10 @@ const docTemplate = `{
                 "dispositionProceeds": {
                     "$ref": "#/definitions/repo.DispositionProceeds"
                 },
+                "dispositionRecorded": {
+                    "description": "False when Disposition only reflects the item's own sale date.",
+                    "type": "boolean"
+                },
                 "events": {
                     "type": "array",
                     "items": {
@@ -29937,6 +30030,20 @@ const docTemplate = `{
                 "purchaseDate": {
                     "type": "string"
                 },
+                "recordedSalePrice": {
+                    "description": "The stored sale price, also when no sale is recorded yet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "recordedSalePriceInvalid": {
+                    "description": "The stored price cannot be part of a sale, so saving one needs another amount.",
+                    "type": "boolean"
+                },
                 "sale": {
                     "allOf": [
                         {
@@ -30008,6 +30115,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.RetainedComponent"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "keepAmount": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -35194,9 +35306,6 @@ const docTemplate = `{
                 },
                 "force": {
                     "type": "boolean"
-                },
-                "key": {
-                    "type": "integer"
                 }
             }
         },

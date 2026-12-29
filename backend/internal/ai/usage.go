@@ -15,19 +15,19 @@ import (
 // The reserved amount covers one dispatch for every batch, including those
 // that may not be reached if the caller stops early.
 type Allowance struct {
-	Scope          Scope
-	Feature        string
-	Profile        string
-	Grant          string
+	Scope   Scope
+	Feature string
+	Profile string
+
 	GlobalLimit    int
 	GroupLimit     int
 	PrincipalLimit int
 	ProfileLimit   int
-	GrantLimit     int
-	MonthlyMicros  int64
-	Price          Price
-	MaxInput       int64
-	MaxOutput      int64
+
+	MonthlyMicros int64
+	Price         Price
+	MaxInput      int64
+	MaxOutput     int64
 }
 
 // Reservation binds metering and settlement to the original UTC period.
@@ -41,7 +41,10 @@ type Reservation struct {
 	unsettled atomic.Int64
 }
 
-// Usage reports aggregated metadata only. UnknownCost counts unpriced requests.
+// Usage reports aggregated metadata only. UnknownCost counts requests whose
+// cost could not be established. Estimated is the part of Cost that comes
+// from a price and not from the provider. Unsettled counts attempts whose
+// outcome was never recorded, so their cost is unknown too.
 type Usage struct {
 	Day         string `json:"day"`
 	Feature     string `json:"feature"`
@@ -55,6 +58,8 @@ type Usage struct {
 	Output      int64  `json:"outputTokens"`
 	Cost        int64  `json:"costMicros"`
 	UnknownCost int64  `json:"unknownCost"`
+	Estimated   int64  `json:"estimatedMicros"`
+	Unsettled   int64  `json:"unsettled"`
 }
 
 func unitCost(rate *int64, units int64) (int64, bool) {
@@ -93,7 +98,7 @@ type ceiling struct {
 	max int64
 }
 
-func (a Allowance) requests(policy Policy) []ceiling {
+func (a Allowance) requests() []ceiling {
 	group := a.Scope.Group.String()
 	actor := a.Scope.Actor.String()
 	feature := a.Feature
@@ -101,10 +106,6 @@ func (a Allowance) requests(policy Policy) []ceiling {
 		feature = "garage"
 	}
 	return []ceiling{
-		{"all", int64(policy.RequestsPerDay)},
-		{"group/" + group, int64(policy.RequestsPerDay)},
-		{"user/" + actor, int64(policy.RequestsPerDay)},
-		{"grant/" + a.Grant, int64(a.GrantLimit)},
 		{"feature/" + feature, int64(a.GlobalLimit)},
 		{"tenant/" + feature + "/" + group, int64(a.GroupLimit)},
 		{"principal/" + feature + "/" + actor, int64(a.PrincipalLimit)},
@@ -112,8 +113,8 @@ func (a Allowance) requests(policy Policy) []ceiling {
 	}
 }
 
-func (a Allowance) spending(policy Policy) []ceiling {
-	return []ceiling{{"deployment", policy.MonthlyMicros}, {"collection/" + a.Scope.Group.String(), a.MonthlyMicros}}
+func (a Allowance) spending() []ceiling {
+	return []ceiling{{"collection/" + a.Scope.Group.String(), a.MonthlyMicros}}
 }
 
 // charge performs the comparison in the upsert, serializing competitors for
@@ -144,7 +145,7 @@ func charge(ctx context.Context, tx *sql.Tx, period string, c ceiling, amount in
 // Reserve admits an entire run or none of it. Retries require a fresh
 // reservation. No database lock is held across a provider call.
 func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, error) {
-	if !s.policy.Enabled || s.policy.Offline || a.Scope.Group == uuid.Nil || a.Feature == "" || n < 1 || n > 1000 {
+	if a.Scope.Group == uuid.Nil || a.Feature == "" || n < 1 || n > 1000 {
 		return nil, ErrPolicy
 	}
 	r := &Reservation{store: s, allowance: a, day: s.now().UTC().Format(time.DateOnly)}
@@ -154,7 +155,7 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		r.priced = false
 		r.maximum = 0
 	}
-	if (!r.priced && (s.policy.MonthlyMicros > 0 || a.MonthlyMicros > 0)) || r.maximum > math.MaxInt64/int64(n) {
+	if (!r.priced && (a.MonthlyMicros > 0)) || r.maximum > math.MaxInt64/int64(n) {
 		return nil, ErrBudget
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -162,12 +163,12 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	for _, c := range a.requests(s.policy) {
+	for _, c := range a.requests() {
 		if err = charge(ctx, tx, r.day, c, int64(n), ErrQuota); err != nil {
 			return nil, err
 		}
 	}
-	for _, c := range a.spending(s.policy) {
+	for _, c := range a.spending() {
 		if c.max == 0 {
 			c.max = math.MaxInt64
 		}
@@ -208,21 +209,33 @@ func (r *Reservation) Attempt(ctx context.Context, retry bool) error {
 	return nil
 }
 
-// Finish settles only known measured units. Missing or invalid usage leaves
+// Finish settles one attempt at its established cost. An unknown cost leaves
 // the conservative spend reservation charged, even when a response failed.
-func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed bool, input, output int64) error {
+//
+// Only a provider's own figure, or the owner's price on a reservation made
+// at that price, can give part of a reservation back. Any other known cost
+// is added to the month, so the limit counter is never short.
+func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed bool, input, output int64, paid bill) error {
 	a := r.allowance
 	if r.unsettled.Add(-1) < 0 {
 		r.unsettled.Add(1)
 		return ErrConflict
 	}
-	cost, known := a.Price.cost(input, output)
 	var unknown, failures int
+	var estimated, delta int64
 	if failed {
 		failures = 1
 	}
-	if !known {
-		unknown = 1
+	switch {
+	case !paid.known:
+		unknown, paid.cost = 1, 0
+	case r.priced && paid.source != costDiscovered:
+		delta = paid.cost - r.maximum
+	case !r.priced:
+		delta = paid.cost
+	}
+	if paid.source != costProvider {
+		estimated = paid.cost
 	}
 	if input < 0 || input > 1<<30 {
 		input = 0
@@ -235,18 +248,26 @@ func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed 
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if known && r.priced {
-		for _, c := range a.spending(r.store.policy) {
-			_, err = tx.ExecContext(ctx, `UPDATE ai_allowances SET amount=amount+$1 WHERE period=$2 AND scope=$3`, cost-r.maximum, r.day[:7], c.key)
-			if err != nil {
-				return err
-			}
+	for _, c := range a.spending() {
+		if delta == 0 {
+			break
+		}
+		// A request reserved at no cost may have no row for the month yet.
+		// Giving back part of a reservation always finds the row it charged.
+		query := `INSERT INTO ai_allowances(period,scope,amount) VALUES($1,$2,$3)
+ ON CONFLICT(period,scope) DO UPDATE SET amount=ai_allowances.amount+excluded.amount`
+		if delta < 0 {
+			query = `UPDATE ai_allowances SET amount=amount+$3 WHERE period=$1 AND scope=$2`
+		}
+		_, err = tx.ExecContext(ctx, query, r.day[:7], c.key, delta)
+		if err != nil {
+			return err
 		}
 	}
 	_, err = tx.ExecContext(ctx, `UPDATE ai_usage SET errors=errors+$1,latency_ms=latency_ms+$2,input_tokens=input_tokens+$3,
- output_tokens=output_tokens+$4,cost_micros=cost_micros+$5,unknown_cost=unknown_cost+$6
+ output_tokens=output_tokens+$4,cost_micros=cost_micros+$5,unknown_cost=unknown_cost+$6,estimated_micros=estimated_micros+$12,settled=settled+1
  WHERE group_id=$7 AND day=$8 AND principal=$9 AND feature=$10 AND profile_id=$11`,
-		failures, max(0, elapsed.Milliseconds()), input, output, cost, unknown, a.Scope.Group, r.day, a.Scope.Actor, a.Feature, a.Profile)
+		failures, max(0, elapsed.Milliseconds()), input, output, paid.cost, unknown, a.Scope.Group, r.day, a.Scope.Actor, a.Feature, a.Profile, estimated)
 	if err != nil {
 		return err
 	}
@@ -260,7 +281,7 @@ func (s *Store) Usage(ctx context.Context, gid, principal uuid.UUID, from, to ti
 		return nil, ErrInvalid
 	}
 	query := `SELECT day,feature,profile_id,sum(reserved),sum(attempts),sum(retries),sum(errors),sum(latency_ms),
- sum(input_tokens),sum(output_tokens),sum(cost_micros),sum(unknown_cost)
+ sum(input_tokens),sum(output_tokens),sum(cost_micros),sum(unknown_cost),sum(estimated_micros),` + unsettledSum + `
  FROM ai_usage WHERE group_id=$1 AND day>=$2 AND day<=$3`
 	args := []any{gid, from.UTC().Format(time.DateOnly), to.UTC().Format(time.DateOnly)}
 	if principal != uuid.Nil {
@@ -275,7 +296,7 @@ func (s *Store) Usage(ctx context.Context, gid, principal uuid.UUID, from, to ti
 	out := []Usage{}
 	for rows.Next() {
 		var u Usage
-		if err = rows.Scan(&u.Day, &u.Feature, &u.Profile, &u.Reserved, &u.Attempts, &u.Retries, &u.Errors, &u.Latency, &u.Input, &u.Output, &u.Cost, &u.UnknownCost); err != nil {
+		if err = rows.Scan(&u.Day, &u.Feature, &u.Profile, &u.Reserved, &u.Attempts, &u.Retries, &u.Errors, &u.Latency, &u.Input, &u.Output, &u.Cost, &u.UnknownCost, &u.Estimated, &u.Unsettled); err != nil {
 			return nil, err
 		}
 		out = append(out, u)
@@ -286,7 +307,22 @@ func (s *Store) Usage(ctx context.Context, gid, principal uuid.UUID, from, to ti
 	return out, rows.Err()
 }
 
-// MonthSpend includes unsettled reservations.
+// An attempt is counted before it is sent. One that was never settled,
+// because the process stopped or it is still running, has an unknown cost.
+const unsettledSum = "COALESCE(sum(CASE WHEN attempts>settled THEN attempts-settled ELSE 0 END),0)"
+
+// MonthUsage is what settled requests of this UTC month are known to have
+// cost, the part of it that is estimated, and how many requests it leaves out
+// because their cost is unknown.
+func (s *Store) MonthUsage(ctx context.Context, gid uuid.UUID) (cost, estimated, unknown int64, err error) {
+	month := s.now().UTC().Format("2006-01")
+	err = s.db.QueryRowContext(ctx, `SELECT COALESCE(sum(cost_micros),0),COALESCE(sum(estimated_micros),0),COALESCE(sum(unknown_cost),0)+`+unsettledSum+`
+ FROM ai_usage WHERE group_id=$1 AND day>=$2 AND day<=$3`, gid, month+"-01", month+"-31").Scan(&cost, &estimated, &unknown)
+	return cost, estimated, unknown, err
+}
+
+// MonthSpend is the amount counted against the monthly limit. It includes
+// unsettled reservations.
 func (s *Store) MonthSpend(ctx context.Context, gid uuid.UUID) (int64, error) {
 	var amount int64
 	err := s.db.QueryRowContext(ctx, "SELECT amount FROM ai_allowances WHERE period=$1 AND scope=$2", s.now().UTC().Format("2006-01"), "collection/"+gid.String()).Scan(&amount)

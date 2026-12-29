@@ -13,6 +13,10 @@
   } from "~/lib/attachments/organization";
 
   const selected = defineModel<string>({ required: true });
+  const props = defineProps<{
+    /** Offer to file each upload by its own kind instead of one category. */
+    automatic?: boolean;
+  }>();
   const emit = defineEmits<{ catalog: [catalog: AttachmentCatalog] }>();
   const api = useUserApi();
   const { t } = useI18n();
@@ -66,8 +70,9 @@
       }))
       .filter(group => group.options.length)
   );
-  const options = computed<FormSelectOption<string>[]>(() =>
-    [
+  const options = computed<FormSelectOption<string>[]>(() => [
+    ...(props.automatic ? [{ value: "", label: t("attachment_catalog.automatic") }] : []),
+    ...[
       { label: t("attachment_catalog.favorites"), options: favorites.value },
       ...groups.value.map(group => ({
         label: t(`attachment_catalog.groups.${group.key}`),
@@ -75,8 +80,8 @@
       })),
     ].flatMap(group =>
       group.options.map(category => ({ value: category.id, label: category.label, group: group.label }))
-    )
-  );
+    ),
+  ]);
   const current = computed(() => items.value.find(item => item.id === selected.value));
   let refreshID = 0;
   async function refresh() {
@@ -163,49 +168,56 @@
 
 <template>
   <div class="grid w-full gap-2">
-    <Label :for="`${id}-search`">{{ $t("attachment_catalog.search") }}</Label>
-    <Input :id="`${id}-search`" v-model="search" type="search" />
     <Label :for="id">{{ $t("components.item.upload_controls.category") }}</Label>
     <FormSelect :id="id" v-model="selected" :options="options" />
     <p v-if="['datasheet', 'invoice', 'inspection_report'].includes(selected)" class="text-sm text-muted-foreground">
       {{ $t(`attachment_catalog.help.${selected}`) }}
     </p>
-    <div class="flex flex-wrap gap-1">
-      <Button type="button" size="sm" variant="outline" :aria-pressed="showAll" @click="showAll = !showAll">
-        {{ $t("attachment_catalog.show_all") }}
-      </Button>
-      <template v-if="!readOnly && current && !current.archived">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          :aria-pressed="preferences.favorites.includes(selected)"
-          @click="toggleFavorite"
-        >
-          {{ $t("attachment_catalog.favorite") }}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          :aria-pressed="preferences.hidden.includes(selected)"
-          @click="toggleHidden"
-        >
-          {{ $t("attachment_catalog.hide") }}
-        </Button>
-        <template v-if="preferences.favorites.includes(selected)">
-          <Button type="button" size="sm" variant="outline" @click="moveFavorite(-1)">{{
-            $t("attachment_catalog.move_up")
+    <details class="text-sm">
+      <summary class="cursor-pointer py-2 underline underline-offset-4">
+        {{ $t("attachment_catalog.organize") }}
+      </summary>
+      <div class="grid gap-2 py-2">
+        <Label :for="`${id}-search`">{{ $t("attachment_catalog.search") }}</Label>
+        <Input :id="`${id}-search`" v-model="search" type="search" />
+        <div class="flex flex-wrap gap-1">
+          <Button type="button" size="sm" variant="outline" :aria-pressed="showAll" @click="showAll = !showAll">
+            {{ $t("attachment_catalog.show_all") }}
+          </Button>
+          <template v-if="!readOnly && current && !current.archived">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              :aria-pressed="preferences.favorites.includes(selected)"
+              @click="toggleFavorite"
+            >
+              {{ $t("attachment_catalog.favorite") }}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              :aria-pressed="preferences.hidden.includes(selected)"
+              @click="toggleHidden"
+            >
+              {{ $t("attachment_catalog.hide") }}
+            </Button>
+            <template v-if="preferences.favorites.includes(selected)">
+              <Button type="button" size="sm" variant="outline" @click="moveFavorite(-1)">{{
+                $t("attachment_catalog.move_up")
+              }}</Button>
+              <Button type="button" size="sm" variant="outline" @click="moveFavorite(1)">{{
+                $t("attachment_catalog.move_down")
+              }}</Button>
+            </template>
+          </template>
+          <Button v-if="!readOnly" type="button" size="sm" variant="ghost" @click="save([], [], true)">{{
+            $t("attachment_catalog.reset")
           }}</Button>
-          <Button type="button" size="sm" variant="outline" @click="moveFavorite(1)">{{
-            $t("attachment_catalog.move_down")
-          }}</Button>
-        </template>
-      </template>
-      <Button v-if="!readOnly" type="button" size="sm" variant="ghost" @click="save([], [], true)">{{
-        $t("attachment_catalog.reset")
-      }}</Button>
-      <p v-if="error" role="alert">{{ $t("attachment_catalog.preferences_error") }}</p>
-    </div>
+          <p v-if="error" role="alert">{{ $t("attachment_catalog.preferences_error") }}</p>
+        </div>
+      </div>
+    </details>
   </div>
 </template>

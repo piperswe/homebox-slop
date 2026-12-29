@@ -32,12 +32,16 @@ export function createRefreshRegistry() {
  * after an edit, which a slower answer from before the edit must not undo.
  * `settled` resolves once the page's own load of this data is idle: one already
  * on its way would otherwise land afterwards and put older data back.
+ * `ownLoads` counts the loads the page has started itself. One that starts after
+ * this request is newer, so the answer to this one, also a failure, is dropped.
+ * `load` is told whether its answer still counts, for whatever else it changes.
  */
 export function createDataRefresh<T>(
   target: { value: T },
-  load: () => Promise<T>,
+  load: (current: () => boolean) => Promise<T>,
   key: () => unknown = () => null,
-  settled: () => Promise<unknown> = async () => {}
+  settled: () => Promise<unknown> = async () => {},
+  ownLoads: () => number = () => 0
 ) {
   let disposed = false;
   const queue = createSerialQueue();
@@ -50,9 +54,13 @@ export function createDataRefresh<T>(
         await settled();
         if (disposed || key() !== before) return;
         const shown = target.value;
-        const value = await load();
-        if (!disposed && key() === before && target.value === shown) {
-          target.value = value;
+        const loads = ownLoads();
+        const current = () => !disposed && key() === before && ownLoads() === loads;
+        try {
+          const value = await load(current);
+          if (current() && target.value === shown) target.value = value;
+        } catch (error) {
+          if (ownLoads() === loads) throw error;
         }
       });
     },

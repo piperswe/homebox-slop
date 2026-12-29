@@ -16,11 +16,10 @@ import (
 )
 
 // Binding is an immutable assignment. The transport owns the credential,
-// recipient, retry policy and model, even for native providers.
+// recipient, retry options and model, even for native providers.
 type Binding struct {
 	route
-	data     []string
-	keyIndex int
+	data []string
 }
 
 // Allows reports whether this assignment permits a data category.
@@ -30,35 +29,49 @@ func (b Binding) Allows(field string) bool { return slices.Contains(b.data, fiel
 func (b Binding) Profile() Profile { return b.profile }
 
 // Recipient identifies the origin without private path segments.
-func (b Binding) Recipient() string { return origin(b.grant.Endpoint) }
+func (b Binding) Recipient() string { return origin(b.target.Endpoint) }
 
 // Model describes the effective member-visible model.
 func (b Binding) Model() config.CaptureModel {
-	return config.CaptureModel{Provider: b.grant.Provider, Model: b.profile.Model, Vision: b.profile.Vision && b.Allows(FeaturePhotos) || b.feature == FeatureInvoice || b.feature == FeatureOdometer}
+	return config.CaptureModel{Provider: b.target.Provider, Model: b.profile.Model, Vision: b.profile.Vision && b.Allows(FeaturePhotos) || b.feature == FeatureInvoice || b.feature == FeatureOdometer}
 }
 
 var pathModel = regexp.MustCompile(`^[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*(/[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*)+$`)
 
+func (b Binding) contract() contract { return contracts[b.target.Provider] }
+
+// variant is the operation in the request format the profile selects.
+func (b Binding) variant() string { return variant(b.profile.Operation, b.profile.Format) }
+
+func (b Binding) dialect() string { return b.contract().dialects[b.variant()] }
+
+// unwrap accepts a reply with or without the provider's REST envelope.
+func unwrap(raw []byte) ([]byte, error) {
+	var envelope struct {
+		Success *bool
+		Result  json.RawMessage
+	}
+	if json.Unmarshal(raw, &envelope) != nil {
+		return nil, errProtocol
+	}
+	if envelope.Success == nil {
+		return raw, nil
+	}
+	if !*envelope.Success || len(envelope.Result) == 0 {
+		return nil, errProtocol
+	}
+	return envelope.Result, nil
+}
+
 func (b Binding) endpoint() (string, error) {
-	op, g := b.profile.Operation, b.grant
-	if g.Provider == providerWorkers {
-		switch op {
-		case opEmbed, opChat:
-			return g.Endpoint + "/v1/" + op, nil
-		default:
-			if !pathModel.MatchString(b.profile.Model) {
-				return "", ErrInvalid
-			}
-			return g.Endpoint + "/run/" + b.profile.Model, nil
+	path := b.contract().route(b.variant())
+	if strings.Contains(path, "{model}") {
+		if !pathModel.MatchString(b.profile.Model) {
+			return "", ErrInvalid
 		}
+		path = strings.ReplaceAll(path, "{model}", b.profile.Model)
 	}
-	switch g.Provider {
-	case providerImage, providerRegions:
-		return g.Endpoint, nil
-	case providerGemini:
-		return g.Endpoint + "/embeddings", nil
-	}
-	return g.Endpoint + "/" + op, nil
+	return b.target.Endpoint + path, nil
 }
 
 func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *Reservation) ([]byte, error) {
@@ -66,24 +79,12 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 	if err != nil {
 		return nil, err
 	}
-	sdk := b.profile.Operation != opDecisions && (b.grant.Provider == protocolOpenAI || b.grant.Provider == providerRouter)
-	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, keyIndex: b.keyIndex, limit: limit}, res)
+	sdk := slices.Contains(b.contract().sdk, b.variant())
+	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, limit: limit}, res)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
-	ext, err := extensions(b.profile, b.grant)
-	if err != nil {
-		return nil, err
-	}
-	for k := range ext {
-		if _, ok := m[k]; ok {
-			return nil, ErrInvalid
-		}
-	}
-	maps.Copy(m, ext)
-	if b.grant.Provider == providerRouter {
-		m["provider"] = map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}
-	}
+	maps.Copy(m, b.contract().extra)
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return nil, ErrInvalid
@@ -96,7 +97,7 @@ func (b Binding) Text() embed.Provider { return textEncoder{b} }
 
 type textEncoder struct{ Binding }
 
-func (t textEncoder) Name() string  { return t.grant.Provider }
+func (t textEncoder) Name() string  { return t.target.Provider }
 func (t textEncoder) Model() string { return t.profile.Model }
 func (t textEncoder) Dimensions() int {
 	if t.profile.Truncate > 0 {
@@ -130,7 +131,12 @@ func (t textEncoder) encode(ctx context.Context, docs []string, task string) ([]
 	if p.Operation != opEmbed || len(docs) < 1 || len(docs) > p.BatchSize {
 		return nil, ErrInvalid
 	}
-	m := map[string]any{"model": p.Model, "input": docs}
+	// The model's own endpoint names the model in its path.
+	native := t.dialect() == dialectInput
+	m := map[string]any{"input": docs}
+	if !native {
+		m["model"] = p.Model
+	}
 	if !p.OmitDimensions {
 		m["dimensions"] = p.Dimensions
 	}
@@ -138,16 +144,20 @@ func (t textEncoder) encode(ctx context.Context, docs []string, task string) ([]
 		m["task"] = task
 	}
 	raw, err := t.payload(ctx, m)
+	if err == nil && native {
+		raw, err = unwrap(raw)
+	}
 	if err != nil {
 		return nil, err
 	}
 	var reply struct {
-		Data []struct {
+		Model *string
+		Data  []struct {
 			Index     *int
 			Embedding []*float32
 		}
 	}
-	if json.Unmarshal(raw, &reply) != nil || len(reply.Data) != len(docs) {
+	if json.Unmarshal(raw, &reply) != nil || len(reply.Data) != len(docs) || native && reply.Model != nil && *reply.Model != p.Model {
 		return nil, errProtocol
 	}
 	vec := make([][]float32, len(docs))
@@ -185,7 +195,7 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 		return nil, ErrPolicy
 	}
 	m := map[string]any{"model": b.profile.Model, fieldQuery: query, "documents": documents, "top_n": len(documents)}
-	workers := b.grant.Provider == providerWorkers
+	workers := b.dialect() == dialectContexts
 	if workers {
 		contexts := make([]map[string]string, len(documents))
 		for i, doc := range documents {
@@ -197,6 +207,9 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 		m = map[string]any{fieldQuery: query, "contexts": contexts, "top_k": len(documents)}
 	}
 	raw, err := b.payload(ctx, m)
+	if err == nil && workers {
+		raw, err = unwrap(raw)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -207,18 +220,14 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 		Score     *float64
 	}
 	var reply struct {
-		Results []score
-		Success bool
-		Result  struct{ Response []score }
+		Results  []score
+		Response []score
 	}
 	if json.Unmarshal(raw, &reply) != nil {
 		return nil, errProtocol
 	}
 	if workers {
-		if !reply.Success {
-			return nil, errProtocol
-		}
-		reply.Results = reply.Result.Response
+		reply.Results = reply.Response
 	}
 	if len(reply.Results) != len(documents) {
 		return nil, errProtocol

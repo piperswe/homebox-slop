@@ -16,8 +16,8 @@ export async function closeList(list: Locator) {
   await expect(list).toHaveCount(0);
 }
 
-/** Picks an option by its stored value, or by the text a user sees. */
-export async function choose(control: Locator, choice: string | { label: string | RegExp }) {
+/** Clicks an option, which can ask for confirmation before the form changes. */
+export async function pick(control: Locator, choice: string | { label: string | RegExp }) {
   const list = await openList(control);
   const option =
     typeof choice === "string"
@@ -25,6 +25,11 @@ export async function choose(control: Locator, choice: string | { label: string 
       : list.getByRole("option", { name: choice.label, exact: true });
   await option.click();
   await expect(list).toHaveCount(0);
+}
+
+/** Picks an option by its stored value, or by the text a user sees. */
+export async function choose(control: Locator, choice: string | { label: string | RegExp }) {
+  await pick(control, choice);
   if (typeof choice === "string") await expect(control).toHaveAttribute("data-value", choice);
 }
 

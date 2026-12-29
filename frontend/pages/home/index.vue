@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { statCardData } from "./statistics";
   import { itemsTable } from "./table";
   import { useTagStore } from "~/stores/tags";
@@ -43,7 +44,7 @@
 <template>
   <div>
     <BaseContainer class="flex flex-col gap-4">
-      <h1 class="sr-only">{{ $t("menu.home") }}</h1>
+      <AppPageHeader :title="$t('menu.home')" class="mb-0" />
       <QuickLinks />
 
       <section>

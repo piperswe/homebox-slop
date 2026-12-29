@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/url"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,6 +24,10 @@ type CatalogEntry struct {
 	LastSeen      int64  `json:"lastSeen"`
 	Available     bool   `json:"available"`
 	ContextLength int    `json:"contextLength,omitempty"`
+	// CanonicalSlug is the name the provider answers with for this model.
+	CanonicalSlug string `json:"canonicalSlug,omitempty"`
+	// Price is what the provider's catalog lists, if it lists a usable one.
+	Price *Rates `json:"price,omitempty"`
 }
 
 // Catalog holds the last complete result for one credential scope.
@@ -40,10 +45,9 @@ type Catalog struct {
 type catalogRoute struct {
 	route
 	access string
-	key    int
 }
 
-func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, draft bool, index int) (catalogRoute, error) {
+func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, draft bool) (catalogRoute, error) {
 	st, err := rt.state(ctx, rt.db, scope.Group)
 	if err != nil {
 		return catalogRoute{}, err
@@ -56,21 +60,23 @@ func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, dra
 	if !ok || rev == 0 {
 		return catalogRoute{}, ErrMissing
 	}
-	g, err := rt.policy.grant(scope.Group, c.Grant)
+	g, err := rt.options.target(scope.Group, c)
 	if err != nil || validateConnection(c, g) != nil || !draft && slices.Contains(st.Disabled, id) {
 		return catalogRoute{}, ErrPolicy
 	}
 	if !draft && settings.Destinations[id] != g.destination() {
 		return catalogRoute{}, ErrPolicy
 	}
-	if index < 0 || index >= max(1, len(g.Keys)) {
-		return catalogRoute{}, ErrInvalid
-	}
-	// Changing key scope must make the previous private catalog unreachable,
-	// including from a still-open selector.
-	access := digest([]any{scope.Group, c.ID, c.CredentialVersion, g, index, c.Allow, c.Deny})
-	r := route{runtime: rt, scope: scope, connection: c, grant: g, feature: "catalog", profile: Profile{ID: c.ID, Operation: opList}, revision: rev, draft: draft, monthly: st.Active.MonthlyMicros}
-	return catalogRoute{route: r, access: access, key: index}, nil
+	access := catalogAccess(scope, c, g)
+	r := route{runtime: rt, scope: scope, connection: c, target: g, feature: "catalog", profile: Profile{ID: c.ID, Operation: opList}, revision: rev, draft: draft, monthly: st.Active.MonthlyMicros}
+	return catalogRoute{route: r, access: access}, nil
+}
+
+// catalogAccess names the catalog of one key. Changing key scope must make
+// the previous private catalog unreachable, including from a still-open
+// selector.
+func catalogAccess(scope Scope, c Connection, g Target) string {
+	return digest([]any{scope.Group, c.ID, c.CredentialVersion, g.destination(), g.Version, c.Allow, c.Deny})
 }
 
 func (r catalogRoute) read(ctx context.Context) (Catalog, error) {
@@ -96,11 +102,11 @@ func (r catalogRoute) read(ctx context.Context) (Catalog, error) {
 }
 
 // Models is a local-only read. It never schedules a refresh.
-func (rt *Runtime) Models(ctx context.Context, scope Scope, id string, draft bool, key, offset, limit int) (Catalog, error) {
+func (rt *Runtime) Models(ctx context.Context, scope Scope, id string, draft bool, offset, limit int) (Catalog, error) {
 	if offset < 0 || limit < 1 || limit > 200 {
 		return Catalog{}, ErrInvalid
 	}
-	r, err := rt.catalogRoute(ctx, scope, id, draft, key)
+	r, err := rt.catalogRoute(ctx, scope, id, draft)
 	if err != nil {
 		return Catalog{}, err
 	}
@@ -117,7 +123,7 @@ func (r catalogRoute) claim(ctx context.Context, force bool) (string, error) {
 	if err := r.check(ctx); err != nil {
 		return "", err
 	}
-	if !slices.Contains(reviewedContracts()[r.grant.Provider].operations, opList) {
+	if !slices.Contains(reviewedContracts()[r.target.Provider].operations, opList) {
 		return "", ErrPolicy
 	}
 	now := r.runtime.now().Unix()
@@ -170,7 +176,7 @@ func (r catalogRoute) refresh(ctx context.Context, lease string) error {
 		return errProtocol
 	}
 	now := r.runtime.now().Unix()
-	period := int64(max(1, r.runtime.policy.RefreshMinutes)) * 60
+	period := int64(360) * 60
 	next := now + period - period/20 + rand.Int64N(period/10+1)
 	result, err := r.runtime.db.ExecContext(finish, `UPDATE ai_catalogs SET snapshot=$1,status='complete',last_success=$2,refresh_at=$3,retry_at=0,lease='',lease_until=0
  WHERE group_id=$4 AND connection_id=$5 AND scope=$6 AND lease=$7 AND lease_until>$2`, string(raw), now, next, r.scope.Group, r.connection.ID, r.access, lease)
@@ -189,8 +195,8 @@ func failureCode(err error) string {
 		return "probe"
 	case errors.Is(err, ErrAuth):
 		return "authentication"
-	case errors.Is(err, ErrPolicy), errors.Is(err, ErrKey):
-		return "policy"
+	case errors.Is(err, ErrPolicy):
+		return "access"
 	case errors.Is(err, ErrQuota), errors.Is(err, ErrBudget), errors.Is(err, ErrCapacity), embed.IsRateLimited(err):
 		return "quota"
 	case errors.Is(err, context.DeadlineExceeded):
@@ -204,12 +210,36 @@ func failureCode(err error) string {
 
 type listing struct {
 	Data *[]struct {
-		ID            string `json:"id"`
-		ContextLength int    `json:"context_length"`
+		ID            string                     `json:"id"`
+		ContextLength int                        `json:"context_length"`
+		CanonicalSlug string                     `json:"canonical_slug"`
+		Pricing       map[string]json.RawMessage `json:"pricing"`
 	} `json:"data"`
 	HasMore bool   `json:"has_more"`
 	Next    string `json:"next_page_token"`
 	Last    string `json:"last_id"`
+	Links   struct {
+		Next string `json:"next"`
+	} `json:"links"`
+	// Total is the size of the whole list, where the provider states it.
+	Total *int `json:"total_count"`
+}
+
+// window copies only the position of the next page out of a link the
+// provider supplied. Nothing else in the link is followed.
+func window(link string) (string, bool) {
+	u, err := url.Parse(link)
+	if err != nil {
+		return "", false
+	}
+	query := url.Values{}
+	for _, key := range []string{"offset", "limit"} {
+		value := u.Query().Get(key)
+		if n, err := strconv.ParseUint(value, 10, 31); err == nil && (n > 0 || key == "limit") {
+			query.Set(key, strconv.FormatUint(n, 10))
+		}
+	}
+	return query.Encode(), query.Has("offset")
 }
 
 func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]CatalogEntry, error) {
@@ -218,12 +248,17 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 		e.Available = false
 		models[e.ID] = e
 	}
-	endpoint := r.grant.Endpoint + "/models"
+	contract := contracts[r.target.Provider]
+	endpoint, join := r.target.Endpoint+"/models", "?"
+	if contract.listing != "" {
+		endpoint, join = endpoint+"?"+contract.listing, "&"
+	}
 	target := endpoint
 	now := r.runtime.now().Unix()
 	remaining := int64(4 << 20)
+	received := 0
 	for page := 0; page < 20; page++ {
-		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, sdk: true, keyIndex: r.key, limit: remaining}, nil)
+		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, sdk: true, limit: remaining}, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -232,11 +267,16 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 		if json.Unmarshal(body, &data) != nil || data.Data == nil {
 			return nil, errProtocol
 		}
+		received += len(*data.Data)
+		// A link past the stated end of the list is not another page.
+		if data.Total != nil && received >= *data.Total {
+			data.Links.Next = ""
+		}
 		for _, item := range *data.Data {
 			if !validName(item.ID) {
 				return nil, errProtocol
 			}
-			if !r.connection.permits(r.grant, item.ID) {
+			if !r.connection.permits(item.ID) {
 				continue
 			}
 			e := models[item.ID]
@@ -248,17 +288,27 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 				e.FirstSeen = now
 			}
 			e.Available, e.LastSeen, e.ContextLength = true, now, max(0, item.ContextLength)
+			e.CanonicalSlug, e.Price = "", nil
+			if contract.cost {
+				if validName(item.CanonicalSlug) {
+					e.CanonicalSlug = item.CanonicalSlug
+				}
+				e.Price = rates(item.Pricing)
+			}
 			models[item.ID] = e
 			if len(models) > 10000 {
 				return nil, errProtocol
 			}
 		}
+		position, linked := window(data.Links.Next)
 		switch {
 		case data.Next != "":
-			target = endpoint + "?page_token=" + url.QueryEscape(data.Next)
+			target = endpoint + join + "page_token=" + url.QueryEscape(data.Next)
 		case data.HasMore && data.Last != "":
-			target = endpoint + "?after=" + url.QueryEscape(data.Last)
-		case data.HasMore:
+			target = endpoint + join + "after=" + url.QueryEscape(data.Last)
+		case linked && endpoint+join+position != target:
+			target = endpoint + join + position
+		case data.HasMore, data.Links.Next != "":
 			return nil, errProtocol
 		default:
 			result := make([]CatalogEntry, 0, len(models))
@@ -281,12 +331,12 @@ type catalogJob struct {
 }
 
 // RefreshModels queues a bounded job. Only explicit owner requests may
-// discover a draft connection, including when the operator selects manual mode.
-func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, draft bool, key int, force bool) (bool, error) {
-	if (draft || force) && scope.Actor == uuid.Nil || !force && (draft || rt.policy.ManualOnly) {
+// discover a draft connection, even if discovery is otherwise automatic.
+func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, draft bool, force bool) (bool, error) {
+	if (draft || force) && scope.Actor == uuid.Nil || !force && (draft || rt.options.ManualOnly) {
 		return false, ErrPolicy
 	}
-	r, err := rt.catalogRoute(ctx, scope, id, draft, key)
+	r, err := rt.catalogRoute(ctx, scope, id, draft)
 	if err != nil {
 		return false, err
 	}
@@ -309,9 +359,6 @@ func (rt *Runtime) RefreshModels(ctx context.Context, scope Scope, id string, dr
 // RunCatalogs is started once for the lifetime of the application. Expired
 // leases are reclaimed on the next tick without delaying search startup.
 func (rt *Runtime) RunCatalogs(ctx context.Context) {
-	if !rt.policy.Enabled || rt.policy.Offline {
-		return
-	}
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	rt.scheduleCatalogs(ctx)
@@ -328,7 +375,7 @@ func (rt *Runtime) RunCatalogs(ctx context.Context) {
 }
 
 func (rt *Runtime) scheduleCatalogs(ctx context.Context) {
-	if rt.policy.ManualOnly {
+	if rt.options.ManualOnly {
 		return
 	}
 	rows, err := rt.db.QueryContext(ctx, "SELECT group_id FROM ai_settings WHERE active_revision>0")
@@ -355,7 +402,7 @@ func (rt *Runtime) scheduleCatalogs(ctx context.Context) {
 }
 
 func (rt *Runtime) scheduleGroup(ctx context.Context, gid uuid.UUID) {
-	if rt.policy.ManualOnly || rt.policy.Offline {
+	if rt.options.ManualOnly {
 		return
 	}
 	st, err := rt.state(ctx, rt.db, gid)
@@ -363,15 +410,13 @@ func (rt *Runtime) scheduleGroup(ctx context.Context, gid uuid.UUID) {
 		return
 	}
 	for _, c := range st.Active.Connections {
-		g, err := rt.policy.grant(gid, c.Grant)
+		_, err := rt.options.target(gid, c)
 		if err != nil || !c.Enabled {
 			continue
 		}
-		for index := 0; index < max(1, len(g.Keys)); index++ {
-			if len(rt.jobs) >= cap(rt.jobs) {
-				return
-			}
-			_, _ = rt.RefreshModels(ctx, Scope{Group: gid}, c.ID, false, index, false)
+		if len(rt.jobs) >= cap(rt.jobs) {
+			return
 		}
+		_, _ = rt.RefreshModels(ctx, Scope{Group: gid}, c.ID, false, false)
 	}
 }

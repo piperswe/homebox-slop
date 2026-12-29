@@ -1,4 +1,4 @@
-import { setupGarage } from "./garage-fixture";
+import { setUpItemAs, setupGarage } from "./garage-fixture";
 import { allowLocaleFallback, expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { GarageLifecycle, type VehicleListEntry } from "../../lib/api/types/data-contracts";
@@ -93,12 +93,16 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await expect(page.getByRole("link", { name: /1965 Fixture/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Untagged bike/ })).toHaveCount(0);
   await page.getByRole("link", { name: /1965 Fixture/ }).click();
+  // Choosing an item under "Add vehicle" goes straight to its vehicle form.
+  await expect(page).toHaveURL(`/item/${car.id}/edit?setup=vehicle`);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await setUpItemAs(page, "Issues");
   const issuePanel = page.getByRole("region", { name: "Issues and restoration" });
   await expect(page.getByRole("tablist")).toHaveCount(1);
   await issuePanel.getByRole("button", { name: "Add issue", exact: true }).click();
   const issueTitle = issuePanel.getByLabel("Issue title", { exact: true });
   await issueTitle.fill("Unsaved setup inspection");
-  await page.getByRole("link", { name: "Set up vehicle" }).click();
+  await setUpItemAs(page, "Vehicle");
   await page.getByLabel("Model year").fill("1965");
   await page.getByLabel("VIN", { exact: true }).fill(fixtureVIN);
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -123,7 +127,6 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await page.getByRole("button", { name: "Add vehicle" }).click();
   await page.getByRole("button", { name: "All eligible items" }).first().click();
   await page.getByRole("heading", { name: "Untagged bike", exact: true }).click();
-  await page.getByRole("link", { name: "Set up vehicle" }).click();
   await choose(page.getByLabel("Vehicle type"), "bicycle");
   await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
   await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
@@ -234,7 +237,7 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await expect(page.getByRole("tabpanel", { name: "Ownership" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Warranties", exact: true })).toHaveAttribute("aria-pressed", "true");
   await tablist.getByRole("tab", { name: "Files", exact: true }).click();
-  await page.getByRole("button", { name: "Index an attachment", exact: true }).click();
+  await page.getByRole("button", { name: "Label a document", exact: true }).click();
   const documentTitle = page.getByLabel("Document title", { exact: true });
   await documentTitle.fill("Unsaved ownership document");
   await overview.click();
@@ -269,7 +272,7 @@ test("switches collections without exposing a vehicle from the previous collecti
   const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
   await collectionPicker.click();
   await page.getByRole("option", { name: "Other Garage collection" }).click();
-  await expect(page.getByRole("alert")).toContainText("Failed to load item");
+  await expect(page.getByRole("heading", { name: "Item not found", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toHaveCount(0);
   await expect(connectors).toHaveCount(0);
   await collectionPicker.click();
@@ -1095,8 +1098,7 @@ test("component prior usage accepts French decimals and preserves the stored uni
     localStorage.setItem("homebox/preferences/location", JSON.stringify({ language: "fr" }));
     localStorage.setItem("homebox/preferences/owner", owner);
   }, user.id);
-  await page.goto(`/item/${id}`);
-  await page.getByRole("tab", { name: "Equipment" }).click();
+  await page.goto(`/item/${id}?tab=equipment`);
   await page.getByRole("button", { name: "Register this item as a component" }).click();
   await page.getByRole("button", { name: "Record prior usage" }).click();
   await page.getByLabel("Meter name", { exact: true }).fill("Distance before fitting");

@@ -59,9 +59,9 @@ export default defineNuxtPlugin({
       visible: () => document.visibilityState === "visible",
       startUnreachable: readSessionFlag(UNREACHABLE_KEY) === "1",
       onConfirmedOnline: publishConfirmedOnline,
-      onChange(status, previous) {
+      onChange(status, previous, answered) {
         writeSessionFlag(UNREACHABLE_KEY, status === "online" ? null : "1");
-        publishStatus(status, previous);
+        publishStatus(status, previous, answered);
       },
     });
     connectMonitor(monitor);

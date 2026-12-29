@@ -12,6 +12,8 @@
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import BaseContainer from "@/components/Base/Container.vue";
@@ -23,8 +25,9 @@
   import { fieldCalendarDay } from "~/lib/custom-fields";
   import { fieldLengthIssue } from "~/components/Form/field-length";
   import { templateQuantity } from "~/lib/template-input";
+  import { canonicalRecordId } from "~~/lib/record-state";
   import { useTagStore } from "~/stores/tags";
-  import type { EntityOut, TemplateField } from "~~/lib/api/types/data-contracts";
+  import type { EntityOut, EntityTemplateOut, TemplateField } from "~~/lib/api/types/data-contracts";
 
   definePageMeta({
     middleware: ["auth"],
@@ -32,39 +35,80 @@
 
   const { activeDialog, openDialog, closeDialog } = useDialog();
   const route = useRoute();
-  const api = useUserApi();
   const confirm = useConfirm();
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
 
-  const templateId = computed<string>(() => route.params.id as string);
+  const templateId = computed(() => canonicalRecordId(route.params.id as string));
 
   const { t } = useI18n();
 
-  const unavailable = useUnavailableOffline(() => refresh());
-  const { data: template, refresh } = useAsyncData(templateId.value, async () => {
-    const result = await api.templates.get(templateId.value);
-    if (unavailable(result)) return;
-    const { data, error } = result;
-    if (error) {
-      toast.error(t("components.template.toast.load_failed"));
-      navigateTo("/templates");
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
+  const preferences = useViewPreferences();
+
+  // Everything here belongs to one collection, session and template. The collection
+  // can change under the page, so each request names the one it is for.
+  const collection = computed(() => preferences.value.collectionId ?? auth.user?.defaultGroupId ?? null);
+  const scopeKey = computed(
+    () => `template-detail:${JSON.stringify([auth.sessionVersion, collection.value, templateId.value])}`
+  );
+  let mounted = true;
+  onBeforeUnmount(() => (mounted = false));
+  function capture() {
+    const key = scopeKey.value;
+    const group = collection.value;
+    return {
+      key,
+      id: templateId.value,
+      current: () => mounted && scopeKey.value === key,
+      client: () => nuxt.runWithContext(() => useUserApi(group)),
+    };
+  }
+
+  const isTemplate = (data: EntityTemplateOut | null | undefined, id: string) =>
+    data?.id === id && Array.isArray(data.fields);
+
+  const unavailable = useUnavailableOffline(
+    () => refresh(),
+    () => state.value === "loading"
+  );
+  // What the last collection was waiting for no longer matters.
+  watch(scopeKey, () => unavailable({}), { flush: "sync" });
+  const { state, read, lost } = useRecordState({
+    scope: () => scopeKey.value,
+    isRecord: (data, id) => isTemplate(data as EntityTemplateOut | null, id),
+  });
+  const { data: loaded, refresh } = useAsyncData(scopeKey, async (_nuxt, { signal }) => {
+    const target = capture();
+    const client = await target.client();
+    if (!target.current() || signal.aborted) return;
+    const result = await read(target.id, () => client.templates.get(target.id), signal);
+    if (!target.current() || signal.aborted) return;
+    if (result) unavailable(result);
+    if (!result || result.error || !isTemplate(result.data, target.id)) {
+      lost(target.id, result);
       return;
     }
-    return data;
+    return { key: target.key, template: result.data };
   });
+  const template = computed(() => (loaded.value?.key === scopeKey.value ? loaded.value.template : undefined));
 
   async function confirmDelete() {
+    const target = capture();
     const { isCanceled } = await confirm.open({
       title: t("components.template.card.delete"),
       message: t("components.template.confirm_delete"),
       tone: "destructive",
     });
-    if (isCanceled) return;
+    if (isCanceled || !target.current()) return;
 
-    const { error } = await api.templates.delete(templateId.value);
-    if (error) {
+    const client = await target.client();
+    if (!target.current()) return;
+    const result = await client.templates.delete(target.id).catch(() => null);
+    if (!target.current()) return;
+    if (!result || result.error) {
       toast.error(t("components.template.toast.delete_failed"));
       return;
     }
@@ -79,9 +123,7 @@
   };
 
   const updating = ref(false);
-  const nuxt = useNuxtApp();
-  const auth = useAuthContext();
-  const { tenant, readOnly } = useGarageContext();
+  const { readOnly } = useConnectivity();
   let updateRevision = 0;
   watch(
     activeDialog,
@@ -93,7 +135,7 @@
     { flush: "sync" }
   );
   watch(
-    [tenant, () => auth.sessionVersion, templateId],
+    scopeKey,
     () => {
       if (activeDialog.value === DialogID.UpdateTemplate) closeDialog(DialogID.UpdateTemplate);
     },
@@ -161,17 +203,11 @@
   }
 
   async function update() {
-    const group = tenant.value;
-    const session = auth.sessionVersion;
-    if (!group || readOnly.value || updating.value || updateData.id !== templateId.value) return;
+    const target = capture();
+    if (readOnly.value || updating.value || updateData.id !== target.id) return;
     const revision = updateRevision;
-    const id = updateData.id;
     const current = () =>
-      revision === updateRevision &&
-      activeDialog.value === DialogID.UpdateTemplate &&
-      tenant.value === group &&
-      auth.sessionVersion === session &&
-      templateId.value === id;
+      revision === updateRevision && activeDialog.value === DialogID.UpdateTemplate && target.current();
     const quantity = templateQuantity(updateData.defaultQuantity);
     const name = updateData.name.trim();
     const fields = updateData.fields.map(field => ({
@@ -201,15 +237,15 @@
     };
     updating.value = true;
     try {
-      const client = await nuxt.runWithContext(() => useUserApi(group));
+      const client = await target.client();
       if (!current()) return;
-      const { error, data } = await client.templates.update(id, payload);
+      const { error, data } = await client.templates.update(target.id, payload);
       if (!current()) return;
-      if (error) {
+      if (error || !isTemplate(data, target.id)) {
         toast.error(t("components.template.toast.update_failed"));
         return;
       }
-      template.value = data;
+      loaded.value = { key: target.key, template: data };
       toast.success(t("components.template.toast.updated"));
       closeDialog(DialogID.UpdateTemplate);
     } catch {
@@ -381,34 +417,29 @@
   <BaseContainer v-if="template">
     <Title>{{ template.name }}</Title>
 
-    <Card class="p-3">
-      <header :class="{ 'mb-2': template.description }">
-        <div class="flex flex-wrap items-end gap-2">
-          <div>
-            <h1 class="pb-1 text-2xl">{{ template.name }}</h1>
-            <div class="flex flex-wrap gap-1 text-xs text-muted-foreground">
-              <span>{{ $t("global.created") }} <DateTime :date="template.createdAt" /></span>
-              <span>•</span>
-              <span>{{ $t("components.template.detail.updated") }} <DateTime :date="template.updatedAt" /></span>
-            </div>
-          </div>
-          <div class="ml-auto flex gap-2">
-            <Button v-write-guard @click="openUpdate">
-              <MdiPencil class="mr-1" />
-              {{ $t("global.edit") }}
-            </Button>
-            <Button v-write-guard variant="destructive" @click="confirmDelete">
-              <MdiDelete class="mr-1" />
-              {{ $t("global.delete") }}
-            </Button>
-          </div>
+    <AppPageHeader :title="template.name" :back="{ to: '/templates', label: $t('menu.templates') }">
+      <template #description>
+        <div class="flex flex-wrap gap-1 text-xs">
+          <span>{{ $t("global.created") }} <DateTime :date="template.createdAt" /></span>
+          <span>•</span>
+          <span>{{ $t("components.template.detail.updated") }} <DateTime :date="template.updatedAt" /></span>
         </div>
-      </header>
+      </template>
+      <template #actions>
+        <Button v-write-guard @click="openUpdate">
+          <MdiPencil class="mr-1" />
+          {{ $t("global.edit") }}
+        </Button>
+        <Button v-write-guard variant="destructive" @click="confirmDelete">
+          <MdiDelete class="mr-1" />
+          {{ $t("global.delete") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
-      <Separator v-if="template.description" class="my-3" />
+    <Card class="p-3">
       <Markdown v-if="template.description" :source="template.description" />
-
-      <Separator class="my-3" />
+      <Separator v-if="template.description" class="my-3" />
       <div class="grid gap-4 text-sm md:grid-cols-2">
         <div>
           <h2 class="mb-2 font-medium">
@@ -499,5 +530,8 @@
         </div>
       </div>
     </Card>
+  </BaseContainer>
+  <BaseContainer v-else>
+    <DetailStatus record="template" :state="state" @retry="refresh()" />
   </BaseContainer>
 </template>

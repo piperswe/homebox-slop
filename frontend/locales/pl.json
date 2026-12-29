@@ -421,7 +421,6 @@
                     "type_text": "Tekst"
                 },
                 "header": {
-                    "back": "Wróć do szablonów etykiet",
                     "name_label": "Nazwa szablonu",
                     "test_print": "Wydruk testowy",
                     "test_print_hint": "Wydrukuj etykietę testową dla podglądanego elementu na drukarce serwera",
@@ -449,7 +448,6 @@
                     "text": "Tekstowa",
                     "title": "Warstwy"
                 },
-                "not_found": "Nie znaleziono wzoru",
                 "preview": {
                     "no_item_selected": "Nie wybrano przedmiotu",
                     "pick_item": "Wybierz obiekt…",
@@ -1012,7 +1010,6 @@
         "tips": "Wskazówki",
         "tips_sub": "Wskazówki wyszukiwania",
         "toast": {
-            "asset_not_found": "Nie znaleziono przedmiotu",
             "attachment_deleted": "Załącznik został usunięty",
             "attachment_too_large": "Załącznik jest zbyt duży: przekracza limit przesyłania plików na serwer",
             "attachment_updated": "Załącznik zaktualizowany",
@@ -1100,7 +1097,6 @@
         "show_items": "Pokaż przedmioty",
         "toast": {
             "failed_delete_location": "Nie udało się usunąć lokalizacji",
-            "failed_load_location": "Nie udało się załadować lokalizacji",
             "failed_update_location": "Nie udało się zaktualizować lokalizacji",
             "location_deleted": "Lokalizacja usunięta",
             "location_updated": "Lokalizacja zaktualizowana"
@@ -1360,7 +1356,6 @@
         "tag_delete_confirm": "Czy na pewno chcesz usunąć ten tag? Tej czynności nie można cofnąć.",
         "toast": {
             "failed_delete_tag": "Nie udało się usunąć tagu",
-            "failed_load_tag": "Nie udało się wczytać tagu",
             "failed_update_tag": "Nie udało się uaktualnić tagu",
             "tag_deleted": "Tag usunięty",
             "tag_updated": "Tag zaktualizowany"
@@ -1433,21 +1428,8 @@
             "import_sub": "Importuje standardowy format CSV dla Homebox. Jeśli plik nie zawiera kolumny '<code>'HB.import_ref'</code>', istniejące przedmioty w Twoim inwentarzu '<b>'nie'</b>' zostaną nadpisane – zostaną dodane jedynie nowe przedmioty. Wiersze z kolumną '<code>'HB.import_ref'</code>' są łączone z istniejącymi przedmiotami, które mają ten sam import_ref, jeśli taki istnieje."
         },
         "import_export_sub": "Importuj i eksportuj swój inwentarz z i do pliku CSV. Jest to przydatne podczas przenoszenia inwentarza do nowej instancji Homebox.",
-        "labels": "Etykiety",
-        "labels_set": {
-            "batch": "Drukuj wiele",
-            "batch_button": "Drukuj wiele",
-            "batch_sub": "Wybierz przedmioty lub lokalizacje, wybierz szablon i przygotuj etykiety do wydruku na drukarce, w pliku PDF lub na arkuszu.",
-            "templates": "Wzory etykiet",
-            "templates_button": "Otwórz szablon",
-            "templates_sub": "Zaprojektuj etykiety dla drukarek Brother, Dymo i Avery z tekstem, polami danych, grafikami i kodami kreskowymi."
-        },
-        "labels_sub": "Zaprojektuj szablony etykiet i wydrukuj je dla przedmiotów i lokalizacji.",
         "reports": "Raporty",
         "reports_set": {
-            "asset_labels": "Etykiety identyfikatora zasobu",
-            "asset_labels_button": "Generator etykiet",
-            "asset_labels_sub": "Umożliwia drukowanie etykiet dla wybranego zakresu identyfikatorów przedmiotów przy użyciu jednego z dostępnych szablonów. Dzięki temu możesz przygotować etykiety z wyprzedzeniem i oznaczać nimi nowe przedmioty w miarę ich dodawania.",
             "bill_of_materials": "Lista materiałów",
             "bill_of_materials_button": "Generuj zestawienie materiałów",
             "bill_of_materials_sub": "Generuje plik CSV (Comma Separated Values), który można zaimportować do programu arkusza kalkulacyjnego. Jest to podsumowanie Twojego inwentarza z podstawowymi informacjami o przedmiotach i cenach."

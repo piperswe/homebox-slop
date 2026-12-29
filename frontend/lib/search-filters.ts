@@ -1,5 +1,7 @@
 /** The removable filters shown above the search results. */
 
+import { canonicalRecordId } from "./record-state";
+
 export type InsuredFilter = "all" | "yes" | "no";
 
 export type Named = { id: string; name: string };
@@ -101,22 +103,15 @@ export function searchedTypeIds(search: { chosen: Named[]; all: Named[]; query: 
   return assetLookup(search) === null ? [] : search.all.map(type => type.id);
 }
 
-/** One spelling for the ways the server accepts an ID; anything else is left as it is. */
-function canonicalId(id: string): string {
-  const hyphenated =
-    /^\{(.{36})\}$/.exec(id)?.[1] ??
-    /^urn:uuid:(.{36})$/i.exec(id)?.[1] ??
-    (id.length === 32 ? id.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-") : id);
-  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(hyphenated) ? hyphenated.toLowerCase() : id;
-}
-
 /**
  * The entity types a link or saved search names. One that was deleted stays in
  * the filter under `missingName`, so that it matches nothing instead of quietly
  * widening the search.
  */
 export function restoredTypes<T extends Named>(ids: string[], all: T[], missingName: string): (T | Named)[] {
-  return [...new Set(ids.map(canonicalId))].map(id => all.find(type => type.id === id) ?? { id, name: missingName });
+  return [...new Set(ids.map(canonicalRecordId))].map(
+    id => all.find(type => type.id === id) ?? { id, name: missingName }
+  );
 }
 
 /** The `insured` API parameter; undefined leaves it unfiltered. */

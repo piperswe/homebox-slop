@@ -6,10 +6,15 @@
   import { formatCrashReport, type CrashDetails } from "~~/lib/diagnostics/errors";
   import { PROBES, runProbe, safeVersion } from "~~/lib/diagnostics/probe";
 
-  const props = defineProps<{
-    details: CrashDetails;
-    heading?: string;
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      details: CrashDetails;
+      heading?: string;
+      /** Off where trying again cannot help. */
+      retryable?: boolean;
+    }>(),
+    { heading: undefined, retryable: true }
+  );
 
   const emit = defineEmits<{ retry: []; home: [] }>();
 
@@ -32,8 +37,12 @@
     <p class="break-words">{{ details.message }}</p>
 
     <div class="flex flex-wrap justify-center gap-2">
-      <Button type="button" @click="emit('retry')">{{ $t("components.app.error_boundary.retry") }}</Button>
-      <Button type="button" variant="secondary" @click="emit('home')">{{ $t("global.return_home") }}</Button>
+      <Button v-if="retryable" type="button" @click="emit('retry')">{{
+        $t("components.app.error_boundary.retry")
+      }}</Button>
+      <Button type="button" :variant="retryable ? 'secondary' : 'default'" @click="emit('home')">{{
+        $t("global.return_home")
+      }}</Button>
       <CopyReportButton :label="$t('components.app.error_boundary.copy')" :text="report" :source="reportSource" />
     </div>
 

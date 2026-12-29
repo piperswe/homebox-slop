@@ -128,6 +128,8 @@
       "research_notes": "Research and notes",
       "map_route": "Maps and routes"
     },
+    "automatic": "Automatic: photos, videos and files",
+    "organize": "Find or organize categories",
     "search": "Search categories",
     "fields": {
       "author": "Author",
@@ -214,7 +216,7 @@
     "browse_attachments": "Browse attachments",
     "previous": "Previous",
     "next": "Next",
-    "review_files": "Review files",
+    "review_files": "Choose a category for each file",
     "add_link": "Add link",
     "link_url": "Link URL",
     "apply_suggestion": "Use {category}",
@@ -304,7 +306,6 @@
     }
   },
   "box_finder": {
-    "back": "Back",
     "close": "Close",
     "enable_sound": "Tap to enable sound",
     "retry": "Retry",
@@ -458,7 +459,43 @@
       "sidebar": {
         "toggle_section": "Show or hide {name} links"
       },
-      "skip_to_content": "Skip to main content"
+      "skip_to_content": "Skip to main content",
+      "header": {
+        "close_search": "Close search"
+      },
+      "page_header": {
+        "back_to": "Back to {page}"
+      },
+      "not_found": {
+        "message": "It may have been deleted, or it may be in another collection.",
+        "message_personal": "It may have been deleted, or it may no longer be shared with you.",
+        "open_list": "Go to {page}",
+        "page_message": "There is nothing at this address. Check the link, or start from Home.",
+        "page_title": "Page not found",
+        "title": {
+          "asset": "Asset not found",
+          "item": "Item not found",
+          "label_template": "Label template not found",
+          "location": "Location not found",
+          "tag": "Tag not found",
+          "template": "Template not found"
+        }
+      },
+      "load_failed": {
+        "asset": "Failed to load asset",
+        "item": "Failed to load item",
+        "label_template": "Failed to load label template",
+        "location": "Failed to load location",
+        "tag": "Failed to load tag",
+        "template": "Failed to load template"
+      },
+      "feature_off": {
+        "member": "Only an owner of this collection can turn it on. Ask them to do so in Collection Settings.",
+        "message": "{feature} is turned off for this collection.",
+        "open_settings": "Open Collection Settings",
+        "owner": "You can turn it on in Collection Settings.",
+        "unknown": "An owner of this collection can turn it on in Collection Settings."
+      }
     },
     "collection": {
       "create_modal": {
@@ -764,8 +801,12 @@
         "truncated": "Showing the first 256 KiB. Download the file to read the rest."
       },
       "upload_controls": {
-        "add_photo": "Add Photo",
-        "attach_file": "Attach File",
+        "add_photo": "Take photo",
+        "add_reviewed": "Add selected files",
+        "more": "More ways to add",
+        "saved_as": "New files are saved as: {category}",
+        "saved_as_photo": "New images are saved as photos. Videos and other files keep their own kind.",
+        "attach_file": "Add file",
         "busy": "Another upload is still in progress",
         "category": "Attachment category",
         "failure": {
@@ -773,7 +814,7 @@
           "rejectedTooLarge": "Could not upload {name}: the server or a proxy refused it as too large",
           "tooLarge": "{name} is larger than the server's {limit} MB upload limit"
         },
-        "record_video": "Record Video",
+        "record_video": "Record video",
         "title": "Add photos and files",
         "uploading": "Uploading {current} of {total}…"
       },
@@ -1318,7 +1359,6 @@
           "title": "Sheet Layout"
         },
         "text_toolbar_hint": "Select a text element to edit its formatting",
-        "not_found": "Template not found",
         "tools": {
           "title": "Tools",
           "select": "Select",
@@ -1344,7 +1384,6 @@
           "bottom": "Bottom edge"
         },
         "header": {
-          "back": "Back to label templates",
           "name_label": "Template name",
           "unsaved": "Unsaved changes",
           "units": "Units",
@@ -1501,7 +1540,6 @@
     "save_identifiers": "Save identifiers as entered"
   },
   "diagnostics": {
-    "back": "Back to HomeBox",
     "copied": "Copied",
     "report_generation_failed": "Could not generate the report.",
     "copy_manually": "Copying is not available here. Select and copy this text:",
@@ -1788,7 +1826,6 @@
       "unknown_location": "Unknown location · {name}",
       "choose_two": "Choose two connectors",
       "search_error": "Could not search. Check your filters and collection access.",
-      "disabled": "Cable Library is unavailable in this collection.",
       "invalid_filters": "Unable to read shared filters.",
       "scan_next": "Scan next item",
       "scan_code": "Asset ID or Homebox QR link",
@@ -1916,7 +1953,9 @@
       "custom_connector": "Connector not in the list?",
       "custom_connector_help": "Collection owners can add a connector that everyone in this collection can then choose. This does not change the cable.",
       "other_value": "Other value",
-      "unavailable_location": "(unavailable)"
+      "unavailable_location": "(unavailable)",
+      "load_failed": "Could not load Cable Library.",
+      "no_access": "You do not have access to Cable Library in this collection."
     },
     "values": {
       "cable": "Cable",
@@ -2124,15 +2163,16 @@
     },
     "ownership": {
       "title": "Ownership records",
-      "documents": "Documents",
+      "documents": "Labeled documents",
       "warranties": "Warranties",
       "renewals": "Registration and inspections",
       "provenance": "Provenance and originality",
       "load_failed": "Could not load ownership records.",
       "write_failed": "Could not save the ownership record.",
       "read_only": "Enable Garage and connect to the server to change these records.",
-      "add_document": "Index an attachment",
-      "no_documents": "Index an existing item attachment to make it easier to find.",
+      "add_document": "Label a document",
+      "no_documents": "No labeled documents yet.",
+      "documents_hint": "Give an attached file a title, category and date to find it here and link it to warranties and service. The file itself stays in its item's attachments.",
       "attachment": "Original attachment",
       "attachment_owner": "Item holding the original",
       "category": "Category",
@@ -2140,9 +2180,9 @@
       "search_document": "Search titles",
       "document_date": "Document date",
       "open_original": "Open original",
-      "remove_document": "Remove index entry",
-      "original_in_use": "Attachments on this item are indexed under {items}. Remove those index entries before deleting the original item.",
-      "confirm_remove_document": "Remove this index entry? The original attachment stays on its item.",
+      "remove_document": "Remove label",
+      "original_in_use": "Files attached to this item are labeled documents of {items}. Remove those labels before deleting this item.",
+      "confirm_remove_document": "Remove this label? The attached file stays on its item.",
       "link_document": "Link evidence",
       "link_document_title": "Link evidence to {title}",
       "link_target": "Related record",
@@ -2188,7 +2228,8 @@
       "manage_warranties": "Manage warranties",
       "warranty_kind": "Warranty type",
       "warranty_name": "Warranty name",
-      "no_warranties": "Add a warranty for this item or link its existing item warranty.",
+      "no_warranties": "No additional warranties.",
+      "additional_hint": "Warranties listed here are kept in addition to the item's own: extended or aftermarket contracts, and earlier periods of a renewed warranty.",
       "starts_on": "Start date",
       "duration_months": "Duration in months",
       "duration_days": "Additional days",
@@ -3344,7 +3385,6 @@
     "require_item": "Only show routes that use {name}.",
     "this_item": "This item",
     "remove_paths": "This will remove {count} related paths. Continue?",
-    "setup_cable": "Set up cable",
     "reserved": "Reserved",
     "uses": {
       "title": "Where used",
@@ -3472,6 +3512,43 @@
       "frameNumber": "Frame number"
     }
   },
+  "item_setup": {
+    "action": "Set up this item as…",
+    "title": "Set up {name}",
+    "description": "Choose what this item is, or what else to keep about it. Nothing changes until you save on the next screen.",
+    "becomes": "This item is a…",
+    "keeps": "Also keep",
+    "choices": {
+      "vehicle": {
+        "label": "Vehicle",
+        "hint": "Car, motorcycle, bicycle or trailer: service history, usage, wheels, parts and documents."
+      },
+      "cable": {
+        "label": "Cable or wire",
+        "hint": "Connectors, length, tests and matching ports. A lot can be split into separate cables."
+      },
+      "wheels": {
+        "label": "Wheel or tire",
+        "hint": "Sizes, tread and where it is fitted."
+      },
+      "equipment": {
+        "label": "Meters, parts and ports",
+        "hint": "Usage readings, parts fitted to it, and its connections."
+      },
+      "ownership": {
+        "label": "Ownership records",
+        "hint": "Labeled documents, extra warranties, renewals and provenance."
+      },
+      "issues": {
+        "label": "Issues",
+        "hint": "Faults, inspections and repairs to follow up."
+      },
+      "plans": {
+        "label": "Service plans",
+        "hint": "Repeating maintenance by date or by use."
+      }
+    }
+  },
   "items": {
     "add": "Add",
     "ai_description": {
@@ -3481,6 +3558,12 @@
       "clear_confirm": "Remove the AI Description from this item? Your own description is not changed.",
       "clear_failed": "Could not clear the AI Description."
     },
+    "additional_warranties": "{count} additional warranty in Ownership | {count} additional warranties in Ownership",
+    "all_photos": "All {count} photos",
+    "filled_in": "Filled in",
+    "not_filled_in": "Not filled in",
+    "not_filled_in_list": "Not filled in:",
+    "open_photo": "Open photo {title}",
     "advanced": "Advanced",
     "archived": "Archived",
     "archive": "Archive",
@@ -3499,6 +3582,8 @@
     "video": "Video",
     "attachments": "Attachments",
     "changes_persisted_immediately": "Changes to attachments will be saved immediately",
+    "close_sections": "Close all sections",
+    "open_sections": "Open all sections",
     "created_at": "Created At",
     "custom_fields": "Custom Fields",
     "decrease_quantity": "Decrease quantity",
@@ -3537,6 +3622,12 @@
       "view_pdf": "View PDF",
       "view_text": "View text file",
       "lookup_barcode": "Scan / Lookup Product Barcode",
+      "attachments_saved": "Files are saved right away. Save changes and Cancel above do not affect them.",
+      "sale_change": "Change the date, price or type in Ownership",
+      "sale_locked": "This was recorded in Garage. Turn Garage on to change the date, price or type.",
+      "sale_record": "Record the sale in Ownership",
+      "warranty_renewed": "Renewed the warranty?",
+      "warranty_renew_link": "Start a new period in Ownership",
       "lookup_applied": "Applied. Save the item to keep the changes.",
       "view_video": "View video"
     },
@@ -3623,7 +3714,6 @@
       "failed_restore_item": "Failed to restore item",
       "item_archived": "Item archived",
       "item_restored": "Item restored from the archive",
-      "asset_not_found": "Asset not found",
       "attachment_deleted": "Attachment deleted",
       "attachment_too_large": "Attachment is too large: it exceeds the server's upload size limit",
       "attachment_updated": "Attachment updated",
@@ -3643,7 +3733,6 @@
       "failed_save": "Failed to save item",
       "failed_save_no_location": "Failed to save item: no location selected",
       "failed_search_items": "Failed to search items",
-      "failed_to_load_asset": "Failed to load asset",
       "failed_update_attachment": "Failed to update attachment",
       "failed_upload_attachment": "Failed to upload attachment",
       "item_deleted": "Item deleted",
@@ -3735,7 +3824,6 @@
     "show_items": "Show Items",
     "toast": {
       "failed_delete_location": "Failed to delete location",
-      "failed_load_location": "Failed to load location",
       "failed_update_location": "Failed to update location",
       "location_deleted": "Location deleted",
       "location_updated": "Location updated"
@@ -3816,7 +3904,12 @@
     "value": "Value",
     "insurance": "Insurance",
     "warranties": "Warranties",
-    "box_finder": "Box Finder"
+    "box_finder": "Box Finder",
+    "groups": {
+      "inventory": "Inventory",
+      "reports": "Reports",
+      "tools": "Tools"
+    }
   },
   "offline": {
     "banner": "Offline — viewing cached data (read-only)",
@@ -4306,7 +4399,6 @@
     "tag_delete_confirm": "Are you sure you want to delete this tag? This action cannot be undone.",
     "toast": {
       "failed_delete_tag": "Failed to delete tag",
-      "failed_load_tag": "Failed to load tag",
       "failed_update_tag": "Failed to update tag",
       "tag_deleted": "Tag deleted",
       "tag_updated": "Tag updated"
@@ -4323,7 +4415,6 @@
     "subtitle": "Current collection search index",
     "description": "Inspect text and grounded photo indexing progress.",
     "open": "View progress",
-    "back": "Back to tools",
     "refresh": "Refresh",
     "loading": "Loading index progress…",
     "failed": "Could not refresh index progress. Retry to see the latest counts.",
@@ -4434,9 +4525,6 @@
     "import_export_sub": "Import and export your inventory to and from a CSV file. This is useful for migrating your inventory to a new instance of Homebox.",
     "reports": "Reports",
     "reports_set": {
-      "asset_labels": "Asset ID Labels",
-      "asset_labels_button": "Label Generator",
-      "asset_labels_sub": "Prints labels for a range of asset IDs with one of your label templates, so you can print them ahead of time and apply them to your inventory as it arrives.",
       "bill_of_materials": "Bill of Materials",
       "bill_of_materials_button": "Generate BOM",
       "bill_of_materials_sub": "Generates a CSV (Comma Separated Values) file that can be imported into a spreadsheet program. This is a summary of your inventory with basic item and pricing information."
@@ -4460,16 +4548,6 @@
       "restore_requires_empty": "Choose an empty collection or one containing only unchanged default locations, tags and types.",
       "restore_started": "Restore started — refresh shortly to see imported items.",
       "wipe_inventory_success": "Successfully wiped inventory. { results } items deleted."
-    },
-    "labels": "Labels",
-    "labels_sub": "Design label templates and print them for items and locations.",
-    "labels_set": {
-      "templates": "Label templates",
-      "templates_sub": "Design labels with text, data fields, barcodes and images for Brother, Dymo and Avery label stock.",
-      "templates_button": "Open templates",
-      "batch": "Batch print",
-      "batch_sub": "Pick many items or locations, choose a template and print to a label printer, a PDF or a sheet.",
-      "batch_button": "Batch print"
     }
   },
   "value": {
@@ -4824,11 +4902,12 @@
     "csv": "Download CSV",
     "add_expense": "Record expense or credit",
     "edit_expense": "Edit expense or credit",
-    "record_purchase": "Record purchase",
+    "edit_purchase": "Edit purchase",
     "record_valuation": "Record valuation",
     "record_sale": "Record sale",
-    "record_disposition": "Record disposition",
+    "record_disposition": "Record sale or other disposal",
     "disposition": {
+      "unusable_amount": "The recorded price is not a valid amount. Enter one, or leave this empty to remove the price.",
       "type": "Disposition type",
       "precision": "Date precision",
       "notes": "Source notes",
@@ -4836,9 +4915,11 @@
       "period_proceeds": "Proceeds in selected period",
       "missing_count": "Dispositions with unknown proceeds: {count}",
       "date_gap": "Dispositions omitted because their dates are uncertain: {count}",
-      "edit": "Edit disposition",
+      "edit": "Edit sale or disposal",
       "clear": "Clear disposition",
-      "confirm_clear": "I’ve reviewed pending work and want to clear this disposition.",
+      "confirm_clear": "I’ve reviewed pending work and want to clear this disposition. Its type, date, notes and proceeds are removed. The buyer and sale notes stay.",
+      "undo": "Undo sale",
+      "confirm_undo": "I’ve reviewed pending work and want to undo this sale. Only the sale date is removed. The buyer, sale notes and price stay.",
       "checklist": "Review pending work and retained parts",
       "notice": "This vehicle moves to Former vehicles. Active tracking and reminders pause.",
       "review": "I’ve reviewed pending work and retained parts.",
@@ -4886,12 +4967,9 @@
     "current_link": "Currently linked record",
     "stock_purchase": "Purchased stock item",
     "delete_expense": "Permanently delete this expense or credit?",
-    "sale_checklist": "Sale checklist",
     "pending_maintenance": "{count} pending maintenance records",
     "open_issues": "{count} outstanding issues",
     "retained_parts": "{count} retained parts",
-    "sale_notice": "Recording the sale moves this vehicle to Former vehicles, stops reminders, and keeps its history.",
-    "review_sale": "I reviewed the outstanding work and retained parts.",
     "categories": {
       "maintenance": "Maintenance",
       "repair": "Repair",
@@ -6324,10 +6402,7 @@
     "unsaved": "· Unsaved changes",
     "pending": "· Build pending",
     "last_test": "Last successful test",
-    "month": "Spend this month",
-    "disabled_notice": "The operator has disabled collection-managed AI. You can still inspect the current configuration.",
-    "recovery": "The encryption key is missing or incorrect. Restore it before using stored collection keys.",
-    "offline": "The operator has disabled outbound AI requests.",
+    "month": "Cost this month",
     "warning": "This month’s spending warning has been reached.",
     "save": "Save draft",
     "plan": "Review changes",
@@ -6350,7 +6425,6 @@
     "unavailable": "Unavailable",
     "disabled": "Disabled",
     "assigned": "Use a profile",
-    "inherited": "Inherited",
     "limits": "Daily deployment limits · Tag batches {tag} · Garage {garage}. Managed quotas are shared by all replicas and reset at midnight UTC.",
     "mismatch": "Some deployment settings have no exact match. Review these before switching.",
     "import": "Copy matching defaults to draft",
@@ -6361,10 +6435,8 @@
     "assignments": "Assignments",
     "usage": "Usage and costs",
     "jobs": "Search index",
-    "grants": "The operator controls destinations, credential sources and maximum limits. Save a connection before adding a key or refreshing its models.",
-    "destination": "Approved destination",
+    "destination": "Provider",
     "add_connection": "Add connection",
-    "keys": "{count} credential(s)",
     "catalog": "Provider and protocol support",
     "protocol": "Custom protocol",
     "used_by": "Used by",
@@ -6410,7 +6482,6 @@
     "data": "Allow these fields to leave HomeBox",
     "budget": "Monthly budget",
     "micro": "Enter amounts in millionths of a US dollar. 1,000,000 equals $1. Zero removes the collection limit. Hard limits block unpriced requests and use conservative estimates when usage is missing.",
-    "ceiling": "Operator limits · {daily} requests per day · {cost} per month",
     "warn": "Spending warning",
     "cap": "Hard limit",
     "from": "From",
@@ -6422,7 +6493,7 @@
     "retries": "Retries",
     "errors": "Errors",
     "latency": "Total ms",
-    "cost": "Estimated cost",
+    "cost": "Cost",
     "no_usage": "No requests in this period.",
     "job_help": "Repair missing entries or rebuild the entire index. Rebuilding can incur provider charges. The current index stays in use until a replacement is ready unless its permissions change.",
     "progress": "Index {revision} · {status} · {processed} processed · {remaining} remaining",
@@ -6437,10 +6508,10 @@
     "queued": "Model refresh queued.",
     "coalesced": "Using an existing refresh.",
     "copy": "Copy of {name}",
-    "locked": "Operator controlled",
+    "locked": "Fixed",
     "rotate": "Replace key",
     "set_key": "Store key",
-    "write_only": "Stored keys cannot be displayed.",
+    "write_only": "Homebox stores keys as plain text in the database and never displays them again. Protect your database and backups.",
     "save_first": "Save this draft before entering a key.",
     "unsupported": "This connection requires fields that this version cannot display.",
     "connection": "Connection",
@@ -6453,7 +6524,6 @@
     "output": "Output format",
     "reasoning": "Reasoning",
     "default": "Provider default",
-    "extensions": "Approved provider options (JSON)",
     "features": {
       "search": "Text search",
       "photos": "Photo search",
@@ -6465,10 +6535,9 @@
     },
     "fields": {
       "name": "Name",
-      "endpoint": "Destination",
+      "endpoint": "API base URL",
       "source": "Credential source",
-      "account": "Account",
-      "handle": "Deployment credential",
+      "account": "Cloudflare account ID",
       "apiKey": "API key",
       "allow": "Allowed model IDs",
       "deny": "Denied model IDs",
@@ -6506,6 +6575,62 @@
       "photos": "Photos",
       "crops": "Image crops",
       "documents": "Documents"
+    },
+    "compatible": "OpenAI or compatible server",
+    "auth_secret": "API key",
+    "auth_keyless": "No authentication",
+    "connection_help": "Choose a provider and save the draft before adding an API key. To change the endpoint or sign-in method later, add a new connection.",
+    "local": "Local server",
+    "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and OIDC users. Only allow trusted accounts.",
+    "public_help": "Use a public HTTPS address. Local servers require closed registration and demo mode turned off.",
+    "catalog_price": "Catalog request (micro-USD)",
+    "price_help": "When a provider states what a request cost, that amount is recorded. Otherwise the cost per request entered here is used as an estimate, or the provider’s listed price if none is entered. A hard limit always needs the amount entered here, as the most one request can cost. Leave it blank for unknown pricing or enter 0 for a free model.",
+    "price": "Cost per request (micro-USD)",
+    "month_estimated": "Includes {amount} estimated",
+    "month_unknown": "{count} request with unknown cost is not included | {count} requests with unknown cost are not included",
+    "month_limit": "Counted against the monthly limit: {amount}. This includes amounts reserved for requests that have not finished.",
+    "estimated": "Of which estimated",
+    "unknown_requests": "Requests with unknown cost",
+    "cost_reported": "{amount} reported by provider",
+    "cost_estimated": "{amount} estimated",
+    "cost_partial_reported": "{amount} known; some requests have unknown cost",
+    "cost_partial_estimated": "{amount} known (estimated); some requests have unknown cost",
+    "served": "answered by {model}",
+    "http_status": "HTTP {status}",
+    "rate_input": "{amount} per million input tokens",
+    "rate_output": "{amount} per million output tokens",
+    "rate_request": "{amount} per request",
+    "rate_free": "Listed as free",
+    "rate_unmetered": "other charges can apply",
+    "format": "Request format",
+    "format_help": "Use the model’s own format when the provider does not serve the model at its OpenAI-compatible endpoint.",
+    "image_note": "Image, text-to-image and joint support are verified by the test. A model must pass before it can be assigned.",
+    "formats": {
+      "default": "OpenAI-compatible (default)",
+      "native": "The model’s own endpoint"
+    },
+    "status": {
+      "supported": "Supported",
+      "unsupported": "Unsupported",
+      "unknown": "Not tested",
+      "authentication": "Key refused",
+      "access": "Not allowed",
+      "quota": "Limit reached",
+      "timeout": "Timed out",
+      "protocol": "Unusable reply",
+      "probe": "Test required",
+      "unavailable": "Unavailable"
+    },
+    "detail": {
+      "model_not_found": "The provider does not know this model at this address",
+      "invalid_request": "The provider rejected the request",
+      "too_large": "The request was too large",
+      "timeout": "The provider took too long",
+      "deprecated": "The provider has retired this model",
+      "access": "The key may not use this model",
+      "limit": "The provider’s rate or usage limit was reached",
+      "http_error": "The provider reported an error",
+      "invalid_response": "The reply was not what this operation needs"
     }
   }
 }

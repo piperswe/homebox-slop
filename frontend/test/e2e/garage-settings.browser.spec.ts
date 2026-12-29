@@ -81,7 +81,7 @@ test("Cable Library clears a cancelled search when switching to a disabled colle
     await page.goto("/cables");
     await expect(page.getByText("Searching…", { exact: true })).toBeVisible();
     await switchPreferredCollection(page, destination.id);
-    await expect(page.getByText("Cable Library is unavailable in this collection.")).toBeVisible();
+    await expect(page.getByText("Cable Library is turned off for this collection.")).toBeVisible();
     await expect(page.getByText("Searching…", { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -241,11 +241,12 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
   await registerOwner(page);
   const other = await addCollection(page, "Other collection");
   await page.goto("/collection/members");
-  const header = page.getByText(/Manage Collection - /).first();
-  await expect(header).toBeVisible();
-  const name = (await header.innerText()).split("Manage Collection - ")[1]!;
-  const active = await page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
-  expect(active).toBeTruthy();
+  const activeCollection = () => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
+  await expect.poll(activeCollection).toBeTruthy();
+  const active = await activeCollection();
+  const header = page.getByTestId("collection-name");
+  await expect(header).toHaveText("Garage Owner's Home");
+  const name = await header.innerText();
   expect(active).not.toBe(other.id);
   const second = await context.newPage();
   await second.goto("/collection/members");
@@ -253,7 +254,7 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
     const key = "homebox/preferences/location";
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), collectionId: id }));
   }, other.id);
-  await page.getByText("Tools", { exact: true }).first().click();
+  await page.getByRole("main").getByRole("link", { name: "Tools", exact: true }).click();
   const wipe = page.getByRole("button", { name: "Wipe Inventory" });
   await wipe.click();
   const dialog = page.getByRole("alertdialog");
@@ -289,7 +290,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       });
       expect(priced.ok()).toBeTruthy();
     }
-    await page.goto(`/item/${id}?tab=equipment`);
+    await page.goto(`/item/${id}#cable-profile`);
     const profilePanel = page.getByRole("region", { name: "Cable profile" });
     const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
     if (name === "Wire reel") await choose(panel.getByLabel("Template"), "bulk_wire_spool");
@@ -418,7 +419,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   };
   const tip = await create("Camera tip");
   const id = await create("Modular lead");
-  await page.goto(`/item/${id}?tab=equipment`);
+  await page.goto(`/item/${id}#cable-profile`);
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
   const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await panel.getByText("Add cable profile").click();
@@ -488,7 +489,7 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
   const { id } = await created.json();
-  await page.goto(`/item/${id}?tab=equipment`);
+  await page.goto(`/item/${id}#cable-profile`);
   await page.getByText("Add cable profile").click();
   await saveCableProfile(page);
   await cableTab(page, "Testing");
@@ -681,7 +682,7 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
   const wheelPath = `/api/v1/entities/${id}/wheel-item`;
   await page.route(`**${wheelPath}`, route => route.fulfill({ status: 204 }));
   const wheelResponse = page.waitForResponse(response => new URL(response.url()).pathname === wheelPath);
-  await page.goto(`/item/${id}?tab=equipment`);
+  await page.goto(`/item/${id}#cable-profile`);
   await wheelResponse;
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
   const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
@@ -958,7 +959,7 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
     data: { name: "Unprofiled theme fixture", quantity: 1 },
   });
   expect(unprofiled.ok()).toBeTruthy();
-  await page.goto(`/item/${(await unprofiled.json()).id}?tab=equipment`);
+  await page.goto(`/item/${(await unprofiled.json()).id}#cable-profile`);
   await expectCableBoundary(panel.getByRole("combobox", { name: "Template", exact: true }));
 });
 

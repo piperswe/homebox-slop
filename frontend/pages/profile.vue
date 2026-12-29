@@ -4,7 +4,6 @@
   import { toast } from "@/components/ui/sonner";
   import type { Detail } from "~~/components/global/DetailsSection/types";
   import MdiLoading from "~icons/mdi/loading";
-  import MdiAccount from "~icons/mdi/account";
   import MdiCellphone from "~icons/mdi/cellphone";
   import MdiDelete from "~icons/mdi/delete";
   import MdiFill from "~icons/mdi/fill";
@@ -24,6 +23,7 @@
   import FormTextField from "~/components/Form/TextField.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
   import BaseContainer from "@/components/Base/Container.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import DetailsSection from "@/components/global/DetailsSection/DetailsSection.vue";
@@ -537,17 +537,10 @@
     </Dialog>
 
     <BaseContainer class="flex flex-col gap-4">
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader as="h1">
-            <MdiAccount class="-mt-1 mr-2" aria-hidden="true" />
-            <span> {{ $t("profile.user_profile") }} </span>
-            <template #description>
-              {{ $t("profile.user_profile_sub") }}
-            </template>
-          </BaseSectionHeader>
-        </template>
-
+      <AppPageHeader :title="$t('profile.user_profile')" class="mb-0">
+        <template #description>{{ $t("profile.user_profile_sub") }}</template>
+      </AppPageHeader>
+      <BaseCard>
         <DetailsSection :details="details" />
 
         <div class="p-4">

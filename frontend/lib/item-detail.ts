@@ -24,6 +24,8 @@ export type ItemTab =
 export type DetailFeatures = {
   profile: ItemDetailContext["profile"];
   issues: boolean;
+  /** Sections of a shown tab that this item cannot have. */
+  missingSections?: readonly string[];
   inventory: readonly (typeof inventoryTabs)[number][];
   cable?: { spool: boolean; testing: boolean; compatibility: boolean };
 };
@@ -55,6 +57,7 @@ const sections: Partial<Record<ItemTab, readonly string[]>> = {
   usage: ["readings", "energy"],
   issues: ["issues", "inspections", "projects"],
   service: ["upcoming", "history", "plans"],
+  maintenance: ["plans"],
 };
 type Destination = { tab: ItemTab; section?: string };
 type RecordHint = { kind: "visit" | "appointment"; id: string };
@@ -118,15 +121,14 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     explicit ?? (record || /\/maintenance\/?$/.test(path) ? { tab: service } : (hint ?? fallback));
   const tab = tabs.includes(target.tab) ? target.tab : "overview";
   const supplied = query.getAll("section");
-  const allowed = sections[tab];
-  const section =
-    supplied.length === 1 && allowed?.includes(supplied[0]!)
-      ? supplied[0]
-      : (target.section ?? (hint?.tab === tab ? hint.section : undefined));
+  const allowed = sections[tab]?.filter(name => !features.missingSections?.includes(name));
+  const implied = target.section ?? (hint?.tab === tab ? hint.section : undefined);
+  const section = supplied.length === 1 && allowed?.includes(supplied[0]!) ? supplied[0] : implied;
   const unavailable =
     (!!requested.length && !explicit) ||
     tab !== target.tab ||
     (!!records.length && (!record || tab !== service)) ||
+    (!supplied.length && !!implied && tab === target.tab && !allowed?.includes(implied)) ||
     (!!supplied.length && (supplied.length !== 1 || !allowed?.includes(supplied[0]!)));
   return {
     tab,
@@ -135,6 +137,31 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     unavailable,
     focus: hint?.tab === tab ? hash : undefined,
   };
+}
+
+/** What an ordinary item keeps out of sight until it has records or a link asks for it. */
+export type OptionalSection = "financial" | "equipment" | "ownership" | "issues" | "cable" | "wheels" | "plans";
+
+/** What the "Set up this item as" dialog can offer. */
+export type SetupChoice = "vehicle" | "cable" | "wheels" | "equipment" | "ownership" | "issues" | "plans";
+
+export function requestedSections(fullPath: string): OptionalSection[] {
+  const { path, raw, hash } = parts(fullPath);
+  const query = new URLSearchParams(raw);
+  const tabs = query.getAll("tab");
+  const [tab] = tabs;
+  const [section] = query.getAll("section");
+  const asked: OptionalSection[] = [];
+  if (tabs.length === 1 && (tab === "financial" || tab === "equipment" || tab === "ownership" || tab === "issues"))
+    asked.push(tab);
+  if (!tabs.length && /\/garage\/[^/]+\/?$/.test(path)) asked.push("issues");
+  if (tab === "equipment" && section === "wheels") asked.push("wheels");
+  if ((tab === "maintenance" || tab === "service") && section === "plans") asked.push("plans");
+  if (tab === "equipment" && section === "cable") asked.push("cable");
+  if (hash === "#cable-profile") asked.push("equipment", "cable");
+  if (hash === "#garage-ownership") asked.push("ownership");
+  if (hash === "#purchase-details" || hash === "#market-value-details") asked.push("financial");
+  return asked;
 }
 
 // Keep unrelated query segments byte-for-byte. Router query objects normalize

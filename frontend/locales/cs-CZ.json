@@ -431,7 +431,6 @@
                     "type_text": "Text"
                 },
                 "header": {
-                    "back": "Zpět k šablonám štítků",
                     "name_label": "Název šablony",
                     "test_print": "Zkušební tisk",
                     "test_print_hint": "Vytiskněte jeden štítek pro položku v náhledu na štítkové tiskárně serveru",
@@ -459,7 +458,6 @@
                     "text": "Text",
                     "title": "Vrstvy"
                 },
-                "not_found": "Šablona nebyla nalezena",
                 "preview": {
                     "no_item_selected": "Není vybrána žádná položka",
                     "pick_item": "Vyberte si položku…",
@@ -1045,7 +1043,6 @@
         "tips": "Tipy",
         "tips_sub": "Tipy pro vyhledávání",
         "toast": {
-            "asset_not_found": "Majetek nenalezen",
             "attachment_deleted": "Příloha odstraněna",
             "attachment_too_large": "Příloha je příliš velká: překračuje limit velikosti pro nahrávání na server",
             "attachment_updated": "Příloha aktualizována",
@@ -1065,7 +1062,6 @@
             "failed_save": "Nepodařilo se uložit položku",
             "failed_save_no_location": "Nepodařilo se uložit položku: není vybráno žádné umístění",
             "failed_search_items": "Nepodařilo se vyhledat položky",
-            "failed_to_load_asset": "Nepodařilo se načíst majetek",
             "failed_update_attachment": "Nepodařilo se aktualizovat přílohu",
             "failed_upload_attachment": "Nepodařilo se nahrát přílohu",
             "item_deleted": "Položka odstraněna",
@@ -1138,7 +1134,6 @@
         "show_items": "Zobrazit položky",
         "toast": {
             "failed_delete_location": "Nepodařilo se odstranit umístění",
-            "failed_load_location": "Nepodařilo se načíst umístění",
             "failed_update_location": "Nepodařilo se aktualizovat umístění",
             "location_deleted": "Umístění bylo odstraněno",
             "location_updated": "Umístění bylo aktualizováno"
@@ -1450,7 +1445,6 @@
         "tag_delete_confirm": "Opravdu chcete tento štítek odstranit? Tuto akci nelze vrátit zpět.",
         "toast": {
             "failed_delete_tag": "Nepodařilo se odstranit štítek",
-            "failed_load_tag": "Nepodařilo se načíst štítek",
             "failed_update_tag": "Nepodařilo se aktualizovat štítek",
             "tag_deleted": "Štítek odstraněn",
             "tag_updated": "Štítek aktualizován"
@@ -1523,21 +1517,8 @@
             "import_sub": "Importuje standardní formát CSV pro Homebox. Bez sloupce '<code>'HB.import_ref'</code>' '<b>'nepřepisuje'</b>' žádné existující položky v inventáři, pouze přidává nové položky. Řádky se sloupcem '<code>'HB.import_ref'</code>' se sloučí do existujících položek se stejným import_ref, pokud nějaká existuje."
         },
         "import_export_sub": "Import a export inventáře do a ze souboru CSV. To je užitečné při migraci inventáře do nové instance Homeboxu.",
-        "labels": "Štítky",
-        "labels_set": {
-            "batch": "Hromadný tisk",
-            "batch_button": "Hromadný tisk",
-            "batch_sub": "Vyberte více položek nebo míst, zvolte šablonu a vytiskněte na štítkovači, do souboru PDF nebo na list papíru.",
-            "templates": "Šablony štítků",
-            "templates_button": "Otevřít šablony",
-            "templates_sub": "Navrhujte štítky s textem, datovými poli, čárovými kódy a obrázky pro štítkové materiály značek Brother, Dymo a Avery."
-        },
-        "labels_sub": "Navrhněte šablony štítků a vytiskněte je pro jednotlivé položky a místa.",
         "reports": "Zprávy",
         "reports_set": {
-            "asset_labels": "Etikety ID majetku",
-            "asset_labels_button": "Generátor etiket",
-            "asset_labels_sub": "Vytiskne štítky pro řadu identifikačních čísel majetku pomocí jedné z vašich šablon štítků, takže si je můžete vytisknout předem a nalepit na inventář hned po jeho dodání.",
             "bill_of_materials": "Soupis materiálů",
             "bill_of_materials_button": "Generovat kusovník",
             "bill_of_materials_sub": "Vytvoří soubor CSV (Comma Separated Values), který lze importovat do tabulkového procesoru. Jedná se o souhrn vašich zásob se základními informacemi o položkách a cenách."

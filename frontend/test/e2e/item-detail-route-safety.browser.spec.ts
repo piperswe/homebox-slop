@@ -303,7 +303,10 @@ test("pull-to-refresh applies server fields while an upload and a deletion chang
     await photo.click();
     const viewer = page.getByRole("dialog");
     await viewer.getByRole("button", { name: "Delete", exact: true }).click();
+    // The same picture is uploaded next, so the server must have let go of this one.
+    const deleted = page.waitForResponse(response => response.request().method() === "DELETE");
     await confirm(page, "Delete attachment").click();
+    expect((await deleted).ok()).toBe(true);
     await expect(page.getByRole("img", { name: "Photo" })).toHaveCount(0);
     await page
       .getByTestId("attach-file-input")
@@ -415,8 +418,8 @@ test("field saves preserve duplicate identities and lock the draft during the re
   const f = await fixture(page);
   const path = writePath(f.a);
   await page.goto(`/item/${f.a}/edit`);
-  const advanced = page.getByRole("switch", { name: "Advanced" });
-  if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
+  const fields = page.getByRole("group", { name: "Custom Fields" }).getByRole("button", { expanded: false });
+  await fields.click();
   await page.evaluate(() => Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined }));
   const add = page.getByRole("button", { name: "Add", exact: true });
   await add.click();
@@ -451,7 +454,7 @@ test("field saves preserve duplicate identities and lock the draft during the re
     const stored = (await f.read(f.a)).fields as { id: string }[];
     expect(new Set(stored.map(field => field.id)).size).toBe(2);
     await page.goto(`/item/${f.a}/edit`);
-    if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
+    await fields.click();
     await fieldNames.first().fill("Updated after save");
     await page.getByRole("button", { name: "Remove", exact: true }).last().click();
     await add.click();

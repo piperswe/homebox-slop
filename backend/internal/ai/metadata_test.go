@@ -11,12 +11,10 @@ import (
 func TestMetadataPrecedence(t *testing.T) {
 	db := fixtureDB(t, config.DriverSqlite3)
 	scope := addScope(t, db)
-	rt := NewRuntime(NewStore(db, Policy{Enabled: true, Grants: []Grant{testGrant()}}), embed.NewInferenceLimits(2))
+	rt := NewRuntime(NewStore(db, Options{TestTargets: []Target{testTarget()}}), embed.NewInferenceLimits(2))
 	ctx := t.Context()
 	_, err := rt.SaveDraft(ctx, scope, 0, testDraft())
 	require.NoError(t, err)
-	require.NoError(t, rt.importMetadata(ctx, []byte(`{"version":1,"models":[{"provider":"openai","model":"Example/Arbitrary","operation":"embeddings","fields":{"query":"unsupported","contextLength":"2048"}}]}`)))
-	require.Error(t, rt.importMetadata(ctx, []byte(`{"version":1,"models":[]}`)))
 	_, err = rt.SetOverride(ctx, scope, 1, "p1", fieldQuery, "unknown", "pending verification")
 	require.NoError(t, err)
 	evidence := []Evidence{{Profile: "p1", Status: supportedStatus, Signals: []string{fieldQuery}}}
@@ -30,10 +28,10 @@ func TestMetadataPrecedence(t *testing.T) {
 	f := facts()
 	require.Equal(t, "override", f[fieldQuery].Source)
 	require.Equal(t, supportedStatus, f[fieldQuery].Upstream)
-	require.Equal(t, "2048", f["contextLength"].Value)
+
 	_, err = rt.SetOverride(ctx, scope, 2, "p1", fieldQuery, "", "clear override")
 	require.NoError(t, err)
 	require.Equal(t, "probe", facts()[fieldQuery].Source)
 	evidence = nil
-	require.Equal(t, "unsupported", facts()[fieldQuery].Value)
+	require.NotContains(t, facts(), fieldQuery)
 }

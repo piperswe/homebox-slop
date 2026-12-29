@@ -110,6 +110,14 @@ async function login(page: Page, fixture: Fixture) {
 // Concurrent attachment writes hit SQLITE_BUSY against a sqlite backend.
 test.describe.configure({ mode: "serial" });
 
+/** Recording is kept under "More ways to add", below the one button most files need. */
+async function recordVideo(page: Page) {
+  const record = page.getByRole("button", { name: "Record video" });
+  await expect(page.getByText("More ways to add")).toBeVisible();
+  if (!(await record.isVisible())) await page.getByText("More ways to add").click();
+  await record.click();
+}
+
 test.use({ viewport: { width: 390, height: 844 } });
 
 test.describe("mobile media", () => {
@@ -118,7 +126,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
-    await page.getByRole("button", { name: "Record Video" }).click();
+    await recordVideo(page);
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
     await expect(dialog.getByText("Server upload limit: 10 MB.")).toBeVisible();
     await page.getByTestId("record-video-input").setInputFiles(video());
@@ -166,7 +174,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}?tab=attachments`);
 
-    await page.getByRole("button", { name: "Record Video" }).click();
+    await recordVideo(page);
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
     const upload = dialog.getByRole("button", { name: "Upload", exact: true });
 
@@ -206,6 +214,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
 
+    await page.getByText("More ways to add").click();
     await choose(page.getByRole("combobox", { name: "Attachment category" }), "receipt");
     await page.getByTestId("attach-file-input").setInputFiles([
       { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("one") },
@@ -221,6 +230,7 @@ test.describe("mobile media", () => {
     const fixture = await seed(request);
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
+    await page.getByText("More ways to add").click();
     await choose(page.getByRole("combobox", { name: "Attachment category" }), "receipt");
 
     const original = { name: "original-receipt.txt", mimeType: "text/plain", buffer: Buffer.from("Receipt original") };
@@ -308,6 +318,10 @@ test.describe("mobile media", () => {
     await login(page, first);
     await page.goto(`/item/${first.itemId}/edit`);
     const picker = page.getByRole("combobox", { name: "Attachment category" });
+    const openPicker = async () => {
+      await expect(page.getByText("More ways to add")).toBeVisible();
+      if (!(await picker.isVisible())) await page.getByText("More ways to add").click();
+    };
     const navigate = async (path: string) => {
       // Push through the running router so the upload controls can be reused.
       await page.evaluate(async to => {
@@ -316,11 +330,13 @@ test.describe("mobile media", () => {
         };
         await root.__vue_app__!.config.globalProperties.$router.push(to);
       }, path);
+      await openPicker();
     };
 
+    await openPicker();
     await choose(picker, "driver");
     await navigate(`/item/${second.itemId}/edit`);
-    await expect(picker).toHaveAttribute("data-value", "attachment");
+    await expect(picker).toHaveAttribute("data-value", "");
     const input = page.getByTestId("attach-file-input");
     await input.setInputFiles({ name: "ordinary.txt", mimeType: "text/plain", buffer: Buffer.from("ordinary") });
     await expect(page.getByRole("listitem").filter({ hasText: "ordinary.txt" })).toBeVisible();
@@ -335,8 +351,8 @@ test.describe("mobile media", () => {
 
     await choose(picker, category.id);
     await navigate(`/item/${third.itemId}/edit`);
-    await expect(picker).toHaveAttribute("data-value", "attachment");
-    await page.getByRole("button", { name: "Record Video" }).click();
+    await expect(picker).toHaveAttribute("data-value", "");
+    await recordVideo(page);
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
     await page.getByTestId("record-video-input").setInputFiles(video("recorded.webm"));
     await dialog.getByRole("button", { name: "Upload", exact: true }).click();
@@ -346,10 +362,10 @@ test.describe("mobile media", () => {
     ]);
 
     await navigate(`/item/${first.itemId}?tab=attachments`);
-    await expect(picker).toHaveAttribute("data-value", "photo");
+    await expect(picker).toHaveAttribute("data-value", "");
     await choose(picker, "driver");
     await navigate(`/item/${second.itemId}?tab=attachments`);
-    await expect(picker).toHaveAttribute("data-value", "photo");
+    await expect(picker).toHaveAttribute("data-value", "");
   });
 
   test("deletes a video from the location page's viewer", async ({ page, request }) => {
@@ -405,7 +421,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}?tab=attachments`);
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
-    await page.getByRole("button", { name: "Record Video" }).click();
+    await recordVideo(page);
     await expect(dialog).toBeVisible();
 
     await page.goBack();
@@ -414,7 +430,7 @@ test.describe("mobile media", () => {
     await page.goForward({ waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
 
-    await expect(page.getByRole("button", { name: "Record Video" })).toBeVisible();
+    await expect(page.getByText("More ways to add")).toBeVisible();
     await expect(dialog).toBeHidden();
   });
 

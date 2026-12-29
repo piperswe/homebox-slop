@@ -38,11 +38,11 @@ func TestManagedInvoiceConsent(t *testing.T) {
 		_, _ = fmt.Fprint(w, `{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"{\"fields\":[{\"kind\":\"total\",\"value\":\"125.00\",\"page\":1,\"uncertain\":false}]}"}}]}`)
 	}))
 	defer server.Close()
-	grant := ai.Grant{ID: "garage-loopback", Groups: []string{ctx.GID.String()}, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{aiLoopbackNetwork}, Features: []string{ai.FeatureInvoice}, Data: []string{"photos", "documents"}, Source: "keyless", Version: 1, Attempts: 1, Timeout: 15, Concurrency: 1}
-	rt := ai.NewRuntime(ai.NewStore(f.client.Sql(), ai.Policy{Enabled: true, ManualOnly: true, Grants: []ai.Grant{grant}}), embed.NewInferenceLimits(3))
+	var cfg config.Config
+	rt := ai.Open(f.client.Sql(), &cfg, embed.NewInferenceLimits(3), nil)
 	s.capture.runtime = rt
 	scope := scopeFor(ctx)
-	draft := ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Local", Grant: grant.ID, Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}}, Profiles: []ai.Profile{{ID: "p", Name: "Invoice", Connection: "one", Model: "receipt-reader", Operation: "chat/completions", OutputMode: "json_schema", OutputLimit: 2000}}, Assignments: map[string]ai.Assignment{ai.FeatureInvoice: {Mode: ai.ModeAssigned, Profile: "p", Data: grant.Data}}}
+	draft := ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Local", Provider: "openai", Endpoint: server.URL + "/v1", Source: "keyless", Local: true, Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}}, Profiles: []ai.Profile{{ID: "p", Name: "Invoice", Connection: "one", Model: "receipt-reader", Operation: "chat/completions", OutputMode: "json_schema", OutputLimit: 2000}}, Assignments: map[string]ai.Assignment{ai.FeatureInvoice: {Mode: ai.ModeAssigned, Profile: "p", Data: []string{"photos", "documents"}}}}
 	publish := func(retest bool) {
 		st, err := rt.Read(ctx, scope.Group)
 		require.NoError(t, err)
@@ -87,4 +87,21 @@ func TestManagedInvoiceConsent(t *testing.T) {
 	require.Equal(t, result.ID, duplicate.ID)
 	require.Equal(t, before+1, calls.Load())
 	require.Zero(t, f.client.ServiceVisit.Query().CountX(ctx))
+	// Reopening registration must invalidate local routes, including previously verified ones.
+	cfg.Options.AllowRegistration = true
+	restarted := ai.Open(f.client.Sql(), &cfg, embed.NewInferenceLimits(3), nil)
+	snap, err := restarted.Resolve(ctx, scope)
+	require.NoError(t, err)
+	require.True(t, snap.Managed)
+	_, err = snap.Lookup(ctx, ai.FeatureInvoice, "")
+	require.ErrorIs(t, err, ai.ErrPolicy)
+	_, err = restarted.RefreshModels(ctx, scope, "one", false, true)
+	require.ErrorIs(t, err, ai.ErrPolicy)
+	st, err := restarted.Read(ctx, scope.Group)
+	require.NoError(t, err)
+	v, err := restarted.Disable(ctx, scope, st.Version, "one")
+	require.NoError(t, err)
+	_, err = restarted.SaveDraft(ctx, scope, v, ai.Settings{})
+	require.NoError(t, err)
+	require.Equal(t, before+1, calls.Load())
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
-	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 // Evidence is the sanitized outcome of a task-specific test of every key.
@@ -34,33 +33,67 @@ type Evidence struct {
 	Output     int64    `json:"outputTokens"`
 	Cost       int64    `json:"costMicros"`
 	Unknown    bool     `json:"unknownCost"`
+	// Reported is true when the provider stated every cost counted here.
+	// Otherwise the cost is an estimate from a price.
+	Reported bool `json:"reportedCost"`
+	// Served is the model that answered when it is not the one requested.
+	Served string `json:"servedModel,omitempty"`
+	// HTTPStatus and Detail describe the last attempt when it failed.
+	HTTPStatus int    `json:"httpStatus,omitempty"`
+	Detail     string `json:"detail,omitempty"`
 }
 type meter struct {
 	mu    sync.Mutex
 	value Evidence
+	// estimated is set once any counted cost did not come from the provider.
+	estimated bool
 }
 
-func (m *meter) record(price Price, in, out int64) {
+func (m *meter) record(paid bill, used measured, requested string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.value.Attempts++
-	if in > 0 && in <= 1<<30 {
-		m.value.Input += in
+	if used.input > 0 && used.input <= 1<<30 {
+		m.value.Input += used.input
 	}
-	if out > 0 && out <= 1<<30 {
-		m.value.Output += out
+	if used.output > 0 && used.output <= 1<<30 {
+		m.value.Output += used.output
 	}
-	if cost, ok := price.cost(in, out); ok {
-		m.value.Cost += cost
+	if paid.known {
+		m.value.Cost += paid.cost
+		m.estimated = m.estimated || paid.source != costProvider
 	} else {
 		m.value.Unknown = true
+	}
+	m.value.Served = ""
+	if used.model != requested {
+		m.value.Served = used.model
+	}
+}
+
+// evidence is what the attempts so far add up to.
+func (m *meter) evidence() Evidence {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	e := m.value
+	e.Reported = !m.estimated && (e.Cost > 0 || e.Attempts > 0 && !e.Unknown)
+	return e
+}
+
+// outcome keeps the reason of the last attempt only.
+func (m *meter) outcome(r wireResult) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.value.HTTPStatus, m.value.Detail = 0, ""
+	if r.err != nil && r.detail != "" {
+		m.value.HTTPStatus, m.value.Detail = r.status, r.detail
 	}
 }
 
 func (b Binding) evidenceID() string {
 	p := b.profile
 	p.Name, p.Daily, p.ReviewSelected = p.ID, 0, false
-	return digest([]any{b.scope.Group, b.feature, p, b.connection.CredentialVersion, b.grant.destination(), b.grant.Version, b.grant.Keys})
+	return digest([]any{b.scope.Group, b.feature, p, b.connection.CredentialVersion, b.target.destination(), b.target.Version})
 }
 
 func (b Binding) evidence(ctx context.Context, q reader) (Evidence, error) {
@@ -86,16 +119,13 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 	if !ok || !found || !connected || !c.Enabled || !slices.Contains(req.Operations, p.Operation) {
 		return Binding{}, ErrInvalid
 	}
-	g, err := rt.policy.grant(scope.Group, c.Grant)
-	if err != nil || !slices.Contains(g.Features, feature) || !c.permits(g, p.Model) || validateConnection(c, g) != nil || validateOptions(p, g) != nil {
+	g, err := rt.options.target(scope.Group, c)
+	if err != nil || !slices.Contains(g.Features, feature) || !c.permits(p.Model) || validateConnection(c, g) != nil || validateOptions(p, g) != nil {
 		return Binding{}, ErrPolicy
 	}
-	b := Binding{route: route{runtime: rt, scope: scope, connection: c, grant: g, profile: p, feature: feature, revision: rev, monthly: s.MonthlyMicros}, data: s.Assignments[feature].Data, keyIndex: -1}
+	b := Binding{route: route{runtime: rt, scope: scope, connection: c, target: g, profile: p, feature: feature, revision: rev, monthly: s.MonthlyMicros}, data: s.Assignments[feature].Data}
 	if _, err := b.endpoint(); err != nil {
 		return Binding{}, err
-	}
-	if g.Provider == providerGemini && p.Model != "google/gemini-embedding-2" || g.Provider == providerWorkers && (p.Operation == opRegions && p.Model != config.WorkersAIGroundingModel || p.Operation == opImage && p.Model != config.WorkersAIImageModel) {
-		return Binding{}, ErrPolicy
 	}
 	return b, nil
 }
@@ -122,17 +152,8 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	b.data = req.Data
 	start := time.Now()
 	b.meter = &meter{}
-	var signals []string
-	for i := 0; i < max(1, len(b.grant.Keys)); i++ {
-		b.keyIndex = i
-		signals, err = b.test(ctx)
-		if err != nil {
-			break
-		}
-	}
-	b.meter.mu.Lock()
-	e := b.meter.value
-	b.meter.mu.Unlock()
+	signals, err := b.test(ctx)
+	e := b.meter.evidence()
 	e.Revision = version
 	e.Feature, e.Profile, e.TestedAt, e.Latency = feature, id, rt.now().Unix(), time.Since(start).Milliseconds()
 	e.Status = supportedStatus
@@ -140,6 +161,10 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 		e.Status = failureCode(err)
 		if errors.Is(err, errProtocol) || errors.Is(err, capture.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
 			e.Status = "unsupported"
+		}
+		// The provider answered, but not with what the operation needs.
+		if e.Status == "unsupported" && e.Detail == "" {
+			e.Detail = detailReply
 		}
 	} else {
 		e.Signals, e.Dimensions = signals, b.profile.Dimensions
@@ -187,11 +212,18 @@ func (rt *Runtime) Compare(ctx context.Context, scope Scope, version int64, feat
 	return out, nil
 }
 
-func synthetic() []byte {
+func synthetic() []byte { return square(color.Black, color.White) }
+
+// square draws a centred square. Probes compare two different images.
+func square(ground, fill color.Color) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, 96, 96))
-	for y := 24; y < 72; y++ {
-		for x := 24; x < 72; x++ {
-			img.Set(x, y, color.White)
+	for y := range 96 {
+		for x := range 96 {
+			c := ground
+			if x >= 24 && x < 72 && y >= 24 && y < 72 {
+				c = fill
+			}
+			img.Set(x, y, c)
 		}
 	}
 	var buf bytes.Buffer
@@ -254,20 +286,64 @@ func (b Binding) test(ctx context.Context) ([]string, error) {
 	return signals, nil
 }
 
+// testImages proves that each claimed input changes the result. A model
+// that ignores images, text or one half of a joint input returns the same
+// vector twice and must not earn the signal.
 func (b Binding) testImages(ctx context.Context, signals []string) ([]string, error) {
 	enc := b.Images()
-	img := synthetic()
-	if _, err := enc.EmbedImage(ctx, img); err != nil {
+	first, second := synthetic(), square(color.White, color.Black)
+	const query, other = "white square", "blue circle"
+	distinct := func(pairs ...[2][]float32) error {
+		for _, pair := range pairs {
+			var dot float64
+			for i, x := range pair[0] {
+				dot += float64(x) * float64(pair[1][i])
+			}
+			if dot >= 0.999 {
+				return errProtocol
+			}
+		}
+		return nil
+	}
+	image1, err := enc.EmbedImage(ctx, first)
+	if err != nil {
+		return nil, err
+	}
+	image2, err := enc.EmbedImage(ctx, second)
+	if err != nil {
+		return nil, err
+	}
+	if err := distinct([2][]float32{image1, image2}); err != nil {
 		return nil, err
 	}
 	if b.profile.CrossModal {
-		if _, err := enc.EmbedText(ctx, "white square"); err != nil {
+		text1, err := enc.EmbedText(ctx, query)
+		if err != nil {
+			return nil, err
+		}
+		text2, err := enc.EmbedText(ctx, other)
+		if err != nil {
+			return nil, err
+		}
+		if err := distinct([2][]float32{text1, text2}, [2][]float32{text1, image1}); err != nil {
 			return nil, err
 		}
 		signals = append(signals, opCrossModal)
 	}
 	if b.profile.Joint {
-		if _, err := enc.EmbedJoint(ctx, "white square", img); err != nil {
+		joint, err := enc.EmbedJoint(ctx, query, first)
+		if err != nil {
+			return nil, err
+		}
+		text, err := enc.EmbedJoint(ctx, other, first)
+		if err != nil {
+			return nil, err
+		}
+		picture, err := enc.EmbedJoint(ctx, query, second)
+		if err != nil {
+			return nil, err
+		}
+		if err := distinct([2][]float32{joint, text}, [2][]float32{joint, picture}); err != nil {
 			return nil, err
 		}
 		signals = append(signals, opJoint)

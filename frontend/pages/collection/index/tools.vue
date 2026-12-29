@@ -2,6 +2,7 @@
   <div>
     <AppImportDialog />
     <BaseContainer class="m-0 flex flex-col gap-4 px-0">
+      <AppPageHeader :level="2" :title="$t('collection.tabs.tools')" class="mb-0" />
       <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
@@ -35,45 +36,10 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction to="/reports/label-generator">
-            <template #title>{{ $t("tools.reports_set.asset_labels") }}</template>
-            {{ $t("tools.reports_set.asset_labels_sub") }}
-            <template #button>
-              {{ $t("tools.reports_set.asset_labels_button") }}
-              <MdiArrowRight class="ml-2" />
-            </template>
-          </DetailAction>
           <DetailAction @action="getBillOfMaterials()">
             <template #title>{{ $t("tools.reports_set.bill_of_materials") }}</template>
             {{ $t("tools.reports_set.bill_of_materials_sub") }}
             <template #button> {{ $t("tools.reports_set.bill_of_materials_button") }} </template>
-          </DetailAction>
-        </div>
-      </BaseCard>
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiLabel class="mr-2" />
-            <span> {{ $t("tools.labels") }} </span>
-            <template #description> {{ $t("tools.labels_sub") }} </template>
-          </BaseSectionHeader>
-        </template>
-        <div class="divide-y border-t px-6 pb-3">
-          <DetailAction to="/label-templates">
-            <template #title>{{ $t("tools.labels_set.templates") }}</template>
-            {{ $t("tools.labels_set.templates_sub") }}
-            <template #button>
-              {{ $t("tools.labels_set.templates_button") }}
-              <MdiArrowRight class="ml-2" />
-            </template>
-          </DetailAction>
-          <DetailAction to="/label-templates/batch">
-            <template #title>{{ $t("tools.labels_set.batch") }}</template>
-            {{ $t("tools.labels_set.batch_sub") }}
-            <template #button>
-              {{ $t("tools.labels_set.batch_button") }}
-              <MdiArrowRight class="ml-2" />
-            </template>
           </DetailAction>
         </div>
       </BaseCard>
@@ -276,13 +242,13 @@
   import { collectionMembersKey } from "~/composables/use-collection-members";
   import DOMPurify from "dompurify";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
   import { Label } from "@/components/ui/label";
   import FormSelect from "@/components/Form/Select.vue";
   import MdiFileChart from "~icons/mdi/file-chart";
-  import MdiLabel from "~icons/mdi/label";
   import MdiArrowRight from "~icons/mdi/arrow-right";
   import MdiDatabase from "~icons/mdi/database";
   import MdiAlert from "~icons/mdi/alert";

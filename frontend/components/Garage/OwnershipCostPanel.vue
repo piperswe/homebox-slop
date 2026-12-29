@@ -20,15 +20,26 @@
   } from "~/lib/api/types/data-contracts";
   import type { QueryValue } from "~/lib/api/base/urls";
 
-  const props = withDefaults(defineProps<{ itemId?: string }>(), {
-    itemId: undefined,
-  });
-  const emit = defineEmits<{ sold: []; expenseChanged: [] }>();
+  const props = withDefaults(
+    defineProps<{
+      itemId?: string;
+      /** When the item shown around this panel was last changed. */
+      itemRevision?: string;
+      /** The page still has to load the item again, so its figures may be old. */
+      itemPending?: boolean;
+      /** Open the costs because a link asked for them. */
+      requested?: boolean;
+    }>(),
+    { itemId: undefined, itemRevision: undefined }
+  );
+  const emit = defineEmits<{ itemChanged: []; expenseChanged: []; closed: [] }>();
+  const panel = useTemplateRef("panel");
+  const route = useRoute();
   const { t } = useI18n();
   const { garage } = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const open = ref(false);
-  const active = ref<"expense" | "purchase" | "sale" | "valuation" | "disposition" | "buyer">();
+  const active = ref<"expense" | "valuation" | "disposition" | "buyer">();
   const expense = ref<GarageExpenseView>();
   const valuation = ref<OwnershipValuation>();
   const report = ref<OwnershipReport>();
@@ -39,6 +50,8 @@
   const filters = shallowRef<Record<string, QueryValue>>({});
   const loading = ref(false);
   const failure = ref("");
+  // What the latest request asked for, so a repeated one asks for the same.
+  let wanted: Record<string, QueryValue> = {};
   let controller: AbortController | undefined;
   let detailController: AbortController | undefined;
 
@@ -70,6 +83,34 @@
     detailController?.abort();
   });
 
+  // Sale and valuation start from the item as this report read it.
+  const outdated = computed(() => {
+    const read = report.value?.itemUpdatedAt;
+    return !!read && !!props.itemRevision && new Date(props.itemRevision) > new Date(read);
+  });
+  const waiting = computed(() => loading.value || outdated.value || !!props.itemPending);
+  // An answer to a request older than the item is no use, so ask again at once.
+  watch([outdated, active, () => props.itemRevision], ([old, editor]) => {
+    if (old && !editor && open.value) void load();
+  });
+  watch(
+    () => props.requested,
+    requested => {
+      if (requested && !open.value) toggle();
+    },
+    { immediate: true }
+  );
+  // The figures give the panel its height, so a link can only lead to it then.
+  watch(
+    () => !!props.requested && !!report.value,
+    (ready, _, onCleanup) => {
+      if (!ready) return;
+      const frame = requestAnimationFrame(() => panel.value?.scrollIntoView({ block: "start" }));
+      onCleanup(() => cancelAnimationFrame(frame));
+    },
+    { flush: "post" }
+  );
+
   function toggle() {
     open.value = !open.value;
     if (open.value) void load();
@@ -77,6 +118,8 @@
       controller?.abort();
       clearEditor();
       report.value = undefined;
+      // The address must stop asking for it, or the same link could not open it again.
+      if (props.requested) emit("closed");
     }
   }
 
@@ -91,8 +134,9 @@
     void load(undefined, nextFilters);
   }
 
-  async function load(offset?: number, selectedFilters = filters.value) {
+  async function load(offset?: number, selectedFilters = wanted) {
     controller?.abort();
+    wanted = selectedFilters;
     const request = new AbortController();
     controller = request;
     const gid = tenant.value;
@@ -106,6 +150,7 @@
       if (request.signal.aborted || !current(gid, uid, item)) return;
       if (result.error || result.data.groupId !== gid || (result.data.itemId ?? undefined) !== item) {
         failure.value = t("ownership.load_error");
+        wanted = filters.value;
         return;
       }
       filters.value = selectedFilters;
@@ -117,7 +162,10 @@
             }
           : result.data;
     } catch {
-      if (!request.signal.aborted) failure.value = t("ownership.load_error");
+      if (!request.signal.aborted) {
+        failure.value = t("ownership.load_error");
+        wanted = filters.value;
+      }
     } finally {
       if (!request.signal.aborted) loading.value = false;
     }
@@ -171,15 +219,11 @@
   }
 
   function saved() {
-    const legacySale = active.value === "sale";
-    const changedSale = legacySale || active.value === "disposition";
+    const changedItem = active.value === "disposition" || active.value === "valuation";
     const changedExpense = active.value === "expense";
     clearEditor();
-    if (legacySale) {
-      open.value = false;
-      report.value = undefined;
-    }
-    if (changedSale) emit("sold");
+    // The page loads the item again and this panel with it.
+    if (changedItem) emit("itemChanged");
     else void load();
     if (changedExpense) emit("expenseChanged");
   }
@@ -200,7 +244,11 @@
 </script>
 
 <template>
-  <section class="space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-labelledby="garage-ownership-title">
+  <section
+    ref="panel"
+    class="scroll-mt-24 space-y-4 rounded-lg border bg-card p-4 sm:p-5"
+    aria-labelledby="garage-ownership-title"
+  >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="garage-ownership-title" class="text-lg font-semibold">
         {{ t("ownership.title") }}
@@ -278,7 +326,19 @@
               <dt class="text-sm text-muted-foreground">
                 {{ t("ownership.purchase") }}
               </dt>
-              <dd>{{ money(report.purchase) }}</dd>
+              <dd>
+                {{ money(report.purchase) }}
+                <NuxtLink
+                  v-write-guard
+                  class="ml-2 text-sm underline underline-offset-4"
+                  :to="{
+                    path: `/item/${itemId}/edit`,
+                    hash: '#purchase',
+                    state: { itemReturn: route.fullPath },
+                  }"
+                  >{{ t("ownership.edit_purchase") }}</NuxtLink
+                >
+              </dd>
             </div>
             <div v-if="report.disposition && !report.saleDate">
               <dt class="text-sm text-muted-foreground">
@@ -421,19 +481,15 @@
           <div class="flex flex-wrap gap-2">
             <Button variant="outline" @click="csv">{{ t("ownership.csv") }}</Button>
             <template v-if="itemId">
-              <Button v-if="report.canWrite" @click="choose('expense')">{{ t("ownership.add_expense") }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('purchase')">{{
-                t("ownership.record_purchase")
-              }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('valuation')">{{
-                t("ownership.record_valuation")
-              }}</Button>
-              <Button v-if="report.canWrite && !report.disposition" variant="outline" @click="choose('sale')">{{
-                t("ownership.record_sale")
-              }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('disposition')">
-                {{ t(report.disposition ? "ownership.disposition.edit" : "ownership.record_disposition") }}
-              </Button>
+              <template v-if="report.canWrite">
+                <Button :disabled="waiting" @click="choose('expense')">{{ t("ownership.add_expense") }}</Button>
+                <Button variant="outline" :disabled="waiting" @click="choose('valuation')">{{
+                  t("ownership.record_valuation")
+                }}</Button>
+                <Button variant="outline" :disabled="waiting" @click="choose('disposition')">{{
+                  t(report.disposition ? "ownership.disposition.edit" : "ownership.record_disposition")
+                }}</Button>
+              </template>
               <Button variant="outline" @click="active === 'buyer' ? clearEditor() : choose('buyer')">{{
                 t("ownership.buyer.title")
               }}</Button>
@@ -450,10 +506,7 @@
             @saved="saved"
           />
           <OwnershipTransactionForm
-            v-if="
-              itemId &&
-              (active === 'purchase' || active === 'valuation' || active === 'sale' || active === 'disposition')
-            "
+            v-if="itemId && (active === 'valuation' || active === 'disposition')"
             :key="valuation?.id ?? active"
             :item-id="itemId"
             :report="report"
@@ -486,6 +539,7 @@
                 <span>{{ fmtDate(record.date) }} · {{ money(record.price) }} · {{ record.source }}</span>
                 <Button
                   v-if="record.id && report.canWrite"
+                  :disabled="waiting"
                   variant="outline"
                   size="sm"
                   @click="choose('valuation', record)"
@@ -534,6 +588,7 @@
                 v-if="itemId && report.canWrite && event.source === GarageCostSource.CostExpenseSource"
                 variant="outline"
                 size="sm"
+                :disabled="waiting"
                 @click="editExpense(event.sourceId)"
                 >{{ t("global.edit") }}</Button
               >
@@ -543,7 +598,7 @@
             v-if="report.nextOffset != null"
             variant="outline"
             :disabled="loading"
-            @click="load(report.nextOffset)"
+            @click="load(report.nextOffset, filters)"
             >{{ t("ownership.more") }}</Button
           >
           <p class="text-sm text-muted-foreground">

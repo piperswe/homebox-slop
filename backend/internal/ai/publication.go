@@ -23,7 +23,7 @@ type Flow struct {
 	Changed  bool     `json:"changed"`
 }
 
-// Impact binds an owner's confirmation to a precise input and policy.
+// Impact binds an owner's confirmation to a precise input and options.
 type Impact struct {
 	Version  int64    `json:"version"`
 	Rollback bool     `json:"rollback"`
@@ -51,7 +51,7 @@ func (b Binding) FlowID() string {
 	p.Name, p.Daily, p.ReviewSelected = " ", 0, false
 	fields := slices.Clone(b.data)
 	slices.Sort(fields)
-	return digest([]any{b.scope.Group, b.feature, b.connection.ID, b.grant.destination(), p, fields})
+	return digest([]any{b.scope.Group, b.feature, b.connection.ID, b.target.destination(), p, fields})
 }
 
 func (b Binding) fingerprint() string {
@@ -62,25 +62,21 @@ func (b Binding) fingerprint() string {
 	p.ID, p.Name, p.Connection, p.BatchSize, p.Daily = "", "", "", 0, 0
 	data := slices.Clone(b.data)
 	slices.Sort(data)
-	return digest([]any{"homebox-vector-v1", b.grant.Provider, b.grant.Endpoint, b.grant.Account, p, data})
+	return digest([]any{"homebox-vector-v1", b.target.Provider, b.target.Endpoint, b.target.Account, p, data})
 }
 
 func (b Binding) ready(ctx context.Context, q reader) error {
 	r, _ := requirement(b.feature)
 	for _, field := range b.data {
-		if !slices.Contains(r.Data, field) || !slices.Contains(b.grant.Data, field) {
+		if !slices.Contains(r.Data, field) || !slices.Contains(b.target.Data, field) {
 			return ErrPolicy
 		}
 	}
 	if !b.validData() {
 		return ErrPolicy
 	}
-	for i := 0; i < max(1, len(b.grant.Keys)); i++ {
-		if b.grant.Source == sourceSecret {
-			if _, err := b.runtime.secret(ctx, q, b.scope.Group, b.connection, b.grant); err != nil {
-				return err
-			}
-		} else if _, err := b.credential(ctx, i); err != nil {
+	if b.target.Source == sourceSecret {
+		if _, err := b.runtime.secret(ctx, q, b.scope.Group, b.connection, b.target); err != nil {
 			return err
 		}
 	}
@@ -119,7 +115,7 @@ func (b Binding) validData() bool {
 	case FeaturePhotos:
 		return b.Allows(FeaturePhotos) && (!b.profile.CrossModal || b.Allows(fieldQuery)) && (!b.profile.Joint || b.Allows("name"))
 	case FeatureRegions:
-		return b.Allows(FeaturePhotos) && (b.grant.Provider != providerWorkers || b.Allows("name"))
+		return b.Allows(FeaturePhotos) && !slices.ContainsFunc(b.contract().requires[opRegions], func(f string) bool { return !b.Allows(f) })
 	case FeatureOdometer:
 		return b.Allows(FeaturePhotos)
 	}
@@ -131,7 +127,7 @@ var ErrProbe = errors.New("test the current model and credential before applying
 
 func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, rollback bool) (Settings, error) {
 	if !rollback {
-		return rt.inherit(scope, st.Draft)
+		return st.Draft, nil
 	}
 	if st.PreviousRevision == 0 || st.PreviousUntil <= rt.now().Unix() {
 		return Settings{}, ErrConflict
@@ -142,7 +138,7 @@ func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, 
 	}
 	for i, c := range s.Connections {
 		current, ok := st.Active.connection(c.ID)
-		if slices.Contains(st.Disabled, c.ID) || !ok || current.Grant != c.Grant {
+		if slices.Contains(st.Disabled, c.ID) || !ok || !current.sameDestination(c) {
 			return Settings{}, ErrPolicy
 		}
 		s.Connections[i].CredentialVersion = current.CredentialVersion
@@ -152,7 +148,7 @@ func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, 
 
 func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, rollback bool) (Impact, Settings, error) {
 	plan := Impact{Version: st.Version, Rollback: rollback, Blocked: []string{}, Flows: []Flow{}, Disabled: []string{}, Rebuild: []string{}, Purge: []string{}}
-	if scope.Actor == uuid.Nil || !rt.policy.Enabled || st.Version == 0 {
+	if scope.Actor == uuid.Nil || st.Version == 0 {
 		return plan, Settings{}, ErrPolicy
 	}
 	if st.PendingRevision > 0 {
@@ -162,14 +158,14 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	if err != nil {
 		return plan, s, err
 	}
-	if err := rt.policy.validateProfiles(scope.Group, s); err != nil {
+	if err := rt.options.validateProfiles(scope.Group, s); err != nil {
 		return plan, s, err
 	}
 	s.Reactivate = nil
 	s.Approvals = map[string]string{}
 	s.Spaces = map[string]Space{}
 	for _, c := range s.Connections {
-		g, err := rt.policy.grant(scope.Group, c.Grant)
+		g, err := rt.options.target(scope.Group, c)
 		if err != nil || validateConnection(c, g) != nil {
 			return plan, s, ErrPolicy
 		}
@@ -179,7 +175,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	}
 	s.Destinations = map[string]string{}
 	for _, c := range s.Connections {
-		g, _ := rt.policy.grant(scope.Group, c.Grant)
+		g, _ := rt.options.target(scope.Group, c)
 		s.Destinations[c.ID] = g.destination()
 	}
 	for _, req := range Requirements() {
@@ -205,7 +201,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 			if slices.Contains(st.Disabled, b.connection.ID) && !slices.Contains(s.Reactivate, b.connection.ID) {
 				s.Reactivate = append(s.Reactivate, b.connection.ID)
 			}
-			plan.Flows = append(plan.Flows, Flow{f, id, b.grant.Provider, b.grant.Endpoint, b.profile.Model, a.Data, flow, st.Active.Approvals[key] != flow || slices.Contains(st.Disabled, b.connection.ID)})
+			plan.Flows = append(plan.Flows, Flow{f, id, b.target.Provider, b.target.Endpoint, b.profile.Model, a.Data, flow, st.Active.Approvals[key] != flow || slices.Contains(st.Disabled, b.connection.ID)})
 			plan.indexChange(b, s, st)
 		}
 	}
@@ -215,7 +211,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	if len(plan.Rebuild) > 0 && rt.index == nil {
 		plan.Blocked = append(plan.Blocked, "index/unavailable")
 	}
-	plan.Digest = digest([]any{scope, plan, s, rt.policy, st.ActiveRevision, st.Disabled})
+	plan.Digest = digest([]any{scope, plan, s, rt.options, st.ActiveRevision, st.Disabled})
 	return plan, s, nil
 }
 
@@ -364,16 +360,25 @@ func (rt *Runtime) planFeature(plan *Impact, st State, f string, a Assignment) b
 }
 
 // Match the entire vector contract, including the exact input permissions.
-// A narrower grant must always go through the filtered renderer.
+// A narrower target must always go through the filtered renderer.
 func (b Binding) matchesLegacyText() bool {
 	rt := b.runtime
-	migration, _ := rt.Migration(b.scope)
-	profile := migration.Assignments[FeatureSearch].Profile
-	if profile == "" {
+	endpoint, err := b.endpoint()
+	if err != nil {
 		return false
 	}
-	legacy, err := rt.binding(b.scope, migration, b.revision, FeatureSearch, profile)
-	return err == nil && b.fingerprint() == legacy.fingerprint()
+	for _, r := range rt.deployment.Routes {
+		if !r.Available || r.Feature != FeatureSearch || r.Provider != b.target.Provider || r.Model != b.profile.Model || endpoint != rt.legacyEndpoints[FeatureSearch+"/"+r.Model] {
+			continue
+		}
+		// Compare the vector contract without exposing or copying the deployment key.
+		req, _ := requirement(FeatureSearch)
+		legacy := b
+		legacy.profile = Profile{Operation: opEmbed, Model: r.Model, Dimensions: r.Dimensions, OmitDimensions: !r.RequestDimensions, QueryPrefix: r.QueryPrefix}
+		legacy.data = rt.legacyData(r, req)
+		return b.fingerprint() == legacy.fingerprint()
+	}
+	return false
 }
 
 // Copy eligible generation-zero rows under the publication lock. The normal
@@ -384,7 +389,7 @@ func (rt *Runtime) seedLegacyText(ctx context.Context, tx *sql.Tx, gid uuid.UUID
 		return ErrInvalid
 	}
 	c, _ := s.connection(p.Connection)
-	g, err := rt.policy.grant(gid, c.Grant)
+	g, err := rt.options.target(gid, c)
 	if err != nil {
 		return err
 	}

@@ -26,6 +26,7 @@ type OwnershipValuationInput struct {
 type OwnershipTransactionInput struct {
 	Date               string                 `json:"date"`
 	AmountMinor        *int64                 `json:"amountMinor,omitempty"        extensions:"x-nullable,x-omitempty"`
+	KeepAmount         bool                   `json:"keepAmount,omitempty"         extensions:"x-nullable,x-omitempty"`
 	ExpectedUpdatedAt  time.Time              `json:"expectedUpdatedAt"`
 	RequestKey         string                 `json:"requestKey"`
 	ReviewSale         bool                   `json:"reviewSale"`
@@ -117,9 +118,16 @@ func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *en
 		}
 		price = float64(amount.Minor) / math.Pow10(exponent)
 	}
+	if in.KeepAmount && !sale {
+		return uuid.Nil, fmt.Errorf("%w: only a sale can keep its recorded amount", garage.ErrOwnershipCost)
+	}
 	day := types.DateFromString(in.Date).Time()
 	update := tx.Entity.UpdateOneID(itemID)
 	if sale {
+		price, known, err := salePrice(item, in.AmountMinor, in.KeepAmount, collection.Currency, exponent)
+		if err != nil {
+			return uuid.Nil, err
+		}
 		if item.GarageDispositionKind != "" && (item.GarageDispositionKind != string(garage.DispositionSale) || item.GarageDispositionPrecision != string(garage.DispositionDay)) {
 			return uuid.Nil, ErrDispositionConflict
 		}
@@ -132,7 +140,7 @@ func (r *GarageRepository) ApplyOwnershipTransaction(ctx context.Context, tx *en
 		if err := disconnectCables(ctx, db, gid, itemID, nil); err != nil {
 			return uuid.Nil, err
 		}
-		update.SetSoldDate(day).SetSoldPrice(price).SetGarageSalePriceKnown(in.AmountMinor != nil)
+		update.SetSoldDate(day).SetSoldPrice(price).SetGarageSalePriceKnown(known)
 		if item.GarageDispositionKind != "" {
 			update.SetGarageDispositionDate(in.Date)
 		}

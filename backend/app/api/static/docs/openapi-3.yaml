@@ -7778,11 +7778,6 @@ paths:
           in: query
           schema:
             type: integer
-        - description: Catalog scope and pagination
-          name: key
-          in: query
-          schema:
-            type: integer
       responses:
         "200":
           description: OK
@@ -7950,7 +7945,7 @@ paths:
         - Bearer: []
       tags:
         - AI
-      summary: Get provider descriptors and grants
+      summary: Get provider descriptors and available features
       responses:
         "200":
           description: OK
@@ -10222,6 +10217,14 @@ components:
             type: string
         canRebuild:
           type: boolean
+        costMicros:
+          description: |-
+            Cost is what settled requests of this month are known to have cost.
+            Estimated is the part of it that no provider stated. UnknownCost
+            counts the requests Cost leaves out.
+          type: integer
+        estimatedMicros:
+          type: integer
         evidence:
           type: array
           items:
@@ -10241,9 +10244,12 @@ components:
         migration:
           $ref: "#/components/schemas/ai.Settings"
         spendMicros:
+          description: Spend is counted against the monthly limit and includes reservations.
           type: integer
         state:
           $ref: "#/components/schemas/ai.State"
+        unknownCostRequests:
+          type: integer
         warning:
           type: boolean
     ai.Annotation:
@@ -10330,6 +10336,9 @@ components:
       properties:
         available:
           type: boolean
+        canonicalSlug:
+          description: CanonicalSlug is the name the provider answers with for this model.
+          type: string
         contextLength:
           type: integer
         firstSeen:
@@ -10338,9 +10347,15 @@ components:
           type: string
         lastSeen:
           type: integer
+        price:
+          description: Price is what the provider's catalog lists, if it lists a usable one.
+          allOf:
+            - $ref: "#/components/schemas/ai.Rates"
     ai.Connection:
       type: object
       properties:
+        account:
+          type: string
         allow:
           type: array
           items:
@@ -10357,11 +10372,21 @@ components:
             type: string
         enabled:
           type: boolean
-        grant:
+        endpoint:
           type: string
         id:
           type: string
+        local:
+          type: boolean
         name:
+          type: string
+        prices:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ai.Price"
+        provider:
+          type: string
+        source:
           type: string
         timeout:
           type: integer
@@ -10393,8 +10418,23 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ai.Field"
+        formats:
+          description: Formats lists the request formats an operation offers besides its
+            default.
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
         id:
           type: string
+        models:
+          description: Models lists the operations of each model the provider documents.
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
         name:
           type: string
         operations:
@@ -10412,46 +10452,22 @@ components:
     ai.Destination:
       type: object
       properties:
-        account:
-          type: string
         attempts:
           type: integer
         concurrency:
-          type: integer
-        daily:
           type: integer
         data:
           type: array
           items:
             type: string
-        deny:
-          type: array
-          items:
-            type: string
         endpoint:
           type: string
-        extensions:
-          type: object
-          additionalProperties:
-            type: object
-            additionalProperties:
-              type: string
         features:
           type: array
           items:
             type: string
         id:
           type: string
-        keys:
-          type: integer
-        models:
-          type: array
-          items:
-            type: string
-        prices:
-          type: object
-          additionalProperties:
-            $ref: "#/components/schemas/ai.Price"
         provider:
           type: string
         source:
@@ -10465,10 +10481,15 @@ components:
           type: integer
         costMicros:
           type: integer
+        detail:
+          type: string
         dimensions:
           type: integer
         feature:
           type: string
+        httpStatus:
+          description: HTTPStatus and Detail describe the last attempt when it failed.
+          type: integer
         inputTokens:
           type: integer
         latencyMs:
@@ -10477,8 +10498,16 @@ components:
           type: integer
         profile:
           type: string
+        reportedCost:
+          description: |-
+            Reported is true when the provider stated every cost counted here.
+            Otherwise the cost is an estimate from a price.
+          type: boolean
         revision:
           type: integer
+        servedModel:
+          description: Served is the model that answered when it is not the one requested.
+          type: string
         signals:
           type: array
           items:
@@ -10653,7 +10682,9 @@ components:
           type: integer
         documentTask:
           type: string
-        extensions:
+        format:
+          description: Format selects a request format the provider offers for the
+            operation.
           type: string
         id:
           type: string
@@ -10705,6 +10736,26 @@ components:
           items:
             $ref: "#/components/schemas/ai.Descriptor"
         version:
+          type: integer
+    ai.Rates:
+      type: object
+      properties:
+        generation:
+          description: |-
+            Generation means a generated reply can cost extra, for reasoning,
+            tools or other output that is not metered here.
+          type: boolean
+        imageInput:
+          description: ImageInput means image inputs cost extra, at a rate not metered here.
+          type: boolean
+        inputPerMillion:
+          type: integer
+        opaque:
+          description: Opaque means the catalog lists a charge whose meaning is not known.
+          type: boolean
+        outputPerMillion:
+          type: integer
+        request:
           type: integer
     ai.Requirement:
       type: object
@@ -10776,20 +10827,14 @@ components:
     ai.Setup:
       type: object
       properties:
-        daily:
-          type: integer
         destinations:
           type: array
           items:
             $ref: "#/components/schemas/ai.Destination"
+        local:
+          type: boolean
         manifest:
           $ref: "#/components/schemas/ai.ProviderManifest"
-        manualOnly:
-          type: boolean
-        monthlyMicros:
-          type: integer
-        offline:
-          type: boolean
         requirements:
           type: array
           items:
@@ -10820,16 +10865,12 @@ components:
             type: string
         draft:
           $ref: "#/components/schemas/ai.Settings"
-        enabled:
-          type: boolean
         pendingRevision:
           type: integer
         previousRevision:
           type: integer
         previousUntil:
           type: integer
-        recovery:
-          type: boolean
         version:
           type: integer
     ai.Usage:
@@ -10842,6 +10883,8 @@ components:
         day:
           type: string
         errors:
+          type: integer
+        estimatedMicros:
           type: integer
         feature:
           type: string
@@ -10858,6 +10901,8 @@ components:
         retries:
           type: integer
         unknownCost:
+          type: integer
+        unsettled:
           type: integer
     attachment.Type:
       type: string
@@ -16441,6 +16486,19 @@ components:
           type: string
         warrantyExpires:
           type: string
+    repo.DetailRecords:
+      type: object
+      properties:
+        equipment:
+          type: boolean
+        ownership:
+          type: boolean
+        schedules:
+          type: boolean
+        warranties:
+          description: Warranties counts the contracts kept in addition to the item's own
+            warranty.
+          type: integer
     repo.DetailReference:
       type: object
       properties:
@@ -16545,6 +16603,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.RetainedComponent"
+          x-omitempty: true
+          nullable: true
+        keepAmount:
+          type: boolean
           x-omitempty: true
           nullable: true
         kind:
@@ -17675,6 +17737,19 @@ components:
         serialNumber:
           description: Identifications
           type: string
+        setPurchasePriceKnown:
+          description: >-
+            A zero price can mean "free" or "not recorded". Set these only to
+            say
+
+            which; without them a price keeps its meaning until it changes.
+          type: boolean
+          x-omitempty: true
+          nullable: true
+        setSoldPriceKnown:
+          type: boolean
+          x-omitempty: true
+          nullable: true
         soldDate:
           description: Sold
           type: string
@@ -19549,6 +19624,8 @@ components:
           type: boolean
         readingUnavailable:
           type: boolean
+        records:
+          $ref: "#/components/schemas/repo.DetailRecords"
         workDeferred:
           type: boolean
         workLimited:
@@ -20204,6 +20281,9 @@ components:
           nullable: true
         dispositionProceeds:
           $ref: "#/components/schemas/repo.DispositionProceeds"
+        dispositionRecorded:
+          description: False when Disposition only reflects the item's own sale date.
+          type: boolean
         events:
           type: array
           items:
@@ -20264,6 +20344,16 @@ components:
           nullable: true
         purchaseDate:
           type: string
+        recordedSalePrice:
+          description: The stored sale price, also when no sale is recorded yet.
+          allOf:
+            - $ref: "#/components/schemas/garage.CostAmount"
+          x-omitempty: true
+          nullable: true
+        recordedSalePriceInvalid:
+          description: The stored price cannot be part of a sale, so saving one needs
+            another amount.
+          type: boolean
         sale:
           allOf:
             - $ref: "#/components/schemas/garage.CostAmount"
@@ -20311,6 +20401,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/repo.RetainedComponent"
+          x-omitempty: true
+          nullable: true
+        keepAmount:
+          type: boolean
           x-omitempty: true
           nullable: true
         requestKey:
@@ -23861,8 +23955,6 @@ components:
           type: boolean
         force:
           type: boolean
-        key:
-          type: integer
     v1.AIVersion:
       type: object
       properties:

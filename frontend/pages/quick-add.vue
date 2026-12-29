@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import QuickAddCapture from "~/components/QuickAdd/Capture.vue";
   import QuickAddNotices from "~/components/QuickAdd/Notices.vue";
   import QuickAddSetup from "~/components/QuickAdd/Setup.vue";
@@ -54,21 +54,22 @@
 
 <template>
   <div>
-    <BaseContainer class="flex max-w-2xl flex-col gap-4">
-      <BaseSectionHeader as="h1">
-        {{ $t("menu.quick_add") }}
+    <BaseContainer>
+      <AppPageHeader :title="$t('menu.quick_add')">
         <template #description>{{ $t("pages.quick_add.description") }}</template>
-      </BaseSectionHeader>
-      <template v-if="quickAdd">
-        <QuickAddNotices :quick-add="quickAdd" />
-        <QuickAddCapture v-if="active" :quick-add="quickAdd" />
-        <QuickAddSetup v-else :quick-add="quickAdd" />
-      </template>
-      <div v-else class="flex flex-col gap-2 rounded-lg border p-4" role="status" data-testid="quick-add-unavailable">
-        <p>{{ $t("offline.not_cached") }}</p>
-        <Button class="self-start" :disabled="retrying" @click="retryUser">
-          {{ retrying ? $t("offline.retrying") : $t("offline.retry") }}
-        </Button>
+      </AppPageHeader>
+      <div class="flex max-w-2xl flex-col gap-4">
+        <template v-if="quickAdd">
+          <QuickAddNotices :quick-add="quickAdd" />
+          <QuickAddCapture v-if="active" :quick-add="quickAdd" />
+          <QuickAddSetup v-else :quick-add="quickAdd" />
+        </template>
+        <div v-else class="flex flex-col gap-2 rounded-lg border p-4" role="status" data-testid="quick-add-unavailable">
+          <p>{{ $t("offline.not_cached") }}</p>
+          <Button class="self-start" :disabled="retrying" @click="retryUser">
+            {{ retrying ? $t("offline.retrying") : $t("offline.retry") }}
+          </Button>
+        </div>
       </div>
     </BaseContainer>
   </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { toast } from "@/components/ui/sonner";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiClose from "~icons/mdi/close";
   import MdiLoading from "~icons/mdi/loading";
   import MdiPrinter from "~icons/mdi/printer";
@@ -266,29 +266,26 @@
 
 <template>
   <BaseContainer>
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <Button variant="ghost" size="icon" as-child>
-        <NuxtLink to="/label-templates" :aria-label="$t('components.label_template.editor.header.back')">
-          <MdiArrowLeft class="size-5" />
-        </NuxtLink>
-      </Button>
-      <div class="min-w-0 flex-1">
-        <h1 class="text-xl font-semibold">{{ $t("pages.label_templates.queue.title") }}</h1>
-        <p class="text-sm text-muted-foreground">{{ $t("pages.label_templates.queue.description") }}</p>
-      </div>
-      <Button variant="outline" :disabled="running || !queue.count.value" @click="clear">
-        {{ $t("pages.label_templates.queue.clear") }}
-      </Button>
-      <Button v-if="running" variant="outline" @click="cancel">{{ $t("global.cancel") }}</Button>
-      <Button
-        :disabled="running || ptouch.busy.value || !ptouch.supported || !loaded || !grouped.groups.length"
-        @click="printQueue"
-      >
-        <MdiLoading v-if="running" class="mr-2 size-4 animate-spin" />
-        <MdiPrinter v-else class="mr-2 size-4" />
-        {{ $t("pages.label_templates.queue.print") }}
-      </Button>
-    </div>
+    <AppPageHeader
+      :title="$t('pages.label_templates.queue.title')"
+      :back="{ to: '/label-templates', label: $t('menu.label_templates') }"
+    >
+      <template #description>{{ $t("pages.label_templates.queue.description") }}</template>
+      <template #actions>
+        <Button variant="outline" :disabled="running || !queue.count.value" @click="clear">
+          {{ $t("pages.label_templates.queue.clear") }}
+        </Button>
+        <Button v-if="running" variant="outline" @click="cancel">{{ $t("global.cancel") }}</Button>
+        <Button
+          :disabled="running || ptouch.busy.value || !ptouch.supported || !loaded || !grouped.groups.length"
+          @click="printQueue"
+        >
+          <MdiLoading v-if="running" class="mr-2 size-4 animate-spin" />
+          <MdiPrinter v-else class="mr-2 size-4" />
+          {{ $t("pages.label_templates.queue.print") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
     <p v-if="!ptouch.supported" class="mb-3 text-sm text-muted-foreground">
       {{ $t("components.label_template.print_dialog.ptouch_unsupported") }}

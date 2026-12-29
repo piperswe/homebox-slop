@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -59,10 +60,12 @@ type wireResult struct {
 	status int
 	body   []byte
 	err    error
+	// detail says why the provider refused, in the words of diagnose.
+	detail string
 }
 
 // sdkRequest accepts only requests built by our adapters. The relay verifies
-// the complete wire request, then invokes a closed-over, policy-bound send.
+// the complete wire request, then invokes a closed-over, destination-bound send.
 // No client-controlled URL, headers or bytes are forwarded from the listener.
 // Retain the original response so validation can detect missing fields and
 // private model IDs are never rewritten by Bifrost's provider-prefix parser.
@@ -165,12 +168,24 @@ func invokeSDK(ctx *schemas.BifrostContext, client *bifrost.Bifrost, op, model s
 		_, err := client.ResponsesRequest(ctx, req)
 		return err == nil
 	case opRerank:
-		var in schemas.BifrostRerankRequest
+		// Decode only what the SDK validates. Its own request type reads
+		// "provider" as a provider name, which rejects a routing object.
+		var in struct {
+			Query     string
+			Documents []schemas.RerankDocument
+		}
 		if json.Unmarshal(body, &in) != nil {
 			return false
 		}
-		in.Provider, in.Model, in.RawRequestBody, in.Fallbacks = schemas.OpenAI, model, body, nil
-		_, err := client.RerankRequest(ctx, &in)
+		for i, doc := range in.Documents {
+			// The SDK refuses blank documents. The relay still requires the
+			// original bytes, so this placeholder never reaches the provider.
+			if strings.TrimSpace(doc.Text) == "" && len(doc.Data) == 0 {
+				in.Documents[i].Text = "-"
+			}
+		}
+		req := &schemas.BifrostRerankRequest{Provider: schemas.OpenAI, Model: model, Query: in.Query, Documents: in.Documents, RawRequestBody: body}
+		_, err := client.RerankRequest(ctx, req)
 		return err == nil
 	}
 	return false

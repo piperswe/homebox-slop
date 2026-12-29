@@ -37,6 +37,7 @@ export enum DialogID {
   ItemDocument = "item-document",
   ItemVideo = "item-video",
   ItemVideoUpload = "item-video-upload",
+  ItemSetup = "item-setup",
   ItemTableSettings = "item-table-settings",
   PrintLabelTemplate = "print-label-template",
   ProductFind = "product-find",
@@ -120,7 +121,8 @@ export type DialogParamsMap = {
     onSelect?: (barcode: ProductBarcode) => void;
   };
   [DialogID.EditMaintenance]:
-    | { type: "create"; itemId: string | string[] }
+    // Without an item, the dialog asks for one.
+    | { type: "create"; itemId?: string | string[] }
     | {
         type: "update";
         maintenanceEntry: MaintenanceEntry | MaintenanceEntryWithDetails;

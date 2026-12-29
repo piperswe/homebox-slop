@@ -237,7 +237,23 @@ func TestOwnershipInventoryPricePresence(t *testing.T) {
 			require.False(t, current.Lifecycle.Partial)
 			inventory.SoldDate = types.Date{}
 			saveInventory()
+			require.Nil(t, current.Sale)
+			// The way field sync, merge and MCP save: read the item and write it back.
+			stored, err := f.repos.Entities.GetOneByGroup(ctx, ctx.GID, item.ID)
+			require.NoError(t, err)
+			roundTrip, err := stored.AsUpdate()
+			require.NoError(t, err)
+			_, err = f.repos.Entities.UpdateByGroup(ctx, ctx.GID, roundTrip)
+			require.NoError(t, err)
 			inventory.SoldDate = soldDay
+			saveInventory()
+			require.NotNil(t, current.Sale, "a sale without its date still sold for nothing")
+			require.Zero(t, current.Sale.Minor)
+			require.False(t, current.Lifecycle.Partial)
+			// Another price, and back to a zero nobody confirmed.
+			inventory.SoldPrice = 5
+			saveInventory()
+			inventory.SoldPrice = 0
 			saveInventory()
 			require.Nil(t, current.Sale)
 			require.NotNil(t, current.Purchase)

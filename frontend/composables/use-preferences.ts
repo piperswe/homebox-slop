@@ -32,7 +32,8 @@ export type DuplicateSettings = {
 
 export type LocationViewPreferences = {
   showDetails: boolean;
-  showEmpty: boolean;
+  // List an item's empty fields instead of naming them in one line
+  showEmptyItemFields: boolean;
   editorAdvancedView: boolean;
   itemDisplayView: ViewType;
   theme: ThemePreference;
@@ -76,7 +77,7 @@ export type LocationViewPreferences = {
 export type PreferenceSyncConfig = Partial<Record<keyof LocationViewPreferences, boolean>>;
 const DEFAULT_PREFERENCES: LocationViewPreferences = {
   showDetails: true,
-  showEmpty: true,
+  showEmptyItemFields: false,
   editorAdvancedView: false,
   itemDisplayView: "card",
   theme: "homebox",

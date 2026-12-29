@@ -113,8 +113,9 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   expect(settings.ok()).toBe(true);
   const created = await page.request.post("/api/v1/entities", { data: { name: "Toolbar kit", quantity: 1 } });
   expect(created.status()).toBe(201);
-  const { id } = await created.json();
-  const update = await page.request.patch(`/api/v1/entities/${id}`, { data: { id, purchasePrice: 42 } });
+  const item = await created.json();
+  const { id } = item;
+  const update = await page.request.put(`/api/v1/entities/${id}`, { data: { ...item, tagIds: [], purchasePrice: 42 } });
   expect(update.ok()).toBe(true);
   const child = await page.request.post("/api/v1/entities", {
     data: { name: "Toolbar kit component", quantity: 1, parentId: id },
@@ -133,10 +134,7 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
     "Overview",
     "Attachments",
     "Financial",
-    "Equipment",
-    "Ownership",
     "Contents",
-    "Issues",
     "Maintenance",
     "History",
   ]);
@@ -180,7 +178,7 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   const overview = tabs.getByRole("tab", { name: "Overview", exact: true });
   const attachments = tabs.getByRole("tab", { name: "Attachments" });
   await expect(overview).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Record Video" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add file" })).toHaveCount(0);
   await overview.focus();
   await overview.press("ArrowRight");
   await expect(attachments).toBeFocused();
@@ -188,7 +186,7 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   await attachments.press("Enter");
   await expect(attachments).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(`${path}?sample=literal%2B%2520&tab=attachments`);
-  await expect(page.getByRole("button", { name: "Record Video" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add file" })).toBeVisible();
   await page.goBack();
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await page.goForward();
@@ -247,7 +245,7 @@ test("clears a tab request when the user chooses Overview before Equipment loads
     await page.goto(`${path}?tab=equipment`);
     const tabs = page.getByRole("tablist", { name: "Item sections" });
     const overview = tabs.getByRole("tab", { name: "Overview", exact: true });
-    await expect(overview).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.getByRole("tab", { name: "Equipment" })).toHaveAttribute("aria-selected", "true");
     await overview.click();
     await expect(page).toHaveURL(path);
     gate.resolve();
@@ -429,8 +427,8 @@ test("warranty-only details and template capture preserve meaningful typed value
   expect(purchaseAndSale.ok(), await purchaseAndSale.text()).toBeTruthy();
   await page.reload();
   await expect(page.getByText("Notes without a sale date", { exact: true })).toBeVisible();
-  await expect(page.locator("#purchase-details").getByText("Purchase Price", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Sold Price", { exact: true })).toHaveCount(0);
+  await expect(page.locator("#purchase-details dt", { hasText: "Purchase Price" })).toHaveCount(0);
+  await expect(page.locator("dt", { hasText: "Sold Price" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "More actions", exact: true }).click();
   const posted = page.waitForResponse(r => r.url().endsWith("/api/v1/templates") && r.request().method() === "POST");

@@ -7,6 +7,10 @@ type BaseDetail = {
   name: string;
   literalName?: boolean;
   slot?: string;
+  /** The item field the edit form opens for this row. */
+  field?: string;
+  /** Zero is a value here, not a missing one. */
+  always?: boolean;
 };
 
 type DateDetail = BaseDetail & {
@@ -44,6 +48,7 @@ export type Details = Array<Detail | AnyDetail>;
 
 export function filterZeroValues(details: Details): Details {
   return details.filter(detail => {
+    if (detail.always) return true;
     switch (detail.type) {
       case "date":
         return validDate(detail.text);

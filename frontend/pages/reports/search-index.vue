@@ -1,11 +1,11 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import type { IndexCounts, SearchIndexProgress } from "@/lib/api/classes/stats";
 
   definePageMeta({ middleware: ["auth"] });
@@ -84,14 +84,13 @@
 
 <template>
   <BaseContainer class="flex flex-col gap-4">
-    <NuxtLink to="/collection/tools" class="flex items-center gap-1 self-start text-sm underline">
-      <MdiArrowLeft aria-hidden="true" />
-      {{ $t("search_index.back") }}
-    </NuxtLink>
-    <BaseSectionHeader as="h1">
-      <span>{{ $t("search_index.title") }}</span>
+    <AppPageHeader
+      :title="$t('search_index.title')"
+      :back="{ to: '/collection/tools', label: $t('collection.tabs.tools') }"
+      class="mb-0"
+    >
       <template #description>{{ $t("search_index.subtitle") }}</template>
-    </BaseSectionHeader>
+    </AppPageHeader>
     <div class="flex flex-wrap items-center gap-3">
       <Button variant="outline" :disabled="loading" @click="refresh">{{ $t("search_index.refresh") }}</Button>
       <span v-if="checked" class="text-sm text-muted-foreground">

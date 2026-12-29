@@ -280,13 +280,22 @@ export enum AttachmentType {
 export interface AiAdministration {
   blocked: string[];
   canRebuild: boolean;
+  /**
+   * Cost is what settled requests of this month are known to have cost.
+   * Estimated is the part of it that no provider stated. UnknownCost
+   * counts the requests Cost leaves out.
+   */
+  costMicros: number;
+  estimatedMicros: number;
   evidence: AiEvidence[];
   facts: Record<string, Record<string, AiAnnotation>>;
   history: AiAudit[];
   legacy: AiDeployment;
   migration: AiSettings;
+  /** Spend is counted against the monthly limit and includes reservations. */
   spendMicros: number;
   state: AiState;
+  unknownCostRequests: number;
   warning: boolean;
 }
 
@@ -335,22 +344,31 @@ export interface AiCatalog {
 
 export interface AiCatalogEntry {
   available: boolean;
+  /** CanonicalSlug is the name the provider answers with for this model. */
+  canonicalSlug: string;
   contextLength: number;
   firstSeen: number;
   id: string;
   lastSeen: number;
+  /** Price is what the provider's catalog lists, if it lists a usable one. */
+  price: AiRates;
 }
 
 export interface AiConnection {
+  account: string;
   allow: string[];
   attempts: number;
   concurrency: number;
   credentialVersion: number;
   deny: string[];
   enabled: boolean;
-  grant: string;
+  endpoint: string;
   id: string;
+  local: boolean;
   name: string;
+  prices: Record<string, AiPrice>;
+  provider: string;
+  source: string;
   timeout: number;
 }
 
@@ -367,7 +385,11 @@ export interface AiDeployment {
 export interface AiDescriptor {
   custom: boolean;
   fields: AiField[];
+  /** Formats lists the request formats an operation offers besides its default. */
+  formats: Record<string, string[]>;
   id: string;
+  /** Models lists the operations of each model the provider documents. */
+  models: Record<string, string[]>;
   name: string;
   operations: string[];
   protocol: string;
@@ -377,19 +399,12 @@ export interface AiDescriptor {
 }
 
 export interface AiDestination {
-  account: string;
   attempts: number;
   concurrency: number;
-  daily: number;
   data: string[];
-  deny: string[];
   endpoint: string;
-  extensions: Record<string, Record<string, string>>;
   features: string[];
   id: string;
-  keys: number;
-  models: string[];
-  prices: Record<string, AiPrice>;
   provider: string;
   source: string;
   timeout: number;
@@ -398,13 +413,23 @@ export interface AiDestination {
 export interface AiEvidence {
   attempts: number;
   costMicros: number;
+  detail: string;
   dimensions: number;
   feature: string;
+  /** HTTPStatus and Detail describe the last attempt when it failed. */
+  httpStatus: number;
   inputTokens: number;
   latencyMs: number;
   outputTokens: number;
   profile: string;
+  /**
+   * Reported is true when the provider stated every cost counted here.
+   * Otherwise the cost is an estimate from a price.
+   */
+  reportedCost: boolean;
   revision: number;
+  /** Served is the model that answered when it is not the one requested. */
+  servedModel: string;
   signals: string[];
   status: string;
   testedAt: number;
@@ -495,7 +520,8 @@ export interface AiProfile {
   daily: number;
   dimensions: number;
   documentTask: string;
-  extensions: string;
+  /** Format selects a request format the provider offers for the operation. */
+  format: string;
   id: string;
   joint: boolean;
   model: string;
@@ -521,6 +547,21 @@ export interface AiProviderManifest {
   protocols: AiDescriptor[];
   providers: AiDescriptor[];
   version: number;
+}
+
+export interface AiRates {
+  /**
+   * Generation means a generated reply can cost extra, for reasoning,
+   * tools or other output that is not metered here.
+   */
+  generation: boolean;
+  /** ImageInput means image inputs cost extra, at a rate not metered here. */
+  imageInput: boolean;
+  inputPerMillion: number;
+  /** Opaque means the catalog lists a charge whose meaning is not known. */
+  opaque: boolean;
+  outputPerMillion: number;
+  request: number;
 }
 
 export interface AiRequirement {
@@ -549,12 +590,9 @@ export interface AiSettings {
 }
 
 export interface AiSetup {
-  daily: number;
   destinations: AiDestination[];
+  local: boolean;
   manifest: AiProviderManifest;
-  manualOnly: boolean;
-  monthlyMicros: number;
-  offline: boolean;
   requirements: AiRequirement[];
   unavailable: string[];
 }
@@ -570,11 +608,9 @@ export interface AiState {
   activeRevision: number;
   disabled: string[];
   draft: AiSettings;
-  enabled: boolean;
   pendingRevision: number;
   previousRevision: number;
   previousUntil: number;
-  recovery: boolean;
   version: number;
 }
 
@@ -583,6 +619,7 @@ export interface AiUsage {
   costMicros: number;
   day: string;
   errors: number;
+  estimatedMicros: number;
   feature: string;
   inputTokens: number;
   latencyMs: number;
@@ -591,6 +628,7 @@ export interface AiUsage {
   reserved: number;
   retries: number;
   unknownCost: number;
+  unsettled: number;
 }
 
 export interface AttachmentcatalogCategory {
@@ -3379,6 +3417,14 @@ export interface DetailInventory {
   warrantyExpires: Date | string;
 }
 
+export interface DetailRecords {
+  equipment: boolean;
+  ownership: boolean;
+  schedules: boolean;
+  /** Warranties counts the contracts kept in addition to the item's own warranty. */
+  warranties: number;
+}
+
 export interface DetailReference {
   id: string;
   itemId: string;
@@ -3429,6 +3475,7 @@ export interface DispositionInput {
   expectedUpdatedAt: string;
   garageSaleIncludes?: RetainedInstallation[] | null;
   garageSaleKeeps?: RetainedComponent[] | null;
+  keepAmount?: boolean | null;
   kind: GarageDispositionKind;
   notes: string;
   precision: GarageDispositionPrecision;
@@ -3987,6 +4034,12 @@ export interface EntityUpdate {
   quantity: number;
   /** Identifications */
   serialNumber: string;
+  /**
+   * A zero price can mean "free" or "not recorded". Set these only to say
+   * which; without them a price keeps its meaning until it changes.
+   */
+  setPurchasePriceKnown?: boolean | null;
+  setSoldPriceKnown?: boolean | null;
   /** Sold */
   soldDate: Date | string;
   soldNotes: string;
@@ -4877,6 +4930,7 @@ export interface ItemDetailContext {
   profile: "ordinary" | "vehicle" | "cable" | "conflict";
   readingStale: boolean;
   readingUnavailable: boolean;
+  records: DetailRecords;
   workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;
@@ -5210,6 +5264,8 @@ export interface OwnershipReport {
   currencyExponent: number;
   disposition?: GarageDisposition | null;
   dispositionProceeds: DispositionProceeds;
+  /** False when Disposition only reflects the item's own sale date. */
+  dispositionRecorded: boolean;
   events: GarageCostEvent[];
   exclusions: string[];
   groupId: string;
@@ -5227,6 +5283,10 @@ export interface OwnershipReport {
   projects: OwnershipProjectReport[];
   purchase?: GarageCostAmount | null;
   purchaseDate: Date | string;
+  /** The stored sale price, also when no sale is recorded yet. */
+  recordedSalePrice?: GarageCostAmount | null;
+  /** The stored price cannot be part of a sale, so saving one needs another amount. */
+  recordedSalePriceInvalid: boolean;
   sale?: GarageCostAmount | null;
   saleDate: string;
   today: string;
@@ -5243,6 +5303,7 @@ export interface OwnershipTransactionInput {
   expectedUpdatedAt: string;
   garageSaleIncludes?: RetainedInstallation[] | null;
   garageSaleKeeps?: RetainedComponent[] | null;
+  keepAmount?: boolean | null;
   requestKey: string;
   reviewSale: boolean;
 }
@@ -6877,7 +6938,6 @@ export interface AIQueued {
 export interface AIRefresh {
   draft: boolean;
   force: boolean;
-  key: number;
 }
 
 export interface AIVersion {

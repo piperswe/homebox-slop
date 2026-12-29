@@ -630,7 +630,6 @@
         "tips": "Tips",
         "tips_sub": "Sök Tips",
         "toast": {
-            "asset_not_found": "Tillgång hittades inte",
             "attachment_deleted": "Bilaga borttagen",
             "attachment_too_large": "Bilagan är för stor: den överskrider serverns gräns för uppladdningsstorlek",
             "attachment_updated": "Bilaga uppdaterad",
@@ -711,7 +710,6 @@
         "show_items": "Visa objekt",
         "toast": {
             "failed_delete_location": "Det gick inte att ta bort platsen",
-            "failed_load_location": "Det gick inte att ladda platsen",
             "failed_update_location": "Det gick inte att uppdatera platsen",
             "location_deleted": "Platsen borttagen",
             "location_updated": "Platsen uppdaterad"
@@ -886,7 +884,6 @@
         "tag_delete_confirm": "Är du säker på att du vill ta bort denna tagg? Denna åtgärd kan inte ångras.",
         "toast": {
             "failed_delete_tag": "Det gick inte att ta bort taggen",
-            "failed_load_tag": "Det gick inte att läsa in taggen",
             "failed_update_tag": "Det gick inte att uppdatera taggen",
             "tag_deleted": "Tagg borttagen",
             "tag_updated": "Tagg uppdaterad"
@@ -961,9 +958,6 @@
         "import_export_sub": "Importera och exportera ditt lager till och från en CSV-fil. Detta är användbart för att migrera din inventering till en ny instans av Homebox.",
         "reports": "Rapporter",
         "reports_set": {
-            "asset_labels": "Tillgångs-ID-etiketter",
-            "asset_labels_button": "Etikett Generator",
-            "asset_labels_sub": "Skapar en utskrivbar PDF med etiketter för en rad tillgångs-ID. Dessa är inte specifikt bundna till ditt lager, varför du kan skriva ut etiketterna i förväg och använda dem i ditt lager i ett senare skede.",
             "bill_of_materials": "Materialförteckning",
             "bill_of_materials_button": "Skapa materialförteckning",
             "bill_of_materials_sub": "Genererar en CSV-fil (kommaseparerade värden) som kan importeras till ett kalkylprogram. Detta är en summering av ditt lager med grund saker och pris information."

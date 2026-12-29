@@ -7,6 +7,7 @@
 
   const props = defineProps<{
     item: EntityOut;
+    showPlans?: boolean;
   }>();
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const meterRevision = inject(itemMeterRevision, ref(0));
@@ -15,7 +16,7 @@
 
 <template>
   <BaseContainer class="flex flex-col gap-8">
-    <SchedulePanel ref="schedulePanel" :item-id="props.item.id" />
+    <SchedulePanel v-if="showPlans" ref="schedulePanel" :item-id="props.item.id" />
     <MaintenanceListView :current-item-id="props.item.id" @service-changed="schedulePanel?.refresh()" />
   </BaseContainer>
 </template>

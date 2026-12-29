@@ -16,7 +16,7 @@ func TestSDKWire(t *testing.T) {
 		{opEmbed, `"input":["test"],"dimensions":2`, `{"data":[{"index":0,"embedding":[1,0]}],"usage":{"total_tokens":2}}`},
 		{opChat, `"messages":[{"role":"user","content":"test"}]`, `{"choices":[{"index":0,"message":{"role":"assistant","content":"test"}}]}`},
 		{opResponses, `"input":"test"`, `{"id":"resp_1","object":"response","status":"completed","output":[]}`},
-		{opRerank, `"documents":["a","b"],"query":"test"`, `{"results":[{"index":0,"relevance_score":0.9}]}`},
+		{opRerank, `"documents":["a",""],"provider":{"allow_fallbacks":false,"data_collection":"deny","zdr":true},"query":"test","top_n":2`, `{"id":"gen-1","model":"rerank","provider":"Cohere","results":[{"index":0,"relevance_score":0.9},{"index":1,"relevance_score":0.1}],"usage":{"cost":0.000025,"search_units":1}}`},
 	} {
 		t.Run(tc.op, func(t *testing.T) {
 			t.Parallel()

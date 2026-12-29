@@ -1045,7 +1045,6 @@
         "tips": "Tipy",
         "tips_sub": "Tipy na vyhľadávanie",
         "toast": {
-            "asset_not_found": "Aktívum sa nenašlo",
             "attachment_deleted": "Príloha bola odstránená",
             "attachment_too_large": "Príloha je príliš veľká: prekračuje limit veľkosti nahrávania na server",
             "attachment_updated": "Príloha bola aktualizovaná",
@@ -1137,7 +1136,6 @@
         "show_items": "Zobraziť položky",
         "toast": {
             "failed_delete_location": "Miesto sa nepodarilo odstrániť",
-            "failed_load_location": "Miesto sa nepodarilo načítať",
             "failed_update_location": "Miesto sa nepodarilo aktualizovať",
             "location_deleted": "Miesto bolo odstránené",
             "location_updated": "Miesto bolo aktualizované"
@@ -1449,7 +1447,6 @@
         "tag_delete_confirm": "Naozaj chcete odstrániť tento štítok? Túto akciu nie je možné odvolať.",
         "toast": {
             "failed_delete_tag": "Štítok sa nepodarilo odstrániť",
-            "failed_load_tag": "Štítok sa nepodarilo načítať",
             "failed_update_tag": "Štítok sa nepodarilo aktualizovať",
             "tag_deleted": "Štítok bol odstránený",
             "tag_updated": "Štítok bol aktualizovaný"
@@ -1534,9 +1531,6 @@
         "labels_sub": "Navrhujte šablóny etikiet a tlačte ich pre položky a miesta.",
         "reports": "Správy",
         "reports_set": {
-            "asset_labels": "Identifikačné štítky položiek",
-            "asset_labels_button": "Generátor štítkov",
-            "asset_labels_sub": "Generuje tlačiteľné PDF štítkov pre rad Asset ID. Tieto nie sú špecifické pre váš inventár, takže štítky si môžete vytlačiť vopred a aplikovať ich na váš inventár, keď ich dostanete.",
             "bill_of_materials": "Súpis položiek",
             "bill_of_materials_button": "Generovať kusovník",
             "bill_of_materials_sub": "Vygeneruje súbor CSV (Comma Separated Values), ktorý možno importovať do tabuľkového procesora. Toto je súhrn vášho inventára so základnými informáciami o položkách a cenách."

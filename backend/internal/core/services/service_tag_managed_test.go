@@ -56,13 +56,13 @@ func TestManagedTagReview(t *testing.T) {
 		_, _ = fmt.Fprint(w, `{"answers":{"t0":{"type":"noul","noul":0.70},"t1":{"type":"noul","noul":0.69}}}`)
 	}))
 	defer server.Close()
-	g := ai.Grant{ID: "tags", Groups: []string{group.ID.String()}, Provider: "openrouter", Endpoint: server.URL + "/api/v1", Networks: []string{aiLoopbackNetwork}, Features: []string{ai.FeatureTags}, Data: []string{"name", "paths"}, Source: "keyless", Version: 1, Attempts: 1, Timeout: 15, Concurrency: 1}
-	rt := ai.NewRuntime(ai.NewStore(f.client.Sql(), ai.Policy{Enabled: true, ManualOnly: true, Grants: []ai.Grant{g}}), embed.NewInferenceLimits(3))
+	g := ai.Target{ID: "tags", Provider: "openrouter", Endpoint: server.URL + "/api/v1", Networks: []string{aiLoopbackNetwork}, Features: []string{ai.FeatureTags}, Data: []string{"name", "paths"}, Source: "keyless", Version: 1, Attempts: 1, Timeout: 15, Concurrency: 1}
+	rt := ai.NewRuntime(ai.NewStore(f.client.Sql(), ai.Options{ManualOnly: true, TestTargets: []ai.Target{g}}), embed.NewInferenceLimits(3))
 	svc := f.svc.TagSuggestions
 	svc.runtime = rt
 	scope := scopeFor(ctx)
 	settings := ai.Settings{
-		Connections: []ai.Connection{{ID: "one", Name: "Local", Grant: g.ID, Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}},
+		Connections: []ai.Connection{{ID: "one", Name: "Local", Provider: g.ID, Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}},
 		Profiles:    []ai.Profile{{ID: "p", Name: "Decide", Connection: "one", Model: model, Operation: "decisions", ReviewSelected: true}},
 		Assignments: map[string]ai.Assignment{ai.FeatureTags: {Mode: ai.ModeAssigned, Profile: "p", Data: g.Data}},
 	}

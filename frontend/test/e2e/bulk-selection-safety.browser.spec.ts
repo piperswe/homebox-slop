@@ -60,7 +60,7 @@ test("deselecting one item retains the other matches across unlisted pages", asy
     await route.continue();
   });
   try {
-    await page.getByRole("textbox", { name: "Search", exact: true }).fill("Selection fixture 12");
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill("Selection fixture 12");
     await requested.promise;
     await expect(page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select All" })).toBeDisabled();
     release.resolve();

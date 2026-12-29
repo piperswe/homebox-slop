@@ -39,7 +39,7 @@ func requirement(feature string) (Requirement, bool) {
 	return Requirement{}, false
 }
 
-func (p Policy) validateProfiles(gid uuid.UUID, s Settings) error {
+func (p Options) validateProfiles(gid uuid.UUID, s Settings) error {
 	ids := map[string]bool{}
 	for i, profile := range s.Profiles {
 		if ids[profile.ID] || !identifier.MatchString(profile.ID) || !validName(profile.Name) {
@@ -50,8 +50,8 @@ func (p Policy) validateProfiles(gid uuid.UUID, s Settings) error {
 		if !ok {
 			return fmt.Errorf("profiles[%d].connection: %w", i, ErrMissing)
 		}
-		g, err := p.grant(gid, c.Grant)
-		if err != nil || !c.permits(g, profile.Model) {
+		g, err := p.target(gid, c)
+		if err != nil || !c.permits(profile.Model) {
 			return fmt.Errorf("profiles[%d].model: %w", i, ErrPolicy)
 		}
 		if err := validateOptions(profile, g); err != nil {
@@ -66,18 +66,23 @@ func (p Policy) validateProfiles(gid uuid.UUID, s Settings) error {
 	return nil
 }
 
-func validateOptions(p Profile, g Grant) error {
-	if !slices.Contains(reviewedContracts()[g.Provider].operations, p.Operation) || p.Operation == opList {
+func validateOptions(p Profile, g Target) error {
+	c := contracts[g.Provider]
+	if !slices.Contains(c.operations, p.Operation) || p.Operation == opList || !c.supports(p) {
 		return ErrPolicy
-	}
-	if _, err := extensions(p, g); err != nil {
-		return err
 	}
 	if len(p.ModelRevision) > 256 || p.Daily < 0 || p.Daily > 10000000 {
 		return ErrInvalid
 	}
+	if p.Format != "" && !slices.Contains(c.formats[p.Operation], p.Format) {
+		return ErrInvalid
+	}
+	// This dialect has no field for a task.
+	if c.dialects[variant(p.Operation, p.Format)] == dialectInput && p.QueryTask+p.DocumentTask != "" {
+		return ErrInvalid
+	}
 	// Require that every submitted option is meaningful for this transport.
-	clean := Profile{ID: p.ID, Name: p.Name, Connection: p.Connection, Model: p.Model, ModelRevision: p.ModelRevision, Operation: p.Operation, Daily: p.Daily, Extensions: p.Extensions}
+	clean := Profile{ID: p.ID, Name: p.Name, Connection: p.Connection, Model: p.Model, ModelRevision: p.ModelRevision, Operation: p.Operation, Daily: p.Daily, Format: p.Format}
 	if err := copyOptions(&clean, p); err != nil {
 		return err
 	}
@@ -141,13 +146,13 @@ func generationOptions(dst *Profile, p Profile) error {
 	return nil
 }
 
-func (p Policy) validateAssignment(gid uuid.UUID, s Settings, feature string, a Assignment) error {
+func (p Options) validateAssignment(gid uuid.UUID, s Settings, feature string, a Assignment) error {
 	r, ok := requirement(feature)
 	if !ok {
 		return ErrInvalid
 	}
 	switch a.Mode {
-	case ModeDisabled, ModeInherited:
+	case ModeDisabled:
 		if a.Profile != "" || len(a.Alternatives) > 0 || len(a.Data) > 0 {
 			return ErrInvalid
 		}
@@ -174,7 +179,7 @@ func (p Policy) validateAssignment(gid uuid.UUID, s Settings, feature string, a 
 		if !ok {
 			return ErrMissing
 		}
-		g, err := p.grant(gid, c.Grant)
+		g, err := p.target(gid, c)
 		if err != nil || !slices.Contains(g.Features, feature) {
 			return ErrPolicy
 		}

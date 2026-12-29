@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
+
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -18,6 +18,28 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
+
+func TestGenerationZeroKeepsVisualSearch(t *testing.T) {
+	ctx := t.Context()
+	db := openMigratedTestDB(t)
+	group, _ := newTestFixture(t, db)
+	var cfg config.Config
+	cfg.Search.Driver = DriverEmbedding
+	cfg.Search.Embedding = config.EmbeddingConf{Experimental: true, ImageSearch: true}
+	rt := ai.Open(db.Sql(), &cfg, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
+	e := newEmbeddingEngineWithProvider(embed.Unavailable(), cfg.Search.Embedding, db, nil, false, rt)
+	defer func() { _ = e.Close() }()
+	scope := ai.Scope{Group: group.ID, Actor: uuid.New()}
+	require.True(t, e.ForGroup(ctx, group.ID).ImageSearchEnabled())
+	v, err := rt.SaveDraft(ctx, scope, 0, ai.Settings{})
+	require.NoError(t, err)
+	require.Same(t, e, e.ForGroup(ctx, group.ID))
+	plan, err := rt.Plan(ctx, scope, v, false)
+	require.NoError(t, err)
+	_, err = rt.Apply(ctx, scope, ai.Approval{Version: v, Digest: plan.Digest, Clear: true}, false)
+	require.NoError(t, err)
+	require.False(t, e.ForGroup(ctx, group.ID).ImageSearchEnabled())
+}
 
 func TestGenerationSwitch(t *testing.T) {
 	ctx := t.Context()
@@ -52,18 +74,12 @@ func TestGenerationSwitch(t *testing.T) {
 	}))
 	defer server.Close()
 	scope := ai.Scope{Group: group.ID, Actor: uuid.New()}
-	policy := ai.Policy{Enabled: true, ManagedOnly: true, ManualOnly: true, Grants: []ai.Grant{{ID: "local", Version: 1, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Source: "keyless", Groups: []string{scope.Group.String()}, Data: []string{"name", "query"}, Features: []string{ai.FeatureSearch}}}}
-	file := filepath.Join(t.TempDir(), "policy.json")
-	raw, err := json.Marshal(policy)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(file, raw, 0600))
 	var cfg config.Config
 	cfg.Search.Driver = DriverEmbedding
-	rt, err := ai.Open(ctx, db.Sql(), &cfg, file, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
-	require.NoError(t, err)
+	rt := ai.Open(db.Sql(), &cfg, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
 	e := newEmbeddingEngineWithProvider(embed.Unavailable(), cfg.Search.Embedding, db, nil, false, rt)
 	defer func() { _ = e.Close() }()
-	d := ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Test", Grant: "local", Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}}, Profiles: []ai.Profile{{ID: "p", Connection: "one", Name: "Text", Model: "first", Operation: "embeddings", BatchSize: 8, Dimensions: 2}}, Assignments: map[string]ai.Assignment{ai.FeatureSearch: {Mode: ai.ModeAssigned, Profile: "p", Data: []string{"name", "query"}}}}
+	d := ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Test", Provider: "openai", Endpoint: server.URL + "/v1", Local: true, Source: "keyless", Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}}, Profiles: []ai.Profile{{ID: "p", Connection: "one", Name: "Text", Model: "first", Operation: "embeddings", BatchSize: 8, Dimensions: 2}}, Assignments: map[string]ai.Assignment{ai.FeatureSearch: {Mode: ai.ModeAssigned, Profile: "p", Data: []string{"name", "query"}}}}
 	publish := func(rollback bool) {
 		st, err := rt.Read(ctx, group.ID)
 		require.NoError(t, err)
@@ -166,16 +182,10 @@ func TestGenerationZeroMigration(t *testing.T) {
 	}))
 	defer server.Close()
 	scope := ai.Scope{Group: group.ID, Actor: uuid.New()}
-	grant := ai.Grant{ID: "local", Version: 1, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Source: "keyless", Groups: []string{scope.Group.String()}, Data: ai.Requirements()[0].Data, Features: []string{ai.FeatureSearch}}
-	raw, err := json.Marshal(ai.Policy{Enabled: true, ManualOnly: true, Grants: []ai.Grant{grant}})
-	require.NoError(t, err)
-	file := filepath.Join(t.TempDir(), "policy.json")
-	require.NoError(t, os.WriteFile(file, raw, 0600))
 	var cfg config.Config
 	cfg.Search.Driver = DriverEmbedding
-	cfg.Search.Embedding = config.EmbeddingConf{Provider: "openai", Model: "local-model", BaseURL: grant.Endpoint, Dimensions: 2}
-	rt, err := ai.Open(ctx, db.Sql(), &cfg, file, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
-	require.NoError(t, err)
+	cfg.Search.Embedding = config.EmbeddingConf{Provider: "openai", Model: "local-model", BaseURL: server.URL + "/v1", Dimensions: 2}
+	rt := ai.Open(db.Sql(), &cfg, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
 	provider, err := embed.NewProvider(cfg.Search.Embedding)
 	require.NoError(t, err)
 	e := newEmbeddingEngineWithProvider(provider, cfg.Search.Embedding, db, nil, false, rt)

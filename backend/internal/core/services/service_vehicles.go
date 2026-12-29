@@ -90,6 +90,14 @@ func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailCo
 		return repo.ItemDetailContext{}, err
 	}
 	out, err := s.repos.Entities.ItemDetail(ctx, group, item, detail)
+	if err != nil {
+		return out, err
+	}
+	// These reveal that private records exist, so they follow the same policy.
+	if out.Profile != "conflict" && RequireGaragePrivateAccess(ctx) == nil {
+		cables := out.CableAccess == repo.CableRead || out.CableAccess == repo.CableWrite
+		out.Records, err = s.repos.Garage.DetailRecords(ctx, ctx.GID, id, cables)
+	}
 	if err != nil || out.Garage.Profile == nil {
 		return out, err
 	}

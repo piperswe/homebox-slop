@@ -1,8 +1,8 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { useTimeoutFn } from "@vueuse/core";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -189,8 +189,9 @@
 <template>
   <div>
     <BaseContainer class="flex flex-col gap-4">
-      <BaseSectionHeader as="h1"> {{ $t("menu.value") }} </BaseSectionHeader>
-      <p class="text-sm text-muted-foreground">{{ $t("value.intro") }}</p>
+      <AppPageHeader :title="$t('menu.value')" class="mb-0">
+        <template #description>{{ $t("value.intro") }}</template>
+      </AppPageHeader>
 
       <p v-if="failed" role="alert" class="text-sm text-destructive">
         {{ $t("value.load_failed") }}

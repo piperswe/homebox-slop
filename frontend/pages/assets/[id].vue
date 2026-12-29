@@ -1,13 +1,10 @@
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
-  import { toast } from "@/components/ui/sonner";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
   import ItemCard from "~/components/Item/Card.vue";
-  import { onVerifiedReachability } from "~/composables/use-connectivity";
+  import { isAssetId, isRecordId } from "~~/lib/record-state";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
-
-  const { t } = useI18n();
 
   definePageMeta({
     middleware: ["auth"],
@@ -18,11 +15,23 @@
   const app = useNuxtApp();
   const preferences = useViewPreferences();
   const auth = useAuthContext();
+  // Until one is chosen it is the default one, so choosing that changes nothing.
+  const collection = computed(() => preferences.value.collectionId ?? auth.user?.defaultGroupId ?? null);
   const items = shallowRef<EntitySummary[]>([]);
-  const pending = ref(true);
-  const offline = ref(false);
+  const isResult = (data: unknown): data is { items: EntitySummary[] } => {
+    const rows = (data as { items?: unknown } | null | undefined)?.items;
+    return Array.isArray(rows) && rows.every(row => isRecordId(row?.id));
+  };
+  const unavailable = useUnavailableOffline(
+    () => reload(),
+    () => state.value === "loading"
+  );
+  const { state, loading, ask, checked, lost } = useRecordState({
+    validId: isAssetId,
+    isRecord: isResult,
+    scope: () => JSON.stringify([auth.sessionVersion, collection.value]),
+  });
   let active: AbortController | undefined;
-  let stopRecovery: (() => void) | undefined;
 
   const assetId = computed(() => {
     const route = router.currentRoute.value;
@@ -32,42 +41,33 @@
   function cancelLookup() {
     active?.abort();
     active = undefined;
-    stopRecovery?.();
-    stopRecovery = undefined;
   }
 
-  async function load(id: string, collection: string | null) {
+  async function load(id: string) {
     cancelLookup();
     const controller = new AbortController();
     active = controller;
     const { signal } = controller;
     const current = () => active === controller && !signal.aborted && assetId.value === id;
     items.value = [];
-    pending.value = true;
-    offline.value = false;
+    loading();
 
     try {
-      const api = await app.runWithContext(() => useUserApi(collection));
+      const api = await app.runWithContext(() => useUserApi(collection.value));
       if (!current()) return;
-      const result = await api.assets.get(id, -1, -1, { signal });
+      const response = await ask(id, () => api.assets.get(id, -1, -1, { signal }));
       if (!current()) return;
-      if (result.networkError) {
-        offline.value = true;
-        toast.error(t("offline.not_cached"), { id: "offline-not-cached" });
-        stopRecovery = onVerifiedReachability(() => {
-          if (current()) void load(id, collection);
-        });
-        return;
-      }
+      const result = checked(id, response);
+      unavailable(result);
       if (result.error || !result.data) {
-        toast.error(t("items.toast.failed_to_load_asset"));
-        await router.replace("/home");
+        lost(id, result);
         return;
       }
+      if (!isResult(result.data)) throw new Error("Malformed asset response");
       const rows = result.data.items;
       if (rows.length === 0) {
-        toast.error(t("items.toast.asset_not_found"));
-        await router.replace("/home");
+        // An unknown asset ID is answered with an empty list, not a 404.
+        lost(id, { status: 404 });
       } else if (rows.length === 1) {
         const entity = rows[0]!;
         const page = entity.entityType?.isLocation ? "location" : "item";
@@ -78,16 +78,20 @@
     } catch (error) {
       if (!current()) return;
       console.error("[asset-lookup] lookup failed", error);
-      toast.error(t("items.toast.failed_to_load_asset"));
-    } finally {
-      if (current()) pending.value = false;
+      lost(id, null);
     }
   }
 
+  function reload() {
+    if (assetId.value) void load(assetId.value);
+  }
+
   watch(
-    [assetId, () => preferences.value.collectionId, () => auth.sessionVersion],
-    ([id, collection]) => {
-      if (id) void load(id, collection ?? null);
+    [assetId, collection, () => auth.sessionVersion],
+    ([id]) => {
+      // What the last lookup was waiting for no longer matters.
+      unavailable({});
+      if (id) void load(id);
       else cancelLookup();
     },
     { immediate: true, flush: "sync" }
@@ -97,12 +101,15 @@
 
 <template>
   <BaseContainer>
-    <p v-if="offline" role="status">{{ $t("offline.not_cached") }}</p>
-    <section v-else-if="!pending && items.length > 1">
-      <BaseSectionHeader class="mb-5"> {{ $t("items.associated_with_multiple") }} </BaseSectionHeader>
+    <section v-if="items.length > 1">
+      <AppPageHeader
+        :title="$t('items.associated_with_multiple')"
+        :back="{ to: '/search', label: $t('menu.search') }"
+      />
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <ItemCard v-for="item in items" :key="item.id" :item="item" />
       </div>
     </section>
+    <DetailStatus v-else-if="assetId" record="asset" :state="state" @retry="reload" />
   </BaseContainer>
 </template>

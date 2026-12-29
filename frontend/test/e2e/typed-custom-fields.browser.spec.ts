@@ -55,11 +55,15 @@ async function stored(page: Page, id: string) {
 
 async function openEditor(page: Page, kind: string, id: string) {
   await page.goto(`/${kind}/${id}/edit`);
-  const advanced = page.getByRole("switch", { name: "Advanced" });
-  await expect(advanced).toBeVisible();
-  if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
+  // An item names the section and opens it; a location still hides it behind a switch.
+  const item = kind === "item";
+  const toggle = item
+    ? page.getByRole("group", { name: "Custom Fields" }).getByRole("button", { name: /Custom Fields/ })
+    : page.getByRole("switch", { name: "Advanced" });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute(item ? "aria-expanded" : "aria-checked")) !== "true") await toggle.click();
   await expect(page.getByRole("heading", { name: "Custom Fields" })).toBeVisible();
-  return advanced;
+  return toggle;
 }
 
 const row = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
@@ -160,12 +164,12 @@ for (const kind of ["item", "location"] as const) {
   test(`${kind} keeps the stored time of day when a date is cleared and picked again`, async ({ page }) => {
     await collection(page);
     const id = await create(page, kind, [{ name: "Recorded at", type: "time", timeValue: instant }]);
-    const advanced = await openEditor(page, kind, id);
+    const toggle = await openEditor(page, kind, id);
     await row(page, "Recorded at").getByRole("button", { name: "Clear value" }).click();
     await expect(dateInput(row(page, "Recorded at"))).toHaveValue("");
-    await advanced.click();
-    await expect(page.getByRole("heading", { name: "Custom Fields" })).toHaveCount(0);
-    await advanced.click();
+    await toggle.click();
+    await expect(row(page, "Recorded at")).toBeHidden();
+    await toggle.click();
     // The empty picker opens on the current month, so go to the stored one.
     const field = row(page, "Recorded at");
     await dateInput(field).click();
@@ -255,6 +259,8 @@ test("a template preview shows the typed values its item gets", async ({ page })
   await expect(shown("East of UTC")).toContainText("March 13th, 2026");
   await expect(shown("West of UTC")).toContainText("March 15th, 2026");
 
+  await dialog.getByRole("combobox", { name: "Parent Location" }).click();
+  await page.getByRole("option").first().click();
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page).toHaveURL(/\/item\//);
   const id = new URL(page.url()).pathname.split("/")[2]!;

@@ -70,10 +70,9 @@ const (
 	ModeProduction  = "production"
 )
 
-// AIConf points at the operator policy, never at a collection-supplied path.
+// AIConf sets the PostgreSQL index build budget.
 type AIConf struct {
-	IndexBytes int64  `yaml:"index_bytes" conf:"env:AI_INDEX_BYTES"`
-	PolicyFile string `yaml:"policy_file" conf:"env:AI_POLICY_PATH"`
+	IndexBytes int64 `yaml:"index_bytes" conf:"env:AI_INDEX_BYTES"`
 }
 
 type Config struct {

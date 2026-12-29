@@ -25,6 +25,7 @@ docker run --rm --init --ipc=host --workdir /app/frontend \
   --mount "type=bind,source=$RUNNER_TEMP/app/frontend/node_modules,target=/app/frontend/node_modules,readonly" \
   --mount "type=bind,source=$PWD/frontend/package.json,target=/app/frontend/package.json,readonly" \
   --mount "type=bind,source=$PWD/frontend/lib/api/types/data-contracts.ts,target=/app/frontend/lib/api/types/data-contracts.ts,readonly" \
+  --mount "type=bind,source=$PWD/frontend/lib/navigation.ts,target=/app/frontend/lib/navigation.ts,readonly" \
   --mount "type=bind,source=$PWD/frontend/public/no-image.jpg,target=/app/frontend/public/no-image.jpg,readonly" \
   --mount "type=bind,source=$PWD/frontend/test,target=/app/frontend/test,readonly" \
   "$image" sh -ec '
