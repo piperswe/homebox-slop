@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { toast } from "@/components/ui/sonner";
   import MdiDownload from "~icons/mdi/download";
   import MdiLoading from "~icons/mdi/loading";
@@ -146,10 +147,12 @@
 
 <template>
   <BaseContainer>
-    <div class="mb-6">
-      <h1 class="text-2xl font-semibold">{{ $t("reports.label_generator.title") }}</h1>
-      <p class="text-muted-foreground">{{ $t("reports.label_generator.description") }}</p>
-    </div>
+    <AppPageHeader
+      :title="$t('reports.label_generator.title')"
+      :back="{ to: '/label-templates', label: $t('menu.label_templates') }"
+    >
+      <template #description>{{ $t("reports.label_generator.description") }}</template>
+    </AppPageHeader>
 
     <Card class="mb-6">
       <CardHeader>

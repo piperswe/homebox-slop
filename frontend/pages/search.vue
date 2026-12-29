@@ -18,6 +18,7 @@
   import { Switch } from "@/components/ui/switch";
   import { Separator } from "@/components/ui/separator";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import SearchFilter from "~/components/Search/Filter.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
@@ -266,11 +267,27 @@
     });
   }
 
+  // The router restores the position on the way back, but does so before there are
+  // results to scroll through. Kept in the history entry, it is gone when that is.
+  const returnedTo: number | undefined = window.history.state?.searchScroll;
+  onBeforeRouteLeave((_to, from) => {
+    const entry = window.history.state;
+    // On the way back or forward the entry is already the next page's.
+    if (entry?.current === from.fullPath) {
+      window.history.replaceState({ ...entry, searchScroll: window.scrollY }, "");
+    }
+  });
   onMounted(async () => {
     await startRouteRestore(false);
-    if (!left) {
+    if (left) return;
+    if (!returnedTo) {
       window.scroll({ top: 0, left: 0, behavior: "smooth" });
+      return;
     }
+    // The results are hidden until the loading indicator's minimum time is up.
+    await until(loading).toBe(false);
+    await nextTick();
+    if (!left && window.scrollY === 0) window.scroll({ top: returnedTo });
   });
 
   const locationsStore = useLocationStore();
@@ -989,10 +1006,17 @@
 
 <template>
   <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
-    <h1 class="sr-only">{{ $t("menu.search") }}</h1>
+    <AppPageHeader :title="$t('menu.search')">
+      <template #actions>
+        <Button variant="outline" @click="openDialog(DialogID.ProductFind)">
+          <MdiBarcodeScan />
+          {{ $t("components.item.product_find.open") }}
+        </Button>
+      </template>
+    </AppPageHeader>
     <div v-if="locations && tags">
-      <div class="flex flex-wrap items-end gap-4 md:flex-nowrap">
-        <div class="w-full">
+      <div class="flex items-start gap-2 md:gap-4">
+        <div class="min-w-0 flex-1">
           <Input v-model:model-value="query" :placeholder="$t('global.search')" class="h-12" :disabled="!!queryImage" />
           <div v-if="imageSearchEnabled" class="flex items-center gap-2">
             <label class="cursor-pointer rounded border p-2">
@@ -1033,14 +1057,10 @@
             <p>{{ $t("items.query_id", { id: lookedUpAssetId }) }}</p>
           </div>
         </div>
-        <Button class="mb-auto h-12 w-full md:w-auto" @click.prevent="submit">
+        <Button class="size-12 md:w-auto" :aria-label="$t('global.search')" @click.prevent="submit">
           <MdiLoading v-if="loading" class="animate-spin" />
           <MdiMagnify v-else />
-          {{ $t("global.search") }}
-        </Button>
-        <Button variant="outline" class="mb-auto h-12 w-full md:w-auto" @click="openDialog(DialogID.ProductFind)">
-          <MdiBarcodeScan class="mr-2" />
-          {{ $t("components.item.product_find.open") }}
+          <span class="hidden md:inline">{{ $t("global.search") }}</span>
         </Button>
       </div>
 

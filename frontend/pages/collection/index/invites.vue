@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
   import { Button } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -177,28 +178,14 @@
 
 <template>
   <div class="space-y-4">
-    <Teleport to="#collection-header-actions" defer>
-      <TooltipProvider :delay-duration="0">
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button
-              v-write-guard
-              class="size-8"
-              variant="outline"
-              size="icon"
-              :aria-label="$t('collection.create_invite')"
-              :disabled="loading || !selectedId"
-              @click="handleOpenCreate"
-            >
-              <MdiPlus class="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {{ $t("collection.create_invite") }}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </Teleport>
+    <AppPageHeader :level="2" :title="$t('collection.tabs.invites')" class="mb-0">
+      <template #actions>
+        <Button v-write-guard :disabled="loading || !selectedId" @click="handleOpenCreate">
+          <MdiPlus />
+          {{ $t("collection.create_invite") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
     <div v-if="loading" class="rounded-md border bg-card p-4 text-sm text-muted-foreground">
       {{ $t("global.loading") }}

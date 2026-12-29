@@ -7,6 +7,7 @@
   import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import { Label } from "~/components/ui/label";
@@ -91,7 +92,10 @@
   <ItemVideoDialog />
   <ItemDocumentDialog />
   <BaseContainer>
-    <h1 class="mb-4 text-2xl font-semibold">{{ $t("attachment_catalog.search_attachments") }}</h1>
+    <AppPageHeader
+      :title="$t('attachment_catalog.search_attachments')"
+      :back="{ to: '/search', label: $t('menu.search') }"
+    />
     <form class="mb-4 grid gap-3 md:grid-cols-3" @submit.prevent="search()">
       <Label class="grid gap-1"
         >{{ $t("attachment_catalog.search_attachments") }}<Input v-model="form.query" type="search"

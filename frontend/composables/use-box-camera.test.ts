@@ -105,3 +105,20 @@ it.each(["NotAllowedError", "SecurityError"])("reports acquisition %s as permiss
   await camera.start();
   expect(camera.error.value).toBe("scanner.permission_denied");
 });
+
+it("reports itself stopped only once a pending camera request has been given up", async () => {
+  const late = stream("a");
+  const pending = Promise.withResolvers<MediaStream>();
+  const { camera, target } = setup(() => pending.promise);
+  target.value = video();
+  const started = camera.start();
+  let stopped = false;
+  const stopping = Promise.resolve(camera.stop()).then(() => (stopped = true));
+  await new Promise(resolve => setTimeout(resolve));
+  // Whoever opens the camera next would otherwise compete with this request for it.
+  expect(stopped).toBe(false);
+  pending.resolve(late.media);
+  await Promise.all([started, stopping]);
+  expect(late.track.stop).toHaveBeenCalled();
+  expect(target.value.srcObject).toBeNull();
+});

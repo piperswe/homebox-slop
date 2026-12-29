@@ -8,6 +8,12 @@
       </DialogHeader>
 
       <form class="flex flex-col gap-2" @submit.prevent="dispatchFormSubmit">
+        <!-- Not again after an unknown outcome: the entry may already exist. -->
+        <MaintenanceItemPicker
+          v-if="choosesItem"
+          :disabled="busy || unknownCount > 0"
+          @select="id => (entry.itemIds = id ? [id] : [])"
+        />
         <FormTextField v-model="entry.name" autofocus :label="$t('maintenance.modal.entry_name')" />
         <DatePicker v-model="entry.completedDate" :label="$t('maintenance.modal.completed_date')" />
         <DatePicker v-model="entry.scheduledDate" :label="$t('maintenance.modal.scheduled_date')" />
@@ -54,6 +60,7 @@
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
   import { useDialog } from "@/components/ui/dialog-provider";
   import FormTextField from "~/components/Form/TextField.vue";
+  import MaintenanceItemPicker from "~/components/Maintenance/ItemPicker.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import Button from "@/components/ui/button/Button.vue";
 
@@ -70,6 +77,7 @@
   const estimateTouched = ref(false);
   const actualTouched = ref(false);
   const showLegacyCost = ref(false);
+  const choosesItem = ref(false);
   let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
 
   const entry = reactive({
@@ -204,6 +212,7 @@
       estimateTouched.value = false;
       actualTouched.value = false;
       showLegacyCost.value = false;
+      choosesItem.value = params.type === "create" && params.itemId === undefined;
       entry.estimatedCost = "";
       entry.actualCost = "";
       if (tenant.value)
@@ -220,7 +229,7 @@
           entry.scheduledDate = "";
           entry.description = "";
           entry.cost = "";
-          const items = typeof params.itemId === "string" ? [params.itemId] : params.itemId;
+          const items = typeof params.itemId === "string" ? [params.itemId] : (params.itemId ?? []);
           entry.itemIds = [...new Set(items.filter(id => id.trim() !== ""))];
           break;
         }

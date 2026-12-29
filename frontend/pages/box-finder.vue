@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative h-[var(--safe-screen-height)] w-full overflow-hidden bg-black"
+    class="relative isolate h-[var(--content-height)] w-full overflow-hidden bg-black"
     @pointerup="feedback.unlockAudio()"
     @touchend="feedback.unlockAudio()"
     @click="feedback.unlockAudio()"
@@ -11,18 +11,19 @@
     <BoxFinderFlashOverlay :kind="feedback.flash.value" :sequence="feedback.flashSequence.value" />
 
     <div class="pointer-events-none absolute inset-0 z-20 flex flex-col">
-      <header class="pointer-events-auto flex flex-col gap-2 bg-background/80 p-3 backdrop-blur-sm">
-        <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" :aria-label="t('box_finder.back')" @click="goBack">
-            <MdiArrowLeft class="size-5" />
-          </Button>
-          <h1 class="grow text-sm font-semibold text-foreground">
-            {{ t("box_finder.title") }}
-          </h1>
-          <Button variant="ghost" size="icon" :aria-label="t('box_finder.settings.title')" @click="toggle('settings')">
-            <MdiCog class="size-5" />
-          </Button>
-        </div>
+      <header class="pointer-events-auto flex flex-col gap-2 bg-background/80 px-4 py-3 backdrop-blur-sm">
+        <AppPageHeader :title="t('box_finder.title')" :back="back" class="mb-0">
+          <template #actions>
+            <Button
+              variant="ghost"
+              size="icon"
+              :aria-label="t('box_finder.settings.title')"
+              @click="toggle('settings')"
+            >
+              <MdiCog class="size-5" />
+            </Button>
+          </template>
+        </AppPageHeader>
         <div class="flex items-center gap-2">
           <p v-if="targetRef" class="min-w-0 grow truncate text-sm text-foreground" data-testid="box-finder-target">
             {{ t("box_finder.target.seeking", { target: targetLabel }) }}
@@ -117,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref, shallowRef, watch } from "vue";
+  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useEventListener } from "@vueuse/core";
   import { Button } from "@/components/ui/button";
@@ -126,13 +127,14 @@
   import BoxFinderSettingsPanel from "@/components/BoxFinder/SettingsPanel.vue";
   import BoxFinderTargetPicker from "@/components/BoxFinder/TargetPicker.vue";
   import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import { scannerCamera } from "@/lib/camera/handoff";
   import { useBoxCamera } from "@/composables/use-box-camera";
   import { useBoxFeedback } from "@/composables/use-box-feedback";
   import { originOptions, resolveTarget, targetFromRef } from "~~/lib/box-finder/resolve";
   import type { ResolvedTarget, TargetRef } from "~~/lib/box-finder/resolve";
   import { SightingTracker } from "~~/lib/box-finder/sightings";
   import { assetIdFromInput, assetIdFromQuery, matchesTarget } from "~~/lib/box-finder/target";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiCameraFlip from "~icons/mdi/camera-flip";
   import MdiClose from "~icons/mdi/close";
   import MdiCog from "~icons/mdi/cog";
@@ -140,7 +142,7 @@
 
   definePageMeta({
     middleware: ["auth"],
-    layout: "empty",
+    fullHeight: true,
   });
 
   const { t } = useI18n();
@@ -302,10 +304,12 @@
     void router.replace({ query: { item: param("item"), pick: String(index) } });
   }
 
-  function goBack() {
-    if (window.history.state?.back) router.back();
-    else void navigateTo("/home");
-  }
+  // Only an item or a location leads here; otherwise it was opened as a page of its own.
+  const back = computed(() => {
+    if (param("item")) return { to: `/item/${param("item")}`, label: t("global.item") };
+    if (param("location")) return { to: `/location/${param("location")}`, label: t("global.location") };
+    return undefined;
+  });
 
   const overlayEscapes = new WeakSet<KeyboardEvent>();
   useEventListener(
@@ -323,9 +327,12 @@
     if (event.key === "Escape" && !event.defaultPrevented && !overlayEscapes.has(event)) panel.value = null;
   });
 
+  // The scanner dialog can open over this page, and only one of them can have the camera.
+  let unregister: (() => Promise<void>) | undefined;
   onMounted(() => {
     feedback.unlockAudio();
-    void camera.start();
+    unregister = scannerCamera.register({ pause: camera.stop, resume: () => void camera.start() });
     void apply();
   });
+  onBeforeUnmount(() => void unregister?.());
 </script>

@@ -28,5 +28,6 @@
       <Switch v-model="hideEmpty" />
       {{ hideEmptyLabel }}
     </Label>
+    <div v-if="$slots.default" class="ml-auto"><slot /></div>
   </div>
 </template>

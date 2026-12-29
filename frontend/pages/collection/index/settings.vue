@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
   import { Label } from "@/components/ui/label";
@@ -204,6 +205,7 @@
 
 <template>
   <div class="space-y-4">
+    <AppPageHeader :level="2" :title="$t('collection.tabs.settings')" class="mb-0" />
     <div v-if="loading" class="rounded-md border bg-card p-4 text-sm text-muted-foreground">
       {{ $t("global.loading") }}
     </div>

@@ -5,7 +5,7 @@ interface CameraOwner {
   resume: () => void;
 }
 
-/** Serializes camera handoff between the Quick Add capture and scanner dialog. */
+/** Serializes camera handoff between a page with its own camera and the scanner dialog over it. */
 export function createCameraHandoff() {
   const scanning = ref(false);
   const navigating = ref(false);
@@ -55,4 +55,4 @@ export function createCameraHandoff() {
   };
 }
 
-export const quickAddScannerCamera = createCameraHandoff();
+export const scannerCamera = createCameraHandoff();
