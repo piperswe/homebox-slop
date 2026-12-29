@@ -104,9 +104,14 @@ func (t textEncoder) Dimensions() int {
 	}
 	return t.profile.Dimensions
 }
-func (t textEncoder) MaxBatchSize() int        { return t.profile.BatchSize }
-func (t textEncoder) DefaultMinScore() float64 { return .4 }
-func (t textEncoder) SupportsMRL() bool        { return false }
+func (t textEncoder) MaxBatchSize() int { return t.profile.BatchSize }
+func (t textEncoder) DefaultMinScore() float64 {
+	if t.profile.Threshold > 0 {
+		return t.profile.Threshold
+	}
+	return .4
+}
+func (t textEncoder) SupportsMRL() bool { return false }
 func (t textEncoder) EmbedQuery(ctx context.Context, q string) ([]float32, error) {
 	if !t.Allows(fieldQuery) {
 		return nil, ErrPolicy
@@ -125,7 +130,10 @@ func (t textEncoder) encode(ctx context.Context, docs []string, task string) ([]
 	if p.Operation != opEmbed || len(docs) < 1 || len(docs) > p.BatchSize {
 		return nil, ErrInvalid
 	}
-	m := map[string]any{"model": p.Model, "input": docs, "dimensions": p.Dimensions}
+	m := map[string]any{"model": p.Model, "input": docs}
+	if !p.OmitDimensions {
+		m["dimensions"] = p.Dimensions
+	}
 	if task != "" {
 		m["task"] = task
 	}

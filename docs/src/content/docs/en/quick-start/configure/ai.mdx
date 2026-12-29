@@ -56,7 +56,7 @@ Use `source: "secret"` for a write-only collection key or `source: "keyless"` fo
 {"keys":[{"file":"/run/secrets/model-a","weight":3},{"file":"/run/secrets/model-b","weight":1}]}
 ```
 
-Use keys with identical access and recipient policies. Every key must pass the synthetic test. Homebox selects a key based on outstanding work and weight. Rotate file contents and increment the grant version together, then retest. The version change invalidates old discovery and test evidence. For a collection secret, save the replacement in the draft, retest and apply. The original key remains in use until publication. Use **Disable immediately** to revoke access first.
+Use keys with identical access and recipient policies. Every key must pass the synthetic test. Homebox selects a key based on outstanding work and weight. Rotate file contents and increment the grant version together, then retest. The version change invalidates old discovery and test evidence. For a collection secret, save the replacement in the draft, retest and apply. The original key remains in use until publication. **Disable immediately** cancels affected builds and deletes all stored collection keys for this connection, including rollback versions. Supply a new key and retest before reactivation. Operator-managed files stay under operator control. An hourly cleanup removes obsolete key versions once no draft, active revision, build or eligible rollback still uses them.
 
 ## Set up and publish
 
@@ -83,11 +83,15 @@ Metadata is advisory. Homebox retains the last successful snapshot. Approved ext
 
 Usage is aggregated by UTC day, feature and profile. Filter by member UUID when diagnosing quotas. Reservations and network attempts are counted separately. Requests can exhaust a daily allowance even when a later step fails. Usage and administrative audit records have a 90-day retention target.
 
+The operator’s `requestsPerDay` defaults to 1,000 attempts per UTC day. The deployment, collection and user counters all apply. Catalog requests, synthetic tests, retries, searches and index batches consume this allowance. Size it for the combined workload. After a quota pause, resume the build from **Jobs** after the UTC reset.
+
 Amounts are integer millionths of a US dollar. Set the collection warning and hard limit under **Usage and costs**. The operator can set a deployment `monthlyMicros` limit. Both limits apply. Supply conservative prices in each grant, keyed by exact model ID, for example `"prices": {"example/model": {"request": 400}}`. A request price represents an upper bound per attempt. Use explicit zero for free calls. Metered rates use `inputPerMillion` and `outputPerMillion`. A hard limit blocks operations without a reliable upper bound, including unpriced discovery. Missing usage remains unknown and can leave the full reservation charged. Check actual charges with your provider.
 
 ## Index changes and recovery
 
 Enabling collection settings leaves the deployment search driver in place. Set `managedOnly` only for an embedding deployment that should use database fallback until the first managed encoder is active. Allow space for both generations. SQLite checks local free space. For PostgreSQL set `HBOX_AI_INDEX_BYTES` to the available build budget in bytes.
+
+The upgrade labels existing text and grounded photo indexes as generation zero in place. An exact text import stages matching rows locally, then checks each content hash. Changed inputs and incompatible routes require new embeddings. Managed photo keys use a separate scope and are regenerated. Review the proposed clearing of old vectors before applying.
 
 Changing a model, dimensions, processing options or approved index fields can require a rebuild. Continue using the old generation during staging unless its access has been revoked. Owners can pause, resume, retry or cancel the job, repair missing entries, or force a rebuild for an upstream alias. Members can check progress under **Reports → Search index**. Activation waits for reconciliation. The previous revision is available for seven days. Rollback rechecks permissions, current credentials and probe evidence and reconciles inventory changes. Clearing restricted vectors is permanent.
 

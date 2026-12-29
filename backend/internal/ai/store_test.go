@@ -110,6 +110,15 @@ func TestCredentialIsolation(t *testing.T) {
 			require.True(t, state.Recovery)
 			_, err = lost.SetCredential(t.Context(), a, 2, c.ID, "replacement")
 			require.ErrorIs(t, err, ErrKey)
+			_, err = s.SetCredential(t.Context(), a, 2, c.ID, "replacement")
+			require.NoError(t, err)
+			require.NoError(t, s.retireGroup(t.Context(), a.Group))
+			_, err = s.secret(t.Context(), db, a.Group, c, g)
+			require.ErrorIs(t, err, ErrPolicy)
+			c.CredentialVersion = 3
+			key, err := s.secret(t.Context(), db, a.Group, c, g)
+			require.NoError(t, err)
+			require.Equal(t, "replacement", key)
 		})
 	}
 }

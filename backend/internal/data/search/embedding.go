@@ -51,6 +51,7 @@ type cachedVector struct {
 }
 
 type cachedGroup struct {
+	stamp   vectorStamp
 	loaded  bool
 	ready   bool
 	gen     uint64
@@ -62,6 +63,8 @@ type cachedGroup struct {
 // embeddings stored in entity_embeddings (SQLite BLOB / PostgreSQL BYTEA) with
 // resilient DatabaseEngine fallback.
 type EmbeddingEngine struct {
+	scopedMu            sync.Mutex
+	scopedEngines       []scopedEngine
 	managed             *managedEngine
 	runtime             *ai.Runtime
 	settings            config.EmbeddingConf
@@ -1305,9 +1308,17 @@ func (e *EmbeddingEngine) invalidateAndMarkReady(gid uuid.UUID) {
 }
 
 func (e *EmbeddingEngine) loadGroupCache(ctx context.Context, gid uuid.UUID) (*cachedGroup, error) {
+	var stamp vectorStamp
+	if e.managed != nil {
+		// Each actor has its own admission identity. Other actors and other
+		// replicas may update or delete vectors without a local event.
+		if err := e.db.Sql().QueryRowContext(ctx, "SELECT COUNT(*), MAX(updated_at) FROM ai_text_vectors WHERE group_id=$1 AND generation=$2", gid, e.generation()).Scan(&stamp.rows, &stamp.latest); err != nil {
+			return nil, err
+		}
+	}
 	e.cacheMu.RLock()
 	cg, exists := e.cache[gid]
-	if exists && cg.loaded {
+	if exists && cg.loaded && cg.stamp == stamp {
 		snapshot := cg
 		e.cacheMu.RUnlock()
 		return snapshot, nil
@@ -1374,6 +1385,7 @@ func (e *EmbeddingEngine) loadGroupCache(ctx context.Context, gid uuid.UUID) (*c
 		ready = cur.ready
 	}
 	fresh := &cachedGroup{
+		stamp:   stamp,
 		loaded:  true,
 		ready:   ready,
 		gen:     startGen,

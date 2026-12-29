@@ -15826,6 +15826,9 @@ const docTemplate = `{
                 "joint": {
                     "type": "boolean"
                 },
+                "minScore": {
+                    "type": "number"
+                },
                 "model": {
                     "type": "string"
                 },
@@ -15837,6 +15840,9 @@ const docTemplate = `{
                 },
                 "queryPrefix": {
                     "type": "string"
+                },
+                "requestDimensions": {
+                    "type": "boolean"
                 },
                 "source": {
                     "type": "string"
@@ -15903,6 +15909,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "normalize": {
+                    "type": "boolean"
+                },
+                "omitDimensions": {
                     "type": "boolean"
                 },
                 "operation": {
@@ -16040,6 +16049,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/ai.Profile"
                     }
                 },
+                "reactivate": {
+                    "description": "Reactivate is issued only by Apply after explicit approval. Maintenance\njobs may never inherit it from the active revision.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "spaces": {
                     "type": "object",
                     "additionalProperties": {
@@ -16097,6 +16113,9 @@ const docTemplate = `{
                 },
                 "generation": {
                     "type": "integer"
+                },
+                "legacyText": {
+                    "type": "boolean"
                 }
             }
         },

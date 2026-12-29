@@ -391,6 +391,8 @@ definitions:
         type: string
       joint:
         type: boolean
+      minScore:
+        type: number
       model:
         type: string
       origin:
@@ -399,6 +401,8 @@ definitions:
         type: string
       queryPrefix:
         type: string
+      requestDimensions:
+        type: boolean
       source:
         type: string
       vision:
@@ -442,6 +446,8 @@ definitions:
       name:
         type: string
       normalize:
+        type: boolean
+      omitDimensions:
         type: boolean
       operation:
         type: string
@@ -532,6 +538,13 @@ definitions:
         items:
           $ref: '#/definitions/ai.Profile'
         type: array
+      reactivate:
+        description: |-
+          Reactivate is issued only by Apply after explicit approval. Maintenance
+          jobs may never inherit it from the active revision.
+        items:
+          type: string
+        type: array
       spaces:
         additionalProperties:
           $ref: '#/definitions/ai.Space'
@@ -570,6 +583,8 @@ definitions:
         type: string
       generation:
         type: integer
+      legacyText:
+        type: boolean
     type: object
   ai.State:
     properties:

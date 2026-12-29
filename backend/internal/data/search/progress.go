@@ -44,7 +44,7 @@ type indexDocument struct {
 // Share the exact fingerprint with ReindexGroup so edits, model switches and
 // profile changes cannot be counted as completed work for the current index.
 func (e *EmbeddingEngine) indexDocument(row *ent.Entity, byID map[uuid.UUID]*ent.Entity, docs map[uuid.UUID]experimentalDoc) indexDocument {
-	if e.managed != nil {
+	if e.managed != nil && !e.managed.snapshot.Settings.Spaces[ai.FeatureSearch].LegacyText {
 		doc := projectedDoc(e.managed.text, row, byID)
 		text, identity := doc.rich(), ""
 		if e.experimental && !e.recommended {
@@ -107,9 +107,6 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 			return out, err
 		}
 	}
-	if e.managed != nil {
-		docs = projectedDocs(e.managed.photo, rows)
-	}
 	out.Text.Total = len(rows)
 	for _, row := range rows {
 		if hash, ok := hashes[row.ID]; ok {
@@ -129,6 +126,9 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 		out.Text = IndexCounts{}
 	}
 	if out.Photos.Enabled {
+		if e.managed != nil {
+			docs = projectedDocs(e.managed.photo, rows)
+		}
 		out.Photos, err = e.photoProgress(ctx, gid, rows, docs)
 		out.Photos.Worker = e.photoWorker.progress(gid, !out.Photos.Ready)
 	}

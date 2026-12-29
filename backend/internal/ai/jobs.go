@@ -101,6 +101,10 @@ func (rt *Runtime) rebuild(ctx context.Context, tx *sql.Tx, scope Scope, st *Sta
 		return ErrConflict
 	}
 	s := st.Active
+	s.Reactivate = nil
+	if err := s.checkIndexConnections(st.Disabled, false); err != nil {
+		return err
+	}
 	if in.Action == "rebuild" {
 		for k, v := range s.Spaces {
 			v.Generation = st.Version
@@ -149,14 +153,15 @@ func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
-	if s.pending {
-		return nil
-	}
-	for f, a := range s.Settings.Assignments {
+	return s.Settings.checkIndexConnections(st.Disabled, s.pending)
+}
+
+func (s Settings) checkIndexConnections(disabled []string, pending bool) error {
+	for f, a := range s.Assignments {
 		if f != FeatureSearch && f != FeaturePhotos && f != FeatureRegions {
 			continue
 		}
-		if p, ok := s.Settings.profile(a.Profile); ok && slices.Contains(st.Disabled, p.Connection) {
+		if p, ok := s.profile(a.Profile); ok && a.Mode == ModeAssigned && slices.Contains(disabled, p.Connection) && (!pending || !slices.Contains(s.Reactivate, p.Connection)) {
 			return ErrPolicy
 		}
 	}
@@ -188,7 +193,14 @@ func (rt *Runtime) claimBuild(ctx context.Context) (Snapshot, int64, error) {
 	if err != nil {
 		return Snapshot{}, 0, err
 	}
-	return Snapshot{Managed: true, Revision: rev, Settings: target, rt: rt, scope: Scope{Group: gid}, pending: true, lease: token}, epoch, err
+	st, err := rt.state(ctx, rt.db, gid)
+	if err != nil {
+		return Snapshot{}, 0, err
+	}
+	if st.PendingRevision != rev {
+		return Snapshot{}, 0, ErrConflict
+	}
+	return Snapshot{Managed: true, Revision: rev, Settings: target, rt: rt, disabled: st.Disabled, scope: Scope{Group: gid}, pending: true, lease: token}, epoch, err
 }
 
 // Build runs the existing indexing paths for one immutable generation.
@@ -360,7 +372,7 @@ func PhotoGeneration(s Settings) int64 {
 // Read the generation pointers under the same row lock as publication and
 // batch writes. Canceled jobs and expired rollbacks can share active spaces.
 func (s *Store) retireGenerations(ctx context.Context) {
-	rows, err := s.db.QueryContext(ctx, "SELECT group_id FROM ai_settings WHERE active_revision>0 OR EXISTS (SELECT 1 FROM ai_index_jobs WHERE ai_index_jobs.group_id=ai_settings.group_id)")
+	rows, err := s.db.QueryContext(ctx, "SELECT group_id FROM ai_settings")
 	if err != nil {
 		return
 	}
@@ -406,6 +418,37 @@ func (s *Store) retireGroup(ctx context.Context, id uuid.UUID) error {
 	pending, err := revision(ctx, tx, id, st.PendingRevision)
 	if err != nil {
 		return err
+	}
+	// Credential versions are unique per group (the settings CAS version).
+	// Keep only those reachable from a live draft, build or rollback.
+	keep := map[int64]bool{}
+	for _, config := range []Settings{st.Draft, st.Active, previous, pending} {
+		for _, c := range config.Connections {
+			keep[c.CredentialVersion] = true
+		}
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT version FROM ai_secrets WHERE group_id=$1", id)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	var stale []int64
+	for rows.Next() {
+		var v int64
+		if err := rows.Scan(&v); err != nil {
+			return err
+		}
+		if !keep[v] {
+			stale = append(stale, v)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, v := range stale {
+		if _, err = tx.ExecContext(ctx, "DELETE FROM ai_secrets WHERE group_id=$1 AND version=$2", id, v); err != nil {
+			return err
+		}
 	}
 	if st.Active.Assignments[FeatureSearch].Mode == ModeAssigned {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM ai_text_vectors WHERE group_id=$1 AND generation NOT IN ($2,$3,$4)", id, st.Active.Spaces[FeatureSearch].Generation, previous.Spaces[FeatureSearch].Generation, pending.Spaces[FeatureSearch].Generation); err != nil {

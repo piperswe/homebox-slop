@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -24,6 +25,7 @@ func TestLegacyDrivers(t *testing.T) {
 			require.Len(t, d.Routes, 1)
 			require.Equal(t, "qwen/qwen3-embedding-8b", d.Routes[0].Model)
 			require.NotEmpty(t, d.Routes[0].QueryPrefix)
+			require.True(t, d.Routes[0].RequestDimensions)
 		} else {
 			require.Empty(t, d.Routes)
 		}
@@ -86,4 +88,29 @@ func TestLegacyWorkersRoutes(t *testing.T) {
 	require.Equal(t, config.WorkersAIImageModel, d.Routes[1].Model)
 	require.Equal(t, config.WorkersAIGroundingModel, d.Routes[2].Model)
 	require.Equal(t, config.WorkersClef, d.Routes[4].Model)
+}
+
+func TestNativeEmbeddingMigration(t *testing.T) {
+	var cfg config.Config
+	cfg.Search.Driver = embeddingDriver
+	cfg.Search.Embedding = config.EmbeddingConf{Provider: "openai", Model: "text-embedding-3-small", APIKey: "fake"}
+	d := LegacySettings(&cfg)
+	require.Len(t, d.Routes, 1)
+	r := d.Routes[0]
+	require.False(t, r.RequestDimensions)
+	require.InDelta(t, 0.30, r.MinScore, 1e-8)
+	g := testGrant()
+	g.Source = sourceHandle
+	g.Endpoint = "https://api.openai.com/v1"
+	g.Data = Requirements()[0].Data
+	rt := NewRuntime(NewStore(nil, Policy{Enabled: true, Grants: []Grant{g}}), nil)
+	rt.deployment = d
+	rt.legacyEndpoints = legacyEndpoints(&cfg, d)
+	s, blocked := rt.Migration(Scope{Group: uuid.New()})
+	require.Empty(t, blocked)
+	require.Len(t, s.Profiles, 1)
+	require.NotContains(t, s.Assignments[FeatureSearch].Data, "serials")
+	p := s.Profiles[0]
+	require.True(t, p.OmitDimensions)
+	require.InDelta(t, 0.30, Binding{route: route{profile: p}}.Text().DefaultMinScore(), 1e-8)
 }

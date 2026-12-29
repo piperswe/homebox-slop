@@ -11,6 +11,9 @@ import (
 
 // Settings is a self-contained revision. Secret values never enter this type.
 type Settings struct {
+	// Reactivate is issued only by Apply after explicit approval. Maintenance
+	// jobs may never inherit it from the active revision.
+	Reactivate    []string                         `json:"reactivate,omitempty"`
 	Overrides     map[string]map[string]Annotation `json:"overrides,omitempty"`
 	Approvals     map[string]string                `json:"approvals,omitempty"`
 	Destinations  map[string]string                `json:"destinations,omitempty"`
@@ -44,6 +47,7 @@ type Profile struct {
 	Model          string   `json:"model"`
 	ModelRevision  string   `json:"modelRevision,omitempty"`
 	Operation      string   `json:"operation"`
+	OmitDimensions bool     `json:"omitDimensions,omitempty"`
 	Dimensions     int      `json:"dimensions,omitempty"`
 	BatchSize      int      `json:"batchSize,omitempty"`
 	QueryPrefix    string   `json:"queryPrefix,omitempty"`

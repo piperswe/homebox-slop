@@ -101,6 +101,23 @@ func TestGenerationSwitch(t *testing.T) {
 	run()
 	prior := e.ForGroup(ctx, group.ID)
 	require.Equal(t, "first", prior.provider.Model())
+	_, err = prior.embedQueryCached(ctx, "camera")
+	require.NoError(t, err)
+	afterFirst := calls.Load()
+	again := e.ForGroup(ctx, group.ID)
+	require.Same(t, prior, again)
+	_, err = again.embedQueryCached(ctx, "camera")
+	require.NoError(t, err)
+	require.Equal(t, afterFirst, calls.Load())
+	require.NotSame(t, prior, e.ForGroup(WithPrincipal(ctx, scope.Actor), group.ID))
+	cached, err := prior.loadGroupCache(ctx, group.ID)
+	require.NoError(t, err)
+	require.Len(t, cached.vectors, 1)
+	_, err = db.Sql().ExecContext(ctx, "DELETE FROM ai_text_vectors WHERE group_id=$1", group.ID)
+	require.NoError(t, err)
+	cached, err = prior.loadGroupCache(ctx, group.ID)
+	require.NoError(t, err)
+	require.Empty(t, cached.vectors)
 	require.False(t, leaked.Load())
 	d.Profiles[0].Model = "second"
 	publish(false)
@@ -125,4 +142,69 @@ func TestGenerationSwitch(t *testing.T) {
 	var n int
 	require.NoError(t, db.Sql().QueryRow("SELECT COUNT(*) FROM ai_text_vectors").Scan(&n))
 	require.Zero(t, n)
+}
+
+func TestGenerationZeroMigration(t *testing.T) {
+	ctx := t.Context()
+	db := openMigratedTestDSN(t, "file:"+filepath.Join(t.TempDir(), "zero.db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1")
+	group, kind := newTestFixture(t, db)
+	item, err := db.Entity.Create().SetGroup(group).SetEntityType(kind).SetName("Camera").Save(ctx)
+	require.NoError(t, err)
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		var in struct{ Input []string }
+		if json.NewDecoder(r.Body).Decode(&in) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		rows := []any{}
+		for i := range in.Input {
+			rows = append(rows, map[string]any{"index": i, "embedding": []int{1, 0}})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": rows})
+	}))
+	defer server.Close()
+	scope := ai.Scope{Group: group.ID, Actor: uuid.New()}
+	grant := ai.Grant{ID: "local", Version: 1, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Source: "keyless", Groups: []string{scope.Group.String()}, Data: ai.Requirements()[0].Data, Features: []string{ai.FeatureSearch}}
+	raw, err := json.Marshal(ai.Policy{Enabled: true, ManualOnly: true, Grants: []ai.Grant{grant}})
+	require.NoError(t, err)
+	file := filepath.Join(t.TempDir(), "policy.json")
+	require.NoError(t, os.WriteFile(file, raw, 0600))
+	var cfg config.Config
+	cfg.Search.Driver = DriverEmbedding
+	cfg.Search.Embedding = config.EmbeddingConf{Provider: "openai", Model: "local-model", BaseURL: grant.Endpoint, Dimensions: 2}
+	rt, err := ai.Open(ctx, db.Sql(), &cfg, file, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
+	require.NoError(t, err)
+	provider, err := embed.NewProvider(cfg.Search.Embedding)
+	require.NoError(t, err)
+	e := newEmbeddingEngineWithProvider(provider, cfg.Search.Embedding, db, nil, false, rt)
+	defer func() { _ = e.Close() }()
+	require.NoError(t, e.upsertEmbedding(ctx, item.ID, group.ID, hashEmbeddingText("Name: Camera"), []float32{1, 0}))
+	d, blocked := rt.Migration(scope)
+	require.Empty(t, blocked)
+	require.Len(t, d.Profiles, 1)
+	v, err := rt.SaveDraft(ctx, scope, 0, d)
+	require.NoError(t, err)
+	require.Zero(t, calls.Load())
+	ev, err := rt.Probe(ctx, scope, v, ai.FeatureSearch, d.Profiles[0].ID, true)
+	require.NoError(t, err)
+	require.Equal(t, "supported", ev.Status)
+	initial := calls.Load()
+	plan, err := rt.Plan(ctx, scope, v, false)
+	require.NoError(t, err)
+	require.Empty(t, plan.Blocked)
+	_, err = rt.Apply(ctx, scope, ai.Approval{Version: v, Digest: plan.Digest, Approve: []string{plan.Flows[0].Digest}, Clear: true}, false)
+	require.NoError(t, err)
+	var copied int
+	require.NoError(t, db.Sql().QueryRowContext(ctx, "SELECT COUNT(*) FROM ai_text_vectors WHERE group_id=$1", group.ID).Scan(&copied))
+	require.Equal(t, 1, copied)
+	work, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan struct{})
+	go func() { defer close(done); rt.RunBuilds(work, e.buildGeneration) }()
+	require.Eventually(t, func() bool { job, err := rt.Job(ctx, group.ID); return err == nil && job.Status == "complete" }, 10*time.Second, 50*time.Millisecond)
+	cancel()
+	<-done
+	require.Equal(t, initial, calls.Load())
 }

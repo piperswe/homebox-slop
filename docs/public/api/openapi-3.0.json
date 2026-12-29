@@ -17218,6 +17218,9 @@
                     "joint": {
                         "type": "boolean"
                     },
+                    "minScore": {
+                        "type": "number"
+                    },
                     "model": {
                         "type": "string"
                     },
@@ -17229,6 +17232,9 @@
                     },
                     "queryPrefix": {
                         "type": "string"
+                    },
+                    "requestDimensions": {
+                        "type": "boolean"
                     },
                     "source": {
                         "type": "string"
@@ -17295,6 +17301,9 @@
                         "type": "string"
                     },
                     "normalize": {
+                        "type": "boolean"
+                    },
+                    "omitDimensions": {
                         "type": "boolean"
                     },
                     "operation": {
@@ -17432,6 +17441,13 @@
                             "$ref": "#/components/schemas/ai.Profile"
                         }
                     },
+                    "reactivate": {
+                        "description": "Reactivate is issued only by Apply after explicit approval. Maintenance\njobs may never inherit it from the active revision.",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "spaces": {
                         "type": "object",
                         "additionalProperties": {
@@ -17489,6 +17505,9 @@
                     },
                     "generation": {
                         "type": "integer"
+                    },
+                    "legacyText": {
+                        "type": "boolean"
                     }
                 }
             },

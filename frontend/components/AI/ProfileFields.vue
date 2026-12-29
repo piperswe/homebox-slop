@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import type { AiProfile, AiConnection, AiDestination, AiDescriptor, AiCatalog } from "~/lib/api/types/data-contracts";
+  const emit = defineEmits<{ open: [] }>();
   const profile = defineModel<AiProfile>({ required: true });
   const props = defineProps<{
     connections: AiConnection[];
@@ -19,7 +20,7 @@
         ?.operations?.filter(o => !["models", "joint", "cross-modal"].includes(o)) ?? []
   );
   const numbers: Record<string, string[]> = {
-    embeddings: ["dimensions", "batchSize", "truncate"],
+    embeddings: ["dimensions", "batchSize", "truncate", "threshold"],
     image: ["dimensions"],
     regions: ["regions"],
     rerank: ["candidates", "threshold"],
@@ -27,7 +28,7 @@
     "chat/completions": ["outputLimit", "temperature"],
   };
   const flags: Record<string, string[]> = {
-    embeddings: ["normalize"],
+    embeddings: ["normalize", "omitDimensions"],
     image: ["crossModal", "joint"],
     decisions: ["vision", "reviewSelected"],
   };
@@ -81,7 +82,14 @@
     >
     <label
       >{{ t("ai.model")
-      }}<input v-model="profile.model" :list="'ids-' + profile.id" required autocomplete="off" spellcheck="false" />
+      }}<input
+        v-model="profile.model"
+        :list="'ids-' + profile.id"
+        required
+        autocomplete="off"
+        spellcheck="false"
+        @focus="emit('open')"
+      />
       <datalist :id="'ids-' + profile.id">
         <option
           v-for="id in new Set([

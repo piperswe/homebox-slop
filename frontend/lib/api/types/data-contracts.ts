@@ -468,10 +468,12 @@ export interface AiLegacyRoute {
   dimensions: number;
   feature: string;
   joint: boolean;
+  minScore: number;
   model: string;
   origin: string;
   provider: string;
   queryPrefix: string;
+  requestDimensions: boolean;
   source: string;
   vision: boolean;
 }
@@ -497,6 +499,7 @@ export interface AiProfile {
   modelRevision: string;
   name: string;
   normalize: boolean;
+  omitDimensions: boolean;
   operation: string;
   outputLimit: number;
   outputMode: string;
@@ -533,6 +536,11 @@ export interface AiSettings {
   monthlyMicros: number;
   overrides: Record<string, Record<string, AiAnnotation>>;
   profiles: AiProfile[];
+  /**
+   * Reactivate is issued only by Apply after explicit approval. Maintenance
+   * jobs may never inherit it from the active revision.
+   */
+  reactivate: string[];
   spaces: Record<string, AiSpace>;
   warningMicros: number;
 }
@@ -551,6 +559,7 @@ export interface AiSetup {
 export interface AiSpace {
   fingerprint: string;
   generation: number;
+  legacyText: boolean;
 }
 
 export interface AiState {

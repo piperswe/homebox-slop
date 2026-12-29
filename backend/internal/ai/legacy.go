@@ -34,20 +34,22 @@ type Deployment struct {
 
 // LegacyRoute describes one actual deployment route including capture alternatives.
 type LegacyRoute struct {
-	Feature     string `json:"feature"`
-	Provider    string `json:"provider"`
-	Model       string `json:"model"`
-	Origin      string `json:"origin"`
-	Source      string `json:"source"`
-	Credential  string `json:"credential"`
-	Available   bool   `json:"available"`
-	Alternative bool   `json:"alternative"`
-	Vision      bool   `json:"vision"`
-	CrossModal  bool   `json:"crossModal"`
-	Joint       bool   `json:"joint"`
-	Dimensions  int    `json:"dimensions,omitempty"`
-	QueryPrefix string `json:"queryPrefix,omitempty"`
-	BatchSize   int    `json:"batchSize,omitempty"`
+	RequestDimensions bool    `json:"requestDimensions,omitempty"`
+	MinScore          float64 `json:"minScore,omitempty"`
+	Feature           string  `json:"feature"`
+	Provider          string  `json:"provider"`
+	Model             string  `json:"model"`
+	Origin            string  `json:"origin"`
+	Source            string  `json:"source"`
+	Credential        string  `json:"credential"`
+	Available         bool    `json:"available"`
+	Alternative       bool    `json:"alternative"`
+	Vision            bool    `json:"vision"`
+	CrossModal        bool    `json:"crossModal"`
+	Joint             bool    `json:"joint"`
+	Dimensions        int     `json:"dimensions,omitempty"`
+	QueryPrefix       string  `json:"queryPrefix,omitempty"`
+	BatchSize         int     `json:"batchSize,omitempty"`
 }
 
 // LegacySettings resolves existing derived routes without inspecting inventory,
@@ -117,7 +119,7 @@ func origin(endpoint string) string {
 func (d *Deployment) addText(e config.EmbeddingConf) {
 	t, err := embed.EffectiveTextSettings(e)
 	r := LegacyRoute{Feature: FeatureSearch, Provider: t.Provider, Model: t.Model, Origin: origin(t.Endpoint), Credential: "embedding-key", Source: source(e.Model),
-		Dimensions: t.Dimensions, BatchSize: t.BatchSize, QueryPrefix: t.QueryPrefix, Available: err == nil && t.Available}
+		RequestDimensions: t.RequestDimensions, MinScore: t.MinScore, Dimensions: t.Dimensions, BatchSize: t.BatchSize, QueryPrefix: t.QueryPrefix, Available: err == nil && t.Available}
 	if t.Provider == providerWorkers && e.BaseURL == "" {
 		r.Credential = nativeSource(providerWorkers)
 	}

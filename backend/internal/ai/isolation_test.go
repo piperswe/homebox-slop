@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -131,4 +132,35 @@ func TestPoolWeightsAndCapacity(t *testing.T) {
 	require.Equal(t, "key-1", key)
 	_, _, err = r.acquire(ctx, -1)
 	require.ErrorIs(t, err, ErrCapacity)
+}
+
+func TestSingleSlotInteractivePriority(t *testing.T) {
+	ctx := t.Context()
+	rt := mockRuntime(t, config.DriverSqlite3, func(http.ResponseWriter, *http.Request) { t.Error("unexpected provider call") })
+	r := route{runtime: rt, scope: addScope(t, rt.db), grant: Grant{Source: sourceKeyless}, connection: Connection{ID: "local", Concurrency: 1}}
+	background := rt.limits.Context(ctx, true)
+	_, release, err := r.acquire(background, -1)
+	require.NoError(t, err)
+	done := make(chan error, 1)
+	go func() {
+		_, finish, err := r.acquire(ctx, -1)
+		if err == nil {
+			finish()
+		}
+		done <- err
+	}()
+	require.Eventually(t, func() bool {
+		rt.mu.Lock()
+		defer rt.mu.Unlock()
+		for _, p := range rt.pools {
+			if p.waiting != nil {
+				return true
+			}
+		}
+		return false
+	}, time.Second, time.Millisecond)
+	_, _, err = r.acquire(background, -1)
+	require.ErrorIs(t, err, ErrCapacity)
+	release()
+	require.NoError(t, <-done)
 }

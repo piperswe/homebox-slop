@@ -1,4 +1,9 @@
 -- +goose Up
+-- Tag the live deployment indexes in place. Legacy writers continue to
+-- maintain generation zero while managed generations are staged separately.
+ALTER TABLE entity_embeddings ADD COLUMN generation bigint NOT NULL DEFAULT 0 CHECK (generation=0);
+ALTER TABLE grounded_photo_vectors ADD COLUMN generation bigint NOT NULL DEFAULT 0 CHECK (generation=0);
+
 CREATE TABLE IF NOT EXISTS ai_text_vectors (
     generation bigint NOT NULL,
     entity_id    text     NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
@@ -165,6 +170,8 @@ END;
 -- +goose StatementEnd
 
 -- +goose Down
+ALTER TABLE entity_embeddings DROP COLUMN generation;
+ALTER TABLE grounded_photo_vectors DROP COLUMN generation;
 DROP TRIGGER ai_epoch_entities_insert;
 DROP TRIGGER ai_epoch_entities_update;
 DROP TRIGGER ai_epoch_entities_delete;

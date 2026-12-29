@@ -116,4 +116,53 @@ func TestStagedPlan(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, st.ActiveRevision)
 	require.EqualValues(t, 3, st.PendingRevision)
+	snap, epoch, err := rt.claimBuild(ctx)
+	require.NoError(t, err)
+	require.NoError(t, rt.activateBuild(ctx, snap, epoch, JobProgress{}))
+	st, err = rt.Read(ctx, scope.Group)
+	require.NoError(t, err)
+	v, err := rt.Disable(ctx, scope, st.Version, "one")
+	require.NoError(t, err)
+	for _, action := range []string{"repair", "rebuild"} {
+		_, err = rt.Command(ctx, scope, JobCommand{Version: v, Action: action, Key: action})
+		require.ErrorIs(t, err, ErrPolicy)
+	}
+	st, err = rt.Read(ctx, scope.Group)
+	require.NoError(t, err)
+	require.Zero(t, st.PendingRevision)
+	require.Contains(t, st.Disabled, "one")
+	// A change to another embedding model may stage reactivation only
+	// after fresh approval. The active revision stays fenced throughout.
+	d := st.Draft
+	d.Connections[0].Enabled = true
+	d.Profiles[0].Model = "Bar"
+	v, err = rt.SaveDraft(ctx, scope, v, d)
+	require.NoError(t, err)
+	_, err = rt.secret(ctx, rt.db, scope.Group, st.Active.Connections[0], rt.policy.Grants[0])
+	require.ErrorIs(t, err, ErrPolicy)
+	v, err = rt.SetCredential(ctx, scope, v, "one", "replacement")
+	require.NoError(t, err)
+	_, err = rt.Probe(ctx, scope, v, FeatureSearch, "p1", true)
+	require.NoError(t, err)
+	plan, err = rt.Plan(ctx, scope, v, false)
+	require.NoError(t, err)
+	require.Empty(t, plan.Blocked)
+	in := Approval{Version: v, Digest: plan.Digest}
+	_, err = rt.Apply(ctx, scope, in, false)
+	require.ErrorIs(t, err, ErrPolicy)
+	in.Approve = []string{plan.Flows[0].Digest}
+	v, err = rt.Apply(ctx, scope, in, false)
+	require.NoError(t, err)
+	snap, epoch, err = rt.claimBuild(ctx)
+	require.NoError(t, err)
+	b, err := snap.Lookup(ctx, FeatureSearch, "")
+	require.NoError(t, err)
+	active, err := rt.Resolve(ctx, scope)
+	require.NoError(t, err)
+	_, err = active.Lookup(ctx, FeatureSearch, "")
+	require.ErrorIs(t, err, ErrPolicy)
+	_, err = rt.Disable(ctx, scope, v, "one")
+	require.NoError(t, err)
+	require.Error(t, b.check(ctx))
+	require.Error(t, rt.activateBuild(ctx, snap, epoch, JobProgress{}))
 }

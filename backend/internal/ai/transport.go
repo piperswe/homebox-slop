@@ -39,9 +39,11 @@ type Runtime struct {
 }
 
 type pool struct {
-	active []int
-	total  int
-	credit []int
+	background int
+	waiting    chan struct{}
+	active     []int
+	total      int
+	credit     []int
 }
 
 // NewRuntime must be constructed before starting either indexing worker.
@@ -59,6 +61,7 @@ type route struct {
 	revision   int64
 	draft      bool
 	pending    bool
+	reactivate bool
 	lease      string
 	monthly    int64
 	meter      *meter
@@ -78,7 +81,7 @@ func (r route) check(ctx context.Context) error {
 		return ErrPolicy
 	}
 	var ids []string
-	if json.Unmarshal([]byte(disabled), &ids) != nil || !r.draft && !r.pending && slices.Contains(ids, r.connection.ID) {
+	if json.Unmarshal([]byte(disabled), &ids) != nil || !r.draft && (!r.pending || !r.reactivate) && slices.Contains(ids, r.connection.ID) {
 		return ErrPolicy
 	}
 	switch {
@@ -125,10 +128,31 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 		runtime.pools[name] = p
 	}
 	capacity := r.connection.Concurrency
-	if embed.BackgroundInference(ctx) && capacity > 1 {
+	background := embed.BackgroundInference(ctx)
+	if background && capacity > 1 {
 		capacity--
 	}
-	if p.total >= capacity {
+	if capacity == 1 && !background && p.background == 1 && p.waiting == nil {
+		// Queue one interactive call behind a single-slot build. Hold its
+		// place while it wakes so a new batch cannot jump the queue.
+		wait := make(chan struct{}, 1)
+		p.waiting = wait
+		runtime.mu.Unlock()
+		select {
+		case <-ctx.Done():
+		case <-wait:
+		}
+		runtime.mu.Lock()
+		p.waiting = nil
+		if ctx.Err() != nil {
+			if p.total == 0 && count == 1 {
+				delete(runtime.pools, name)
+			}
+			runtime.mu.Unlock()
+			return "", nil, ctx.Err()
+		}
+	}
+	if p.total >= capacity || p.waiting != nil {
 		runtime.mu.Unlock()
 		return "", nil, ErrCapacity
 	}
@@ -159,12 +183,20 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 	}
 	p.active[index]++
 	p.total++
+	if background {
+		p.background++
+	}
 	runtime.mu.Unlock()
 	release := func() {
 		runtime.mu.Lock()
 		p.total--
 		p.active[index]--
-		if p.total == 0 && count == 1 {
+		if background {
+			p.background--
+		}
+		if p.waiting != nil {
+			p.waiting <- struct{}{}
+		} else if p.total == 0 && count == 1 {
 			delete(runtime.pools, name)
 		}
 		runtime.mu.Unlock()
@@ -232,13 +264,13 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	if req.endpoint != r.grant.Endpoint && !strings.HasPrefix(req.endpoint, r.grant.Endpoint+"/") {
 		return nil, ErrPolicy
 	}
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(r.connection.Timeout)*time.Second)
+	defer cancel()
 	key, release, err := r.acquire(ctx, req.keyIndex)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(r.connection.Timeout)*time.Second)
-	defer cancel()
 	var result wireResult
 	for i := 0; i < r.connection.Attempts; i++ {
 		if i > 0 || reserved == nil {

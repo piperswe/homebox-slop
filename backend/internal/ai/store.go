@@ -180,7 +180,13 @@ func (s *Store) SaveDraft(ctx context.Context, scope Scope, expected int64, draf
 		if err := s.checkDependencies(ctx, tx, scope.Group, st, draft); err != nil {
 			return err
 		}
+		draft.Reactivate = nil
 		draft.Overrides = st.Draft.Overrides
+		for id := range draft.Overrides {
+			if _, ok := draft.profile(id); !ok {
+				delete(draft.Overrides, id)
+			}
+		}
 		draft.Approvals, draft.Spaces, draft.Destinations = nil, nil, nil
 		st.Draft = draft
 		return nil
@@ -237,8 +243,10 @@ func (s *Store) Disable(ctx context.Context, scope Scope, expected int64, id str
 		for i, c := range st.Draft.Connections {
 			if c.ID == id {
 				st.Draft.Connections[i].Enabled = false
+				st.Draft.Connections[i].CredentialVersion = 0
 			}
 		}
-		return nil
+		_, err := tx.ExecContext(ctx, "DELETE FROM ai_secrets WHERE group_id=$1 AND connection_id=$2", scope.Group, id)
+		return err
 	})
 }

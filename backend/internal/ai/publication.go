@@ -56,6 +56,9 @@ func (b Binding) FlowID() string {
 
 func (b Binding) fingerprint() string {
 	p := b.profile
+	if p.Operation == opEmbed {
+		p.Threshold = 0
+	}
 	p.ID, p.Name, p.Connection, p.BatchSize, p.Daily = "", "", "", 0, 0
 	data := slices.Clone(b.data)
 	slices.Sort(data)
@@ -162,6 +165,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	if err := rt.policy.validateProfiles(scope.Group, s); err != nil {
 		return plan, s, err
 	}
+	s.Reactivate = nil
 	s.Approvals = map[string]string{}
 	s.Spaces = map[string]Space{}
 	for _, c := range s.Connections {
@@ -198,6 +202,9 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 			key := f + "/" + id
 			flow := b.FlowID()
 			s.Approvals[key] = flow
+			if slices.Contains(st.Disabled, b.connection.ID) && !slices.Contains(s.Reactivate, b.connection.ID) {
+				s.Reactivate = append(s.Reactivate, b.connection.ID)
+			}
 			plan.Flows = append(plan.Flows, Flow{f, id, b.grant.Provider, b.grant.Endpoint, b.profile.Model, a.Data, flow, st.Active.Approvals[key] != flow || slices.Contains(st.Disabled, b.connection.ID)})
 			plan.indexChange(b, s, st)
 		}
@@ -221,7 +228,18 @@ func (rt *Runtime) Plan(ctx context.Context, scope Scope, version int64, rollbac
 	if st.Version != version {
 		return Impact{}, ErrConflict
 	}
-	plan, _, err := rt.impact(ctx, rt.db, scope, st, rollback)
+	plan, target, err := rt.impact(ctx, rt.db, scope, st, rollback)
+	if err == nil && len(plan.Rebuild) > 0 && rt.index != nil {
+		tx, beginErr := rt.db.BeginTx(ctx, nil)
+		if beginErr != nil {
+			return Impact{}, beginErr
+		}
+		defer func() { _ = tx.Rollback() }()
+		if err := rt.index(ctx, tx, scope.Group, target); err != nil {
+			plan.Blocked = append(plan.Blocked, "index/headroom")
+			plan.Digest = ""
+		}
+	}
 	return plan, err
 }
 
@@ -264,6 +282,11 @@ func (rt *Runtime) Apply(ctx context.Context, scope Scope, in Approval, rollback
 			if err := rt.index(ctx, tx, scope.Group, target); err != nil {
 				return err
 			}
+			if st.ActiveRevision == 0 && target.Spaces[FeatureSearch].LegacyText {
+				if err := rt.seedLegacyText(ctx, tx, scope.Group, target); err != nil {
+					return err
+				}
+			}
 			staged = true
 			st.PendingRevision = st.Version
 			_, err = tx.ExecContext(ctx, "INSERT INTO ai_index_jobs(group_id,revision,request_key,status) VALUES($1,$2,$3,'queued')", scope.Group, st.Version, plan.Digest)
@@ -286,11 +309,12 @@ func activate(st *State, target Settings, rev int64, now time.Time) {
 	st.PreviousUntil = now.Add(7 * 24 * time.Hour).Unix()
 	st.ActiveRevision = rev
 	st.PendingRevision = 0
-	st.Disabled = slices.DeleteFunc(st.Disabled, func(id string) bool { c, ok := target.connection(id); return ok && c.Enabled })
+	st.Disabled = slices.DeleteFunc(st.Disabled, func(id string) bool { return slices.Contains(target.Reactivate, id) })
 }
 
 // Space is persisted with the approved immutable revision.
 type Space struct {
+	LegacyText  bool   `json:"legacyText,omitempty"`
 	Fingerprint string `json:"fingerprint"`
 	Generation  int64  `json:"generation"`
 }
@@ -307,9 +331,13 @@ func (plan *Impact) indexChange(b Binding, s Settings, st State) {
 			fingerprint = digest([]string{fingerprint, s.Spaces[FeaturePhotos].Fingerprint})
 		}
 		old := st.Active.Spaces[f]
+		legacyText := f == FeatureSearch && b.matchesLegacyText()
+		if f == FeatureSearch {
+			fingerprint = digest([]any{fingerprint, legacyText, b.runtime.deployment.Experimental, b.runtime.deployment.Recommended})
+		}
 		if old.Fingerprint != fingerprint || plan.Rollback {
 			plan.Rebuild = append(plan.Rebuild, f)
-			old = Space{Fingerprint: fingerprint, Generation: st.Version + 1}
+			old = Space{Fingerprint: fingerprint, Generation: st.Version + 1, LegacyText: legacyText}
 		}
 		s.Spaces[f] = old
 		for _, field := range active.Data {
@@ -333,4 +361,42 @@ func (rt *Runtime) planFeature(plan *Impact, st State, f string, a Assignment) b
 		plan.Purge = append(plan.Purge, f)
 	}
 	return true
+}
+
+// Match the entire vector contract, including the exact input permissions.
+// A narrower grant must always go through the filtered renderer.
+func (b Binding) matchesLegacyText() bool {
+	rt := b.runtime
+	migration, _ := rt.Migration(b.scope)
+	profile := migration.Assignments[FeatureSearch].Profile
+	if profile == "" {
+		return false
+	}
+	legacy, err := rt.binding(b.scope, migration, b.revision, FeatureSearch, profile)
+	return err == nil && b.fingerprint() == legacy.fingerprint()
+}
+
+// Copy eligible generation-zero rows under the publication lock. The normal
+// worker still checks each content hash and reconciles edits before cutover.
+func (rt *Runtime) seedLegacyText(ctx context.Context, tx *sql.Tx, gid uuid.UUID, s Settings) error {
+	p, ok := s.profile(s.Assignments[FeatureSearch].Profile)
+	if !ok {
+		return ErrInvalid
+	}
+	c, _ := s.connection(p.Connection)
+	g, err := rt.policy.grant(gid, c.Grant)
+	if err != nil {
+		return err
+	}
+	model, dims := p.Model, p.Dimensions
+	if rt.deployment.Recommended {
+		model += ":homebox-rich-v3"
+	} else if rt.deployment.Experimental {
+		model += ":homebox-exp-v2"
+		dims *= 2
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO ai_text_vectors(generation,entity_id,group_id,provider,model,dimensions,content_hash,vector,updated_at)
+ SELECT $1,entity_id,group_id,provider,model,dimensions,content_hash,vector,updated_at
+ FROM entity_embeddings WHERE group_id=$2 AND generation=0 AND provider=$3 AND model=$4 AND dimensions=$5 AND LENGTH(vector)=4*dimensions`, s.Spaces[FeatureSearch].Generation, gid, g.Provider, model, dims)
+	return err
 }

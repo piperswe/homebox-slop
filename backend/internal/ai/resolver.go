@@ -110,6 +110,16 @@ func (rt *Runtime) Migration(scope Scope) (Settings, []string) {
 	return s, blocked
 }
 
+func (rt *Runtime) legacyData(r LegacyRoute, req Requirement) []string {
+	fields := slices.Clone(req.Data)
+	if r.Feature == FeatureSearch || r.Feature == FeatureRerank || r.Feature == FeaturePhotos {
+		fields = slices.DeleteFunc(fields, func(s string) bool {
+			return s == "serials" || (s == "notes" && rt.deployment.Experimental) || (s == "entityType" && !rt.deployment.Experimental)
+		})
+	}
+	return fields
+}
+
 func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 	req, ok := requirement(r.Feature)
 	if !ok || !rt.available(r.Feature) {
@@ -127,9 +137,10 @@ func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 			continue
 		}
 		p := Profile{ID: "legacy-" + digest([]string{r.Feature, r.Model})[:16], Name: r.Model, Connection: g.ID, Model: r.Model, Operation: req.Operations[0]}
-		fields := slices.Clone(req.Data)
+		fields := rt.legacyData(r, req)
 		switch r.Feature {
 		case FeatureSearch:
+			p.OmitDimensions, p.Threshold = !r.RequestDimensions, r.MinScore
 			p.QueryPrefix, p.Dimensions, p.BatchSize = r.QueryPrefix, r.Dimensions, r.BatchSize
 		case FeaturePhotos:
 			p.Dimensions, p.CrossModal, p.Joint = r.Dimensions, r.CrossModal, r.Joint
@@ -254,8 +265,17 @@ func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
 	if err != nil {
 		return Binding{}, err
 	}
+	if f == FeatureSearch {
+		space := s.Settings.Spaces[f]
+		// Deployment preprocessing may change across restarts. Do not
+		// silently run a different renderer under an existing approval.
+		if space.Fingerprint != digest([]any{b.fingerprint(), space.LegacyText, s.rt.deployment.Experimental, s.rt.deployment.Recommended}) {
+			return Binding{}, ErrPolicy
+		}
+	}
 	b.pending, b.lease = s.pending, s.lease
-	if slices.Contains(s.disabled, b.connection.ID) || s.Settings.Approvals[f+"/"+id] != b.FlowID() {
+	b.reactivate = s.pending && slices.Contains(s.Settings.Reactivate, b.connection.ID)
+	if slices.Contains(s.disabled, b.connection.ID) && !b.reactivate || s.Settings.Approvals[f+"/"+id] != b.FlowID() {
 		return Binding{}, ErrPolicy
 	}
 	if err := b.ready(ctx, s.rt.db); err != nil {

@@ -18,7 +18,7 @@ type Requirement struct {
 
 // Requirements separates typed Decisions and embeddings from ordinary generation.
 func Requirements() []Requirement {
-	text := []string{"name", "description", "manufacturer", "modelNumber", "notes", "customFields", "serials", "paths", "tags", "query"}
+	text := []string{"name", "entityType", "description", "manufacturer", "modelNumber", "notes", "customFields", "serials", "paths", "tags", "query"}
 	return []Requirement{
 		{FeatureSearch, []string{opEmbed}, []string{"query", "document"}, nil, text},
 		{FeaturePhotos, []string{opImage}, []string{opImage}, []string{opCrossModal, opJoint}, append(slices.Clone(text), "photos", "crops")},
@@ -96,6 +96,10 @@ func copyOptions(dst *Profile, p Profile) error {
 		if p.Dimensions < 1 || p.Dimensions > 16384 || p.Truncate < 0 || p.Truncate > p.Dimensions {
 			return ErrInvalid
 		}
+		if p.Threshold < 0 || p.Threshold > 1 {
+			return ErrInvalid
+		}
+		dst.OmitDimensions, dst.Threshold = p.OmitDimensions, p.Threshold
 		dst.Dimensions, dst.BatchSize, dst.QueryPrefix = p.Dimensions, p.BatchSize, p.QueryPrefix
 		dst.QueryTask, dst.DocumentTask, dst.Normalize, dst.Truncate = p.QueryTask, p.DocumentTask, p.Normalize, p.Truncate
 	case opImage:
@@ -155,13 +159,17 @@ func (p Policy) validateAssignment(gid uuid.UUID, s Settings, feature string, a 
 	default:
 		return ErrInvalid
 	}
+	// Garage selects by model ID. Distinct connections must not make
+	// the same submitted choice resolve to two different recipients.
+	models := map[string]bool{}
 	seen := map[string]bool{}
 	for _, id := range append([]string{a.Profile}, a.Alternatives...) {
 		profile, ok := s.profile(id)
-		if !ok || seen[id] || !slices.Contains(r.Operations, profile.Operation) {
+		if !ok || seen[id] || models[profile.Model] || !slices.Contains(r.Operations, profile.Operation) {
 			return ErrInvalid
 		}
 		seen[id] = true
+		models[profile.Model] = true
 		c, ok := s.connection(profile.Connection)
 		if !ok {
 			return ErrMissing

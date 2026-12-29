@@ -39,6 +39,19 @@
   const dirty = computed(() => draft.value && JSON.stringify(draft.value) !== baseline.value);
   const usage = ref<AiUsage[]>([]);
   const job = ref<AiJobProgress>();
+  const canRebuild = computed(() => {
+    const state = view.value?.state;
+    if (!state) return false;
+    const features = Object.keys(state.active.spaces ?? {});
+    return (
+      features.length > 0 &&
+      features.every(f => {
+        const id = state.active.assignments?.[f]?.profile;
+        const profile = state.active.profiles?.find(p => p.id === id);
+        return profile && !state.disabled?.includes(profile.connection);
+      })
+    );
+  });
   const catalogs = ref<Record<string, AiCatalog>>({});
   const keys = ref<Record<string, number>>({});
   const impact = ref<AiImpact>();
@@ -255,6 +268,38 @@
     cat.models ??= [];
     if (offset) cat.models = [...(catalogs.value[key]?.models ?? []), ...cat.models];
     catalogs.value[key] = cat;
+  }
+  async function openModels(key: string) {
+    const c = client;
+    const connection = view.value?.state.draft.connections?.find(x => x.id === key);
+    if (!c || !connection?.enabled || !descriptor(connection.grant)?.operations.includes("models")) return;
+    try {
+      await list(c, key);
+      if (
+        client !== c ||
+        setup.value?.manualOnly ||
+        setup.value?.offline ||
+        !catalogs.value[key]?.stale ||
+        catalogs.value[key]?.running
+      )
+        return;
+      await c.refresh(key, { key: keys.value[key] ?? 0, draft: true, force: false });
+      if (client !== c) return;
+      await list(c, key);
+      schedule(c);
+    } catch {
+      /* Manual entry remains available during discovery outages. */
+    }
+  }
+  function disappeared(feature: string) {
+    const a = draft.value?.assignments[feature];
+    return (
+      draft.value?.profiles.filter(
+        p =>
+          (a?.profile === p.id || a?.alternatives?.includes(p.id)) &&
+          catalogs.value[p.connection]?.models.some(m => m.id === p.model && !m.available)
+      ) ?? []
+    );
   }
   function discover(key: string) {
     return perform(async c => {
@@ -646,6 +691,7 @@
                 @click="draft.connections.splice(i, 1)"
                 >{{ t("ai.remove") }}</Button
               >
+              <small v-if="c.credentialVersion">{{ t("ai.disable_warning") }}</small>
               <Button
                 size="sm"
                 variant="destructive"
@@ -727,6 +773,7 @@
               :providers="[...setup.manifest.providers, ...setup.manifest.protocols]"
               :destinations="setup.destinations"
               :catalog="catalogs[p.connection]"
+              @open="openModels(p.connection)"
             />
             <small
               >{{ t("ai.used_by") }}
@@ -804,6 +851,9 @@
           <p>{{ t("ai.sensitive") }}</p>
           <Card v-for="r in setup.requirements" :key="r.feature" class="grid gap-3 p-5">
             <h3>{{ label(r.feature) }}</h3>
+            <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
+              {{ t("ai.model_disappeared", { model: p.model }) }}
+            </p>
             <small>{{ r.operations.join(" / ") }} · {{ r.required.join(", ") }}</small>
             <p v-if="setup.unavailable.includes(r.feature)">
               {{ t("ai.driver", { driver: view.legacy.driver }) }}
@@ -957,9 +1007,7 @@
                 : ['repair', 'rebuild']"
               :key="action"
               variant="outline"
-              :disabled="
-                !!dirty || (!view.state.pendingRevision && !Object.keys(view.state.active.spaces ?? {}).length)
-              "
+              :disabled="!!dirty || (!view.state.pendingRevision && !canRebuild)"
               @click="command(action)"
               >{{ t("ai." + action) }}</Button
             >

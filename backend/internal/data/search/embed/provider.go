@@ -318,13 +318,15 @@ func DecodeVector(data []byte) ([]float32, error) {
 // TextSettings exposes effective non-secret settings for migration previews.
 // Reuse provider construction to keep defaults and model-specific rules in sync.
 type TextSettings struct {
-	Provider    string
-	Endpoint    string
-	Model       string
-	Dimensions  int
-	BatchSize   int
-	QueryPrefix string
-	Available   bool
+	RequestDimensions bool
+	MinScore          float64
+	Provider          string
+	Endpoint          string
+	Model             string
+	Dimensions        int
+	BatchSize         int
+	QueryPrefix       string
+	Available         bool
 }
 
 // EffectiveTextSettings resolves text embedding defaults without making requests.
@@ -341,5 +343,5 @@ func EffectiveTextSettings(cfg config.EmbeddingConf) (TextSettings, error) {
 	if !ok {
 		return TextSettings{}, errors.New("unrecognized text embedding provider")
 	}
-	return TextSettings{Provider: p.Name(), Endpoint: p.opts.endpoint, Model: p.Model(), Dimensions: p.Dimensions(), BatchSize: p.MaxBatchSize(), QueryPrefix: p.opts.queryInstruction, Available: !unavailable}, nil
+	return TextSettings{RequestDimensions: p.opts.requestDims, MinScore: p.DefaultMinScore(), Provider: p.Name(), Endpoint: p.opts.endpoint, Model: p.Model(), Dimensions: p.Dimensions(), BatchSize: p.MaxBatchSize(), QueryPrefix: p.opts.queryInstruction, Available: !unavailable}, nil
 }

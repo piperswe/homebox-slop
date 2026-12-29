@@ -10428,6 +10428,8 @@ components:
           type: string
         joint:
           type: boolean
+        minScore:
+          type: number
         model:
           type: string
         origin:
@@ -10436,6 +10438,8 @@ components:
           type: string
         queryPrefix:
           type: string
+        requestDimensions:
+          type: boolean
         source:
           type: string
         vision:
@@ -10479,6 +10483,8 @@ components:
         name:
           type: string
         normalize:
+          type: boolean
+        omitDimensions:
           type: boolean
         operation:
           type: string
@@ -10569,6 +10575,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ai.Profile"
+        reactivate:
+          description: >-
+            Reactivate is issued only by Apply after explicit approval.
+            Maintenance
+
+            jobs may never inherit it from the active revision.
+          type: array
+          items:
+            type: string
         spaces:
           type: object
           additionalProperties:
@@ -10607,6 +10622,8 @@ components:
           type: string
         generation:
           type: integer
+        legacyText:
+          type: boolean
     ai.State:
       type: object
       properties:

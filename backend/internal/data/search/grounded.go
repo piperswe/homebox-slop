@@ -201,6 +201,9 @@ func (e *EmbeddingEngine) GroundedPhotoVector(ctx context.Context, gid, entityID
 }
 
 func (e *EmbeddingEngine) buildGroundedPhoto(ctx context.Context, gid uuid.UUID, identity string, load func() ([]byte, error)) ([]float32, error) {
+	if e.managed != nil && !strings.HasPrefix(identity, "Name: ") {
+		return []float32{}, nil
+	}
 	name := groundingName(identity)
 	if name == "" {
 		return []float32{}, nil

@@ -154,6 +154,7 @@ func (r catalogRoute) refresh(ctx context.Context, lease string) error {
 	finish, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer stop()
 	if currentErr := r.check(finish); currentErr != nil {
+		_, _ = r.runtime.db.ExecContext(finish, "UPDATE ai_catalogs SET lease='',lease_until=0 WHERE group_id=$1 AND connection_id=$2 AND scope=$3 AND lease=$4", r.scope.Group, r.connection.ID, r.access, lease)
 		return currentErr
 	}
 	if err != nil {

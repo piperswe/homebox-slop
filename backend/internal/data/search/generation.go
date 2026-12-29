@@ -18,6 +18,21 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 )
 
+type vectorStamp struct {
+	rows   int64
+	latest sql.NullString
+}
+
+type engineKey struct {
+	group, actor                uuid.UUID
+	revision                    int64
+	text, photo, region, rerank bool
+}
+type scopedEngine struct {
+	key   engineKey
+	child *EmbeddingEngine
+}
+
 type managedEngine struct {
 	snapshot                    ai.Snapshot
 	text, photo, region, rerank *ai.Binding
@@ -70,10 +85,10 @@ func (e *EmbeddingEngine) ForGroup(ctx context.Context, gid uuid.UUID) *Embeddin
 	if err == nil && !s.Managed && !e.runtime.ManagedOnly() {
 		return e
 	}
-	return e.scoped(ctx, s)
+	return e.scoped(ctx, s, actor, err == nil && s.Managed)
 }
 
-func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot) *EmbeddingEngine {
+func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot, actor uuid.UUID, reuse bool) *EmbeddingEngine {
 	m := &managedEngine{snapshot: s, parent: e}
 	cfg := e.settings
 	cfg.ImageSearch = false
@@ -82,6 +97,21 @@ func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot) *EmbeddingE
 	for f, dst := range map[string]**ai.Binding{ai.FeatureSearch: &m.text, ai.FeaturePhotos: &m.photo, ai.FeatureRegions: &m.region, ai.FeatureRerank: &m.rerank} {
 		if b, err := s.Lookup(ctx, f, ""); err == nil {
 			*dst = &b
+		}
+	}
+	// Recheck grants and probe evidence before a cache hit. A revision
+	// identifies immutable spaces, but revocation can change availability
+	// independently. A build always gets its own worker and lease.
+	key := engineKey{s.Group(), actor, s.Revision, m.text != nil, m.photo != nil, m.region != nil, m.rerank != nil}
+	if reuse {
+		e.scopedMu.Lock()
+		defer e.scopedMu.Unlock()
+		for i, entry := range e.scopedEngines {
+			if entry.key == key {
+				copy(e.scopedEngines[1:i+1], e.scopedEngines[:i])
+				e.scopedEngines[0] = entry
+				return entry.child
+			}
 		}
 	}
 	if m.text != nil {
@@ -119,6 +149,14 @@ func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot) *EmbeddingE
 		}
 		child.groundedFingerprint = fmt.Sprint(s.Group(), s.Settings.Spaces[ai.FeaturePhotos], s.Settings.Spaces[ai.FeatureRegions])
 	}
+	if reuse {
+		const maxEngines = 16
+		if len(e.scopedEngines) < maxEngines {
+			e.scopedEngines = append(e.scopedEngines, scopedEngine{})
+		}
+		copy(e.scopedEngines[1:], e.scopedEngines)
+		e.scopedEngines[0] = scopedEngine{key, child}
+	}
 	return child
 }
 
@@ -147,6 +185,18 @@ func (e *EmbeddingEngine) storeManaged(ctx context.Context, id, gid uuid.UUID, h
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if e.dialect == "postgres" {
+		// Take FK locks before the settings lock, in the same order as
+		// deletion followed by the mutation-epoch trigger.
+		var ok int
+		err = tx.QueryRowContext(ctx, "SELECT 1 FROM entities WHERE id=$1 AND group_entities=$2 FOR KEY SHARE", id, gid).Scan(&ok)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
 	if err = e.managed.snapshot.Fence(ctx, tx); err != nil {
 		return err
 	}
@@ -166,6 +216,17 @@ func (e *EmbeddingEngine) storeManagedPhoto(ctx context.Context, gid, id, attach
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if e.dialect == "postgres" {
+		var ok int
+		err = tx.QueryRowContext(ctx, `SELECT 1 FROM entities e JOIN attachments a ON a.entity_attachments=e.id
+ WHERE e.id=$1 AND e.group_entities=$2 AND a.id=$3 FOR KEY SHARE OF e,a`, id, gid, attachment).Scan(&ok)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
 	if err = e.managed.snapshot.Fence(ctx, tx); err != nil {
 		return err
 	}
@@ -187,7 +248,7 @@ func (e *EmbeddingEngine) storeManagedPhoto(ctx context.Context, gid, id, attach
 
 func (e *EmbeddingEngine) buildGeneration(ctx context.Context, s ai.Snapshot) (ai.JobProgress, error) {
 	gid := s.Group()
-	child := e.scoped(ctx, s)
+	child := e.scoped(ctx, s, uuid.Nil, false)
 	child.managed.build = &buildProgress{}
 	ctx = context.WithValue(ctx, buildEngineKey{}, child)
 	var progress ai.JobProgress
@@ -248,6 +309,9 @@ func projectedDoc(b *ai.Binding, row *ent.Entity, byID map[uuid.UUID]*ent.Entity
 		}
 	}
 	add(&identity, "name", "Name", row.Name)
+	if row.Edges.EntityType != nil {
+		add(&identity, "entityType", "Type", row.Edges.EntityType.Name)
+	}
 	add(&identity, "manufacturer", "Manufacturer", row.Manufacturer)
 	add(&identity, "modelNumber", "Model", row.ModelNumber)
 	add(&detail, "description", "Description", row.Description)
