@@ -1,0 +1,109 @@
+frontend/lib/ai-description.ts
+  s_feac075a1dfd5f::t_6f941ea23a9312 1-43
+frontend/pages/item/[id]/index/edit.vue
+  s_feac075a1dfd5f::t_774375d06899e5 57,114,168,233,235-240,249-251,553,876-877
+  s_feac075a1dfd5f::t_9d4e118a367109 367
+backend/app/api/routes.go
+  s_feac075a1dfd5f::t_6ae6c3adb8d5e0 462
+frontend/components/Entity/CreateModal.vue
+  s_feac075a1dfd5f::t_774375d06899e5 319,503,954-955,966,1010,1030
+frontend/lib/product-inventory.test.ts
+  s_feac075a1dfd5f::t_d88140f178bb2e 31,36-37,47
+docs/src/content/docs/en/user-guide/items.mdx
+  s_feac075a1dfd5f::t_78504a07b45442 48-55,57-102
+  s_feac075a1dfd5f::t_b900f73607f3a9 56
+backend/app/api/static/docs/docs.go
+  s_feac075a1dfd5f::t_b900f73607f3a9 21-59,35200-35211
+backend/internal/core/services/service_exports_barcode_test.go
+  s_feac075a1dfd5f::t_9af9eedaea3337 1-104
+frontend/lib/product-barcode.ts
+  s_feac075a1dfd5f::t_0ee48d2c734f28 3-7,9-17,177-178,180,182,185,187-188,190-192,196,198,202-217,223-226,230-232,234-235,238-240,243-245,247,255
+backend/app/api/static/docs/openapi-3.yaml
+  s_feac075a1dfd5f::t_b900f73607f3a9 10-34,23850-23857
+backend/app/api/static/docs/swagger.json
+  s_feac075a1dfd5f::t_b900f73607f3a9 18-56,35197-35208
+backend/internal/data/repo/repo_entities_barcode_move.go
+  s_feac075a1dfd5f::t_0828c324e83604 11,68-82,87-88
+  s_feac075a1dfd5f::t_ebbe8c5baa83ad 1-5,8-10,12-51,53,56-57,60-64,66-67,83-86,89-277
+  s_feac075a1dfd5f::t_b1a7d088e722c7 6-7,52,54-55,58-59,65
+frontend/components/Detail/ItemShell.vue
+  s_feac075a1dfd5f::t_879a5be488e20f 7,1093-1115,1430-1455
+backend/internal/data/repo/repo_entities_ai_fields.go
+  s_feac075a1dfd5f::t_0ca2f98d1d83d5 92-96,98,100-101,103-106,108-113,120,125,129,134
+docs/public/api/swagger-2.0.json
+  s_feac075a1dfd5f::t_b900f73607f3a9 18-56,35197-35208
+backend/app/api/handlers/v1/v1_ctrl_actions.go
+  s_feac075a1dfd5f::t_6ae6c3adb8d5e0 19,232-256
+backend/app/api/main.go
+  s_feac075a1dfd5f::t_b1a7d088e722c7 259,442-451
+  s_feac075a1dfd5f::t_8e776c67f49458 452-453
+backend/app/api/static/docs/swagger.yaml
+  s_feac075a1dfd5f::t_b900f73607f3a9 13645-13652,14220-14246
+frontend/lib/api/classes/actions.ts
+  s_feac075a1dfd5f::t_879a5be488e20f 35-42
+backend/internal/data/repo/repo_entities_barcode_move_test.go
+  s_feac075a1dfd5f::t_d3b18b74ff59b3 1-252
+backend/app/api/static/docs/openapi-3.json
+  s_feac075a1dfd5f::t_b900f73607f3a9 13-49,36603-36613
+  s_feac075a1dfd5f::t_c01b028966abb6 36614
+frontend/test/e2e/ai-description.browser.spec.ts
+  s_feac075a1dfd5f::t_4cc928255e1466 56-81,86-93
+  s_feac075a1dfd5f::t_9d34841d9465ed 82-85
+  s_feac075a1dfd5f::t_bada7487da6841 1-55
+frontend/lib/product-merge.test.ts
+  s_feac075a1dfd5f::t_a9d1121f479d60 137
+  s_feac075a1dfd5f::t_31404d5ddce2b8 4-10,18,142-144
+frontend/pages/collection/index/tools.vue
+  s_feac075a1dfd5f::t_879a5be488e20f 235-261,282-283,335-372
+  s_feac075a1dfd5f::t_d722d9f70b501a 373-374
+docs/public/api/openapi-3.0.yaml
+  s_feac075a1dfd5f::t_b900f73607f3a9 10-34,23850-23857
+frontend/lib/product-barcode.test.ts
+  s_feac075a1dfd5f::t_6cd3f5fe6bbd48 148
+  s_feac075a1dfd5f::t_a3d1b89bf74b72 12,17-19,21,98-114,116,118-123,125,127-138,141-145,149,154,156-157,159-160,163-166,168-179,182-183,185,187-189,195,200,205-207
+frontend/lib/ai-description.test.ts
+  s_feac075a1dfd5f::t_6f941ea23a9312 1-98
+backend/app/api/copy_barcodes_test.go
+  s_feac075a1dfd5f::t_aa2f60de712717 1-44,46
+  s_feac075a1dfd5f::t_74edde3fc86505 45
+backend/app/api/product_barcode_test.go
+  s_feac075a1dfd5f::t_0ca2f98d1d83d5 221-222,228
+frontend/components/Item/ProductFindModal.vue
+  s_feac075a1dfd5f::t_d88140f178bb2e 91,164
+frontend/lib/product-merge.ts
+  s_feac075a1dfd5f::t_6cd3f5fe6bbd48 6,29,32,160-163,167
+frontend/locales/en.json
+  s_feac075a1dfd5f::t_6c16ccfa5936c8 3456-3462,4345-4350,4430-4431
+docs/public/api/swagger-2.0.yaml
+  s_feac075a1dfd5f::t_b900f73607f3a9 13645-13652,14220-14246
+frontend/lib/product-inventory.ts
+  s_feac075a1dfd5f::t_31404d5ddce2b8 2,8,25,40-41
+docs/public/api/openapi-3.0.json
+  s_feac075a1dfd5f::t_b900f73607f3a9 13-49,36603-36613
+  s_feac075a1dfd5f::t_6ee9a40e05272f 36614
+frontend/lib/api/classes/items.ts
+  s_feac075a1dfd5f::t_d88140f178bb2e 86-87
+  s_feac075a1dfd5f::t_879a5be488e20f 367-371
+backend/internal/data/repo/item_history_hooks.go
+  s_feac075a1dfd5f::t_ebbe8c5baa83ad 134-139,168,189
+backend/internal/data/repo/repo_entities_barcode_copy_test.go
+  s_feac075a1dfd5f::t_d3b18b74ff59b3 1-69
+backend/internal/core/services/service_exports.go
+  s_feac075a1dfd5f::t_b1a7d088e722c7 1281-1285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba8c43ea475be4a3e412e230c2093371c71d7f79",
+  "prompts": {},
+  "sessions": {
+    "s_feac075a1dfd5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edfe20ed-28d2-478a-9d39-49cb2c51780f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
