@@ -16,6 +16,7 @@
                     ? 'size-10'
                     : cn(
                         'w-full min-w-0 justify-between drop-shadow-md',
+                        isMobile && 'h-11',
                         !selectedCollection?.name && 'text-placeholder'
                       )
                 "
