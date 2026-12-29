@@ -10,7 +10,12 @@ import (
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableport"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageplateperiod"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
 // DetailInventory shadows the required legacy serial field so a passive
@@ -39,6 +44,67 @@ type ItemDetailContext struct {
 	CanSetupCable       bool            `json:"canSetupCable"`
 	CanCreateIssue      bool            `json:"canCreateIssue"`
 	IdentityLocked      bool            `json:"identityLocked"`
+	Records             DetailRecords   `json:"records"`
+}
+
+// DetailRecords tells the item page which optional sections hold data, so an
+// ordinary item only offers the ones it uses.
+type DetailRecords struct {
+	Equipment bool `json:"equipment"`
+	Ownership bool `json:"ownership"`
+	Schedules bool `json:"schedules"`
+	// Warranties counts the contracts kept in addition to the item's own warranty.
+	Warranties int `json:"warranties"`
+}
+
+// DetailRecords reads which optional sections of one item hold data. Cable
+// ports count only for a member who may read the cable library.
+func (r *GarageRepository) DetailRecords(ctx context.Context, gid, id uuid.UUID, cables bool) (DetailRecords, error) {
+	var out DetailRecords
+	exists := func(target *bool, queries ...func() (bool, error)) error {
+		for _, query := range queries {
+			found, err := query()
+			if err != nil || found {
+				*target = found
+				return err
+			}
+		}
+		return nil
+	}
+	err := exists(&out.Equipment,
+		func() (bool, error) { return usageMetersForItem(r.db, gid, id).Exist(ctx) },
+		func() (bool, error) {
+			parts, err := countPartHistory(ctx, r.db, gid, id)
+			return parts > 0, err
+		},
+		func() (bool, error) {
+			if !cables {
+				return false, nil
+			}
+			return r.db.CablePort.Query().Where(cableport.GroupID(gid), cableport.EntityID(id)).Exist(ctx)
+		})
+	if err != nil {
+		return out, err
+	}
+	err = exists(&out.Ownership,
+		func() (bool, error) { return documentsForItem(r.db, gid, id).Exist(ctx) },
+		func() (bool, error) { return coverageTermsForItem(r.db, gid, id).Exist(ctx) },
+		func() (bool, error) { return renewalTermsForItem(r.db, gid, id).Exist(ctx) },
+		func() (bool, error) { return provenanceForItem(r.db, gid, id).Exist(ctx) },
+		func() (bool, error) {
+			return r.db.GaragePlatePeriod.Query().Where(garageplateperiod.EntityID(id),
+				garageplateperiod.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Exist(ctx)
+		})
+	if err != nil {
+		return out, err
+	}
+	out.Warranties, err = coverageTermsForItem(r.db, gid, id).Where(garagecoverageterm.KindNEQ(legacyCoverageKind)).Count(ctx)
+	if err != nil {
+		return out, err
+	}
+	schedules, err := countScheduleInventory(ctx, r.db, gid, id)
+	out.Schedules = schedules != scheduleInventoryCount{}
+	return out, err
 }
 
 // Resolve membership even for an unprofiled item, so the access result does

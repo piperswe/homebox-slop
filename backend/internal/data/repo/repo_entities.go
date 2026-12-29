@@ -19,7 +19,6 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 	"github.com/samber/lo/mutable"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
@@ -192,6 +191,10 @@ type (
 		// Warranty
 		LifetimeWarranty         bool `json:"lifetimeWarranty"`
 		NotifyWarrantyExpiration bool `json:"notifyWarrantyExpiration"`
+		// A zero price can mean "free" or "not recorded". Set these only to say
+		// which; without them a price keeps its meaning until it changes.
+		SetPurchasePriceKnown *bool `json:"setPurchasePriceKnown,omitempty" extensions:"x-nullable,x-omitempty"`
+		SetSoldPriceKnown     *bool `json:"setSoldPriceKnown,omitempty"     extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntityPatch struct {
@@ -2490,13 +2493,19 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
 
-	// Inventory inputs cannot distinguish an empty price from zero. Keep an
-	// explicit Garage confirmation only while its recorded price is unchanged.
-	if data.PurchasePrice != priorPrices.PurchasePrice {
+	// Most inventory inputs cannot distinguish an empty price from zero. Unless
+	// the caller says which, keep a confirmation while its price is unchanged.
+	if data.SetPurchasePriceKnown != nil {
+		q.SetGaragePurchasePriceKnown(*data.SetPurchasePriceKnown)
+	} else if data.PurchasePrice != priorPrices.PurchasePrice {
 		q.SetGaragePurchasePriceKnown(false)
 	}
-	if !explicitDisposition && (data.SoldPrice != priorPrices.SoldPrice || !garage.HasInventoryDate(soldDate)) {
-		q.SetGarageSalePriceKnown(false)
+	if !explicitDisposition {
+		if data.SetSoldPriceKnown != nil {
+			q.SetGarageSalePriceKnown(*data.SetSoldPriceKnown)
+		} else if data.SoldPrice != priorPrices.SoldPrice || soldDate.IsZero() && !priorPrices.SoldDate.IsZero() {
+			q.SetGarageSalePriceKnown(false)
+		}
 	}
 
 	// Date fields are nullable. Writing types.Date{}.Time() would persist
