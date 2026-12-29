@@ -3345,6 +3345,14 @@ export interface DetailInventory {
   warrantyExpires: Date | string;
 }
 
+export interface DetailRecords {
+  equipment: boolean;
+  ownership: boolean;
+  schedules: boolean;
+  /** Warranties counts the contracts kept in addition to the item's own warranty. */
+  warranties: number;
+}
+
 export interface DetailReference {
   id: string;
   itemId: string;
@@ -3395,6 +3403,7 @@ export interface DispositionInput {
   expectedUpdatedAt: string;
   garageSaleIncludes?: RetainedInstallation[] | null;
   garageSaleKeeps?: RetainedComponent[] | null;
+  keepAmount?: boolean | null;
   kind: GarageDispositionKind;
   notes: string;
   precision: GarageDispositionPrecision;
@@ -3894,6 +3903,12 @@ export interface EntityUpdate {
   quantity: number;
   /** Identifications */
   serialNumber: string;
+  /**
+   * A zero price can mean "free" or "not recorded". Set these only to say
+   * which; without them a price keeps its meaning until it changes.
+   */
+  setPurchasePriceKnown?: boolean | null;
+  setSoldPriceKnown?: boolean | null;
   /** Sold */
   soldDate: Date | string;
   soldNotes: string;
@@ -4761,6 +4776,7 @@ export interface ItemDetailContext {
   profile: "ordinary" | "vehicle" | "cable" | "conflict";
   readingStale: boolean;
   readingUnavailable: boolean;
+  records: DetailRecords;
   workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;
@@ -5089,6 +5105,8 @@ export interface OwnershipReport {
   currencyExponent: number;
   disposition?: GarageDisposition | null;
   dispositionProceeds: DispositionProceeds;
+  /** False when Disposition only reflects the item's own sale date. */
+  dispositionRecorded: boolean;
   events: GarageCostEvent[];
   exclusions: string[];
   groupId: string;
@@ -5106,6 +5124,10 @@ export interface OwnershipReport {
   projects: OwnershipProjectReport[];
   purchase?: GarageCostAmount | null;
   purchaseDate: Date | string;
+  /** The stored sale price, also when no sale is recorded yet. */
+  recordedSalePrice?: GarageCostAmount | null;
+  /** The stored price cannot be part of a sale, so saving one needs another amount. */
+  recordedSalePriceInvalid: boolean;
   sale?: GarageCostAmount | null;
   saleDate: string;
   today: string;
@@ -5122,6 +5144,7 @@ export interface OwnershipTransactionInput {
   expectedUpdatedAt: string;
   garageSaleIncludes?: RetainedInstallation[] | null;
   garageSaleKeeps?: RetainedComponent[] | null;
+  keepAmount?: boolean | null;
   requestKey: string;
   reviewSale: boolean;
 }

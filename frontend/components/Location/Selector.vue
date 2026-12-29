@@ -9,11 +9,20 @@
         <PopoverTrigger as-child>
           <Button
             :id="id"
+            ref="trigger"
             type="button"
             variant="outline"
             role="combobox"
             :aria-expanded="open"
-            :class="cn('w-full justify-between', !(selectedId && value?.name) && 'text-placeholder')"
+            :aria-invalid="error ? true : undefined"
+            :aria-describedby="error ? `${id}-error` : undefined"
+            :class="
+              cn(
+                'w-full justify-between',
+                !(selectedId && value?.name) && 'text-placeholder',
+                error && 'border-destructive'
+              )
+            "
           >
             <span :class="cn('min-w-0 flex-auto truncate text-left', selectedId && 'pr-8')">
               {{ selectedId && value?.name ? value.name : $t("components.location.selector.select_location") }}
@@ -62,6 +71,7 @@
         </Command>
       </PopoverContent>
     </Popover>
+    <p v-if="error" :id="`${id}-error`" role="alert" class="px-1 text-sm text-destructive">{{ error }}</p>
   </div>
 </template>
 
@@ -79,6 +89,8 @@
     modelValue?: EntitySummary | null;
     currentLocation?: EntitySummary | null;
     label?: string;
+    /** Why the choice cannot be used as it is. */
+    error?: string;
   };
 
   const props = defineProps<Props>();
@@ -87,6 +99,8 @@
   const open = ref(false);
   const search = ref("");
   const id = useId();
+  const trigger = useTemplateRef<InstanceType<typeof Button>>("trigger");
+  defineExpose({ focus: () => (trigger.value?.$el as HTMLElement | undefined)?.focus() });
   const store = useLocationStore();
   const locations = useFlatLocations(() => props.currentLocation);
   const value = useVModel(props, "modelValue", emit);

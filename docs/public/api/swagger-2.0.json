@@ -24158,6 +24158,24 @@
                 }
             }
         },
+        "repo.DetailRecords": {
+            "type": "object",
+            "properties": {
+                "equipment": {
+                    "type": "boolean"
+                },
+                "ownership": {
+                    "type": "boolean"
+                },
+                "schedules": {
+                    "type": "boolean"
+                },
+                "warranties": {
+                    "description": "Warranties counts the contracts kept in addition to the item's own warranty.",
+                    "type": "integer"
+                }
+            }
+        },
         "repo.DetailReference": {
             "type": "object",
             "properties": {
@@ -24309,6 +24327,11 @@
                     "items": {
                         "$ref": "#/definitions/repo.RetainedComponent"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "keepAmount": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -25713,6 +25736,17 @@
                 "serialNumber": {
                     "description": "Identifications",
                     "type": "string"
+                },
+                "setPurchasePriceKnown": {
+                    "description": "A zero price can mean \"free\" or \"not recorded\". Set these only to say\nwhich; without them a price keeps its meaning until it changes.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "setSoldPriceKnown": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "soldDate": {
                     "description": "Sold",
@@ -28390,6 +28424,9 @@
                 "readingUnavailable": {
                     "type": "boolean"
                 },
+                "records": {
+                    "$ref": "#/definitions/repo.DetailRecords"
+                },
                 "workDeferred": {
                     "type": "boolean"
                 },
@@ -29336,6 +29373,10 @@
                 "dispositionProceeds": {
                     "$ref": "#/definitions/repo.DispositionProceeds"
                 },
+                "dispositionRecorded": {
+                    "description": "False when Disposition only reflects the item's own sale date.",
+                    "type": "boolean"
+                },
                 "events": {
                     "type": "array",
                     "items": {
@@ -29429,6 +29470,20 @@
                 "purchaseDate": {
                     "type": "string"
                 },
+                "recordedSalePrice": {
+                    "description": "The stored sale price, also when no sale is recorded yet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "recordedSalePriceInvalid": {
+                    "description": "The stored price cannot be part of a sale, so saving one needs another amount.",
+                    "type": "boolean"
+                },
                 "sale": {
                     "allOf": [
                         {
@@ -29500,6 +29555,11 @@
                     "items": {
                         "$ref": "#/definitions/repo.RetainedComponent"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "keepAmount": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },

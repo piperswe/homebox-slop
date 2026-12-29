@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Input } from "~/components/ui/input";
   import DateTime from "~/components/global/DateTime.vue";
   import type {
@@ -152,6 +153,10 @@
       entry => entry.appointmentId && !entry.serviceVisitId && !shown.value.has(entry.appointmentId)
     );
   });
+  /** There is nothing to list, which the panel says once it has read everything. */
+  const nothingListed = computed(
+    () => !(props.vehicle ? pendingRows : rows).value.length && !othersPossible.value && !draft.value
+  );
   const groups = computed(() =>
     props.vehicle
       ? [
@@ -160,6 +165,7 @@
         ]
       : [{ past: false, rows: rows.value }]
   );
+  const editing = computed(() => !!draft.value && props.canWrite && !!current.value && !props.projectionLimited);
   const bookable = computed(() => new Set(candidates.value.map(status => key(status.occurrence))));
   let followed: typeof props.log;
   const cursors = new Set<string>();
@@ -423,14 +429,15 @@
         {{ t("garage.retry") }}
       </Button>
     </div>
-    <p v-if="loading" role="status" class="text-sm">
+    <!-- On a reload it takes no room, or the page would move under a pointer that is pressing a button. -->
+    <p
+      v-if="loading"
+      role="status"
+      :class="!nothingListed && (editing || groups.some(group => group.rows.length)) ? 'sr-only' : 'text-sm'"
+    >
       {{ t("global.loading") }}
     </p>
-    <form
-      v-if="draft && canWrite && current && !projectionLimited"
-      class="space-y-3 rounded-md border p-3"
-      @submit.prevent="save"
-    >
+    <form v-if="draft && editing" class="space-y-3 rounded-md border p-3" @submit.prevent="save">
       <fieldset :disabled="busy" class="space-y-3">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
@@ -442,7 +449,7 @@
         </div>
         <label class="grid gap-1 text-sm">
           {{ t("service_log.notes") }}
-          <textarea v-model="draft.notes" class="min-h-16 rounded-md border bg-background px-3 py-2" maxlength="2500" />
+          <textarea v-model="draft.notes" class="form-field min-h-16" maxlength="2500" />
         </label>
         <fieldset class="space-y-2">
           <legend class="text-sm font-medium">
@@ -457,12 +464,11 @@
             </Button>
           </div>
           <label v-for="status in candidates" :key="key(status.occurrence)" class="flex items-start gap-2 text-sm">
-            <input
-              class="mt-1"
-              type="checkbox"
+            <Checkbox
+              class="mt-0.5"
               :disabled="occupied.has(key(status.occurrence)) && !chosen.has(key(status.occurrence))"
-              :checked="chosen.has(key(status.occurrence))"
-              @change="toggle(status.occurrence)"
+              :model-value="chosen.has(key(status.occurrence))"
+              @update:model-value="toggle(status.occurrence)"
             />
             <span>
               {{
@@ -498,10 +504,7 @@
         </div>
       </fieldset>
     </form>
-    <p
-      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !othersPossible && !draft"
-      class="text-sm text-muted-foreground"
-    >
+    <p v-if="!loading && !loadFailed && nothingListed" class="text-sm text-muted-foreground">
       {{ t(vehicle ? "garage.appointments.none_pending" : "garage.appointments.empty") }}
     </p>
     <template v-for="group in groups" :key="String(group.past)">

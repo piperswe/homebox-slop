@@ -72,6 +72,17 @@ func TestGaragePrivateAccessMatchesRESTAndMCP(t *testing.T) {
 	}
 	private := o.ok("vehicles_ownership_get", map[string]any{"id": item})
 	require.NotContains(t, private, "TEST-PLATE", "rejected writes must not change private records")
+
+	// The item page's record hints must not reveal that private records exist.
+	saved := garageRequest(o, o.token, http.MethodPost, path+"/plates", "application/json", strings.NewReader(privatePlate))
+	require.Less(t, saved.Code, 300, saved.Body.String())
+	for bearer, visible := range map[string]bool{o.token: true, federated.Raw: false} {
+		response := garageRequest(o, bearer, http.MethodGet, "/entities/"+item.String()+"/detail-context", "application/json", nil)
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+		var detail repo.ItemDetailContext
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &detail))
+		require.Equal(t, visible, detail.Records.Ownership)
+	}
 	lookup, failed := o.callAs(federated.Raw, "vehicles_coverage_lookup", map[string]any{"id": item})
 	require.False(t, failed, lookup)
 }

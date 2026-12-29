@@ -74,6 +74,20 @@ func (a CostAmount) ratio() *big.Rat {
 	return big.NewRat(a.Minor, int64(math.Pow10(a.Exponent)))
 }
 
+// ValidateRecordedAmount checks a stored price without rounding it. Backup
+// restoration accepts a disposition under the same rule.
+func ValidateRecordedAmount(value float64, currency string, exponent int, known bool) error {
+	invalid := math.IsNaN(value) || math.IsInf(value, 0) || value < 0
+	if !invalid && (known || value > 0) {
+		invalid = ValidateCurrencyExponent(currency, exponent) != nil ||
+			math.Round(value*math.Pow10(exponent)) > float64(MaxMinorUnits)
+	}
+	if invalid {
+		return fmt.Errorf("%w: enter a valid amount", ErrOwnershipCost)
+	}
+	return nil
+}
+
 // InventoryAmount adapts an existing inventory amount to a cost report using
 // the collection's display precision. Legacy zero prices have no presence bit.
 func InventoryAmount(value float64, currency string, exponent int, zeroKnown bool) *CostAmount {

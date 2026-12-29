@@ -382,7 +382,7 @@
     await nextTick();
     if (!panelIsCurrent()) return;
     const field = editorRegion.value?.querySelector<HTMLElement>(
-      "form :is(input, select, textarea):not([type=hidden])"
+      "form :is(input, select, textarea, [role='combobox']):not([type=hidden], [aria-hidden])"
     );
     (exactDateInput.value ?? field ?? editorRegion.value ?? sectionHeading.value)?.focus();
   }

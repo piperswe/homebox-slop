@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -96,15 +95,9 @@ func validateRestoredDispositions(ctx context.Context, tx *sql.Tx, dialect strin
 		if bounds.From > now.In(local).Format(time.DateOnly) {
 			return errors.New("disposition period begins in the future")
 		}
-		if math.IsNaN(price) || math.IsInf(price, 0) || price < 0 {
+		exponent, ok := registry.Decimals(currency)
+		if !ok && (known || price > 0) || garage.ValidateRecordedAmount(price, currency, exponent, known) != nil {
 			return errors.New("a restored disposition requires valid proceeds")
-		}
-		if known || price > 0 {
-			exponent, ok := registry.Decimals(currency)
-			if !ok || garage.ValidateCurrencyExponent(currency, exponent) != nil ||
-				math.Round(price*math.Pow10(exponent)) > float64(garage.MaxMinorUnits) {
-				return errors.New("a restored disposition requires valid proceeds")
-			}
 		}
 	}
 	return rows.Err()

@@ -106,8 +106,8 @@
 </script>
 
 <template>
-  <details class="rounded border p-2" @toggle="loadCatalog">
-    <summary>{{ $t("attachment_catalog.search_attachments") }}</summary>
+  <details class="rounded border bg-card p-3" @toggle="loadCatalog">
+    <summary class="cursor-pointer text-sm font-medium">{{ $t("attachment_catalog.search_attachments") }}</summary>
     <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <Label class="grid gap-1"
         >{{ $t("components.item.upload_controls.category") }}

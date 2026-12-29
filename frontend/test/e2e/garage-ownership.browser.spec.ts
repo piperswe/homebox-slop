@@ -66,8 +66,8 @@ for (const width of [390, 1280]) {
     await page.goto(`/garage/${item.id}?tab=files`);
     const panel = page.locator("#garage-ownership");
     const documents = page.locator("#garage-documents");
-    await expect(documents.getByRole("heading", { name: "Documents" })).toBeVisible();
-    await documents.getByRole("button", { name: "Index an attachment" }).click();
+    await expect(documents.getByRole("heading", { name: "Labeled documents" })).toBeVisible();
+    await documents.getByRole("button", { name: "Label a document" }).click();
     await choose(documents.getByLabel("Original attachment"), attached);
     await documents.getByLabel("Document title").fill("First registration evidence");
     await choose(documents.getByRole("combobox", { name: "Category", exact: true }).last(), "registration");

@@ -1,4 +1,4 @@
-import type { AttachmentTypes } from "../api/types/non-generated";
+import { AttachmentTypes } from "../api/types/non-generated";
 import { categoryFor, exceedsUploadLimit } from "./media";
 
 /**
@@ -28,6 +28,26 @@ export type UploadBatchOptions<E> = {
   maxUploadMB?: number | null;
   onProgress?: (current: number, total: number) => void;
 };
+
+/** No category chosen: each file is filed by its own kind. */
+export const AUTOMATIC_CATEGORY = "";
+
+const builtinCategories = new Set<string>(Object.values(AttachmentTypes));
+
+/**
+ * What a picked category sends. Photo already sorts by kind, because only images
+ * can be photos: videos become videos and anything else a plain attachment.
+ */
+export function uploadCategory(choice: string): { type: AttachmentTypes; customCategoryId?: string } {
+  if (choice === AUTOMATIC_CATEGORY) return { type: AttachmentTypes.Photo };
+  if (builtinCategories.has(choice)) return { type: choice as AttachmentTypes };
+  return { type: AttachmentTypes.Attachment, customCategoryId: choice };
+}
+
+/** A link has no file to go by, so without a choice it is a plain attachment. */
+export function linkCategory(choice: string) {
+  return uploadCategory(choice || AttachmentTypes.Attachment);
+}
 
 /**
  * Whether a response body is the item. A proxy's login page answers 200 too,

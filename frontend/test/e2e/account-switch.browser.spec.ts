@@ -29,14 +29,16 @@ async function account(request: APIRequestContext, tag: string, settings: Record
 
 test("switching accounts in the same app resets collection data and incomplete settings", async ({ page, request }) => {
   test.setTimeout(150_000);
-  const first = await account(request, "Unique account A tag", { showEmpty: false });
+  const first = await account(request, "Unique account A tag", { showEmptyItemFields: true });
   const second = await account(request, "Unique account B tag", {});
   await setSessionCookies(page, first.session);
   await page.goto("/tags");
   await expect(page.getByText("Unique account A tag", { exact: true })).toBeVisible();
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmpty))
-    .toBe(false);
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmptyItemFields)
+    )
+    .toBe(true);
   // Check document identity directly, not WebKit's rounded timeOrigin (which
   // can differ by a fraction of a millisecond within the same document).
   const documentMarker = randomUUID();
@@ -53,8 +55,10 @@ test("switching accounts in the same app resets collection data and incomplete s
   await expect(page.getByText("Unique account B tag", { exact: true })).toBeVisible();
   await expect(page.getByText("Unique account A tag", { exact: true })).toHaveCount(0);
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmpty))
-    .toBe(true);
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmptyItemFields)
+    )
+    .toBe(false);
   expect(await page.evaluate(() => document.documentElement.dataset.accountSwitchFixture)).toBe(documentMarker);
 });
 
@@ -153,7 +157,7 @@ test.describe("authentication flow and settings races", () => {
         localStorage.setItem("homebox/preferences/owner", old.owner);
         localStorage.setItem(
           "homebox/preferences/location",
-          JSON.stringify({ collectionId: old.collectionId, showEmpty: false })
+          JSON.stringify({ collectionId: old.collectionId, showEmptyItemFields: true })
         );
         sessionStorage.setItem("homebox/active-collection", old.collectionId);
       },
@@ -178,9 +182,11 @@ test.describe("authentication flow and settings races", () => {
       expect(await page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(user.defaultGroupId);
       await expect
         .poll(() =>
-          page.evaluate(() => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmpty)
+          page.evaluate(
+            () => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}").showEmptyItemFields
+          )
         )
-        .toBe(true);
+        .toBe(false);
       // The new account's collection state is still available in the global create dialog.
       await page.getByRole("button", { name: "Create", exact: true }).first().click();
       await page.getByRole("menuitem", { name: "Item / Asset" }).click();

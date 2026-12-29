@@ -119,6 +119,12 @@ type OwnershipReport struct {
 	ProjectionGaps        int                            `json:"projectionGaps"`
 	ProjectAllocationGaps int                            `json:"projectAllocationGaps"`
 	Warnings              []string                       `json:"warnings"`
+	// The stored sale price, also when no sale is recorded yet.
+	RecordedSalePrice *garage.CostAmount `json:"recordedSalePrice,omitempty" extensions:"x-nullable,x-omitempty"`
+	// The stored price cannot be part of a sale, so saving one needs another amount.
+	RecordedSalePriceInvalid bool `json:"recordedSalePriceInvalid"`
+	// False when Disposition only reflects the item's own sale date.
+	DispositionRecorded bool `json:"dispositionRecorded"`
 }
 
 func (r *GarageRepository) OwnershipReport(ctx context.Context, gid, itemID uuid.UUID, f OwnershipFilter,
@@ -238,7 +244,9 @@ func (s ownershipScope) itemCosts(ctx context.Context, db *ent.Client, out *Owne
 	out.ItemUpdatedAt = &item.UpdatedAt
 	out.PurchaseDate, out.SaleDate = types.DateFromDBTime(item.PurchaseDate).String(), types.DateFromDBTime(item.SoldDate).String()
 	out.Purchase = garage.InventoryAmount(item.PurchasePrice, out.Currency, out.CurrencyExponent, item.GaragePurchasePriceKnown)
-	out.Disposition = itemDisposition(item, out.Currency, out.CurrencyExponent)
+	out.RecordedSalePrice = garage.InventoryAmount(item.SoldPrice, out.Currency, out.CurrencyExponent, item.GarageSalePriceKnown)
+	out.RecordedSalePriceInvalid = garage.ValidateRecordedAmount(item.SoldPrice, out.Currency, out.CurrencyExponent, item.GarageSalePriceKnown) != nil
+	out.Disposition, out.DispositionRecorded = itemDisposition(item, out.Currency, out.CurrencyExponent), item.GarageDispositionKind != ""
 	if err := out.DispositionProceeds.record(out.Disposition, out.Period, category); err != nil {
 		return err
 	}

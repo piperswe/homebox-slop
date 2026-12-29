@@ -7,7 +7,7 @@ import type {
   ServiceVisit,
 } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
-import { choose, offered } from "./form-controls";
+import { choose, offered, pick } from "./form-controls";
 
 async function serviceSession(request: APIRequestContext, enabled = true, currency?: string) {
   const email = `garage-service-${crypto.randomUUID()}@example.com`;
@@ -312,19 +312,19 @@ for (const recordKind of ["visit", "history"] as const) {
       await expandEditorSection(summary);
     }
     const dialog = page.getByRole("alertdialog");
-    await cost.selectOption("unknown");
+    await pick(cost, "unknown");
     await expect(dialog).toContainText("Clear all operation prices");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(cost).toHaveValue("actual");
+    await expect(cost).toHaveAttribute("data-value", "actual");
     await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
     await expect(page.getByLabel("Amount", { exact: true }).first()).toHaveValue("35.04");
     await expect(page.getByLabel("Parts", { exact: true }).last()).toHaveValue("10.00");
     await expect(page.getByLabel("Labor", { exact: true }).last()).toHaveValue("15.00");
     await expect(page.getByLabel("Discount (negative amount)", { exact: true }).last()).toHaveValue("-2.50");
     await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
-    await cost.selectOption("unknown");
+    await pick(cost, "unknown");
     await dialog.getByRole("button", { name: "Clear prices", exact: true }).click();
-    await expect(cost).toHaveValue("unknown");
+    await expect(cost).toHaveAttribute("data-value", "unknown");
     await expect(page.getByLabel("Amount", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
 
@@ -346,7 +346,7 @@ for (const recordKind of ["visit", "history"] as const) {
     expect(saved.ok(), await saved.text()).toBeTruthy();
     await page.getByRole("button", { name: "Service details" }).click();
     await editServiceDetails(page);
-    await expect(cost).toHaveValue("unknown");
+    await expect(cost).toHaveAttribute("data-value", "unknown");
     await expandEditorSection(page.locator('details[id^="service-line-"] > summary').first());
     await expect(page.getByLabel("Line notes", { exact: true }).first()).toHaveValue("Keep these notes");
     const reopened = await request.get(recordPath, { headers });
@@ -897,7 +897,7 @@ test("edits allocated operations and retains visit links when correcting the inv
   await one.getByLabel("Title", { exact: true }).fill("First allocated service");
   await one.getByLabel("Completed date").fill(date);
   await one.getByLabel("Amount", { exact: true }).fill("180");
-  await two.getByRole("combobox", { name: "Item", exact: true }).selectOption(second.id);
+  await choose(two.getByRole("combobox", { name: "Item", exact: true }), second.id);
   await two.getByLabel("Title", { exact: true }).fill("Second allocated service");
   await two.getByLabel("Completed date").fill(date);
   await two.getByLabel("Amount", { exact: true }).fill("115");
@@ -1396,7 +1396,7 @@ test.describe("invoice receipt request races", () => {
       const two = page.getByRole("group", { name: "Allocation 2", exact: true });
       await one.getByLabel("Title", { exact: true }).fill("First replay");
       await one.getByLabel("Amount", { exact: true }).fill("20");
-      await two.getByRole("combobox", { name: "Item", exact: true }).selectOption(second.id);
+      await choose(two.getByRole("combobox", { name: "Item", exact: true }), second.id);
       await two.getByLabel("Title", { exact: true }).fill("Second replay");
       await two.getByLabel("Amount", { exact: true }).fill("30");
       const save = page.getByRole("button", { name: "Save service record", exact: true });
@@ -1737,7 +1737,7 @@ test("opens one legacy Maintenance editor for an item with children and refreshe
   expect(entry.ok(), await entry.text()).toBeTruthy();
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}/maintenance`);
-  await expect(page.getByText("Child maintenance fixture", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Contents", exact: true })).toBeVisible();
   await expect(page.getByText("Legacy scheduled work", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialogs = page.locator('[role="dialog"][data-state="open"]');

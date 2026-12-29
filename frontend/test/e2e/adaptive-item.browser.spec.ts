@@ -1,6 +1,6 @@
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
-import { setupGarage } from "./garage-fixture";
+import { setUpItemAs, setupGarage } from "./garage-fixture";
 import { choose } from "./form-controls";
 
 // These tests inject API failures with page.route. A controlling worker can
@@ -59,23 +59,25 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/garage/" + id);
   await expect(page).toHaveURL(/tab=issues/);
-  const start = page.getByRole("link", { name: "Set up vehicle" });
-  await start.click();
+  await setUpItemAs(page, "Vehicle");
   await choose(page.getByLabel("Vehicle type"), "bicycle");
   await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
-  await expect(start).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Issues" })).toHaveAttribute("aria-selected", "true");
   const before = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
   expect((await before.json()).profile).toBe("ordinary");
   await page.reload();
-  await start.click();
+  await setUpItemAs(page, "Vehicle");
   await choose(page.getByLabel("Vehicle type"), "bicycle");
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture-frame");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id && !url.search);
   await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("fixture-frame")).toHaveCount(0);
-  await expect(start).toHaveCount(0);
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Set up this item as" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Increase quantity" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   const after = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
@@ -142,11 +144,12 @@ test("A14 US29 failed context never offers setup and retry preserves the section
     { times: 1 }
   );
   await page.goto(path);
-  await expect(page.getByRole("link", { name: "Set up vehicle" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More actions", exact: true })).toHaveCount(0);
   await expect(page.getByRole("alert").filter({ hasText: "Failed to load item" })).toBeVisible();
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Issues" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("link", { name: "Set up vehicle" })).toBeVisible();
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Set up this item as" })).toBeVisible();
   expect(page.url()).toContain("x=a%20b&x=a+b");
 });
 
@@ -211,9 +214,14 @@ test("A12 US04 retry a committed save after losing the response", async ({ page,
   await save.click();
   await expect(page.getByRole("alert").filter({ hasText: "could not be confirmed" })).toBeFocused();
   const retry = page.getByRole("button", { name: "Retry original save" });
-  await page.context().setOffline(true);
-  await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 10000 });
-  await expect(retry).toBeDisabled();
+  // An answer already on its way counts as proof of being online, so drop the
+  // connection again when one lands right after it went.
+  await expect(async () => {
+    await page.context().setOffline(false);
+    await page.context().setOffline(true);
+    await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 1000 });
+    await expect(retry).toBeDisabled({ timeout: 1000 });
+  }).toPass({ timeout: 10000 });
   await page.context().setOffline(false);
   await page
     .getByTestId("offline-banner")
@@ -436,9 +444,9 @@ test("US17 ordinary meter changes refresh the mounted Maintenance schedule", asy
   const root = "/api/v1/entities/" + id;
   await setSessionCookies(page, session);
   const first = page.waitForResponse(r => new URL(r.url()).pathname === root + "/schedules");
-  await page.goto("/item/" + id + "?tab=maintenance");
+  await page.goto("/item/" + id + "?tab=maintenance&section=plans");
   await first;
-  await page.getByRole("tab", { name: "Equipment" }).click();
+  await setUpItemAs(page, "Meters, parts and ports");
   await page.getByRole("button", { name: "Add meter" }).click();
   await page.getByLabel("Meter name").fill("Press counter");
   const reloaded = page.waitForResponse(r => new URL(r.url()).pathname === root + "/schedules" && r.ok());
@@ -506,15 +514,17 @@ test("A13 nested Maintenance stays single after tab history", async ({ page, req
   ).json();
   await setSessionCookies(page, session);
   await page.goto("/item/" + id + "/maintenance");
-  const plans = page.getByRole("heading", { name: "Service plans and events" });
-  await expect(plans).toHaveCount(1);
+  const history = page.getByRole("heading", { name: "Service history" });
+  await expect(history).toHaveCount(1);
+  // An item without service plans is not asked to make one here.
+  await expect(page.getByTestId("service-schedules")).toHaveCount(0);
   await page.getByRole("link", { name: "Overview", exact: true }).click();
   await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
-  await expect(plans).toHaveCount(1);
+  await expect(history).toHaveCount(1);
   await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(/\/maintenance$/);
-  await expect(plans).toHaveCount(1);
+  await expect(history).toHaveCount(1);
 });
 
 test("A12 US23 independent uploads survive cancellation and atomic vehicle save", async ({ page, request }) => {

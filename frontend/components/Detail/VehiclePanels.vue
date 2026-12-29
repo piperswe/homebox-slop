@@ -25,6 +25,9 @@
     section?: string;
     activeTab: string;
     meterRevision: number;
+    showPlans: boolean;
+    /** The item has not been read again since the edit form closed. */
+    itemPending?: boolean;
   }>();
   const emit = defineEmits<{
     refresh: [];
@@ -107,7 +110,7 @@
       @service-changed="refreshVehicleService()"
     />
     <template v-else>
-      <SchedulePanel ref="schedulePanel" :item-id="id" @changed="emit('refresh')" />
+      <SchedulePanel v-if="showPlans" ref="schedulePanel" :item-id="id" @changed="emit('refresh')" />
       <MaintenanceListView
         :current-item-id="id"
         :accept-record-link="acceptRecordLink"
@@ -175,11 +178,15 @@
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('ownership')" value="ownership" class="space-y-4">
     <slot name="financial" />
-    <OwnershipPanel ref="coverage" mode="coverage" :item-id="id" show-offline />
+    <OwnershipPanel ref="coverage" mode="coverage" :item-id="id" show-offline @item-changed="emit('refresh')" />
     <OwnershipCostPanel
       ref="ownershipPanel"
       :item-id="id"
-      @sold="runPageRefresh"
+      :item-revision="String(context.item.updatedAt)"
+      :item-pending="itemPending"
+      :requested="activeTab === 'ownership' && section === 'costs'"
+      @closed="router.replace(itemPath(route.fullPath, id, { tab: 'ownership' }))"
+      @item-changed="runPageRefresh"
       @expense-changed="energyPanel?.refresh()"
     />
   </TabsContent>

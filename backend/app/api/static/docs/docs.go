@@ -24161,6 +24161,24 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.DetailRecords": {
+            "type": "object",
+            "properties": {
+                "equipment": {
+                    "type": "boolean"
+                },
+                "ownership": {
+                    "type": "boolean"
+                },
+                "schedules": {
+                    "type": "boolean"
+                },
+                "warranties": {
+                    "description": "Warranties counts the contracts kept in addition to the item's own warranty.",
+                    "type": "integer"
+                }
+            }
+        },
         "repo.DetailReference": {
             "type": "object",
             "properties": {
@@ -24312,6 +24330,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.RetainedComponent"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "keepAmount": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -25716,6 +25739,17 @@ const docTemplate = `{
                 "serialNumber": {
                     "description": "Identifications",
                     "type": "string"
+                },
+                "setPurchasePriceKnown": {
+                    "description": "A zero price can mean \"free\" or \"not recorded\". Set these only to say\nwhich; without them a price keeps its meaning until it changes.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "setSoldPriceKnown": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "soldDate": {
                     "description": "Sold",
@@ -28393,6 +28427,9 @@ const docTemplate = `{
                 "readingUnavailable": {
                     "type": "boolean"
                 },
+                "records": {
+                    "$ref": "#/definitions/repo.DetailRecords"
+                },
                 "workDeferred": {
                     "type": "boolean"
                 },
@@ -29339,6 +29376,10 @@ const docTemplate = `{
                 "dispositionProceeds": {
                     "$ref": "#/definitions/repo.DispositionProceeds"
                 },
+                "dispositionRecorded": {
+                    "description": "False when Disposition only reflects the item's own sale date.",
+                    "type": "boolean"
+                },
                 "events": {
                     "type": "array",
                     "items": {
@@ -29432,6 +29473,20 @@ const docTemplate = `{
                 "purchaseDate": {
                     "type": "string"
                 },
+                "recordedSalePrice": {
+                    "description": "The stored sale price, also when no sale is recorded yet.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.CostAmount"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "recordedSalePriceInvalid": {
+                    "description": "The stored price cannot be part of a sale, so saving one needs another amount.",
+                    "type": "boolean"
+                },
                 "sale": {
                     "allOf": [
                         {
@@ -29503,6 +29558,11 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/repo.RetainedComponent"
                     },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "keepAmount": {
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },

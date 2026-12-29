@@ -106,7 +106,10 @@ func (r *EntityRepository) editState(ctx context.Context, tx *ent.Tx, p EditPrin
 		VehicleID, CableID uuid.UUID
 		VehicleRevision    int
 		CableRevision      int64
-	}{GroupID: p.GroupID, Fields: fields, Disposition: dispositionFields(row)}
+		PurchasePriceKnown bool
+		SoldPriceKnown     bool
+	}{GroupID: p.GroupID, Fields: fields, Disposition: dispositionFields(row),
+		PurchasePriceKnown: row.GaragePurchasePriceKnown, SoldPriceKnown: row.GarageSalePriceKnown}
 	if v := row.Edges.VehicleProfile; v != nil {
 		state.VehicleID, state.VehicleRevision = v.ID, v.Revision
 	}
