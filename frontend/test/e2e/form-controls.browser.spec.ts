@@ -272,6 +272,42 @@ test("provenance claims save their four choices", async ({ page, request }) => {
   await expect(field(panel, "Date precision")).toHaveAttribute("data-value", "year");
 });
 
+test("a list opens at its field on a phone, also after a link to another section", async ({ page, request }) => {
+  const { item, call } = await garage(page, request);
+  const id = await item("Linked tire");
+  await call("put", `/entities/${id}/wheel-item`, { kind: "tire", requestKey: "tire" });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(`/item/${id}#garage-ownership`);
+  const panel = page.locator("#garage-ownership");
+  await button(panel, "Warranties").click();
+  await button(panel, "Add warranty").click();
+  await choose(field(panel, "Warranty type"), "tire");
+  const usage = field(panel, "Usage evidence");
+  const position = () => page.evaluate(() => Math.round(window.scrollY));
+
+  // In the middle of the screen, and partly behind the bar at its lower edge.
+  // Moved as by the keyboard: WebKit treats a page scrolled by hand differently.
+  for (const fromBottom of [332, 40]) {
+    await usage.evaluate((element, fromBottom) => {
+      window.scrollBy({ top: element.getBoundingClientRect().bottom - innerHeight + fromBottom, behavior: "instant" });
+      (element as HTMLElement).focus({ preventScroll: true });
+    }, fromBottom);
+    const before = await position();
+    // Far enough from the linked section to notice a jump back to it.
+    expect(await panel.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(-100);
+    await page.keyboard.press("Enter");
+    const list = page.getByRole("listbox");
+    await expect(list.getByRole("option")).toHaveCount(3);
+    for (const option of await list.getByRole("option").all()) await expect(option).toBeInViewport({ ratio: 0.99 });
+    await list.locator("[data-value=mounted]").click({ trial: true });
+    expect(await position()).toBe(before);
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+  }
+  await choose(usage, "mounted");
+  await expect(page).toHaveURL(/#garage-ownership$/);
+});
+
 test("a tire set saves its layout, covered positions and optional choices", async ({ page, request }) => {
   const { item, call } = await garage(page, request);
   const id = await item("Winter tires");
