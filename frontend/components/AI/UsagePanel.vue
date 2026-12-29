@@ -72,12 +72,12 @@
             <td>{{ u.day }}</td>
             <td>{{ feature(u.feature) }}</td>
             <td>{{ source(u.profile) }}</td>
-            <td class="!whitespace-normal">
+            <td class="min-w-28 !whitespace-normal">
               {{ u.attempts }}
               <small v-if="detail(u)" class="block">{{ detail(u) }}</small>
             </td>
             <td>{{ t("ai.test.tokens", { input: u.inputTokens, output: u.outputTokens }) }}</td>
-            <td class="!whitespace-normal" data-ai-usage-cost>
+            <td class="min-w-40 !whitespace-normal" data-ai-usage-cost>
               {{ formatMicros(u.costMicros) }}
               <small v-if="costDetail(u)" class="block">{{ costDetail(u) }}</small>
             </td>

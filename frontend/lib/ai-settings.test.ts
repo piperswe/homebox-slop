@@ -369,7 +369,8 @@ test("a test that was never sent says so, apart from a provider's limit", () => 
   const said = (status: string) => describeOutcome({ status } as Parameters<typeof describeOutcome>[0], t, te);
   expect(said("unpriced")).toMatch(/^Not sent: a monthly spending limit is set, and this model has no price/);
   expect(said("budget")).toMatch(/^Not sent: this month’s spending limit has been reached/);
-  expect(said("quota")).toMatch(/^Failed: a request limit was reached/);
+  expect(said("quota")).toMatch(/^Failed: the provider’s rate limit was reached/);
+  expect(said("daily")).toMatch(/^Not sent: today’s request allowance is used up/);
 });
 
 test("a refusal without a name to give falls back to the general sentence", () => {

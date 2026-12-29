@@ -204,7 +204,11 @@ func failureCode(err error) string {
 		return "unpriced"
 	case errors.Is(err, ErrBudget):
 		return "budget"
-	case errors.Is(err, ErrQuota), errors.Is(err, ErrCapacity), embed.IsRateLimited(err):
+	// Homebox's own allowances are told apart from a provider's rate limit,
+	// because only the owner can do something about the former.
+	case errors.Is(err, ErrQuota):
+		return "daily"
+	case errors.Is(err, ErrCapacity), embed.IsRateLimited(err):
 		return "quota"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout"
