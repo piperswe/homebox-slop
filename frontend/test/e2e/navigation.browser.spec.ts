@@ -1037,13 +1037,13 @@ test("a label template that was refused does not come back from a kept copy", as
   await expect(again).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.unroute(record);
-  const answered = Promise.withResolvers<void>();
+  const answered = Promise.withResolvers<string | undefined>();
   await page.route(record, async route => {
     await keptCopy(route);
-    answered.resolve();
+    answered.resolve(route.request().headers()["x-hb-network-only"]);
   });
   await again.click();
-  await answered.promise;
+  expect(await answered.promise).toBe("1");
   await page.waitForTimeout(500);
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveCount(0);
   await page.unroute(record);
@@ -1236,13 +1236,13 @@ test.describe("a load by hand that is overtaken by the page's own", () => {
       await expect(again).toBeVisible();
 
       await page.unroute(record);
-      const answered = Promise.withResolvers<void>();
+      const answered = Promise.withResolvers<string | undefined>();
       await page.route(record, async route => {
         await keptCopy(route);
-        answered.resolve();
+        answered.resolve(route.request().headers()["x-hb-network-only"]);
       });
       await again.click();
-      await answered.promise;
+      expect(await answered.promise).toBe("1");
       await page.waitForTimeout(500);
       await expect(again).toBeVisible();
       await expect(shown).toHaveCount(0);

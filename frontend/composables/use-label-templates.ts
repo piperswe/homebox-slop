@@ -1,6 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import { createRefusalMemory, RecordError } from "~~/lib/record-state";
-import { withManualRefresh } from "./use-connectivity";
+import { networkOnly } from "./use-connectivity";
 import type { LabelTemplatesApi } from "~~/lib/api/classes/label-templates";
 import type {
   LabelTemplateCreate,
@@ -90,7 +90,7 @@ export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
       if (!templateId) return null;
       // Once the server has refused it, a kept copy will not do.
       const request = () => api.get(templateId);
-      const answer = await (refusals.last(requestKey) ? withManualRefresh(request) : request());
+      const answer = await (refusals.last(requestKey) ? networkOnly(request) : request());
       if (signal.aborted) return null;
       const response = refusals.check(requestKey, answer, record => record?.id === templateId);
       const { data, error } = response;

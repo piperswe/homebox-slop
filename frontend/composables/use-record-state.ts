@@ -5,7 +5,7 @@ import {
   type RecordFailure,
   type RecordResponse,
 } from "~~/lib/record-state";
-import { withManualRefresh } from "./use-connectivity";
+import { networkOnly } from "./use-connectivity";
 
 interface Options {
   validId?: (id: string) => boolean;
@@ -30,9 +30,12 @@ export function useRecordState({ validId = isRecordId, scopeCurrent, scope, isRe
   function loading() {
     failure.value = null;
   }
-  /** Once the server has refused a record, only its own answer will do, not a kept copy. */
+  /**
+   * Once the server has refused a record, only its own answer will do, not a kept copy.
+   * `request` has to start the request at once.
+   */
   function ask<T>(id: string, request: () => Promise<T>): Promise<T> {
-    return refusals.last(key(id)) ? withManualRefresh(request) : request();
+    return refusals.last(key(id)) ? networkOnly(request) : request();
   }
   return {
     state: computed(() => (scopeCurrent?.value === false ? "failed" : (failure.value ?? "loading"))),

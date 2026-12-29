@@ -121,6 +121,19 @@ export async function withManualRefresh<T>(refresh: () => Promise<T>): Promise<T
   }
 }
 
+/**
+ * Starts a request that no kept copy may answer. Only the requests that `start` makes
+ * before it returns are meant, so the rest of the page can still use its copies.
+ */
+export function networkOnly<T>(start: () => T): T {
+  manualRefreshes++;
+  try {
+    return start();
+  } finally {
+    manualRefreshes--;
+  }
+}
+
 export function useConnectivity() {
   return {
     status,

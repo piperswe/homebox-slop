@@ -77,7 +77,9 @@
   });
   const { data: loaded, refresh } = useAsyncData(scopeKey, async (_nuxt, { signal }) => {
     const target = capture();
-    const result = await read(target.id, async () => (await target.client()).templates.get(target.id), signal);
+    const client = await target.client();
+    if (!target.current() || signal.aborted) return;
+    const result = await read(target.id, () => client.templates.get(target.id), signal);
     if (!target.current() || signal.aborted) return;
     if (result) unavailable(result);
     if (!result || result.error || !isTemplate(result.data, target.id)) {
