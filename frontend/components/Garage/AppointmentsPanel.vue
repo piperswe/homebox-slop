@@ -152,6 +152,10 @@
       entry => entry.appointmentId && !entry.serviceVisitId && !shown.value.has(entry.appointmentId)
     );
   });
+  /** There is nothing to list, which the panel says once it has read everything. */
+  const nothingListed = computed(
+    () => !(props.vehicle ? pendingRows : rows).value.length && !othersPossible.value && !draft.value
+  );
   const groups = computed(() =>
     props.vehicle
       ? [
@@ -423,7 +427,8 @@
         {{ t("garage.retry") }}
       </Button>
     </div>
-    <p v-if="loading" role="status" class="text-sm">
+    <!-- On a reload it takes no room, or the page would move under a pointer that is pressing a button. -->
+    <p v-if="loading" role="status" :class="nothingListed || !(rows.length || draft) ? 'text-sm' : 'sr-only'">
       {{ t("global.loading") }}
     </p>
     <form
@@ -498,10 +503,7 @@
         </div>
       </fieldset>
     </form>
-    <p
-      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !othersPossible && !draft"
-      class="text-sm text-muted-foreground"
-    >
+    <p v-if="!loading && !loadFailed && nothingListed" class="text-sm text-muted-foreground">
       {{ t(vehicle ? "garage.appointments.none_pending" : "garage.appointments.empty") }}
     </p>
     <template v-for="group in groups" :key="String(group.past)">

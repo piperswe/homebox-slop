@@ -945,7 +945,8 @@
         <p role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
         <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
       </div>
-      <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+      <!-- On a reload it takes no room, or the page would move under a pointer that is pressing a button. -->
+      <p v-if="loading" role="status" :class="{ 'sr-only': data }">{{ t("global.loading") }}</p>
       <p v-if="data?.projectionLimited" role="alert" class="text-sm text-destructive">
         {{ t("garage.schedules.projection_limited") }}
       </p>

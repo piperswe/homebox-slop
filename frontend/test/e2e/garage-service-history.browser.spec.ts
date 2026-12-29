@@ -367,6 +367,54 @@ test("keeps a form that is saving, and lists its record", async ({ page, request
   await expect(details).toBeEnabled();
 });
 
+test("does not move a button away while it is pressed", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Earlier visit", date: "2024-02-01" });
+  const [plan] = await car.plan();
+  await car.rule(plan.id, "Annual inspection");
+  const { statuses } = await car.read(`${car.root}/schedules`);
+  await car.post("/appointments", {
+    name: "Workshop",
+    notes: "",
+    scheduledDate: "2098-01-10",
+    expectedRevision: 0,
+    targets: [statuses[0].occurrence],
+  });
+  await open(page, car);
+  const details = rowOf(page, "Earlier visit").getByRole("button", { name: "Service details" });
+  await expect(details).toBeEnabled();
+  await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toBeVisible();
+  await expect(upcomingOf(page).getByRole("status")).toHaveCount(0);
+
+  // Reading the schedule and the bookings again after a save ends while the button is down.
+  for (const path of ["schedules", "appointments"]) {
+    const asked = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const isPath = (url: URL) => url.pathname === `${car.root}/${path}`;
+    await page.route(isPath, async route => {
+      asked.resolve();
+      await release.promise;
+      await route.continue();
+    });
+    await addService(page, "Log service visit");
+    await page.getByLabel("Title", { exact: true }).fill(`Saved before ${path}`);
+    await page.getByLabel("Completed date", { exact: true }).fill("2024-01-01");
+    await page.getByRole("button", { name: "Save service record" }).click();
+    await expect(rowOf(page, `Saved before ${path}`)).toBeVisible();
+    await asked.promise;
+    await expect(upcomingOf(page).getByRole("status")).toHaveText("Loading…");
+    await expect(details).toBeEnabled();
+    await details.hover();
+    await page.mouse.down();
+    release.resolve();
+    await expect(upcomingOf(page).getByRole("status")).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "Earlier visit" })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    await page.unroute(isPath);
+  }
+});
+
 for (const [currency, shown] of [
   ["iqd", /IQD\s0\.125/],
   ["slsh", /0\.13 SLSH/],
