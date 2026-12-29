@@ -102,7 +102,7 @@ func (rt *Runtime) rebuild(ctx context.Context, tx *sql.Tx, scope Scope, st *Sta
 	}
 	s := st.Active
 	s.Reactivate = nil
-	if err := s.checkIndexConnections(st.Disabled, false); err != nil {
+	if err := rt.buildReady(ctx, tx, scope, s, st.ActiveRevision, st.Disabled); err != nil {
 		return err
 	}
 	if in.Action == "rebuild" {
@@ -131,7 +131,7 @@ func (s Snapshot) Group() uuid.UUID { return s.scope.Group }
 
 // Fence locks the settings row before committing a batch. A paused worker
 // may finish a provider call but can no longer persist its result.
-func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx) error {
+func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx, features ...string) error {
 	if !s.Managed {
 		return nil
 	}
@@ -153,14 +153,12 @@ func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
-	return s.Settings.checkIndexConnections(st.Disabled, s.pending)
+	return s.Settings.checkIndexConnections(st.Disabled, s.pending, features...)
 }
 
-func (s Settings) checkIndexConnections(disabled []string, pending bool) error {
-	for f, a := range s.Assignments {
-		if f != FeatureSearch && f != FeaturePhotos && f != FeatureRegions {
-			continue
-		}
+func (s Settings) checkIndexConnections(disabled []string, pending bool, features ...string) error {
+	for _, f := range features {
+		a := s.Assignments[f]
 		if p, ok := s.profile(a.Profile); ok && a.Mode == ModeAssigned && slices.Contains(disabled, p.Connection) && (!pending || !slices.Contains(s.Reactivate, p.Connection)) {
 			return ErrPolicy
 		}
@@ -272,13 +270,36 @@ func (rt *Runtime) renew(ctx context.Context, s Snapshot, cancel context.CancelF
 	}
 }
 
+// A maintenance build republishes the whole revision. Reject an unready
+// assignment before incurring work and recheck it inside activation.
+func (rt *Runtime) buildReady(ctx context.Context, q reader, scope Scope, target Settings, rev int64, disabled []string) error {
+	for f, a := range target.Assignments {
+		if a.Mode != ModeAssigned {
+			continue
+		}
+		for _, id := range append([]string{a.Profile}, a.Alternatives...) {
+			b, err := rt.binding(scope, target, rev, f, id)
+			if err != nil || !rt.available(f) || target.Approvals[f+"/"+id] != b.FlowID() {
+				return ErrPolicy
+			}
+			if slices.Contains(disabled, b.connection.ID) && !slices.Contains(target.Reactivate, b.connection.ID) {
+				return ErrPolicy
+			}
+			if b.ready(ctx, q) != nil {
+				return ErrPolicy
+			}
+		}
+	}
+	return nil
+}
+
 func (rt *Runtime) activateBuild(ctx context.Context, s Snapshot, epoch int64, progress JobProgress) error {
 	tx, err := rt.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err = s.Fence(ctx, tx); err != nil {
+	if err = s.Fence(ctx, tx, FeatureSearch, FeaturePhotos, FeatureRegions); err != nil {
 		return err
 	}
 	gid := s.scope.Group
@@ -293,16 +314,8 @@ func (rt *Runtime) activateBuild(ctx context.Context, s Snapshot, epoch int64, p
 	if err != nil {
 		return err
 	}
-	for f, a := range s.Settings.Assignments {
-		if a.Mode != ModeAssigned {
-			continue
-		}
-		for _, id := range append([]string{a.Profile}, a.Alternatives...) {
-			b, err := rt.binding(s.scope, s.Settings, s.Revision, f, id)
-			if err != nil || !rt.available(f) || s.Settings.Approvals[f+"/"+id] != b.FlowID() || b.ready(ctx, tx) != nil {
-				return ErrPolicy
-			}
-		}
+	if err = rt.buildReady(ctx, tx, s.scope, s.Settings, s.Revision, st.Disabled); err != nil {
+		return err
 	}
 	if err := rt.purgeRestricted(ctx, tx, gid, st, s.Settings); err != nil {
 		return err
@@ -450,12 +463,12 @@ func (s *Store) retireGroup(ctx context.Context, id uuid.UUID) error {
 			return err
 		}
 	}
-	if st.Active.Assignments[FeatureSearch].Mode == ModeAssigned {
+	if st.ActiveRevision == 0 || st.Active.Assignments[FeatureSearch].Mode == ModeAssigned {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM ai_text_vectors WHERE group_id=$1 AND generation NOT IN ($2,$3,$4)", id, st.Active.Spaces[FeatureSearch].Generation, previous.Spaces[FeatureSearch].Generation, pending.Spaces[FeatureSearch].Generation); err != nil {
 			return err
 		}
 	}
-	if st.Active.Assignments[FeaturePhotos].Mode == ModeAssigned {
+	if st.ActiveRevision == 0 || st.Active.Assignments[FeaturePhotos].Mode == ModeAssigned {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM ai_photo_vectors WHERE group_id=$1 AND generation NOT IN ($2,$3,$4)", id, PhotoGeneration(st.Active), PhotoGeneration(previous), PhotoGeneration(pending)); err != nil {
 			return err
 		}

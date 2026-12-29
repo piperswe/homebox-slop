@@ -8,6 +8,7 @@
     destinations: AiDestination[];
     providers: AiDescriptor[];
     catalog?: AiCatalog;
+    minScore?: number;
   }>();
   const { t } = useI18n();
   const grant = computed(() =>
@@ -118,7 +119,12 @@
     /></label>
     <label v-for="key in numbers[profile.operation]" :key="key"
       >{{ t("ai.fields." + key)
-      }}<input
+      }}<span
+        v-if="key === 'threshold' && profile.operation === 'embeddings' && minScore != null && minScore >= 0"
+        class="block rounded bg-muted px-3 py-2"
+        >{{ minScore }} · {{ t("ai.locked") }}</span
+      ><input
+        v-else
         :value="profile[key as keyof AiProfile]"
         type="number"
         min="0"

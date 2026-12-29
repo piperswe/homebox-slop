@@ -6,6 +6,8 @@ definitions:
         items:
           type: string
         type: array
+      canRebuild:
+        type: boolean
       evidence:
         items:
           $ref: '#/definitions/ai.Evidence'
@@ -158,6 +160,8 @@ definitions:
         type: boolean
       garageLimit:
         type: integer
+      minScore:
+        type: number
       recommended:
         type: boolean
       routes:

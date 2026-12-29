@@ -279,6 +279,7 @@ export enum AttachmentType {
 
 export interface AiAdministration {
   blocked: string[];
+  canRebuild: boolean;
   evidence: AiEvidence[];
   facts: Record<string, Record<string, AiAnnotation>>;
   history: AiAudit[];
@@ -357,6 +358,7 @@ export interface AiDeployment {
   driver: string;
   experimental: boolean;
   garageLimit: number;
+  minScore: number;
   recommended: boolean;
   routes: AiLegacyRoute[];
   tagLimit: number;

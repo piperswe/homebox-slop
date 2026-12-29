@@ -69,15 +69,16 @@ func (rt *Runtime) Setup(scope Scope) Setup {
 
 // Administration is an owner-only view.
 type Administration struct {
-	State     State                            `json:"state"`
-	Legacy    Deployment                       `json:"legacy"`
-	Migration Settings                         `json:"migration"`
-	Blocked   []string                         `json:"blocked"`
-	Evidence  []Evidence                       `json:"evidence"`
-	Facts     map[string]map[string]Annotation `json:"facts"`
-	Spend     int64                            `json:"spendMicros"`
-	Warning   bool                             `json:"warning"`
-	History   []Audit                          `json:"history"`
+	CanRebuild bool                             `json:"canRebuild"`
+	State      State                            `json:"state"`
+	Legacy     Deployment                       `json:"legacy"`
+	Migration  Settings                         `json:"migration"`
+	Blocked    []string                         `json:"blocked"`
+	Evidence   []Evidence                       `json:"evidence"`
+	Facts      map[string]map[string]Annotation `json:"facts"`
+	Spend      int64                            `json:"spendMicros"`
+	Warning    bool                             `json:"warning"`
+	History    []Audit                          `json:"history"`
 }
 
 // Audit records administrative changes without request or response bodies.
@@ -97,6 +98,11 @@ func (rt *Runtime) Administration(ctx context.Context, scope Scope) (Administrat
 		return Administration{}, err
 	}
 	out := Administration{State: st, Legacy: rt.deployment, History: []Audit{}}
+	if st.PendingRevision == 0 && len(st.Active.Spaces) > 0 && rt.index != nil && rt.policy.Enabled && !rt.policy.Offline {
+		current := st.Active
+		current.Reactivate = nil
+		out.CanRebuild = rt.buildReady(ctx, rt.db, scope, current, st.ActiveRevision, st.Disabled) == nil
+	}
 	out.Migration, out.Blocked = rt.Migration(scope)
 	out.Evidence, err = rt.EvidenceFor(ctx, scope, st.Draft)
 	if err != nil {

@@ -39,19 +39,6 @@
   const dirty = computed(() => draft.value && JSON.stringify(draft.value) !== baseline.value);
   const usage = ref<AiUsage[]>([]);
   const job = ref<AiJobProgress>();
-  const canRebuild = computed(() => {
-    const state = view.value?.state;
-    if (!state) return false;
-    const features = Object.keys(state.active.spaces ?? {});
-    return (
-      features.length > 0 &&
-      features.every(f => {
-        const id = state.active.assignments?.[f]?.profile;
-        const profile = state.active.profiles?.find(p => p.id === id);
-        return profile && !state.disabled?.includes(profile.connection);
-      })
-    );
-  });
   const includeUnverified = ref(true);
   const catalogs = ref<Record<string, AiCatalog>>({});
   const keys = ref<Record<string, number>>({});
@@ -831,6 +818,7 @@
               :providers="[...setup.manifest.providers, ...setup.manifest.protocols]"
               :destinations="setup.destinations"
               :catalog="catalogs[p.connection]"
+              :min-score="view.legacy.minScore"
               @open="openModels(p.connection)"
             />
             <small
@@ -1072,7 +1060,7 @@
                 : ['repair', 'rebuild']"
               :key="action"
               variant="outline"
-              :disabled="!!dirty || (!view.state.pendingRevision && !canRebuild)"
+              :disabled="!!dirty || (!view.state.pendingRevision && !view.canRebuild)"
               @click="command(action)"
               >{{ t("ai." + action) }}</Button
             >

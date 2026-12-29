@@ -15240,6 +15240,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "canRebuild": {
+                    "type": "boolean"
+                },
                 "evidence": {
                     "type": "array",
                     "items": {
@@ -15471,6 +15474,9 @@ const docTemplate = `{
                 },
                 "garageLimit": {
                     "type": "integer"
+                },
+                "minScore": {
+                    "type": "number"
                 },
                 "recommended": {
                     "type": "boolean"

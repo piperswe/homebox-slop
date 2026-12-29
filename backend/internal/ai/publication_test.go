@@ -139,6 +139,13 @@ func TestStagedPlan(t *testing.T) {
 	st, err = rt.Read(ctx, scope.Group)
 	require.NoError(t, err)
 	generation := st.Active.Spaces[FeatureSearch].Generation
+	ready, err := rt.Administration(ctx, scope)
+	require.NoError(t, err)
+	require.True(t, ready.CanRebuild)
+	// An unrelated disabled assignment must fail the precheck even when
+	// the text index itself is usable.
+	st.Active.Assignments[FeatureTags] = Assignment{Mode: ModeAssigned, Profile: "unavailable"}
+	require.ErrorIs(t, rt.buildReady(ctx, rt.db, scope, st.Active, st.ActiveRevision, st.Disabled), ErrPolicy)
 	rotated, err := rt.SetCredential(ctx, scope, st.Version, "one", "rotated")
 	require.NoError(t, err)
 	_, err = rt.Probe(ctx, scope, rotated, FeatureSearch, "p1", true)
@@ -199,4 +206,14 @@ func TestStagedPlan(t *testing.T) {
 	require.NoError(t, err)
 	require.Error(t, b.check(ctx))
 	require.Error(t, rt.activateBuild(ctx, snap, epoch, JobProgress{}))
+}
+
+func TestIndexWriteFencesAreIndependent(t *testing.T) {
+	s := testDraft()
+	s.Profiles = append(s.Profiles, Profile{ID: "vision", Connection: "other"})
+	s.Assignments[FeaturePhotos] = Assignment{Mode: ModeAssigned, Profile: "vision"}
+	disabled := []string{"other"}
+	require.NoError(t, s.checkIndexConnections(disabled, false, FeatureSearch))
+	require.ErrorIs(t, s.checkIndexConnections(disabled, false, FeaturePhotos, FeatureRegions), ErrPolicy)
+	require.ErrorIs(t, s.checkIndexConnections(disabled, true, FeatureSearch, FeaturePhotos, FeatureRegions), ErrPolicy)
 }

@@ -15237,6 +15237,9 @@
                         "type": "string"
                     }
                 },
+                "canRebuild": {
+                    "type": "boolean"
+                },
                 "evidence": {
                     "type": "array",
                     "items": {
@@ -15468,6 +15471,9 @@
                 },
                 "garageLimit": {
                     "type": "integer"
+                },
+                "minScore": {
+                    "type": "number"
                 },
                 "recommended": {
                     "type": "boolean"

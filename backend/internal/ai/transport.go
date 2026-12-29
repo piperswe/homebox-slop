@@ -111,6 +111,36 @@ func (r route) check(ctx context.Context) error {
 	return ctx.Err()
 }
 
+// selectKey runs under the runtime lock, alongside admission and release.
+func (p *pool) selectKey(g Grant, fixed int) int {
+	index := fixed
+	if index < 0 {
+		index = 0
+		if len(g.Keys) > 1 {
+			// Smooth weighted round robin among the least-loaded keys. A
+			// sequential workload must not starve smaller pool members.
+			weight := 0
+			for j, k := range g.Keys {
+				if p.active[j]*g.Keys[index].Weight < p.active[index]*k.Weight {
+					index = j
+				}
+			}
+			for j, k := range g.Keys {
+				if p.active[j]*g.Keys[index].Weight != p.active[index]*k.Weight {
+					continue
+				}
+				p.credit[j] += k.Weight
+				weight += k.Weight
+				if p.credit[j] > p.credit[index] {
+					index = j
+				}
+			}
+			p.credit[index] -= weight
+		}
+	}
+	return index
+}
+
 // acquire balances only credentials within the same operator-locked grant.
 // A fixed index is used for per-credential discovery and synthetic tests.
 func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
@@ -132,7 +162,7 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 	if background && capacity > 1 {
 		capacity--
 	}
-	if capacity == 1 && !background && p.background == 1 && p.waiting == nil {
+	if capacity == 1 && !background && p.background == 1 && p.total == 1 && p.waiting == nil {
 		// Queue one interactive call behind a single-slot build. Hold its
 		// place while it wakes so a new batch cannot jump the queue.
 		wait := make(chan struct{}, 1)
@@ -156,31 +186,7 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 		runtime.mu.Unlock()
 		return "", nil, ErrCapacity
 	}
-	index := fixed
-	if index < 0 {
-		index = 0
-		if count > 1 {
-			// Smooth weighted round robin among the least-loaded keys. A
-			// sequential workload must not starve smaller pool members.
-			weight := 0
-			for j, k := range g.Keys {
-				if p.active[j]*g.Keys[index].Weight < p.active[index]*k.Weight {
-					index = j
-				}
-			}
-			for j, k := range g.Keys {
-				if p.active[j]*g.Keys[index].Weight != p.active[index]*k.Weight {
-					continue
-				}
-				p.credit[j] += k.Weight
-				weight += k.Weight
-				if p.credit[j] > p.credit[index] {
-					index = j
-				}
-			}
-			p.credit[index] -= weight
-		}
-	}
+	index := p.selectKey(g, fixed)
 	p.active[index]++
 	p.total++
 	if background {
@@ -195,7 +201,12 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 			p.background--
 		}
 		if p.waiting != nil {
-			p.waiting <- struct{}{}
+			// Different revisions can share a pool at different limits.
+			// A wakeup already queued is sufficient for the single waiter.
+			select {
+			case p.waiting <- struct{}{}:
+			default:
+			}
 		} else if p.total == 0 && count == 1 {
 			delete(runtime.pools, name)
 		}

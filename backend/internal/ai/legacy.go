@@ -24,6 +24,7 @@ const (
 // Deployment is a read-only view. Its credential references are descriptions,
 // never permission to use a key.
 type Deployment struct {
+	MinScore     float64       `json:"minScore"`
 	Driver       string        `json:"driver"`
 	Experimental bool          `json:"experimental"`
 	Recommended  bool          `json:"recommended"`
@@ -56,7 +57,7 @@ type LegacyRoute struct {
 // preparing jobs, copying secrets into a draft, or initializing an SDK client.
 func LegacySettings(c *config.Config) Deployment {
 	e := c.Search.Embedding
-	d := Deployment{Driver: strings.ToLower(strings.TrimSpace(c.Search.Driver)), Routes: []LegacyRoute{},
+	d := Deployment{MinScore: e.MinScore, Driver: strings.ToLower(strings.TrimSpace(c.Search.Driver)), Routes: []LegacyRoute{},
 		TagLimit: dailyLimit(c.Decisions.RequestsPerDay), GarageLimit: dailyLimit(c.Garage.Capture.RequestsPerDay)}
 	if d.Driver == "" {
 		d.Driver = "database"
