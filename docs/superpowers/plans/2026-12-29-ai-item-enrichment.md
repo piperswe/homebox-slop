@@ -279,6 +279,12 @@ Revision 2, after the first cross-model plan review. **Where an amendment and a 
 - K5 (Tasks 3, 4; extends the tracked list). `import_ref` is tracked as field `importRef`, so `actions_ensure_import_refs` writes one row per item it assigns. A kept merge source whose `merge_values_transferred` changes gets an event row, `kind = merged`, `field = valuesTransferred`, with the other item's name as the label and no row ID in the value. Tests extend the kept-source fixture in `mcp_merge_regression_test.go` and call `actions_ensure_import_refs`.
 - K6 (smaller items). CSV import handles the barcode column outside `IOSheet.Overlay`'s reflective assignment, since the target is a `*string`, and reads a typed field's active value. `MoveLegacyBarcodes` takes the caller's transaction (`MoveLegacyBarcodesTx`), so restore can run it inside its own and roll it back; a pre-25 restore into a new collection whose marker is already set still moves, because restore clears the marker first.
 
+**Revision 11, after round seven on milestone 1a.** Binding. An L amendment wins over all earlier ones. All milestone 1a.
+
+- L1 (Task 1; completes K3). `privateQuery` splits the original query into digit groups (maximal digit runs) with their separators. For every starting group and every count of consecutive groups joined only by spaces or hyphens, it forms the joined digits; each joined string of 8 to 14 digits goes through `gtin.Parse` and is compared, with its variants, against the collection's native barcodes. Overlapping spans inside a longer run are therefore all tried. Tests on both rankers, asserting zero provider requests: `manual 2024 0360 0029 1452`, `manual 0360 0029 1452 2024`, and the earlier cases.
+- L2 (Tasks 3, 4; completes K5). The `merged` / `valuesTransferred` event is written whenever `merge_values_transferred` changes on any surviving source, kept or archived, including a source that was already archived and changes nothing else. Tests extend `mcp_merge_regression_test.go` with an already-archived source and the default disposition.
+- L3 (smaller items). When a price entry has both a request fee and a positive input-token price, an image call under a ceiling still needs `imageTokens`. An uncapped image call without `imageTokens` records its real cost in `MonthSpend()` and never suspends the profile. `MoveLegacyBarcodesTx` maintains the search fold column and the marker in the same transaction; a PostgreSQL test does a free-text barcode lookup right after a pre-25 restore.
+
 ---
 
 ## Shared names
