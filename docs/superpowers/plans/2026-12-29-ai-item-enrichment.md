@@ -176,6 +176,25 @@ Revision 2, after the first cross-model plan review. **Where an amendment and a 
 - C25 (Tasks 27, 32–35, 43; fixes B10). Specs that need the configured server are named `*.enrich.browser.spec.ts`, including the Inbox one. The default Playwright config ignores that pattern and `playwright.enrich.config.ts` matches only it. The fixture assigns `enrich` in the draft, then probes, then publishes. `aitest` is built by `task test:e2e:enrich` and by the CI script (`go build -o` beside the prebuilt API), which mounts it.
 - C26 (smaller items). G4's CI step runs in `backend` with the repository's Go version and `-run 'Postgres|Dialect'`. Add `GET /v1/items/{id}/enrichment/runs` (paged). `.eml` page text is bounded to 24 KiB of UTF-8 as well as 20,000 characters, with a multilingual fixture.
 
+**Revision 5, after the second reviewer's second pass.** Binding. A D amendment wins over A, B and C.
+
+*Milestone 1a*
+
+- D1 (Tasks 8–10; corrects B1). `req.payload` already contains each image as base64, so B1's formula would price one 1 MiB photo as millions of tokens. `outbound` gains `textBytes int64` (the payload length minus the inline image data) and `images int`; for `opChat` and `opResponses`, `a.MaxInput = textBytes*2 + 4096 + int64(images)*ImageTokenAllowance`. The enrichment ledger (C1) uses the same figures. Test: a request with a 1 MiB image reserves `ImageTokenAllowance` for it, not its base64 length.
+- D2 (Tasks 7, 8, 10, 46; replaces C22's list and B4(c)'s list). No feature list: wherever vision matters, the rule is `profile.Vision && slices.Contains(requirement.Data, "photos")`. `verifyEvidence` in `publication.go` and `Binding.test` in `probe.go` send the probe image and require the `vision` signal only under that rule; `validData()` and `ai.vue` offer the `photos` class only when the assigned profile has vision. Task 7's table is the single source for which features list `photos`. Task 46 adds `FeatureReceipts` to the features for which `Binding.Model()` reports vision. Test: a `Vision: true` profile probes and publishes on `enrich.record`.
+- D4 (Tasks 2, 47; replaces B11's and C19's handling of user columns). `remapImportRow` overwrites every `userCols` column with the importer, including NULLs, so these columns must not be in `userCols`. `item_histories.actor_user_id` and `receipts.uploaded_by` go in `omitColumns`, as `garage_corrections.actor_id` does: archives carry no source user IDs, restored rows have NULL there, and `actor_label` keeps the name. On restore, `item_histories.ref_id` is remapped through the ID map of the table its `kind` names (`entity_fields`, `tags`, `attachments`, `entities`). Archive version 26 covers `receipts`, `receipt_lines`, `receipt_claims` and `receipt_attachments`. The receipt file column is named `path` everywhere.
+- D5 (smaller items, milestone 1a).
+  - (G4) Postgres repo tests read `TEST_POSTGRES_URL`, which the existing `go-tests` CI job already sets; no new CI step and no `HBOX_TEST_POSTGRES_URL`.
+  - (B5) `sdk.go` clamps `DefaultRequestTimeoutInSeconds` to at least 1. Regenerate `backend/internal/ai/testdata/providers.json`. Timeout tests use sub-second scripted durations with an injected clock or scaled limits; no test sleeps for real minutes. `b.ready()` also checks the 120-second minimum for enrichment features.
+  - (B6, C16) Fields with an explicit ID are matched first. An ID-less incoming field with a `ClientRef` that is matched to an existing row still reports that row in `createdFieldIds`. `Duplicate` and `SplitByGroup` run with `creating` set and write one `created` row.
+  - (B12) `EnrichSettings.Validate` treats `discogs` and `barcodespider` as usable when either the collection secret or the operator token is set.
+  - (B13) The two new `swag` `sources` entries are relative to that task's directory: `../../../internal/enrich/**/*.go` and `../../../internal/core/inbox/**/*.go`.
+
+*Milestone 1b and later*
+
+- D3 (Tasks 27, 32–35, 43; completes C25). Configured specs also call `test.skip(() => process.env.E2E_ENRICH !== "true")`, and `test:e2e:enrich` sets it; the "no model assigned" test is not gated and runs on the default server. `configureEnrichment(api)` does, in order: save draft (connection with timeout 120, profile, `enrich` assignment and data classes), probe `enrich`, plan, apply approving every changed flow digest, then save enrichment settings. The scripted provider gets a `main` at `backend/app/tools/aitest` that binds a free port and prints its URL; `partial-api-build.yaml` builds it beside `api` and `run-playwright-ci.sh` mounts it. `test:e2e:enrich` sits above `test:e2e:passkeys` in `Taskfile.yml`.
+- D6 (Task 14; restates C6). `ReapRuns` finalizes a run as `cancelled` when its batch is cancelled.
+
 ---
 
 ## Shared names
