@@ -32,6 +32,7 @@ func (Entity) Indexes() []ent.Index {
 		index.Fields("serial_number"),
 		index.Fields("archived"),
 		index.Fields("asset_id"),
+		index.Fields("product_barcode"),
 	}
 }
 
@@ -75,6 +76,16 @@ func (Entity) Fields() []ent.Field {
 		field.String("manufacturer").
 			MaxLen(255).
 			Optional(),
+		// Canonical GTIN digits (see pkgs/gtin). Text, so leading zeros survive.
+		field.String("product_barcode").
+			Default("").
+			MaxLen(64),
+		// Written only by enrichment. A person can clear it and cannot edit it.
+		// The limit is 20,000 characters (repo.MaxAIDescriptionRunes); ent's
+		// MaxLen counts bytes, so this is that many 4-byte runes.
+		field.Text("ai_description").
+			Default("").
+			MaxLen(80000),
 
 		// ------------------------------------
 		// Item Warranty

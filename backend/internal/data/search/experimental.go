@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/gtin"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/textutils"
 )
 
@@ -174,7 +175,7 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		private := []string{row.SerialNumber, row.PurchaseFrom}
+		private := []string{row.SerialNumber, row.PurchaseFrom, row.ProductBarcode}
 		for _, f := range row.Edges.Fields {
 			if !semanticField(f.Name) && len(strings.TrimSpace(f.TextValue)) >= 4 {
 				private = append(private, f.TextValue)
@@ -210,6 +211,7 @@ func (e *EmbeddingEngine) experimentalDocs(ctx context.Context, gid uuid.UUID, r
 		}
 		var details []experimentalLine
 		details = append(details, unlabeledLine(clean(row.Description)))
+		details = append(details, unlabeledLine(clean(row.AiDescription)))
 		for _, f := range row.Edges.Fields {
 			if semanticField(f.Name) && strings.TrimSpace(f.TextValue) != "" {
 				line := experimentalLine{labeled: clean(f.Name + ": " + f.TextValue), value: clean(f.TextValue)}
@@ -348,7 +350,7 @@ func lexicalScore(row *ent.Entity, doc experimentalDoc, query string) float64 {
 	fields := []struct {
 		v string
 		w float64
-	}{{row.Name, 6}, {row.ModelNumber, 5}, {row.Manufacturer, 3}, {doc.lexicalIdentity, 3}, {row.Description, 1}, {doc.lexicalDetail, 2}, {row.Notes, 0.6}, {row.SerialNumber, 5}, {row.PurchaseFrom, 1}}
+	}{{row.Name, 6}, {row.ModelNumber, 5}, {row.Manufacturer, 3}, {doc.lexicalIdentity, 3}, {row.Description, 1}, {doc.lexicalDetail, 2}, {row.Notes, 0.6}, {row.SerialNumber, 5}, {row.PurchaseFrom, 1}, {row.AiDescription, 1}, {row.ProductBarcode, 5}}
 	for _, f := range row.Edges.Fields {
 		fields = append(fields, struct {
 			v string
@@ -396,7 +398,7 @@ func boundedText(s string, max int) string {
 
 func queryHasPrivateIdentifier(row *ent.Entity, query string) bool {
 	q := textutils.Fold(query)
-	values := []string{row.SerialNumber}
+	values := []string{row.SerialNumber, row.ProductBarcode}
 	for _, f := range row.Edges.Fields {
 		if !semanticField(f.Name) {
 			values = append(values, f.TextValue)
@@ -420,9 +422,16 @@ func exactIdentifier(row *ent.Entity, query string) bool {
 	if fold(row.SerialNumber) == q || fold(row.ModelNumber) == q {
 		return true
 	}
+	// The item's product barcode is the native column and nothing else: a
+	// custom field that still carries the old name is an ordinary field.
+	if row.ProductBarcode != "" {
+		if code, ok := gtin.Parse(query); ok && code == row.ProductBarcode {
+			return true
+		}
+	}
 	for _, f := range row.Edges.Fields {
 		switch fold(f.Name) {
-		case "product barcode", "product barcode raw value", "barcode", "upc", "ean", "gtin":
+		case "barcode", "upc", "ean", "gtin":
 			if fold(f.TextValue) == q {
 				return true
 			}
@@ -517,7 +526,10 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 	exact := []rankedScore{}
 	assetExact := []rankedScore{}
 	lex := []rankedScore{}
-	privateQuery := false
+	privateQuery, err := privateQuery(ctx, e.db, gid, query)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, row := range rows {
 		if queryHasPrivateIdentifier(row, trimmed) || exactIdentifier(row, trimmed) {
 			privateQuery = true

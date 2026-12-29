@@ -95,16 +95,18 @@ type (
 		TagIDs                 []uuid.UUID  `json:"tagIds"`
 		ParentItemIDs          []uuid.UUID  `json:"parentItemIds"`
 		Fields                 []FieldQuery `json:"fields"`
-		Page                   int
-		PageSize               int
-		AssetID                AssetID `json:"assetId"`
-		MatchAllTags           bool    `json:"matchAllTags"` // require every selected tag (AND) instead of any (OR); ignored when NegateTags is set
-		NegateTags             bool    `json:"negateTags"`
-		OnlyWithoutPhoto       bool    `json:"onlyWithoutPhoto"`
-		OnlyWithPhoto          bool    `json:"onlyWithPhoto"`
-		IncludeArchived        bool    `json:"includeArchived"`
-		OnlyArchived           bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
-		FilterChildren         bool    `json:"filterChildren"` // when true, only return root entities (no parent)
+		// ProductBarcodes matches items whose product barcode is any of these exact values.
+		ProductBarcodes  []string `json:"productBarcode"`
+		Page             int
+		PageSize         int
+		AssetID          AssetID `json:"assetId"`
+		MatchAllTags     bool    `json:"matchAllTags"` // require every selected tag (AND) instead of any (OR); ignored when NegateTags is set
+		NegateTags       bool    `json:"negateTags"`
+		OnlyWithoutPhoto bool    `json:"onlyWithoutPhoto"`
+		OnlyWithPhoto    bool    `json:"onlyWithPhoto"`
+		IncludeArchived  bool    `json:"includeArchived"`
+		OnlyArchived     bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
+		FilterChildren   bool    `json:"filterChildren"` // when true, only return root entities (no parent)
 	}
 
 	DuplicateOptions struct {
@@ -142,6 +144,8 @@ type (
 		// barcode product-search import flow (#1578).
 		ModelNumber  string `json:"modelNumber"  validate:"max=255" extensions:"x-nullable,x-omitempty"`
 		Manufacturer string `json:"manufacturer" validate:"max=255" extensions:"x-nullable,x-omitempty"`
+		// ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored as its canonical digits.
+		ProductBarcode string `json:"productBarcode" validate:"max=64" extensions:"x-nullable,x-omitempty"`
 
 		// Edges
 		TagIDs []uuid.UUID       `json:"tagIds"`
@@ -160,13 +164,16 @@ type (
 		Name        string     `json:"name"        validate:"required,min=1,max=255"`
 		Description string     `json:"description" validate:"max=1000"`
 		// Identifications
-		SerialNumber    string `json:"serialNumber"`
-		ModelNumber     string `json:"modelNumber"`
-		Manufacturer    string `json:"manufacturer"`
-		WarrantyDetails string `json:"warrantyDetails"`
-		PurchaseFrom    string `json:"purchaseFrom"    validate:"max=255"`
-		SoldTo          string `json:"soldTo"          validate:"max=255"`
-		SoldNotes       string `json:"soldNotes"`
+		SerialNumber string `json:"serialNumber"`
+		ModelNumber  string `json:"modelNumber"`
+		Manufacturer string `json:"manufacturer"`
+		// ProductBarcode: omitted leaves the stored code alone, "" clears it, and
+		// any other value must be a valid UPC-A, EAN-13 or EAN-8 code.
+		ProductBarcode  *string `json:"productBarcode,omitempty" validate:"omitempty,max=64" extensions:"x-nullable,x-omitempty"`
+		WarrantyDetails string  `json:"warrantyDetails"`
+		PurchaseFrom    string  `json:"purchaseFrom"             validate:"max=255"`
+		SoldTo          string  `json:"soldTo"                   validate:"max=255"`
+		SoldNotes       string  `json:"soldNotes"`
 		// Extras
 		Notes string `json:"notes"`
 		// Edges
@@ -204,6 +211,8 @@ type (
 		TagIDs              []uuid.UUID `json:"tagIds"                        extensions:"x-nullable,x-omitempty"`
 		Archived            *bool       `json:"archived,omitempty"            extensions:"x-nullable,x-omitempty"`
 		ConfirmGarageResume bool        `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
+		// ProductBarcode: omitted leaves the stored code alone and "" clears it.
+		ProductBarcode *string `json:"productBarcode,omitempty" validate:"omitempty,max=64" extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntitySummary struct {
@@ -272,6 +281,10 @@ type (
 		SerialNumber string `json:"serialNumber"`
 		ModelNumber  string `json:"modelNumber"`
 		Manufacturer string `json:"manufacturer"`
+		// ProductBarcode holds the canonical digits of the item's product code.
+		ProductBarcode string `json:"productBarcode"`
+		// AIDescription is written only by enrichment. It can be cleared, not edited.
+		AIDescription string `json:"aiDescription"`
 
 		// Warranty
 		LifetimeWarranty         bool       `json:"lifetimeWarranty"`
@@ -536,9 +549,11 @@ func mapEntityOut(e *ent.Entity) EntityOut {
 		SyncChildEntityLocations: e.SyncChildEntityLocations,
 
 		// Identification
-		SerialNumber: e.SerialNumber,
-		ModelNumber:  e.ModelNumber,
-		Manufacturer: e.Manufacturer,
+		SerialNumber:   e.SerialNumber,
+		ModelNumber:    e.ModelNumber,
+		Manufacturer:   e.Manufacturer,
+		ProductBarcode: e.ProductBarcode,
+		AIDescription:  e.AiDescription,
 
 		// Purchase
 		PurchaseDate:       types.DateFromDBTime(e.PurchaseDate),
@@ -1264,6 +1279,10 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		}
 	}
 
+	if codes := lo.Filter(q.ProductBarcodes, func(code string, _ int) bool { return code != "" }); len(codes) > 0 {
+		andPredicates = append(andPredicates, entity.ProductBarcodeIn(codes...))
+	}
+
 	if len(andPredicates) > 0 {
 		qb = qb.Where(entity.And(andPredicates...))
 	}
@@ -1766,6 +1785,11 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 		return uuid.Nil, err
 	}
 
+	barcode, err := NormalizeProductBarcode(data.ProductBarcode)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
 	parentID, locationOverride, err := resolveLocationOverride(ctx, tx.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
 	if err != nil {
 		return uuid.Nil, err
@@ -1790,6 +1814,7 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 		SetDescription(data.Description).
 		SetModelNumber(data.ModelNumber).
 		SetManufacturer(data.Manufacturer).
+		SetProductBarcode(barcode).
 		SetGroupID(gid).
 		SetAssetID(int64(data.AssetID))
 
@@ -1847,6 +1872,7 @@ type EntityCreateFromTemplate struct {
 	Manufacturer       string
 	ModelNumber        string
 	WarrantyDetails    string
+	ProductBarcode     string
 	TagIDs             []uuid.UUID
 	Fields             []EntityFieldData
 	Quantity           float64
@@ -1938,6 +1964,12 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 	}
 	span.SetAttributes(attribute.Int64("entity.asset_id", int64(nextAssetID)))
 
+	barcode, err := NormalizeProductBarcode(data.ProductBarcode)
+	if err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+
 	// Create entity with all template data
 	newEntityID := uuid.New()
 	span.SetAttributes(attribute.String("entity.id", newEntityID.String()))
@@ -1954,7 +1986,8 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		SetManufacturer(data.Manufacturer).
 		SetModelNumber(data.ModelNumber).
 		SetLifetimeWarranty(data.LifetimeWarranty).
-		SetWarrantyDetails(data.WarrantyDetails)
+		SetWarrantyDetails(data.WarrantyDetails).
+		SetProductBarcode(barcode)
 
 	if templateParentID != uuid.Nil {
 		entityBuilder.SetParentID(templateParentID)
@@ -2427,6 +2460,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if data.AssetID.Nil() {
 		data.AssetID = 0
 	}
+	var barcode *string
+	if data.ProductBarcode != nil {
+		code, err := NormalizeProductBarcode(*data.ProductBarcode)
+		if err != nil {
+			recordSpanError(span, err)
+			return err
+		}
+		barcode = &code
+	}
 	if priorPrices.AssetID != int64(data.AssetID) {
 		if err := checkCableAsset(ctx, db, gid, data.ID, int64(data.AssetID), false); err != nil {
 			return err
@@ -2489,6 +2531,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		SetQuantity(data.Quantity).
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
+	if barcode != nil {
+		q.SetProductBarcode(*barcode)
+	}
 
 	// Inventory inputs cannot distinguish an empty price from zero. Keep an
 	// explicit Garage confirmation only while its recorded price is unchanged.
@@ -2933,6 +2978,15 @@ func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data En
 		q.SetImportRef(*data.ImportRef)
 	}
 
+	if data.ProductBarcode != nil {
+		code, err := NormalizeProductBarcode(*data.ProductBarcode)
+		if err != nil {
+			recordSpanError(span, err)
+			return err
+		}
+		q.SetProductBarcode(code)
+	}
+
 	if data.Quantity != nil {
 		if err := validateQuantity("patch entity", *data.Quantity); err != nil {
 			recordSpanError(span, err)
@@ -3364,7 +3418,12 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		SetNotes(originalEntity.Notes).
 		SetInsured(originalEntity.Insured).
 		SetArchived(originalEntity.Archived).
+		SetAiDescription(originalEntity.AIDescription).
 		SetSyncChildEntityLocations(originalEntity.SyncChildEntityLocations)
+	// The barcode used to be a custom field, so it follows the same option.
+	if options.CopyCustomFields {
+		entityBuilder.SetProductBarcode(originalEntity.ProductBarcode)
+	}
 
 	// Skip Set on zero dates so the duplicate's nullable date columns end up
 	// NULL rather than the 0001-01-01 sentinel.

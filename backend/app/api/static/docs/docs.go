@@ -995,6 +995,16 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "exact product barcodes; matches entities holding any of them",
+                        "name": "productBarcode",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived",
                         "name": "orderBy",
@@ -1449,6 +1459,34 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ai-description": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Removes the description enrichment wrote for an item. The field cannot be edited, only cleared.",
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Clear AI Description",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
                     }
                 }
             }
@@ -17909,6 +17947,10 @@ const docTemplate = `{
         "ent.Entity": {
             "type": "object",
             "properties": {
+                "ai_description": {
+                    "description": "AiDescription holds the value of the \"ai_description\" field.",
+                    "type": "string"
+                },
                 "archived": {
                     "description": "Archived holds the value of the \"archived\" field.",
                     "type": "boolean"
@@ -18004,6 +18046,10 @@ const docTemplate = `{
                 "notify_warranty_expiration": {
                     "description": "NotifyWarrantyExpiration holds the value of the \"notify_warranty_expiration\" field.",
                     "type": "boolean"
+                },
+                "product_barcode": {
+                    "description": "ProductBarcode holds the value of the \"product_barcode\" field.",
+                    "type": "string"
                 },
                 "purchase_date": {
                     "description": "PurchaseDate holds the value of the \"purchase_date\" field.",
@@ -23995,6 +24041,10 @@ const docTemplate = `{
         "repo.DetailInventory": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -24134,6 +24184,10 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
                 },
                 "purchaseDate": {
                     "description": "Purchase",
@@ -24711,6 +24765,13 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true
                 },
+                "productBarcode": {
+                    "description": "ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored as its canonical digits.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -24873,6 +24934,10 @@ const docTemplate = `{
         "repo.EntityOut": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -25013,6 +25078,10 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
+                },
                 "purchaseDate": {
                     "description": "Purchase",
                     "type": "string"
@@ -25107,6 +25176,13 @@ const docTemplate = `{
                 },
                 "parentId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode: omitted leaves the stored code alone and \"\" clears it.",
+                    "type": "string",
+                    "maxLength": 64,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -25736,6 +25812,13 @@ const docTemplate = `{
                 },
                 "parentId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode: omitted leaves the stored code alone, \"\" clears it, and\nany other value must be a valid UPC-A, EAN-13 or EAN-8 code.",
+                    "type": "string",
+                    "maxLength": 64,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -33778,6 +33861,10 @@ const docTemplate = `{
         "services.AttachmentUploadResponse": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -33932,6 +34019,10 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
                 },
                 "purchaseDate": {
                     "description": "Purchase",
@@ -34971,6 +35062,13 @@ const docTemplate = `{
                 "parentId": {
                     "type": "string"
                 },
+                "productBarcode": {
+                    "description": "ProductBarcode: omitted uses the template's \"Product Barcode\" field when it\nholds one valid code; \"\" creates the item with no barcode.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -34985,6 +35083,10 @@ const docTemplate = `{
         "v1.ExternalAttachmentResponse": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -35127,6 +35229,10 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
                 },
                 "purchaseDate": {
                     "description": "Purchase",

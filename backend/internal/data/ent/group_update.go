@@ -169,6 +169,26 @@ func (_u *GroupUpdate) SetNillableGarageEffectsPaused(v *bool) *GroupUpdate {
 	return _u
 }
 
+// SetLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field.
+func (_u *GroupUpdate) SetLegacyBarcodesMovedAt(v time.Time) *GroupUpdate {
+	_u.mutation.SetLegacyBarcodesMovedAt(v)
+	return _u
+}
+
+// SetNillableLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableLegacyBarcodesMovedAt(v *time.Time) *GroupUpdate {
+	if v != nil {
+		_u.SetLegacyBarcodesMovedAt(*v)
+	}
+	return _u
+}
+
+// ClearLegacyBarcodesMovedAt clears the value of the "legacy_barcodes_moved_at" field.
+func (_u *GroupUpdate) ClearLegacyBarcodesMovedAt() *GroupUpdate {
+	_u.mutation.ClearLegacyBarcodesMovedAt()
+	return _u
+}
+
 // AddUserIDs adds the "users" edge to the User entity by IDs.
 func (_u *GroupUpdate) AddUserIDs(ids ...uuid.UUID) *GroupUpdate {
 	_u.mutation.AddUserIDs(ids...)
@@ -629,6 +649,12 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.GarageEffectsPaused(); ok {
 		_spec.SetField(group.FieldGarageEffectsPaused, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.LegacyBarcodesMovedAt(); ok {
+		_spec.SetField(group.FieldLegacyBarcodesMovedAt, field.TypeTime, value)
+	}
+	if _u.mutation.LegacyBarcodesMovedAtCleared() {
+		_spec.ClearField(group.FieldLegacyBarcodesMovedAt, field.TypeTime)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1242,6 +1268,26 @@ func (_u *GroupUpdateOne) SetNillableGarageEffectsPaused(v *bool) *GroupUpdateOn
 	return _u
 }
 
+// SetLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field.
+func (_u *GroupUpdateOne) SetLegacyBarcodesMovedAt(v time.Time) *GroupUpdateOne {
+	_u.mutation.SetLegacyBarcodesMovedAt(v)
+	return _u
+}
+
+// SetNillableLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableLegacyBarcodesMovedAt(v *time.Time) *GroupUpdateOne {
+	if v != nil {
+		_u.SetLegacyBarcodesMovedAt(*v)
+	}
+	return _u
+}
+
+// ClearLegacyBarcodesMovedAt clears the value of the "legacy_barcodes_moved_at" field.
+func (_u *GroupUpdateOne) ClearLegacyBarcodesMovedAt() *GroupUpdateOne {
+	_u.mutation.ClearLegacyBarcodesMovedAt()
+	return _u
+}
+
 // AddUserIDs adds the "users" edge to the User entity by IDs.
 func (_u *GroupUpdateOne) AddUserIDs(ids ...uuid.UUID) *GroupUpdateOne {
 	_u.mutation.AddUserIDs(ids...)
@@ -1732,6 +1778,12 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.GarageEffectsPaused(); ok {
 		_spec.SetField(group.FieldGarageEffectsPaused, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.LegacyBarcodesMovedAt(); ok {
+		_spec.SetField(group.FieldLegacyBarcodesMovedAt, field.TypeTime, value)
+	}
+	if _u.mutation.LegacyBarcodesMovedAtCleared() {
+		_spec.ClearField(group.FieldLegacyBarcodesMovedAt, field.TypeTime)
 	}
 	if _u.mutation.UsersCleared() {
 		edge := &sqlgraph.EdgeSpec{

@@ -9,10 +9,22 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/gtin"
 )
 
+// isBarcodeFieldName reports whether a custom field holds some scannable
+// identifier. An item's product barcode is its native column and nothing else,
+// so the fields that held or shadow it are ordinary fields here.
 func isBarcodeFieldName(name string) bool {
 	n := strings.ToLower(strings.TrimSpace(name))
+	for _, former := range []string{
+		repo.ProductBarcodeFieldName, repo.ProductBarcodeRawFieldName,
+		repo.LegacyProductBarcodeFieldName, repo.MergedProductBarcodeFieldName,
+	} {
+		if n == strings.ToLower(former) {
+			return false
+		}
+	}
 	switch n {
 	case "barcode", "upc", "ean", "gtin", "isbn", "sku", "asset code", "asset_code":
 		return true
@@ -111,8 +123,14 @@ func identityTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 						}
 						return strings.EqualFold(a, b)
 					}
+					// Any spelling of a product code matches its canonical stored form.
+					code, isCode := gtin.Parse(raw)
 					for _, e := range entities {
 						if eq(e.SerialNumber, raw) || eq(e.ModelNumber, raw) || eq(e.ImportRef, raw) {
+							addUnique(e)
+							continue
+						}
+						if e.ProductBarcode != "" && (e.ProductBarcode == raw || (isCode && e.ProductBarcode == code)) {
 							addUnique(e)
 							continue
 						}

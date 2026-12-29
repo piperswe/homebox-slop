@@ -1807,6 +1807,9 @@ definitions:
     type: object
   ent.Entity:
     properties:
+      ai_description:
+        description: AiDescription holds the value of the "ai_description" field.
+        type: string
       archived:
         description: Archived holds the value of the "archived" field.
         type: boolean
@@ -1889,6 +1892,9 @@ definitions:
         description: NotifyWarrantyExpiration holds the value of the "notify_warranty_expiration"
           field.
         type: boolean
+      product_barcode:
+        description: ProductBarcode holds the value of the "product_barcode" field.
+        type: string
       purchase_date:
         description: PurchaseDate holds the value of the "purchase_date" field.
         type: string
@@ -5997,6 +6003,10 @@ definitions:
     type: object
   repo.DetailInventory:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -6106,6 +6116,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -6507,6 +6521,13 @@ definitions:
       parentId:
         type: string
         x-nullable: true
+      productBarcode:
+        description: ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored
+          as its canonical digits.
+        maxLength: 64
+        type: string
+        x-nullable: true
+        x-omitempty: true
       quantity:
         type: number
       tagIds:
@@ -6618,6 +6639,10 @@ definitions:
     type: object
   repo.EntityOut:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -6727,6 +6752,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -6796,6 +6825,13 @@ definitions:
         x-nullable: true
         x-omitempty: true
       parentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      productBarcode:
+        description: 'ProductBarcode: omitted leaves the stored code alone and ""
+          clears it.'
+        maxLength: 64
         type: string
         x-nullable: true
         x-omitempty: true
@@ -7252,6 +7288,14 @@ definitions:
       notifyWarrantyExpiration:
         type: boolean
       parentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      productBarcode:
+        description: |-
+          ProductBarcode: omitted leaves the stored code alone, "" clears it, and
+          any other value must be a valid UPC-A, EAN-13 or EAN-8 code.
+        maxLength: 64
         type: string
         x-nullable: true
         x-omitempty: true
@@ -12739,6 +12783,10 @@ definitions:
     type: object
   services.AttachmentUploadResponse:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -12858,6 +12906,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -13555,6 +13607,14 @@ definitions:
         type: string
       parentId:
         type: string
+      productBarcode:
+        description: |-
+          ProductBarcode: omitted uses the template's "Product Barcode" field when it
+          holds one valid code; "" creates the item with no barcode.
+        maxLength: 64
+        type: string
+        x-nullable: true
+        x-omitempty: true
       quantity:
         type: number
       tagIds:
@@ -13567,6 +13627,10 @@ definitions:
     type: object
   v1.ExternalAttachmentResponse:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -13678,6 +13742,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -14666,6 +14734,13 @@ paths:
         in: query
         name: onlyArchived
         type: boolean
+      - collectionFormat: multi
+        description: exact product barcodes; matches entities holding any of them
+        in: query
+        items:
+          type: string
+        name: productBarcode
+        type: array
       - description: 'field to order by; valid values: relevance, name, createdAt,
           updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity,
           insured, archived'
@@ -14871,6 +14946,24 @@ paths:
       security:
       - Bearer: []
       summary: Update Entity
+      tags:
+      - Entities
+  /v1/entities/{id}/ai-description:
+    delete:
+      description: Removes the description enrichment wrote for an item. The field
+        cannot be edited, only cleared.
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Clear AI Description
       tags:
       - Entities
   /v1/entities/{id}/appointments:

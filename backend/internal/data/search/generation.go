@@ -293,15 +293,20 @@ func projectedDoc(b *ai.Binding, row *ent.Entity, byID map[uuid.UUID]*ent.Entity
 	if b == nil {
 		return experimentalDoc{}
 	}
+	return projectFields(b.Allows, row, byID)
+}
+
+// projectFields renders the item fields whose data class is granted.
+func projectFields(allows func(class string) bool, row *ent.Entity, byID map[uuid.UUID]*ent.Entity) experimentalDoc {
 	var identity, detail []string
 	add := func(dst *[]string, field, label, value string) {
-		if !b.Allows(field) {
+		if !allows(field) {
 			return
 		}
 		v := semanticText(value, row.PurchaseFrom)
 		if field == "serials" {
 			v = strings.TrimSpace(value)
-		} else if !b.Allows("serials") {
+		} else if !allows("serials") {
 			v = semanticText(v, row.SerialNumber)
 		}
 		if v != "" {
@@ -315,9 +320,11 @@ func projectedDoc(b *ai.Binding, row *ent.Entity, byID map[uuid.UUID]*ent.Entity
 	add(&identity, "manufacturer", "Manufacturer", row.Manufacturer)
 	add(&identity, "modelNumber", "Model", row.ModelNumber)
 	add(&detail, "description", "Description", row.Description)
+	// AI Description goes wherever the description is granted, and nowhere else.
+	add(&detail, "description", "AI Description", row.AiDescription)
 	add(&detail, "notes", "Notes", row.Notes)
 	add(&detail, "serials", "Serial", row.SerialNumber)
-	if b.Allows("paths") {
+	if allows("paths") {
 		add(&detail, "paths", "Location", buildLocationPath(row, byID, false, semanticLocation))
 	}
 	start := len(detail)
@@ -326,6 +333,11 @@ func projectedDoc(b *ai.Binding, row *ent.Entity, byID map[uuid.UUID]*ent.Entity
 	}
 	for _, f := range row.Edges.Fields {
 		add(&detail, "customFields", "Field", f.Name+" "+f.TextValue)
+	}
+	// The barcode was a custom field before it had its own column, so the same
+	// class governs it and published grants keep their meaning.
+	if row.ProductBarcode != "" {
+		add(&detail, "customFields", "Field", repoProductBarcodeLabel+" "+row.ProductBarcode)
 	}
 	slices.Sort(detail[start:])
 	if len(identity) == 0 {

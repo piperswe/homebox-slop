@@ -73,6 +73,18 @@ func (_c *EntityCreate) SetSearchFoldPurchaseFrom(v []byte) *EntityCreate {
 	return _c
 }
 
+// SetSearchFoldAiDescription sets the "search_fold_ai_description" field.
+func (_c *EntityCreate) SetSearchFoldAiDescription(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldAiDescription(v)
+	return _c
+}
+
+// SetSearchFoldProductBarcode sets the "search_fold_product_barcode" field.
+func (_c *EntityCreate) SetSearchFoldProductBarcode(v []byte) *EntityCreate {
+	_c.mutation.SetSearchFoldProductBarcode(v)
+	return _c
+}
+
 // SetSearchFoldWrite sets the "search_fold_write" field.
 func (_c *EntityCreate) SetSearchFoldWrite(v string) *EntityCreate {
 	_c.mutation.SetSearchFoldWrite(v)
@@ -271,6 +283,34 @@ func (_c *EntityCreate) SetManufacturer(v string) *EntityCreate {
 func (_c *EntityCreate) SetNillableManufacturer(v *string) *EntityCreate {
 	if v != nil {
 		_c.SetManufacturer(*v)
+	}
+	return _c
+}
+
+// SetProductBarcode sets the "product_barcode" field.
+func (_c *EntityCreate) SetProductBarcode(v string) *EntityCreate {
+	_c.mutation.SetProductBarcode(v)
+	return _c
+}
+
+// SetNillableProductBarcode sets the "product_barcode" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableProductBarcode(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetProductBarcode(*v)
+	}
+	return _c
+}
+
+// SetAiDescription sets the "ai_description" field.
+func (_c *EntityCreate) SetAiDescription(v string) *EntityCreate {
+	_c.mutation.SetAiDescription(v)
+	return _c
+}
+
+// SetNillableAiDescription sets the "ai_description" field if the given value is not nil.
+func (_c *EntityCreate) SetNillableAiDescription(v *string) *EntityCreate {
+	if v != nil {
+		_c.SetAiDescription(*v)
 	}
 	return _c
 }
@@ -872,6 +912,14 @@ func (_c *EntityCreate) defaults() error {
 		v := entity.DefaultSyncChildEntityLocations
 		_c.mutation.SetSyncChildEntityLocations(v)
 	}
+	if _, ok := _c.mutation.ProductBarcode(); !ok {
+		v := entity.DefaultProductBarcode
+		_c.mutation.SetProductBarcode(v)
+	}
+	if _, ok := _c.mutation.AiDescription(); !ok {
+		v := entity.DefaultAiDescription
+		_c.mutation.SetAiDescription(v)
+	}
 	if _, ok := _c.mutation.LifetimeWarranty(); !ok {
 		v := entity.DefaultLifetimeWarranty
 		_c.mutation.SetLifetimeWarranty(v)
@@ -985,6 +1033,22 @@ func (_c *EntityCreate) check() error {
 	if v, ok := _c.mutation.Manufacturer(); ok {
 		if err := entity.ManufacturerValidator(v); err != nil {
 			return &ValidationError{Name: "manufacturer", err: fmt.Errorf(`ent: validator failed for field "Entity.manufacturer": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ProductBarcode(); !ok {
+		return &ValidationError{Name: "product_barcode", err: errors.New(`ent: missing required field "Entity.product_barcode"`)}
+	}
+	if v, ok := _c.mutation.ProductBarcode(); ok {
+		if err := entity.ProductBarcodeValidator(v); err != nil {
+			return &ValidationError{Name: "product_barcode", err: fmt.Errorf(`ent: validator failed for field "Entity.product_barcode": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AiDescription(); !ok {
+		return &ValidationError{Name: "ai_description", err: errors.New(`ent: missing required field "Entity.ai_description"`)}
+	}
+	if v, ok := _c.mutation.AiDescription(); ok {
+		if err := entity.AiDescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "ai_description", err: fmt.Errorf(`ent: validator failed for field "Entity.ai_description": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.LifetimeWarranty(); !ok {
@@ -1124,6 +1188,14 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 		_spec.SetField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes, value)
 		_node.SearchFoldPurchaseFrom = value
 	}
+	if value, ok := _c.mutation.SearchFoldAiDescription(); ok {
+		_spec.SetField(entity.FieldSearchFoldAiDescription, field.TypeBytes, value)
+		_node.SearchFoldAiDescription = value
+	}
+	if value, ok := _c.mutation.SearchFoldProductBarcode(); ok {
+		_spec.SetField(entity.FieldSearchFoldProductBarcode, field.TypeBytes, value)
+		_node.SearchFoldProductBarcode = value
+	}
 	if value, ok := _c.mutation.SearchFoldWrite(); ok {
 		_spec.SetField(entity.FieldSearchFoldWrite, field.TypeString, value)
 		_node.SearchFoldWrite = value
@@ -1183,6 +1255,14 @@ func (_c *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Manufacturer(); ok {
 		_spec.SetField(entity.FieldManufacturer, field.TypeString, value)
 		_node.Manufacturer = value
+	}
+	if value, ok := _c.mutation.ProductBarcode(); ok {
+		_spec.SetField(entity.FieldProductBarcode, field.TypeString, value)
+		_node.ProductBarcode = value
+	}
+	if value, ok := _c.mutation.AiDescription(); ok {
+		_spec.SetField(entity.FieldAiDescription, field.TypeString, value)
+		_node.AiDescription = value
 	}
 	if value, ok := _c.mutation.LifetimeWarranty(); ok {
 		_spec.SetField(entity.FieldLifetimeWarranty, field.TypeBool, value)

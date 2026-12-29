@@ -32621,6 +32621,8 @@ type EntityMutation struct {
 	search_fold_manufacturer             *[]byte
 	search_fold_notes                    *[]byte
 	search_fold_purchase_from            *[]byte
+	search_fold_ai_description           *[]byte
+	search_fold_product_barcode          *[]byte
 	search_fold_write                    *string
 	created_at                           *time.Time
 	updated_at                           *time.Time
@@ -32638,6 +32640,8 @@ type EntityMutation struct {
 	serial_number                        *string
 	model_number                         *string
 	manufacturer                         *string
+	product_barcode                      *string
+	ai_description                       *string
 	lifetime_warranty                    *bool
 	warranty_expires                     *time.Time
 	warranty_details                     *string
@@ -33149,6 +33153,104 @@ func (m *EntityMutation) SearchFoldPurchaseFromCleared() bool {
 func (m *EntityMutation) ResetSearchFoldPurchaseFrom() {
 	m.search_fold_purchase_from = nil
 	delete(m.clearedFields, entity.FieldSearchFoldPurchaseFrom)
+}
+
+// SetSearchFoldAiDescription sets the "search_fold_ai_description" field.
+func (m *EntityMutation) SetSearchFoldAiDescription(b []byte) {
+	m.search_fold_ai_description = &b
+}
+
+// SearchFoldAiDescription returns the value of the "search_fold_ai_description" field in the mutation.
+func (m *EntityMutation) SearchFoldAiDescription() (r []byte, exists bool) {
+	v := m.search_fold_ai_description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldAiDescription returns the old "search_fold_ai_description" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldAiDescription(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldAiDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldAiDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldAiDescription: %w", err)
+	}
+	return oldValue.SearchFoldAiDescription, nil
+}
+
+// ClearSearchFoldAiDescription clears the value of the "search_fold_ai_description" field.
+func (m *EntityMutation) ClearSearchFoldAiDescription() {
+	m.search_fold_ai_description = nil
+	m.clearedFields[entity.FieldSearchFoldAiDescription] = struct{}{}
+}
+
+// SearchFoldAiDescriptionCleared returns if the "search_fold_ai_description" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldAiDescriptionCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldAiDescription]
+	return ok
+}
+
+// ResetSearchFoldAiDescription resets all changes to the "search_fold_ai_description" field.
+func (m *EntityMutation) ResetSearchFoldAiDescription() {
+	m.search_fold_ai_description = nil
+	delete(m.clearedFields, entity.FieldSearchFoldAiDescription)
+}
+
+// SetSearchFoldProductBarcode sets the "search_fold_product_barcode" field.
+func (m *EntityMutation) SetSearchFoldProductBarcode(b []byte) {
+	m.search_fold_product_barcode = &b
+}
+
+// SearchFoldProductBarcode returns the value of the "search_fold_product_barcode" field in the mutation.
+func (m *EntityMutation) SearchFoldProductBarcode() (r []byte, exists bool) {
+	v := m.search_fold_product_barcode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearchFoldProductBarcode returns the old "search_fold_product_barcode" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldSearchFoldProductBarcode(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearchFoldProductBarcode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearchFoldProductBarcode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearchFoldProductBarcode: %w", err)
+	}
+	return oldValue.SearchFoldProductBarcode, nil
+}
+
+// ClearSearchFoldProductBarcode clears the value of the "search_fold_product_barcode" field.
+func (m *EntityMutation) ClearSearchFoldProductBarcode() {
+	m.search_fold_product_barcode = nil
+	m.clearedFields[entity.FieldSearchFoldProductBarcode] = struct{}{}
+}
+
+// SearchFoldProductBarcodeCleared returns if the "search_fold_product_barcode" field was cleared in this mutation.
+func (m *EntityMutation) SearchFoldProductBarcodeCleared() bool {
+	_, ok := m.clearedFields[entity.FieldSearchFoldProductBarcode]
+	return ok
+}
+
+// ResetSearchFoldProductBarcode resets all changes to the "search_fold_product_barcode" field.
+func (m *EntityMutation) ResetSearchFoldProductBarcode() {
+	m.search_fold_product_barcode = nil
+	delete(m.clearedFields, entity.FieldSearchFoldProductBarcode)
 }
 
 // SetSearchFoldWrite sets the "search_fold_write" field.
@@ -33820,6 +33922,78 @@ func (m *EntityMutation) ManufacturerCleared() bool {
 func (m *EntityMutation) ResetManufacturer() {
 	m.manufacturer = nil
 	delete(m.clearedFields, entity.FieldManufacturer)
+}
+
+// SetProductBarcode sets the "product_barcode" field.
+func (m *EntityMutation) SetProductBarcode(s string) {
+	m.product_barcode = &s
+}
+
+// ProductBarcode returns the value of the "product_barcode" field in the mutation.
+func (m *EntityMutation) ProductBarcode() (r string, exists bool) {
+	v := m.product_barcode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProductBarcode returns the old "product_barcode" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldProductBarcode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProductBarcode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProductBarcode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProductBarcode: %w", err)
+	}
+	return oldValue.ProductBarcode, nil
+}
+
+// ResetProductBarcode resets all changes to the "product_barcode" field.
+func (m *EntityMutation) ResetProductBarcode() {
+	m.product_barcode = nil
+}
+
+// SetAiDescription sets the "ai_description" field.
+func (m *EntityMutation) SetAiDescription(s string) {
+	m.ai_description = &s
+}
+
+// AiDescription returns the value of the "ai_description" field in the mutation.
+func (m *EntityMutation) AiDescription() (r string, exists bool) {
+	v := m.ai_description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAiDescription returns the old "ai_description" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldAiDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAiDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAiDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAiDescription: %w", err)
+	}
+	return oldValue.AiDescription, nil
+}
+
+// ResetAiDescription resets all changes to the "ai_description" field.
+func (m *EntityMutation) ResetAiDescription() {
+	m.ai_description = nil
 }
 
 // SetLifetimeWarranty sets the "lifetime_warranty" field.
@@ -35469,7 +35643,7 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 43)
+	fields := make([]string, 0, 47)
 	if m.search_fold_name != nil {
 		fields = append(fields, entity.FieldSearchFoldName)
 	}
@@ -35490,6 +35664,12 @@ func (m *EntityMutation) Fields() []string {
 	}
 	if m.search_fold_purchase_from != nil {
 		fields = append(fields, entity.FieldSearchFoldPurchaseFrom)
+	}
+	if m.search_fold_ai_description != nil {
+		fields = append(fields, entity.FieldSearchFoldAiDescription)
+	}
+	if m.search_fold_product_barcode != nil {
+		fields = append(fields, entity.FieldSearchFoldProductBarcode)
 	}
 	if m.search_fold_write != nil {
 		fields = append(fields, entity.FieldSearchFoldWrite)
@@ -35535,6 +35715,12 @@ func (m *EntityMutation) Fields() []string {
 	}
 	if m.manufacturer != nil {
 		fields = append(fields, entity.FieldManufacturer)
+	}
+	if m.product_barcode != nil {
+		fields = append(fields, entity.FieldProductBarcode)
+	}
+	if m.ai_description != nil {
+		fields = append(fields, entity.FieldAiDescription)
 	}
 	if m.lifetime_warranty != nil {
 		fields = append(fields, entity.FieldLifetimeWarranty)
@@ -35621,6 +35807,10 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.SearchFoldNotes()
 	case entity.FieldSearchFoldPurchaseFrom:
 		return m.SearchFoldPurchaseFrom()
+	case entity.FieldSearchFoldAiDescription:
+		return m.SearchFoldAiDescription()
+	case entity.FieldSearchFoldProductBarcode:
+		return m.SearchFoldProductBarcode()
 	case entity.FieldSearchFoldWrite:
 		return m.SearchFoldWrite()
 	case entity.FieldCreatedAt:
@@ -35651,6 +35841,10 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.ModelNumber()
 	case entity.FieldManufacturer:
 		return m.Manufacturer()
+	case entity.FieldProductBarcode:
+		return m.ProductBarcode()
+	case entity.FieldAiDescription:
+		return m.AiDescription()
 	case entity.FieldLifetimeWarranty:
 		return m.LifetimeWarranty()
 	case entity.FieldWarrantyExpires:
@@ -35716,6 +35910,10 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldSearchFoldNotes(ctx)
 	case entity.FieldSearchFoldPurchaseFrom:
 		return m.OldSearchFoldPurchaseFrom(ctx)
+	case entity.FieldSearchFoldAiDescription:
+		return m.OldSearchFoldAiDescription(ctx)
+	case entity.FieldSearchFoldProductBarcode:
+		return m.OldSearchFoldProductBarcode(ctx)
 	case entity.FieldSearchFoldWrite:
 		return m.OldSearchFoldWrite(ctx)
 	case entity.FieldCreatedAt:
@@ -35746,6 +35944,10 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldModelNumber(ctx)
 	case entity.FieldManufacturer:
 		return m.OldManufacturer(ctx)
+	case entity.FieldProductBarcode:
+		return m.OldProductBarcode(ctx)
+	case entity.FieldAiDescription:
+		return m.OldAiDescription(ctx)
 	case entity.FieldLifetimeWarranty:
 		return m.OldLifetimeWarranty(ctx)
 	case entity.FieldWarrantyExpires:
@@ -35845,6 +36047,20 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSearchFoldPurchaseFrom(v)
+		return nil
+	case entity.FieldSearchFoldAiDescription:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldAiDescription(v)
+		return nil
+	case entity.FieldSearchFoldProductBarcode:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearchFoldProductBarcode(v)
 		return nil
 	case entity.FieldSearchFoldWrite:
 		v, ok := value.(string)
@@ -35950,6 +36166,20 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetManufacturer(v)
+		return nil
+	case entity.FieldProductBarcode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProductBarcode(v)
+		return nil
+	case entity.FieldAiDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAiDescription(v)
 		return nil
 	case entity.FieldLifetimeWarranty:
 		v, ok := value.(bool)
@@ -36212,6 +36442,12 @@ func (m *EntityMutation) ClearedFields() []string {
 	if m.FieldCleared(entity.FieldSearchFoldPurchaseFrom) {
 		fields = append(fields, entity.FieldSearchFoldPurchaseFrom)
 	}
+	if m.FieldCleared(entity.FieldSearchFoldAiDescription) {
+		fields = append(fields, entity.FieldSearchFoldAiDescription)
+	}
+	if m.FieldCleared(entity.FieldSearchFoldProductBarcode) {
+		fields = append(fields, entity.FieldSearchFoldProductBarcode)
+	}
 	if m.FieldCleared(entity.FieldSearchFoldWrite) {
 		fields = append(fields, entity.FieldSearchFoldWrite)
 	}
@@ -36298,6 +36534,12 @@ func (m *EntityMutation) ClearField(name string) error {
 	case entity.FieldSearchFoldPurchaseFrom:
 		m.ClearSearchFoldPurchaseFrom()
 		return nil
+	case entity.FieldSearchFoldAiDescription:
+		m.ClearSearchFoldAiDescription()
+		return nil
+	case entity.FieldSearchFoldProductBarcode:
+		m.ClearSearchFoldProductBarcode()
+		return nil
 	case entity.FieldSearchFoldWrite:
 		m.ClearSearchFoldWrite()
 		return nil
@@ -36378,6 +36620,12 @@ func (m *EntityMutation) ResetField(name string) error {
 	case entity.FieldSearchFoldPurchaseFrom:
 		m.ResetSearchFoldPurchaseFrom()
 		return nil
+	case entity.FieldSearchFoldAiDescription:
+		m.ResetSearchFoldAiDescription()
+		return nil
+	case entity.FieldSearchFoldProductBarcode:
+		m.ResetSearchFoldProductBarcode()
+		return nil
 	case entity.FieldSearchFoldWrite:
 		m.ResetSearchFoldWrite()
 		return nil
@@ -36422,6 +36670,12 @@ func (m *EntityMutation) ResetField(name string) error {
 		return nil
 	case entity.FieldManufacturer:
 		m.ResetManufacturer()
+		return nil
+	case entity.FieldProductBarcode:
+		m.ResetProductBarcode()
+		return nil
+	case entity.FieldAiDescription:
+		m.ResetAiDescription()
 		return nil
 	case entity.FieldLifetimeWarranty:
 		m.ResetLifetimeWarranty()
@@ -88354,6 +88608,7 @@ type GroupMutation struct {
 	garage_enabled           *bool
 	garage_time_zone         *string
 	garage_effects_paused    *bool
+	legacy_barcodes_moved_at *time.Time
 	clearedFields            map[string]struct{}
 	users                    map[uuid.UUID]struct{}
 	removedusers             map[uuid.UUID]struct{}
@@ -88878,6 +89133,55 @@ func (m *GroupMutation) OldGarageEffectsPaused(ctx context.Context) (v bool, err
 // ResetGarageEffectsPaused resets all changes to the "garage_effects_paused" field.
 func (m *GroupMutation) ResetGarageEffectsPaused() {
 	m.garage_effects_paused = nil
+}
+
+// SetLegacyBarcodesMovedAt sets the "legacy_barcodes_moved_at" field.
+func (m *GroupMutation) SetLegacyBarcodesMovedAt(t time.Time) {
+	m.legacy_barcodes_moved_at = &t
+}
+
+// LegacyBarcodesMovedAt returns the value of the "legacy_barcodes_moved_at" field in the mutation.
+func (m *GroupMutation) LegacyBarcodesMovedAt() (r time.Time, exists bool) {
+	v := m.legacy_barcodes_moved_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLegacyBarcodesMovedAt returns the old "legacy_barcodes_moved_at" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldLegacyBarcodesMovedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLegacyBarcodesMovedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLegacyBarcodesMovedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLegacyBarcodesMovedAt: %w", err)
+	}
+	return oldValue.LegacyBarcodesMovedAt, nil
+}
+
+// ClearLegacyBarcodesMovedAt clears the value of the "legacy_barcodes_moved_at" field.
+func (m *GroupMutation) ClearLegacyBarcodesMovedAt() {
+	m.legacy_barcodes_moved_at = nil
+	m.clearedFields[group.FieldLegacyBarcodesMovedAt] = struct{}{}
+}
+
+// LegacyBarcodesMovedAtCleared returns if the "legacy_barcodes_moved_at" field was cleared in this mutation.
+func (m *GroupMutation) LegacyBarcodesMovedAtCleared() bool {
+	_, ok := m.clearedFields[group.FieldLegacyBarcodesMovedAt]
+	return ok
+}
+
+// ResetLegacyBarcodesMovedAt resets all changes to the "legacy_barcodes_moved_at" field.
+func (m *GroupMutation) ResetLegacyBarcodesMovedAt() {
+	m.legacy_barcodes_moved_at = nil
+	delete(m.clearedFields, group.FieldLegacyBarcodesMovedAt)
 }
 
 // AddUserIDs adds the "users" edge to the User entity by ids.
@@ -89454,7 +89758,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -89485,6 +89789,9 @@ func (m *GroupMutation) Fields() []string {
 	if m.garage_effects_paused != nil {
 		fields = append(fields, group.FieldGarageEffectsPaused)
 	}
+	if m.legacy_barcodes_moved_at != nil {
+		fields = append(fields, group.FieldLegacyBarcodesMovedAt)
+	}
 	return fields
 }
 
@@ -89513,6 +89820,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.GarageTimeZone()
 	case group.FieldGarageEffectsPaused:
 		return m.GarageEffectsPaused()
+	case group.FieldLegacyBarcodesMovedAt:
+		return m.LegacyBarcodesMovedAt()
 	}
 	return nil, false
 }
@@ -89542,6 +89851,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldGarageTimeZone(ctx)
 	case group.FieldGarageEffectsPaused:
 		return m.OldGarageEffectsPaused(ctx)
+	case group.FieldLegacyBarcodesMovedAt:
+		return m.OldLegacyBarcodesMovedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Group field %s", name)
 }
@@ -89621,6 +89932,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetGarageEffectsPaused(v)
 		return nil
+	case group.FieldLegacyBarcodesMovedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLegacyBarcodesMovedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
 }
@@ -89657,6 +89975,9 @@ func (m *GroupMutation) ClearedFields() []string {
 	if m.FieldCleared(group.FieldContactDetails) {
 		fields = append(fields, group.FieldContactDetails)
 	}
+	if m.FieldCleared(group.FieldLegacyBarcodesMovedAt) {
+		fields = append(fields, group.FieldLegacyBarcodesMovedAt)
+	}
 	return fields
 }
 
@@ -89676,6 +89997,9 @@ func (m *GroupMutation) ClearField(name string) error {
 		return nil
 	case group.FieldContactDetails:
 		m.ClearContactDetails()
+		return nil
+	case group.FieldLegacyBarcodesMovedAt:
+		m.ClearLegacyBarcodesMovedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Group nullable field %s", name)
@@ -89714,6 +90038,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldGarageEffectsPaused:
 		m.ResetGarageEffectsPaused()
+		return nil
+	case group.FieldLegacyBarcodesMovedAt:
+		m.ResetLegacyBarcodesMovedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)

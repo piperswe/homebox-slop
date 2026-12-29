@@ -1166,68 +1166,80 @@ func init() {
 	entityDescManufacturer := entityFields[9].Descriptor()
 	// entity.ManufacturerValidator is a validator for the "manufacturer" field. It is called by the builders before save.
 	entity.ManufacturerValidator = entityDescManufacturer.Validators[0].(func(string) error)
+	// entityDescProductBarcode is the schema descriptor for product_barcode field.
+	entityDescProductBarcode := entityFields[10].Descriptor()
+	// entity.DefaultProductBarcode holds the default value on creation for the product_barcode field.
+	entity.DefaultProductBarcode = entityDescProductBarcode.Default.(string)
+	// entity.ProductBarcodeValidator is a validator for the "product_barcode" field. It is called by the builders before save.
+	entity.ProductBarcodeValidator = entityDescProductBarcode.Validators[0].(func(string) error)
+	// entityDescAiDescription is the schema descriptor for ai_description field.
+	entityDescAiDescription := entityFields[11].Descriptor()
+	// entity.DefaultAiDescription holds the default value on creation for the ai_description field.
+	entity.DefaultAiDescription = entityDescAiDescription.Default.(string)
+	// entity.AiDescriptionValidator is a validator for the "ai_description" field. It is called by the builders before save.
+	entity.AiDescriptionValidator = entityDescAiDescription.Validators[0].(func(string) error)
 	// entityDescLifetimeWarranty is the schema descriptor for lifetime_warranty field.
-	entityDescLifetimeWarranty := entityFields[10].Descriptor()
+	entityDescLifetimeWarranty := entityFields[12].Descriptor()
 	// entity.DefaultLifetimeWarranty holds the default value on creation for the lifetime_warranty field.
 	entity.DefaultLifetimeWarranty = entityDescLifetimeWarranty.Default.(bool)
 	// entityDescWarrantyDetails is the schema descriptor for warranty_details field.
-	entityDescWarrantyDetails := entityFields[12].Descriptor()
+	entityDescWarrantyDetails := entityFields[14].Descriptor()
 	// entity.WarrantyDetailsValidator is a validator for the "warranty_details" field. It is called by the builders before save.
 	entity.WarrantyDetailsValidator = entityDescWarrantyDetails.Validators[0].(func(string) error)
 	// entityDescNotifyWarrantyExpiration is the schema descriptor for notify_warranty_expiration field.
-	entityDescNotifyWarrantyExpiration := entityFields[13].Descriptor()
+	entityDescNotifyWarrantyExpiration := entityFields[15].Descriptor()
 	// entity.DefaultNotifyWarrantyExpiration holds the default value on creation for the notify_warranty_expiration field.
 	entity.DefaultNotifyWarrantyExpiration = entityDescNotifyWarrantyExpiration.Default.(bool)
 	// entityDescPurchasePrice is the schema descriptor for purchase_price field.
-	entityDescPurchasePrice := entityFields[16].Descriptor()
+	entityDescPurchasePrice := entityFields[18].Descriptor()
 	// entity.DefaultPurchasePrice holds the default value on creation for the purchase_price field.
 	entity.DefaultPurchasePrice = entityDescPurchasePrice.Default.(float64)
 	// entityDescGaragePurchasePriceKnown is the schema descriptor for garage_purchase_price_known field.
-	entityDescGaragePurchasePriceKnown := entityFields[17].Descriptor()
+	entityDescGaragePurchasePriceKnown := entityFields[19].Descriptor()
 	// entity.DefaultGaragePurchasePriceKnown holds the default value on creation for the garage_purchase_price_known field.
 	entity.DefaultGaragePurchasePriceKnown = entityDescGaragePurchasePriceKnown.Default.(bool)
 	// entityDescMergeValuesTransferred is the schema descriptor for merge_values_transferred field.
-	entityDescMergeValuesTransferred := entityFields[18].Descriptor()
+	entityDescMergeValuesTransferred := entityFields[20].Descriptor()
 	// entity.DefaultMergeValuesTransferred holds the default value on creation for the merge_values_transferred field.
 	entity.DefaultMergeValuesTransferred = entityDescMergeValuesTransferred.Default.(bool)
 	// entityDescEstimatedMarketValueJustification is the schema descriptor for estimated_market_value_justification field.
-	entityDescEstimatedMarketValueJustification := entityFields[21].Descriptor()
+	entityDescEstimatedMarketValueJustification := entityFields[23].Descriptor()
 	// entity.EstimatedMarketValueJustificationValidator is a validator for the "estimated_market_value_justification" field. It is called by the builders before save.
 	entity.EstimatedMarketValueJustificationValidator = entityDescEstimatedMarketValueJustification.Validators[0].(func(string) error)
 	// entityDescSoldPrice is the schema descriptor for sold_price field.
-	entityDescSoldPrice := entityFields[24].Descriptor()
+	entityDescSoldPrice := entityFields[26].Descriptor()
 	// entity.DefaultSoldPrice holds the default value on creation for the sold_price field.
 	entity.DefaultSoldPrice = entityDescSoldPrice.Default.(float64)
 	// entityDescGarageSalePriceKnown is the schema descriptor for garage_sale_price_known field.
-	entityDescGarageSalePriceKnown := entityFields[25].Descriptor()
+	entityDescGarageSalePriceKnown := entityFields[27].Descriptor()
 	// entity.DefaultGarageSalePriceKnown holds the default value on creation for the garage_sale_price_known field.
 	entity.DefaultGarageSalePriceKnown = entityDescGarageSalePriceKnown.Default.(bool)
 	// entityDescGarageDispositionKind is the schema descriptor for garage_disposition_kind field.
-	entityDescGarageDispositionKind := entityFields[26].Descriptor()
+	entityDescGarageDispositionKind := entityFields[28].Descriptor()
 	// entity.DefaultGarageDispositionKind holds the default value on creation for the garage_disposition_kind field.
 	entity.DefaultGarageDispositionKind = entityDescGarageDispositionKind.Default.(string)
 	// entity.GarageDispositionKindValidator is a validator for the "garage_disposition_kind" field. It is called by the builders before save.
 	entity.GarageDispositionKindValidator = entityDescGarageDispositionKind.Validators[0].(func(string) error)
 	// entityDescGarageDispositionPrecision is the schema descriptor for garage_disposition_precision field.
-	entityDescGarageDispositionPrecision := entityFields[27].Descriptor()
+	entityDescGarageDispositionPrecision := entityFields[29].Descriptor()
 	// entity.DefaultGarageDispositionPrecision holds the default value on creation for the garage_disposition_precision field.
 	entity.DefaultGarageDispositionPrecision = entityDescGarageDispositionPrecision.Default.(string)
 	// entity.GarageDispositionPrecisionValidator is a validator for the "garage_disposition_precision" field. It is called by the builders before save.
 	entity.GarageDispositionPrecisionValidator = entityDescGarageDispositionPrecision.Validators[0].(func(string) error)
 	// entityDescGarageDispositionDate is the schema descriptor for garage_disposition_date field.
-	entityDescGarageDispositionDate := entityFields[28].Descriptor()
+	entityDescGarageDispositionDate := entityFields[30].Descriptor()
 	// entity.DefaultGarageDispositionDate holds the default value on creation for the garage_disposition_date field.
 	entity.DefaultGarageDispositionDate = entityDescGarageDispositionDate.Default.(string)
 	// entity.GarageDispositionDateValidator is a validator for the "garage_disposition_date" field. It is called by the builders before save.
 	entity.GarageDispositionDateValidator = entityDescGarageDispositionDate.Validators[0].(func(string) error)
 	// entityDescGarageDispositionNotes is the schema descriptor for garage_disposition_notes field.
-	entityDescGarageDispositionNotes := entityFields[29].Descriptor()
+	entityDescGarageDispositionNotes := entityFields[31].Descriptor()
 	// entity.DefaultGarageDispositionNotes holds the default value on creation for the garage_disposition_notes field.
 	entity.DefaultGarageDispositionNotes = entityDescGarageDispositionNotes.Default.(string)
 	// entity.GarageDispositionNotesValidator is a validator for the "garage_disposition_notes" field. It is called by the builders before save.
 	entity.GarageDispositionNotesValidator = entityDescGarageDispositionNotes.Validators[0].(func(string) error)
 	// entityDescSoldNotes is the schema descriptor for sold_notes field.
-	entityDescSoldNotes := entityFields[30].Descriptor()
+	entityDescSoldNotes := entityFields[32].Descriptor()
 	// entity.SoldNotesValidator is a validator for the "sold_notes" field. It is called by the builders before save.
 	entity.SoldNotesValidator = entityDescSoldNotes.Validators[0].(func(string) error)
 	// entityDescID is the schema descriptor for id field.
@@ -3842,6 +3854,10 @@ func init() {
 	groupDescGarageEffectsPaused := groupFields[7].Descriptor()
 	// group.DefaultGarageEffectsPaused holds the default value on creation for the garage_effects_paused field.
 	group.DefaultGarageEffectsPaused = groupDescGarageEffectsPaused.Default.(bool)
+	// groupDescLegacyBarcodesMovedAt is the schema descriptor for legacy_barcodes_moved_at field.
+	groupDescLegacyBarcodesMovedAt := groupFields[8].Descriptor()
+	// group.DefaultLegacyBarcodesMovedAt holds the default value on creation for the legacy_barcodes_moved_at field.
+	group.DefaultLegacyBarcodesMovedAt = groupDescLegacyBarcodesMovedAt.Default.(func() time.Time)
 	// groupDescID is the schema descriptor for id field.
 	groupDescID := groupMixinFields0[0].Descriptor()
 	// group.DefaultID holds the default value on creation for the id field.

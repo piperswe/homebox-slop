@@ -237,7 +237,26 @@ func mergeEntityUpdate(source, target EntityOut, preview EntityMergePreview) (En
 		return update, nil
 	}
 	update.Fields = mergeRepeatedFields(update.Fields, source.Fields, preview.MergeCustomFields == "prefer_source")
+	mergeProductBarcode(&update, source.ProductBarcode, target.ProductBarcode)
 	return update, nil
+}
+
+// mergeProductBarcode keeps the target's barcode. An empty target takes the
+// source's. When both are set and differ, the source's survives as a custom
+// field, so a merge never drops a code.
+func mergeProductBarcode(update *EntityUpdate, source, target string) {
+	switch {
+	case source == "" || source == target:
+	case target == "":
+		update.ProductBarcode = &source
+	default:
+		for _, f := range update.Fields {
+			if f.Name == MergedProductBarcodeFieldName && f.Type == "text" && f.TextValue == source {
+				return
+			}
+		}
+		update.Fields = append(update.Fields, EntityFieldData{Type: "text", Name: MergedProductBarcodeFieldName, TextValue: source})
+	}
 }
 
 // mergeRepeatedFields treats the name and type as the conflict key, preserving
