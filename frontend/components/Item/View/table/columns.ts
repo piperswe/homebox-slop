@@ -119,9 +119,8 @@ export function makeColumns({
           () => sortable(column, "items.quantity")
         ),
       cell: ({ row }) => {
-        // As on the cards: what kind of place it is, not how many of it.
-        const { entityType } = row.original;
-        const text = entityType?.isLocation ? entityType.name : String(row.getValue("quantity") ?? "");
+        // A location's quantity means nothing.
+        const text = row.original.entityType?.isLocation ? "—" : String(row.getValue("quantity") ?? "");
         return h("div", { class: "text-center" }, text);
       },
     },

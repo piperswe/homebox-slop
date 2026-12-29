@@ -260,6 +260,21 @@ describe("searched entity types", () => {
   });
 });
 
+describe("restored entity types", () => {
+  const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa00";
+  const type = { id, name: "Tool" };
+
+  it("knows a type by every spelling the server accepts", () => {
+    const compact = id.replaceAll("-", "");
+    for (const spelling of [id, id.toUpperCase(), compact, compact.toUpperCase(), `{${id}}`, `urn:uuid:${id}`]) {
+      expect(restoredTypes([spelling, id], [type], "Deleted type")).toEqual([type]);
+    }
+    for (const broken of [`x${id}y`, id.slice(0, -2) + "zz", "gone"]) {
+      expect(restoredTypes([broken], [type], "Deleted type")).toEqual([{ id: broken, name: "Deleted type" }]);
+    }
+  });
+});
+
 describe("card subtitle", () => {
   const item = { assetId: "000-042", boxCode: "B7" };
 

@@ -313,6 +313,35 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	assert.Equal(t, 8+1+12+1, *without[1].ContainedItemCount)
 }
 
+// Old data can have a location inside an item, with a location of its own.
+func TestOwnedItems_LocationWithAnOverride(t *testing.T) {
+	ctx := context.Background()
+	f := newValueFixture(t)
+	a, b := f.location("room a", uuid.Nil), f.location("room b", uuid.Nil)
+	box := f.create("box", f.itemType, a, uuid.Nil)
+	drawer := f.location("drawer", uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(drawer).SetParentID(box).SetLocationID(b).Exec(ctx))
+	cable := f.create("cable", f.itemType, drawer, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(cable).SetPurchasePrice(25).Exec(ctx))
+
+	report, items := f.report()
+	assert.Equal(t, &drawer, items["cable"].LocationID)
+	for _, l := range report.Locations {
+		if l.ID == drawer {
+			assert.Equal(t, &b, l.ParentID, "Value")
+		}
+	}
+	for id, want := range map[uuid.UUID]float64{a: 0, b: 25} {
+		room, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, id)
+		require.NoError(t, err)
+		require.NotNil(t, room.TotalPrice)
+		assert.InDelta(t, want, *room.TotalPrice, 1e-9, room.Name)
+	}
+	counts, err := tRepos.Entities.ownedItemCounts(ctx, f.gid)
+	require.NoError(t, err)
+	assert.Equal(t, map[uuid.UUID]int{a: 1, b: 1, drawer: 1}, counts)
+}
+
 func (f ownedFixture) nested(t *testing.T, name string) uuid.UUID {
 	t.Helper()
 	_, items := f.report()

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,14 +73,22 @@ func TestTotalsAgreeAcrossEndpoints(t *testing.T) {
 	o.get("/entities?parentIds="+room.String(), &listed)
 	require.Len(t, listed.Items, count+2, "sold items stay in the list")
 	require.InDelta(t, *location.TotalPrice, listed.TotalPrice, 1e-12)
-	o.get("/entities?entityTypeIds=gone", &listed)
-	require.Empty(t, listed.Items, "a type that cannot exist must not widen the search")
+	itemType := o.entity(bike).EntityType.ID.String()
+	for _, broken := range []string{"gone", itemType[:34] + "zz", "zz" + itemType[2:], "x" + itemType + "y"} {
+		o.get("/entities?entityTypeIds="+broken, &listed)
+		require.Empty(t, listed.Items, "%s is no type and must not widen the search", broken)
+	}
+	for _, spelling := range []string{strings.ToUpper(itemType), strings.ReplaceAll(itemType, "-", ""), "urn:uuid:" + itemType} {
+		o.get("/entities?isLocation=true&entityTypeIds="+spelling, &listed)
+		require.NotEmpty(t, listed.Items, spelling)
+		require.Nil(t, listed.Items[0].ContainedItemCount, "an item is not a place, whatever the list was asked for")
+	}
 
 	// A location that was once an item keeps its price, which no total counts.
 	shelf := o.location("Shelf that was an item", room)
 	require.NoError(t, o.a.db.Entity.UpdateOneID(shelf).SetPurchasePrice(500).Exec(ctx))
 	mixed := repo.EntityListResult{}
-	o.get("/entities?entityTypeIds="+o.entity(shelf).EntityType.ID.String()+"&entityTypeIds="+o.entity(bike).EntityType.ID.String(), &mixed)
+	o.get("/entities?entityTypeIds="+o.entity(shelf).EntityType.ID.String()+"&entityTypeIds="+itemType, &mixed)
 	require.Contains(t, lo.Map(mixed.Items, func(e repo.EntitySummary, _ int) uuid.UUID { return e.ID }), shelf)
 	require.InDelta(t, want, mixed.TotalPrice, 1e-9)
 

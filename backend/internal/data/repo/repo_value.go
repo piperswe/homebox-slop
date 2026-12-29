@@ -163,7 +163,6 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		Where(entity.HasGroupWith(group.ID(gid))).
 		WithEntityType().
 		WithParent().
-		WithLocation().
 		WithTag().
 		WithVehicleProfile(func(q *ent.VehicleProfileQuery) { q.Select(vehicleprofile.FieldID) }).
 		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
@@ -175,25 +174,21 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 	for _, e := range entities {
 		byID[e.ID] = e
 	}
-	// The same walk as nearestLocationAncestor, over the loaded entities.
-	ancestorLocation := func(e *ent.Entity) *uuid.UUID {
-		parent := e.Edges.Parent
-		for depth := 0; parent != nil && depth < maxAncestorDepth; depth++ {
-			cur, ok := byID[parent.ID]
-			if !ok {
-				return nil
-			}
-			if isValueLocation(cur) {
-				return &cur.ID
-			}
-			parent = cur.Edges.Parent
+	// Where the tree, the counts and the location pages have everything too.
+	places, err := loadPlacement(ctx, r.db, gid)
+	if err != nil {
+		return report, err
+	}
+	locationOf := func(id uuid.UUID) *uuid.UUID {
+		if location, ok := places.location[id]; ok {
+			return &location
 		}
 		return nil
 	}
 
 	for _, e := range entities {
 		if isValueLocation(e) {
-			report.Locations = append(report.Locations, ValueLocation{ID: e.ID, ParentID: ancestorLocation(e), Name: e.Name})
+			report.Locations = append(report.Locations, ValueLocation{ID: e.ID, ParentID: locationOf(e.ID), Name: e.Name})
 			continue
 		}
 		// The same scope as ownedItems. Everything is loaded, as items that are
@@ -203,12 +198,13 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		}
 		value, fromPrice := entityValue(e)
 		item := ValueItem{
-			ID:        e.ID,
-			Name:      e.Name,
-			Quantity:  e.Quantity,
-			Value:     value,
-			TagIDs:    make([]uuid.UUID, 0, len(e.Edges.Tag)),
-			IsVehicle: e.Edges.VehicleProfile != nil,
+			ID:         e.ID,
+			Name:       e.Name,
+			Quantity:   e.Quantity,
+			Value:      value,
+			LocationID: locationOf(e.ID),
+			TagIDs:     make([]uuid.UUID, 0, len(e.Edges.Tag)),
+			IsVehicle:  e.Edges.VehicleProfile != nil,
 		}
 		switch {
 		case fromPrice:
@@ -216,14 +212,6 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		case value != nil:
 			item.ValueSource = valueFromEstimate
 			item.AsOf = types.DateFromDBTime(e.EstimatedMarketValueDate)
-		}
-		// As in EntityRepository.Tree, an override only counts while its target
-		// is still a location in this collection.
-		item.LocationID = ancestorLocation(e)
-		if l := e.Edges.Location; l != nil {
-			if target, ok := byID[l.ID]; ok && isValueLocation(target) {
-				item.LocationID = &target.ID
-			}
 		}
 		for _, t := range e.Edges.Tag {
 			item.TagIDs = append(item.TagIDs, t.ID)

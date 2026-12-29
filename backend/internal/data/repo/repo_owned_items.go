@@ -184,15 +184,18 @@ func (r *EntityRepository) ownedItemCounts(ctx context.Context, gid uuid.UUID) (
 	return p.ownedCounts(ctx, r.db, gid)
 }
 
-// setContainedItemCounts fills ContainedItemCount in for a list of locations.
-func (r *EntityRepository) setContainedItemCounts(ctx context.Context, gid uuid.UUID, locations []EntitySummary) error {
+// setContainedItemCounts fills ContainedItemCount in for the locations in a list.
+func (r *EntityRepository) setContainedItemCounts(ctx context.Context, gid uuid.UUID, list []EntitySummary) error {
 	counts, err := r.ownedItemCounts(ctx, gid)
 	if err != nil {
 		return err
 	}
-	for i := range locations {
-		n := counts[locations[i].ID]
-		locations[i].ContainedItemCount = &n
+	for i := range list {
+		if list[i].EntityType == nil || !list[i].EntityType.IsLocation {
+			continue
+		}
+		n := counts[list[i].ID]
+		list[i].ContainedItemCount = &n
 	}
 	return nil
 }

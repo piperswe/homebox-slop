@@ -12,7 +12,7 @@ import (
 // HandleCoverageReport godoc
 //
 //	@Summary		Get Coverage Report
-//	@Description	Items that are neither archived nor sold, with their value, insurance and warranty fields.
+//	@Description	The items the collection owns, with their value, insurance and warranty fields. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.
 //	@Tags			Coverage
 //	@Produce		json
 //	@Success		200	{object}	repo.CoverageReport

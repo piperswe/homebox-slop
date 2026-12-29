@@ -13843,8 +13843,9 @@ paths:
       - Cables
   /v1/coverage:
     get:
-      description: Items that are neither archived nor sold, with their value, insurance
-        and warranty fields.
+      description: The items the collection owns, with their value, insurance and
+        warranty fields. Archived, sold and otherwise disposed of items are left out.
+        An item is worth its market estimate, or else its purchase price.
       produces:
       - application/json
       responses:
@@ -20728,6 +20729,9 @@ paths:
       - Group
   /v1/groups/statistics:
     get:
+      description: 'What the collection holds: the number of owned items, their total
+        value and more. Archived, sold and otherwise disposed of items are left out.
+        An item is worth its market estimate, or else its purchase price.'
       produces:
       - application/json
       responses:
@@ -20742,6 +20746,9 @@ paths:
       - Statistics
   /v1/groups/statistics/locations:
     get:
+      description: The value of the owned items in each location, without those in
+        the locations inside it. Archived, sold and otherwise disposed of items are
+        left out. An item is worth its market estimate, or else its purchase price.
       produces:
       - application/json
       responses:
@@ -20758,6 +20765,9 @@ paths:
       - Statistics
   /v1/groups/statistics/purchase-price:
     get:
+      description: The value of the items owned now, by when each was added. Archived,
+        sold and otherwise disposed of items are left out. An item is worth its market
+        estimate, or else its purchase price.
       parameters:
       - description: start date
         in: query
@@ -20776,7 +20786,7 @@ paths:
             $ref: '#/definitions/repo.ValueOverTime'
       security:
       - Bearer: []
-      summary: Get Purchase Price Statistics
+      summary: Get Value Over Time
       tags:
       - Statistics
   /v1/groups/statistics/search-index:
@@ -20795,6 +20805,9 @@ paths:
       - Statistics
   /v1/groups/statistics/tags:
     get:
+      description: The value of the owned items with each tag. Archived, sold and
+        otherwise disposed of items are left out. An item is worth its market estimate,
+        or else its purchase price.
       produces:
       - application/json
       responses:
@@ -22406,8 +22419,10 @@ paths:
       - Authentication
   /v1/value:
     get:
-      description: Items that are neither archived nor sold with their estimated values,
-        the location and tag trees, and the valuation history.
+      description: The items the collection owns, the location and tag trees, and
+        the valuation history. Archived, sold and otherwise disposed of items are
+        left out. An item is worth its market estimate, or else its purchase price;
+        valueSource tells which.
       produces:
       - application/json
       responses:

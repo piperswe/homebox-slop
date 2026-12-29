@@ -14,12 +14,13 @@ import (
 
 // HandleGroupStatisticsLocations godoc
 //
-//	@Summary	Get Location Statistics
-//	@Tags		Statistics
-//	@Produce	json
-//	@Success	200	{object}	[]repo.TotalsByOrganizer
-//	@Router		/v1/groups/statistics/locations [GET]
-//	@Security	Bearer
+//	@Summary		Get Location Statistics
+//	@Description	The value of the owned items in each location, without those in the locations inside it. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.
+//	@Tags			Statistics
+//	@Produce		json
+//	@Success		200	{object}	[]repo.TotalsByOrganizer
+//	@Router			/v1/groups/statistics/locations [GET]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleGroupStatisticsLocations() errchain.HandlerFunc {
 	fn := func(r *http.Request) ([]repo.TotalsByOrganizer, error) {
 		auth := services.NewContext(r.Context())
@@ -31,12 +32,13 @@ func (ctrl *V1Controller) HandleGroupStatisticsLocations() errchain.HandlerFunc 
 
 // HandleGroupStatisticsTags godoc
 //
-//	@Summary	Get Tags Statistics
-//	@Tags		Statistics
-//	@Produce	json
-//	@Success	200	{object}	[]repo.TotalsByOrganizer
-//	@Router		/v1/groups/statistics/tags [GET]
-//	@Security	Bearer
+//	@Summary		Get Tags Statistics
+//	@Description	The value of the owned items with each tag. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.
+//	@Tags			Statistics
+//	@Produce		json
+//	@Success		200	{object}	[]repo.TotalsByOrganizer
+//	@Router			/v1/groups/statistics/tags [GET]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleGroupStatisticsTags() errchain.HandlerFunc {
 	fn := func(r *http.Request) ([]repo.TotalsByOrganizer, error) {
 		auth := services.NewContext(r.Context())
@@ -48,12 +50,13 @@ func (ctrl *V1Controller) HandleGroupStatisticsTags() errchain.HandlerFunc {
 
 // HandleGroupStatistics godoc
 //
-//	@Summary	Get Group Statistics
-//	@Tags		Statistics
-//	@Produce	json
-//	@Success	200	{object}	repo.GroupStatistics
-//	@Router		/v1/groups/statistics [GET]
-//	@Security	Bearer
+//	@Summary		Get Group Statistics
+//	@Description	What the collection holds: the number of owned items, their total value and more. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.
+//	@Tags			Statistics
+//	@Produce		json
+//	@Success		200	{object}	repo.GroupStatistics
+//	@Router			/v1/groups/statistics [GET]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleGroupStatistics() errchain.HandlerFunc {
 	fn := func(r *http.Request) (repo.GroupStatistics, error) {
 		auth := services.NewContext(r.Context())
@@ -65,14 +68,15 @@ func (ctrl *V1Controller) HandleGroupStatistics() errchain.HandlerFunc {
 
 // HandleGroupStatisticsPriceOverTime godoc
 //
-//	@Summary	Get Purchase Price Statistics
-//	@Tags		Statistics
-//	@Produce	json
-//	@Success	200		{object}	repo.ValueOverTime
-//	@Param		start	query		string	false	"start date"
-//	@Param		end		query		string	false	"end date"
-//	@Router		/v1/groups/statistics/purchase-price [GET]
-//	@Security	Bearer
+//	@Summary		Get Value Over Time
+//	@Description	The value of the items owned now, by when each was added. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.
+//	@Tags			Statistics
+//	@Produce		json
+//	@Success		200		{object}	repo.ValueOverTime
+//	@Param			start	query		string	false	"start date"
+//	@Param			end		query		string	false	"end date"
+//	@Router			/v1/groups/statistics/purchase-price [GET]
+//	@Security		Bearer
 func (ctrl *V1Controller) HandleGroupStatisticsPriceOverTime() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		ctx := services.NewContext(r.Context())

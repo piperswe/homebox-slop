@@ -138,6 +138,49 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
   await expect(page.getByTestId("card-type")).toHaveText(place.name);
   await expect(page.getByText("Locations are not included.")).toBeHidden();
 
+  // The table says so as well, with the quantity hidden or the name.
+  for (const [shown, hidden] of [
+    ["name", "assetId"],
+    ["assetId", "name"],
+  ]) {
+    await page.evaluate(
+      ([shown, hidden]) => {
+        const key = "homebox/preferences/location";
+        const oldValue = localStorage.getItem(key);
+        const next = JSON.parse(oldValue ?? "{}");
+        next.itemDisplayView = "table";
+        next.tableHeaders = [
+          { value: shown, enabled: true },
+          { value: hidden, enabled: false },
+          { value: "quantity", enabled: false },
+        ];
+        const newValue = JSON.stringify(next);
+        localStorage.setItem(key, newValue);
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key,
+            oldValue,
+            newValue,
+            storageArea: localStorage,
+          })
+        );
+      },
+      [shown, hidden]
+    );
+    await expect(page.locator("tr[data-list-row]").getByTestId("card-type")).toHaveText(place.name);
+    await expect(page.getByRole("link", { name: "Zinc shelf" })).toHaveCount(1);
+  }
+  await page.evaluate(() => {
+    const key = "homebox/preferences/location";
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        ...JSON.parse(localStorage.getItem(key)!),
+        itemDisplayView: "card",
+      })
+    );
+  });
+
   // A label on a shelf still leads to the shelf.
   const { assetId } = (await (await page.request.get(`/api/v1/entities/${shelf}`)).json()) as { assetId: string };
   await page.goto(`/search?q=${encodeURIComponent("#" + assetId)}`);

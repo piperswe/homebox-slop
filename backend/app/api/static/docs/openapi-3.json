@@ -885,7 +885,7 @@
                         "Bearer": []
                     }
                 ],
-                "description": "Items that are neither archived nor sold, with their value, insurance and warranty fields.",
+                "description": "The items the collection owns, with their value, insurance and warranty fields. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Coverage"
                 ],
@@ -12651,6 +12651,7 @@
                         "Bearer": []
                     }
                 ],
+                "description": "What the collection holds: the number of owned items, their total value and more. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
@@ -12676,6 +12677,7 @@
                         "Bearer": []
                     }
                 ],
+                "description": "The value of the owned items in each location, without those in the locations inside it. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
@@ -12704,10 +12706,11 @@
                         "Bearer": []
                     }
                 ],
+                "description": "The value of the items owned now, by when each was added. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
-                "summary": "Get Purchase Price Statistics",
+                "summary": "Get Value Over Time",
                 "parameters": [
                     {
                         "description": "start date",
@@ -12772,6 +12775,7 @@
                         "Bearer": []
                     }
                 ],
+                "description": "The value of the owned items with each tag. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
@@ -15523,7 +15527,7 @@
                         "Bearer": []
                     }
                 ],
-                "description": "Items that are neither archived nor sold with their estimated values, the location and tag trees, and the valuation history.",
+                "description": "The items the collection owns, the location and tag trees, and the valuation history. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price; valueSource tells which.",
                 "tags": [
                     "Value"
                 ],
