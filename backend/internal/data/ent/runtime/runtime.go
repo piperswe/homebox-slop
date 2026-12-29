@@ -5826,6 +5826,10 @@ func init() {
 	valuesnapshotDescAutomatic := valuesnapshotFields[4].Descriptor()
 	// valuesnapshot.DefaultAutomatic holds the default value on creation for the automatic field.
 	valuesnapshot.DefaultAutomatic = valuesnapshotDescAutomatic.Default.(bool)
+	// valuesnapshotDescIncludesPurchasePrices is the schema descriptor for includes_purchase_prices field.
+	valuesnapshotDescIncludesPurchasePrices := valuesnapshotFields[6].Descriptor()
+	// valuesnapshot.DefaultIncludesPurchasePrices holds the default value on creation for the includes_purchase_prices field.
+	valuesnapshot.DefaultIncludesPurchasePrices = valuesnapshotDescIncludesPurchasePrices.Default.(bool)
 	// valuesnapshotDescID is the schema descriptor for id field.
 	valuesnapshotDescID := valuesnapshotMixinFields0[0].Descriptor()
 	// valuesnapshot.DefaultID holds the default value on creation for the id field.

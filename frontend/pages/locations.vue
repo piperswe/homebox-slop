@@ -62,16 +62,17 @@
   const listSort = useState<ListSort>("locations.sort", () => "name");
   const hideEmpty = useState("locations.hideEmpty", () => false);
 
-  // Counted over the whole tree, so hiding items doesn't empty every location.
-  // Archived items are in the tree, so they count too.
-  const counts = computed(() => countTreeItems(tree.value ?? []));
+  // Counted over the whole tree, so hiding items doesn't empty every location,
+  // nor does it hide one that only holds archived items.
+  const listed = computed(() => countTreeItems(tree.value ?? []));
   const shownTree = computed(() => {
     if (!tree.value) return null;
     return prepareTree(showItems.value ? tree.value : onlyLocations(tree.value), {
       query: listQuery.value,
       sort: listSort.value,
       hideEmpty: hideEmpty.value,
-      count: node => counts.value.get(node.id) ?? 0,
+      count: node => node.containedItemCount ?? 0,
+      isEmpty: node => !listed.value.get(node.id),
       isEntry: node => node.type === "location",
     });
   });
@@ -220,6 +221,7 @@
       :search-label="$t('locations.search')"
       :hide-empty-label="$t('locations.hide_empty')"
     />
+    <p v-if="shownTree?.length" class="mb-2 text-sm text-muted-foreground">{{ $t("locations.count_hint") }}</p>
     <BaseCard>
       <div ref="list" class="p-2">
         <LocationTreeRoot
@@ -228,7 +230,6 @@
           :tree-id="locationTreeId"
           :show-items="showItems"
           :filtered="filtered"
-          :counts="counts"
         />
       </div>
     </BaseCard>

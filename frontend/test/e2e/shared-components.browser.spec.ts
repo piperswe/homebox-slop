@@ -17,10 +17,14 @@ test.beforeEach(async ({ page }) => {
   await setSessionCookies(page, session);
 });
 
+async function locationType(page: Page): Promise<string> {
+  const types = await (await page.request.get("/api/v1/entity-types", { headers: { Authorization: token } })).json();
+  return (types.items ?? types).find((type: { isLocation: boolean }) => type.isLocation).id;
+}
+
 async function createLocations(page: Page, names: string[]) {
   const headers = { Authorization: token };
-  const types = await (await page.request.get("/api/v1/entity-types", { headers })).json();
-  const entityTypeId = (types.items ?? types).find((type: { isLocation: boolean }) => type.isLocation).id;
+  const entityTypeId = await locationType(page);
   const ids: string[] = [];
   for (const name of names) {
     const created = await page.request.post("/api/v1/entities", {
@@ -237,11 +241,12 @@ test("deleting from an outdated link names what the entry is now", async ({ page
     expect(created.ok()).toBeTruthy();
     ids.push((await created.json()).id);
     const [locationId, itemId] = ids;
-    for (const [path, title, message] of [
-      [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept"],
-      [`/location/${itemId}`, "Delete Item", "delete this item"],
+    for (const [path, title, message, value] of [
+      [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept", null],
+      [`/location/${itemId}`, "Delete Item", "delete this item", "Value, including sub-items:"],
     ] as const) {
       await page.goto(path);
+      if (value) await expect(page.getByText(value)).toBeVisible();
       const remove = page.getByRole("main").getByRole("button", { name: "Delete", exact: true });
       const more = page.getByRole("main").getByRole("button", { name: "More actions", exact: true });
       await expect(remove.or(more).first()).toBeVisible();
@@ -276,7 +281,8 @@ test("a confirmation that follows another straight away starts on Cancel", async
     if (request.method() === "DELETE") deletes++;
   });
   try {
-    await page.goto(`/search?q=${encodeURIComponent(name)}`);
+    // A search leaves locations out unless their type is chosen.
+    await page.goto(`/search?q=${encodeURIComponent(name)}&entityTypeIds=${await locationType(page)}`);
     await page.getByRole("button", { name: "Card", exact: true }).click();
     await page.getByRole("checkbox", { name: "Select Card" }).click();
     await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "Delete" }).click();

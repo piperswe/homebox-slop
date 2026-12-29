@@ -75,6 +75,50 @@ export function filterChips(state: SearchFilterState): FilterChip[] {
   return chips;
 }
 
+const maxAssetId = "9223372036854775807";
+
+/** The number in a "#000-001" asset ID search, or null when the text is no such search. */
+export function searchedAssetId(query: string): string | null {
+  const match = /^#([0-9]+(?:-[0-9]+)?)$/.exec(query);
+  if (!match) return null;
+  const digits = match[1]!.replace("-", "").replace(/^0+(?=[0-9])/, "");
+  const tooLarge = digits.length > maxAssetId.length || (digits.length === maxAssetId.length && digits > maxAssetId);
+  return tooLarge ? null : digits;
+}
+
+/** The asset ID a search looks up, or null. An image search ignores the text. */
+export function assetLookup(search: { query: string; image: boolean }): string | null {
+  return search.image ? null : searchedAssetId(search.query);
+}
+
+/**
+ * The entity types to search. None means items only, the server's default. An
+ * asset ID can be on a location, so looking one up covers every type unless
+ * some were chosen.
+ */
+export function searchedTypeIds(search: { chosen: Named[]; all: Named[]; query: string; image: boolean }): string[] {
+  if (search.chosen.length > 0) return search.chosen.map(type => type.id);
+  return assetLookup(search) === null ? [] : search.all.map(type => type.id);
+}
+
+/** One spelling for the ways the server accepts an ID; anything else is left as it is. */
+function canonicalId(id: string): string {
+  const hyphenated =
+    /^\{(.{36})\}$/.exec(id)?.[1] ??
+    /^urn:uuid:(.{36})$/i.exec(id)?.[1] ??
+    (id.length === 32 ? id.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-") : id);
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(hyphenated) ? hyphenated.toLowerCase() : id;
+}
+
+/**
+ * The entity types a link or saved search names. One that was deleted stays in
+ * the filter under `missingName`, so that it matches nothing instead of quietly
+ * widening the search.
+ */
+export function restoredTypes<T extends Named>(ids: string[], all: T[], missingName: string): (T | Named)[] {
+  return [...new Set(ids.map(canonicalId))].map(id => all.find(type => type.id === id) ?? { id, name: missingName });
+}
+
 /** The `insured` API parameter; undefined leaves it unfiltered. */
 export function insuredParam(filter: string): boolean | undefined {
   return filter === "yes" ? true : filter === "no" ? false : undefined;

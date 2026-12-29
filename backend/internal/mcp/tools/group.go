@@ -122,7 +122,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 		},
 		{
 			Name:        "group_statistics",
-			Description: "Get summary statistics for the current group.",
+			Description: "Get summary statistics for the current group. totalItems and totalItemPrice cover owned item records: not archived, sold or disposed of. Each is valued at its estimatedMarketValue when present, otherwise its purchasePrice.",
 			Write:       false,
 			InputSchema: schemaObj(nil),
 			Handler: func(ctx context.Context, _ map[string]any) (any, error) {
@@ -135,7 +135,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 		},
 		{
 			Name:        "group_statistics_locations",
-			Description: "Get total item value grouped by location (uses estimatedMarketValue when present, otherwise purchasePrice).",
+			Description: "Get the total value of owned items stored directly in each location (not archived, sold or disposed of; uses estimatedMarketValue when present, otherwise purchasePrice).",
 			Write:       false,
 			InputSchema: schemaObj(nil),
 			Handler: func(ctx context.Context, _ map[string]any) (any, error) {
@@ -148,7 +148,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 		},
 		{
 			Name:        "group_statistics_tags",
-			Description: "Get total item value grouped by tag (uses estimatedMarketValue when present, otherwise purchasePrice).",
+			Description: "Get the total value of owned items by tag (not archived, sold or disposed of; uses estimatedMarketValue when present, otherwise purchasePrice). An item counts under each of its tags.",
 			Write:       false,
 			InputSchema: schemaObj(nil),
 			Handler: func(ctx context.Context, _ map[string]any) (any, error) {
@@ -161,7 +161,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 		},
 		{
 			Name:        "group_statistics_purchase_price",
-			Description: "Get item value over time statistics (uses estimatedMarketValue when present, otherwise purchasePrice).",
+			Description: "Get what the items owned today add up to over time, by when each was added (not archived, sold or disposed of; uses estimatedMarketValue when present, otherwise purchasePrice).",
 			Write:       false,
 			InputSchema: schemaObj(map[string]any{
 				"start": propStr("Optional RFC3339 instant or YYYY-MM-DD UTC start day"),

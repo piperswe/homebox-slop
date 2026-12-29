@@ -17,12 +17,19 @@ const items = [item("Camera", 500, true), item("Sofa", 800, false), item("Mug", 
 describe("insuranceSummary", () => {
   test("counts and totals each side; unpriced items count and add nothing", () => {
     expect(insuranceSummary(items)).toEqual({
+      totalValue: 1300,
       insuredCount: 1,
       insuredValue: 500,
       uninsuredCount: 2,
       uninsuredValue: 800,
       percentInsured: 33,
     });
+  });
+
+  // Adding the insured and uninsured totals gives 157.39499999999998.
+  test("adds the total from the items, not from the two sides", () => {
+    const parts = [item("a", 45.03, true), item("b", 12.345, true), item("c", 100.02, false)];
+    expect(insuranceSummary(parts).totalValue).toBe(157.395);
   });
 
   test("never rounds up to 100%", () => {

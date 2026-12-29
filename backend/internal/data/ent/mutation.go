@@ -131488,25 +131488,28 @@ func (m *UserGroupMutation) ResetEdge(name string) error {
 // ValueSnapshotMutation represents an operation that mutates the ValueSnapshot nodes in the graph.
 type ValueSnapshotMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	date          *string
-	total         *float64
-	addtotal      *float64
-	household     *float64
-	addhousehold  *float64
-	item_count    *int
-	additem_count *int
-	automatic     *bool
-	clearedFields map[string]struct{}
-	group         *uuid.UUID
-	clearedgroup  bool
-	done          bool
-	oldValue      func(context.Context) (*ValueSnapshot, error)
-	predicates    []predicate.ValueSnapshot
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	created_at               *time.Time
+	updated_at               *time.Time
+	date                     *string
+	total                    *float64
+	addtotal                 *float64
+	household                *float64
+	addhousehold             *float64
+	item_count               *int
+	additem_count            *int
+	automatic                *bool
+	estimated                *float64
+	addestimated             *float64
+	includes_purchase_prices *bool
+	clearedFields            map[string]struct{}
+	group                    *uuid.UUID
+	clearedgroup             bool
+	done                     bool
+	oldValue                 func(context.Context) (*ValueSnapshot, error)
+	predicates               []predicate.ValueSnapshot
 }
 
 var _ ent.Mutation = (*ValueSnapshotMutation)(nil)
@@ -131975,6 +131978,112 @@ func (m *ValueSnapshotMutation) ResetAutomatic() {
 	m.automatic = nil
 }
 
+// SetEstimated sets the "estimated" field.
+func (m *ValueSnapshotMutation) SetEstimated(f float64) {
+	m.estimated = &f
+	m.addestimated = nil
+}
+
+// Estimated returns the value of the "estimated" field in the mutation.
+func (m *ValueSnapshotMutation) Estimated() (r float64, exists bool) {
+	v := m.estimated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEstimated returns the old "estimated" field's value of the ValueSnapshot entity.
+// If the ValueSnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ValueSnapshotMutation) OldEstimated(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEstimated is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEstimated requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEstimated: %w", err)
+	}
+	return oldValue.Estimated, nil
+}
+
+// AddEstimated adds f to the "estimated" field.
+func (m *ValueSnapshotMutation) AddEstimated(f float64) {
+	if m.addestimated != nil {
+		*m.addestimated += f
+	} else {
+		m.addestimated = &f
+	}
+}
+
+// AddedEstimated returns the value that was added to the "estimated" field in this mutation.
+func (m *ValueSnapshotMutation) AddedEstimated() (r float64, exists bool) {
+	v := m.addestimated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearEstimated clears the value of the "estimated" field.
+func (m *ValueSnapshotMutation) ClearEstimated() {
+	m.estimated = nil
+	m.addestimated = nil
+	m.clearedFields[valuesnapshot.FieldEstimated] = struct{}{}
+}
+
+// EstimatedCleared returns if the "estimated" field was cleared in this mutation.
+func (m *ValueSnapshotMutation) EstimatedCleared() bool {
+	_, ok := m.clearedFields[valuesnapshot.FieldEstimated]
+	return ok
+}
+
+// ResetEstimated resets all changes to the "estimated" field.
+func (m *ValueSnapshotMutation) ResetEstimated() {
+	m.estimated = nil
+	m.addestimated = nil
+	delete(m.clearedFields, valuesnapshot.FieldEstimated)
+}
+
+// SetIncludesPurchasePrices sets the "includes_purchase_prices" field.
+func (m *ValueSnapshotMutation) SetIncludesPurchasePrices(b bool) {
+	m.includes_purchase_prices = &b
+}
+
+// IncludesPurchasePrices returns the value of the "includes_purchase_prices" field in the mutation.
+func (m *ValueSnapshotMutation) IncludesPurchasePrices() (r bool, exists bool) {
+	v := m.includes_purchase_prices
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIncludesPurchasePrices returns the old "includes_purchase_prices" field's value of the ValueSnapshot entity.
+// If the ValueSnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ValueSnapshotMutation) OldIncludesPurchasePrices(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIncludesPurchasePrices is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIncludesPurchasePrices requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIncludesPurchasePrices: %w", err)
+	}
+	return oldValue.IncludesPurchasePrices, nil
+}
+
+// ResetIncludesPurchasePrices resets all changes to the "includes_purchase_prices" field.
+func (m *ValueSnapshotMutation) ResetIncludesPurchasePrices() {
+	m.includes_purchase_prices = nil
+}
+
 // ClearGroup clears the "group" edge to the Group entity.
 func (m *ValueSnapshotMutation) ClearGroup() {
 	m.clearedgroup = true
@@ -132036,7 +132145,7 @@ func (m *ValueSnapshotMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ValueSnapshotMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, valuesnapshot.FieldCreatedAt)
 	}
@@ -132060,6 +132169,12 @@ func (m *ValueSnapshotMutation) Fields() []string {
 	}
 	if m.automatic != nil {
 		fields = append(fields, valuesnapshot.FieldAutomatic)
+	}
+	if m.estimated != nil {
+		fields = append(fields, valuesnapshot.FieldEstimated)
+	}
+	if m.includes_purchase_prices != nil {
+		fields = append(fields, valuesnapshot.FieldIncludesPurchasePrices)
 	}
 	return fields
 }
@@ -132085,6 +132200,10 @@ func (m *ValueSnapshotMutation) Field(name string) (ent.Value, bool) {
 		return m.ItemCount()
 	case valuesnapshot.FieldAutomatic:
 		return m.Automatic()
+	case valuesnapshot.FieldEstimated:
+		return m.Estimated()
+	case valuesnapshot.FieldIncludesPurchasePrices:
+		return m.IncludesPurchasePrices()
 	}
 	return nil, false
 }
@@ -132110,6 +132229,10 @@ func (m *ValueSnapshotMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldItemCount(ctx)
 	case valuesnapshot.FieldAutomatic:
 		return m.OldAutomatic(ctx)
+	case valuesnapshot.FieldEstimated:
+		return m.OldEstimated(ctx)
+	case valuesnapshot.FieldIncludesPurchasePrices:
+		return m.OldIncludesPurchasePrices(ctx)
 	}
 	return nil, fmt.Errorf("unknown ValueSnapshot field %s", name)
 }
@@ -132175,6 +132298,20 @@ func (m *ValueSnapshotMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAutomatic(v)
 		return nil
+	case valuesnapshot.FieldEstimated:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEstimated(v)
+		return nil
+	case valuesnapshot.FieldIncludesPurchasePrices:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIncludesPurchasePrices(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ValueSnapshot field %s", name)
 }
@@ -132192,6 +132329,9 @@ func (m *ValueSnapshotMutation) AddedFields() []string {
 	if m.additem_count != nil {
 		fields = append(fields, valuesnapshot.FieldItemCount)
 	}
+	if m.addestimated != nil {
+		fields = append(fields, valuesnapshot.FieldEstimated)
+	}
 	return fields
 }
 
@@ -132206,6 +132346,8 @@ func (m *ValueSnapshotMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedHousehold()
 	case valuesnapshot.FieldItemCount:
 		return m.AddedItemCount()
+	case valuesnapshot.FieldEstimated:
+		return m.AddedEstimated()
 	}
 	return nil, false
 }
@@ -132236,6 +132378,13 @@ func (m *ValueSnapshotMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddItemCount(v)
 		return nil
+	case valuesnapshot.FieldEstimated:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEstimated(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ValueSnapshot numeric field %s", name)
 }
@@ -132246,6 +132395,9 @@ func (m *ValueSnapshotMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(valuesnapshot.FieldHousehold) {
 		fields = append(fields, valuesnapshot.FieldHousehold)
+	}
+	if m.FieldCleared(valuesnapshot.FieldEstimated) {
+		fields = append(fields, valuesnapshot.FieldEstimated)
 	}
 	return fields
 }
@@ -132263,6 +132415,9 @@ func (m *ValueSnapshotMutation) ClearField(name string) error {
 	switch name {
 	case valuesnapshot.FieldHousehold:
 		m.ClearHousehold()
+		return nil
+	case valuesnapshot.FieldEstimated:
+		m.ClearEstimated()
 		return nil
 	}
 	return fmt.Errorf("unknown ValueSnapshot nullable field %s", name)
@@ -132295,6 +132450,12 @@ func (m *ValueSnapshotMutation) ResetField(name string) error {
 		return nil
 	case valuesnapshot.FieldAutomatic:
 		m.ResetAutomatic()
+		return nil
+	case valuesnapshot.FieldEstimated:
+		m.ResetEstimated()
+		return nil
+	case valuesnapshot.FieldIncludesPurchasePrices:
+		m.ResetIncludesPurchasePrices()
 		return nil
 	}
 	return fmt.Errorf("unknown ValueSnapshot field %s", name)

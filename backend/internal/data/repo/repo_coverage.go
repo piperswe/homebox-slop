@@ -8,7 +8,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -40,9 +39,7 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 
 	entities, err := r.db.Entity.Query().
 		Where(
-			entity.HasGroupWith(group.ID(gid)),
-			vehicleActivePredicate(),
-			entity.HasEntityTypeWith(entitytype.IsLocation(false)),
+			ownedItems(gid),
 		).
 		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
 		Select(
@@ -50,6 +47,7 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 			entity.FieldQuantity,
 			entity.FieldPurchasePrice,
 			entity.FieldEstimatedMarketValue,
+			entity.FieldGaragePurchasePriceKnown,
 			entity.FieldInsured,
 			entity.FieldLifetimeWarranty,
 			entity.FieldWarrantyExpires,
@@ -60,15 +58,12 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 	}
 
 	for _, e := range entities {
-		value := e.PurchasePrice
-		if e.EstimatedMarketValue != nil {
-			value = *e.EstimatedMarketValue
-		}
+		value, _ := entityValue(e)
 		report.Items = append(report.Items, CoverageItem{
 			ID:               e.ID,
 			Name:             e.Name,
 			Quantity:         e.Quantity,
-			Value:            value,
+			Value:            orDefault(value, 0),
 			Insured:          e.Insured,
 			LifetimeWarranty: e.LifetimeWarranty,
 			WarrantyExpires:  types.DateFromDBTime(e.WarrantyExpires),

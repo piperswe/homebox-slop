@@ -11,7 +11,6 @@
     showItems?: boolean;
     /** The list was narrowed by a search or filter. */
     filtered?: boolean;
-    counts?: Map<string, number>;
   };
 
   const { openDialog } = useDialog();
@@ -47,7 +46,7 @@
 
     <ul role="tree" :aria-label="$t('global.locations')" class="space-y-1">
       <li v-for="item in locs" :key="item.id" role="treeitem">
-        <LocationTreeNode :item="item" :tree-id="treeId" :show-items="props.showItems ?? true" :counts="counts" />
+        <LocationTreeNode :item="item" :tree-id="treeId" :show-items="props.showItems ?? true" />
       </li>
     </ul>
   </div>

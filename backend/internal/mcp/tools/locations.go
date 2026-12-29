@@ -13,7 +13,7 @@ func locationTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 	return []ToolDef{
 		{
 			Name:        "locations_list",
-			Description: "List all locations/containers in the current group with item counts.",
+			Description: "List all locations/containers in the current group. itemCount is the summed quantity of unarchived items stored directly in a location; containedItemCount is the number of owned item records (not archived, sold or disposed of) in it and in every location inside it.",
 			Write:       false,
 			InputSchema: schemaObj(map[string]any{
 				"filterChildren": propBool("Exclude child locations from the top-level list"),
@@ -29,7 +29,7 @@ func locationTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 		},
 		{
 			Name:        "locations_tree",
-			Description: "Get the hierarchical location tree (optionally including items or enriched metadata: parentId, assetId, canonical path, direct and subtree counts).",
+			Description: "Get the hierarchical location tree (optionally including items or enriched metadata: parentId, assetId, canonical path, direct and subtree counts). containedItemCount is the number of owned item records (not archived, sold or disposed of) in a location and every location inside it. directCount and subtreeCount count item records whether sold or not.",
 			Write:       false,
 			Annotations: &ToolAnnotations{ReadOnly: true, Idempotent: true},
 			InputSchema: schemaObj(map[string]any{
@@ -75,6 +75,7 @@ func locationTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 					Path         string          `json:"path"`
 					DirectCount  int             `json:"directCount"`
 					SubtreeCount int             `json:"subtreeCount"`
+					Contained    *int            `json:"containedItemCount,omitempty"`
 					Children     []*enrichedNode `json:"children"`
 				}
 				var enrich func(n *repo.TreeItem, prefix string) *enrichedNode
@@ -89,6 +90,7 @@ func locationTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 						Type:        n.Type,
 						Path:        p,
 						DirectCount: directCounts[n.ID],
+						Contained:   n.ContainedItemCount,
 						Children:    make([]*enrichedNode, 0, len(n.Children)),
 					}
 					if e, ok := byID[n.ID]; ok {

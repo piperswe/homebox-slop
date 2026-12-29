@@ -15,13 +15,22 @@ func TestMCPExactLocationUsesContainmentAncestor(t *testing.T) {
 	box := o.item("Exact fixture Box", garage)
 	inner := o.create("items_create", map[string]any{"name": "Exact fixture Inner", keyParentID: box, keyLocationID: attic})
 	cable := o.item("Exact fixture Cable", inner)
+	shelf := o.location("Exact fixture Shelf", garage)
+	shelved := o.item("Exact fixture Shelved", shelf)
 	for _, tc := range []struct {
-		loc  uuid.UUID
-		want []uuid.UUID
+		loc         uuid.UUID
+		descendants bool
+		want        []uuid.UUID
 	}{
-		{garage, []uuid.UUID{box, cable}},
-		{attic, []uuid.UUID{inner}},
-		{inner, []uuid.UUID{cable}},
+		{garage, false, []uuid.UUID{box, cable}},
+		{attic, false, []uuid.UUID{inner}},
+		{inner, false, []uuid.UUID{cable}},
+		// Below a location, an item is where its own page says it is. Below an
+		// item, it is whatever that item contains.
+		{garage, true, []uuid.UUID{box, cable, shelved}},
+		{attic, true, []uuid.UUID{inner}},
+		{inner, true, []uuid.UUID{cable}},
+		{box, true, nil},
 	} {
 		var out struct {
 			Items []struct {
@@ -29,7 +38,7 @@ func TestMCPExactLocationUsesContainmentAncestor(t *testing.T) {
 			} `json:"items"`
 		}
 		require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_query", map[string]any{
-			"parentIds": []uuid.UUID{tc.loc}, "includeDescendantLocations": false, testMCPIsLocation: false,
+			"parentIds": []uuid.UUID{tc.loc}, "includeDescendantLocations": tc.descendants, testMCPIsLocation: false,
 		})), &out))
 		got := make([]uuid.UUID, 0, len(out.Items))
 		for _, item := range out.Items {

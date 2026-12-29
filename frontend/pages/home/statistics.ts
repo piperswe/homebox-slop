@@ -7,6 +7,8 @@ type StatCard = {
   label: string;
   value: number | null;
   type: "currency" | "number";
+  /** What the number counts. */
+  hint?: string;
 };
 
 export function statCardData(api: UserClient) {
@@ -35,11 +37,13 @@ export function statCardData(api: UserClient) {
         label: t("home.total_value"),
         value: statistics.value?.totalItemPrice ?? null,
         type: "currency",
+        hint: t("home.total_value_hint"),
       },
       {
         label: t("home.total_items"),
         value: statistics.value?.totalItems ?? null,
         type: "number",
+        hint: t("home.total_items_hint"),
       },
       {
         label: t("home.total_locations"),

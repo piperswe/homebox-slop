@@ -2,34 +2,45 @@
 title: Value
 ---
 
-The **Value** page, in the sidebar, shows what your collection would likely sell for.
+The **Value** page, in the sidebar, shows what your collection is worth and how that splits over places, tags and vehicles.
 
 ## What counts
 
-- Each item's **Estimated Market Value**, for the whole record (it is not multiplied by quantity).
-- Purchase price is not used. An item with no estimate is listed but not counted as zero.
-- Archived and sold items are left out.
+- Each item's **Estimated Market Value**, or its **Purchase Price** when it has no estimate. Both are for the whole record and are not multiplied by quantity.
+- An item with neither is listed with a dash and adds nothing.
+- Archived items, sold items and vehicles that were disposed of in Garage are left out.
 
-The Home page's total falls back to purchase price and includes sold items. The **Value** shown on an individual item's page also falls back to purchase price when an estimate is missing.
+**Home**, **Value** and **Insurance** use the same items and the same rule, so their totals are equal. The value on a location page follows it too, and includes the locations inside.
+
+A purchase price is not what an item would sell for today. The table marks these values with **Purchase price**, and the line above it says how much of the total they make up.
 
 Homebox does not research prices. Enter estimates on each item, or set them with the API or the MCP tools.
 
 ## Inventory detail
 
-The **Including sub-items** estimate adds all known estimates from the item and its active descendants, including descendants hidden by the current filters. When it differs from the item's own estimate, the table shows both **Item only** and **Including sub-items** rows. Equal estimates or two missing estimates appear as a single row.
+The **Including sub-items** value adds all known values from the item and its active descendants, including descendants hidden by the current filters. When it differs from the item's own value, the table shows both **Item only** and **Including sub-items** rows. Equal values or two missing values appear as a single row.
 
-When you sort by value, each row is ranked by the estimate it displays. Inclusive rows have no estimate date and appear at the end when you sort by **Recently valued**.
+When you sort by value, each row is ranked by the value it displays. Inclusive rows and purchase prices have no estimate date and appear at the end when you sort by **Recently valued**.
 
-Filtered totals, record counts, and CSV exports use each matching item's own record once. When sorting by value, the CSV orders records by their own estimates, so the order can differ from the table.
+Filtered totals, record counts, and CSV exports use each matching item's own record once. When sorting by value, the CSV orders records by their own values, so the order can differ from the table. The last column, **Value source**, says whether a value is a market estimate or a purchase price.
 
 ## Vehicles
 
-To total vehicles separately from everything else, open their tag, choose **Edit**, and tick **Counts as a vehicle**.
-Items under that tag, or any tag below it, count as vehicles.
+Vehicles are totalled separately from everything else. Every vehicle in [Garage](/en/advanced/garage-foundation/) counts as one.
+
+For others, such as a boat or a trailer you do not keep in Garage, tick **Counts as a vehicle** when you create or edit a tag.
+Items with that tag, or any tag below it, count as vehicles.
 
 ## Valuation history
 
 Homebox records one point per month and keeps it up to date until the month ends.
+
+**From estimates** is the part of a total that comes from market estimates. The rest is purchase prices.
+
+Points are never recalculated, so some may follow another rule. They carry a label:
+
+- **Estimates only** points were recorded by a version that ignored purchase prices and counted Garage vehicles without a vehicle tag as household. The total can jump between the last of these and the next point. Compare **From estimates** instead.
+- **Imported** points came from the API or another source, and Homebox does not know what they include.
 
 You can add earlier points with `POST /api/v1/value/history`, using an [API key](/en/api/authentication/):
 

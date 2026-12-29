@@ -1,0 +1,9 @@
+[
+  {"name": "three decimals, on a rounding edge", "values": [100.02, 45.03, 12.345], "sum": 157.395, "decimals": 2, "text": "157.40"},
+  {"name": "another half cent", "values": [100.02, 45.03, 12.3449995], "sum": 157.39499949999998, "decimals": 2, "text": "157.39"},
+  {"name": "a very small amount", "values": [1e-08], "sum": 1e-08, "decimals": 8, "text": "0.00000001"},
+  {"name": "many tenths", "values": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "sum": 1.0, "decimals": 2, "text": "1.00"},
+  {"name": "large amounts that cancel", "values": [1e+300, 1, -1e+300], "sum": 1.0, "decimals": 2, "text": "1.00"},
+  {"name": "rounds half to even once", "values": [1e+16, 1, 1e-16], "sum": 1.0000000000000002e+16, "decimals": 2, "text": "10000000000000002.00"},
+  {"name": "nothing", "values": [], "sum": 0.0, "decimals": 2, "text": "0.00"}
+]

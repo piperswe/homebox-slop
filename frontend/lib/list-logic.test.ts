@@ -4,7 +4,16 @@ import { alphaKey, availableLetters, jumpIndex, pagePosition, serverJumpOffset }
 import { cardSubtitle } from "./card-subtitle";
 import { countNodes, countTreeItems, entriesByName, treeStateKey, onlyLocations, prepareTree } from "./list-controls";
 import { showAlphabetRail } from "./list-settings";
-import { filterChips, insuredParam, parseFieldParams, type SearchFilterState } from "./search-filters";
+import {
+  filterChips,
+  insuredParam,
+  parseFieldParams,
+  assetLookup,
+  restoredTypes,
+  searchedAssetId,
+  searchedTypeIds,
+  type SearchFilterState,
+} from "./search-filters";
 
 describe("alphabet", () => {
   it("files names by their first letter, ignoring case and accents", () => {
@@ -108,6 +117,27 @@ describe("location and tag lists", () => {
     expect(names(result[1]!.children)).toEqual(["Shelf 2"]);
   });
 
+  it("sorts by what a location holds but hides it only when the tree shows nothing in it", () => {
+    // Two archived items in the attic and one owned item in the shed.
+    const places = [
+      node("Attic", "location", [node("Old lamp", "item"), node("Old chair", "item")]),
+      node("Cellar"),
+      node("Shed", "location", [node("Saw", "item")]),
+    ];
+    const listed = countTreeItems(places);
+    const owned = new Map([["Shed", 1]]);
+    for (const shown of [places, onlyLocations(places)]) {
+      const result = prepareTree(shown, {
+        ...options,
+        sort: "count",
+        hideEmpty: true,
+        count: n => owned.get(n.id) ?? 0,
+        isEmpty: n => !listed.get(n.id),
+      });
+      expect(names(result)).toEqual(["Shed", "Attic"]);
+    }
+  });
+
   it("searches, keeping and opening the way to a match", () => {
     const result = prepareTree(tree, { ...options, query: "saw" });
     expect(names(result)).toEqual(["Shed"]);
@@ -189,6 +219,60 @@ describe("filter chips", () => {
       ["b", "2"],
     ]);
     expect(parseFieldParams(undefined)).toEqual([]);
+  });
+});
+
+describe("searched entity types", () => {
+  const item = { id: "item", name: "Item" };
+  const place = { id: "place", name: "Location" };
+  const ids = (search: Partial<Parameters<typeof searchedTypeIds>[0]>) =>
+    searchedTypeIds({ chosen: [], all: [item, place], query: "", image: false, ...search });
+
+  it("leaves locations out unless they are chosen", () => {
+    expect(ids({})).toEqual([]);
+    expect(ids({ query: "shelf" })).toEqual([]);
+    expect(ids({ query: "shelf", chosen: [place] })).toEqual(["place"]);
+    expect(ids({ chosen: [item, place] })).toEqual(["item", "place"]);
+  });
+
+  it("looks an asset ID up among every type", () => {
+    for (const query of ["#7", "#000-007", "#9223372036854775807"]) expect(ids({ query })).toEqual(["item", "place"]);
+    expect(ids({ query: "#7", chosen: [item] })).toEqual(["item"]);
+    for (const query of ["#shelf", "#", "#1-2-3", "7", "#9223372036854775808"]) expect(ids({ query })).toEqual([]);
+    expect(ids({ query: "#7", image: true })).toEqual([]);
+  });
+
+  it("reads the number in an asset ID", () => {
+    expect([searchedAssetId("#000-042"), searchedAssetId("#0"), searchedAssetId("#x")]).toEqual(["42", "0", null]);
+  });
+
+  it("ignores the text next to an image", () => {
+    expect(assetLookup({ query: "#7", image: false })).toBe("7");
+    expect(assetLookup({ query: "#7", image: true })).toBeNull();
+    expect(assetLookup({ query: "#shelf", image: false })).toBeNull();
+  });
+
+  it("keeps a deleted type in the filter, so the search does not widen", () => {
+    const types = restoredTypes(["gone", "place"], [item, place], "Deleted type");
+    expect(types).toEqual([{ id: "gone", name: "Deleted type" }, place]);
+    expect(ids({ chosen: restoredTypes(["gone"], [item, place], "Deleted type") })).toEqual(["gone"]);
+    expect(restoredTypes([], [item, place], "Deleted type")).toEqual([]);
+  });
+});
+
+describe("restored entity types", () => {
+  const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa00";
+  const type = { id, name: "Tool" };
+
+  it("knows a type by every spelling the server accepts", () => {
+    const compact = id.replaceAll("-", "");
+    for (const spelling of [id, id.toUpperCase(), compact, compact.toUpperCase(), `{${id}}`, `urn:uuid:${id}`]) {
+      expect(restoredTypes([spelling, id], [type], "Deleted type")).toEqual([type]);
+    }
+    const mixed = [`{urn:uuid:${id}}`, `urn:uuid:{${id}}`, `urn:uuid:${compact}`, `{${compact}}`, `{${id}`];
+    for (const broken of [`x${id}y`, id.slice(0, -2) + "zz", "gone", ...mixed]) {
+      expect(restoredTypes([broken], [type], "Deleted type")).toEqual([{ id: broken, name: "Deleted type" }]);
+    }
   });
 });
 

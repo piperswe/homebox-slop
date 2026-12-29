@@ -26,7 +26,7 @@
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="{ key, item, value, asOf, kind } in rows" :key="key">
+        <TableRow v-for="{ key, item, value, asOf, kind, fromPurchasePrice } in rows" :key="key">
           <TableCell class="font-medium">
             <div>
               <NuxtLink :to="`/item/${item.id}`" class="hover:underline">{{ item.name }}</NuxtLink>
@@ -58,11 +58,20 @@
           <TableCell class="text-right">
             <span v-if="kind !== 'with-sub-items'">{{ item.quantity }}</span>
           </TableCell>
-          <!-- A blank estimate is not zero. -->
+          <!-- An unknown value is not zero. -->
           <TableCell class="whitespace-nowrap text-right tabular-nums">
-            <span :class="{ 'font-semibold': kind === 'with-sub-items' }">
-              {{ value != null ? money(value) : "—" }}
-            </span>
+            <div class="w-full">
+              <span :class="{ 'font-semibold': kind === 'with-sub-items' }">
+                {{ value != null ? money(value) : "—" }}
+              </span>
+              <span v-if="fromPurchasePrice" class="mt-0.5 block text-xs text-muted-foreground">
+                {{
+                  kind === "with-sub-items"
+                    ? $t("value.table.includes_purchase_prices")
+                    : $t("value.table.purchase_price")
+                }}
+              </span>
+            </div>
           </TableCell>
           <TableCell class="whitespace-nowrap">
             <span v-if="kind !== 'with-sub-items'">{{ (asOf && fmtDate(asOf, "long")) || "—" }}</span>

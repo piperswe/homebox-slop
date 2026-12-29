@@ -2,7 +2,6 @@ package repo
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"entgo.io/ent/dialect/sql"
@@ -367,11 +366,10 @@ func writeEffectiveLocationCTE(b *sql.Builder, gid uuid.UUID) {
 	}
 }
 
+// entitySubtreeValue totals the owned items in a location and everything below
+// it, or an item and everything nested in it.
 func (r *EntityRepository) entitySubtreeValue(ctx context.Context, gid, id uuid.UUID, isLocation bool) (float64, error) {
-	return r.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		vehicleActivePredicate(),
+	items, err := ownedItemValues(ctx, r.db.Entity, gid,
 		func(s *sql.Selector) {
 			s.Where(sql.P(func(b *sql.Builder) {
 				b.Ident(s.C(entity.FieldID)).WriteString(" IN (")
@@ -405,10 +403,16 @@ func (r *EntityRepository) entitySubtreeValue(ctx context.Context, gid, id uuid.
 				b.WriteString(")")
 			}))
 		},
-	).Aggregate(func(s *sql.Selector) string {
-		return fmt.Sprintf("COALESCE(SUM(COALESCE(%s, %s)), 0)",
-			s.C(entity.FieldEstimatedMarketValue), s.C(entity.FieldPurchasePrice))
-	}).Float64(ctx)
+	)
+	if err != nil {
+		return 0, err
+	}
+	var sum ValueSum
+	for _, item := range items {
+		value, _ := entityValue(item)
+		sum.Add(value)
+	}
+	return sum.Float(), nil
 }
 
 // clearChildLocationOverrides drops direct children's overrides so they go back
@@ -439,12 +443,6 @@ func reconcileChildLocationOverrides(ctx context.Context, c *ent.EntityClient, t
 		return 0, err
 	}
 	return clearChildLocationOverrides(ctx, c, gid, entityID)
-}
-
-// locationOrParentColumn is the effective-location expression for the raw SQL
-// queries, where ent's predicate builder isn't available.
-func locationOrParentColumn(table string) string {
-	return "COALESCE(" + table + ".entity_location_entities, " + table + ".entity_children)"
 }
 
 // effectiveLocationCTE resolves every entity's own override or nearest

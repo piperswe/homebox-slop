@@ -53,6 +53,7 @@ func tagTools(env *Env) []ToolDef {
 				"color":        propStr("Hex color like #ff0000"),
 				"icon":         propStr(""),
 				keyParentID:    propSafeID("Optional parent tag UUID"),
+				"isVehicle":    propBool("Count items with this tag, or a tag under it, as vehicles in value reports. Garage vehicles always count and need no tag."),
 			}, "name"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)
@@ -77,6 +78,7 @@ func tagTools(env *Env) []ToolDef {
 				"color":        propStr(""),
 				"icon":         propStr(""),
 				keyParentID:    propNullableID("Parent tag UUID; null clears the parent"),
+				"isVehicle":    propBool("Count items with this tag, or a tag under it, as vehicles in value reports. Garage vehicles always count and need no tag. Omit to leave it as it is."),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)

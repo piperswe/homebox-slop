@@ -18,6 +18,7 @@
     groupByLocation,
     groupByTag,
     inventoryRows,
+    isCurrentReport,
     summarize,
     toCsv,
     treeOptions,
@@ -64,9 +65,10 @@
       const { data, error } = await api.value.get(controller.signal);
       // A slow earlier load must not overwrite a newer one.
       if (attempt !== latest) return "superseded";
-      failed.value = !!error;
-      if (!error) report.value = data;
-      return error ? "failed" : "ok";
+      const usable = !error && isCurrentReport(data);
+      failed.value = !usable;
+      if (usable) report.value = data;
+      return usable ? "ok" : "failed";
     } catch {
       // The request itself rejects when the server cannot be reached.
       if (attempt !== latest) return "superseded";
@@ -98,8 +100,8 @@
 
   const index = computed(() => (report.value ? buildIndex(report.value) : null));
   const shown = computed(() => (index.value ? filterItems(index.value, filters) : []));
-  const all = computed(() => (index.value ? summarize(index.value, index.value.items) : null));
-  const filtered = computed(() => (index.value ? summarize(index.value, shown.value) : null));
+  const all = computed(() => (index.value ? summarize(index.value.items) : null));
+  const filtered = computed(() => (index.value ? summarize(shown.value) : null));
 
   const rankedRows = computed(() => inventoryRows(shown.value, filters.sort));
   const hasSubItemRows = computed(() => rankedRows.value.some(row => row.kind === "with-sub-items"));
@@ -262,6 +264,14 @@
             <p class="mb-2 text-sm" aria-live="polite">
               {{ $t("value.filtered_value") }} <strong>{{ money(filtered?.total ?? 0) }}</strong> ·
               {{ $t("value.records", { count: shown.length }) }}
+              <span v-if="filtered?.fromPurchasePrice" class="block text-muted-foreground">
+                {{
+                  $t("value.purchase_prices", {
+                    amount: money(filtered.purchasePrices),
+                    count: filtered.fromPurchasePrice,
+                  })
+                }}
+              </span>
             </p>
 
             <p v-if="shown.length === 0" class="text-sm">{{ $t("value.no_match") }}</p>

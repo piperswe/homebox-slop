@@ -16,6 +16,8 @@ export type PrepareOptions<T> = {
   hideEmpty: boolean;
   /** Items in the node and everything under it. */
   count: (node: T) => number;
+  /** Whether hideEmpty drops the node; without it, one with a count of 0. */
+  isEmpty?: (node: T) => boolean;
   /** False for leaves that are not locations or tags; they are never hidden as empty. */
   isEntry?: (node: T) => boolean;
 };
@@ -33,7 +35,7 @@ function fold(value: string): string {
 }
 
 export function prepareTree<T extends ListNode<T>>(nodes: T[], options: PrepareOptions<T>): PreparedNode<T>[] {
-  const { sort, hideEmpty, count, isEntry = () => true } = options;
+  const { sort, hideEmpty, count, isEmpty = node => count(node) === 0, isEntry = () => true } = options;
 
   function compare(a: T, b: T): number {
     if (sort === "count") {
@@ -48,7 +50,7 @@ export function prepareTree<T extends ListNode<T>>(nodes: T[], options: PrepareO
   function walk(list: T[], query: string): PreparedNode<T>[] {
     const result: PreparedNode<T>[] = [];
     for (const node of [...list].sort(compare)) {
-      if (hideEmpty && isEntry(node) && count(node) === 0) {
+      if (hideEmpty && isEntry(node) && isEmpty(node)) {
         continue;
       }
       // A match keeps everything under it.
@@ -92,8 +94,9 @@ export function entriesByName<T extends ListNode<T>>(nodes: T[]): NamedEntry[] {
 type TypedNode<T> = ListNode<T> & { type: string };
 
 /**
- * How many items sit under each node of the location tree, by node id. An item
- * counts whatever its quantity.
+ * How many items the location tree shows under each node, by node id, archived
+ * and sold ones too. It tells whether a location is empty; how many items it
+ * holds is its containedItemCount.
  */
 export function countTreeItems<T extends TypedNode<T>>(nodes: T[]): Map<string, number> {
   const counts = new Map<string, number>();

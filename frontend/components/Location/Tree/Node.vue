@@ -13,11 +13,9 @@
     treeId: string;
     item: PreparedNode<TreeItem>;
     showItems?: boolean;
-    counts?: Map<string, number>;
   };
   const props = withDefaults(defineProps<Props>(), {
     showItems: true,
-    counts: undefined,
   });
 
   const link = computed(() => {
@@ -93,8 +91,12 @@
         <component :is="getIconComponent(item.icon, MdiPackageVariant)" v-else class="size-3" />
       </div>
       <NuxtLink class="text-lg hover:underline" :to="link" @click.stop>{{ item.name }} </NuxtLink>
-      <span v-if="item.type === 'location' && counts" class="ml-1 text-sm text-muted-foreground">
-        {{ counts.get(item.id) ?? 0 }}
+      <span
+        v-if="item.type === 'location' && item.containedItemCount != null"
+        class="ml-1 text-sm text-muted-foreground"
+        data-testid="location-count"
+      >
+        {{ item.containedItemCount }}
       </span>
     </div>
     <div v-if="openRef" class="ml-4">
@@ -104,7 +106,6 @@
         :item="child"
         :tree-id="treeId"
         :show-items="showItems"
-        :counts="counts"
       />
     </div>
   </div>

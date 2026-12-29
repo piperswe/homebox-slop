@@ -26,14 +26,18 @@ func overrideLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) (repo
 	return loc, ok && isLocationEntity(loc)
 }
 
+// maxPlacementDepth is how far up the repository looks for a location, see
+// effectiveLocationCTE. An item nested deeper has none there either.
+const maxPlacementDepth = 64
+
 // effectiveLocation is e's own location override, else its nearest location
 // ancestor, matching EntityOut.Location as returned for a single entity.
 func effectiveLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) *repo.EntityOut {
 	if loc, ok := overrideLocation(byID, e); ok {
 		return &loc
 	}
-	seen := map[uuid.UUID]bool{e.ID: true}
-	for e.Parent != nil && !seen[e.Parent.ID] {
+	// The bound also ends a loop.
+	for depth := 0; depth < maxPlacementDepth && e.Parent != nil; depth++ {
 		parent, ok := byID[e.Parent.ID]
 		if !ok {
 			break
@@ -41,17 +45,26 @@ func effectiveLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) *rep
 		if isLocationEntity(parent) {
 			return &parent
 		}
-		seen[parent.ID] = true
 		e = parent
 	}
 	return nil
 }
 
-// isUnder reports whether e sits in the subtree of the location root, placed the
-// way the location tree places it: an entity follows its own location override,
-// otherwise its parent, however deeply items are nested.
+// isUnder reports whether e sits in the subtree of root, which may be a location
+// or an item. Below a location it follows the location tree: e's effective
+// location, and then the locations around that. Below an item it follows
+// containment, unless an entity on the way has a location of its own.
 func isUnder(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut, root uuid.UUID) bool {
 	seen := map[uuid.UUID]bool{}
+	if at, ok := byID[root]; ok && isLocationEntity(at) {
+		for loc := effectiveLocation(byID, e); loc != nil && !seen[loc.ID]; loc = effectiveLocation(byID, *loc) {
+			if loc.ID == root {
+				return true
+			}
+			seen[loc.ID] = true
+		}
+		return false
+	}
 	for !seen[e.ID] {
 		seen[e.ID] = true
 		next, ok := overrideLocation(byID, e)
