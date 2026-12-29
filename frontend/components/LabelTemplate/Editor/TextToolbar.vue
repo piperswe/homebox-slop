@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import MdiFormatBold from "~icons/mdi/format-bold";
   import MdiWrap from "~icons/mdi/wrap";
@@ -160,13 +161,12 @@
     }
   }
 
-  function handleAutofitChange(event: Event) {
-    const target = event.target as HTMLInputElement;
+  function handleAutofitChange(autofit: boolean) {
     const currentData = props.selectedObject?.data || {};
     emit("updateObject", {
       data: {
         ...currentData,
-        autofit: target.checked,
+        autofit,
         maxFontSize: currentData.maxFontSize ?? props.selectedObject?.fontSize ?? 16,
         // Autofit needs a bound to fit into; start from the box as it is.
         fixedHeight:
@@ -367,12 +367,10 @@
             <Label for="autofit" class="text-sm">
               {{ $t("components.label_template.editor.properties.autofit") }}
             </Label>
-            <input
+            <Checkbox
               id="autofit"
-              type="checkbox"
-              :checked="objectProps.autofit"
-              class="size-4"
-              @change="handleAutofitChange"
+              :model-value="objectProps.autofit"
+              @update:model-value="handleAutofitChange($event === true)"
             />
           </div>
 

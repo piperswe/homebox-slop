@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -339,12 +340,14 @@
       <div v-if="selection.length" class="flex flex-wrap items-end gap-2">
         <label class="min-w-0 space-y-1">
           <span class="block text-sm font-medium">{{ $t("garage.usage.meter") }}</span>
-          <select v-model="meter" class="max-w-full rounded-md border bg-background p-2" @change="selectMeter">
-            <option v-if="!selection.some(entry => entry.id === meter)" :value="meter">
-              {{ $t("global.loading") }}
-            </option>
-            <option v-for="entry in selection" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
-          </select>
+          <FormSelect
+            v-model="meter"
+            :options="[
+              ...(!selection.some(entry => entry.id === meter) ? [{ value: meter, label: $t('global.loading') }] : []),
+              ...selection.map(entry => ({ value: entry.id, label: entry.name })),
+            ]"
+            @change="selectMeter()"
+          />
         </label>
         <Button v-if="list.nextCursor" :disabled="listLoading" variant="outline" @click="loadList(list.nextCursor)">
           {{ $t("garage.usage.more_meters") }}

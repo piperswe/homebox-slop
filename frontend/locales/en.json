@@ -1888,7 +1888,14 @@
       "correct_run": "Correct run",
       "conflict": "Conflict",
       "needs_retest": "Needs retest",
-      "corrected": "Corrected"
+      "corrected": "Corrected",
+      "search_connectors": "Search connectors",
+      "no_connector": "No connector found",
+      "unavailable_connector": "Unavailable connector · {key}",
+      "custom_connector": "Connector not in the list?",
+      "custom_connector_help": "Collection owners can add a connector that everyone in this collection can then choose. This does not change the cable.",
+      "other_value": "Other value",
+      "unavailable_location": "(unavailable)"
     },
     "values": {
       "cable": "Cable",
@@ -1993,7 +2000,10 @@
       "unreadable": "Unreadable",
       "not_tested": "Not tested",
       "measurement": "Measure",
-      "correction": "Correction"
+      "correction": "Correction",
+      "forward": "Forward",
+      "reverse": "Reverse",
+      "both": "Both directions"
     },
     "properties": {
       "usb_rate": "USB data rate",

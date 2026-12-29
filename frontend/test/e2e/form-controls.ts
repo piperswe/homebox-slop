@@ -1,0 +1,43 @@
+import { expect, type Locator } from "@playwright/test";
+
+/** Opens the list of a FormSelect or a connector picker and returns it. */
+export async function openList(control: Locator) {
+  // The rest of the page is hidden from roles while a list is open, so keep the element.
+  const element = (await control.elementHandle())!;
+  await control.click();
+  await expect.poll(() => element.getAttribute("aria-controls")).toBeTruthy();
+  const list = control.page().locator(`[id=${JSON.stringify(await element.getAttribute("aria-controls"))}]`);
+  await expect(list).toBeVisible();
+  return list;
+}
+
+export async function closeList(list: Locator) {
+  await list.page().keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+}
+
+/** Picks an option by its stored value, or by the text a user sees. */
+export async function choose(control: Locator, choice: string | { label: string | RegExp }) {
+  const list = await openList(control);
+  const option =
+    typeof choice === "string"
+      ? list.locator(`[role=option][data-value=${JSON.stringify(choice)}]`)
+      : list.getByRole("option", { name: choice.label, exact: true });
+  await option.click();
+  await expect(list).toHaveCount(0);
+  if (typeof choice === "string") await expect(control).toHaveAttribute("data-value", choice);
+}
+
+/** What a control offers right now: the stored values, or the text a user sees. */
+export async function offered(control: Locator, what: "value" | "label" = "value") {
+  const list = await openList(control);
+  const options = list.getByRole("option");
+  await expect(options.first()).toBeVisible();
+  const values = await options.evaluateAll(
+    (all, what) =>
+      all.map(option => (what === "value" ? option.getAttribute("data-value")! : option.textContent!.trim())),
+    what
+  );
+  await closeList(list);
+  return values;
+}

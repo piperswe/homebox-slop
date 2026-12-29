@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose } from "./form-controls";
 
 test("adopts an edited offline catalog interval and retains its published value", async ({ page, request }) => {
   test.setTimeout(90_000);
@@ -163,8 +164,8 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   const choice = catalog.getByRole("checkbox", { name: "Change engine oil", exact: true });
   await choice.check();
   const phase = catalog.getByRole("combobox", { name: "Starting interval" });
-  await expect(phase).toHaveValue("");
-  await phase.selectOption("initial");
+  await expect(phase).toHaveAttribute("data-value", "");
+  await choose(phase, "initial");
   const date = catalog.getByLabel("Verified starting date");
   await date.fill("2025-12-01");
   const first = catalog.getByRole("group", { name: "Initial interval", exact: true });
@@ -197,7 +198,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(preview).toHaveCount(0);
   await expect(choice).toBeChecked();
-  await expect(phase).toHaveValue("initial");
+  await expect(phase).toHaveAttribute("data-value", "initial");
   await expect(date).toHaveValue("2025-12-01");
   await expect(lifetime).toHaveValue("0");
   const stale = await request.post(`${base}/catalog/adopt`, {
@@ -308,7 +309,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
 
   await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
   await catalog.getByLabel("Usage threshold (km)").fill("9000");
-  await catalog.getByRole("combobox", { name: "Usage meter" }).selectOption(secondary.id);
+  await choose(catalog.getByRole("combobox", { name: "Usage meter" }), secondary.id);
   await expect(catalog.getByLabel("Usage threshold (km)")).toHaveValue("9000");
   await lifetime.fill("10000");
   const response = page.waitForResponse(
@@ -425,7 +426,7 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
   await expect(catalog.getByRole("combobox", { name: "Starting interval" })).toHaveCount(0);
-  await catalog.getByRole("combobox", { name: "Usage meter" }).selectOption(meter.id);
+  await choose(catalog.getByRole("combobox", { name: "Usage meter" }), meter.id);
   await catalog.getByLabel("Verified starting date").fill("2025-12-01");
   const lifetime = catalog.getByLabel("Verified starting lifetime amount (km)");
   await expect(lifetime).toHaveValue("");
@@ -451,8 +452,8 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   const schedules = page.getByTestId("service-schedules");
   await schedules.getByRole("button", { name: "Add rule" }).click();
   const choices = schedules.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
-  await choices.selectOption(meter.id);
-  await expect(choices).toHaveValue(meter.id);
+  await choose(choices, meter.id);
+  await expect(choices).toHaveAttribute("data-value", meter.id);
 });
 
 test("keeps replacement links when confirming the fitted assembly again on the same day", async ({ page, request }) => {
@@ -618,7 +619,7 @@ test("adopts a fitted component condition without interval limits", async ({ pag
   const recommendations = await (await matched).json();
   expect(recommendations.matches[0].rule).toMatchObject({ mode: "condition", limits: null });
   await catalog.getByRole("checkbox", { name: "Replace brake pad Front pads" }).check();
-  await catalog.getByRole("combobox", { name: "Fitted assembly" }).selectOption(caliper);
+  await choose(catalog.getByRole("combobox", { name: "Fitted assembly" }), caliper);
   await expect(catalog.getByLabel("Verified starting date")).toHaveCount(0);
   await expect(catalog.getByRole("checkbox", { name: "Edit this interval" })).toHaveCount(0);
 

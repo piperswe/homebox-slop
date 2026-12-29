@@ -1,12 +1,16 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import FormSelect from "~/components/Form/Select.vue";
   import { Button } from "~/components/ui/button";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { proposeProfile } from "~/lib/cable-transfer";
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableConnectorPicker from "./CableConnectorPicker.vue";
   import CablePorts from "./CablePorts.vue";
   import CableScan from "./CableScan.vue";
   import CableTests from "./CableTests.vue";
+  import CableUnknownText from "./CableUnknownText.vue";
   import WireStock from "./WireStock.vue";
   import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
   import {
@@ -20,8 +24,11 @@
     millimetres,
   } from "~/lib/cable-profile";
   const { t } = useI18n();
-  const { optionLabel, length: displayLength } = useCableDisplay();
-  const emit = defineEmits<{ refresh: []; converted: [rows: { id: string; name: string }[]] }>();
+  const { optionLabel, connectorLabel, length: displayLength } = useCableDisplay();
+  const emit = defineEmits<{
+    refresh: [];
+    converted: [rows: { id: string; name: string }[]];
+  }>();
   function refreshItemAndProfile() {
     emit("refresh");
     void load();
@@ -48,7 +55,12 @@
   const suggestion = computed(() => proposeProfile(props.item));
   const template = ref<keyof typeof templates>(suggestion.value.starter);
   const connectors = computed(() => catalog.value?.connectors ?? []);
-  const describe = (key: string) => connectors.value.find(c => c.key === key)?.label ?? key;
+  const describe = (key: string) => connectorLabel(key, connectors.value);
+  const requirements = (key: string) => connectors.value.find(c => c.key === key)?.requirements;
+  const photos = computed(() => props.item.attachments?.filter(a => a.mimeType.startsWith("image/")) ?? []);
+  const unitKeys = Object.keys(units) as (keyof typeof units)[];
+  const templateKeys = Object.keys(templates) as (keyof typeof templates)[];
+  const outline = "h-auto min-h-9 whitespace-normal border-foreground/70";
   const panelVisible = ref(false);
   const loading = ref(false);
   const route = useRoute();
@@ -57,7 +69,10 @@
   function command() {
     if (!draft.value || busy.value || !ready.value) return;
     return {
-      profile: { ...draft.value, lengthMm: millimetres(length.value, unit.value) },
+      profile: {
+        ...draft.value,
+        lengthMm: millimetres(length.value, unit.value),
+      },
       expectedRevision: saved.value?.revision ?? 0,
       requestKey: "",
     };
@@ -141,6 +156,10 @@
       syncing.value = false;
     }
   }
+  // By item, because a tip in the draft can already hold another item than the saved one.
+  const tipNames = computed(
+    () => new Map(saved.value?.profile.configurations.flatMap(c => c.tips.map(tip => [tip.itemId, tip.snapshot])))
+  );
   let draftRevision = 0;
   function edit() {
     if (stale.value || syncing.value) return;
@@ -214,7 +233,11 @@
     }
     busy.value = true;
     try {
-      const result = await api.items.saveCable(props.item.id, { profile, expectedRevision, requestKey: key });
+      const result = await api.items.saveCable(props.item.id, {
+        profile,
+        expectedRevision,
+        requestKey: key,
+      });
       if (result.error) {
         message.value =
           result.status === 409
@@ -263,7 +286,8 @@
           <p v-for="path in saved.profile.paths" :key="path.id">
             {{ saved.profile.endpoints.find(e => e.id === path.from)?.label }}
             {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "?" }}
-            {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} · {{ optionLabel(path.kind) }}
+            {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} ·
+            {{ optionLabel(path.kind) }}
             {{ path.protocols?.join(", ") }}
           </p>
           <WireStock
@@ -277,7 +301,13 @@
         </div>
         <div v-else class="space-y-2">
           <p>
-            {{ $t("cables.ui.item_summary", { name: item.name, count: item.quantity, price: item.purchasePrice }) }}
+            {{
+              $t("cables.ui.item_summary", {
+                name: item.name,
+                count: item.quantity,
+                price: item.purchasePrice,
+              })
+            }}
           </p>
           <p v-if="suggestion.evidence.length">
             {{
@@ -285,19 +315,28 @@
                 ? $t("cables.ui.ambiguous_template")
                 : suggestion.starter === "custom"
                   ? $t("cables.ui.hint_template")
-                  : $t("cables.ui.possible_template", { name: optionLabel(suggestion.starter) })
+                  : $t("cables.ui.possible_template", {
+                      name: optionLabel(suggestion.starter),
+                    })
             }}
-            {{ suggestion.evidence.join(" / ") }}. {{ $t("cables.ui.check_ends") }}
+            {{ suggestion.evidence.join(" / ") }}.
+            {{ $t("cables.ui.check_ends") }}
           </p>
           <p>
             {{ item.quantity === 1 ? $t("cables.ui.profile_preserves") : $t("cables.ui.lot_preview") }}
           </p>
           <label class="cable-label"
-            >{{ $t("cables.ui.template")
-            }}<select v-model="template" class="cable-field">
-              <option v-for="(_, name) in templates" :key="name" :value="name">{{ optionLabel(name) }}</option>
-            </select></label
-          >
+            >{{ $t("cables.ui.template") }}
+            <FormSelect
+              v-model="template"
+              class="border-foreground/70"
+              :options="
+                templateKeys.map(name => ({
+                  value: name,
+                  label: optionLabel(name),
+                }))
+              "
+          /></label>
         </div>
         <CableBatchForm
           v-if="(saved?.profile.kind ?? template) !== 'bulk_wire_spool' && !saved?.profile.configurations?.length"
@@ -325,230 +364,380 @@
     <component
       :is="embedded ? 'div' : 'form'"
       v-else-if="ready && draft && catalog"
-      data-cable-editor
       @submit.prevent="!embedded && save()"
     >
-      <fieldset :disabled="busy">
-        <label
-          >Kind<select v-model="draft.kind">
-            <option
-              v-for="k in catalog.kinds"
-              :key="k"
-              :disabled="(k === 'bulk_wire_spool') !== (draft.kind === 'bulk_wire_spool')"
-            >
-              {{ k }}
-            </option>
-          </select></label
-        >
+      <fieldset :disabled="busy" class="min-w-0 space-y-4">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="cable-label"
+            >{{ $t("cables.ui.kind") }}
+            <FormSelect
+              v-model="draft.kind"
+              class="border-foreground/70"
+              :options="
+                catalog.kinds.map(kind => ({
+                  value: kind,
+                  label: optionLabel(kind),
+                  disabled: (kind === 'bulk_wire_spool') !== (draft?.kind === 'bulk_wire_spool'),
+                }))
+              "
+          /></label>
+        </div>
         <template v-if="draft.kind !== 'bulk_wire_spool'">
-          <details>
-            <summary>Add a collection connector (owners)</summary>
-            <label>Custom connector name<input v-model="custom.name" maxlength="200" /></label>
-            <label>Compatibility requirements<input v-model="custom.requirements" maxlength="2048" /></label>
-            <button type="button" :disabled="!custom.name.trim()" @click="defineConnector">
-              Create collection connector
-            </button>
-          </details>
-          <datalist id="cable-connectors">
-            <option v-for="c in connectors" :key="c.key" :value="c.key">
-              {{ c.label }} {{ c.aliases?.join(" ") }}
-            </option>
-          </datalist>
-          <div class="grid gap-3 md:grid-cols-2">
-            <fieldset v-for="e in draft.endpoints" :key="e.id" class="rounded border p-3">
-              <legend>Endpoint {{ e.label }}</legend>
-              <label>Label<input v-model="e.label" required /></label>
-              <label
-                >Connector · {{ describe(e.connector)
-                }}<input
-                  v-model="e.connector"
-                  list="cable-connectors"
-                  required
-                  @change="['apple.watch', 'wireless.qi'].includes(e.connector) && (e.termination = 'contactless')"
-              /></label>
-              <p>{{ connectors.find(c => c.key === e.connector)?.requirements }}</p>
-              <label
-                >Termination<select v-model="e.termination" @change="e.termination !== 'captive' && (e.hostId = null)">
-                  <option v-for="v in catalog.terminations" :key="v">{{ v }}</option>
-                </select></label
+          <div class="grid gap-3 lg:grid-cols-2">
+            <fieldset v-for="e in draft.endpoints" :key="e.id" class="min-w-0 space-y-3 rounded-md border p-3">
+              <legend class="px-1 font-semibold">Endpoint {{ e.label }}</legend>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="cable-label">Label<input v-model="e.label" class="cable-field" required /></label>
+                <div class="min-w-0 space-y-1.5">
+                  <label class="cable-label"
+                    >Connector
+                    <CableConnectorPicker
+                      v-model="e.connector"
+                      aria-required="true"
+                      :connectors="connectors"
+                      @change="key => ['apple.watch', 'wireless.qi'].includes(key) && (e.termination = 'contactless')"
+                  /></label>
+                  <p v-if="requirements(e.connector)" class="text-sm text-muted-foreground">
+                    {{ requirements(e.connector) }}
+                  </p>
+                </div>
+                <label class="cable-label"
+                  >Termination
+                  <FormSelect
+                    v-model="e.termination"
+                    class="border-foreground/70"
+                    :options="
+                      catalog.terminations.map(value => ({
+                        value,
+                        label: optionLabel(value),
+                      }))
+                    "
+                    @change="e.termination !== 'captive' && (e.hostId = null)"
+                /></label>
+                <label class="cable-label"
+                  >Role
+                  <FormSelect
+                    v-model="e.role"
+                    class="border-foreground/70"
+                    :options="
+                      catalog.roles.map(value => ({
+                        value,
+                        label: optionLabel(value),
+                      }))
+                    "
+                /></label>
+                <label class="cable-label">Subtype or keying<input v-model="e.subtype" class="cable-field" /></label>
+                <label class="cable-label">Observed details<input v-model="e.details" class="cable-field" /></label>
+                <label class="cable-label"
+                  >Photo
+                  <FormSelect
+                    v-model="e.photoId"
+                    class="border-foreground/70"
+                    :options="[
+                      { value: null, label: 'None' },
+                      ...photos.map(photo => ({
+                        value: photo.id,
+                        label: photo.title || photo.path,
+                      })),
+                    ]"
+                /></label>
+                <CableComponentPicker
+                  v-if="e.termination === 'captive'"
+                  v-model="e.hostId"
+                  :item-id="item.id"
+                  label="Host item"
+                  snapshot=""
+                  :required="false"
+                />
+              </div>
+              <Button
+                v-if="draft.endpoints.length > 2"
+                type="button"
+                variant="outline"
+                :class="outline"
+                @click="removeEnd(draft, e.id)"
               >
-              <label
-                >Role<select v-model="e.role">
-                  <option v-for="v in catalog.roles" :key="v">{{ v }}</option>
-                </select></label
-              >
-              <label>Subtype or keying<input v-model="e.subtype" /></label>
-              <label>Observed details<input v-model="e.details" /></label>
-              <label
-                >Photo<select v-model="e.photoId">
-                  <option :value="null">None</option>
-                  <option
-                    v-for="a in item.attachments?.filter(a => a.mimeType.startsWith('image/'))"
-                    :key="a.id"
-                    :value="a.id"
-                  >
-                    {{ a.title || a.path }}
-                  </option>
-                </select></label
-              >
-              <CableComponentPicker
-                v-if="e.termination === 'captive'"
-                v-model="e.hostId"
-                :item-id="item.id"
-                label="Host item"
-                snapshot=""
-                :required="false"
-              />
-              <button v-if="draft.endpoints.length > 2" type="button" @click="removeEnd(draft, e.id)">
                 Remove endpoint and related paths
-              </button>
+              </Button>
             </fieldset>
           </div>
-          <button type="button" @click="addEnd(draft)">Add endpoint</button>
-          <fieldset v-for="c in draft.configurations" :key="c.id">
-            <label>Configuration<input v-model="c.label" required /></label>
-            <div v-for="(tip, n) in c.tips" :key="n">
-              <label
-                >Tip interface<select v-model="tip.interfaceId" required>
-                  <option
-                    v-for="e in draft.endpoints.filter(e => e.termination === 'tip_interface')"
-                    :key="e.id"
-                    :value="e.id"
-                  >
-                    {{ e.label }}
-                  </option>
-                </select></label
-              >
-              <CableComponentPicker
-                :key="tip.interfaceId"
-                v-model="tip.itemId"
-                :item-id="item.id"
-                label="Component"
-                :snapshot="tip.snapshot"
-                required
-              />
-              <button type="button" @click="c.tips.splice(n, 1)">Remove tip</button>
+          <Button type="button" variant="outline" :class="outline" @click="addEnd(draft)">Add endpoint</Button>
+          <details class="rounded-md border p-3">
+            <summary class="cable-disclosure">
+              {{ $t("cables.ui.custom_connector") }}
+            </summary>
+            <p class="mt-2 text-sm text-muted-foreground">
+              {{ $t("cables.ui.custom_connector_help") }}
+            </p>
+            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+              <label class="cable-label"
+                >Custom connector name<input v-model="custom.name" class="cable-field" maxlength="200"
+              /></label>
+              <label class="cable-label"
+                >Compatibility requirements<input v-model="custom.requirements" class="cable-field" maxlength="2048"
+              /></label>
             </div>
-            <button type="button" @click="c.tips.push({ interfaceId: '', snapshot: '' })">Add tip</button>
-            <button type="button" @click="removeConfig(draft, c.id)">Remove configuration and related paths</button>
-          </fieldset>
-          <button type="button" @click="draft.configurations.push({ id: cableUUID(), label: '', tips: [] })">
-            Add configuration
-          </button>
-          <fieldset v-for="(p, n) in draft.paths" :key="p.id" class="rounded border p-3">
-            <legend>Path {{ n + 1 }}</legend>
-            <label
-              >From<select v-model="p.from">
-                <option v-for="e in draft.endpoints" :key="e.id" :value="e.id">{{ e.label }}</option>
-              </select></label
+            <Button
+              type="button"
+              variant="outline"
+              :class="[outline, 'mt-3']"
+              :disabled="!custom.name.trim()"
+              @click="defineConnector"
             >
-            <label
-              >To<select v-model="p.to">
-                <option v-for="e in draft.endpoints" :key="e.id" :value="e.id">{{ e.label }}</option>
-              </select></label
-            >
-            <label
-              >Direction<select v-model="p.direction">
-                <option v-for="v in ['unknown', 'forward', 'reverse', 'both']" :key="v">{{ v }}</option>
-              </select></label
-            >
-            <label
-              >Path type<select
-                v-model="p.kind"
-                @change="p.converter = p.kind === 'conversion' ? { details: '' } : null"
+              Create collection connector
+            </Button>
+          </details>
+          <fieldset v-for="c in draft.configurations" :key="c.id" class="min-w-0 space-y-3 rounded-md border p-3">
+            <legend class="px-1 font-semibold">Configuration {{ c.label }}</legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="cable-label"
+                >Configuration name<input v-model="c.label" class="cable-field" required
+              /></label>
+            </div>
+            <div v-for="(tip, n) in c.tips" :key="n" class="space-y-3 border-t pt-3">
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label class="cable-label"
+                  >Tip interface
+                  <FormSelect
+                    v-model="tip.interfaceId"
+                    required
+                    class="border-foreground/70"
+                    :options="
+                      draft.endpoints
+                        .filter(e => e.termination === 'tip_interface')
+                        .map(e => ({ value: e.id, label: e.label }))
+                    "
+                /></label>
+                <CableComponentPicker
+                  :key="tip.interfaceId"
+                  v-model="tip.itemId"
+                  :item-id="item.id"
+                  label="Component"
+                  :snapshot="tipNames.get(tip.itemId) ?? ''"
+                  required
+                />
+              </div>
+              <Button type="button" variant="outline" :class="outline" @click="c.tips.splice(n, 1)">Remove tip</Button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                :class="outline"
+                @click="c.tips.push({ interfaceId: '', snapshot: '' })"
+                >Add tip</Button
               >
-                <option v-for="v in ['unknown', 'direct', 'conversion', 'contactless']" :key="v">{{ v }}</option>
-              </select></label
-            >
-            <label
-              >Configuration<select v-model="p.configurationId">
-                <option :value="null">All</option>
-                <option v-for="c in draft.configurations" :key="c.id" :value="c.id">{{ c.label }}</option>
-              </select></label
-            >
-            <label
-              >Protocols, comma separated<input
-                :value="p.protocols?.join(', ')"
-                @change="
-                  p.protocols = ($event.target as HTMLInputElement).value
-                    .split(',')
-                    .map(s => s.trim())
-                    .filter(Boolean)
-                "
-            /></label>
-            <label>Mapping<input v-model="p.mapping" /></label>
-            <label
-              >Branch length (mm)<input
-                type="number"
-                min="1"
-                :value="p.lengthMm"
-                @input="p.lengthMm = Number(($event.target as HTMLInputElement).value) || null"
-            /></label>
-            <template v-if="p.converter">
-              <label>Converter details<input v-model="p.converter.details" /></label>
-              <label v-for="f in fields" :key="f"
-                >{{ $t("detail_tabs." + f) }} ({{ f === "fuseMa" ? "mA" : "mV" }})<input
-                  type="number"
-                  min="0"
-                  :value="p.converter[f]"
-                  @input="
-                    p.converter[f] =
-                      ($event.target as HTMLInputElement).value === ''
-                        ? null
-                        : Number(($event.target as HTMLInputElement).value)
+              <Button type="button" variant="outline" :class="outline" @click="removeConfig(draft, c.id)"
+                >Remove configuration and related paths</Button
+              >
+            </div>
+          </fieldset>
+          <Button
+            type="button"
+            variant="outline"
+            :class="outline"
+            @click="
+              draft.configurations.push({
+                id: cableUUID(),
+                label: '',
+                tips: [],
+              })
+            "
+          >
+            Add configuration
+          </Button>
+          <fieldset v-for="(p, n) in draft.paths" :key="p.id" class="min-w-0 space-y-3 rounded-md border p-3">
+            <legend class="px-1 font-semibold">Path {{ n + 1 }}</legend>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="cable-label"
+                >From
+                <FormSelect
+                  v-model="p.from"
+                  class="border-foreground/70"
+                  :options="
+                    draft.endpoints.map(e => ({
+                      value: e.id,
+                      label: e.label,
+                    }))
                   "
               /></label>
-            </template>
-            <div v-for="(ch, j) in p.channels" :key="j">
-              <label>Signal<input v-model="ch.signal" required /></label>
-              <label>Input role<input v-model="ch.inputRole" /></label>
-              <label>Output role<input v-model="ch.outputRole" /></label>
-              <label>Channel mapping<input v-model="ch.mapping" /></label>
-              <button type="button" @click="p.channels.splice(j, 1)">Remove channel</button>
+              <label class="cable-label"
+                >To
+                <FormSelect
+                  v-model="p.to"
+                  class="border-foreground/70"
+                  :options="
+                    draft.endpoints.map(e => ({
+                      value: e.id,
+                      label: e.label,
+                    }))
+                  "
+              /></label>
+              <label class="cable-label"
+                >Direction
+                <FormSelect
+                  v-model="p.direction"
+                  class="border-foreground/70"
+                  :options="
+                    ['unknown', 'forward', 'reverse', 'both'].map(value => ({
+                      value,
+                      label: optionLabel(value),
+                    }))
+                  "
+              /></label>
+              <label class="cable-label"
+                >Path type
+                <FormSelect
+                  v-model="p.kind"
+                  class="border-foreground/70"
+                  :options="
+                    ['unknown', 'direct', 'conversion', 'contactless'].map(value => ({
+                      value,
+                      label: optionLabel(value),
+                    }))
+                  "
+                  @change="p.converter = p.kind === 'conversion' ? { details: '' } : null"
+              /></label>
+              <label class="cable-label"
+                >Configuration
+                <FormSelect
+                  v-model="p.configurationId"
+                  class="border-foreground/70"
+                  :options="[
+                    { value: null, label: 'All' },
+                    ...draft.configurations.map(c => ({
+                      value: c.id,
+                      label: c.label,
+                    })),
+                  ]"
+              /></label>
+              <label class="cable-label"
+                >Protocols, comma separated<input
+                  class="cable-field"
+                  :value="p.protocols?.join(', ')"
+                  @change="
+                    p.protocols = ($event.target as HTMLInputElement).value
+                      .split(',')
+                      .map(s => s.trim())
+                      .filter(Boolean)
+                  "
+              /></label>
+              <label class="cable-label">Mapping<input v-model="p.mapping" class="cable-field" /></label>
+              <label class="cable-label"
+                >Branch length (mm)<input
+                  class="cable-field"
+                  type="number"
+                  min="1"
+                  :value="p.lengthMm"
+                  @input="p.lengthMm = Number(($event.target as HTMLInputElement).value) || null"
+              /></label>
+              <template v-if="p.converter">
+                <label class="cable-label"
+                  >Converter details<input v-model="p.converter.details" class="cable-field"
+                /></label>
+                <label v-for="f in fields" :key="f" class="cable-label"
+                  >{{ $t("detail_tabs." + f) }} ({{ f === "fuseMa" ? "mA" : "mV" }})<input
+                    class="cable-field"
+                    type="number"
+                    min="0"
+                    :value="p.converter[f]"
+                    @input="
+                      p.converter[f] =
+                        ($event.target as HTMLInputElement).value === ''
+                          ? null
+                          : Number(($event.target as HTMLInputElement).value)
+                    "
+                /></label>
+              </template>
             </div>
-            <button type="button" @click="p.channels.push({ signal: '', inputRole: '', outputRole: '', mapping: '' })">
-              Add channel
-            </button>
-            <button type="button" @click="draft.paths.splice(n, 1)">Remove path</button>
+            <div v-for="(ch, j) in p.channels" :key="j" class="space-y-3 border-t pt-3">
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label class="cable-label">Signal<input v-model="ch.signal" class="cable-field" required /></label>
+                <label class="cable-label">Input role<input v-model="ch.inputRole" class="cable-field" /></label>
+                <label class="cable-label">Output role<input v-model="ch.outputRole" class="cable-field" /></label>
+                <label class="cable-label">Channel mapping<input v-model="ch.mapping" class="cable-field" /></label>
+              </div>
+              <Button type="button" variant="outline" :class="outline" @click="p.channels.splice(j, 1)"
+                >Remove channel</Button
+              >
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                :class="outline"
+                @click="
+                  p.channels.push({
+                    signal: '',
+                    inputRole: '',
+                    outputRole: '',
+                    mapping: '',
+                  })
+                "
+              >
+                Add channel
+              </Button>
+              <Button type="button" variant="outline" :class="outline" @click="draft.paths.splice(n, 1)"
+                >Remove path</Button
+              >
+            </div>
           </fieldset>
-          <button type="button" @click="draft.paths.push(pathBetween(draft.endpoints[0]!.id, draft.endpoints[1]!.id))">
-            Add path
-          </button>
-        </template>
-        <label
-          >{{ draft.kind === "bulk_wire_spool" ? "Original spool length" : "Length"
-          }}<input v-model.number="length" type="number" step="any" min="0" placeholder="Unknown"
-        /></label>
-        <label
-          >Units<select v-model="unit">
-            <option v-for="(_, u) in units" :key="u">{{ u }}</option>
-          </select></label
-        >
-        <label
-          >Length evidence<select v-model="draft.lengthEvidence">
-            <option v-for="v in ['unknown', 'marked', 'measured', 'manufacturer', 'user_estimate']" :key="v">
-              {{ v }}
-            </option>
-          </select></label
-        >
-        <label>Colors<input v-model="draft.colors" /></label>
-        <label>Construction<input v-model="draft.construction" /></label>
-        <label>Shielding<input v-model="draft.shielding" /></label>
-        <label>Jacket<input v-model="draft.jacket" /></label>
-        <label>Environment rating<input v-model="draft.environmentRating" /></label>
-        <label><input v-model="draft.reserved" type="checkbox" /> Reserved</label>
-        <template v-if="!embedded"
-          ><button type="submit">Save cable profile</button>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            :class="outline"
+            @click="draft.paths.push(pathBetween(draft.endpoints[0]!.id, draft.endpoints[1]!.id))"
+          >
+            Add path
+          </Button>
+        </template>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="cable-label"
+            >{{ draft.kind === "bulk_wire_spool" ? "Original spool length" : "Length"
+            }}<input v-model.number="length" class="cable-field" type="number" step="any" min="0" placeholder="Unknown"
+          /></label>
+          <label class="cable-label"
+            >Units
+            <FormSelect
+              v-model="unit"
+              class="border-foreground/70"
+              :options="unitKeys.map(value => ({ value, label: value }))"
+          /></label>
+          <label class="cable-label"
+            >Length evidence
+            <FormSelect
+              v-model="draft.lengthEvidence"
+              class="border-foreground/70"
+              :options="
+                ['unknown', 'marked', 'measured', 'manufacturer', 'user_estimate'].map(value => ({
+                  value,
+                  label: optionLabel(value),
+                }))
+              "
+          /></label>
+          <label class="cable-label">Colors<input v-model="draft.colors" class="cable-field" /></label>
+          <CableUnknownText v-model="draft.construction" label="Construction" />
+          <CableUnknownText v-model="draft.shielding" label="Shielding" />
+          <label class="cable-label">Jacket<input v-model="draft.jacket" class="cable-field" /></label>
+          <label class="cable-label"
+            >Environment rating<input v-model="draft.environmentRating" class="cable-field"
+          /></label>
+        </div>
+        <label class="cable-label"><Checkbox v-model="draft.reserved" /> Reserved</label>
+        <div v-if="!embedded" class="flex flex-wrap gap-2">
+          <Button type="submit">Save cable profile</Button>
+          <Button
+            type="button"
+            variant="outline"
+            :class="outline"
             @click="
               draft = undefined;
               load();
             "
           >
             Cancel
-          </button>
-        </template>
+          </Button>
+        </div>
       </fieldset>
     </component>
   </section>
@@ -557,34 +746,5 @@
   [data-cable] {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  [data-cable] :deep(fieldset) {
-    min-width: 0;
-  }
-  [data-cable-editor] :is(input:not([type="checkbox"]), select, button) {
-    border: 1px solid hsl(var(--foreground) / 0.7);
-    border-radius: 0.375rem;
-    padding: 0.45rem 0.65rem;
-    background: hsl(var(--background));
-    max-width: 100%;
-  }
-  [data-cable-editor] label {
-    display: flex;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0.55rem 0;
-  }
-  [data-cable] fieldset {
-    min-width: 0;
-  }
-  [data-cable-editor] button {
-    margin: 0.4rem 0.4rem 0.4rem 0;
-    cursor: pointer;
-  }
-  [data-cable-editor] button[type="submit"] {
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
   }
 </style>

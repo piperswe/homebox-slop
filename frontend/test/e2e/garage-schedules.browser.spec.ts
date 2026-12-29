@@ -1,6 +1,7 @@
 import { editServiceDetails } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose, offered } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 
@@ -172,10 +173,10 @@ test("previews a service rule and shows a corrected interval in item and global 
   await expect(panel.getByText("Factory intervals", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Add rule" }).click();
   await panel.getByLabel("Name", { exact: true }).fill("Oil service interval");
-  await panel.getByLabel("Service operation").selectOption("engine_oil.replace");
+  await choose(panel.getByLabel("Service operation"), "engine_oil.replace");
   const interval = panel.getByRole("group", { name: "Recurring interval" });
   await interval.getByRole("spinbutton", { name: "Months", exact: true }).fill("12");
-  await interval.getByLabel("Usage meter").selectOption(meter.id);
+  await choose(interval.getByLabel("Usage meter"), meter.id);
   await interval.getByRole("textbox", { name: "Threshold", exact: true }).fill("5000");
   await panel.getByLabel("Confirm this rule and its thresholds").check();
   await panel.getByRole("button", { name: "Preview rule" }).click();
@@ -244,7 +245,7 @@ test("previews the exact new or edited rule despite duplicate names and discards
   const preview = panel.locator('section[aria-live="polite"]');
   await panel.getByRole("button", { name: "Add rule" }).click();
   await panel.getByLabel("Name", { exact: true }).fill(" Duplicate inspection ");
-  await panel.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await choose(panel.getByLabel("Service operation"), "vehicle.inspect");
   await panel
     .getByRole("group", { name: "Recurring interval" })
     .getByRole("spinbutton", { name: "Months", exact: true })
@@ -675,7 +676,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await page.getByLabel("Title", { exact: true }).fill("Replacement inspection");
   await page.getByLabel("Completed date", { exact: true }).fill("2025-11-02");
   await page.getByRole("button", { name: "Add operation" }).click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+  await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "vehicle.inspect");
   const savedVisit = page.waitForResponse(
     response => response.url().endsWith(root + "/visits") && response.request().method() === "POST"
   );
@@ -744,7 +745,7 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     const draft = panel.getByLabel("Name", { exact: true });
     await draft.fill("Unsaved interval draft");
     const choices = panel.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
-    await choices.selectOption(meter.id);
+    await choose(choices, meter.id);
 
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
     await usage.getByRole("button", { name: "Record reading" }).click();
@@ -780,8 +781,8 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("tab", { name: "Service", exact: true }).click();
-    await expect(choices.locator("option").filter({ hasText: "Renamed schedule odometer" })).toHaveCount(1);
-    await expect(choices).toHaveValue(meter.id);
+    await expect(choices).toHaveText("Renamed schedule odometer");
+    await expect(choices).toHaveAttribute("data-value", meter.id);
     await expect(panel.getByText("2026-01-14", { exact: true })).toBeVisible();
 
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
@@ -789,8 +790,8 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Meter name").fill("Additional service meter");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("tab", { name: "Service", exact: true }).click();
-    await expect(choices.locator("option").filter({ hasText: "Additional service meter" })).toHaveCount(1);
-    await expect(choices).toHaveValue(meter.id);
+    await expect.poll(() => offered(choices, "label")).toContain("Additional service meter");
+    await expect(choices).toHaveAttribute("data-value", meter.id);
     await expect(draft).toHaveValue("Unsaved interval draft");
   });
 }
@@ -999,11 +1000,11 @@ test("retains a condition's linked visit outside the first history page and can 
     .getByRole("button", { name: "Edit", exact: true })
     .click();
   const choice = panel.getByRole("combobox", { name: "Service visit", exact: true });
-  await expect(choice).toHaveValue(historical.id);
-  await expect(choice.locator(`option[value="${historical.id}"]`)).toContainText("not loaded");
+  await expect(choice).toHaveAttribute("data-value", historical.id);
+  await expect(choice).toContainText("not loaded");
   await panel.getByRole("button", { name: "Load older service records", exact: true }).click();
-  await expect(choice.locator(`option[value="${historical.id}"]`)).toContainText("Older linked condition visit");
-  await expect(choice).toHaveValue(historical.id);
+  await expect(choice).toContainText("Older linked condition visit");
+  await expect(choice).toHaveAttribute("data-value", historical.id);
 });
 
 async function scheduleVehicle(request: APIRequestContext, withProfile = true) {

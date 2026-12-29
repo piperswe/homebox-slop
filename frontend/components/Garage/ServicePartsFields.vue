@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import FitmentReadings from "~/components/Garage/FitmentReadings.vue";
@@ -204,7 +206,7 @@
     <summary class="cursor-pointer text-sm font-medium">{{ t("garage_parts.parts_and_supplies") }}</summary>
     <label class="grid gap-1 text-sm">
       {{ t("garage_parts.find_inventory") }}
-      <input v-model="query" class="rounded-md border bg-background px-3 py-2" />
+      <input v-model="query" class="form-field" />
     </label>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
     <div v-if="inventoryFailed" class="flex flex-wrap items-center gap-2">
@@ -217,18 +219,25 @@
     </div>
     <label v-if="allowFit && (targets.length || line.physicalTarget)" class="grid gap-1 text-sm"
       >{{ t("garage_parts.service_target") }}
-      <select
-        :value="selectedTarget"
+      <FormSelect
+        :model-value="selectedTarget"
         :disabled="!!line.savedId && !!line.physicalTarget"
-        class="rounded-md border bg-background p-2"
-        @change="chooseTarget(($event.target as HTMLSelectElement).value)"
-      >
-        <option value="">{{ t("service_log.choose") }}</option>
-        <option v-if="unavailableTarget" :value="selectedTarget" disabled>
-          {{ installed.find(row => row.id === selectedTarget)?.partName ?? line.physicalTarget?.partId }}
-        </option>
-        <option v-for="item in targets" :key="item.id" :value="item.id">{{ item.partName }}</option>
-      </select>
+        :options="[
+          { value: '', label: t('service_log.choose') },
+          ...(unavailableTarget
+            ? [
+                {
+                  value: selectedTarget,
+                  label:
+                    installed.find(row => row.id === selectedTarget)?.partName ?? line.physicalTarget?.partId ?? '',
+                  disabled: true,
+                },
+              ]
+            : []),
+          ...targets.map(item => ({ value: item.id, label: item.partName })),
+        ]"
+        @update:model-value="chooseTarget($event)"
+      />
       <span v-if="historyLoaded && unavailableTarget" class="text-destructive">{{
         t("garage_parts.target_outside_visit")
       }}</span>
@@ -236,20 +245,24 @@
     <div v-for="(stock, index) in line.stock" :key="index" class="grid gap-2 rounded border p-2 sm:grid-cols-2">
       <label class="grid gap-1 text-sm"
         >{{ t("garage_parts.supply") }}
-        <select v-model="stock.itemId" class="rounded-md border bg-background p-2" required>
-          <option value="">{{ t("service_log.choose") }}</option>
-          <option v-if="stock.itemId && !items.some(item => item.id === stock.itemId)" :value="stock.itemId">
-            {{ stock.itemId }}
-          </option>
-          <option v-for="item in items" :key="item.id" :value="item.id">{{ item.name }} ({{ item.quantity }})</option>
-        </select>
+        <FormSelect
+          v-model="stock.itemId"
+          required
+          :options="[
+            { value: '', label: t('service_log.choose') },
+            ...(stock.itemId && !items.some(item => item.id === stock.itemId)
+              ? [{ value: stock.itemId, label: stock.itemId }]
+              : []),
+            ...items.map(item => ({ value: item.id, label: `${item.name} (${item.quantity})` })),
+          ]"
+        />
       </label>
       <label class="grid gap-1 text-sm"
         >{{ t("garage_parts.quantity_used") }}
-        <input v-model="stock.quantity" class="rounded-md border bg-background p-2" inputmode="decimal" required />
+        <input v-model="stock.quantity" class="form-field" inputmode="decimal" required />
       </label>
       <label class="flex items-center gap-2 text-sm"
-        ><input v-model="stock.existingPurchase" type="checkbox" />{{ t("garage_parts.existing_purchase") }}</label
+        ><Checkbox v-model="stock.existingPurchase" />{{ t("garage_parts.existing_purchase") }}</label
       >
       <Button type="button" size="sm" variant="ghost" @click="line.stock?.splice(index, 1)">{{
         t("garage_parts.clear_supply")
@@ -258,82 +271,77 @@
     <div v-for="(action, index) in line.partActions" :key="index" class="grid gap-2 rounded border p-2 sm:grid-cols-2">
       <label class="grid gap-1 text-sm"
         >{{ t("garage_parts.action") }}
-        <select
-          :value="action.newPart ? 'create' : action.kind"
-          class="rounded-md border bg-background p-2"
-          @change="changeAction(index, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="fit">{{ t("garage_parts.fit_existing") }}</option>
-          <option value="create">{{ t("garage_parts.create_and_fit") }}</option>
-          <option value="remove">{{ t("garage_parts.remove_part") }}</option>
-        </select>
+        <FormSelect
+          :model-value="action.newPart ? 'create' : action.kind"
+          :options="[
+            { value: 'fit', label: t('garage_parts.fit_existing') },
+            { value: 'create', label: t('garage_parts.create_and_fit') },
+            { value: 'remove', label: t('garage_parts.remove_part') },
+          ]"
+          @update:model-value="changeAction(index, $event)"
+        />
       </label>
       <label v-if="action.newPart" class="grid gap-1 text-sm"
         >{{ t("garage_parts.part_name") }}
-        <input v-model="action.newPart.name" class="rounded-md border bg-background p-2" maxlength="255" required />
+        <input v-model="action.newPart.name" class="form-field" maxlength="255" required />
       </label>
       <label v-else-if="action.kind === 'fit'" class="grid gap-1 text-sm"
         >{{ t("garage_parts.part") }}
-        <select
+        <FormSelect
           v-model="action.partId"
-          class="rounded-md border bg-background p-2"
           required
+          :options="[
+            { value: '', label: t('service_log.choose') },
+            ...fitOptions(action).map(item => ({ value: item.id, label: item.name })),
+          ]"
           @change="partChanged(action)"
-        >
-          <option value="">{{ t("service_log.choose") }}</option>
-          <option v-for="item in fitOptions(action)" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        />
       </label>
       <label v-else class="grid gap-1 text-sm"
         >{{ t("garage_parts.part") }}
-        <select
-          :value="action.installationId"
-          class="rounded-md border bg-background p-2"
+        <FormSelect
+          :model-value="action.installationId ?? ''"
           required
-          @change="chooseRemoval(index, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">{{ t("service_log.choose") }}</option>
-          <option
-            v-if="action.installationId && !removals(action).some(item => item.id === action.installationId)"
-            :value="action.installationId"
-          >
-            {{ installed.find(row => row.id === action.installationId)?.partName ?? action.installationId }}
-          </option>
-          <option v-for="item in removals(action)" :key="item.id" :value="item.id">{{ item.partName }}</option>
-        </select>
+          :options="[
+            { value: '', label: t('service_log.choose') },
+            ...(action.installationId && !removals(action).some(item => item.id === action.installationId)
+              ? [
+                  {
+                    value: action.installationId,
+                    label: installed.find(row => row.id === action.installationId)?.partName ?? action.installationId,
+                  },
+                ]
+              : []),
+            ...removals(action).map(item => ({ value: item.id, label: item.partName })),
+          ]"
+          @update:model-value="chooseRemoval(index, $event)"
+        />
         <span v-if="removalUnavailable(action)" role="alert" class="text-destructive">
           {{ t("garage_parts.target_outside_visit") }}
         </span>
       </label>
       <label v-if="action.kind === FitAction.FitPart" class="grid gap-1 text-sm">
         {{ t("garage_parts.adapter") }}
-        <select v-model="action.adapterId" class="rounded-md border bg-background p-2">
-          <option :value="undefined">{{ t("service_log.choose") }}</option>
-          <option
-            v-if="action.adapterId && !existingParts.some(row => row.id === action.adapterId)"
-            :value="action.adapterId"
-          >
-            {{ action.adapterId }}
-          </option>
-          <option v-for="item in existingParts.filter(row => row.id !== action.partId)" :key="item.id" :value="item.id">
-            {{ item.name }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="action.adapterId"
+          :options="[
+            { value: undefined, label: t('service_log.choose') },
+            ...(action.adapterId && !existingParts.some(row => row.id === action.adapterId)
+              ? [{ value: action.adapterId, label: action.adapterId }]
+              : []),
+            ...existingParts
+              .filter(row => row.id !== action.partId)
+              .map(item => ({ value: item.id, label: item.name })),
+          ]"
+        />
       </label>
       <label class="grid gap-1 text-sm"
         >{{ t("garage_parts.event_order") }}
-        <input
-          v-model.number="action.order"
-          type="number"
-          min="1"
-          max="1000000"
-          class="rounded-md border bg-background p-2"
-          required
-        />
+        <input v-model.number="action.order" type="number" min="1" max="1000000" class="form-field" required />
       </label>
       <label class="grid gap-1 text-sm">
         {{ t("garage_parts.time") }}
-        <input v-model="action.time" type="time" class="rounded-md border bg-background p-2" />
+        <input v-model="action.time" type="time" class="form-field" />
       </label>
       <FitmentReadings
         v-if="current && day && action.readings"

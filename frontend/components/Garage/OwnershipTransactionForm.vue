@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -213,23 +215,28 @@
       <template v-if="isDisposition">
         <label class="grid gap-1 text-sm">
           {{ t("ownership.disposition.type") }}
-          <select v-model="dispositionKind" class="rounded-md border bg-background px-3 py-2">
-            <option v-for="kindOption in Object.values(GarageDispositionKind)" :key="kindOption" :value="kindOption">
-              {{ t(`ownership.disposition.kinds.${kindOption}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="dispositionKind"
+            :options="
+              Object.values(GarageDispositionKind).map(kindOption => ({
+                value: kindOption,
+                label: t(`ownership.disposition.kinds.${kindOption}`),
+              }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm">
           {{ t("ownership.disposition.precision") }}
-          <select v-model="precision" class="rounded-md border bg-background px-3 py-2" @change="dispositionDate = ''">
-            <option
-              v-for="dateOption in Object.values(GarageDispositionPrecision)"
-              :key="dateOption"
-              :value="dateOption"
-            >
-              {{ t(`ownership.disposition.dates.${dateOption}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="precision"
+            :options="
+              Object.values(GarageDispositionPrecision).map(dateOption => ({
+                value: dateOption,
+                label: t(`ownership.disposition.dates.${dateOption}`),
+              }))
+            "
+            @change="dispositionDate = ''"
+          />
         </label>
         <label v-if="precision !== GarageDispositionPrecision.DispositionUndated" class="grid gap-1 text-sm">
           {{ t("ownership.date") }}
@@ -250,7 +257,7 @@
         </label>
         <label class="grid gap-1 text-sm sm:col-span-2">
           {{ t("ownership.disposition.notes") }}
-          <textarea v-model="notes" maxlength="1000" rows="3" class="rounded-md border bg-background px-3 py-2" />
+          <textarea v-model="notes" maxlength="1000" rows="3" class="form-field" />
         </label>
       </template>
       <label v-else class="grid gap-1 text-sm"
@@ -310,13 +317,13 @@
             {{ t(isDisposition ? "ownership.disposition.notice" : "ownership.sale_notice") }}
           </p>
           <label class="flex items-center gap-2 text-sm"
-            ><input v-model="reviewSale" type="checkbox" required />
+            ><Checkbox v-model="reviewSale" name="review-sale" required />
             {{ t(isDisposition ? "ownership.disposition.review" : "ownership.review_sale") }}</label
           >
         </div>
       </template>
       <label v-if="isDisposition && existing" class="flex items-center gap-2 text-sm sm:col-span-2">
-        <input v-model="confirmClear" type="checkbox" />
+        <Checkbox v-model="confirmClear" />
         {{ t("ownership.disposition.confirm_clear") }}
       </label>
     </fieldset>

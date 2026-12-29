@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -163,7 +164,7 @@
           {{ t("ownership.buyer.fields") }}
         </legend>
         <label v-for="field in fields" :key="field" class="flex items-center gap-2 text-sm">
-          <input v-model="form[field]" type="checkbox" class="size-4" />
+          <Checkbox v-model="form[field]" />
           {{ t(`ownership.buyer.${field}`) }}
         </label>
       </fieldset>
@@ -182,12 +183,11 @@
         </p>
         <div v-for="file in files" :key="file.id" class="flex items-baseline gap-3">
           <label class="flex min-w-0 items-start gap-2 break-words text-sm">
-            <input
-              type="checkbox"
-              class="size-4 shrink-0"
-              :checked="form.attachmentIds?.includes(file.id)"
+            <Checkbox
+              class="mt-0.5"
+              :model-value="!!form.attachmentIds?.includes(file.id)"
               :disabled="(form.attachmentIds?.length ?? 0) >= 25 && !form.attachmentIds?.includes(file.id)"
-              @change="selectFile(file.id, ($event.target as HTMLInputElement).checked)"
+              @update:model-value="selectFile(file.id, $event === true)"
             />
             {{ file.title }}
           </label>

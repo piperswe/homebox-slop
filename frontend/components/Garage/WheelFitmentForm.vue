@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { FINISHED_SERVICE_HISTORY_CURSOR } from "~/lib/garage-service";
   import { inputUsageDecimal } from "~/lib/garage-usage";
@@ -429,7 +431,7 @@
     <div v-if="conditional" class="space-y-2">
       <label class="grid gap-1 text-sm"
         >{{ t(transfer ? "garage_wheels.find_destination" : "garage_wheels.find_component") }}
-        <input v-model="query" type="search" :disabled="busy" class="rounded border bg-background p-2" />
+        <input v-model="query" type="search" :disabled="busy" class="form-field" />
       </label>
       <div v-if="candidates.length" class="flex flex-wrap gap-2">
         <Button
@@ -474,50 +476,44 @@
           class="grid gap-1 text-sm"
         >
           {{ t("garage_wheels.position_label") }}
-          <select v-model="position" class="rounded border bg-background p-2">
-            <option
-              v-for="option in transfer ? destinationPositions : positions.map(value => value.position)"
-              :key="option"
-              :value="option"
-            >
-              {{ t(`garage_wheels.position.${option}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="position"
+            :options="
+              (transfer ? destinationPositions : positions.map(value => value.position)).map(option => ({
+                value: option,
+                label: t(`garage_wheels.position.${option}`),
+              }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
-          >{{ t("garage_wheels.date")
-          }}<input v-model="at.date" type="date" required :max="today" class="min-w-0 rounded border bg-background p-2"
+          >{{ t("garage_wheels.date") }}<input v-model="at.date" type="date" required :max="today" class="form-field"
         /></label>
         <label class="grid gap-1 text-sm"
-          >{{ t("garage_wheels.time") }}<input v-model="at.time" type="time" class="rounded border bg-background p-2"
+          >{{ t("garage_wheels.time") }}<input v-model="at.time" type="time" class="form-field"
         /></label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.event_order")
-          }}<input
-            v-model.number="at.order"
-            type="number"
-            min="1"
-            max="1000000"
-            required
-            class="rounded border bg-background p-2"
+          }}<input v-model.number="at.order" type="number" min="1" max="1000000" required class="form-field"
         /></label>
         <label v-if="!initial" class="flex min-h-11 items-center gap-2 text-sm"
-          ><input v-model="observe" type="checkbox" />{{ t("garage_wheels.observed") }}</label
+          ><Checkbox v-model="observe" />{{ t("garage_wheels.observed") }}</label
         >
         <template v-if="distanceMeter">
           <label class="grid gap-1 text-sm"
-            >{{ t("garage_wheels.odometer")
-            }}<input v-model.trim="odometer" inputmode="decimal" class="rounded border bg-background p-2"
+            >{{ t("garage_wheels.odometer") }}<input v-model.trim="odometer" inputmode="decimal" class="form-field"
           /></label>
           <label v-if="odometer" class="grid gap-1 text-sm"
             >{{ t("garage_wheels.unit")
-            }}<select v-model="odometerUnit" class="rounded border bg-background p-2">
-              <option>mi</option>
-              <option>km</option>
-            </select></label
-          >
+            }}<FormSelect
+              v-model="odometerUnit"
+              :options="[
+                { value: 'mi', label: 'mi' },
+                { value: 'km', label: 'km' },
+              ]"
+          /></label>
           <label v-if="odometer" class="flex min-h-11 items-center gap-2 text-sm"
-            ><input v-model="sameDay" type="checkbox" />{{ t("garage_wheels.same_day") }}</label
+            ><Checkbox v-model="sameDay" />{{ t("garage_wheels.same_day") }}</label
           >
         </template>
         <FitmentReadings
@@ -540,14 +536,16 @@
         />
         <label v-if="visitOptions.length" class="grid gap-1 text-sm"
           >{{ t("garage_wheels.visit") }}
-          <select v-model="lineId" class="rounded border bg-background p-2">
-            <option :value="undefined">{{ t("garage_wheels.no_visit") }}</option>
-            <option v-for="option in visitOptions" :key="option.id" :value="option.id">{{ option.title }}</option>
-          </select>
+          <FormSelect
+            v-model="lineId"
+            :options="[
+              { value: undefined, label: t('garage_wheels.no_visit') },
+              ...visitOptions.map(option => ({ value: option.id, label: option.title })),
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm sm:col-span-2"
-          >{{ t("garage_wheels.reason")
-          }}<input v-model.trim="reason" maxlength="800" class="rounded border bg-background p-2"
+          >{{ t("garage_wheels.reason") }}<input v-model.trim="reason" maxlength="800" class="form-field"
         /></label>
       </fieldset>
       <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
@@ -564,7 +562,7 @@
           <li v-for="warning in preview.warnings" :key="warning">{{ t(`garage_wheels.warnings.${warning}`) }}</li>
         </ul>
         <label v-if="preview.warnings.length" class="flex min-h-11 items-center gap-2"
-          ><input v-model="confirmed" type="checkbox" />{{ t("garage_wheels.confirm_warnings") }}</label
+          ><Checkbox v-model="confirmed" />{{ t("garage_wheels.confirm_warnings") }}</label
         >
       </div>
       <div class="flex flex-wrap gap-2">

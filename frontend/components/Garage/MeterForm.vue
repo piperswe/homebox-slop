@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import {
@@ -121,49 +123,49 @@
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.name") }}</span>
-          <input v-model="name" class="w-full rounded-md border bg-background p-2" required maxlength="100" />
+          <input v-model="name" class="form-field" required maxlength="100" />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.dimension") }}</span>
-          <select v-model="dimension" :disabled="!!meter" class="w-full rounded-md border bg-background p-2">
-            <option v-for="value in GarageDimension" :key="value" :value="value">
-              {{ $t(`garage.usage.dimensions.${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="dimension"
+            :disabled="!!meter"
+            :options="
+              Object.values(GarageDimension).map(value => ({
+                value: value,
+                label: $t(`garage.usage.dimensions.${value}`),
+              }))
+            "
+          />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.mode") }}</span>
-          <select v-model="mode" :disabled="!!meter" class="w-full rounded-md border bg-background p-2">
-            <option v-for="value in GarageMeterMode" :key="value" :value="value">
-              {{ $t(`garage.usage.modes.${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="mode"
+            :disabled="!!meter"
+            :options="
+              Object.values(GarageMeterMode).map(value => ({ value: value, label: $t(`garage.usage.modes.${value}`) }))
+            "
+          />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.display_unit") }}</span>
-          <select v-model="display" class="w-full rounded-md border bg-background p-2">
-            <option v-for="unit in units" :key="unit.key" :value="unit.key">
-              {{ $t(`garage.usage.units.${unit.key}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="display"
+            :options="units.map(unit => ({ value: unit.key, label: $t(`garage.usage.units.${unit.key}`) }))"
+          />
         </label>
         <label v-if="canBePrimary && availablePrimary" class="flex items-center gap-2">
-          <input v-model="primary" type="checkbox" />{{ $t("garage.usage.primary") }}
+          <Checkbox v-model="primary" />{{ $t("garage.usage.primary") }}
         </label>
         <label v-if="mode === GarageMeterMode.Counter" class="flex items-center gap-2">
-          <input v-model="priorKnown" type="checkbox" :disabled="hasReadings" />{{ $t("garage.usage.prior_known") }}
+          <Checkbox v-model="priorKnown" :disabled="hasReadings" />{{ $t("garage.usage.prior_known") }}
         </label>
         <label class="space-y-1 sm:col-span-2">
           <span class="text-sm font-medium">{{
             $t("garage.usage.annual_override", { unit: $t(`garage.usage.units.${display}`) })
           }}</span>
-          <input
-            v-model="annual"
-            class="w-full rounded-md border bg-background p-2"
-            inputmode="decimal"
-            maxlength="20"
-            @input="annualChanged = true"
-          />
+          <input v-model="annual" class="form-field" inputmode="decimal" maxlength="20" @input="annualChanged = true" />
         </label>
         <p
           v-if="meter?.annualUse && display !== meter.displayUnit && !annualChanged"

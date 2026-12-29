@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -230,16 +232,17 @@
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="block space-y-1 text-sm font-medium">
           <span>{{ $t("garage.kind") }}</span>
-          <select
+          <FormSelect
             v-model="form.kind"
             required
-            class="h-10 w-full rounded-md border border-input bg-background px-3"
-            @change="applyDefaults"
-          >
-            <option v-for="entry in definitions.kinds" :key="entry.key" :value="entry.key">
-              {{ vehicleKindName(definitions.kinds, entry.key, t, te) }}
-            </option>
-          </select>
+            :options="
+              definitions.kinds.map(entry => ({
+                value: entry.key,
+                label: vehicleKindName(definitions.kinds, entry.key, t, te),
+              }))
+            "
+            @change="applyDefaults()"
+          />
         </label>
         <label class="block space-y-1 text-sm font-medium">
           <span>{{ $t("garage.fields.modelYear") }}</span>
@@ -266,14 +269,10 @@
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <label v-for="field in capabilityFields" :key="field.key" class="block space-y-1 text-sm font-medium">
             <span>{{ $t(`garage.fields.${field.key}`) }}</span>
-            <select
+            <FormSelect
               v-model="form.capabilities[field.key]"
-              class="h-10 w-full rounded-md border border-input bg-background px-3"
-            >
-              <option v-for="value in field.values" :key="value" :value="value">
-                {{ $t(`garage.options.${value}`, value) }}
-              </option>
-            </select>
+              :options="field.values.map(value => ({ value: value, label: $t(`garage.options.${value}`, value) }))"
+            />
           </label>
           <p v-if="wheelPositions.length" class="text-sm text-muted-foreground sm:col-span-2">
             {{
@@ -283,11 +282,11 @@
             }}
           </p>
           <label class="flex min-h-10 items-center gap-2 text-sm font-medium">
-            <input v-model="form.capabilities.registration" type="checkbox" />
+            <Checkbox v-model="form.capabilities.registration" />
             {{ $t("garage.fields.registration") }}
           </label>
           <label class="flex min-h-10 items-center gap-2 text-sm font-medium">
-            <input v-model="form.capabilities.ridingHours" type="checkbox" />
+            <Checkbox v-model="form.capabilities.ridingHours" />
             {{ $t("garage.fields.ridingHours") }}
           </label>
         </div>

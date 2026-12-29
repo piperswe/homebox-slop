@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
@@ -216,60 +218,66 @@
         </legend>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_wheels.measurement_kind") }}
-          <select
+          <FormSelect
             v-model="draft.kind"
             :disabled="!!recordId"
-            class="rounded border bg-background p-2"
-            @change="changeKind"
-          >
-            <option value="pressure">{{ t("garage_wheels.pressure") }}</option>
-            <option value="tread_depth">{{ t("garage_wheels.tread_depth") }}</option>
-          </select>
+            :options="[
+              { value: 'pressure', label: t('garage_wheels.pressure') },
+              { value: 'tread_depth', label: t('garage_wheels.tread_depth') },
+            ]"
+            @change="changeKind()"
+          />
         </label>
         <label v-if="positions.length" class="grid gap-1 text-sm"
           >{{ t("garage_wheels.position_label") }}
-          <select v-model="draft.position" class="rounded border bg-background p-2" @change="draft.tireId = undefined">
-            <option v-for="position in positions" :key="position" :value="position">
-              {{ t(`garage_wheels.position.${position}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.position"
+            :options="positions.map(position => ({ value: position, label: t(`garage_wheels.position.${position}`) }))"
+            @change="draft.tireId = undefined"
+          />
         </label>
         <label v-if="positions.length" class="flex min-h-11 items-center gap-2 text-sm">
-          <input v-model="draft.positionOnly" type="checkbox" @change="draft.tireId = undefined" />
+          <Checkbox
+            :model-value="draft.positionOnly"
+            @update:model-value="
+              draft.positionOnly = $event === true;
+              draft.tireId = undefined;
+            "
+          />
           {{ t("garage_wheels.position_only") }}
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_wheels.observed_value") }}
-          <input v-model.trim="draft.value" required inputmode="decimal" class="rounded border bg-background p-2" />
+          <input v-model.trim="draft.value" required inputmode="decimal" class="form-field" />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_wheels.unit") }}
-          <select v-model="draft.unit" class="rounded border bg-background p-2">
-            <option v-for="unit in unitOptions" :key="unit" :value="unit">
-              {{ unit === "in_32" ? "1/32 in" : unit }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.unit"
+            :options="unitOptions.map(unit => ({ value: unit, label: unit === 'in_32' ? '1/32 in' : unit }))"
+          />
         </label>
         <label v-if="draft.kind === 'pressure'" class="grid gap-1 text-sm"
           >{{ t("garage_wheels.basis") }}
-          <select v-model="draft.basis" class="rounded border bg-background p-2">
-            <option v-for="basis in ['cold', 'hot', 'unknown']" :key="basis" :value="basis">
-              {{ t(`garage_wheels.bases.${basis}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.basis"
+            :options="
+              ['cold', 'hot', 'unknown'].map(basis => ({ value: basis, label: t(`garage_wheels.bases.${basis}`) }))
+            "
+          />
         </label>
         <label v-else class="grid gap-1 text-sm"
           >{{ t("garage_wheels.tread_location") }}
-          <select v-model="draft.location" class="rounded border bg-background p-2">
-            <option value="">{{ t("garage.missing") }}</option>
-            <option
-              v-for="location in ['inner', 'center', 'outer', 'minimum', 'other']"
-              :key="location"
-              :value="location"
-            >
-              {{ t(`garage_wheels.tread_locations.${location}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.location"
+            :options="[
+              { value: '', label: t('garage.missing') },
+              ...['inner', 'center', 'outer', 'minimum', 'other'].map(location => ({
+                value: location,
+                label: t(`garage_wheels.tread_locations.${location}`),
+              })),
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_wheels.date") }}
@@ -278,7 +286,7 @@
             type="date"
             :max="today"
             required
-            class="min-w-0 rounded border bg-background p-2"
+            class="form-field"
             @change="
               draft.lineId = undefined;
               draft.tireId = undefined;
@@ -286,29 +294,25 @@
           />
         </label>
         <label class="grid gap-1 text-sm"
-          >{{ t("garage_wheels.time")
-          }}<input v-model="draft.at.time" type="time" class="rounded border bg-background p-2"
+          >{{ t("garage_wheels.time") }}<input v-model="draft.at.time" type="time" class="form-field"
         /></label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.event_order")
-          }}<input
-            v-model.number="draft.at.order"
-            type="number"
-            min="1"
-            max="1000000"
-            required
-            class="rounded border bg-background p-2"
+          }}<input v-model.number="draft.at.order" type="number" min="1" max="1000000" required class="form-field"
         /></label>
         <label v-if="visitOptions.length || draft.lineId" class="grid gap-1 text-sm"
           >{{ t("garage_wheels.visit") }}
-          <select v-model="draft.lineId" class="rounded border bg-background p-2">
-            <option :value="undefined">{{ t("garage_wheels.no_visit") }}</option>
-            <option v-for="option in visitOptions" :key="option.id" :value="option.id">{{ option.title }}</option>
-          </select>
+          <FormSelect
+            v-model="draft.lineId"
+            :options="[
+              { value: undefined, label: t('garage_wheels.no_visit') },
+              ...visitOptions.map(option => ({ value: option.id, label: option.title })),
+            ]"
+          />
         </label>
         <label v-if="recordId" class="grid gap-1 text-sm sm:col-span-2"
           >{{ t("garage_wheels.reason")
-          }}<input v-model.trim="draft.reason" required maxlength="1000" class="rounded border bg-background p-2"
+          }}<input v-model.trim="draft.reason" required maxlength="1000" class="form-field"
         /></label>
       </fieldset>
       <div class="flex flex-wrap gap-2">

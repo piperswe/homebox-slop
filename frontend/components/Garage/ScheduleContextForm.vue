@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import type { ScheduleContextView } from "~/lib/api/types/data-contracts";
@@ -48,25 +50,25 @@
     <div class="grid gap-2 sm:grid-cols-2">
       <label class="grid gap-1"
         >{{ t("garage.schedules.context_type") }}
-        <select
+        <FormSelect
           v-model="draft.kind"
-          class="h-9 rounded-md border bg-background px-2"
           :disabled="!!draft.expectedRevision"
-          @change="kindChanged"
-        >
-          <option v-for="kind in ['track', 'ride', 'storage']" :key="kind" :value="kind">
-            {{ t(`garage.schedules.context.${kind}`) }}
-          </option>
-        </select>
+          :options="
+            ['track', 'ride', 'storage'].map(kind => ({ value: kind, label: t(`garage.schedules.context.${kind}`) }))
+          "
+          @change="kindChanged()"
+        />
       </label>
       <label v-if="!draft.expectedRevision && draft.kind === 'track'" class="grid gap-1"
         >{{ t("garage.schedules.series") }}
-        <select v-model="draft.seriesId" class="h-9 rounded-md border bg-background px-2" @change="seriesChanged">
-          <option :value="undefined">{{ t("garage.schedules.no_series") }}</option>
-          <option v-for="context in activeSeries" :key="context.id" :value="context.id">
-            {{ context.name }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.seriesId"
+          :options="[
+            { value: undefined, label: t('garage.schedules.no_series') },
+            ...activeSeries.map(context => ({ value: context.id, label: context.name })),
+          ]"
+          @change="seriesChanged()"
+        />
       </label>
       <label v-if="draft.seriesId && !draft.expectedRevision" class="grid gap-1"
         >{{ t("garage.schedules.occurrence_number")
@@ -148,27 +150,33 @@
         /></label>
         <label class="grid gap-1"
           >{{ t("garage.schedules.distance_unit") }}
-          <select v-model="draft.distanceUnit" class="h-9 rounded-md border bg-background px-2">
-            <option value="" />
-            <option value="mi">mi</option>
-            <option value="km">km</option>
-          </select>
+          <FormSelect
+            v-model="draft.distanceUnit"
+            :options="[
+              { value: '', label: '' },
+              { value: 'mi', label: 'mi' },
+              { value: 'km', label: 'km' },
+            ]"
+          />
         </label>
         <label class="grid gap-1"
           >{{ t("garage.schedules.track_time") }}<Input v-model="draft.duration" inputmode="decimal"
         /></label>
         <label class="grid gap-1"
           >{{ t("garage.schedules.time_unit") }}
-          <select v-model="draft.durationUnit" class="h-9 rounded-md border bg-background px-2">
-            <option value="" />
-            <option value="h">h</option>
-            <option value="min">min</option>
-          </select>
+          <FormSelect
+            v-model="draft.durationUnit"
+            :options="[
+              { value: '', label: '' },
+              { value: 'h', label: 'h' },
+              { value: 'min', label: 'min' },
+            ]"
+          />
         </label>
       </template>
     </div>
     <label v-if="draft.expectedRevision" class="flex items-center gap-2"
-      ><input v-model="draft.cancelled" type="checkbox" />{{ t("garage.schedules.cancel_event") }}</label
+      ><Checkbox v-model="draft.cancelled" />{{ t("garage.schedules.cancel_event") }}</label
     >
     <div class="flex gap-2">
       <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button>

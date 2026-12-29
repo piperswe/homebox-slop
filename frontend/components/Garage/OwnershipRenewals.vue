@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import DateTime from "~/components/global/DateTime.vue";
@@ -88,11 +90,11 @@
       <fieldset :disabled="pending || !ownership.canWrite" class="grid gap-3 md:grid-cols-2">
         <label class="grid gap-1 text-sm">
           {{ $t("garage.ownership.renewal_kind") }}
-          <select v-model="term.kind" :disabled="!!term.expectedRevision" class="rounded-md border bg-background p-2">
-            <option v-for="kind in kinds" :key="kind" :value="kind">
-              {{ $t(`garage.ownership.categories.${kind}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="term.kind"
+            :disabled="!!term.expectedRevision"
+            :options="kinds.map(kind => ({ value: kind, label: $t(`garage.ownership.categories.${kind}`) }))"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.ownership.jurisdiction") }}<Input v-model="term.jurisdiction" maxlength="160" required
@@ -108,20 +110,20 @@
         /></label>
         <label class="grid gap-1 text-sm md:col-span-2">
           {{ $t("garage.ownership.notes") }}
-          <textarea v-model="term.notes" maxlength="2500" class="rounded-md border bg-background p-2" />
+          <textarea v-model="term.notes" maxlength="2500" class="form-field" />
         </label>
         <label class="flex items-center gap-2 text-sm"
-          ><input v-model="term.remind" type="checkbox" />{{ $t("garage.ownership.send_reminder") }}</label
+          ><Checkbox v-model="term.remind" />{{ $t("garage.ownership.send_reminder") }}</label
         >
         <template v-if="!recordId && term.kind === 'registration'">
           <label class="flex items-center gap-2 text-sm">
-            <input
-              :checked="!!term.plate"
-              type="checkbox"
-              @change="
-                term.plate = term.plate
-                  ? undefined
-                  : { plate: '', jurisdiction: term.jurisdiction, effectiveOn: term.effectiveOn }
+            <Checkbox
+              :model-value="!!term.plate"
+              @update:model-value="
+                term.plate =
+                  $event === true
+                    ? { plate: '', jurisdiction: term.jurisdiction, effectiveOn: term.effectiveOn }
+                    : undefined
               "
             />
             {{ $t("garage.ownership.change_plate") }}

@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose, offered } from "./form-controls";
 
 async function createEnergyVehicle(request: APIRequestContext) {
   const email = `garage-energy-${crypto.randomUUID()}@example.com`;
@@ -87,12 +88,12 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await energy.getByRole("button", { name: "Record charge session" }).click();
   await energy.getByLabel(/Date and time/).fill("2024-03-03T09:00");
   await energy.getByLabel("Quantity", { exact: true }).fill("20.125");
-  await energy.getByLabel("Energy measured at").selectOption("battery");
-  await energy.getByRole("combobox", { name: "Expense", exact: true }).selectOption("existing");
-  await energy.getByRole("combobox", { name: "Matching expense" }).selectOption(expenseID);
+  await choose(energy.getByLabel("Energy measured at"), "battery");
+  await choose(energy.getByRole("combobox", { name: "Expense", exact: true }), "existing");
+  await choose(energy.getByRole("combobox", { name: "Matching expense" }), expenseID);
   await energy.getByRole("button", { name: "Save", exact: true }).click();
   await expect(energy.getByText(/20\.125 kWh.*4\.50 USD/)).toBeVisible();
-  await energy.getByRole("combobox", { name: "Energy stream", exact: true }).selectOption("charging");
+  await choose(energy.getByRole("combobox", { name: "Energy stream", exact: true }), "charging");
   await energy.getByLabel("From", { exact: true }).fill("2024-03-03");
   await energy.getByRole("button", { name: "Apply period" }).press("Enter");
   await expect(energy.getByText(/20\.125 kWh/)).toBeVisible();
@@ -100,7 +101,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await energy.getByRole("combobox", { name: "Efficiency units" }).selectOption("km");
+  await choose(energy.getByRole("combobox", { name: "Efficiency units" }), "km");
   await expect(energy.getByText(/20\.125 kWh/)).toBeVisible();
 
   const history = await request.get(api + "/energy?stream=charging", { headers });
@@ -163,13 +164,13 @@ test("an energy edit stays open while a replacement odometer reading is recorded
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
   await energy.getByRole("button", { name: "Edit observation" }).click();
   const reading = energy.getByRole("combobox", { name: "Distance reading from this stop or session" });
-  await expect(reading).toHaveValue(originalReading);
+  await expect(reading).toHaveAttribute("data-value", originalReading);
   const timestamp = energy.getByLabel(/Date and time/);
   const quantity = energy.getByLabel("Quantity", { exact: true });
   await timestamp.fill("2024-03-01T13:00");
   await quantity.fill("5");
-  await expect(reading).toHaveValue("");
-  await expect(reading.locator(`option[value="${originalReading}"]`)).toHaveCount(0);
+  await expect(reading).toHaveAttribute("data-value", "");
+  expect(await offered(reading)).not.toContain(originalReading);
 
   const usage = page.getByRole("region", { name: "Usage" });
   await usage.getByRole("button", { name: "Record reading" }).click();
@@ -184,10 +185,11 @@ test("an energy edit stays open while a replacement odometer reading is recorded
   const readingResponse = await recorded;
   expect(readingResponse.ok()).toBeTruthy();
   const { id: laterReading } = await readingResponse.json();
-  await expect(reading.getByRole("option", { name: /1010 mi/ })).toBeAttached();
+  await expect.poll(async () => (await offered(reading, "label")).join("\n")).toContain("1010 mi");
   await expect(timestamp).toHaveValue("2024-03-01T13:00");
   await expect(quantity).toHaveValue("5");
-  await reading.selectOption(laterReading);
+  await choose(reading, laterReading);
+  await expect(reading).toContainText("1010 mi");
   const saved = page.waitForResponse(
     response => response.request().method() === "PUT" && new URL(response.url()).pathname === `${api}/energy/${eventId}`
   );
@@ -228,7 +230,7 @@ test("loads more observations with the last applied filters", async ({ page, req
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
-  await energy.getByRole("combobox", { name: "Energy stream", exact: true }).selectOption("charging");
+  await choose(energy.getByRole("combobox", { name: "Energy stream", exact: true }), "charging");
   await energy.getByRole("button", { name: "Load more observations" }).click();
   await expect(energy.getByText(/3 US gallons/)).toBeVisible();
   await energy

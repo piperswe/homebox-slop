@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import EnergyForm from "~/components/Garage/EnergyForm.vue";
@@ -237,44 +239,40 @@
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="applyPeriod">
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.stream") }}
-          <select v-model="stream" class="min-h-9 rounded-md border bg-background px-2">
-            <option value="">{{ $t("garage.energy.both") }}</option>
-            <option value="fuel">{{ $t("garage.energy.fuel") }}</option>
-            <option value="charging">{{ $t("garage.energy.charging") }}</option>
-          </select>
+          <FormSelect
+            v-model="stream"
+            :options="[
+              { value: '', label: $t('garage.energy.both') },
+              { value: 'fuel', label: $t('garage.energy.fuel') },
+              { value: 'charging', label: $t('garage.energy.charging') },
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.from") }}
-          <input
-            v-model="from"
-            class="min-h-9 rounded-md border bg-background px-2"
-            type="date"
-            :max="through || undefined"
-          />
+          <input v-model="from" class="form-field" type="date" :max="through || undefined" />
         </label>
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.through") }}
-          <input
-            v-model="through"
-            class="min-h-9 rounded-md border bg-background px-2"
-            type="date"
-            :min="from || undefined"
-          />
+          <input v-model="through" class="form-field" type="date" :min="from || undefined" />
         </label>
         <Button type="submit" variant="outline">{{ $t("garage.energy.filter") }}</Button>
       </form>
       <div class="flex flex-wrap items-end gap-3">
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.display") }}
-          <select v-model="display" class="min-h-9 rounded-md border bg-background px-2">
-            <option value="">{{ $t("garage.energy.vehicle_units") }}</option>
-            <option value="mi">{{ $t("garage.energy.us") }}</option>
-            <option value="imp">{{ $t("garage.energy.imperial") }}</option>
-            <option value="km">{{ $t("garage.energy.metric") }}</option>
-          </select>
+          <FormSelect
+            v-model="display"
+            :options="[
+              { value: '', label: $t('garage.energy.vehicle_units') },
+              { value: 'mi', label: $t('garage.energy.us') },
+              { value: 'imp', label: $t('garage.energy.imperial') },
+              { value: 'km', label: $t('garage.energy.metric') },
+            ]"
+          />
         </label>
         <label class="flex min-h-9 items-center gap-2 text-sm">
-          <input v-model="showStations" type="checkbox" />
+          <Checkbox v-model="showStations" />
           {{ $t("garage.energy.show_stations") }}
         </label>
       </div>

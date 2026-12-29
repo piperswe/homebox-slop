@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { Button } from "~/components/ui/button";
   import { useI18n } from "vue-i18n";
   import type {
@@ -10,8 +11,9 @@
   } from "~/lib/api/types/data-contracts";
   import { cableUUID } from "~/lib/cable-profile";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableConnectorPicker from "./CableConnectorPicker.vue";
   const { t } = useI18n();
-  const { optionLabel } = useCableDisplay();
+  const { optionLabel, connectorLabel } = useCableDisplay();
   const emit = defineEmits<{ changed: [] }>();
   const props = defineProps<{ itemId: string; readonly?: boolean; catalog: CablesCatalog }>();
   const api = useUserApi();
@@ -160,8 +162,9 @@
     <p role="status">{{ message }}</p>
     <div v-if="open && data" class="space-y-2">
       <div v-for="p in data.ports" :key="p.id" class="flex flex-wrap items-center gap-2">
-        <strong>{{ p.label || $t("cables.ui.unspecified_port") }}</strong> {{ p.connector }} ·
-        {{ optionLabel(p.termination) }} · {{ optionLabel(p.role) }}
+        <strong>{{ p.label || $t("cables.ui.unspecified_port") }}</strong>
+        {{ connectorLabel(p.connector, catalog.connectors) }} · {{ optionLabel(p.termination) }} ·
+        {{ optionLabel(p.role) }}
         {{ p.position }}
         <span v-if="occupied(p.id)">{{ $t("cables.ui.in_use") }}</span>
         <template v-else>
@@ -195,7 +198,7 @@
         >{{ $t("cables.ui.add_port") }}</Button
       >
       <form v-if="draft && !readonly" @submit.prevent="send({ action: 'save_port', port: draft })">
-        <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
+        <fieldset :disabled="busy" class="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
           <label class="cable-label"
             >Port label<input
               v-model.trim="draft.label"
@@ -204,20 +207,20 @@
               placeholder="Unspecified port"
           /></label>
           <label class="cable-label"
-            >Port connector<select v-model="draft.connector" class="cable-field">
-              <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
-            </select></label
-          >
+            >Port connector<CableConnectorPicker v-model="draft.connector" :connectors="catalog.connectors"
+          /></label>
           <label class="cable-label"
-            >Port termination<select v-model="draft.termination" class="cable-field">
-              <option v-for="v in catalog.terminations" :key="v">{{ v }}</option>
-            </select></label
-          >
+            >Port termination<FormSelect
+              v-model="draft.termination"
+              class="border-foreground/70"
+              :options="catalog.terminations.map(v => ({ value: v, label: optionLabel(v) }))"
+          /></label>
           <label class="cable-label"
-            >Port role<select v-model="draft.role" class="cable-field">
-              <option v-for="v in catalog.roles" :key="v">{{ v }}</option>
-            </select></label
-          >
+            >Port role<FormSelect
+              v-model="draft.role"
+              class="border-foreground/70"
+              :options="catalog.roles.map(v => ({ value: v, label: optionLabel(v) }))"
+          /></label>
           <label class="cable-label"
             >Position<input v-model.trim="draft.position" class="cable-field" maxlength="255"
           /></label>
@@ -228,19 +231,21 @@
             >Port details<input v-model.trim="draft.details" class="cable-field" maxlength="2048"
           /></label>
           <label class="cable-label"
-            >Documented polarity<select
-              class="cable-field"
-              :value="draft.claims?.find(c => c.property === 'power.polarity')?.keyValue ?? ''"
-              @change="setPolarity(($event.target as HTMLSelectElement).value)"
-            >
-              <option value="">Unknown</option>
-              <option value="positive">Positive</option>
-              <option value="negative">Negative</option>
-            </select></label
-          >
-          <fieldset>
-            <legend>Documented limits</legend>
-            <p>Leave unknown limits blank. Port ratings can exclude routes but cannot verify a cable.</p>
+            >Documented polarity<FormSelect
+              class="border-foreground/70"
+              :model-value="draft.claims?.find(c => c.property === 'power.polarity')?.keyValue ?? ''"
+              :options="[
+                { value: '', label: 'Unknown' },
+                { value: 'positive', label: 'Positive' },
+                { value: 'negative', label: 'Negative' },
+              ]"
+              @update:model-value="setPolarity($event)"
+          /></label>
+          <fieldset class="grid gap-3 sm:col-span-full sm:grid-cols-2 lg:grid-cols-3">
+            <legend class="font-medium">Documented limits</legend>
+            <p class="col-span-full text-sm text-muted-foreground">
+              Leave unknown limits blank. Port ratings can exclude routes but cannot verify a cable.
+            </p>
             <label v-for="limit in limits" :key="limit.property" class="cable-label">
               {{ limit.label }} ({{ limit.unit }})
               <input
@@ -254,26 +259,28 @@
               />
             </label>
           </fieldset>
-          <Button type="submit">Save port</Button>
-          <p v-if="hasHistory(draft.id)">
+          <p v-if="hasHistory(draft.id)" class="col-span-full text-sm text-muted-foreground">
             This port is kept for connection history. You can edit it or reconnect a cable.
           </p>
-          <Button
-            v-else-if="draft.revision"
-            type="button"
-            variant="outline"
-            class="h-auto min-h-9 whitespace-normal border-foreground/70"
-            @click="send({ action: 'delete_port', port: draft })"
-          >
-            Remove unused port
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            class="h-auto min-h-9 whitespace-normal border-foreground/70"
-            @click="draft = undefined"
-            >Cancel</Button
-          >
+          <div class="col-span-full flex flex-wrap gap-2">
+            <Button type="submit">Save port</Button>
+            <Button
+              v-if="draft.revision && !hasHistory(draft.id)"
+              type="button"
+              variant="outline"
+              class="h-auto min-h-9 whitespace-normal border-foreground/70"
+              @click="send({ action: 'delete_port', port: draft })"
+            >
+              Remove unused port
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              class="h-auto min-h-9 whitespace-normal border-foreground/70"
+              @click="draft = undefined"
+              >Cancel</Button
+            >
+          </div>
         </fieldset>
       </form>
       <form
@@ -289,34 +296,47 @@
           })
         "
       >
-        <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
-          <legend>Record an existing connection to {{ target.label || target.connector }}</legend>
+        <fieldset :disabled="busy" class="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          <legend>
+            Record an existing connection to {{ target.label || connectorLabel(target.connector, catalog.connectors) }}
+          </legend>
           <CableComponentPicker v-model="cable" :item-id="itemId" label="Cable item" snapshot="" required />
           <label v-if="detail" class="cable-label"
-            >Connected endpoint<select v-model="endpoint" class="cable-field" required>
-              <option value="">Choose end</option>
-              <option v-for="end in detail.profile.endpoints" :key="end.id" :value="end.id">
-                {{ end.label }} · {{ end.connector }}
-              </option>
-            </select></label
-          >
+            >Connected endpoint<FormSelect
+              v-model="endpoint"
+              class="border-foreground/70"
+              required
+              :options="[
+                { value: '', label: 'Choose end' },
+                ...detail.profile.endpoints.map(end => ({
+                  value: end.id,
+                  label: `${end.label} · ${connectorLabel(end.connector, catalog.connectors)}`,
+                })),
+              ]"
+          /></label>
           <label v-if="detail?.profile.configurations?.length" class="cable-label"
-            >Installed configuration<select v-model="configuration" class="cable-field" required>
-              <option value="">Choose configuration</option>
-              <option v-for="c in detail.profile.configurations" :key="c.id" :value="c.id">{{ c.label }}</option>
-            </select></label
-          >
+            >Installed configuration<FormSelect
+              v-model="configuration"
+              class="border-foreground/70"
+              required
+              :options="[
+                { value: '', label: 'Choose configuration' },
+                ...detail.profile.configurations.map(c => ({ value: c.id, label: c.label })),
+              ]"
+          /></label>
           <label class="cable-label"
             >Connection notes<input v-model="notes" class="cable-field" maxlength="2048"
           /></label>
-          <Button type="submit" :disabled="!endpoint">Record connection</Button>
-          <Button
-            type="button"
-            variant="outline"
-            class="h-auto min-h-9 whitespace-normal border-foreground/70"
-            @click="target = undefined"
-            >Cancel</Button
-          >
+          <div class="col-span-full flex flex-wrap gap-2">
+            <Button type="submit" :disabled="!endpoint">Record connection</Button>
+            <Button
+              type="button"
+              variant="outline"
+              class="h-auto min-h-9 whitespace-normal border-foreground/70"
+              @click="target = undefined"
+              >Cancel</Button
+            >
+          </div>
         </fieldset>
       </form>
       <div v-for="link in data.links" :key="link.id">

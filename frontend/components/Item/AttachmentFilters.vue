@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import type { attachmentSearchDefaults } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -110,13 +111,17 @@
     <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <Label class="grid gap-1"
         >{{ $t("components.item.upload_controls.category") }}
-        <select v-model="fields.category" class="rounded border bg-background p-2">
-          <option value="">{{ $t("attachment_catalog.show_all") }}</option>
-          <option v-for="entry in catalog?.builtins" :key="entry.id" :value="entry.id">
-            {{ $t(`attachment_catalog.labels.${entry.id}`) }}
-          </option>
-          <option v-for="entry in catalog?.custom" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
-        </select>
+        <FormSelect
+          v-model="fields.category"
+          :options="[
+            { value: '', label: $t('attachment_catalog.show_all') },
+            ...(catalog?.builtins ?? []).map(entry => ({
+              value: entry.id,
+              label: $t(`attachment_catalog.labels.${entry.id}`),
+            })),
+            ...(catalog?.custom ?? []).map(entry => ({ value: entry.id, label: entry.name })),
+          ]"
+        />
       </Label>
       <Label
         v-for="[field, label] in [
@@ -144,12 +149,16 @@
         class="grid gap-1"
       >
         {{ $t(`attachment_catalog.${field}`) }}
-        <select v-model="fields[field]" class="rounded border bg-background p-2">
-          <option value="">{{ $t("attachment_catalog.show_all") }}</option>
-          <option v-for="option in options" :key="option" :value="option">
-            {{ $t(`attachment_catalog.target_values.${option}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="fields[field]"
+          :options="[
+            { value: '', label: $t('attachment_catalog.show_all') },
+            ...(options ?? []).map(option => ({
+              value: option,
+              label: $t(`attachment_catalog.target_values.${option}`),
+            })),
+          ]"
+        />
       </Label>
       <Button type="button" :disabled="pending" @click="apply">{{
         $t("attachment_catalog.search_attachments")

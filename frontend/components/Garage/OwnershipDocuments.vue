@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import FileUses from "~/components/Detail/FileUses.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "@/components/ui/button";
@@ -452,12 +453,14 @@
     <div class="flex flex-wrap items-end gap-2">
       <label class="grid gap-1 text-sm">
         {{ $t("garage.ownership.category") }}
-        <select v-model="category" class="rounded-md border bg-background p-2">
-          <option value="">{{ $t("garage.ownership.all_categories") }}</option>
-          <option v-for="value in categories" :key="value" :value="value">
-            {{ $t(`garage.ownership.categories.${value}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="category"
+          class="min-w-44"
+          :options="[
+            { value: '', label: $t('garage.ownership.all_categories') },
+            ...categories.map(value => ({ value: value, label: $t(`garage.ownership.categories.${value}`) })),
+          ]"
+        />
       </label>
       <label class="grid gap-1 text-sm">
         {{ $t("garage.ownership.search_document") }}
@@ -494,15 +497,15 @@
           />
           <label class="grid gap-1 text-sm">
             {{ $t("garage.ownership.attachment") }}
-            <select
+            <FormSelect
               v-model="draft.attachmentId"
               required
-              class="min-w-0 rounded-md border bg-background p-2"
+              :options="[
+                { value: '', label: $t('garage.ownership.attachment'), disabled: true },
+                ...attachments.map(row => ({ value: row.id, label: row.title })),
+              ]"
               @change="draft.title ||= attachments.find(row => row.id === draft?.attachmentId)?.title ?? ''"
-            >
-              <option value="" disabled>{{ $t("garage.ownership.attachment") }}</option>
-              <option v-for="row in attachments" :key="row.id" :value="row.id">{{ row.title }}</option>
-            </select>
+            />
           </label>
         </template>
         <label class="grid gap-1 text-sm"
@@ -510,18 +513,17 @@
         /></label>
         <label class="grid gap-1 text-sm">
           {{ $t("garage.ownership.category") }}
-          <select v-model="draft.category" class="rounded-md border bg-background p-2">
-            <option v-for="value in categories" :key="value" :value="value">
-              {{ $t(`garage.ownership.categories.${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.category"
+            :options="categories.map(value => ({ value: value, label: $t(`garage.ownership.categories.${value}`) }))"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.ownership.document_date") }}<Input v-model="draft.documentOn" type="date"
         /></label>
         <label class="grid gap-1 text-sm md:col-span-2">
           {{ $t("garage.ownership.notes") }}
-          <textarea v-model="draft.notes" maxlength="2500" class="rounded-md border bg-background p-2" />
+          <textarea v-model="draft.notes" maxlength="2500" class="form-field" />
         </label>
       </fieldset>
       <div class="flex gap-2">
@@ -558,16 +560,14 @@
       </p>
       <label v-if="choices.length" class="grid gap-1 text-sm">
         {{ $t("garage.ownership.link_target") }}
-        <select v-model="target" required class="rounded-md border bg-background p-2">
-          <option value="" disabled>{{ $t("garage.ownership.link_target") }}</option>
-          <option
-            v-for="option in choices"
-            :key="targetKey(option.target.kind, option.target.id)"
-            :value="targetKey(option.target.kind, option.target.id)"
-          >
-            {{ option.label }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="target"
+          required
+          :options="[
+            { value: '', label: $t('garage.ownership.link_target'), disabled: true },
+            ...choices.map(option => ({ value: targetKey(option.target.kind, option.target.id), label: option.label })),
+          ]"
+        />
       </label>
       <p v-if="eventLoading" role="status" class="text-sm">{{ $t("global.loading") }}</p>
       <p v-if="eventFailed" role="alert" class="text-sm text-destructive">

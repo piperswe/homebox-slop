@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { historicalBounds } from "~/lib/garage-service";
   import { Button } from "@/components/ui/button";
@@ -122,11 +123,12 @@
         /></label>
         <label v-for="(option, key) in options" :key="key" class="grid gap-1 text-sm">
           {{ $t(`garage.ownership.${option.label}`) }}
-          <select v-model="draft[key]" class="rounded-md border bg-background p-2">
-            <option v-for="value in option.values" :key="value" :value="value">
-              {{ $t(`garage.ownership.${option.keys}.${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft[key]"
+            :options="
+              option.values.map(value => ({ value: value, label: $t(`garage.ownership.${option.keys}.${value}`) }))
+            "
+          />
         </label>
         <label v-if="draft.precision === 'day' || draft.precision === 'range'" class="grid gap-1 text-sm">
           {{ $t("garage.ownership.date_from") }}<Input v-model="draft.dateFrom" type="date" required />
@@ -159,7 +161,7 @@
         />
         <label class="grid gap-1 text-sm md:col-span-2">
           {{ $t("garage.ownership.description") }}
-          <textarea v-model="draft.description" maxlength="2500" class="rounded-md border bg-background p-2" />
+          <textarea v-model="draft.description" maxlength="2500" class="form-field" />
         </label>
       </fieldset>
       <div class="flex gap-2">

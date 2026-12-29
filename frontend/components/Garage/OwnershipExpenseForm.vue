@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -323,18 +324,20 @@
     <fieldset :disabled="saving" class="grid gap-3 sm:grid-cols-2">
       <label class="grid gap-1 text-sm"
         >{{ t("ownership.expense_kind") }}
-        <select v-model="kind" class="min-h-10 rounded border bg-background px-2">
-          <option value="expense">{{ t("ownership.expense") }}</option>
-          <option value="credit">{{ t("ownership.credit") }}</option>
-        </select>
+        <FormSelect
+          v-model="kind"
+          :options="[
+            { value: 'expense', label: t('ownership.expense') },
+            { value: 'credit', label: t('ownership.credit') },
+          ]"
+        />
       </label>
       <label class="grid gap-1 text-sm"
         >{{ t("ownership.category") }}
-        <select v-model="category" class="min-h-10 rounded border bg-background px-2">
-          <option v-for="option in categories" :key="option" :value="option">
-            {{ t(`ownership.categories.${option}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="category"
+          :options="categories.map(option => ({ value: option, label: t(`ownership.categories.${option}`) }))"
+        />
       </label>
       <label class="grid gap-1 text-sm"
         >{{ t("ownership.description") }}<Input v-model="title" required maxlength="255"
@@ -348,28 +351,20 @@
       /></label>
       <label class="grid gap-1 text-sm"
         >{{ t("ownership.currency") }}
-        <select v-model="currency" class="min-h-10 rounded border bg-background px-2">
-          <option :value="report.currency.toLowerCase()">
-            {{ report.currency.toUpperCase() }}
-          </option>
-          <option
-            v-if="
-              savedCurrency &&
-              savedCurrency !== report.currency.toLowerCase() &&
-              !currencyChoices.some(item => item.code.toLowerCase() === savedCurrency)
-            "
-            :value="savedCurrency"
-          >
-            {{ savedCurrency.toUpperCase() }}
-          </option>
-          <option
-            v-for="choice in currencyChoices.filter(item => item.code.toLowerCase() !== report.currency.toLowerCase())"
-            :key="choice.code"
-            :value="choice.code.toLowerCase()"
-          >
-            {{ choice.code.toUpperCase() }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="currency"
+          :options="[
+            { value: report.currency.toLowerCase(), label: report.currency.toUpperCase() },
+            ...(savedCurrency &&
+            savedCurrency !== report.currency.toLowerCase() &&
+            !currencyChoices.some(item => item.code.toLowerCase() === savedCurrency)
+              ? [{ value: savedCurrency, label: savedCurrency.toUpperCase() }]
+              : []),
+            ...currencyChoices
+              .filter(item => item.code.toLowerCase() !== report.currency.toLowerCase())
+              .map(choice => ({ value: choice.code.toLowerCase(), label: choice.code.toUpperCase() })),
+          ]"
+        />
       </label>
       <p v-if="exponent > 8" class="text-sm text-muted-foreground sm:col-span-2">
         {{ t("ownership.warnings.unsupported_currency_precision") }}
@@ -390,7 +385,7 @@
       </template>
       <label class="grid gap-1 text-sm sm:col-span-2"
         >{{ t("ownership.notes") }}
-        <textarea v-model="notes" class="min-h-20 rounded border bg-background p-2" maxlength="2500" />
+        <textarea v-model="notes" class="form-field min-h-20" maxlength="2500" />
       </label>
       <details class="space-y-2 sm:col-span-2">
         <summary class="cursor-pointer text-sm font-medium">
@@ -398,34 +393,42 @@
         </summary>
         <label class="grid gap-1 text-sm"
           >{{ t("ownership.receipt") }}
-          <select v-model="attachmentId" class="min-h-10 rounded border bg-background px-2">
-            <option value="">{{ t("ownership.none") }}</option>
-            <option v-for="file in attachments" :key="file.id" :value="file.id">
-              {{ file.title }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="attachmentId"
+            :options="[
+              { value: '', label: t('ownership.none') },
+              ...attachments.map(file => ({ value: file.id, label: file.title })),
+            ]"
+          />
         </label>
         <label v-if="category === GarageCostCategory.CostRegistration" class="grid gap-1 text-sm">
           {{ t("ownership.renewal_term") }}
-          <select v-model="renewalTerm" class="min-h-10 rounded border bg-background px-2">
-            <option value="">{{ t("ownership.none") }}</option>
-            <option v-if="renewalTerm && !renewals.some(term => term.id === renewalTerm)" :value="renewalTerm">
-              {{ t("ownership.current_link") }}
-            </option>
-            <option v-for="term in renewals" :key="term.id" :value="term.id">
-              {{ [term.jurisdiction, term.expiresOn].filter(Boolean).join(" · ") }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="renewalTerm"
+            :options="[
+              { value: '', label: t('ownership.none') },
+              ...(renewalTerm && !renewals.some(term => term.id === renewalTerm)
+                ? [{ value: renewalTerm, label: t('ownership.current_link') }]
+                : []),
+              ...renewals.map(term => ({
+                value: term.id,
+                label: [term.jurisdiction, term.expiresOn].filter(Boolean).join(' · '),
+              })),
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm">
           {{ t("ownership.coverage_term") }}
-          <select v-model="coverageTerm" class="min-h-10 rounded border bg-background px-2">
-            <option value="">{{ t("ownership.none") }}</option>
-            <option v-if="coverageTerm && !warranties.some(term => term.id === coverageTerm)" :value="coverageTerm">
-              {{ t("ownership.current_link") }}
-            </option>
-            <option v-for="term in warranties" :key="term.id" :value="term.id">{{ term.name }}</option>
-          </select>
+          <FormSelect
+            v-model="coverageTerm"
+            :options="[
+              { value: '', label: t('ownership.none') },
+              ...(coverageTerm && !warranties.some(term => term.id === coverageTerm)
+                ? [{ value: coverageTerm, label: t('ownership.current_link') }]
+                : []),
+              ...warranties.map(term => ({ value: term.id, label: term.name })),
+            ]"
+          />
         </label>
         <details class="space-y-2">
           <summary class="cursor-pointer text-sm">{{ t("ownership.term_owners.title") }}</summary>
@@ -454,27 +457,30 @@
         </details>
         <label v-if="projects.length || projectId" class="grid gap-1 text-sm">
           {{ t("ownership.projects.related_project") }}
-          <select v-model="projectId" class="min-h-10 rounded border bg-background px-2">
-            <option value="">{{ t("ownership.none") }}</option>
-            <option v-if="projectId && !projects.some(project => project.id === projectId)" :value="projectId">
-              {{ t("ownership.current_link") }}
-            </option>
-            <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
-          </select>
+          <FormSelect
+            v-model="projectId"
+            :options="[
+              { value: '', label: t('ownership.none') },
+              ...(projectId && !projects.some(project => project.id === projectId)
+                ? [{ value: projectId, label: t('ownership.current_link') }]
+                : []),
+              ...projects.map(project => ({ value: project.id, label: project.name })),
+            ]"
+          />
         </label>
         <div v-if="kind === 'credit'" class="grid justify-items-start gap-1 text-sm" :aria-busy="visitsLoading">
           <label class="grid w-full gap-1">
             {{ t("ownership.credit_visit") }}
-            <select v-model="creditVisit" class="min-h-10 rounded border bg-background px-2">
-              <option value="">{{ t("ownership.none") }}</option>
-              <option
-                v-if="expense?.creditVisitId && !visits.some(visit => visit.id === expense?.creditVisitId)"
-                :value="expense.creditVisitId"
-              >
-                {{ t("ownership.current_link") }}
-              </option>
-              <option v-for="visit in visits" :key="visit.id" :value="visit.id">{{ visit.title }}</option>
-            </select>
+            <FormSelect
+              v-model="creditVisit"
+              :options="[
+                { value: '', label: t('ownership.none') },
+                ...(expense?.creditVisitId && !visits.some(visit => visit.id === expense?.creditVisitId)
+                  ? [{ value: expense.creditVisitId, label: t('ownership.current_link') }]
+                  : []),
+                ...visits.map(visit => ({ value: visit.id, label: visit.title })),
+              ]"
+            />
           </label>
           <p v-if="visitsError" role="alert" class="text-destructive">{{ t("service_log.load_error") }}</p>
           <Button

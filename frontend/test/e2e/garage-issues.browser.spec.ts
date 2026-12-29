@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 
@@ -89,7 +90,7 @@ test("confirms a failed measured check and retains the linked visit on reopening
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await panel.getByRole("button", { name: "Record inspection" }).click();
   await panel.getByLabel("Inspection date").fill("2026-03-16");
-  await panel.getByRole("combobox", { name: "Result", exact: true }).selectOption("fail");
+  await choose(panel.getByRole("combobox", { name: "Result", exact: true }), "fail");
   await panel.getByLabel("Measured value (mm)").fill("1.25");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByText("1.25 mm")).toBeVisible();
@@ -113,7 +114,7 @@ test("confirms a failed measured check and retains the linked visit on reopening
   await expect(panel.getByRole("heading", { name: "Wheel runout" })).toBeVisible();
 
   await panel.getByRole("button", { name: "Link repair visit" }).click();
-  await panel.getByRole("combobox", { name: "Recorded service visit", exact: true }).selectOption(visit.id);
+  await choose(panel.getByRole("combobox", { name: "Recorded service visit", exact: true }), visit.id);
   await panel.getByLabel("Private notes").fill("Private bearing observation");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByText("Balance wheels", { exact: true })).toBeVisible();
@@ -123,7 +124,7 @@ test("confirms a failed measured check and retains the linked visit on reopening
     ["reopened", "The vibration recurred"],
   ] as const) {
     await panel.getByRole("button", { name: "Change state" }).click();
-    await panel.getByRole("combobox", { name: "New state", exact: true }).selectOption(state);
+    await choose(panel.getByRole("combobox", { name: "New state", exact: true }), state);
     await panel.getByLabel("Private notes").fill(notes);
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.getByText(notes, { exact: true })).toBeVisible();
@@ -211,8 +212,8 @@ test("keeps partial restoration work and its storage label without adding a repa
   await expect(panel.getByRole("heading", { name: "Preserve factory trim" })).toBeVisible();
   await panel.getByRole("button", { name: "Add task" }).click();
   await panel.getByLabel("Task name").fill("Store original panels");
-  await panel.getByRole("combobox", { name: "Phase", exact: true }).selectOption("storage");
-  await panel.getByRole("combobox", { name: "Status", exact: true }).selectOption("blocked");
+  await choose(panel.getByRole("combobox", { name: "Phase", exact: true }), "storage");
+  await choose(panel.getByRole("combobox", { name: "Status", exact: true }), "blocked");
   await panel.getByLabel("Progress (%)").fill("40");
   await panel.getByLabel("Storage label").fill("Shelf A / box 3");
   await panel.getByLabel("How to reverse this change").fill("Reuse the original clips");
@@ -445,7 +446,7 @@ test("reuses an indexed document across an issue and a restoration project", asy
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   const linkDocument = async () => {
     await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();
-    await panel.getByRole("combobox", { name: "Indexed document", exact: true }).selectOption(doc.id);
+    await choose(panel.getByRole("combobox", { name: "Indexed document", exact: true }), doc.id);
     await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();
     const original = panel.getByRole("link", { name: "Workshop measurements", exact: true });
     await expect(original).toBeVisible();
@@ -516,7 +517,7 @@ async function verifyRepair(page: Page, request: APIRequestContext, vehicle: boo
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await panel.getByRole("button", { name: "Record inspection" }).click();
   await panel.getByLabel("Inspection date").fill("2026-12-18");
-  await panel.getByRole("combobox", { name: "Result", exact: true }).selectOption("fail");
+  await choose(panel.getByRole("combobox", { name: "Result", exact: true }), "fail");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await panel.getByRole("button", { name: "Review failed check" }).click();
   await panel.getByRole("button", { name: "Confirm new issue" }).click();
@@ -545,7 +546,7 @@ async function verifyRepair(page: Page, request: APIRequestContext, vehicle: boo
   expect((await recordGarage(request, headers, root + "/visits", data)).id).toBe(visit.id);
   expect(visit.totalMinor).toBe(18450);
   await panel.getByRole("button", { name: "Link repair visit" }).click();
-  await panel.getByRole("combobox", { name: "Recorded service visit", exact: true }).selectOption(visit.id);
+  await choose(panel.getByRole("combobox", { name: "Recorded service visit", exact: true }), visit.id);
   await panel.getByLabel("Private notes").fill("Private code 1842");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByText("Winter repair", { exact: true })).toBeVisible();
@@ -555,7 +556,7 @@ async function verifyRepair(page: Page, request: APIRequestContext, vehicle: boo
     ["reopened", "Leak returned", 1],
   ] as const) {
     await panel.getByRole("button", { name: "Change state" }).click();
-    await panel.getByRole("combobox", { name: "New state", exact: true }).selectOption(state);
+    await choose(panel.getByRole("combobox", { name: "New state", exact: true }), state);
     await panel.getByLabel("Private notes").fill(notes);
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.getByText(notes, { exact: true })).toBeVisible();

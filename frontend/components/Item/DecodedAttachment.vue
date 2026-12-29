@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { definePreviewViewer } from "~/lib/attachments/async-viewer";
   import { Button } from "~/components/ui/button";
   import type { DecodedPreview } from "~/decoders/parsers/types";
@@ -138,11 +139,11 @@
     <div v-if="result.sections?.length" class="space-y-2">
       <label v-if="result.sections.length > 1" class="flex items-center gap-2 text-sm">
         {{ $t("components.item.attachment_preview.section") }}
-        <select v-model.number="section" class="max-w-full rounded border bg-background p-1">
-          <option v-for="(entry, index) in result.sections" :key="index" :value="index">
-            {{ entry.title }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="section"
+          class="max-w-full gap-2"
+          :options="result.sections.map((entry, index) => ({ value: index, label: entry.title }))"
+        />
       </label>
       <AttachmentMarkup v-if="activeSection?.html" :html="activeSection.html" :title="title" />
       <pre v-else-if="activeSection?.text" class="whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">{{

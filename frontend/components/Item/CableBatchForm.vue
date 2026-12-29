@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
   import { formatCableAmount } from "~/lib/cable-money";
   import type { CableBatch, CableBatchPlan, CablesProfile, EntityOut, CableUnit } from "~/lib/api/types/data-contracts";
@@ -7,6 +9,7 @@
   const props = defineProps<{ item: EntityOut; profile?: CablesProfile; template: keyof typeof templates }>();
   const emit = defineEmits<{ converted: [rows: { id: string; name: string }[]] }>();
   const api = useUserApi();
+  const { optionLabel } = useCableDisplay();
   const split = ref(props.item.quantity > 1);
   const count = ref(Math.max(2, props.item.quantity));
   const keep = ref(0);
@@ -18,7 +21,7 @@
   const busy = ref(false);
   const message = ref("");
   const pending = ref<{ request: CableBatch; plan: CableBatchPlan }>();
-  const completed = ref<CableBatchPlan>();
+  const completed = ref<{ id: string; name: string; suffix: string | number }[]>();
   watch([split, count, () => props.template], () => {
     units.value = [];
     keep.value = 0;
@@ -90,12 +93,13 @@
         pending.value = { request: body, plan: result.data };
         return;
       }
-      completed.value = result.data;
-      if (body.split)
-        emit(
-          "converted",
-          result.data.rows.map((row, i) => ({ id: row.id, name: units.value[i]?.name ?? row.id }))
-        );
+      // Named as submitted: the form can have been reset for another template meanwhile.
+      const rows = result.data.rows.map((row, i) => {
+        const unit = `Unit ${i + 1}`;
+        return { id: row.id, name: body.units[i]?.name || unit, suffix: row.asset || unit };
+      });
+      completed.value = rows;
+      if (body.split) emit("converted", rows);
     } finally {
       busy.value = false;
     }
@@ -106,16 +110,15 @@
   <details class="my-3 rounded border p-3">
     <summary class="cable-disclosure">{{ $t("cables.ui.batch") }}</summary>
     <div v-if="completed" role="status">
-      <p>Saved {{ completed.rows.length }} individual cables.</p>
-      <NuxtLink v-for="(row, i) in completed.rows" :key="row.id" class="block underline" :to="cableDestination(row.id)"
-        >{{ units[i]?.name }} · {{ row.asset || row.id }}</NuxtLink
+      <p>Saved {{ completed.length }} individual cables.</p>
+      <NuxtLink v-for="row in completed" :key="row.id" class="block underline" :to="cableDestination(row.id)"
+        >{{ row.name }} · {{ row.suffix }}</NuxtLink
       >
     </div>
     <form v-else class="space-y-3" @submit.prevent="submit">
       <fieldset :disabled="busy || !!pending" class="space-y-2">
         <label v-if="!profile && item.quantity === 1" class="cable-label"
-          ><input v-model="split" class="cable-field" type="checkbox" /> Split this pair or kit into physical
-          units</label
+          ><Checkbox v-model="split" /> Split this pair or kit into physical units</label
         >
         <p>
           {{
@@ -124,7 +127,10 @@
               : "Create additional units in this location without copying prices, serials, photos, test history or connections."
           }}
         </p>
-        <p>Common specification · {{ profile?.kind ?? template }}. Per-unit lengths are measured in millimetres.</p>
+        <p>
+          Common specification · {{ optionLabel(profile?.kind ?? template) }}. Per-unit lengths are measured in
+          millimetres.
+        </p>
         <label class="cable-label"
           >Physical unit count<input
             v-model.number="count"
@@ -135,9 +141,9 @@
             required
             :readonly="item.quantity > 1"
         /></label>
-        <fieldset v-for="(row, i) in units" :key="i" class="grid gap-2 rounded border p-2 sm:grid-cols-2">
-          <legend>Unit {{ i + 1 }}</legend>
-          <label v-if="split" class="cable-label"
+        <fieldset v-for="(row, i) in units" :key="i" class="grid gap-x-4 gap-y-3 rounded-md border p-3 sm:grid-cols-2">
+          <legend class="px-1 font-semibold">Unit {{ i + 1 }}</legend>
+          <label v-if="split" class="cable-label sm:col-span-full"
             ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep original asset on unit
             {{ i + 1 }}</label
           >
@@ -166,11 +172,14 @@
           <template v-if="split">
             <label v-for="photo in photos" :key="photo.id" class="cable-label"
               >{{ photo.title || photo.path
-              }}<select v-model="assignments[photo.id]" class="cable-field">
-                <option :value="undefined">Keep with original</option>
-                <option v-for="(row, i) in units" :key="i" :value="i">Unit {{ i + 1 }} · {{ row.name }}</option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="assignments[photo.id]"
+                class="border-foreground/70"
+                :options="[
+                  { value: undefined, label: 'Keep with original' },
+                  ...units.map((row, i) => ({ value: i, label: `Unit ${i + 1} · ${row.name}` })),
+                ]"
+            /></label>
           </template>
           <label class="cable-label"
             >Common manufacturer power rating (W)<input
@@ -190,8 +199,12 @@
         <p v-for="(row, i) in pending.plan.rows" :key="row.id">
           Unit {{ i + 1 }} · {{ row.id === item.id ? "Original asset" : "New item" }} {{ row.asset || "" }} · purchase
           {{ formatCableAmount(row.amount.purchase, pending.plan.decimals) }} · market
-          {{ row.amount.market == null ? "unknown" : formatCableAmount(row.amount.market, pending.plan.decimals) }} ·
-          sold
+          {{
+            row.amount.market == null
+              ? optionLabel("unknown").toLocaleLowerCase()
+              : formatCableAmount(row.amount.market, pending.plan.decimals)
+          }}
+          · sold
           {{ formatCableAmount(row.amount.sold, pending.plan.decimals) }}
         </p>
         <Button

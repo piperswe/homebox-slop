@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
@@ -200,131 +202,130 @@
     <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2">
       <label class="grid gap-1 text-sm">
         {{ $t("garage.energy.at", { zone: page.timeZone }) }}
-        <input
-          v-model="stamp"
-          class="min-w-0 rounded-md border bg-background p-2"
-          type="datetime-local"
-          step="1"
-          required
-        />
+        <input v-model="stamp" class="form-field" type="datetime-local" step="1" required />
       </label>
       <label v-if="instants.length > 1" class="grid gap-1 text-sm">
         {{ $t("garage.energy.ambiguous_time") }}
-        <select v-model="candidate" class="rounded-md border bg-background p-2" required>
-          <option value="">{{ $t("global.select") }}</option>
-          <option v-for="instant in instants" :key="instant" :value="instant">{{ instant }}</option>
-        </select>
+        <FormSelect
+          v-model="candidate"
+          required
+          :options="[
+            { value: '', label: $t('global.select') },
+            ...instants.map(instant => ({ value: instant, label: instant })),
+          ]"
+        />
       </label>
       <p v-if="stamp && !instants.length" role="alert">{{ $t("garage.energy.invalid_time") }}</p>
       <label class="grid gap-1 text-sm">
         {{ $t("garage.energy.quantity") }}
-        <input
-          v-model="quantity"
-          class="rounded-md border bg-background p-2"
-          inputmode="decimal"
-          maxlength="19"
-          required
-        />
+        <input v-model="quantity" class="form-field" inputmode="decimal" maxlength="19" required />
       </label>
       <label v-if="fuel" class="grid gap-1 text-sm">
         {{ $t("garage.energy.unit") }}
-        <select v-model="unit" class="rounded-md border bg-background p-2">
-          <option v-for="key in ['L', 'gal_us', 'gal_imp']" :key="key" :value="key">
-            {{ $t(`garage.energy.units.${key}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="unit"
+          :options="['L', 'gal_us', 'gal_imp'].map(key => ({ value: key, label: $t(`garage.energy.units.${key}`) }))"
+        />
       </label>
       <p v-else class="self-end pb-2 text-sm">{{ $t("garage.energy.units.kWh") }}</p>
       <label v-if="fuel" class="grid gap-1 text-sm">
         {{ $t("garage.energy.fuel_type") }}
-        <select v-model="energyType" class="rounded-md border bg-background p-2">
-          <option v-for="key in ['gasoline', 'diesel', 'ethanol', 'lpg', 'other']" :key="key" :value="key">
-            {{ $t(`garage.energy.types.${key}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="energyType"
+          :options="
+            ['gasoline', 'diesel', 'ethanol', 'lpg', 'other'].map(key => ({
+              value: key,
+              label: $t(`garage.energy.types.${key}`),
+            }))
+          "
+        />
       </label>
       <label v-else class="grid gap-1 text-sm">
         {{ $t("garage.energy.basis") }}
-        <select v-model="basis" class="rounded-md border bg-background p-2">
-          <option value="wall">{{ $t("garage.energy.wall") }}</option>
-          <option value="battery">{{ $t("garage.energy.battery") }}</option>
-        </select>
+        <FormSelect
+          v-model="basis"
+          :options="[
+            { value: 'wall', label: $t('garage.energy.wall') },
+            { value: 'battery', label: $t('garage.energy.battery') },
+          ]"
+        />
       </label>
       <label class="flex items-center gap-2 text-sm">
-        <input v-model="full" type="checkbox" @change="endCharge = ''" />
+        <Checkbox
+          :model-value="full"
+          @update:model-value="
+            full = $event === true;
+            endCharge = '';
+          "
+        />
         {{ $t(fuel ? "garage.energy.full_tank" : "garage.energy.full_battery") }}
       </label>
       <label v-if="!fuel && !full" class="grid gap-1 text-sm">
         {{ $t("garage.energy.end_charge") }}
-        <input
-          v-model="endCharge"
-          class="rounded-md border bg-background p-2"
-          inputmode="numeric"
-          type="number"
-          min="1"
-          max="99"
-        />
+        <input v-model="endCharge" class="form-field" inputmode="numeric" type="number" min="1" max="99" />
       </label>
       <label class="flex items-center gap-2 text-sm">
-        <input v-model="gapBefore" type="checkbox" />
+        <Checkbox v-model="gapBefore" />
         {{ $t("garage.energy.gap_before") }}
       </label>
       <label v-if="showStations || !current" class="grid gap-1 text-sm">
         {{ $t("garage.energy.station") }}
-        <input
-          v-model="station"
-          class="rounded-md border bg-background p-2"
-          maxlength="160"
-          autocomplete="off"
-          @input="stationEdited = true"
-        />
+        <input v-model="station" class="form-field" maxlength="160" autocomplete="off" @input="stationEdited = true" />
         <span v-if="stationError && !stationEdited" role="status">{{ $t("garage.energy.station_load_error") }}</span>
       </label>
       <label class="grid gap-1 text-sm">
         {{ $t("garage.energy.reading") }}
-        <select v-model="readingId" class="min-w-0 rounded-md border bg-background p-2">
-          <option value="">{{ $t("garage.energy.no_reading") }}</option>
-          <option
-            v-if="
-              stamp === initialStamp &&
-              current?.readingId &&
-              !sources?.readings.some(row => row.id === current?.readingId)
-            "
-            :value="current.readingId"
-          >
-            {{ $t("garage.energy.current_reading") }}
-          </option>
-          <option v-for="reading in sources?.readings" :key="reading.id" :value="reading.id">
-            {{ reading.meter }} · {{ reading.quantity }} {{ reading.unit }} · {{ reading.localTime || reading.order }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="readingId"
+          :options="[
+            { value: '', label: $t('garage.energy.no_reading') },
+            ...(stamp === initialStamp &&
+            current?.readingId &&
+            !sources?.readings.some(row => row.id === current?.readingId)
+              ? [{ value: current.readingId, label: $t('garage.energy.current_reading') }]
+              : []),
+            ...(sources?.readings ?? []).map(reading => ({
+              value: reading.id,
+              label: `${reading.meter} · ${reading.quantity} ${reading.unit} · ${reading.localTime || reading.order}`,
+            })),
+          ]"
+        />
       </label>
       <label class="grid gap-1 text-sm">
         {{ $t("garage.energy.expense") }}
-        <select v-model="priceMode" class="rounded-md border bg-background p-2">
-          <option v-if="current" value="retain">{{ $t("garage.energy.retain_expense") }}</option>
-          <option v-else value="manual">{{ $t("garage.energy.manual_expense") }}</option>
-          <option value="existing">{{ $t("garage.energy.link_expense") }}</option>
-        </select>
+        <FormSelect
+          v-model="priceMode"
+          :options="[
+            ...(current
+              ? [{ value: 'retain', label: $t('garage.energy.retain_expense') }]
+              : [{ value: 'manual', label: $t('garage.energy.manual_expense') }]),
+            { value: 'existing', label: $t('garage.energy.link_expense') },
+          ]"
+        />
       </label>
       <template v-if="priceMode === 'manual'">
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.price") }}
-          <input v-model="amount" class="rounded-md border bg-background p-2" inputmode="decimal" maxlength="22" />
+          <input v-model="amount" class="form-field" inputmode="decimal" maxlength="22" />
         </label>
         <label class="grid gap-1 text-sm">
           {{ $t("garage.energy.currency") }}
-          <input v-model="currency" class="rounded-md border bg-background p-2" maxlength="10" />
+          <input v-model="currency" class="form-field" maxlength="10" />
         </label>
       </template>
       <label v-else-if="priceMode === 'existing'" class="grid gap-1 text-sm">
         {{ $t("garage.energy.matching_expense") }}
-        <select v-model="expenseId" class="min-w-0 rounded-md border bg-background p-2" required>
-          <option value="">{{ $t("garage.energy.choose_expense") }}</option>
-          <option v-for="expense in sources?.expenses" :key="expense.id" :value="expense.id">
-            {{ priceText(expense.amount, expense.currency) }} · {{ expense.id.slice(0, 8) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="expenseId"
+          required
+          :options="[
+            { value: '', label: $t('garage.energy.choose_expense') },
+            ...(sources?.expenses ?? []).map(expense => ({
+              value: expense.id,
+              label: `${priceText(expense.amount, expense.currency)} · ${expense.id.slice(0, 8)}`,
+            })),
+          ]"
+        />
       </label>
     </fieldset>
     <p v-if="fetching" role="status" class="text-sm">{{ $t("global.loading") }}</p>

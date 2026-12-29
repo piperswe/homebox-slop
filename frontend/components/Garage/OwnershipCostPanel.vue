@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -224,12 +225,16 @@
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ t("ownership.category") }}
-            <select v-model="category" class="min-h-10 rounded border bg-background px-2">
-              <option value="">{{ t("ownership.all_categories") }}</option>
-              <option v-for="value in Object.values(GarageCostCategory)" :key="value" :value="value">
-                {{ t(`ownership.categories.${value}`) }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="category"
+              :options="[
+                { value: '', label: t('ownership.all_categories') },
+                ...Object.values(GarageCostCategory).map(value => ({
+                  value: value,
+                  label: t(`ownership.categories.${value}`),
+                })),
+              ]"
+            />
           </label>
           <Button type="submit" variant="secondary" :disabled="loading">{{ t("ownership.apply") }}</Button>
         </form>

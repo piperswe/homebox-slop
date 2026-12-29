@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { isConnectorGrantActive as isActive, sameActiveConnectorIssuance } from "~/lib/garage-connector-state";
@@ -417,25 +419,25 @@
       <template v-if="requiresMeter && primary">
         <p class="text-sm">{{ t("garage.connectors.meter_target", { name: primary.name }) }}</p>
         <label class="flex items-start gap-2 text-sm">
-          <input v-model="allowReadings" type="checkbox" :disabled="!!rotation || busy" />
+          <Checkbox v-model="allowReadings" class="mt-0.5" :disabled="!!rotation || busy" />
           {{ t("garage.connectors.scope_readings") }}
         </label>
         <label class="flex items-start gap-2 text-sm">
-          <input v-model="allowSummary" type="checkbox" :disabled="!!rotation || busy" />
+          <Checkbox v-model="allowSummary" class="mt-0.5" :disabled="!!rotation || busy" />
           {{ t("garage.connectors.scope_summary") }}
         </label>
       </template>
       <template v-if="!requiresMeter || primary">
         <label class="flex flex-wrap items-center gap-2 text-sm">
           {{ t("garage.connectors.valid_for") }}
-          <select v-model.number="days" class="rounded border bg-background px-2 py-1" :disabled="busy">
-            <option v-for="length in [1, 7, 28]" :key="length" :value="length">
-              {{ t("garage.connectors.days", length) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="days"
+            :disabled="busy"
+            :options="[1, 7, 28].map(length => ({ value: length, label: t('garage.connectors.days', length) }))"
+          />
         </label>
         <label class="flex items-start gap-2 text-sm">
-          <input v-model="consent" type="checkbox" :disabled="busy" />
+          <Checkbox v-model="consent" class="mt-0.5" :disabled="busy" />
           {{ t("garage.connectors.consent") }}
         </label>
       </template>
@@ -449,12 +451,7 @@
     <div v-if="view && secret" class="space-y-2 rounded-md border p-3">
       <label class="block text-sm font-medium">
         {{ t("garage.connectors.one_time_secret") }}
-        <input
-          :value="secret.text"
-          readonly
-          spellcheck="false"
-          class="mt-1 block w-full rounded border bg-background p-2 font-mono"
-        />
+        <input :value="secret.text" readonly spellcheck="false" class="form-field mt-1 font-mono" />
       </label>
       <Button variant="outline" @click="clearSecret">{{ t("garage.connectors.hide_secret") }}</Button>
     </div>
@@ -484,15 +481,16 @@
             <p v-if="issues && !issues.issues.length" class="text-sm">{{ t("garage.connectors.issue_required") }}</p>
             <label v-if="issues?.issues.length" class="block text-sm font-medium">
               {{ t("garage.connectors.target_issue") }}
-              <select
+              <FormSelect
                 v-model="review.issueId"
-                class="mt-1 block w-full rounded border bg-background p-2"
+                class="mt-1"
                 :disabled="busy"
-                @change="resetApproval"
-              >
-                <option value="" disabled>{{ t("garage.connectors.select_issue") }}</option>
-                <option v-for="issue in issues.issues" :key="issue.id" :value="issue.id">{{ issue.title }}</option>
-              </select>
+                :options="[
+                  { value: '', label: t('garage.connectors.select_issue'), disabled: true },
+                  ...issues.issues.map(issue => ({ value: issue.id, label: issue.title })),
+                ]"
+                @change="resetApproval()"
+              />
             </label>
             <Button
               v-if="issues?.nextCursor"
@@ -503,7 +501,7 @@
               >{{ t("garage.connectors.more_issues") }}</Button
             >
             <label v-if="review.issueId" class="flex items-start gap-2 text-sm">
-              <input v-model="review.confirmed" type="checkbox" :disabled="busy" />
+              <Checkbox v-model="review.confirmed" class="mt-0.5" :disabled="busy" />
               {{ t("garage.connectors.approve_codes") }}
             </label>
             <div class="flex flex-wrap gap-2">

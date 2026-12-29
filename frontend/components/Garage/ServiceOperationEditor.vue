@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { serviceDraftLineTotal } from "~/lib/service-form";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -304,13 +306,13 @@
   <fieldset :disabled="!current" class="min-w-0 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h4 class="font-medium">{{ t("service_log.operations") }}</h4>
-      <label class="flex gap-2 text-sm"
-        ><input v-model="includeAll" type="checkbox" />{{ t("service_log.all_operations") }}</label
+      <label class="flex items-center gap-2 text-sm"
+        ><Checkbox v-model="includeAll" />{{ t("service_log.all_operations") }}</label
       >
     </div>
     <label class="grid min-w-0 gap-1 text-sm">
       {{ t("service_log.search_operations") }}
-      <input v-model="operationQuery" type="search" class="min-w-0 rounded-md border bg-background px-3 py-2" />
+      <input v-model="operationQuery" type="search" class="form-field" />
     </label>
     <p
       v-if="operationQuery && !loading && !loadError && !catalog.length"
@@ -322,12 +324,13 @@
     <div v-if="availablePackages.length" class="space-y-2">
       <label class="grid gap-1 text-sm">
         {{ t("service_log.service_package") }}
-        <select v-model="packageId" class="rounded-md border bg-background px-3 py-2">
-          <option value="">{{ t("service_log.choose") }}</option>
-          <option v-for="entry in availablePackages" :key="entry.id" :value="entry.id">
-            {{ entry.name }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="packageId"
+          :options="[
+            { value: '', label: t('service_log.choose') },
+            ...availablePackages.map(entry => ({ value: entry.id, label: entry.name })),
+          ]"
+        />
       </label>
       <template v-if="selectedPackage">
         <ul class="list-inside list-disc text-sm">
@@ -387,74 +390,61 @@
           <div class="grid gap-3 sm:grid-cols-2">
             <label v-if="isReceipt(line)" class="grid min-w-0 gap-1">
               {{ t("service_log.receipt_detail") }}
-              <select
-                :value="line.definition?.key"
-                class="rounded-md border bg-background px-3 py-2"
-                @change="selectReceipt(line, ($event.target as HTMLSelectElement).value)"
-              >
-                <option v-for="detail in receipts" :key="detail.key" :value="detail.key">
-                  {{ detail.label }}
-                </option>
-              </select>
+              <FormSelect
+                :model-value="line.definition?.key ?? ''"
+                :options="receipts.map(detail => ({ value: detail.key, label: detail.label }))"
+                @update:model-value="selectReceipt(line, $event)"
+              />
             </label>
             <label v-else class="grid min-w-0 gap-1"
               >{{ t("service_log.operation") }}
-              <select
-                :value="line.definition?.key"
-                class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              <FormSelect
+                :model-value="line.definition?.key ?? ''"
                 required
                 :disabled="loading || !!loadError"
-                @change="selectOperation(line, ($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">{{ t("service_log.choose") }}</option>
-                <option
-                  v-if="line.definition && !catalog.some(op => op.key === line.definition?.key)"
-                  :value="line.definition.key"
-                >
-                  {{ operationLabel(line.definition, line) }}
-                </option>
-                <option v-for="operation in catalog" :key="operation.key" :value="operation.key">
-                  {{ operationLabel(operation, operation) }}
-                </option>
-              </select>
+                :options="[
+                  { value: '', label: t('service_log.choose') },
+                  ...(line.definition && !catalog.some(op => op.key === line.definition?.key)
+                    ? [{ value: line.definition.key, label: operationLabel(line.definition, line) }]
+                    : []),
+                  ...catalog.map(operation => ({ value: operation.key, label: operationLabel(operation, operation) })),
+                ]"
+                @update:model-value="selectOperation(line, $event)"
+              />
             </label>
             <label v-if="line.definition && !isReceipt(line)" class="grid min-w-0 gap-1"
               >{{ t("service_log.role") }}
-              <select
+              <FormSelect
                 v-model="line.roleId"
                 :disabled="loading || !!loadError"
-                class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                :options="[
+                  { value: '', label: t('service_log.whole_item') },
+                  ...roleOptions(line).map(role => ({ value: role.id, label: role.name })),
+                ]"
                 @change="
                   line.savedId = undefined;
                   line.physicalTarget = undefined;
                   clearAnswerRequest(line);
                 "
-              >
-                <option value="">{{ t("service_log.whole_item") }}</option>
-                <option v-for="role in roleOptions(line)" :key="role.id" :value="role.id">
-                  {{ role.name }}
-                </option>
-              </select>
+              />
             </label>
             <template v-for="field in line.definition?.fields" :key="field.id">
               <label class="grid min-w-0 gap-1"
                 >{{ operationFieldLabel(line.definition?.key ?? "", field) }}
-                <select
+                <FormSelect
                   v-if="field.type === 'enum' || field.type === 'boolean'"
                   :required="field.required ?? false"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  :value="line.answers[field.id]?.value ?? ''"
-                  @change="setAnswer(line, field.id, ($event.target as HTMLSelectElement).value)"
-                >
-                  <option value="">{{ t("service_log.unknown") }}</option>
-                  <option v-for="choice in field.choices ?? ['true', 'false']" :key="choice">
-                    {{ choice }}
-                  </option>
-                </select>
+                  :model-value="line.answers[field.id]?.value ?? ''"
+                  :options="[
+                    { value: '', label: t('service_log.unknown') },
+                    ...(field.choices ?? ['true', 'false']).map(choice => ({ value: choice, label: choice })),
+                  ]"
+                  @update:model-value="setAnswer(line, field.id, $event)"
+                />
                 <input
                   v-else-if="field.id === 'stated_amount'"
                   inputmode="decimal"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  class="form-field"
                   :value="
                     line.statedAmount ??
                     decimalAmount(
@@ -472,7 +462,7 @@
                   "
                   :inputmode="['integer', 'number'].includes(field.type) ? 'decimal' : 'text'"
                   :required="field.required ?? false"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  class="form-field"
                   :value="line.answers[field.id]?.value ?? ''"
                   @input="
                     setAnswer(
@@ -493,31 +483,16 @@
               </p>
               <label v-if="field.units?.length" class="grid gap-1"
                 >{{ t("service_log.unit_for", { field: field.label }) }}
-                <select
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  :value="line.answers[field.id]?.unit ?? field.units[0]"
-                  @change="
-                    setAnswer(
-                      line,
-                      field.id,
-                      line.answers[field.id]?.value ?? '',
-                      ($event.target as HTMLSelectElement).value
-                    )
-                  "
-                >
-                  <option v-for="unit in field.units" :key="unit">
-                    {{ unit }}
-                  </option>
-                </select>
+                <FormSelect
+                  :model-value="line.answers[field.id]?.unit ?? field.units[0]"
+                  :options="field.units.map(unit => ({ value: unit, label: unit }))"
+                  @update:model-value="setAnswer(line, field.id, line.answers[field.id]?.value ?? '', $event)"
+                />
               </label>
             </template>
             <template v-if="priceLines">
               <label v-for="field in priceFields(line)" :key="field" class="grid gap-1"
-                >{{ t(`service_log.${field}`)
-                }}<input
-                  v-model="line[field]"
-                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-                  inputmode="decimal"
+                >{{ t(`service_log.${field}`) }}<input v-model="line[field]" class="form-field" inputmode="decimal"
               /></label>
             </template>
           </div>
@@ -556,11 +531,7 @@
             >
           </div>
           <label class="grid gap-1"
-            >{{ t("service_log.line_notes")
-            }}<input
-              v-model="line.notes"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              maxlength="1500"
+            >{{ t("service_log.line_notes") }}<input v-model="line.notes" class="form-field" maxlength="1500"
           /></label>
           <label
             v-if="
@@ -571,28 +542,25 @@
             class="grid gap-1"
           >
             {{ t("service_log.related_line") }}
-            <select v-model="line.relatedId" class="rounded-md border bg-background px-3 py-2">
-              <option :value="undefined">{{ t("service_log.none") }}</option>
-              <option
-                v-for="target in lines.filter(candidate => candidate.id !== line.id && candidate.definition)"
-                :key="target.id"
-                :value="target.id"
-              >
-                {{ lines.indexOf(target) + 1 }}.
-                {{ target.definition ? operationLabel(target.definition, target) : "" }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="line.relatedId"
+              :options="[
+                { value: undefined, label: t('service_log.none') },
+                ...lines
+                  .filter(candidate => candidate.id !== line.id && candidate.definition)
+                  .map(target => ({
+                    value: target.id,
+                    label: `${lines.indexOf(target) + 1}. ${target.definition ? operationLabel(target.definition, target) : ''}`,
+                  })),
+              ]"
+            />
           </label>
           <label v-if="!compact && line.packagePending !== undefined" class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              :checked="!line.packagePending"
-              @change="line.packagePending = !($event.target as HTMLInputElement).checked"
-            />
+            <Checkbox :model-value="!line.packagePending" @update:model-value="line.packagePending = $event !== true" />
             {{ t("service_log.confirm_package_step") }}
           </label>
           <label v-if="!isReceipt(line)" class="flex items-center gap-2"
-            ><input v-model="line.followUp" type="checkbox" />{{ t("service_log.follow_up") }}</label
+            ><Checkbox v-model="line.followUp" />{{ t("service_log.follow_up") }}</label
           >
           <ServicePartsFields
             v-if="!isReceipt(line)"
@@ -623,11 +591,7 @@
         </div>
       </component>
       <label v-if="compact && line.packagePending !== undefined" class="flex items-center gap-2 px-3 py-2 text-sm">
-        <input
-          type="checkbox"
-          :checked="!line.packagePending"
-          @change="line.packagePending = !($event.target as HTMLInputElement).checked"
-        />
+        <Checkbox :model-value="!line.packagePending" @update:model-value="line.packagePending = $event !== true" />
         {{ t("service_log.confirm_package_step") }}
       </label>
     </div>

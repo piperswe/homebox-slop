@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import type { GarageDocumentView, WorkDocumentView } from "~/lib/api/types/data-contracts";
@@ -143,10 +144,14 @@
       <p v-else-if="!options.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.no_documents") }}</p>
       <label v-else class="grid gap-1 text-sm">
         {{ $t("garage.issues.document_label") }}
-        <select v-model="selected" class="h-9 min-w-0 rounded-md border bg-background px-2" @change="chooseDocument">
-          <option value="">{{ $t("global.select") }}</option>
-          <option v-for="option in options" :key="option.id" :value="option.id">{{ option.title }}</option>
-        </select>
+        <FormSelect
+          v-model="selected"
+          :options="[
+            { value: '', label: $t('global.select') },
+            ...options.map(option => ({ value: option.id, label: option.title })),
+          ]"
+          @change="chooseDocument()"
+        />
       </label>
       <div class="flex flex-wrap gap-2">
         <Button type="button" :disabled="busy || !selected" @click="link">{{

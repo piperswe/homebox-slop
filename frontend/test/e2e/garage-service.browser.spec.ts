@@ -7,6 +7,7 @@ import type {
   ServiceVisit,
 } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
+import { choose, offered } from "./form-controls";
 
 async function serviceSession(request: APIRequestContext, enabled = true, currency?: string) {
   const email = `garage-service-${crypto.randomUUID()}@example.com`;
@@ -400,7 +401,7 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   const panel = page.getByRole("region", { name: "Components", exact: true });
   await panel.getByRole("button", { name: "Fit existing part" }).click();
   await panel.getByLabel("Search inventory", { exact: true }).fill("Replacement amplifier");
-  await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part.id);
+  await choose(panel.getByRole("combobox", { name: "Part", exact: true }), part.id);
   await panel.getByRole("button", { name: "Preview fitment" }).click();
   await expect(panel.getByText("Review the fitment changes before recording them.")).toBeVisible();
   await panel.getByRole("button", { name: "Record fitment" }).click();
@@ -440,13 +441,14 @@ test("retries installation history and keeps selected inventory visible while se
   const partSelect = panel.getByRole("combobox", { name: "Part", exact: true });
   const adapterSelect = panel.getByRole("combobox", { name: "Adapter item", exact: true });
   await search.fill("Fixture amplifier");
-  await partSelect.selectOption(amplifier);
+  await choose(partSelect, amplifier);
   await search.fill("Fixture harness adapter");
-  await adapterSelect.selectOption(adapter);
-  await expect(partSelect).toHaveValue(amplifier);
-  await partSelect.selectOption(adapter);
-  await expect(adapterSelect.locator("option:checked")).toHaveText("Choose…");
-  await expect(partSelect).toHaveValue(adapter);
+  await choose(adapterSelect, adapter);
+  await expect(partSelect).toHaveAttribute("data-value", amplifier);
+  await expect(partSelect).toHaveText("Fixture amplifier");
+  await choose(partSelect, adapter);
+  await expect(adapterSelect).toHaveText("Choose…");
+  await expect(partSelect).toHaveAttribute("data-value", adapter);
 });
 
 test("pull to refresh reloads Garage components and preserves an open fitment draft", async ({ page, request }) => {
@@ -536,7 +538,7 @@ test.describe("installation pagination", () => {
     await page.getByRole("tab", { name: "Service", exact: true }).click();
     await page.getByRole("button", { name: "Log service visit" }).click();
     await page.getByRole("button", { name: "Add operation" }).click();
-    await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+    await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "vehicle.inspect");
 
     const cursor = crypto.randomUUID();
     const closed = Array.from({ length: 30 }, () => ({
@@ -559,14 +561,14 @@ test.describe("installation pagination", () => {
     );
     await page.getByText("Parts and supplies", { exact: true }).click();
     const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
-    await target.selectOption(installation.id);
+    await choose(target, installation.id);
     await page.getByRole("button", { name: "Add fitment change" }).click();
-    await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
-    await page.getByRole("combobox", { name: "Part", exact: true }).selectOption(installation.id);
+    await choose(page.getByRole("combobox", { name: "Action", exact: true }), "remove");
+    await choose(page.getByRole("combobox", { name: "Part", exact: true }), installation.id);
     const inventory = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "No matches");
     await page.getByLabel("Search inventory", { exact: true }).fill("No matches");
     await inventory;
-    await expect(target).toHaveValue(installation.id);
+    await expect(target).toHaveAttribute("data-value", installation.id);
     expect(requests).toBe(2);
   });
 });
@@ -606,17 +608,20 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   await page.goto(`/garage/${host.id}?tab=equipment`);
   const panel = page.getByRole("region", { name: "Components", exact: true });
   await panel.getByRole("button", { name: "Fit existing part", exact: true }).click();
-  await panel.getByRole("combobox", { name: "Part", exact: true }).selectOption(part);
-  await panel.getByRole("combobox", { name: "Adapter item", exact: true }).selectOption(adapter);
+  await choose(panel.getByRole("combobox", { name: "Part", exact: true }), part);
+  await choose(panel.getByRole("combobox", { name: "Adapter item", exact: true }), adapter);
   await panel.getByLabel("Event date", { exact: true }).fill(day);
   await panel.getByLabel("Local time", { exact: true }).fill("09:00");
   await panel.getByText("Fitment readings", { exact: true }).click();
-  await panel.getByRole("combobox", { name: "Host meter", exact: true }).selectOption(meter);
-  await panel.getByRole("combobox", { name: "Confirmed reading", exact: true }).selectOption(reading);
+  await choose(panel.getByRole("combobox", { name: "Host meter", exact: true }), meter);
+  await choose(panel.getByRole("combobox", { name: "Confirmed reading", exact: true }), reading);
   await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
   await panel.getByRole("button", { name: "Record fitment", exact: true }).click();
   await panel.getByRole("button", { name: "Correct fitment", exact: true }).click();
-  await expect(panel.getByRole("combobox", { name: "Adapter item", exact: true })).toHaveValue(adapter);
+  await expect(panel.getByRole("combobox", { name: "Adapter item", exact: true })).toHaveAttribute(
+    "data-value",
+    adapter
+  );
   await panel.getByLabel("Same-day event order", { exact: true }).fill("2");
   await panel.getByLabel("Correction reason", { exact: true }).fill("Corrected work order");
   await panel.getByRole("button", { name: "Preview fitment", exact: true }).click();
@@ -692,14 +697,16 @@ test("attributes backdated work to a transferred part on the original host", asy
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Amplifier inspection before transfer");
   await page.getByRole("button", { name: "Add operation" }).click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
+  await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "vehicle.inspect");
   const day = page.getByLabel("Completed date", { exact: true });
   await day.fill("2025-12-05");
   await page.getByText("Parts and supplies", { exact: true }).click();
   const target = page.getByRole("combobox", { name: "Installed part serviced", exact: true });
-  await target.selectOption(previous.id);
-  await expect(target.locator(`option[value="${wrongHost.changes[0].id}"]`)).toHaveCount(0);
-  await expect(target.locator(`option[value="${mistake.changes[0].id}"]`)).toHaveCount(0);
+  await choose(target, previous.id);
+  const targets = await offered(target);
+  expect(targets).toContain(previous.id);
+  expect(targets).not.toContain(wrongHost.changes[0].id);
+  expect(targets).not.toContain(mistake.changes[0].id);
   await day.fill("2025-12-11");
   await expect(
     page.getByText("This part was not installed in the selected position on the service date.")
@@ -708,10 +715,10 @@ test("attributes backdated work to a transferred part on the original host", asy
   await expect(
     page.getByText("This part was not installed in the selected position on the service date.")
   ).toBeHidden();
-  await expect(target).toHaveValue(previous.id);
+  await expect(target).toHaveAttribute("data-value", previous.id);
   await page.getByRole("button", { name: "Add fitment change" }).click();
-  await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("remove");
-  await expect(page.getByRole("combobox", { name: "Part", exact: true }).locator("option")).toHaveCount(1);
+  await choose(page.getByRole("combobox", { name: "Action", exact: true }), "remove");
+  expect(await offered(page.getByRole("combobox", { name: "Part", exact: true }))).toEqual([""]);
   await page.getByRole("button", { name: "Remove fitment change" }).click();
   const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
   await page.getByRole("button", { name: "Preview effects" }).click();
@@ -739,7 +746,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
   await page.getByRole("button", { name: "Add operation" }).click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("engine_oil.replace");
+  await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "engine_oil.replace");
   const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
   await page.getByRole("button", { name: "Preview effects" }).click();
   expect((await preview).ok()).toBeTruthy();
@@ -899,10 +906,12 @@ test("edits allocated operations and retains visit links when correcting the inv
     [two, second.id, rearBrake, frontBrake],
   ] as const) {
     await row.getByRole("button", { name: "Add operation" }).click();
-    await row.getByRole("combobox", { name: "Operation", exact: true }).selectOption("brake_pad.replace");
+    await choose(row.getByRole("combobox", { name: "Operation", exact: true }), "brake_pad.replace");
     const picker = row.getByRole("combobox", { name: "Component role" });
-    await expect(picker.locator(`option[value="${foreign}"]`)).toHaveCount(0);
-    await picker.selectOption(owned);
+    const roles = await offered(picker);
+    expect(roles).toContain(owned);
+    expect(roles).not.toContain(foreign);
+    await choose(picker, owned);
     await row.getByLabel("Amount", { exact: true }).last().fill("25.04");
     const suggestionResponse = page.waitForResponse(response => {
       const url = new URL(response.url());
@@ -1158,7 +1167,7 @@ test("changes a package vehicle filter while retaining an unchanged retired step
   await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Providers, roles and operations", exact: true }).click();
   await page.getByRole("button", { name: "Service packages", exact: true }).click();
-  await page.getByRole("combobox", { name: "Service package", exact: true }).selectOption(pkg.id);
+  await choose(page.getByRole("combobox", { name: "Service package", exact: true }), pkg.id);
   await page.getByRole("checkbox", { name: "Automobile", exact: true }).check();
   const save = page.waitForResponse(
     response => response.url().endsWith(`${garage}/service-packages/${pkg.id}`) && response.request().method() === "PUT"
@@ -1185,20 +1194,22 @@ test("finds Garage operations by alias and confirms package work alongside a rec
   const search = page.getByRole("searchbox", { name: "Search operations", exact: true });
   await search.fill("poly v belt");
   const operation = page.getByRole("combobox", { name: "Operation", exact: true });
-  await expect(operation.locator("option[value='accessory_belt.replace']")).toHaveCount(1);
-  await expect(operation.locator("option[value='wiper_blade.replace']")).toHaveCount(0);
-  await operation.selectOption("accessory_belt.replace");
+  await expect.poll(() => offered(operation)).not.toContain("wiper_blade.replace");
+  expect(await offered(operation)).toContain("accessory_belt.replace");
+  await choose(operation, "accessory_belt.replace");
   await search.clear();
   const packages = page.getByRole("combobox", { name: "Service package", exact: true });
-  await expect(packages.locator("option[value='bicycle_tune']")).toHaveCount(0);
-  await packages.selectOption("oil_filter");
+  const packageKeys = await offered(packages);
+  expect(packageKeys).toContain("oil_filter");
+  expect(packageKeys).not.toContain("bicycle_tune");
+  await choose(packages, "oil_filter");
   await page.getByRole("button", { name: "Add proposed operations" }).click();
   const pending = page.getByRole("checkbox", { name: "Confirm this operation was performed" });
   await expect(pending).toHaveCount(2);
   await pending.first().check();
   await pending.nth(1).check();
   await page.getByRole("button", { name: "Add charge or note" }).click();
-  await page.getByRole("combobox", { name: "Charge or note", exact: true }).selectOption("receipt.recommendation");
+  await choose(page.getByRole("combobox", { name: "Charge or note", exact: true }), "receipt.recommendation");
   await page.getByLabel("Original wording", { exact: true }).fill("Rear pads advised");
   const saving = page.waitForResponse(
     response => response.request().method() === "POST" && response.url().endsWith(`/entities/${item.id}/visits`)
@@ -1554,7 +1565,7 @@ test("replaces a generic service line with window film and preserves the price",
   await page.getByRole("button", { name: "Service details" }).click();
   await editServiceDetails(page);
   const operation = page.getByRole("combobox", { name: "Operation", exact: true });
-  await operation.selectOption({ label: "Install window film" });
+  await choose(operation, { label: "Install window film" });
   await page.getByLabel("Glazing positions", { exact: true }).fill("Front side windows and panoramic roof");
   await page.getByLabel("Film brand and product", { exact: true }).fill("Documented brand and series");
   await page.getByLabel("Tint or visible light transmission (VLT)", { exact: true }).fill("Side windows 35% VLT");
@@ -1567,7 +1578,7 @@ test("replaces a generic service line with window film and preserves the price",
   await page.reload();
   await page.getByRole("button", { name: "Service details" }).click();
   await editServiceDetails(page);
-  await expect(operation).toHaveValue("window_film.install");
+  await expect(operation).toHaveAttribute("data-value", "window_film.install");
   await expect(page.getByLabel("Glazing positions", { exact: true })).toHaveValue(
     "Front side windows and panoramic roof"
   );
@@ -1601,9 +1612,7 @@ test("uses the bicycle inspection label in service editing and previews", async 
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Bicycle inspection");
   await page.getByRole("button", { name: "Add operation" }).click();
-  await page
-    .getByRole("combobox", { name: "Operation", exact: true })
-    .selectOption({ label: "Inspect complete bicycle" });
+  await choose(page.getByRole("combobox", { name: "Operation", exact: true }), { label: "Inspect complete bicycle" });
   const checking = page.waitForResponse(r => r.url().endsWith(`${path}/visits/preview`));
   await page.getByRole("button", { name: "Preview effects" }).click();
   const preview = await checking;
@@ -1615,9 +1624,7 @@ test("uses the bicycle inspection label in service editing and previews", async 
   await page.getByRole("button", { name: "Save service record" }).click();
   await page.getByRole("button", { name: "Service details" }).click();
   await editServiceDetails(page);
-  await expect(page.getByRole("combobox", { name: "Operation", exact: true }).locator("option:checked")).toHaveText(
-    "Inspect complete bicycle"
-  );
+  await expect(page.getByRole("combobox", { name: "Operation", exact: true })).toHaveText("Inspect complete bicycle");
 });
 
 test.describe("superseded service visit request races", () => {

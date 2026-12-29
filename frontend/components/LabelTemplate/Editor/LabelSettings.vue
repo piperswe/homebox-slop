@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
   import { labelPresetDimensions } from "~/lib/label-preset";
   import { useI18n } from "vue-i18n";
   import { Input } from "@/components/ui/input";
@@ -285,15 +286,15 @@
       </h4>
       <label class="flex items-center justify-between text-sm">
         {{ $t("components.label_template.editor.display.show_ruler") }}
-        <input v-model="display.showRuler" type="checkbox" class="size-4" />
+        <Checkbox v-model="display.showRuler" />
       </label>
       <label class="flex items-center justify-between text-sm">
         {{ $t("components.label_template.editor.display.show_grid") }}
-        <input v-model="display.showGrid" type="checkbox" class="size-4" />
+        <Checkbox v-model="display.showGrid" />
       </label>
       <label class="flex items-center justify-between text-sm">
         {{ $t("components.label_template.editor.display.snap_to_grid") }}
-        <input v-model="display.snapToGrid" type="checkbox" class="size-4" />
+        <Checkbox v-model="display.snapToGrid" />
       </label>
       <div class="flex items-center justify-between gap-3 text-sm">
         <Label for="ls-grid" class="text-sm">{{ $t("components.label_template.editor.display.grid_size") }}</Label>

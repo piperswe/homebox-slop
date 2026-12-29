@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { isExternalURLAttachment } from "~/lib/attachments/media";
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { useI18n } from "vue-i18n";
@@ -90,7 +92,6 @@
     "date_precision",
     "proceeds_minor",
   ];
-  const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
   const original = computed(() => {
     if (!active.value || !tenant.value) return "";
     return api.garage.serviceEvidenceURL(
@@ -372,8 +373,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function selectColumn(field: string, event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
+  function selectColumn(field: string, value: string) {
     if (value) mapping.value[field] = value;
     else mapping.value = Object.fromEntries(Object.entries(mapping.value).filter(([key]) => key !== field));
   }
@@ -392,29 +392,39 @@
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1"
             >{{ t("capture.task") }}
-            <select v-model="task" :class="inputClass" @change="chooseTask">
-              <option value="invoice" :disabled="!options.invoice.length">{{ t("capture.invoice") }}</option>
-              <option value="odometer" :disabled="!options.odometer.length">{{ t("capture.odometer") }}</option>
-              <option value="csv">{{ t("capture.csv") }}</option>
-            </select>
+            <FormSelect
+              v-model="task"
+              :options="[
+                { value: 'invoice', label: t('capture.invoice'), disabled: !options.invoice.length },
+                { value: 'odometer', label: t('capture.odometer'), disabled: !options.odometer.length },
+                { value: 'csv', label: t('capture.csv') },
+              ]"
+              @change="chooseTask()"
+            />
           </label>
           <label class="grid gap-1"
             >{{ t("capture.attachment") }}
-            <select v-model="attachmentId" :class="inputClass">
-              <option value="">{{ t("capture.choose_attachment") }}</option>
-              <option v-for="item in candidates" :key="item.id" :value="item.id">{{ item.title }}</option>
-            </select>
+            <FormSelect
+              v-model="attachmentId"
+              :options="[
+                { value: '', label: t('capture.choose_attachment') },
+                ...candidates.map(item => ({ value: item.id, label: item.title })),
+              ]"
+            />
           </label>
           <label v-if="task !== 'csv'" class="grid gap-1"
             >{{ t("capture.model") }}
-            <select v-model="model" :class="inputClass">
-              <option value="">{{ t("capture.default_model") }}</option>
-              <option v-for="option in models" :key="option.model" :value="option.model">{{ option.model }}</option>
-            </select>
+            <FormSelect
+              v-model="model"
+              :options="[
+                { value: '', label: t('capture.default_model') },
+                ...models.map(option => ({ value: option.model, label: option.model })),
+              ]"
+            />
           </label>
           <label v-if="task === 'invoice'" class="grid gap-1"
             >{{ t("capture.pages") }}
-            <input v-model="pageInput" placeholder="1, 2" maxlength="24" :class="inputClass" />
+            <input v-model="pageInput" placeholder="1, 2" maxlength="24" class="form-field" />
           </label>
           <label class="grid min-w-0 gap-1"
             >{{ t("capture.add_original") }}
@@ -461,10 +471,14 @@
           <div class="grid gap-2 sm:grid-cols-2">
             <label v-for="field in mapFields" :key="field" class="grid gap-1">
               {{ t(`capture.columns.${field}`) }}
-              <select :value="mapping[field] ?? ''" :class="inputClass" @change="selectColumn(field, $event)">
-                <option value="">{{ t("capture.default_column") }}</option>
-                <option v-for="header in active.headers" :key="header">{{ header }}</option>
-              </select>
+              <FormSelect
+                :model-value="mapping[field] ?? ''"
+                :options="[
+                  { value: '', label: t('capture.default_column') },
+                  ...active.headers.map(header => ({ value: header, label: header })),
+                ]"
+                @update:model-value="selectColumn(field, $event)"
+              />
             </label>
           </div>
         </div>
@@ -479,7 +493,7 @@
           <p v-if="preview.imagePages.length">
             {{ t("capture.image_pages", { pages: preview.imagePages.join(", ") }) }}
           </p>
-          <label class="flex gap-2"><input v-model="consent" type="checkbox" />{{ t("capture.consent") }}</label>
+          <label class="flex gap-2"><Checkbox v-model="consent" class="mt-1" />{{ t("capture.consent") }}</label>
           <Button type="button" :disabled="!consent" @click="run">{{ t("capture.extract") }}</Button>
         </div>
         <p v-else-if="pageCount" role="status">

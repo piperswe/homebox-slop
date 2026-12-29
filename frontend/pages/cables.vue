@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import type {
@@ -12,13 +14,18 @@
   import { downloadCableCSV } from "~/lib/cable-transfer";
   import { emptyQuery, parseCableQuery, requirement, type CableQueryWarning } from "~/lib/cable-search";
   import { useFlatLocations } from "~/composables/use-location-helpers";
+  import { useLocationStore } from "~~/stores/locations";
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
+  import CableConnectorPicker from "~/components/Item/CableConnectorPicker.vue";
+  import CableKeyChoice from "~/components/Item/CableKeyChoice.vue";
   import CableScan from "~/components/Item/CableScan.vue";
+  import { knownKeys } from "~/lib/cable-tests";
+  import { toggled } from "~/lib/form-select";
   import CableObservations from "~/components/Item/CableObservations.vue";
   import CableFinder from "~/components/Item/CableFinder.vue";
   const { t } = useI18n();
-  const { optionLabel, propertyLabel, length } = useCableDisplay();
+  const { optionLabel, propertyLabel, connectorLabel, length } = useCableDisplay();
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();
   // Track the same collection used by the API headers, including same-tab switches.
@@ -36,6 +43,16 @@
   });
   const query = ref(emptyQuery());
   const locations = useFlatLocations();
+  const locationStore = useLocationStore();
+  /** The location of a search made elsewhere or earlier, which may since be archived or deleted. */
+  const locationName = computed(() => {
+    const id = query.value.locationId;
+    return (
+      locations.value.find(l => l.id === id)?.treeString ??
+      locationStore.locationsWithArchived.find(l => l.id === id)?.name ??
+      (locationStore.tree ? t("cables.ui.unavailable_location") : "…")
+    );
+  });
   const location = ref<EntitySummary | null>(null);
   const phrase = ref("");
   const warnings = ref<CableQueryWarning[]>([]);
@@ -57,7 +74,6 @@
   let initialFilters = route.query.filters;
   let controller: AbortController | undefined;
   const definition = (r: CablesRequirement) => catalog.value?.properties.find(p => p.key === r.property);
-  const connector = (key: string) => catalog.value?.connectors.find(c => c.key === key)?.label ?? key;
   function operators(r: CablesRequirement) {
     const kind = definition(r)?.kind;
     return [
@@ -237,7 +253,7 @@
         <p v-if="query.locationId" class="text-sm">
           {{
             $t(query.subtree ? "cables.ui.with_subtree" : "cables.ui.with_location", {
-              name: locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId,
+              name: locationName,
             })
           }}
         </p>
@@ -246,9 +262,13 @@
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label class="cable-label"
               >{{ $t("cables.ui.inventory")
-              }}<select
+              }}<FormSelect
                 v-model="query.stock"
-                class="cable-field"
+                class="border-foreground/70"
+                :options="[
+                  { value: false, label: $t('cables.ui.finished') },
+                  { value: true, label: $t('cables.ui.wire_stock') },
+                ]"
                 @change="
                   query.kind = '';
                   query.from = emptyQuery().from;
@@ -262,11 +282,7 @@
                   query.maximumMm = null;
                   query.remainingMm = null;
                 "
-              >
-                <option :value="false">{{ $t("cables.ui.finished") }}</option>
-                <option :value="true">{{ $t("cables.ui.wire_stock") }}</option>
-              </select></label
-            >
+            /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.name_search") }}<input v-model="query.text" class="cable-field" type="search"
             /></label>
@@ -281,38 +297,48 @@
             /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.availability")
-              }}<select v-model="query.availability" class="cable-field">
-                <option value="">{{ $t("cables.ui.all") }}</option>
-                <option value="available">{{ optionLabel("available") }}</option>
-                <option value="installed">{{ optionLabel("installed") }}</option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="query.availability"
+                class="border-foreground/70"
+                :options="[
+                  { value: '', label: $t('cables.ui.all') },
+                  { value: 'available', label: optionLabel('available') },
+                  { value: 'installed', label: optionLabel('installed') },
+                ]"
+            /></label>
             <template v-if="!query.stock">
               <label v-for="side in ends" :key="side" class="cable-label"
                 >{{ $t(side === "from" ? "cables.ui.connector_a" : "cables.ui.connector_b")
-                }}<select v-model="query[side].connector" class="cable-field">
-                  <option value="">{{ $t("cables.ui.any") }}</option>
-                  <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
-                </select></label
-              >
+                }}<CableConnectorPicker
+                  v-model="query[side].connector"
+                  :connectors="catalog.connectors"
+                  :any="$t('cables.ui.any')"
+              /></label>
               <label class="cable-label"
                 >{{ $t("cables.ui.kind")
-                }}<select v-model="query.kind" class="cable-field">
-                  <option value="">{{ $t("cables.ui.any") }}</option>
-                  <option v-for="k in catalog.kinds.filter(k => k !== 'bulk_wire_spool')" :key="k" :value="k">
-                    {{ optionLabel(k) }}
-                  </option>
-                </select></label
-              >
+                }}<FormSelect
+                  v-model="query.kind"
+                  class="border-foreground/70"
+                  :options="[
+                    { value: '', label: $t('cables.ui.any') },
+                    ...catalog.kinds
+                      .filter(k => k !== 'bulk_wire_spool')
+                      .map(k => ({ value: k, label: optionLabel(k) })),
+                  ]"
+              /></label>
               <label class="cable-label"
                 >{{ $t("cables.ui.path_type")
-                }}<select v-model="query.pathKind" class="cable-field">
-                  <option value="">{{ $t("cables.ui.any") }}</option>
-                  <option v-for="k in ['direct', 'conversion', 'contactless', 'unknown']" :key="k" :value="k">
-                    {{ optionLabel(k) }}
-                  </option>
-                </select></label
-              >
+                }}<FormSelect
+                  v-model="query.pathKind"
+                  class="border-foreground/70"
+                  :options="[
+                    { value: '', label: $t('cables.ui.any') },
+                    ...['direct', 'conversion', 'contactless', 'unknown'].map(k => ({
+                      value: k,
+                      label: optionLabel(k),
+                    })),
+                  ]"
+              /></label>
             </template>
             <label v-else class="cable-label"
               >{{ $t("cables.ui.remaining_at_least")
@@ -341,12 +367,13 @@
             /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.sort")
-              }}<select v-model="query.sort" class="cable-field">
-                <option v-for="s in ['name', 'length', 'location', 'recent', 'rate']" :key="s" :value="s">
-                  {{ optionLabel(s) }}
-                </option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="query.sort"
+                class="border-foreground/70"
+                :options="
+                  ['name', 'length', 'location', 'recent', 'rate'].map(s => ({ value: s, label: optionLabel(s) }))
+                "
+            /></label>
           </div>
           <details class="rounded-md border bg-background p-3">
             <summary class="cable-disclosure">{{ $t("cables.ui.advanced") }}</summary>
@@ -356,20 +383,27 @@
                   <legend>{{ side === "from" ? "A" : "B" }}</legend>
                   <label class="cable-label"
                     >{{ $t("cables.ui.termination")
-                    }}<select v-model="query[side].termination" class="cable-field">
-                      <option value="">{{ $t("cables.ui.any") }}</option>
-                      <option v-for="termination in catalog.terminations" :key="termination" :value="termination">
-                        {{ optionLabel(termination) }}
-                      </option>
-                    </select></label
-                  >
+                    }}<FormSelect
+                      v-model="query[side].termination"
+                      class="border-foreground/70"
+                      :options="[
+                        { value: '', label: $t('cables.ui.any') },
+                        ...catalog.terminations.map(termination => ({
+                          value: termination,
+                          label: optionLabel(termination),
+                        })),
+                      ]"
+                  /></label>
                   <label class="cable-label"
                     >{{ $t("cables.ui.role")
-                    }}<select v-model="query[side].role" class="cable-field">
-                      <option value="">{{ $t("cables.ui.any") }}</option>
-                      <option v-for="role in catalog.roles" :key="role" :value="role">{{ optionLabel(role) }}</option>
-                    </select></label
-                  >
+                    }}<FormSelect
+                      v-model="query[side].role"
+                      class="border-foreground/70"
+                      :options="[
+                        { value: '', label: $t('cables.ui.any') },
+                        ...catalog.roles.map(role => ({ value: role, label: optionLabel(role) })),
+                      ]"
+                  /></label>
                   <label class="cable-label"
                     >{{ $t("cables.ui.subtype") }}<input v-model="query[side].subtype" class="cable-field"
                   /></label>
@@ -395,14 +429,11 @@
               >
                 {{
                   $t("cables.ui.clear_location", {
-                    name: locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId,
+                    name: locationName,
                   })
                 }}
               </Button>
-              <label class="cable-label"
-                ><input v-model="query.subtree" class="cable-field" type="checkbox" />
-                {{ $t("cables.ui.subtree") }}</label
-              >
+              <label class="cable-label"><Checkbox v-model="query.subtree" /> {{ $t("cables.ui.subtree") }}</label>
               <label class="cable-label"
                 >{{ $t("cables.ui.ranking")
                 }}<input v-model="query.rankText" class="cable-field" :placeholder="$t('cables.ui.ranking_hint')"
@@ -411,24 +442,19 @@
           </details>
           <div class="flex flex-wrap gap-4">
             <label v-if="!query.stock" class="cable-label"
-              ><input v-model="query.requireTip" class="cable-field" type="checkbox" />
-              {{ $t("cables.ui.require_tip") }}</label
+              ><Checkbox v-model="query.requireTip" /> {{ $t("cables.ui.require_tip") }}</label
             >
             <label v-if="!query.stock" class="cable-label"
-              ><input v-model="query.directional" class="cable-field" type="checkbox" />
-              {{ $t("cables.ui.directional") }}</label
+              ><Checkbox v-model="query.directional" /> {{ $t("cables.ui.directional") }}</label
             >
             <label class="cable-label"
-              ><input v-model="query.includeUnknown" class="cable-field" type="checkbox" />
-              {{ $t("cables.ui.include_unknown") }}</label
+              ><Checkbox v-model="query.includeUnknown" /> {{ $t("cables.ui.include_unknown") }}</label
             >
             <label class="cable-label"
-              ><input v-model="query.includeArchived" class="cable-field" type="checkbox" />
-              {{ $t("cables.ui.include_archived") }}</label
+              ><Checkbox v-model="query.includeArchived" /> {{ $t("cables.ui.include_archived") }}</label
             >
             <label class="cable-label"
-              ><input v-model="query.includeSold" class="cable-field" type="checkbox" />
-              {{ $t("cables.ui.include_sold") }}</label
+              ><Checkbox v-model="query.includeSold" /> {{ $t("cables.ui.include_sold") }}</label
             >
           </div>
           <fieldset
@@ -439,30 +465,34 @@
             <legend>{{ $t("cables.ui.requirement", { number: i + 1 }) }}</legend>
             <label class="cable-label"
               >{{ $t("cables.ui.capability")
-              }}<select
-                class="cable-field"
-                :value="r.property"
-                @change="setProperty(i, ($event.target as HTMLSelectElement).value)"
-              >
-                <option v-for="p in catalog.properties" :key="p.key" :value="p.key">
-                  {{ propertyLabel(p.key, catalog.properties) }}
-                </option>
-              </select></label
-            >
+              }}<FormSelect
+                class="border-foreground/70"
+                :model-value="r.property"
+                :options="
+                  catalog.properties.map(p => ({ value: p.key, label: propertyLabel(p.key, catalog?.properties) }))
+                "
+                @update:model-value="setProperty(i, $event)"
+            /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.evidence")
-              }}<select v-model="r.evidence" class="cable-field">
-                <option v-for="e in ['verified', 'claimed', 'certified', 'marker', 'any']" :key="e" :value="e">
-                  {{ optionLabel(e) }}
-                </option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="r.evidence"
+                class="border-foreground/70"
+                :options="
+                  ['verified', 'claimed', 'certified', 'marker', 'any'].map(e => ({
+                    value: e,
+                    label: optionLabel(e),
+                  }))
+                "
+            /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.comparison")
-              }}<select v-model="r.comparator" class="cable-field" @change="changeOperator(r)">
-                <option v-for="op in operators(r)" :key="op" :value="op">{{ optionLabel(op) }}</option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="r.comparator"
+                class="border-foreground/70"
+                :options="operators(r).map(op => ({ value: op, label: optionLabel(op) }))"
+                @change="changeOperator(r)"
+            /></label>
             <template v-if="!['unknown', 'unsupported'].includes(r.comparator)">
               <label v-if="['number', 'range'].includes(definition(r)?.kind ?? '')" class="cable-label"
                 >{{ $t("cables.ui.value_unit", { unit: r.unit })
@@ -470,11 +500,15 @@
               /></label>
               <label v-else-if="definition(r)?.kind === 'boolean'" class="cable-label"
                 >{{ $t("cables.ui.value")
-                }}<select v-model="r.boolValue" class="cable-field" required>
-                  <option :value="true">{{ $t("global.yes") }}</option>
-                  <option :value="false">{{ $t("global.no") }}</option>
-                </select></label
-              >
+                }}<FormSelect
+                  v-model="r.boolValue"
+                  class="border-foreground/70"
+                  required
+                  :options="[
+                    { value: true, label: $t('global.yes') },
+                    { value: false, label: $t('global.no') },
+                  ]"
+              /></label>
               <label v-else-if="definition(r)?.kind === 'set'" class="cable-label"
                 >{{ $t("cables.ui.members")
                 }}<input
@@ -499,6 +533,13 @@
                   >{{ $t("cables.ui.chroma") }}<input v-model="r.mode.chroma" class="cable-field"
                 /></label>
               </template>
+              <CableKeyChoice
+                v-else-if="knownKeys[r.property]"
+                :key="r.property"
+                v-model="r.keyValue"
+                :label="$t('cables.ui.value')"
+                :known="knownKeys[r.property]!"
+              />
               <label v-else class="cable-label"
                 >{{ $t("cables.ui.value") }}<input v-model="r.keyValue" class="cable-field" required
               /></label>
@@ -548,11 +589,9 @@
       </p>
       <div v-if="page.items.length" class="flex flex-wrap items-center gap-3">
         <label class="cable-label"
-          ><input
-            class="cable-field"
-            type="checkbox"
-            :checked="selected.length === page.items.length"
-            @change="selected = selected.length === page.items.length ? [] : page.items.map(row => row.item.id)"
+          ><Checkbox
+            :model-value="selected.length === page.items.length"
+            @update:model-value="selected = $event === true ? page.items.map(row => row.item.id) : []"
           />
           {{ $t("cables.ui.select_page") }}</label
         >
@@ -577,12 +616,10 @@
           class="min-w-0 space-y-2 break-words rounded-lg bg-card p-4 text-card-foreground shadow"
         >
           <div class="flex items-center gap-3">
-            <input
-              v-model="selected"
-              class="cable-field"
-              type="checkbox"
-              :value="row.item.id"
+            <Checkbox
+              :model-value="selected.includes(row.item.id)"
               :aria-label="$t('cables.ui.select_item', { name: row.item.name })"
+              @update:model-value="selected = toggled(selected, row.item.id, $event === true)"
             />
             <img
               v-if="row.item.imageId"
@@ -599,7 +636,8 @@
             >
           </div>
           <p>
-            {{ optionLabel(row.kind) }} · {{ row.endpoints.map(e => connector(e.connector)).join(" / ") }} ·
+            {{ optionLabel(row.kind) }} ·
+            {{ row.endpoints.map(e => connectorLabel(e.connector, catalog?.connectors)).join(" / ") }} ·
             {{ length(row.lengthMm) }}
           </p>
           <p v-if="row.kind === 'bulk_wire_spool'">

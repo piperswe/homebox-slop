@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose, offered } from "./form-controls";
 
 async function ownershipFixture(request: APIRequestContext) {
   const email = `garage-cost-${crypto.randomUUID()}@example.test`;
@@ -69,7 +70,7 @@ test("records costs, filters the ledger and downloads a redacted buyer history f
   const editor = page.locator("form").filter({
     has: page.getByRole("heading", { name: "Record expense or credit" }),
   });
-  await editor.getByRole("combobox", { name: "Category", exact: true }).selectOption("fuel");
+  await choose(editor.getByRole("combobox", { name: "Category", exact: true }), "fuel");
   await editor.getByLabel("Description").fill("Fuel receipt");
   await editor.getByLabel("Date", { exact: true }).fill("2025-01-05");
   await editor.getByLabel("Amount", { exact: true }).fill("60.25");
@@ -77,7 +78,7 @@ test("records costs, filters the ledger and downloads a redacted buyer history f
   await expect(page.getByText("Fuel receipt", { exact: true })).toBeVisible();
   const costs = page.getByRole("region", { name: "Ownership costs" });
   await costs.getByLabel("Year", { exact: true }).fill("2025");
-  await costs.getByRole("combobox", { name: "Category", exact: true }).selectOption("fuel");
+  await choose(costs.getByRole("combobox", { name: "Category", exact: true }), "fuel");
   await costs.getByRole("button", { name: "Apply filters" }).click();
   await expect(costs.getByText("Fuel · $60.25", { exact: true })).toBeVisible();
   await expect(costs.getByText("Private owner phone 555-555-5555", { exact: true })).toHaveCount(0);
@@ -156,7 +157,14 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await form.getByLabel("Date", { exact: true }).fill("2025-09-01");
   await form.getByLabel("Amount (USD)", { exact: true }).fill("25000");
+  // The review is required of the form itself, not only by its Save button.
+  const unmet = () =>
+    form.evaluate((form: HTMLFormElement) =>
+      [...form.elements].filter(e => !(e as HTMLInputElement).validity.valid).map(e => (e as HTMLInputElement).name)
+    );
+  expect(await unmet()).toEqual(["review-sale"]);
   await form.getByLabel("I reviewed the outstanding work and retained parts.").check();
+  expect(await unmet()).toEqual([]);
   await form.getByRole("button", { name: "Save", exact: true }).click();
   const partsReview = page.getByRole("alertdialog");
   await expect(partsReview.getByText(/Retained original carburetor/)).toBeVisible();
@@ -219,7 +227,7 @@ test("attributes an expense while preserving separate project budget, estimate a
   await editor.getByLabel("Date", { exact: true }).fill("2025-02-14");
   await editor.getByLabel("Amount", { exact: true }).fill("25.00");
   await editor.getByText("Evidence and links", { exact: true }).click();
-  await editor.getByRole("combobox", { name: "Related restoration project", exact: true }).selectOption(projectId);
+  await choose(editor.getByRole("combobox", { name: "Related restoration project", exact: true }), projectId);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await expect(projectRow.getByText("$25.00", { exact: true })).toBeVisible();
 });
@@ -290,27 +298,28 @@ test.describe("credit visit selection", () => {
     const editor = costs.locator("form").filter({
       has: page.getByRole("heading", { name: /expense or credit/ }),
     });
-    await editor.getByRole("combobox", { name: "Expense type" }).selectOption("credit");
+    await choose(editor.getByRole("combobox", { name: "Expense type" }), "credit");
     await editor.getByText("Evidence and links", { exact: true }).click();
     const selector = editor.getByRole("combobox", { name: "Related service visit" });
     const loadOlder = editor.getByRole("button", { name: "Load older service records" });
-    const oldOption = selector.getByRole("option", { name: oldVisit });
+    const visits = () => offered(selector, "label");
+    const oldOption = expect.stringContaining(oldVisit);
     await expect(loadOlder).toBeVisible();
-    await expect(selector.getByRole("option")).toHaveCount(31);
-    await expect(oldOption).toHaveCount(0);
+    await expect.poll(visits).toHaveLength(31);
+    expect(await visits()).not.toContainEqual(oldOption);
     await loadOlder.click();
     const retry = editor.getByRole("button", { name: "Try again", exact: true });
     await expect(retry).toBeVisible();
-    await expect(oldOption).toHaveCount(0);
+    expect(await visits()).not.toContainEqual(oldOption);
     await retry.click();
     await expect(retry).toBeVisible();
-    await expect(oldOption).toHaveCount(0);
+    expect(await visits()).not.toContainEqual(oldOption);
     await retry.click();
-    await expect(oldOption).toHaveCount(1);
+    await expect.poll(visits).toContainEqual(oldOption);
     expect(staleScopes).toHaveLength(0);
-    await expect(selector.getByRole("option")).toHaveCount(33);
+    await expect.poll(visits).toHaveLength(33);
     await expect(loadOlder).toHaveCount(0);
-    await selector.selectOption(oldVisitId);
+    await choose(selector, oldVisitId);
     const creditTitle = "Reimbursement for older service";
     await editor.getByLabel("Description").fill(creditTitle);
     await editor.getByLabel("Date", { exact: true }).fill("2025-02-05");
@@ -333,8 +342,8 @@ test.describe("credit visit selection", () => {
     await costs.getByRole("listitem").filter({ hasText: creditTitle }).getByRole("button", { name: "Edit" }).click();
     await editor.getByText("Evidence and links", { exact: true }).click();
     await expect(loadOlder).toBeVisible();
-    await expect(selector).toHaveValue(oldVisitId);
-    await expect(selector.getByRole("option", { name: "Currently linked record" })).toHaveCount(1);
+    await expect(selector).toHaveAttribute("data-value", oldVisitId);
+    await expect(selector).toHaveText("Currently linked record");
     await editor.getByLabel("Description").fill("Reimbursement after review");
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect(costs.getByText("Reimbursement after review", { exact: true })).toBeVisible();
@@ -429,28 +438,31 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await page.getByRole("button", { name: "Show costs" }).click();
   await page.getByRole("button", { name: "Record disposition" }).click();
   const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Record disposition" }) });
-  await edit.getByLabel("Disposition type").selectOption("gift");
-  await expect(edit.getByLabel("Date precision")).toHaveValue("unknown");
+  const activity = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
+  await choose(edit.getByLabel("Disposition type"), "gift");
+  await expect(edit.getByLabel("Date precision")).toHaveAttribute("data-value", "unknown");
   await expect(edit.getByLabel("Date", { exact: true })).toHaveCount(0);
   await edit.getByLabel("Proceeds (USD)").fill("0");
   await edit.getByLabel("Source notes").fill("Donation receipt without a date");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  await expect(page.getByText("Date unknown", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Date unknown", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(saved.disposition).toMatchObject({ kind: "gift", precision: "unknown", proceeds: { amountMinor: 0 } });
   expect(saved.disposition.date).toBeUndefined();
 
   await page.getByRole("button", { name: "Edit disposition" }).click();
-  await edit.getByLabel("Date precision").selectOption("month");
+  await choose(edit.getByLabel("Date precision"), "month");
   await edit.getByLabel("Date", { exact: true }).fill("2025-02");
   await edit.getByLabel("Proceeds (USD)").clear();
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  await expect(page.getByText("2025-02", { exact: true })).toBeVisible();
+  await expect(activity.getByText("2025-02", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const corrected = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(corrected.disposition).toMatchObject({
@@ -461,14 +473,11 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   expect(corrected.disposition.proceeds).toBeUndefined();
 
   await page.getByRole("button", { name: "Edit disposition" }).click();
-  await edit.getByLabel("Date precision").selectOption("day");
+  await choose(edit.getByLabel("Date precision"), "day");
   await edit.getByLabel("Date", { exact: true }).fill("2025-02-03");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  const activity = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
   await expect(activity.getByRole("listitem").getByText("Gifted", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
 
@@ -488,7 +497,7 @@ test("reviews a partial disposition CSV before making the vehicle former", async
   const panel = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Capture documents and mileage" }),
   });
-  await panel.getByLabel("Capture type").selectOption("csv");
+  await choose(panel.getByLabel("Capture type"), "csv");
   await panel.getByLabel("Add original file").setInputFiles({
     name: "partial-disposition.csv",
     mimeType: "text/csv",
@@ -498,7 +507,7 @@ test("reviews a partial disposition CSV before making the vehicle former", async
     ),
   });
   await panel.getByRole("button", { name: "Save original to item" }).click();
-  await expect(panel.getByLabel("Original attachment")).not.toHaveValue("");
+  await expect(panel.getByLabel("Original attachment")).not.toHaveAttribute("data-value", "");
   await panel.getByRole("button", { name: "Dry-run CSV" }).click();
   await expect(panel.getByText("Only the year is recorded")).toBeVisible();
   const before = await (await request.get(`${path}/vehicle`, { headers })).json();

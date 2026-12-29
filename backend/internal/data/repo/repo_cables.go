@@ -159,8 +159,14 @@ func (r *EntityRepository) CableProfileOverview(ctx context.Context, gid, id uui
 		if e != nil {
 			return CableDetail{}, e
 		}
-		for _, l := range links {
-			o.Installed = append(o.Installed, l.Snapshot)
+		if len(links) > 0 {
+			catalog, e := cableCatalog(ctx, db, gid)
+			if e != nil {
+				return CableDetail{}, e
+			}
+			for _, l := range links {
+				o.Installed = append(o.Installed, catalog.DescribeConnection(l.Snapshot))
+			}
 		}
 	}
 	d.Overview = o

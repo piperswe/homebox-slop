@@ -87,8 +87,15 @@ func connectionHistory(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (
 	if err != nil {
 		return out, err
 	}
+	if len(links) == 0 {
+		return out, nil
+	}
+	catalog, err := cableCatalog(ctx, db, gid)
+	if err != nil {
+		return out, err
+	}
 	for _, l := range links {
-		out.Links = append(out.Links, CableConnection{ID: l.ID, EndpointID: l.EndpointID, PortID: l.PortID, ConfigurationID: l.ConfigurationID, ConnectedAt: l.ConnectedAt, DisconnectedAt: l.DisconnectedAt, Snapshot: l.Snapshot, Revision: l.Revision})
+		out.Links = append(out.Links, CableConnection{ID: l.ID, EndpointID: l.EndpointID, PortID: l.PortID, ConfigurationID: l.ConfigurationID, ConnectedAt: l.ConnectedAt, DisconnectedAt: l.DisconnectedAt, Snapshot: catalog.DescribeConnection(l.Snapshot), Revision: l.Revision})
 	}
 	return out, nil
 }

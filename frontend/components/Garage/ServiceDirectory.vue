@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import ServicePackageDirectory from "~/components/Garage/ServicePackageDirectory.vue";
   import { Button } from "~/components/ui/button";
@@ -204,96 +206,63 @@
     <fieldset v-else class="space-y-3" :disabled="!current || busy">
       <label v-if="section === 'providers'" class="grid gap-1"
         >{{ t("service_log.provider") }}
-        <select
+        <FormSelect
           v-model="currentProvider"
-          class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-          @change="load"
-        >
-          <option value="">{{ t("service_log.new_provider") }}</option>
-          <option v-for="item in providers" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+          :options="[
+            { value: '', label: t('service_log.new_provider') },
+            ...providers.map(item => ({ value: item.id, label: item.name })),
+          ]"
+          @change="load()"
+        />
       </label>
       <label v-if="section === 'roles'" class="grid gap-1"
         >{{ t("service_log.role") }}
-        <select
+        <FormSelect
           v-model="currentRole"
-          class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-          @change="load"
-        >
-          <option value="">{{ t("service_log.new_role") }}</option>
-          <option v-for="item in roles" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+          :options="[
+            { value: '', label: t('service_log.new_role') },
+            ...roles.map(item => ({ value: item.id, label: item.name })),
+          ]"
+          @change="load()"
+        />
       </label>
       <label v-if="section === 'catalog'" class="grid gap-1"
         >{{ t("service_log.operation") }}
-        <select
+        <FormSelect
           v-model="currentOperation"
-          class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-          @change="load"
-        >
-          <option value="">{{ t("service_log.new_operation") }}</option>
-          <option v-for="item in operations.filter(o => o.custom)" :key="item.key" :value="item.key">
-            {{ item.label }}
-          </option>
-        </select>
+          :options="[
+            { value: '', label: t('service_log.new_operation') },
+            ...operations.filter(o => o.custom).map(item => ({ value: item.key, label: item.label })),
+          ]"
+          @change="load()"
+        />
       </label>
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid gap-1"
-          >{{ t("service_log.name")
-          }}<input
-            v-model="name"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            maxlength="200"
+          >{{ t("service_log.name") }}<input v-model="name" class="form-field" required maxlength="200"
         /></label>
         <template v-if="section === 'providers'">
           <label class="grid gap-1"
-            >{{ t("service_log.contact")
-            }}<input
-              v-model="contact"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              maxlength="500"
+            >{{ t("service_log.contact") }}<input v-model="contact" class="form-field" maxlength="500"
           /></label>
           <label class="grid gap-1"
-            >{{ t("service_log.location")
-            }}<input
-              v-model="location"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              maxlength="500"
+            >{{ t("service_log.location") }}<input v-model="location" class="form-field" maxlength="500"
           /></label>
           <label class="grid gap-1"
-            >{{ t("service_log.notes")
-            }}<textarea
-              v-model="notes"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              maxlength="2500"
-            />
+            >{{ t("service_log.notes") }}<textarea v-model="notes" class="form-field" maxlength="2500" />
           </label>
-          <label class="flex items-center gap-2"
-            ><input v-model="diy" type="checkbox" />{{ t("service_log.diy") }}</label
-          >
+          <label class="flex items-center gap-2"><Checkbox v-model="diy" />{{ t("service_log.diy") }}</label>
         </template>
         <label v-else class="grid gap-1"
           >{{ t("service_log.component") }}
-          <input
-            v-model="component"
-            list="garage-service-components"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            :disabled="!!role"
-          />
+          <input v-model="component" list="garage-service-components" class="form-field" required :disabled="!!role" />
           <datalist id="garage-service-components">
             <option v-for="value in components" :key="value" :value="value" />
           </datalist>
         </label>
         <label v-if="section === 'roles'" class="grid gap-1"
           >{{ t("service_log.position") }}
-          <input
-            v-model="position"
-            list="garage-service-positions"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            :disabled="!!role"
-          />
+          <input v-model="position" list="garage-service-positions" class="form-field" :disabled="!!role" />
           <datalist id="garage-service-positions">
             <option v-for="value in positions" :key="value" :value="value" />
           </datalist>
@@ -303,18 +272,17 @@
             >{{ t("service_log.operation_key")
             }}<input
               v-model="operationKey"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              class="form-field"
               required
               :disabled="!!operation"
               pattern="[a-z][a-z0-9_.-]*"
           /></label>
           <label class="grid gap-1"
             >{{ t("service_log.effect") }}
-            <select v-model="effect" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
-              <option v-for="value in effectOptions" :key="value" :value="value">
-                {{ value.replaceAll("_", " ") }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="effect"
+              :options="effectOptions.map(value => ({ value: value, label: value.replaceAll('_', ' ') }))"
+            />
           </label>
         </template>
       </div>
@@ -326,38 +294,25 @@
         >
           <label class="grid gap-1"
             >{{ t("service_log.field_key")
-            }}<input
-              v-model="field.id"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              required
-              pattern="[a-z][a-z0-9_.-]*"
+            }}<input v-model="field.id" class="form-field" required pattern="[a-z][a-z0-9_.-]*"
           /></label>
           <label class="grid gap-1"
-            >{{ t("service_log.name")
-            }}<input
-              v-model="field.label"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              required
+            >{{ t("service_log.name") }}<input v-model="field.label" class="form-field" required
           /></label>
           <label class="grid gap-1"
             >{{ t("service_log.field_type") }}
-            <select
+            <FormSelect
               v-model="field.type"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            >
-              <option v-for="type in ['text', 'number', 'integer', 'date', 'enum', 'boolean']" :key="type">
-                {{ type }}
-              </option>
-            </select>
+              :options="
+                ['text', 'number', 'integer', 'date', 'enum', 'boolean'].map(type => ({ value: type, label: type }))
+              "
+            />
           </label>
           <label v-if="['enum', 'number', 'integer'].includes(field.type)" class="grid gap-1"
-            >{{ t("service_log.field_options")
-            }}<input
-              v-model="field.optionsText"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+            >{{ t("service_log.field_options") }}<input v-model="field.optionsText" class="form-field"
           /></label>
           <label class="flex items-center gap-2"
-            ><input v-model="field.required" type="checkbox" />{{ t("service_log.required") }}</label
+            ><Checkbox v-model="field.required" />{{ t("service_log.required") }}</label
           >
           <Button type="button" size="sm" variant="outline" @click="fields.splice(index, 1)">{{
             t("service_log.remove_field")
@@ -372,9 +327,7 @@
           >{{ t("service_log.add_field") }}</Button
         >
       </div>
-      <label class="flex items-center gap-2"
-        ><input v-model="retired" type="checkbox" />{{ t("service_log.retired") }}</label
-      >
+      <label class="flex items-center gap-2"><Checkbox v-model="retired" />{{ t("service_log.retired") }}</label>
       <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
       <div class="flex gap-2">
         <Button v-write-guard type="submit">{{ t("service_log.save") }}</Button>
