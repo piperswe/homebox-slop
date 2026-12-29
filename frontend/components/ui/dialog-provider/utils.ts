@@ -37,6 +37,7 @@ export enum DialogID {
   ItemDocument = "item-document",
   ItemVideo = "item-video",
   ItemVideoUpload = "item-video-upload",
+  ItemSetup = "item-setup",
   ItemTableSettings = "item-table-settings",
   PrintLabelTemplate = "print-label-template",
   ProductFind = "product-find",

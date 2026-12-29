@@ -70,7 +70,7 @@
       )
   );
   function detailLink(id: string, setup: boolean) {
-    return `/item/${id}${setup ? "?tab=issues" : ""}`;
+    return `/item/${id}${setup ? "/edit?setup=vehicle" : ""}`;
   }
   const browse: ItemBrowseView = {
     href: item => detailLink(item.id, view.value !== "list"),

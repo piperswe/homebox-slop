@@ -128,6 +128,8 @@
       "research_notes": "Research and notes",
       "map_route": "Maps and routes"
     },
+    "automatic": "Automatic: photos, videos and files",
+    "organize": "Find or organize categories",
     "search": "Search categories",
     "fields": {
       "author": "Author",
@@ -214,7 +216,7 @@
     "browse_attachments": "Browse attachments",
     "previous": "Previous",
     "next": "Next",
-    "review_files": "Review files",
+    "review_files": "Choose a category for each file",
     "add_link": "Add link",
     "link_url": "Link URL",
     "apply_suggestion": "Use {category}",
@@ -764,8 +766,11 @@
         "truncated": "Showing the first 256 KiB. Download the file to read the rest."
       },
       "upload_controls": {
-        "add_photo": "Add Photo",
-        "attach_file": "Attach File",
+        "add_photo": "Take photo",
+        "add_reviewed": "Add selected files",
+        "more": "More ways to add",
+        "saved_as": "New files are saved as: {category}",
+        "attach_file": "Add file",
         "busy": "Another upload is still in progress",
         "category": "Attachment category",
         "failure": {
@@ -773,7 +778,7 @@
           "rejectedTooLarge": "Could not upload {name}: the server or a proxy refused it as too large",
           "tooLarge": "{name} is larger than the server's {limit} MB upload limit"
         },
-        "record_video": "Record Video",
+        "record_video": "Record video",
         "title": "Add photos and files",
         "uploading": "Uploading {current} of {total}…"
       },
@@ -2103,15 +2108,16 @@
     },
     "ownership": {
       "title": "Ownership records",
-      "documents": "Documents",
+      "documents": "Labeled documents",
       "warranties": "Warranties",
       "renewals": "Registration and inspections",
       "provenance": "Provenance and originality",
       "load_failed": "Could not load ownership records.",
       "write_failed": "Could not save the ownership record.",
       "read_only": "Enable Garage and connect to the server to change these records.",
-      "add_document": "Index an attachment",
-      "no_documents": "Index an existing item attachment to make it easier to find.",
+      "add_document": "Label a document",
+      "no_documents": "No labeled documents yet.",
+      "documents_hint": "Give an attached file a title, category and date to find it here and link it to warranties and service. The file itself stays in its item's attachments.",
       "attachment": "Original attachment",
       "attachment_owner": "Item holding the original",
       "category": "Category",
@@ -2119,9 +2125,9 @@
       "search_document": "Search titles",
       "document_date": "Document date",
       "open_original": "Open original",
-      "remove_document": "Remove index entry",
-      "original_in_use": "Attachments on this item are indexed under {items}. Remove those index entries before deleting the original item.",
-      "confirm_remove_document": "Remove this index entry? The original attachment stays on its item.",
+      "remove_document": "Remove label",
+      "original_in_use": "Files attached to this item are labeled documents of {items}. Remove those labels before deleting this item.",
+      "confirm_remove_document": "Remove this label? The attached file stays on its item.",
       "link_document": "Link evidence",
       "link_document_title": "Link evidence to {title}",
       "link_target": "Related record",
@@ -2167,7 +2173,8 @@
       "manage_warranties": "Manage warranties",
       "warranty_kind": "Warranty type",
       "warranty_name": "Warranty name",
-      "no_warranties": "Add a warranty for this item or link its existing item warranty.",
+      "no_warranties": "No additional warranties.",
+      "additional_hint": "Warranties listed here are kept in addition to the item's own: extended or aftermarket contracts, and earlier periods of a renewed warranty.",
       "starts_on": "Start date",
       "duration_months": "Duration in months",
       "duration_days": "Additional days",
@@ -3323,7 +3330,6 @@
     "require_item": "Only show routes that use {name}.",
     "this_item": "This item",
     "remove_paths": "This will remove {count} related paths. Continue?",
-    "setup_cable": "Set up cable",
     "reserved": "Reserved",
     "uses": {
       "title": "Where used",
@@ -3385,8 +3391,51 @@
     "location_label": "Location sections",
     "no_subitems": "No subitems."
   },
+  "item_setup": {
+    "action": "Set up this item as…",
+    "title": "Set up {name}",
+    "description": "Choose what this item is, or what else to keep about it. Nothing changes until you save on the next screen.",
+    "becomes": "This item is a…",
+    "keeps": "Also keep",
+    "choices": {
+      "vehicle": {
+        "label": "Vehicle",
+        "hint": "Car, motorcycle, bicycle or trailer: service history, usage, wheels, parts and documents."
+      },
+      "cable": {
+        "label": "Cable or wire",
+        "hint": "Connectors, length, tests and matching ports. A lot can be split into separate cables."
+      },
+      "wheels": {
+        "label": "Wheel or tire",
+        "hint": "Sizes, tread and where it is fitted."
+      },
+      "equipment": {
+        "label": "Meters, parts and ports",
+        "hint": "Usage readings, parts fitted to it, and its connections."
+      },
+      "ownership": {
+        "label": "Ownership records",
+        "hint": "Labeled documents, extra warranties, renewals and provenance."
+      },
+      "issues": {
+        "label": "Issues",
+        "hint": "Faults, inspections and repairs to follow up."
+      },
+      "plans": {
+        "label": "Service plans",
+        "hint": "Repeating maintenance by date or by use."
+      }
+    }
+  },
   "items": {
     "add": "Add",
+    "additional_warranties": "{count} additional warranty in Ownership | {count} additional warranties in Ownership",
+    "all_photos": "All {count} photos",
+    "filled_in": "Filled in",
+    "not_filled_in": "Not filled in",
+    "not_filled_in_list": "Not filled in:",
+    "open_photo": "Open photo {title}",
     "advanced": "Advanced",
     "archived": "Archived",
     "archive": "Archive",
@@ -3405,6 +3454,8 @@
     "video": "Video",
     "attachments": "Attachments",
     "changes_persisted_immediately": "Changes to attachments will be saved immediately",
+    "close_sections": "Close all sections",
+    "open_sections": "Open all sections",
     "created_at": "Created At",
     "custom_fields": "Custom Fields",
     "decrease_quantity": "Decrease quantity",
@@ -3443,6 +3494,12 @@
       "view_pdf": "View PDF",
       "view_text": "View text file",
       "lookup_barcode": "Scan / Lookup Product Barcode",
+      "attachments_saved": "Files are saved right away. Save changes and Cancel above do not affect them.",
+      "sale_change": "Change the date, price or type in Ownership",
+      "sale_locked": "This was recorded in Garage. Turn Garage on to change the date, price or type.",
+      "sale_record": "Record the sale in Ownership",
+      "warranty_renewed": "Renewed the warranty?",
+      "warranty_renew_link": "Start a new period in Ownership",
       "lookup_applied": "Applied. Save the item to keep the changes.",
       "view_video": "View video"
     },
@@ -4722,10 +4779,10 @@
     "csv": "Download CSV",
     "add_expense": "Record expense or credit",
     "edit_expense": "Edit expense or credit",
-    "record_purchase": "Record purchase",
+    "edit_purchase": "Edit purchase",
     "record_valuation": "Record valuation",
     "record_sale": "Record sale",
-    "record_disposition": "Record disposition",
+    "record_disposition": "Record sale or other disposal",
     "disposition": {
       "type": "Disposition type",
       "precision": "Date precision",
@@ -4734,9 +4791,11 @@
       "period_proceeds": "Proceeds in selected period",
       "missing_count": "Dispositions with unknown proceeds: {count}",
       "date_gap": "Dispositions omitted because their dates are uncertain: {count}",
-      "edit": "Edit disposition",
+      "edit": "Edit sale or disposal",
       "clear": "Clear disposition",
-      "confirm_clear": "I’ve reviewed pending work and want to clear this disposition.",
+      "confirm_clear": "I’ve reviewed pending work and want to clear this disposition. Its type, date, notes and proceeds are removed. The buyer and sale notes stay.",
+      "undo": "Undo sale",
+      "confirm_undo": "I’ve reviewed pending work and want to undo this sale. Only the sale date is removed. The buyer, sale notes and price stay.",
       "checklist": "Review pending work and retained parts",
       "notice": "This vehicle moves to Former vehicles. Active tracking and reminders pause.",
       "review": "I’ve reviewed pending work and retained parts.",
@@ -4784,12 +4843,9 @@
     "current_link": "Currently linked record",
     "stock_purchase": "Purchased stock item",
     "delete_expense": "Permanently delete this expense or credit?",
-    "sale_checklist": "Sale checklist",
     "pending_maintenance": "{count} pending maintenance records",
     "open_issues": "{count} outstanding issues",
     "retained_parts": "{count} retained parts",
-    "sale_notice": "Recording the sale moves this vehicle to Former vehicles, stops reminders, and keeps its history.",
-    "review_sale": "I reviewed the outstanding work and retained parts.",
     "categories": {
       "maintenance": "Maintenance",
       "repair": "Repair",

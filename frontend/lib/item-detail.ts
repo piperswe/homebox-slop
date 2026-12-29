@@ -44,6 +44,7 @@ const sections: Partial<Record<ItemTab, readonly string[]>> = {
   usage: ["readings", "energy"],
   issues: ["issues", "inspections", "projects"],
   service: ["upcoming", "history", "plans"],
+  maintenance: ["plans"],
 };
 type Destination = { tab: ItemTab; section?: string };
 type RecordHint = { kind: "visit" | "appointment"; id: string };
@@ -124,6 +125,30 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     unavailable,
     focus: hint?.tab === tab ? hash : undefined,
   };
+}
+
+/** What an ordinary item keeps out of sight until it has records or a link asks for it. */
+export type OptionalSection = "financial" | "equipment" | "ownership" | "issues" | "cable" | "wheels" | "plans";
+
+/** What the "Set up this item as" dialog can offer. */
+export type SetupChoice = "vehicle" | "cable" | "wheels" | "equipment" | "ownership" | "issues" | "plans";
+
+export function requestedSections(fullPath: string): OptionalSection[] {
+  const { path, raw, hash } = parts(fullPath);
+  const query = new URLSearchParams(raw);
+  const tabs = query.getAll("tab");
+  const [tab] = tabs;
+  const [section] = query.getAll("section");
+  const asked: OptionalSection[] = [];
+  if (tabs.length === 1 && (tab === "financial" || tab === "equipment" || tab === "ownership" || tab === "issues"))
+    asked.push(tab);
+  if (!tabs.length && /\/garage\/[^/]+\/?$/.test(path)) asked.push("issues");
+  if (tab === "equipment" && section === "wheels") asked.push("wheels");
+  if ((tab === "maintenance" || tab === "service") && section === "plans") asked.push("plans");
+  if (hash === "#cable-profile") asked.push("equipment", "cable");
+  if (hash === "#garage-ownership") asked.push("ownership");
+  if (hash === "#purchase-details" || hash === "#market-value-details") asked.push("financial");
+  return asked;
 }
 
 // Keep unrelated query segments byte-for-byte. Router query objects normalize
