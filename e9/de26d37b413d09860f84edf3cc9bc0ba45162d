@@ -1,0 +1,19 @@
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_9b7230078dc6c9::t_3c102e9cea993e 5-7,15,17,25,30-33,43,51,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9de26d37b413d09860f84edf3cc9bc0ba45162d",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
