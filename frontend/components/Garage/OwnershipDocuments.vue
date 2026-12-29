@@ -455,6 +455,7 @@
         {{ $t("garage.ownership.category") }}
         <FormSelect
           v-model="category"
+          class="min-w-44"
           :options="[
             { value: '', label: $t('garage.ownership.all_categories') },
             ...categories.map(value => ({ value: value, label: $t(`garage.ownership.categories.${value}`) })),

@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends FormSelectValue">
   import type { HTMLAttributes } from "vue";
   import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger } from "~/components/ui/select";
+  import { cn } from "~/lib/utils";
   import {
     controlBlocked,
     isBlank,
@@ -44,6 +45,14 @@
     }
     return result;
   });
+
+  // Reka sets aria-required from its own `required`, which would make its hidden
+  // select take part in validation as well, and lets nothing passed in win.
+  watch(
+    [trigger, () => props.required],
+    () => trigger.value?.$el.setAttribute("aria-required", String(!!props.required)),
+    { flush: "post", immediate: true }
+  );
 
   const blocked = () => props.disabled || controlBlocked(trigger.value?.$el);
 
@@ -97,9 +106,8 @@
       <SelectTrigger
         ref="trigger"
         v-bind="$attrs"
-        :class="props.class"
+        :class="cn('gap-2', props.class)"
         :data-value="String(modelValue ?? '')"
-        :aria-required="required || undefined"
         :aria-invalid="!!message || undefined"
         :aria-describedby="message ? messageId : ($attrs['aria-describedby'] as string | undefined)"
         @keydown="typeahead"

@@ -598,10 +598,10 @@
             >
           </template>
           <div class="flex flex-wrap gap-2 border-t pt-3">
-            <Button type="submit">{{ preview ? "Confirm test" : "Preview test" }}</Button>
             <Button v-if="preview" type="button" variant="outline" class="border-foreground/70" @click="revise"
               >Revise</Button
             >
+            <Button type="submit">{{ preview ? "Confirm test" : "Preview test" }}</Button>
             <Button
               type="button"
               variant="outline"

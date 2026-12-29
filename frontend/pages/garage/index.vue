@@ -307,7 +307,7 @@
           <FormSelect
             id="garage-kind"
             v-model="kind"
-            class="sm:w-auto"
+            class="sm:w-auto sm:min-w-40"
             :options="[
               { value: '', label: $t('garage.all_kinds') },
               ...kinds.map(entry => ({ value: entry.key, label: vehicleKindName(kinds, entry.key, t, te) })),

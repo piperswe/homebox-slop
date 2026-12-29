@@ -159,7 +159,7 @@
       <label v-if="!correction && stock.movements[0]?.remainingMm != null" class="cable-label"
         ><Checkbox v-model="restock" /> Record increased balance as restock</label
       >
-      <Button type="submit" :disabled="busy || blocked">Record measurement</Button>
+      <Button type="submit" class="mt-2" :disabled="busy || blocked">Record measurement</Button>
       <p v-for="m in stock.movements" :key="m.id">
         {{ fmtDate(m.occurredAt, "short", "datetime") }} · {{ optionLabel(m.operation) }} ·
         {{ length(m.remainingMm) }} · {{ m.snapshot }}

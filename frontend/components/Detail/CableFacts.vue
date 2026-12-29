@@ -52,10 +52,10 @@
     <template v-if="!summary">
       <div v-for="path in profile.paths" :key="path.id" class="border-t pt-2">
         <strong
-          >{{ end(path.from) }} {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] }}
+          >{{ end(path.from) }} {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "–" }}
           {{ end(path.to) }}</strong
         >
-        · {{ optionLabel(path.kind) }} · {{ path.protocols?.join(", ") }} {{ path.mapping }}
+        · {{ [optionLabel(path.kind), path.protocols?.join(", "), path.mapping].filter(Boolean).join(" · ") }}
         <p v-if="path.configurationId">{{ profile.configurations.find(c => c.id === path.configurationId)?.label }}</p>
         <p v-if="path.converter">
           {{ path.converter.details }}
@@ -66,7 +66,9 @@
           >
         </p>
         <p v-for="(ch, i) in path.channels" :key="ch.id ?? i">
-          {{ ch.signal }} · {{ ch.inputRole }} → {{ ch.outputRole }} {{ ch.mapping }}
+          {{ ch.signal
+          }}<template v-if="ch.inputRole || ch.outputRole"> · {{ ch.inputRole }} → {{ ch.outputRole }}</template>
+          {{ ch.mapping }}
         </p>
       </div>
       <div v-for="config in profile.configurations" :key="config.id">
