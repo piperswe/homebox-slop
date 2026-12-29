@@ -808,11 +808,13 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(correctedVisit.reading).toEqual(editedVisit.reading);
   // The HTTP response precedes Vue closing the prior editor and refreshing the list.
   await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
+  // Only the adaptive service feed has a clickable amount on the visit row.
+  if (adaptiveDetail) await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Service details" }).click();
   const correctedIndex = corrected.visits.findIndex(v => v.id === visit.id);
   const readingAllocation = page.getByRole("group", { name: `Allocation ${correctedIndex + 1}`, exact: true });
+  await expect(readingAllocation.getByLabel("Amount", { exact: true }).first()).toHaveValue("185.00");
   const keepReading = readingAllocation.getByRole("checkbox", { name: "Keep the linked reading" });
   await expect(keepReading).toBeChecked();
   // Keeping a linked reading while changing its date must be explicitly refused.
