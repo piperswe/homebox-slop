@@ -115,6 +115,19 @@ async function switchCollection(page: Page, collection: string) {
 
 const activeCollection = (page: Page) => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
 
+/**
+ * Waits until the collection is known for good. The first settings answer in a new browser
+ * says whose preferences these are, and drops a collection chosen before that.
+ */
+async function collectionSettled(page: Page, collection: string) {
+  await expect
+    .poll(async () => {
+      const owner = await page.evaluate(() => localStorage.getItem("homebox/preferences/owner"));
+      return owner ? activeCollection(page) : null;
+    })
+    .toBe(collection);
+}
+
 async function pullToRefresh(page: Page) {
   await page
     .locator("main")
@@ -678,7 +691,7 @@ test.describe("a collection that changes under the page", () => {
       await route.fulfill({ response }).catch(() => undefined);
     });
     await page.goto(`/template/${id}`);
-    await expect.poll(() => activeCollection(page)).toBe(first);
+    await collectionSettled(page, first);
     const alert = page.getByRole("alert").filter({ hasText: "Failed to load template" });
     await expect(alert).toBeVisible();
 
@@ -729,7 +742,7 @@ test.describe("a collection that changes under the page", () => {
     });
     await page.goto(`/template/${id}`);
     await expect(title(page, "First's template")).toBeVisible();
-    await expect.poll(() => activeCollection(page)).toBe(first);
+    await collectionSettled(page, first);
     await page.getByRole("main").getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit Template" });
     await dialog.getByRole("textbox", { name: "Template Name" }).fill("Renamed in the first");
@@ -751,7 +764,7 @@ test.describe("a collection that changes under the page", () => {
     const entityTypeId = types.find(type => !type.isLocation)!.id;
     await send(page, session, "POST", "/entities", { name: "Boiler", quantity: 1, entityTypeId });
     await page.goto("/maintenance");
-    await expect.poll(() => activeCollection(page)).toBe(first);
+    await collectionSettled(page, first);
     const picker = page.getByRole("combobox", { name: "Select Collection" });
     await expect(picker).toContainText("Switcher's Home");
     // Changed from outside, which the page does not follow until it is loaded again.
@@ -785,7 +798,7 @@ test.describe("a collection that changes under the page", () => {
             });
       await page.goto(`/${kind}/${id}`);
       await expect(title(page, "First's record")).toBeVisible();
-      await expect.poll(() => activeCollection(page)).toBe(first);
+      await collectionSettled(page, first);
       await switchCollection(page, second);
       const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${kind}` });
       await expect(alert).toBeVisible();
