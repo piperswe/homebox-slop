@@ -386,3 +386,14 @@ func TestValueReport_PriceHasNoEstimateDate(t *testing.T) {
 	_, items := f.report()
 	assert.Equal(t, types.Date(time.Time{}), items["priced"].AsOf)
 }
+
+func TestOwnedItems_NothingOwnedIsAnEmptyList(t *testing.T) {
+	ctx := context.Background()
+	f := newValueFixture(t)
+	byLocation, err := tRepos.Groups.StatsLocationsByPurchasePrice(ctx, f.gid)
+	require.NoError(t, err)
+	assert.Equal(t, []TotalsByOrganizer{}, byLocation)
+	byTag, err := tRepos.Groups.StatsTagsByPurchasePrice(ctx, f.gid)
+	require.NoError(t, err)
+	assert.Equal(t, []TotalsByOrganizer{}, byTag)
+}

@@ -196,7 +196,7 @@ func (r *GroupRepository) StatsLocationsByPurchasePrice(ctx context.Context, gid
 	if err != nil {
 		return nil, err
 	}
-	var v []TotalsByOrganizer
+	v := []TotalsByOrganizer{}
 	for _, location := range locations {
 		if sum := sums[location.ID]; sum != nil && sum.Float() > 0 {
 			v = append(v, TotalsByOrganizer{ID: location.ID, Name: location.Name, Total: sum.Float()})
@@ -217,7 +217,7 @@ func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid
 	if err != nil {
 		return nil, err
 	}
-	var v []TotalsByOrganizer
+	v := []TotalsByOrganizer{}
 	for _, t := range tags {
 		if len(t.Edges.Entities) == 0 {
 			continue

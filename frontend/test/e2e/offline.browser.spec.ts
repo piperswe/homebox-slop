@@ -472,6 +472,14 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   try {
     await page.goto(host + "/api/v1/status");
     await seed([...paths, ...ordinary, ...projections]);
+    // Totals from before Home, Value and Insurance shared one definition.
+    const totals = ["/api/v1/value", "/api/v1/groups/statistics", "/api/v1/groups/statistics/tags"];
+    const listing = "/api/v1/entities?totals-fixture";
+    await seed(totals);
+    await page.evaluate(async path => {
+      const cache = await caches.open("hb-api-v1");
+      await cache.put(path, Response.json({ items: [], total: 0, totalPrice: 1100 }));
+    }, listing);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js", { scope: "/" }));
     await expect
@@ -490,6 +498,11 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     expect(await cached(paths)).toEqual(paths.map(() => false));
     expect(await cached(ordinary)).toEqual([true, true]);
     expect(await cached(projections)).toEqual(projections.map(() => false));
+    expect(await cached(totals)).toEqual(totals.map(() => false));
+    expect(await page.evaluate(async path => (await caches.match(path))!.json(), listing)).toEqual({
+      items: [],
+      total: 0,
+    });
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
     expect(await cached(paths)).toEqual(paths.map(() => false));
 
