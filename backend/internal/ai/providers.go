@@ -92,6 +92,9 @@ type contract struct {
 	// cost marks a provider whose replies state what the request cost, in
 	// US dollars under usage.cost. No other provider's figure is believed.
 	cost bool
+	// listing is the query that makes the model list complete. A provider
+	// that states costs also lists prices, which are read only then.
+	listing string
 	// models lists what a documented model can do. A model listed here is
 	// refused for any other operation. An unlisted model is a manual ID,
 	// which only a passing probe can make usable.
@@ -159,6 +162,8 @@ var contracts = map[string]contract{
 	},
 	providerRouter: {
 		label: "OpenRouter", protocol: protocolOpenAI, origin: "https://openrouter.ai/api/v1", cost: true,
+		// Without this the list has only models that produce text.
+		listing:    "output_modalities=all",
 		operations: []string{opList, opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint},
 		sdk:        []string{opList, opEmbed, opRerank, opChat},
 		extra:      map[string]any{"provider": map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}},

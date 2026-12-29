@@ -328,7 +328,7 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		result = perform(client, request.WithContext(sendCtx), req.limit)
 		cancelSend()
 		m := measure(result.body, contracts[r.target.Provider].cost)
-		paid := r.bill(m)
+		paid := r.bill(ctx, m, req.payload, result.err != nil)
 		if r.meter != nil {
 			r.meter.record(paid, m, r.profile.Model)
 			r.meter.outcome(result)
@@ -545,13 +545,25 @@ type bill struct {
 	source string
 }
 
-// bill prefers what the provider charged to the owner's price.
-func (r route) bill(m measured) bill {
+// bill prefers what the provider charged to the owner's price, and that to
+// the price in the provider's catalog. The owner's price replaces the
+// catalog's entirely, also when it cannot price this request. A failed
+// request has no reply to measure, so the catalog cannot price it.
+func (r route) bill(ctx context.Context, m measured, payload []byte, failed bool) bill {
 	if m.hasCost {
 		return bill{m.cost, true, costProvider}
 	}
-	if cost, ok := r.target.Prices[r.profile.Model].cost(m.input, m.output); ok {
-		return bill{cost, true, costManual}
+	if price, manual := r.target.Prices[r.profile.Model]; manual {
+		cost, ok := price.cost(m.input, m.output)
+		return bill{cost, ok, costManual}
+	}
+	if failed || r.profile.Model == "" || !contracts[r.target.Provider].cost {
+		return bill{}
+	}
+	if listed, ok := r.discovered(ctx, m.model); ok {
+		if cost, ok := estimate(r.profile.Operation, listed, m, pictured(payload)); ok {
+			return bill{cost, true, costDiscovered}
+		}
 	}
 	return bill{}
 }

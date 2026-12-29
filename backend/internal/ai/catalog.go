@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/url"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,6 +24,10 @@ type CatalogEntry struct {
 	LastSeen      int64  `json:"lastSeen"`
 	Available     bool   `json:"available"`
 	ContextLength int    `json:"contextLength,omitempty"`
+	// CanonicalSlug is the name the provider answers with for this model.
+	CanonicalSlug string `json:"canonicalSlug,omitempty"`
+	// Price is what the provider's catalog lists, if it lists a usable one.
+	Price *Rates `json:"price,omitempty"`
 }
 
 // Catalog holds the last complete result for one credential scope.
@@ -62,11 +67,16 @@ func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, dra
 	if !draft && settings.Destinations[id] != g.destination() {
 		return catalogRoute{}, ErrPolicy
 	}
-	// Changing key scope must make the previous private catalog unreachable,
-	// including from a still-open selector.
-	access := digest([]any{scope.Group, c.ID, c.CredentialVersion, g.destination(), g.Version, c.Allow, c.Deny})
+	access := catalogAccess(scope, c, g)
 	r := route{runtime: rt, scope: scope, connection: c, target: g, feature: "catalog", profile: Profile{ID: c.ID, Operation: opList}, revision: rev, draft: draft, monthly: st.Active.MonthlyMicros}
 	return catalogRoute{route: r, access: access}, nil
+}
+
+// catalogAccess names the catalog of one key. Changing key scope must make
+// the previous private catalog unreachable, including from a still-open
+// selector.
+func catalogAccess(scope Scope, c Connection, g Target) string {
+	return digest([]any{scope.Group, c.ID, c.CredentialVersion, g.destination(), g.Version, c.Allow, c.Deny})
 }
 
 func (r catalogRoute) read(ctx context.Context) (Catalog, error) {
@@ -200,12 +210,36 @@ func failureCode(err error) string {
 
 type listing struct {
 	Data *[]struct {
-		ID            string `json:"id"`
-		ContextLength int    `json:"context_length"`
+		ID            string                     `json:"id"`
+		ContextLength int                        `json:"context_length"`
+		CanonicalSlug string                     `json:"canonical_slug"`
+		Pricing       map[string]json.RawMessage `json:"pricing"`
 	} `json:"data"`
 	HasMore bool   `json:"has_more"`
 	Next    string `json:"next_page_token"`
 	Last    string `json:"last_id"`
+	Links   struct {
+		Next string `json:"next"`
+	} `json:"links"`
+	// Total is the size of the whole list, where the provider states it.
+	Total *int `json:"total_count"`
+}
+
+// window copies only the position of the next page out of a link the
+// provider supplied. Nothing else in the link is followed.
+func window(link string) (string, bool) {
+	u, err := url.Parse(link)
+	if err != nil {
+		return "", false
+	}
+	query := url.Values{}
+	for _, key := range []string{"offset", "limit"} {
+		value := u.Query().Get(key)
+		if n, err := strconv.ParseUint(value, 10, 31); err == nil && (n > 0 || key == "limit") {
+			query.Set(key, strconv.FormatUint(n, 10))
+		}
+	}
+	return query.Encode(), query.Has("offset")
 }
 
 func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]CatalogEntry, error) {
@@ -214,10 +248,15 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 		e.Available = false
 		models[e.ID] = e
 	}
-	endpoint := r.target.Endpoint + "/models"
+	contract := contracts[r.target.Provider]
+	endpoint, join := r.target.Endpoint+"/models", "?"
+	if contract.listing != "" {
+		endpoint, join = endpoint+"?"+contract.listing, "&"
+	}
 	target := endpoint
 	now := r.runtime.now().Unix()
 	remaining := int64(4 << 20)
+	received := 0
 	for page := 0; page < 20; page++ {
 		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, sdk: true, limit: remaining}, nil)
 		if err != nil {
@@ -227,6 +266,11 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 		var data listing
 		if json.Unmarshal(body, &data) != nil || data.Data == nil {
 			return nil, errProtocol
+		}
+		received += len(*data.Data)
+		// A link past the stated end of the list is not another page.
+		if data.Total != nil && received >= *data.Total {
+			data.Links.Next = ""
 		}
 		for _, item := range *data.Data {
 			if !validName(item.ID) {
@@ -244,17 +288,27 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 				e.FirstSeen = now
 			}
 			e.Available, e.LastSeen, e.ContextLength = true, now, max(0, item.ContextLength)
+			e.CanonicalSlug, e.Price = "", nil
+			if contract.cost {
+				if validName(item.CanonicalSlug) {
+					e.CanonicalSlug = item.CanonicalSlug
+				}
+				e.Price = rates(item.Pricing)
+			}
 			models[item.ID] = e
 			if len(models) > 10000 {
 				return nil, errProtocol
 			}
 		}
+		position, linked := window(data.Links.Next)
 		switch {
 		case data.Next != "":
-			target = endpoint + "?page_token=" + url.QueryEscape(data.Next)
+			target = endpoint + join + "page_token=" + url.QueryEscape(data.Next)
 		case data.HasMore && data.Last != "":
-			target = endpoint + "?after=" + url.QueryEscape(data.Last)
-		case data.HasMore:
+			target = endpoint + join + "after=" + url.QueryEscape(data.Last)
+		case linked && endpoint+join+position != target:
+			target = endpoint + join + position
+		case data.HasMore, data.Links.Next != "":
 			return nil, errProtocol
 		default:
 			result := make([]CatalogEntry, 0, len(models))
