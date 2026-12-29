@@ -1,0 +1,20 @@
+frontend/components/AI/ProfileOverrides.vue
+  s_9b7230078dc6c9::t_6d62b861b2bdd7 16-19,95-99
+  s_9b7230078dc6c9::t_a1c9f03cc03cf0 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f5ca3ef923c1f5721d06e5bebc906a96de7ceea",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
