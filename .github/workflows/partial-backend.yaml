@@ -48,13 +48,18 @@ jobs:
           key: ${{ steps.go-cache.outputs.build-key }}
 
   go-tests:
-    name: Go tests (${{ matrix.shard && format('services {0}/8', matrix.shard) || matrix.suite }})
+    name: Go tests (${{ matrix.shard && format('{0} {1}/{2}', matrix.suite, matrix.shard, matrix.suite == 'app' && 3 || 8) || matrix.suite }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - suite: app
+            shard: 1
+          - suite: app
+            shard: 2
+          - suite: app
+            shard: 3
           - suite: packages
           - suite: data
           - suite: services
@@ -131,7 +136,27 @@ jobs:
           test_flags=(-count=1 "${coverage_flags[@]}" -coverprofile=coverage.out -v)
           case "$GO_TEST_SUITE" in
             app)
-              packages=(./app/...)
+              # The API package alone passes the package timeout, so its
+              # top-level tests are spread over three jobs. The first also
+              # runs the other app packages.
+              api=./app/api
+              tests=$(go test "${coverage_flags[@]}" -cover -list . "$api")
+              pattern=$(printf '%s\n' "$tests" | grep -E '^(Test|Example|Fuzz)[[:alnum:]_]*$' |
+                LC_ALL=C sort | awk -v shard="$GO_TEST_SHARD" '(NR-1)%3 == shard-1' | paste -sd '|' -)
+              if [[ -z "$pattern" ]]; then
+                echo "No tests selected for the app shard" >&2
+                exit 1
+              fi
+              if [[ "$GO_TEST_SHARD" == 1 ]]; then
+                api_path=$(go list "$api")
+                others=()
+                while IFS= read -r package; do
+                  others+=("$package")
+                done < <(go list ./app/... | grep -vxF "$api_path")
+                go test -count=1 "${coverage_flags[@]}" -cover -v "${others[@]}"
+              fi
+              test_flags+=(-run "^($pattern)$")
+              packages=("$api")
               ;;
             packages)
               : "${TEST_POSTGRES_URL:?missing PostgreSQL connection string}"
