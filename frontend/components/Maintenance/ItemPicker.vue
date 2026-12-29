@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import ItemSelector from "~/components/Item/Selector.vue";
+  import { Button } from "~/components/ui/button";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
   // Mounted with the dialog, for the collection the entry will be created in.
@@ -11,6 +12,7 @@
   const { results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
     immediate: true,
   });
+  const failed = computed(() => searchOutcome.value?.success === false);
   // Names repeat, and what this is for has to be the right one of them.
   const items = computed(() => {
     const rows = results.value.filter(item => !item.entityType?.isLocation);
@@ -41,6 +43,7 @@
       :is-loading="isLoading"
       :search-outcome="searchOutcome"
       :trigger-search="triggerSearch"
+      :no-results-text="failed ? $t('items.toast.failed_load_items') : undefined"
     >
       <template #display="{ item: shown }">
         <!-- Long names and places give way to what tells two items apart. -->
@@ -54,5 +57,11 @@
         <template v-else>{{ $t("components.item.selector.placeholder") }}</template>
       </template>
     </ItemSelector>
+    <div v-if="failed" role="alert" class="mt-1 flex flex-wrap items-center gap-2 px-1 text-sm">
+      <p>{{ $t("items.toast.failed_load_items") }}</p>
+      <Button type="button" variant="outline" size="sm" :disabled="isLoading" @click="triggerSearch()">
+        {{ $t("garage.retry") }}
+      </Button>
+    </div>
   </div>
 </template>

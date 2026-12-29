@@ -261,10 +261,11 @@
     refresh: refreshItems,
   } = useAsyncData(
     () => `location-contents:${viewKey.value}`,
-    async () => {
+    async (_nuxt, { signal }) => {
       const target = pageContext.capture(locationId.value);
-      const result = await api.items.getAll({ parentIds: [target.id] }).catch(() => null);
-      if (!target.current()) return;
+      const result = await api.items.getAll({ parentIds: [target.id] }, undefined, signal).catch(() => null);
+      // A newer request, from "Try again", has taken this one's place.
+      if (!target.current() || signal.aborted) return;
       itemListFailed.value = !result || result.error;
       if (!result || result.error) {
         toast.error(t("items.toast.failed_load_items"));

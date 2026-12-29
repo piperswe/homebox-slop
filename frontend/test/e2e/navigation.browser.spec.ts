@@ -566,7 +566,8 @@ test.describe("missing records", () => {
   });
 });
 
-test("trying a tag or location again also brings back what is in it", async ({ page }) => {
+/** A tag and a location with an item in them. */
+async function keeper(page: Page) {
   const session = await register(page, "Keeper");
   await setSessionCookies(page, session);
   const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
@@ -584,10 +585,14 @@ test("trying a tag or location again also brings back what is in it", async ({ p
     parentId: location.id,
     tagIds: [tag.id],
   });
-  for (const [path, record, name] of [
+  return [
     [`/tag/${tag.id}`, "tag", "Workshop"],
     [`/location/${location.id}`, "location", "Tool cupboard"],
-  ] as const) {
+  ] as const;
+}
+
+test("trying a tag or location again also brings back what is in it", async ({ page }) => {
+  for (const [path, record, name] of await keeper(page)) {
     const outage = (url: URL) => /^\/api\/v1\/(entities|tags)(\/|$)/.test(url.pathname);
     await page.route(outage, refuse(500));
     await page.goto(path);
@@ -600,6 +605,37 @@ test("trying a tag or location again also brings back what is in it", async ({ p
     const main = page.getByRole("main");
     await expect(main.getByText("Cordless drill").first(), record).toBeVisible();
     await expect(main.getByRole("alert")).toHaveCount(0);
+  }
+});
+
+test("contents that fail late do not replace the ones that trying again brought", async ({ page }) => {
+  for (const [path, record, name] of await keeper(page)) {
+    const detail = (url: URL) => new RegExp(`^/api/v1/(entities|tags)/${path.split("/").pop()}$`).test(url.pathname);
+    const contents = (url: URL) =>
+      url.pathname === "/api/v1/entities" && (url.searchParams.has("tags") || url.searchParams.has("parentIds"));
+    let failing = true;
+    const held: (() => void)[] = [];
+    await page.route(detail, route => (failing ? refuse(500)(route) : route.continue()));
+    await page.route(contents, async route => {
+      if (!failing) return route.continue();
+      await new Promise<void>(resolve => held.push(resolve));
+      await refuse(500)(route).catch(() => undefined);
+    });
+    await page.goto(path);
+    const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+    await expect(alert).toBeVisible();
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    failing = false;
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(title(page, name)).toBeVisible();
+    const item = page.getByRole("main").getByText("Cordless drill").first();
+    await expect(item).toBeVisible();
+    for (const release of held) release();
+    await page.waitForTimeout(500);
+    await expect(item).toBeVisible();
+    await expect(page.getByText("Failed to load items")).toHaveCount(0);
+    await page.unroute(detail);
+    await page.unroute(contents);
   }
 });
 
@@ -819,6 +855,7 @@ test.describe("a collection that changes under the page", () => {
     await page.goto("/cables");
     const off = page.locator("[data-feature-off]");
     await expect(off).toContainText("You can turn it on in Collection Settings.");
+    await collectionSettled(page, first);
     await switchCollection(page, second);
     await expect(off).toContainText("Only an owner of this collection can turn it on.");
     await expect(off.getByRole("link")).toHaveCount(0);
@@ -1028,6 +1065,26 @@ test("Maintenance entries cannot be started before the collection is known", asy
   release.resolve();
   await create.click();
   await expect(page.getByRole("dialog").getByRole("combobox", { name: "Item" })).toBeVisible();
+});
+
+test("Maintenance says when its items could not be loaded, and loads them again", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/maintenance");
+  const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+  await expect(create).toBeEnabled();
+  await expect.poll(() => activeCollection(page)).toBeTruthy();
+  await page.waitForLoadState("networkidle");
+  const items = (url: URL) => url.pathname === "/api/v1/entities";
+  await page.route(items, refuse(500));
+  await create.click();
+  const dialog = page.getByRole("dialog", { name: "New Entry" });
+  const alert = dialog.getByRole("alert").filter({ hasText: "Failed to load items" });
+  await expect(alert).toBeVisible();
+  await page.unroute(items);
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(alert).toHaveCount(0);
+  await dialog.getByRole("combobox", { name: "Item" }).click();
+  await expect(page.getByRole("option", { name: /Cordless drill/ })).toBeVisible();
 });
 
 test("Maintenance tells items with the same name apart and finds one by what it shows", async ({ page }) => {

@@ -243,11 +243,12 @@
     refresh: refreshItems,
   } = useAsyncData(
     () => `tag-items:${pageKey.value}`,
-    async () => {
+    async (_nuxt, { signal }) => {
       const target = context.capture(tagId.value);
       if (!target.current()) return;
-      const result = await api.items.getAll({ tags: [target.id] }).catch(() => null);
-      if (!target.current()) return;
+      const result = await api.items.getAll({ tags: [target.id] }, undefined, signal).catch(() => null);
+      // A newer request, from "Try again", has taken this one's place.
+      if (!target.current() || signal.aborted) return;
       if (!result || result.error) {
         toast.error(t("items.toast.failed_load_items"));
         return;
