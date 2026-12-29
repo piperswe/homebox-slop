@@ -1,0 +1,22 @@
+backend/internal/data/repo/repo_entity_location_test.go
+  s_9ad021a8257a5d::t_43525f87e34dbc 5,871-900
+  s_9ad021a8257a5d::t_6b3f0670ced3b9 901
+backend/internal/data/repo/repo_entity_location.go
+  s_9ad021a8257a5d::t_d096f918898ee6 452-455,466,468,473,475
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "305c75f9a0828b6e6ed3f80dd89d5fc417dc91ff",
+  "prompts": {},
+  "sessions": {
+    "s_9ad021a8257a5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e718e620-0705-4913-9d97-d233db1bb8d4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
