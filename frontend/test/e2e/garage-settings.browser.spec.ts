@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { allowLocaleFallback, expect, test, type Locator, type Page, type Request } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 async function saveCableProfile(page: Page) {
@@ -291,16 +292,13 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     await page.goto(`/item/${id}?tab=equipment`);
     const profilePanel = page.getByRole("region", { name: "Cable profile" });
     const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
-    if (name === "Wire reel") await panel.getByLabel("Template").selectOption("bulk_wire_spool");
+    if (name === "Wire reel") await choose(panel.getByLabel("Template"), "bulk_wire_spool");
     await panel.getByText("Add cable profile").click();
     if (name === "USB-C harness") {
       await panel.getByText("Add endpoint").click();
-      await panel
-        .getByLabel(/Connector ·/)
-        .last()
-        .fill("wireless.qi");
+      await choose(panel.getByRole("combobox", { name: "Connector", exact: true }).last(), "wireless.qi");
       await panel.getByText("Add path").click();
-      await panel.getByLabel("Path type").selectOption("conversion");
+      await choose(panel.getByLabel("Path type"), "conversion");
       await panel.getByLabel("Converter details").fill("Buck");
       await panel.getByText("Add channel").click();
       await panel.getByRole("textbox", { name: "Signal" }).fill("Power");
@@ -314,9 +312,9 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await panel.getByLabel("Measurement source", { exact: true }).fill("Reel empty");
       await cableTab(page, "Testing");
       await panel.getByText("Record cable test").click();
-      await panel.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
-      await panel.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
-      await panel.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+      await choose(panel.getByRole("combobox", { name: "Test preset" }), "Documented claim");
+      await choose(panel.getByRole("combobox", { name: "Property", exact: true }), "wire.gauge");
+      await choose(panel.getByRole("combobox", { name: "Support", exact: true }), "supported");
       await panel.getByLabel("Value (AWG)").fill("16");
       await panel.getByText("Preview test").click();
       await panel.getByText("Confirm test").click();
@@ -382,11 +380,13 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     }
     await cableTab(page, "Specifications");
     await panel.getByText("Edit cable profile").click();
-    await expect(panel.getByLabel(/Connector ·/)).toHaveCount(name === "Wire reel" ? 0 : 3);
+    await expect(panel.getByRole("combobox", { name: "Connector", exact: true })).toHaveCount(
+      name === "Wire reel" ? 0 : 3
+    );
     if (name === "USB-C harness") {
       await expect(panel.getByRole("textbox", { name: "Signal" })).toHaveValue("Power");
       await expect(panel.getByLabel("Converter details")).toHaveValue("Buck");
-      await expect(panel.getByLabel("Termination").last()).toHaveValue("contactless");
+      await expect(panel.getByLabel("Termination").last()).toHaveAttribute("data-value", "contactless");
     }
   }
 });
@@ -422,32 +422,27 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
   const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await panel.getByText("Add cable profile").click();
-  await panel.getByText("Add a collection connector (owners)").click();
+  await panel.getByText("Connector not in the list?").click();
   await panel.getByLabel("Custom connector name").fill("Camera dock");
   await panel.getByText("Create collection connector").click();
   await expect(panel.getByText("Camera dock added to the connector list.")).toBeVisible();
-  const custom = await panel.locator("datalist option").filter({ hasText: "Camera dock" }).getAttribute("value");
-  await panel
-    .getByLabel(/Connector ·/)
-    .first()
-    .fill(custom!);
-  await panel
-    .getByLabel(/Connector ·/)
-    .last()
-    .fill("modular.tip");
-  await panel.getByLabel("Termination").last().selectOption("tip_interface");
+  const connectorA = panel.getByRole("combobox", { name: "Connector", exact: true }).first();
+  await choose(connectorA, { label: "Camera dock" });
+  const custom = await connectorA.getAttribute("data-value");
+  await choose(panel.getByRole("combobox", { name: "Connector", exact: true }).last(), "modular.tip");
+  await choose(panel.getByLabel("Termination").last(), "tip_interface");
   await panel.getByText("Add configuration").click();
-  await panel.getByRole("textbox", { name: "Configuration" }).fill("Camera");
+  await panel.getByRole("textbox", { name: "Configuration name" }).fill("Camera");
   await panel.getByText("Add tip").click();
-  await panel.getByLabel("Tip interface").selectOption({ label: "B" });
+  await choose(panel.getByRole("combobox", { name: "Tip interface", exact: true }), { label: "B" });
   await panel.getByRole("searchbox", { name: "Search Component" }).fill("Camera tip");
   const picker = panel.getByRole("combobox", { name: "Component", exact: true });
-  await picker.selectOption(tip);
+  await choose(picker, tip);
   await saveCableProfile(page);
   await page.reload();
   await panel.getByText("Edit cable profile").click();
-  await expect(picker).toHaveValue(tip);
-  await expect(panel.getByLabel(/Connector ·/).first()).toHaveValue(custom!);
+  await expect(picker).toHaveAttribute("data-value", tip);
+  await expect(connectorA).toHaveAttribute("data-value", custom!);
   await page.goto("/cables");
   await page.getByLabel("Require an available detachable tip").check();
   await page.getByRole("button", { name: "Search cables", exact: true }).click();
@@ -462,15 +457,15 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await expect(page.getByRole("heading", { name: "Kabelbibliotek" })).toBeVisible();
   await expect(page.getByText(/1 profil\b/)).toBeVisible();
   const kind = page.getByRole("combobox", { name: "Type", exact: true });
-  await kind.selectOption({ label: "Kabel" });
+  await choose(kind, { label: "Kabel" });
   const connector = page.getByRole("combobox", { name: "Kontakt A", exact: true });
-  await connector.selectOption({ label: "Camera dock" });
+  await choose(connector, { label: "Camera dock" });
   const search = page.waitForRequest(request => request.url().endsWith("/cables/search"));
   await page.getByRole("button", { name: "Søk etter kabler" }).click();
   expect((await search).postDataJSON()).toMatchObject({ kind: "cable", stock: false, from: { connector: custom } });
 
   await page.getByText("Kompatibilitetssøk", { exact: true }).click();
-  await page.getByRole("combobox", { name: "Tilkoblingstype for kilde" }).selectOption({ label: "Plugg" });
+  await choose(page.getByRole("combobox", { name: "Tilkoblingstype for kilde" }), { label: "Plugg" });
   const finder = page.waitForRequest(request => request.url().endsWith("/cables/find"));
   await page.getByRole("button", { name: "Finn kompatible kabler" }).click();
   expect((await finder).postDataJSON()).toMatchObject({
@@ -517,17 +512,17 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await expect(panel.getByLabel("Setup, target and orientation")).toHaveValue("Port A to B");
 
   const marker = panel.getByRole("group", { name: "Measurement 1" });
-  await marker.getByRole("combobox", { name: "Property", exact: true }).selectOption("power.rating");
-  await marker.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await choose(marker.getByRole("combobox", { name: "Property", exact: true }), "power.rating");
+  await choose(marker.getByRole("combobox", { name: "Support", exact: true }), "supported");
   await marker.getByLabel("Value (mW)").fill("240000");
-  await marker.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
+  await choose(marker.getByRole("combobox", { name: "Outcome" }), "pass");
   await panel.getByText("Add measurement").click();
   const wire = panel.getByRole("group", { name: "Measurement 2" });
-  await wire.getByRole("combobox", { name: "Evidence source" }).selectOption("continuity");
-  await wire.getByRole("combobox", { name: "Property", exact: true }).selectOption("electrical.continuity");
-  await wire.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
-  await wire.getByRole("combobox", { name: "Value", exact: true }).selectOption({ label: "Yes" });
-  await wire.getByRole("combobox", { name: "Outcome" }).selectOption("pass");
+  await choose(wire.getByRole("combobox", { name: "Evidence source" }), "continuity");
+  await choose(wire.getByRole("combobox", { name: "Property", exact: true }), "electrical.continuity");
+  await choose(wire.getByRole("combobox", { name: "Support", exact: true }), "supported");
+  await choose(wire.getByRole("combobox", { name: "Value", exact: true }), { label: "Yes" });
+  await choose(wire.getByRole("combobox", { name: "Outcome" }), "pass");
   await panel.getByText("Preview test").click();
   await expect(panel.getByText("Preview after submission")).toBeFocused();
   // WebKit uses Option-Tab to include buttons in keyboard navigation.
@@ -651,7 +646,7 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await expect(observations.getByText("bench second line")).toHaveText("bench second line");
   expect(await observations.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.getByRole("combobox", { name: "Evidence", exact: true }).selectOption("verified");
+  await choose(page.getByRole("combobox", { name: "Evidence", exact: true }), "verified");
   await page.getByRole("button", { name: "Search cables" }).click();
   await expect(page.getByText(/No cable matched/)).toBeVisible();
   await expect(item).toHaveCount(0);
@@ -774,8 +769,8 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Add port").click();
   await panel.getByLabel("Port label").fill("Desk output");
   await panel.getByLabel("Maximum voltage (mV)").fill("5000");
-  await panel.getByLabel("Port connector").selectOption("usb.c");
-  await panel.getByLabel("Port role").selectOption("source");
+  await choose(panel.getByLabel("Port connector"), "usb.c");
+  await choose(panel.getByLabel("Port role"), "source");
   await panel.getByText("Save port").click();
 
   await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
@@ -797,9 +792,7 @@ test("Cable Library finds a directional lead from a device port and records hist
 
   await panel.getByText("Find a cable", { exact: true }).click();
   const find = page.getByRole("button", { name: "Find compatible cables" });
-  await expect(page.getByRole("combobox", { name: "source port", exact: true }).locator("option:checked")).toHaveText(
-    /Desk output/
-  );
+  await expect(page.getByRole("combobox", { name: "source port", exact: true })).toHaveText(/Desk output/);
   await page.getByLabel("Input (mV)").fill("9000");
   await find.click();
   await expect(page.getByText(/No available route meets/)).toBeVisible();
@@ -810,8 +803,8 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Connect cable", { exact: true }).click();
   await panel.getByLabel("Search Cable item").fill("Desk lead");
-  await panel.getByRole("combobox", { name: "Cable item", exact: true }).selectOption(id);
-  await panel.getByLabel("Connected endpoint").selectOption(endpoints[0]!.id);
+  await choose(panel.getByRole("combobox", { name: "Cable item", exact: true }), id);
+  await choose(panel.getByLabel("Connected endpoint"), endpoints[0]!.id);
   await panel.getByText("Record connection", { exact: true }).click();
   await expect(panel.getByText("In use", { exact: true })).toBeVisible();
   await page.goto(`/item/${id}?tab=compatibility`);
@@ -824,14 +817,12 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByText("Edit port", { exact: true }).click();
   await expect(panel.getByText(/This port is kept for connection history/)).toBeVisible();
   await expect(panel.getByText("Remove unused port")).toHaveCount(0);
-  await panel.getByLabel("Port role").selectOption("sink");
+  await choose(panel.getByLabel("Port role"), "sink");
   await panel.getByLabel("Port label").fill("Desk input");
   await panel.getByText("Save port").click();
   await expect(panel.getByText("Desk input", { exact: true })).toBeVisible();
   await panel.getByText("Find a cable", { exact: true }).click();
-  await expect(
-    page.getByRole("combobox", { name: "destination port", exact: true }).locator("option:checked")
-  ).toHaveText(/Desk input/);
+  await expect(page.getByRole("combobox", { name: "destination port", exact: true })).toHaveText(/Desk input/);
   await find.click();
   await expect(page.getByText("Documented connector and path match")).toBeVisible();
 });

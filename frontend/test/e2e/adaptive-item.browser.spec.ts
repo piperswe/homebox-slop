@@ -1,6 +1,7 @@
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import { setupGarage } from "./garage-fixture";
+import { choose } from "./form-controls";
 
 // These tests inject API failures with page.route. A controlling worker can
 // bypass those routes. Worker behavior is covered in offline.browser.spec.ts.
@@ -60,7 +61,7 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   await expect(page).toHaveURL(/tab=issues/);
   const start = page.getByRole("link", { name: "Set up vehicle" });
   await start.click();
-  await page.getByLabel("Vehicle type").selectOption("bicycle");
+  await choose(page.getByLabel("Vehicle type"), "bicycle");
   await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
   await expect(start).toBeVisible();
@@ -68,7 +69,7 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   expect((await before.json()).profile).toBe("ordinary");
   await page.reload();
   await start.click();
-  await page.getByLabel("Vehicle type").selectOption("bicycle");
+  await choose(page.getByLabel("Vehicle type"), "bicycle");
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture-frame");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id && !url.search);
@@ -633,9 +634,9 @@ test("A17 A15 US36 US33 reconcile a second writer while retaining spool and test
   await page.unroute(history);
   await retry.click();
   await tests.getByText("Record cable test").click();
-  await tests.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
-  await tests.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");
-  await tests.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
+  await choose(tests.getByRole("combobox", { name: "Test preset" }), "Documented claim");
+  await choose(tests.getByRole("combobox", { name: "Property", exact: true }), "wire.gauge");
+  await choose(tests.getByRole("combobox", { name: "Support", exact: true }), "supported");
   await tests.getByLabel("Value (AWG)").fill("16");
   await measure(5000);
   await tests.getByText("Preview test").click();

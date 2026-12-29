@@ -8,6 +8,7 @@ import type {
   ServiceScheduleSnapshot,
   ServiceVisit,
 } from "../../lib/api/types/data-contracts";
+import { choose, offered } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 
@@ -73,7 +74,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const panel = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Capture documents and mileage" }) });
-  await panel.getByLabel("Capture type").selectOption("csv");
+  await choose(panel.getByLabel("Capture type"), "csv");
   await panel.getByLabel("Add original file").setInputFiles({
     name: "mileage-history.csv",
     mimeType: "text/csv",
@@ -82,7 +83,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
     ),
   });
   await panel.getByRole("button", { name: "Save original to item" }).click();
-  await expect(panel.getByLabel("Original attachment")).not.toHaveValue("");
+  await expect(panel.getByLabel("Original attachment")).not.toHaveAttribute("data-value", "");
   await panel.getByRole("button", { name: "Dry-run CSV" }).click();
   const review = panel.locator("form").filter({ has: page.getByRole("heading", { name: "Review draft" }) });
   await expect(review.getByText(/will be checked in observed order/).first()).toBeVisible();
@@ -93,19 +94,19 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await expect(confirm).toBeDisabled();
   await review.getByRole("checkbox", { name: "Import CSV line 2" }).check();
   await review.getByRole("checkbox", { name: "Import CSV line 3" }).check();
-  await review.getByRole("combobox", { name: "Unit", exact: true }).last().selectOption("mi");
+  await choose(review.getByRole("combobox", { name: "Unit", exact: true }).last(), "mi");
   const changeRow = async (line: number, kind: string) => {
     const choice = page.getByRole("checkbox", { name: `Import CSV line ${line}` });
     await choice.check();
     const row = review.locator("div").filter({ has: choice }).last();
-    await row.getByRole("combobox", { name: "Record to add" }).selectOption(kind);
+    await choose(row.getByRole("combobox", { name: "Record to add" }), kind);
     return row;
   };
   const historical = await changeRow(5, "history");
   await historical.getByRole("textbox", { name: "Title", exact: true }).fill("Previous owner changed the oil");
   const counter = await changeRow(6, "reading");
   await counter.getByRole("textbox", { name: "Odometer value" }).fill("7200");
-  await counter.getByRole("combobox", { name: "Unit", exact: true }).selectOption("mi");
+  await choose(counter.getByRole("combobox", { name: "Unit", exact: true }), "mi");
   await counter.getByRole("spinbutton").fill("1");
 
   const checked = review.getByRole("checkbox", {
@@ -245,7 +246,7 @@ test("shows the destination and requires consent before requesting an odometer d
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=imports`);
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
-  await page.getByRole("combobox", { name: "Original attachment", exact: true }).selectOption(original.id);
+  await choose(page.getByRole("combobox", { name: "Original attachment", exact: true }), original.id);
   await page.getByRole("button", { name: "Preview destination" }).click();
   await expect(page.getByText(/Destination cloudflare/)).toBeVisible();
   await expect(page.getByText("Images of pages 1")).toBeVisible();
@@ -403,14 +404,14 @@ test("finds and completes an older pending booking from invoice review", async (
   await toggle.click();
   await panel.getByRole("button", { name: /Invoice or service evidence/ }).click();
   const review = panel.locator("form").filter({ has: page.getByRole("heading", { name: "Review draft" }) });
-  await review.getByRole("combobox", { name: "Record to add" }).selectOption("appointment");
+  await choose(review.getByRole("combobox", { name: "Record to add" }), "appointment");
   const bookings = review.getByRole("combobox", { name: "Booked appointment" });
-  await expect(bookings.getByRole("option")).toHaveCount(2);
-  await bookings.selectOption(pending.id);
+  await expect.poll(async () => (await offered(bookings)).length).toBe(2);
+  await choose(bookings, pending.id);
   await review.getByRole("checkbox", { name: "Older inspection" }).check();
   await review.getByRole("checkbox", { name: "Role inspection 1" }).check();
   await review.getByRole("checkbox", { name: "Role inspection 2" }).check();
-  await review.getByRole("combobox", { name: "Operation suggestion", exact: true }).selectOption("vehicle.inspect");
+  await choose(review.getByRole("combobox", { name: "Operation suggestion", exact: true }), "vehicle.inspect");
   await review.getByRole("checkbox", { name: "Record the actual cost" }).check();
   const total = review.getByRole("textbox", { name: /^Total in / });
   await expect(total).toHaveValue("");
@@ -490,8 +491,8 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   const toggle = page.getByRole("button", { name: "Capture documents and mileage" });
   const panel = page.locator("section").filter({ has: toggle });
   await toggle.click();
-  await panel.getByLabel("Capture type").selectOption("csv");
-  await panel.getByLabel("Original attachment").selectOption({ label: "Indexed maintenance.csv" });
+  await choose(panel.getByLabel("Capture type"), "csv");
+  await choose(panel.getByLabel("Original attachment"), { label: "Indexed maintenance.csv" });
   await panel.getByRole("button", { name: "Dry-run CSV" }).click();
   await expect(panel.getByRole("link", { name: "Open original" })).toHaveAttribute(
     "href",
@@ -584,9 +585,9 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
   await expect(matches.getByRole("article").last()).toContainText("Check difference");
   const reuse = matches.getByRole("button", { name: "Use existing invoice" }).first();
   await expect(reuse).toBeDisabled();
-  await page.getByRole("combobox", { name: "Record to add" }).selectOption("visit");
+  await choose(page.getByRole("combobox", { name: "Record to add" }), "visit");
   await page.getByRole("textbox", { name: "Title", exact: true }).fill("Separate job");
-  await page.getByRole("combobox", { name: "Operation suggestion", exact: true }).selectOption("vehicle.inspect");
+  await choose(page.getByRole("combobox", { name: "Operation suggestion", exact: true }), "vehicle.inspect");
   await page.getByRole("checkbox", { name: /I checked the original/ }).check();
   const save = page.getByRole("button", { name: "Confirm selected records" });
   await expect(save).toBeDisabled();
@@ -598,7 +599,7 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
     { id: candidate.id, revision: 2 },
     { id: other.id, revision: 2 },
   ]);
-  await expect(page.getByRole("combobox", { name: "Record to add" })).toHaveValue("visit");
+  await expect(page.getByRole("combobox", { name: "Record to add" })).toHaveAttribute("data-value", "visit");
   await expect(matches.getByRole("checkbox", { name: /These invoices are different/ })).not.toBeChecked();
   await matches.getByRole("checkbox", { name: /These invoices are different/ }).uncheck();
   expect(writes).toHaveLength(1);

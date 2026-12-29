@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "../playwright";
+import { choose } from "./form-controls";
 
 /** One second of 16x16 red VP8, which every test browser can play. */
 const WEBM = Buffer.from(
@@ -205,7 +206,7 @@ test.describe("mobile media", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
 
-    await page.getByRole("combobox", { name: "Attachment category" }).selectOption("receipt");
+    await choose(page.getByRole("combobox", { name: "Attachment category" }), "receipt");
     await page.getByTestId("attach-file-input").setInputFiles([
       { name: "first.txt", mimeType: "text/plain", buffer: Buffer.from("one") },
       { name: "second.png", mimeType: "image/png", buffer: PNG },
@@ -220,7 +221,7 @@ test.describe("mobile media", () => {
     const fixture = await seed(request);
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
-    await page.getByRole("combobox", { name: "Attachment category" }).selectOption("receipt");
+    await choose(page.getByRole("combobox", { name: "Attachment category" }), "receipt");
 
     const original = { name: "original-receipt.txt", mimeType: "text/plain", buffer: Buffer.from("Receipt original") };
     await page.getByTestId("attach-file-input").setInputFiles(original);
@@ -289,7 +290,7 @@ test.describe("mobile media", () => {
     await expect(page.getByRole("button", { name: "location-photo.png" })).toBeVisible();
     await page.locator("summary").filter({ hasText: "Search attachments" }).click();
     const filters = page.locator("details").filter({ has: page.locator("summary").getByText("Search attachments") });
-    await filters.getByRole("combobox", { name: "Attachment category" }).selectOption("driver");
+    await choose(filters.getByRole("combobox", { name: "Attachment category" }), "driver");
     await filters.getByRole("button", { name: "Search attachments" }).click();
     await expect(page.getByText("No attachments match these filters.")).toBeVisible();
     await filters.getByRole("button", { name: "Show all" }).click();
@@ -317,9 +318,9 @@ test.describe("mobile media", () => {
       }, path);
     };
 
-    await picker.selectOption("driver");
+    await choose(picker, "driver");
     await navigate(`/item/${second.itemId}/edit`);
-    await expect(picker).toHaveValue("attachment");
+    await expect(picker).toHaveAttribute("data-value", "attachment");
     const input = page.getByTestId("attach-file-input");
     await input.setInputFiles({ name: "ordinary.txt", mimeType: "text/plain", buffer: Buffer.from("ordinary") });
     await expect(page.getByRole("listitem").filter({ hasText: "ordinary.txt" })).toBeVisible();
@@ -332,9 +333,9 @@ test.describe("mobile media", () => {
       ])
     );
 
-    await picker.selectOption(category.id);
+    await choose(picker, category.id);
     await navigate(`/item/${third.itemId}/edit`);
-    await expect(picker).toHaveValue("attachment");
+    await expect(picker).toHaveAttribute("data-value", "attachment");
     await page.getByRole("button", { name: "Record Video" }).click();
     const dialog = page.getByRole("dialog", { name: "Record or upload video" });
     await page.getByTestId("record-video-input").setInputFiles(video("recorded.webm"));
@@ -345,10 +346,10 @@ test.describe("mobile media", () => {
     ]);
 
     await navigate(`/item/${first.itemId}?tab=attachments`);
-    await expect(picker).toHaveValue("photo");
-    await picker.selectOption("driver");
+    await expect(picker).toHaveAttribute("data-value", "photo");
+    await choose(picker, "driver");
     await navigate(`/item/${second.itemId}?tab=attachments`);
-    await expect(picker).toHaveValue("photo");
+    await expect(picker).toHaveAttribute("data-value", "photo");
   });
 
   test("deletes a video from the location page's viewer", async ({ page, request }) => {

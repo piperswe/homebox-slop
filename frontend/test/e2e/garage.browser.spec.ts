@@ -2,6 +2,7 @@ import { setupGarage } from "./garage-fixture";
 import { allowLocaleFallback, expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { GarageLifecycle, type VehicleListEntry } from "../../lib/api/types/data-contracts";
+import { choose } from "./form-controls";
 
 const fixtureVIN = "PRE-STANDARD-7";
 
@@ -123,7 +124,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await page.getByRole("button", { name: "All eligible items" }).first().click();
   await page.getByRole("heading", { name: "Untagged bike", exact: true }).click();
   await page.getByRole("link", { name: "Set up vehicle" }).click();
-  await page.getByLabel("Vehicle type").selectOption("bicycle");
+  await choose(page.getByLabel("Vehicle type"), "bicycle");
   await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
   await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture bicycle frame");
@@ -423,7 +424,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await panel.getByRole("button", { name: "Review stored codes" }).click();
   const targetIssue = panel.getByLabel("Existing issue");
   const approval = panel.getByLabel(/I reviewed these codes/);
-  await targetIssue.selectOption(issueId);
+  await choose(targetIssue, issueId);
   await expect(panel.getByRole("button", { name: "Confirm observation" })).toBeDisabled();
   await approval.check();
   const another = await request.post(diagnostics, { headers: adapterHeaders, data: { observedAt, codes: ["P0420"] } });
@@ -431,7 +432,7 @@ test("reviews stored OBD-II codes on an existing issue", async ({ page, request 
   await expect(panel.getByText("P0420", { exact: true })).toHaveCount(0);
   await pullToRefresh(page);
   await expect(panel.getByText("P0420", { exact: true })).toBeVisible();
-  await expect(targetIssue).toHaveValue(issueId);
+  await expect(targetIssue).toHaveAttribute("data-value", issueId);
   await expect(approval).toBeChecked();
   await page.getByRole("tab", { name: "Issues", exact: true }).click();
   await expect(finding).toHaveValue("Unsaved manual finding");
@@ -708,7 +709,7 @@ test.describe("usage forecasts", () => {
 
     await usage.getByRole("button", { name: "Record reading" }).click();
     await usage.getByLabel("Value shown on the counter").fill("00025");
-    await usage.getByLabel("What happened to the counter?").selectOption("rollover");
+    await choose(usage.getByLabel("What happened to the counter?"), "rollover");
     await usage.getByLabel("Rollover capacity", { exact: true }).fill("100000");
     await usage.getByRole("button", { name: "Review change" }).click();
     await expect(usage.getByText("Known accumulated usage at this reading would be 45 mi.")).toBeVisible();
@@ -729,7 +730,7 @@ test.describe("usage forecasts", () => {
     await latest.getByRole("button", { name: "Correction history" }).click();
     await expect(latest.getByText("Checked the original note")).toBeVisible();
     await usage.getByRole("button", { name: "Edit meter" }).click();
-    await usage.getByLabel("Display unit").selectOption("km");
+    await choose(usage.getByLabel("Display unit"), "km");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
     await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();

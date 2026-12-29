@@ -8,6 +8,7 @@ import type {
   ServiceHistoryPage,
   ServiceScheduleSnapshot,
 } from "../../lib/api/types/data-contracts";
+import { choose } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 
@@ -247,7 +248,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await editor.getByText("Parts and supplies", { exact: true }).click();
   await editor.getByRole("button", { name: "Use tracked supply", exact: true }).click();
   await editor.getByLabel("Search inventory", { exact: true }).fill("Workshop oil");
-  await editor.getByRole("combobox", { name: "Supply item", exact: true }).selectOption(oilSupply.id);
+  await choose(editor.getByRole("combobox", { name: "Supply item", exact: true }), oilSupply.id);
   await editor.getByLabel("Quantity used", { exact: true }).fill("1.25");
   await oil.getByRole("button", { name: "Unlink booked work", exact: true }).click();
   await expect(oil.getByText("The operation stays on this service until you remove it.")).toBeVisible();

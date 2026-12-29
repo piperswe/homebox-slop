@@ -1,5 +1,6 @@
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose, offered } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 test("owners can inspect defaults and edit a descriptor-driven draft without outbound calls", async ({
@@ -96,23 +97,23 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   await button("Save draft").click();
   await expect(page.getByLabel("API key")).toBeEnabled();
   await page.screenshot({ path: info.outputPath("owner-connections.png"), fullPage: true });
-  await page.getByLabel("Approved destination").selectOption("Local");
+  await choose(page.getByLabel("Approved destination"), "Local");
   await button("Add connection").click();
   await expect(page.getByLabel("API key")).toHaveCount(2);
   await button("Model profiles").click();
   await button("Add profile").click();
-  await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("decisions");
+  await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "decisions");
   await page.getByLabel("Exact model ID").fill("private/model-v1");
   await page.getByLabel("Name", { exact: true }).fill("Tag check");
   await page.getByLabel("Allow members to review selected tags").check();
   await button("Assignments").click();
   const tags = page.locator("[data-ai-settings] h3").filter({ hasText: "Tag suggestions" }).locator("..");
-  await tags.getByLabel("Mode").selectOption("assigned");
+  await choose(tags.getByRole("combobox", { name: "Mode" }), "assigned");
   const include = page.getByLabel("Include unverified models");
   await include.uncheck();
-  await expect(tags.getByLabel("Default profile").locator("option")).toHaveCount(1);
+  expect(await offered(tags.getByLabel("Default profile"))).toEqual([""]);
   await include.check();
-  await tags.getByLabel("Default profile").selectOption({ index: 1 });
+  await choose(tags.getByLabel("Default profile"), { label: /^Tag check · private\/model-v1/ });
   await expect(page.getByText(/Assignments needing a profile check or test.*Tag suggestions/)).toBeVisible();
   await tags.getByLabel("Name", { exact: true }).check();
   await tags.getByLabel("Paths", { exact: true }).check();

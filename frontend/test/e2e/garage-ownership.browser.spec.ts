@@ -1,5 +1,6 @@
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
+import { choose, offered } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 
@@ -65,9 +66,9 @@ for (const width of [390, 1280]) {
     const documents = page.locator("#garage-documents");
     await expect(documents.getByRole("heading", { name: "Documents" })).toBeVisible();
     await documents.getByRole("button", { name: "Index an attachment" }).click();
-    await documents.getByLabel("Original attachment").selectOption(attached);
+    await choose(documents.getByLabel("Original attachment"), attached);
     await documents.getByLabel("Document title").fill("First registration evidence");
-    await documents.getByRole("combobox", { name: "Category", exact: true }).last().selectOption("registration");
+    await choose(documents.getByRole("combobox", { name: "Category", exact: true }).last(), "registration");
     await documents.getByRole("button", { name: "Save", exact: true }).click();
     await expect(documents.getByRole("heading", { name: "First registration evidence" })).toBeVisible();
 
@@ -102,7 +103,7 @@ for (const width of [390, 1280]) {
     await panel.getByRole("button", { name: "Record a term" }).click();
     await panel.getByLabel("Record a plate change with this term").check();
     await panel.getByLabel("Plate", { exact: true }).fill("DO NOT RECORD");
-    await panel.getByLabel("Record type").selectOption("inspection");
+    await choose(panel.getByLabel("Record type"), "inspection");
     await panel.getByLabel("Jurisdiction").fill("Inspection fixture");
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.getByRole("heading", { name: /Inspection fixture/ })).toBeVisible();
@@ -115,7 +116,7 @@ for (const width of [390, 1280]) {
     await expect(panel.getByText("Frame lifetime")).toBeVisible();
     await panel.getByRole("button", { name: "Add warranty" }).click();
     await panel.getByLabel("Warranty name").fill("Powertrain promise");
-    await panel.getByLabel("Warranty type").selectOption("powertrain");
+    await choose(panel.getByLabel("Warranty type"), "powertrain");
     await panel.getByLabel("Start date").fill("2020-01-01");
     await panel.getByLabel("Last covered day").fill("2090-12-31");
     await panel.getByLabel("Duration in months").fill("");
@@ -151,8 +152,8 @@ for (const width of [390, 1280]) {
     await panel.getByRole("button", { name: "Warranties", exact: true }).click();
     await panel.getByRole("button", { name: "Add warranty" }).click();
     await panel.getByLabel("Warranty name").fill("Contracted tread distance");
-    await panel.getByLabel("Warranty type").selectOption("tire");
-    await panel.getByLabel("Usage evidence").selectOption("mounted");
+    await choose(panel.getByLabel("Warranty type"), "tire");
+    await choose(panel.getByLabel("Usage evidence"), "mounted");
     await panel.getByLabel("Usage limit", { exact: true }).fill("40000");
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.getByText("Contracted tread distance")).toBeVisible();
@@ -260,23 +261,23 @@ test("pages both service record types without discarding a selected link", async
   const more = linkForm.getByRole("button", { name: "Load older service records" });
   const visitValue = `visit:${visit.id}`;
   const historicalValue = `historical_event:${historical.id}`;
-  const olderVisit = select.locator(`option[value="${visitValue}"]`);
-  const olderHistorical = select.locator(`option[value="${historicalValue}"]`);
   await linkEvidence.click();
   await expect(more).toBeVisible();
-  await expect(olderVisit).toHaveCount(0);
-  await expect(olderHistorical).toHaveCount(0);
+  const before = await offered(select);
+  expect(before.length).toBeGreaterThan(1);
+  expect(before).not.toContain(visitValue);
+  expect(before).not.toContain(historicalValue);
 
   await more.click();
   await expect(linkForm.getByRole("alert")).toContainText("Could not load service records.");
   await linkForm.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(olderVisit).toHaveCount(1);
-  await expect(olderHistorical).toHaveCount(0);
-  await select.selectOption(visitValue);
+  await expect.poll(() => offered(select)).toContain(visitValue);
+  expect(await offered(select)).not.toContain(historicalValue);
+  await choose(select, visitValue);
   await more.click();
-  await expect(olderHistorical).toHaveCount(1);
-  await expect(select).toHaveValue(visitValue);
-  await expect(olderVisit).toHaveCount(1);
+  await expect.poll(() => offered(select)).toContain(historicalValue);
+  await expect(select).toHaveAttribute("data-value", visitValue);
+  expect(await offered(select)).toContain(visitValue);
   await expect(more).toHaveCount(0);
 
   const saveLink = async (kind: string, id: string, revision: number) => {
@@ -296,7 +297,7 @@ test("pages both service record types without discarding a selected link", async
   await linkEvidence.click();
   await more.click();
   await more.click();
-  await select.selectOption(historicalValue);
+  await choose(select, historicalValue);
   await saveLink("historical_event", historical.id, historical.revision);
 
   const stored = await request.get(`${root}/garage-ownership/documents`, { headers });
@@ -400,29 +401,27 @@ test("pages warranty meters and retains the linked meter, starting reading and d
   await article.getByRole("button", { name: "Edit", exact: true }).click();
   const meter = panel.getByRole("combobox", { name: "Meter", exact: true });
   const baseline = panel.getByRole("combobox", { name: /^Starting reading/ });
-  const linkedOption = meter.locator(`option[value="${linked.id}"]`);
-  const startingOption = baseline.locator(`option[value="${starting.id}"]`);
   const moreMeters = panel.getByRole("button", { name: "Load more meters" });
   const moreReadings = panel.getByRole("button", { name: "Load more", exact: true });
   await expect(moreMeters).toBeVisible();
   await expect(moreReadings).toBeVisible();
   expect(requestedCursors).toEqual([]);
-  await expect(meter).toHaveValue(linked.id);
-  await expect(linkedOption).toHaveText("Current linked meter");
-  await expect(baseline).toHaveValue(starting.id);
-  await expect(startingOption).toHaveText("Current starting reading");
+  await expect(meter).toHaveAttribute("data-value", linked.id);
+  await expect(meter).toHaveText("Current linked meter");
+  await expect(baseline).toHaveAttribute("data-value", starting.id);
+  await expect(baseline).toHaveText("Current starting reading");
 
   await moreMeters.click();
   await expect(panel.getByRole("alert")).toContainText("Could not load warranty meters.");
-  await expect(meter).toHaveValue(linked.id);
+  await expect(meter).toHaveAttribute("data-value", linked.id);
   await panel.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(linkedOption).toHaveText(linked.name);
-  await expect(meter).toHaveValue(linked.id);
+  await expect(meter).toHaveText(linked.name);
+  await expect(meter).toHaveAttribute("data-value", linked.id);
   await expect(moreMeters).toHaveCount(0);
   expect(requestedCursors).toEqual([firstPage.nextCursor, firstPage.nextCursor]);
   await moreReadings.click();
-  await expect(startingOption).toHaveText(`${startsOn} · 100 h`);
-  await expect(baseline).toHaveValue(starting.id);
+  await expect(baseline).toHaveText(`${startsOn} · 100 h`);
+  await expect(baseline).toHaveAttribute("data-value", starting.id);
   await expect(panel.getByLabel("Start date")).toHaveValue(startsOn);
   await expect(panel.getByLabel("Last covered day")).toHaveValue(expiresOn);
   await panel.getByLabel("Warranty provider", { exact: true }).fill("Fixture warranty provider");
@@ -461,13 +460,14 @@ test("pages warranty meters and retains the linked meter, starting reading and d
   try {
     await panel.getByRole("button", { name: "Cancel", exact: true }).click();
     await panel.getByRole("button", { name: "Add warranty" }).click();
-    await panel.getByLabel("Usage evidence").selectOption("meter");
+    await choose(panel.getByLabel("Usage evidence"), "meter");
     await expect(moreMeters).toBeEnabled();
   } finally {
     release.resolve();
   }
   await finished.promise;
-  await expect(linkedOption).toHaveCount(0);
+  await expect(meter).toHaveAttribute("data-value", "");
+  expect(await offered(meter)).not.toContain(linked.id);
   await expect(panel.getByLabel("Start date")).toHaveValue("");
   await expect(baseline).toHaveCount(0);
 });
@@ -571,7 +571,7 @@ test("refreshes document rows for external mutations and pull to refresh while p
   const linkForm = panel.getByRole("form", { name: "Link evidence" });
   const choice = linkForm.getByRole("combobox", { name: "Related record" });
   const warrantyValue = `coverage:${warranty.id}`;
-  await choice.selectOption(warrantyValue);
+  await choose(choice, warrantyValue);
   muteEntityMutation = true;
   await rename("Document updated before pull to refresh", 2);
   await muted.promise;
@@ -592,7 +592,7 @@ test("refreshes document rows for external mutations and pull to refresh while p
       }
     });
   await expect(article.getByRole("heading")).toHaveText("Document updated before pull to refresh");
-  await expect(choice).toHaveValue(warrantyValue);
+  await expect(choice).toHaveAttribute("data-value", warrantyValue);
   await linkForm.getByRole("button", { name: "Save", exact: true }).click();
   await expect(article.getByRole("listitem")).toContainText("Fixture warranty");
   const secondOriginal = await request.post(`${root}/attachments`, {

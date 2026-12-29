@@ -2,6 +2,7 @@ import { editServiceDetails } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
+import { choose } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 test("changes a seasonal set and records pressure from the keyboard on a narrow screen", async ({ page, request }) => {
@@ -168,7 +169,10 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(panel.getByRole("button", { name: "Swap front and rear" })).toHaveCount(0);
 
   await panel.getByRole("button", { name: "Record measurement" }).click();
-  await expect(panel.getByRole("combobox", { name: "Position", exact: true })).toHaveValue("front_right");
+  await expect(panel.getByRole("combobox", { name: "Position", exact: true })).toHaveAttribute(
+    "data-value",
+    "front_right"
+  );
   const measurementKeys: string[] = [];
   const measureURL = `**/api/v1/entities/${car}/wheel-measurements`;
   await page.route(measureURL, async route => {
@@ -241,10 +245,10 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   const alternateHistoryPath = `/api/v1/entities/${car}/meters/${alternateId}`;
   const waitForAlternate = () =>
     page.waitForResponse(response => new URL(response.url()).pathname === alternateHistoryPath);
-  await Promise.all([waitForAlternate(), meterPicker.selectOption(alternateId)]);
+  await Promise.all([waitForAlternate(), choose(meterPicker, alternateId)]);
   await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
   await Promise.all([waitForAlternate(), pullToRefresh()]);
-  await expect(meterPicker).toHaveValue(alternateId);
+  await expect(meterPicker).toHaveAttribute("data-value", alternateId);
 
   await page.getByRole("tab", { name: "Equipment", exact: true }).click();
   await expect(
@@ -446,7 +450,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     await expect(station.getByRole("link", { name: component })).toHaveCount(0);
     await panel.getByRole("button", { name: "Record measurement" }).click();
     await expect(panel.getByRole("combobox", { name: "Position", exact: true })).toHaveCount(0);
-    await panel.getByRole("combobox", { name: "Measurement", exact: true }).selectOption("tread_depth");
+    await choose(panel.getByRole("combobox", { name: "Measurement", exact: true }), "tread_depth");
     await panel.getByLabel("Observed value", { exact: true }).fill("4.25");
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(records.getByText(/4\.25 mm/)).toBeVisible();
