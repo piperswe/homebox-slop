@@ -6,6 +6,8 @@ test.use({ serviceWorkers: "block" });
 
 for (const width of [390, 1280]) {
   test(`renews a registration and keeps overlapping warranties at ${width}px`, async ({ page, request }) => {
+    // Many forms in one go, which takes WebKit on CI close to the usual limit.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 900 });
     const email = `ownership-${crypto.randomUUID()}@example.com`;
     const password = "Ownership fixture password";

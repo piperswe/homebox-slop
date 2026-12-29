@@ -27,6 +27,8 @@
   }>();
 
   const open = ref(false);
+  /** Typed on the closed control, to pick an option by its label. */
+  const typed = refAutoReset("", 1000);
   // A collection can offer thousands of items, so an unopened list costs nothing.
   const mounted = ref(false);
   const trigger = useTemplateRef<{ $el: HTMLButtonElement }>("trigger");
@@ -60,6 +62,7 @@
   function setOpen(value: boolean) {
     if (value && blocked()) return;
     if (value) mounted.value = true;
+    typed.value = "";
     open.value = value;
   }
 
@@ -72,7 +75,6 @@
     emit("change", value);
   }
 
-  const typed = refAutoReset("", 1000);
   function typeahead(event: KeyboardEvent) {
     if (open.value || event.ctrlKey || event.altKey || event.metaKey || event.key.length !== 1) return;
     if (event.key === " " && !typed.value) return;
@@ -108,7 +110,7 @@
         ref="trigger"
         v-bind="$attrs"
         :class="cn('gap-2', props.class)"
-        :data-value="String(modelValue ?? '')"
+        :data-value="String(options[index]?.value ?? '')"
         :aria-invalid="!!message || undefined"
         :aria-describedby="message ? messageId : ($attrs['aria-describedby'] as string | undefined)"
         @keydown="typeahead"

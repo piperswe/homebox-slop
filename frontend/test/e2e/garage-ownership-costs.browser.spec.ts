@@ -438,6 +438,9 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await page.getByRole("button", { name: "Show costs" }).click();
   await page.getByRole("button", { name: "Record disposition" }).click();
   const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Record disposition" }) });
+  const activity = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
   await choose(edit.getByLabel("Disposition type"), "gift");
   await expect(edit.getByLabel("Date precision")).toHaveAttribute("data-value", "unknown");
   await expect(edit.getByLabel("Date", { exact: true })).toHaveCount(0);
@@ -446,7 +449,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  await expect(page.getByText("Date unknown", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Date unknown", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(saved.disposition).toMatchObject({ kind: "gift", precision: "unknown", proceeds: { amountMinor: 0 } });
@@ -459,7 +462,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  await expect(page.getByText("2025-02", { exact: true })).toBeVisible();
+  await expect(activity.getByText("2025-02", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const corrected = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(corrected.disposition).toMatchObject({
@@ -475,9 +478,6 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  const activity = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
   await expect(activity.getByRole("listitem").getByText("Gifted", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
 

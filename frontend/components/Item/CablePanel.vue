@@ -393,6 +393,7 @@
                     >Connector
                     <CableConnectorPicker
                       v-model="e.connector"
+                      aria-required="true"
                       :connectors="connectors"
                       @change="key => ['apple.watch', 'wireless.qi'].includes(key) && (e.termination = 'contactless')"
                   /></label>

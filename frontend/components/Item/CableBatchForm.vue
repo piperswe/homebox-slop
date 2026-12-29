@@ -21,7 +21,7 @@
   const busy = ref(false);
   const message = ref("");
   const pending = ref<{ request: CableBatch; plan: CableBatchPlan }>();
-  const completed = ref<CableBatchPlan>();
+  const completed = ref<{ id: string; name: string; suffix: string | number }[]>();
   watch([split, count, () => props.template], () => {
     units.value = [];
     keep.value = 0;
@@ -93,12 +93,13 @@
         pending.value = { request: body, plan: result.data };
         return;
       }
-      completed.value = result.data;
-      if (body.split)
-        emit(
-          "converted",
-          result.data.rows.map((row, i) => ({ id: row.id, name: units.value[i]?.name ?? row.id }))
-        );
+      // Named as submitted: the form can have been reset for another template meanwhile.
+      const rows = result.data.rows.map((row, i) => {
+        const unit = `Unit ${i + 1}`;
+        return { id: row.id, name: body.units[i]?.name || unit, suffix: row.asset || unit };
+      });
+      completed.value = rows;
+      if (body.split) emit("converted", rows);
     } finally {
       busy.value = false;
     }
@@ -109,9 +110,9 @@
   <details class="my-3 rounded border p-3">
     <summary class="cable-disclosure">{{ $t("cables.ui.batch") }}</summary>
     <div v-if="completed" role="status">
-      <p>Saved {{ completed.rows.length }} individual cables.</p>
-      <NuxtLink v-for="(row, i) in completed.rows" :key="row.id" class="block underline" :to="cableDestination(row.id)"
-        >{{ units[i]?.name }} · {{ row.asset || `Unit ${i + 1}` }}</NuxtLink
+      <p>Saved {{ completed.length }} individual cables.</p>
+      <NuxtLink v-for="row in completed" :key="row.id" class="block underline" :to="cableDestination(row.id)"
+        >{{ row.name }} · {{ row.suffix }}</NuxtLink
       >
     </div>
     <form v-else class="space-y-3" @submit.prevent="submit">

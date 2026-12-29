@@ -73,6 +73,15 @@ test("a select works with the keyboard alone, before and after its first opening
   await expect(kind).toBeFocused();
   await expect(kind).toHaveAttribute("data-value", previous!);
   await expect(page).toHaveURL(/\/edit/);
+
+  // What was typed before the list was opened does not count afterwards.
+  await page.keyboard.type("b");
+  await expect(kind).toHaveAttribute("data-value", "bicycle");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await page.keyboard.type("m");
+  await expect(kind).toHaveAttribute("data-value", "motorcycle");
 });
 
 test("a required select stops the form, says so and takes the focus", async ({ page, request }) => {

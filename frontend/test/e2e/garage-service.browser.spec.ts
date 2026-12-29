@@ -445,6 +445,7 @@ test("retries installation history and keeps selected inventory visible while se
   await search.fill("Fixture harness adapter");
   await choose(adapterSelect, adapter);
   await expect(partSelect).toHaveAttribute("data-value", amplifier);
+  await expect(partSelect).toHaveText("Fixture amplifier");
   await choose(partSelect, adapter);
   await expect(adapterSelect).toHaveText("Choose…");
   await expect(partSelect).toHaveAttribute("data-value", adapter);

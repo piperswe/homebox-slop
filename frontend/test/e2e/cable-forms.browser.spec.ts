@@ -129,6 +129,7 @@ test("editing one field of a cable profile leaves every stored value alone", asy
     await expect(field(editor, name)).toHaveText(shown);
   const a = editor.getByRole("group", { name: "Endpoint A", exact: true });
   await expect(field(a, "Connector")).toHaveText("USB Type-C");
+  await expect(field(a, "Connector")).toHaveAttribute("aria-required", "true");
   await expect(field(a, "Termination")).toHaveText("Plug");
   await expect(field(a, "Role")).toHaveText("Power input");
   await expect(field(a, "Photo")).toHaveText("None");
@@ -141,9 +142,16 @@ test("editing one field of a cable profile leaves every stored value alone", asy
   await saveItem(page);
   expect(await stored(page, cable)).toEqual({ ...before, colors: "Blue" });
 
-  for (const tab of ["overview", "specifications", "testing", "compatibility"]) {
+  // Each tab loads the cable by itself, so wait for something only its data can show.
+  for (const [tab, loaded] of [
+    ["overview", "A · USB Type-C"],
+    ["specifications", "A · USB Type-C"],
+    ["testing", "Claimed"],
+    ["compatibility", "Use available inventory with the minimum length"],
+  ] as const) {
     await page.goto(`/item/${cable}?tab=${tab}`);
-    await expect(page.getByRole("tab", { selected: true })).toBeVisible();
+    if (tab === "compatibility") await page.getByText("Compatibility finder", { exact: true }).click();
+    await expect(page.getByRole("tabpanel").getByText(loaded).first()).toBeVisible();
     await expect(page.locator("main")).not.toContainText(raw);
   }
 });
@@ -444,6 +452,34 @@ test("new cables without an asset number are told apart by unit, not by ID", asy
   await page.getByRole("button", { name: "Confirm batch" }).click();
   await expect(page.getByRole("link", { name: "Patch lead · Unit 2" })).toBeVisible();
   await expect(page.locator("[data-cable]")).not.toContainText(raw);
+});
+
+test("a converted lot keeps its unit names when the template changes meanwhile", async ({ page }) => {
+  await owner(page);
+  const lot = await item(page, "Patch lead", 2);
+  const confirming = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route("**/cable-batches", async route => {
+    const response = await route.fetch();
+    if (route.request().postDataJSON().confirm) {
+      confirming.resolve();
+      await release.promise;
+    }
+    await route.fulfill({ response });
+  });
+  await page.goto(`/item/${lot}?tab=equipment`);
+  await page.getByText("Batch creation and lot conversion").click();
+  await page.getByRole("button", { name: "Prepare units" }).click();
+  await text(page.getByRole("group", { name: "Unit 1", exact: true }), "Unit name").fill("Left lead");
+  await text(page.getByRole("group", { name: "Unit 2", exact: true }), "Unit name").fill("Right lead");
+  await page.getByRole("button", { name: "Preview batch" }).click();
+  await page.getByRole("button", { name: "Confirm batch" }).click();
+  await confirming.promise;
+  await choose(field(page, "Template"), "HDMI");
+  release.resolve();
+  await expect(page.getByRole("link", { name: "Left lead", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Right lead", exact: true })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(raw);
 });
 
 test("a search in a location that no longer exists does not show its ID", async ({ page }) => {
