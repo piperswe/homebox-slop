@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/time/rate"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
@@ -23,6 +25,10 @@ var (
 	ErrCapacity = errors.New("connection at capacity")
 )
 
+// Bound buffered provider responses across all collections and destinations.
+// Background work leaves the last slot available for interactive requests.
+const providerSlots = 8
+
 // Runtime shares admission domains with the active search engine even on
 // deployments where search itself does not use a provider.
 type Runtime struct {
@@ -30,6 +36,8 @@ type Runtime struct {
 	limits          *embed.InferenceLimits
 	mu              sync.Mutex
 	pools           map[string]*pool
+	activeRequests  int
+	attempts        *rate.Limiter
 	jobs            chan catalogJob
 	deployment      Deployment
 	robust          bool
@@ -46,7 +54,10 @@ type pool struct {
 
 // NewRuntime must be constructed before starting either indexing worker.
 func NewRuntime(store *Store, limits *embed.InferenceLimits) *Runtime {
-	return &Runtime{Store: store, limits: limits, pools: map[string]*pool{}, jobs: make(chan catalogJob, 32)}
+	return &Runtime{
+		Store: store, limits: limits, pools: map[string]*pool{}, jobs: make(chan catalogJob, 32),
+		attempts: rate.NewLimiter(16, 32),
+	}
 }
 
 type route struct {
@@ -148,6 +159,14 @@ func (r route) acquire(ctx context.Context) (string, func(), error) {
 		runtime.mu.Unlock()
 		return "", nil, ErrCapacity
 	}
+	if runtime.activeRequests >= providerSlots || (background && runtime.activeRequests >= providerSlots-1) || !runtime.attempts.Allow() {
+		if p.total == 0 {
+			delete(runtime.pools, name)
+		}
+		runtime.mu.Unlock()
+		return "", nil, ErrCapacity
+	}
+	runtime.activeRequests++
 	p.total++
 	if background {
 		p.background++
@@ -155,6 +174,7 @@ func (r route) acquire(ctx context.Context) (string, func(), error) {
 	runtime.mu.Unlock()
 	release := func() {
 		runtime.mu.Lock()
+		runtime.activeRequests--
 		p.total--
 
 		if background {
@@ -234,6 +254,11 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	defer release()
 	var result wireResult
 	for i := 0; i < r.connection.Attempts; i++ {
+		// acquire charged the initial attempt. Retries keep the slot but
+		// consume another token before reserving any additional spend.
+		if i > 0 && !r.runtime.attempts.Allow() {
+			return nil, ErrCapacity
+		}
 		if i > 0 || reserved == nil {
 			a := r.allowance()
 			// A per-request price is required for hard caps on images and other

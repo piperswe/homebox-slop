@@ -9,8 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"golang.org/x/time/rate"
 )
 
 func TestManagedIsolation(t *testing.T) {
@@ -131,4 +134,43 @@ func TestSingleSlotInteractivePriority(t *testing.T) {
 	require.ErrorIs(t, err, ErrCapacity)
 	release()
 	require.NoError(t, <-done)
+}
+
+func TestInstanceProviderAdmission(t *testing.T) {
+	ctx := t.Context()
+	rt := NewRuntime(nil, nil)
+	background := embed.NewInferenceLimits(4).Context(ctx, true)
+	other := route{runtime: rt, scope: Scope{Group: uuid.New()}, target: Target{Source: sourceKeyless}, connection: Connection{ID: "other", Concurrency: 8}}
+	r := other
+	r.scope.Group = uuid.New()
+	var releases []func()
+	for i := range providerSlots - 1 {
+		r.connection.ID = fmt.Sprintf("connection%d", i)
+		r.target.ID = r.connection.ID
+		_, release, err := r.acquire(background)
+		require.NoError(t, err)
+		releases = append(releases, release)
+	}
+	_, _, err := other.acquire(background)
+	require.ErrorIs(t, err, ErrCapacity)
+	_, done, err := other.acquire(ctx)
+	require.NoError(t, err)
+	_, _, err = r.acquire(ctx)
+	require.ErrorIs(t, err, ErrCapacity)
+	done()
+	for _, release := range releases {
+		release()
+	}
+	require.Empty(t, rt.pools)
+	require.Zero(t, rt.activeRequests)
+
+	// No refill: releasing a slot must not refund the attempt across groups.
+	rt.attempts = rate.NewLimiter(0, 1)
+	_, done, err = other.acquire(ctx)
+	require.NoError(t, err)
+	done()
+	_, _, err = r.acquire(ctx)
+	require.ErrorIs(t, err, ErrCapacity)
+	require.Empty(t, rt.pools)
+	require.Zero(t, rt.activeRequests)
 }

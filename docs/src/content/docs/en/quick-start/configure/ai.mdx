@@ -14,6 +14,8 @@ You can use tag suggestions and Garage capture with the default database search 
 
 Homebox stores API keys **in plain text in its database**. Anyone who can read the SQLite file, PostgreSQL tables or database backups can read the keys. Restrict database access and encrypt backups. Homebox never displays saved keys or includes them in collection transfer archives. Use **Replace key** to rotate a key, then test and apply the draft. **Disable immediately** revokes the connection including rollback credentials.
 
+Each Homebox process allows up to eight simultaneous requests across all collection connections. Background work can use up to seven slots. All collections share a rate limit of 16 attempts per second with a burst of 32, including retries. If Homebox reports that a connection is at capacity, wait a moment and try again.
+
 ### Local servers
 
 Public providers require HTTPS. To use a private or loopback server, disable public registration with `HBOX_OPTIONS_ALLOW_REGISTRATION=false` and restart Homebox. Demo mode must be off. Every account can create a collection and become its owner. Trust every account before enabling local servers, including invited members and OIDC users who can still join with public registration closed. Check existing accounts before closing registration.
