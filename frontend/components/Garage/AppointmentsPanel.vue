@@ -30,8 +30,8 @@
     log?: { startedAt: number; today: string; log: MaintenanceEntryWithDetails[] };
   }>();
   const emit = defineEmits<{
-    /** A booking has work that the schedule given here does not know yet. */
-    outdated: [];
+    /** A booking is newer than the log, or has work that the schedule does not know yet. */
+    outdated: [what: "log" | "schedule"];
   }>();
   const { t } = useI18n();
   const api = useUserApi();
@@ -125,30 +125,46 @@
   );
   let followed: typeof props.log;
   let compared: typeof props.log;
-  /** Reads again, once for each log, when the log has a booking that is not here or is not the same. */
+  let readAt = -Infinity;
+  const relogged = new Set<string>();
+  /**
+   * Brings the bookings, the log and the schedule to the same state after one of them was
+   * read again. Each step runs once for a log, a page or a revision, so that it ends even
+   * if they never agree.
+   */
   function followLog() {
     const { log } = props;
     if (!log || loading.value || !current.value) return;
-    const known = new Set(rows.value.map(row => row.id));
+    const listed = new Set(rows.value.map(row => row.id));
     const missing = log.log.some(
-      entry => entry.appointmentId && !entry.serviceVisitId && !known.has(entry.appointmentId)
+      entry => entry.appointmentId && !entry.serviceVisitId && !listed.has(entry.appointmentId)
     );
-    if (!missing && rows.value.every(row => row.state !== "pending" || agrees(row))) {
-      // What the server calls available is what an up-to-date schedule has as a candidate.
-      const known = new Set(candidates.value.map(status => key(status.occurrence)));
-      const outdated = pendingRows.value.some(row =>
-        row.targets.some(target => target.available && !known.has(key(target.occurrence)))
-      );
-      if (outdated && compared !== log) {
-        compared = log;
-        emit("outdated");
-      }
-      return;
-    }
-    if (followed !== log) {
+    const unlike = rows.value.filter(row => row.state === "pending" && !agrees(row));
+    // The log does not have the work of a booking, so older bookings are read again even if they look the same.
+    if (followed !== log && (missing || unlike.length || readAt < log.startedAt)) {
       followed = log;
       void load();
-    } else if (missing && nextCursor.value) void load(nextCursor.value);
+      return;
+    }
+    if (missing && nextCursor.value) {
+      void load(nextCursor.value);
+      return;
+    }
+    // These were read after the log, so the log is the older one.
+    const newer = unlike.map(row => `${row.id}/${row.revision}`).filter(revision => !relogged.has(revision));
+    if (newer.length) {
+      newer.forEach(revision => relogged.add(revision));
+      emit("outdated", "log");
+    }
+    // What the server calls available is what an up-to-date schedule has as a candidate.
+    const known = new Set(candidates.value.map(status => key(status.occurrence)));
+    const unknown = pendingRows.value.some(row =>
+      row.targets.some(target => target.available && !known.has(key(target.occurrence)))
+    );
+    if (unknown && compared !== log) {
+      compared = log;
+      emit("outdated", "schedule");
+    }
   }
   watch(() => props.log, followLog);
 
@@ -159,6 +175,7 @@
     const controller = new AbortController();
     request = controller;
     loading.value = true;
+    const startedAt = performance.now();
     if (!cursor) bookingSummaryReady.value = false;
     try {
       const result = await garageRequest(
@@ -170,6 +187,7 @@
       if (!result.error) {
         rows.value = cursor ? [...rows.value, ...result.data.items] : result.data.items;
         if (!cursor) {
+          readAt = startedAt;
           bookedTargets.value = result.data.bookedTargets ?? [];
           bookingSummaryReady.value = true;
         }

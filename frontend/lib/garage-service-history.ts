@@ -28,6 +28,7 @@ export interface ServiceRecords {
   visits: ServiceVisit[];
   historical: HistoricalService[];
   currency: string;
+  currencyExponent: number;
   /** The collection's day, up to which its ledger counts costs. */
   today: string;
   /** False when some history could not be read, so counts and totals are not known. */
@@ -54,6 +55,7 @@ async function collect(source: ServiceRecordSource, scope: { groupId: string; it
     visits: [],
     historical: [],
     currency: "",
+    currencyExponent: 2,
     today: "",
     outcome: "read",
     visitsRead: false,
@@ -88,6 +90,7 @@ async function collect(source: ServiceRecordSource, scope: { groupId: string; it
         break;
       }
       out.currency = page.data.currency;
+      out.currencyExponent = page.data.currencyExponent;
       out.today = page.data.today;
       for (const row of page.data[kind]) rows.set(row.id, row);
       cursor = kind === "visits" ? page.data.nextVisit : page.data.nextHistorical;
@@ -199,8 +202,9 @@ export async function loadServiceRecords(
   return last && published(agrees(last) ? last : { ...last, historical: [] }, false);
 }
 
-function published({ log = [], visits, historical, currency, today }: Collected, complete: boolean): ServiceRecords {
-  return { log, visits, historical, currency, today, complete };
+function published({ log = [], ...read }: Collected, complete: boolean): ServiceRecords {
+  const { visits, historical, currency, currencyExponent, today } = read;
+  return { log, visits, historical, currency, currencyExponent, today, complete };
 }
 
 export type ServiceHistoryRecord = {

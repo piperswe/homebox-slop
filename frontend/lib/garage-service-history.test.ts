@@ -132,6 +132,7 @@ class Server implements ServiceRecordSource {
     const data = {
       ...scope,
       currency: "USD",
+      currencyExponent: 2,
       today,
       visits: visits?.rows,
       historical: events?.rows,
@@ -374,7 +375,16 @@ describe("loadServiceRecords", () => {
 });
 
 function records(fields: Partial<ServiceRecords>): ServiceRecords {
-  return { log: [], visits: [], historical: [], currency: "USD", today, complete: true, ...fields };
+  return {
+    log: [],
+    visits: [],
+    historical: [],
+    currency: "USD",
+    currencyExponent: 2,
+    today,
+    complete: true,
+    ...fields,
+  };
 }
 
 describe("serviceHistoryRecords", () => {

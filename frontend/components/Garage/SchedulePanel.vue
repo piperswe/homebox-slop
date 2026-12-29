@@ -40,7 +40,7 @@
     type ScheduleContextDraft,
   } from "~/lib/garage-schedules";
 
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: []; logOutdated: [] }>();
   const props = defineProps<{
     itemId: string;
     /**
@@ -910,7 +910,7 @@
         :can-write="canWrite"
         :vehicle="vehicle"
         :log="log"
-        @outdated="load"
+        @outdated="what => (what === 'log' ? emit('logOutdated') : void load())"
       />
       <details v-if="shown && !data?.projectionLimited" :open="vehicle ? !!data?.statuses.length : statuses.length > 0">
         <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>

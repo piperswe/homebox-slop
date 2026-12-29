@@ -341,6 +341,50 @@ test("follows a reconciliation that is answered after the user went on to anothe
   await expect(page.getByLabel("Exact completed date")).toHaveValue("2024-03-01");
 });
 
+test("keeps a form that is saving, and lists its record", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Earlier visit", date: "2024-02-01" });
+  await open(page, car);
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === `${car.root}/visits`,
+    async route => {
+      const response = await route.fetch();
+      await release.promise;
+      await route.fulfill({ response });
+    }
+  );
+  const details = rowOf(page, "Earlier visit").getByRole("button", { name: "Service details" });
+  await addService(page, "Log service visit");
+  await page.getByLabel("Title", { exact: true }).fill("Saved slowly");
+  await page.getByLabel("Completed date", { exact: true }).fill("2024-03-01");
+  await expect(details).toBeEnabled();
+  await page.getByRole("button", { name: "Save service record" }).click();
+  await expect(details).toBeDisabled();
+  release.resolve();
+  await expect(titlesOf(page)).toHaveText(["Saved slowly", "Earlier visit"]);
+  await expect(details).toBeEnabled();
+});
+
+test("shows totals with the digits of the collection's currency", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.send("put", "/api/v1/groups", {
+    name: car.group.name,
+    currency: "iqd",
+    garage: { enabled: true, timeZone: "UTC" },
+  });
+  const paid = { payer: "current_owner", costKind: "actual", currency: "iqd" };
+  for (const [date, totalMinor] of [
+    ["2024-01-01", 250],
+    ["2024-02-01", 125],
+    ["2024-03-01", 375],
+  ] as const)
+    await car.visit({ title: date, date, totalMinor, ...paid });
+  await open(page, car);
+  await expect(page.getByTestId("service-history-stats")).toContainText(/IQD\s0\.750/);
+  await expect(page.getByTestId("service-history-stats")).toContainText(/Average.*IQD\s0\.250/);
+});
+
 test("filters only the history, and tasks can still be completed and deleted", async ({ page, request }) => {
   const car = await vehicle(request);
   await car.visit({ title: "Old service", date: "2023-01-01" });
@@ -504,9 +548,10 @@ test("shows the history with Garage off, and reloads it after a lost connection"
   await expect(page.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
   await expect(page.getByTestId("service-setup")).toHaveCount(0);
 
+  // Before the page goes offline: Firefox can take it back online at any moment.
+  await car.task({ name: "Added meanwhile", completedDate: "2025-02-01" });
   await page.context().setOffline(true);
   await expect(historyOf(page).getByText("Service records require an online connection.")).toBeVisible();
-  await car.task({ name: "Added meanwhile", completedDate: "2025-02-01" });
   await page.context().setOffline(false);
   await expect(titlesOf(page)).toHaveText(["Added meanwhile", "Kept visit", "Kept evidence"], { timeout: 30_000 });
 });
@@ -623,13 +668,14 @@ test("does not keep a filter that has no form when Garage is turned off", async 
   await page.getByLabel("From date").fill("2024-01-01");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(titlesOf(page)).toHaveText(["New service"]);
-  await page.context().setOffline(true);
-  await expect(historyOf(page).getByText("Service records require an online connection.")).toBeVisible();
   await car.send("put", "/api/v1/groups", {
     name: car.group.name,
     currency: car.group.currency,
     garage: { enabled: false, timeZone: "UTC" },
   });
+  // The page reads the setting again when its connection comes back.
+  await page.context().setOffline(true);
+  await expect(historyOf(page).getByText("Service records require an online connection.")).toBeVisible();
   await page.context().setOffline(false);
   await expect(historyOf(page).getByText("Service filters", { exact: true })).toHaveCount(0, { timeout: 30_000 });
   await expect(titlesOf(page)).toHaveText(["New service", "Old service"]);
@@ -727,6 +773,9 @@ test.describe("bookings", () => {
     await car.rule(plan.id, "Engine oil", { operation: "engine_oil.replace", effect: "fluid_exchanged" });
     await book("Oil booked elsewhere", "Engine oil");
     await returnToPage(page);
+    // While it is read again, a loading line moves the buttons.
+    await expect(upcoming.getByText("Second plan", { exact: true })).toBeVisible();
+    await expect(upcoming.getByRole("status")).toHaveCount(0);
     await upcoming
       .getByRole("listitem")
       .filter({ hasText: "Oil booked elsewhere" })
@@ -763,6 +812,56 @@ test.describe("bookings", () => {
     await expect(upcoming.getByRole("button", { name: "Cancel appointment" })).toHaveCount(3);
     await expect(upcoming.getByText("Also booked elsewhere", { exact: true })).toHaveCount(1);
     expect(requests).toBe(2);
+  });
+
+  test("shows a booking that is newer than the log", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    await car.post(`/appointments/${booking.id}/cancel`, { expectedRevision: booking.revision });
+    let fail = true;
+    await page.route(
+      url => url.pathname === `${car.root}/schedules`,
+      route => (fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.continue())
+    );
+    await open(page, car);
+    await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
+    const { statuses } = await car.read(`${car.root}/schedules`);
+    await car.post("/appointments", {
+      name: "After the log",
+      scheduledDate: "2098-03-01",
+      expectedRevision: 0,
+      targets: [statuses[0].occurrence],
+    });
+    fail = false;
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    const bookings = page.getByTestId("service-appointments");
+    await expect(bookings.getByText("After the log", { exact: true })).toBeVisible();
+    await expect(bookings.getByRole("button", { name: "Reschedule" })).toHaveCount(1);
+    await expect(upcomingOf(page).getByText("After the log", { exact: true })).toHaveCount(1);
+  });
+
+  test("follows a booking whose work alone was changed elsewhere", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    const [plan] = await car.plan(["Second plan"]);
+    await car.rule(plan.id, "Engine oil", { operation: "engine_oil.replace", effect: "fluid_exchanged" });
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    const { statuses } = await car.read(`${car.root}/schedules`);
+    const oil = statuses.find((status: { ruleName: string }) => status.ruleName === "Engine oil");
+    await car.send("put", `${car.root}/appointments/${booking.id}`, {
+      name: "Workshop",
+      notes: "Bring the key",
+      scheduledDate: "2098-01-10",
+      expectedRevision: booking.revision,
+      requestKey: crypto.randomUUID(),
+      targets: [oil.occurrence],
+    });
+    const reread = page.waitForResponse(response => isBookings(car.root)(new URL(response.url())));
+    await returnToPage(page);
+    await reread;
+    await upcoming.getByRole("button", { name: "Cancel appointment" }).click();
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
   });
 
   test("shows a booking as overdue although the schedule was read on an earlier day", async ({ page, request }) => {

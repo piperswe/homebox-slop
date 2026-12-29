@@ -761,7 +761,8 @@
     /** Something is being read or saved here, and starting another record would close it. */
     busy: computed(() => busy.value || !!form.value?.busy),
     active: computed(() => history.value?.lifecycle === GarageLifecycle.Active),
-    ready: computed(() => !!history.value && !loading.value),
+    /** A record can be opened. A form that is saving stays, because only it hears of the result. */
+    ready: computed(() => !!history.value && !loading.value && !form.value?.busy),
   });
 </script>
 

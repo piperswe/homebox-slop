@@ -8,7 +8,7 @@
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import { Button } from "~/components/ui/button";
   import type { MaintenanceFilters } from "~/lib/api/classes/maintenance";
-  import { formatGarageInventoryAmount } from "~/lib/garage-ownership";
+  import { formattedServiceAmount } from "~/lib/garage-service";
   import {
     matchesServiceFilters,
     parseServiceFilters,
@@ -73,7 +73,8 @@
   );
 
   function money(amount: number | string) {
-    return formatGarageInventoryAmount(Number(amount), records.value?.currency ?? "", getLocaleCode());
+    const { currency = "", currencyExponent: digits = 2 } = records.value ?? {};
+    return formattedServiceAmount(Math.round(Number(amount) * 10 ** digits), digits, currency, getLocaleCode());
   }
 
   const problem = computed(() => {
@@ -177,7 +178,14 @@
       </div>
       <ServiceAddMenu :groups="choices" @select="commands[$event]?.()" />
     </div>
-    <SchedulePanel ref="schedule" :item-id="itemId" vehicle :log="records" @changed="emit('scheduleChanged')">
+    <SchedulePanel
+      ref="schedule"
+      :item-id="itemId"
+      vehicle
+      :log="records"
+      @changed="emit('scheduleChanged')"
+      @log-outdated="load"
+    >
       <template #tasks>
         <EntryCard
           v-for="entry in tasks"
