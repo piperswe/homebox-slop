@@ -1,4 +1,5 @@
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
+import { RecordError } from "~~/lib/record-state";
 import type { LabelTemplatesApi } from "~~/lib/api/classes/label-templates";
 import type {
   LabelTemplateCreate,
@@ -85,8 +86,9 @@ export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
     async api => {
       const templateId = toValue(id);
       if (!templateId) return null;
-      const { data, error } = await api.get(templateId);
-      if (error) throw new Error("Failed to load label template");
+      const response = await api.get(templateId);
+      const { data, error } = response;
+      if (error) throw new RecordError("Failed to load label template", response);
       return data?.id === templateId ? data : null;
     }
   );

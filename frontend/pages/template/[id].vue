@@ -12,6 +12,8 @@
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import BaseContainer from "@/components/Base/Container.vue";
@@ -43,16 +45,17 @@
   const { t } = useI18n();
 
   const unavailable = useUnavailableOffline(() => refresh());
+  const { state, loading, lost } = useRecordState();
   const { data: template, refresh } = useAsyncData(templateId.value, async () => {
-    const result = await api.templates.get(templateId.value);
-    if (unavailable(result)) return;
-    const { data, error } = result;
-    if (error) {
-      toast.error(t("components.template.toast.load_failed"));
-      navigateTo("/templates");
+    const id = templateId.value;
+    loading();
+    const result = await api.templates.get(id).catch(() => null);
+    if (result) unavailable(result);
+    if (!result || result.error || !result.data) {
+      lost(id, result);
       return;
     }
-    return data;
+    return result.data;
   });
 
   async function confirmDelete() {
@@ -381,34 +384,29 @@
   <BaseContainer v-if="template">
     <Title>{{ template.name }}</Title>
 
-    <Card class="p-3">
-      <header :class="{ 'mb-2': template.description }">
-        <div class="flex flex-wrap items-end gap-2">
-          <div>
-            <h1 class="pb-1 text-2xl">{{ template.name }}</h1>
-            <div class="flex flex-wrap gap-1 text-xs text-muted-foreground">
-              <span>{{ $t("global.created") }} <DateTime :date="template.createdAt" /></span>
-              <span>•</span>
-              <span>{{ $t("components.template.detail.updated") }} <DateTime :date="template.updatedAt" /></span>
-            </div>
-          </div>
-          <div class="ml-auto flex gap-2">
-            <Button v-write-guard @click="openUpdate">
-              <MdiPencil class="mr-1" />
-              {{ $t("global.edit") }}
-            </Button>
-            <Button v-write-guard variant="destructive" @click="confirmDelete">
-              <MdiDelete class="mr-1" />
-              {{ $t("global.delete") }}
-            </Button>
-          </div>
+    <AppPageHeader :title="template.name" :back="{ to: '/templates', label: $t('menu.templates') }">
+      <template #description>
+        <div class="flex flex-wrap gap-1 text-xs">
+          <span>{{ $t("global.created") }} <DateTime :date="template.createdAt" /></span>
+          <span>•</span>
+          <span>{{ $t("components.template.detail.updated") }} <DateTime :date="template.updatedAt" /></span>
         </div>
-      </header>
+      </template>
+      <template #actions>
+        <Button v-write-guard @click="openUpdate">
+          <MdiPencil class="mr-1" />
+          {{ $t("global.edit") }}
+        </Button>
+        <Button v-write-guard variant="destructive" @click="confirmDelete">
+          <MdiDelete class="mr-1" />
+          {{ $t("global.delete") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
-      <Separator v-if="template.description" class="my-3" />
+    <Card class="p-3">
       <Markdown v-if="template.description" :source="template.description" />
-
-      <Separator class="my-3" />
+      <Separator v-if="template.description" class="my-3" />
       <div class="grid gap-4 text-sm md:grid-cols-2">
         <div>
           <h2 class="mb-2 font-medium">
@@ -499,5 +497,8 @@
         </div>
       </div>
     </Card>
+  </BaseContainer>
+  <BaseContainer v-else>
+    <DetailStatus record="template" :state="state" @retry="refresh()" />
   </BaseContainer>
 </template>

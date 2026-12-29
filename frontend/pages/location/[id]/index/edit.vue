@@ -37,6 +37,8 @@
   import FormCustomFieldValue from "~/components/Form/CustomFieldValue.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import { Card } from "~/components/ui/card";
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
@@ -83,7 +85,11 @@
   const tags = computed(() => tagStore.tags);
 
   const { readOnly } = useConnectivity();
-  const unavailable = useUnavailableOffline(() => refresh());
+  const unavailable = useUnavailableOffline(() => {
+    // Never over a form that has loaded meanwhile.
+    if (!item.value) void refresh();
+  });
+  const { state, loading, lost } = useRecordState();
   const {
     data: nullableItem,
     refresh,
@@ -92,12 +98,14 @@
     () => `location-edit:${pageContext.scopeKey}:${locationId.value}`,
     async () => {
       const target = pageContext.capture(locationId.value);
+      loading();
       await itemWrites.idle();
       if (!target.current()) return;
       const result = await api.items.get(target.id).catch(() => null);
-      if (!target.current() || (result && unavailable(result))) return;
+      if (!target.current()) return;
+      if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
-        toast.error(t("locations.toast.failed_load_location"));
+        lost(target.id, result);
         return;
       }
       return { ...result.data, attachments: result.data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
@@ -342,12 +350,16 @@
 </script>
 
 <template>
-  <div v-if="item" class="pb-8">
+  <DetailStatus v-if="!item" record="location" :state="state" @retry="refresh()" />
+  <div v-else class="pb-8">
     <ItemImageDialog />
     <ItemDocumentDialog />
     <ItemVideoDialog />
     <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
-    <h1 class="sr-only">{{ $t("global.edit") }}: {{ item.name }}</h1>
+    <AppPageHeader
+      :title="`${$t('global.edit')}: ${item.name}`"
+      :back="{ to: `/location/${locationId}`, label: nullableItem?.name ?? item.name }"
+    />
     <ItemAttachmentMetadataEditor
       :entity-id="locationId"
       :attachment="editingAttachment"

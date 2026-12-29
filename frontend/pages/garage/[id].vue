@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import BaseContainer from "~/components/Base/Container.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import { itemPath, resolveItemLink } from "~/lib/item-detail";
 
@@ -8,11 +9,11 @@
   const api = useUserApi();
   const { tenant, session } = useGarageContext();
   const attempt = ref(0);
-  const failed = ref(false);
+  const { state, loading, lost } = useRecordState();
   watch(
     [tenant, session, () => route.fullPath, attempt],
     async ([group, user, path], _, onCleanup) => {
-      failed.value = false;
+      loading();
       if (!group || !user) return;
       const id = String(route.params.id);
       const controller = new AbortController();
@@ -20,7 +21,7 @@
       const response = await api.items.detailContext(id, group, controller.signal).catch(() => null);
       if (controller.signal.aborted || router.currentRoute.value.fullPath !== path) return;
       if (!response || response.error || response.data.garage.groupId !== group || response.data.item.id !== id) {
-        failed.value = true;
+        lost(id, response);
         return;
       }
       const detail = response.data;
@@ -36,5 +37,7 @@
 </script>
 
 <template>
-  <DetailStatus :failed="failed" @retry="attempt++" />
+  <BaseContainer>
+    <DetailStatus record="item" :state="state" @retry="attempt++" />
+  </BaseContainer>
 </template>

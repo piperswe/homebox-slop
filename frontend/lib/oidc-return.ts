@@ -17,7 +17,9 @@ function validatedTarget(router: Router, base: string, target: unknown): string 
   }
   const route = router.resolve(target);
   if (
+    // The last one is the "page not found" page, which matches any address.
     !route.matched.length ||
+    route.matched.some(record => record.meta.notFound) ||
     route.path === "/" ||
     ["/reset-password", "/no-collections"].includes(route.path) ||
     Object.keys(route.query).some(name =>

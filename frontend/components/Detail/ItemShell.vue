@@ -11,6 +11,8 @@
   } from "~/lib/item-detail";
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import { isRecordId, recordFailure, type RecordFailure } from "~/lib/record-state";
   import VehicleOverview from "./VehicleOverview.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
@@ -47,7 +49,6 @@
   import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
   import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import MdiShapePlusOutline from "~icons/mdi/shape-plus-outline";
-  import { Separator } from "@/components/ui/separator";
   import {
     DropdownMenu,
     DropdownMenuContent,
@@ -94,6 +95,7 @@
 
   const { t } = useI18n();
   const garageNavigation = useGarageNavigation();
+  const cableNavigation = useCableNavigation();
   const confirmGarageResume = useConfirmGarageResume();
 
   const { openDialog, closeDialog } = useDialog();
@@ -147,6 +149,7 @@
   const cableQuery = reactive(emptyQuery());
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
   const failed = ref(false);
+  const failure = ref<RecordFailure>("failed");
   const missingNetwork = ref(false);
   const detailReadTimeout = 5_000;
   const snapshotReadTimeout = 8_000;
@@ -174,6 +177,21 @@
 
   // By route record: the URL may carry a trailing slash, query or fragment.
   const hasNested = computed<boolean>(() => route.matched.length > 1);
+
+  // Vehicles and cables have a section of their own while its feature is on.
+  const section = computed(() => {
+    const profile = context.value?.profile;
+    if (profile === "vehicle" && garageNavigation.enabled.value) return "garage" as const;
+    if (profile === "cable" && cableNavigation.enabled.value) return "cables" as const;
+    return null;
+  });
+  useNavigationSection(() => section.value);
+  const back = computed(() => {
+    if (hasNested.value && item.value) return { to: `/item/${itemId.value}`, label: item.value.name };
+    if (section.value === "garage") return { to: "/garage", label: t("garage.title") };
+    if (section.value === "cables") return { to: "/cables", label: t("cables.settings.title") };
+    return { to: "/search", label: t("menu.search") };
+  });
 
   // Created here, in the page that stays mounted across the item's tabs, and
   // before the first fetch, which reads it.
@@ -236,6 +254,7 @@
     }
     if (!response || response.error || response.data.garage?.groupId !== group || response.data.item?.id !== id) {
       failed.value = true;
+      failure.value = recordFailure(response, isRecordId(id));
       missingNetwork.value = networkError && !denied;
       snapshot.value = false;
       if (response && [401, 403, 404].includes(response.status)) {
@@ -1393,13 +1412,15 @@
 </script>
 
 <template>
-  <DetailStatus v-if="!item || (!context && !snapshot)" :failed="failed || !!loadError" @retry="reload" />
+  <BaseContainer v-if="!item || (!context && !snapshot)">
+    <DetailStatus record="item" :state="failed || loadError ? failure : 'loading'" @retry="reload" />
+  </BaseContainer>
   <BaseContainer v-else-if="context?.profile === 'conflict' && item">
-    <h1>{{ item.name }}</h1>
+    <AppPageHeader :title="item.name" :back="back" />
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
   <BaseContainer v-else-if="scopeCurrent && item?.id === itemId">
-    <DetailStatus v-if="failed" failed @retry="reload" />
+    <DetailStatus v-if="failed" record="item" state="failed" @retry="reload" />
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
@@ -1447,152 +1468,141 @@
           {{ $t("items.restore_from_archive") }}
         </Button>
       </div>
-      <Card class="p-3">
-        <header :class="{ 'mb-2': item.description }">
-          <div class="flex flex-wrap items-end gap-2">
-            <div
-              class="mb-auto flex size-12 items-center justify-center rounded-full"
-              :style="
-                item.entityType?.color
-                  ? {
-                      backgroundColor: item.entityType.color,
-                      color: getContrastTextColor(item.entityType.color),
-                    }
-                  : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
-              "
-            >
-              <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
-            </div>
-            <div class="min-w-0 max-w-full">
-              <Breadcrumb v-if="fullpath && fullpath.length > 0">
-                <BreadcrumbList>
-                  <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
-                    <BreadcrumbLink
-                      v-if="idx < fullpath.length - 1"
-                      as-child
-                      class="text-foreground/70 hover:underline"
-                    >
-                      <NuxtLink :to="`/${part.type}/${part.id}`">
-                        {{ part.name }}
-                      </NuxtLink>
-                    </BreadcrumbLink>
-                    <template v-else>
+      <AppPageHeader :title="item.name" :back="back">
+        <template #leading>
+          <div
+            class="flex size-12 shrink-0 items-center justify-center rounded-full"
+            :style="
+              item.entityType?.color
+                ? {
+                    backgroundColor: item.entityType.color,
+                    color: getContrastTextColor(item.entityType.color),
+                  }
+                : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+            "
+          >
+            <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
+          </div>
+        </template>
+        <template #eyebrow>
+          <Breadcrumb v-if="fullpath && fullpath.length > 0">
+            <BreadcrumbList>
+              <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
+                <BreadcrumbLink v-if="idx < fullpath.length - 1" as-child class="text-foreground/70 hover:underline">
+                  <NuxtLink :to="`/${part.type}/${part.id}`">
+                    {{ part.name }}
+                  </NuxtLink>
+                </BreadcrumbLink>
+                <template v-else>
+                  {{ part.name }}
+                </template>
+                <BreadcrumbSeparator v-if="idx < fullpath.length - 1" :key="`sep-${part.id}`" />
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div
+            v-if="ownLocationPath && ownLocationPath.length > 0"
+            class="flex flex-wrap items-center gap-1 text-sm text-foreground/70"
+          >
+            <MdiMapMarkerOutline class="size-4 shrink-0" />
+            <Breadcrumb :aria-label="$t('items.location')">
+              <BreadcrumbList>
+                <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
+                  <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                    <NuxtLink :to="`/${part.type}/${part.id}`">
                       {{ part.name }}
-                    </template>
-                    <BreadcrumbSeparator v-if="idx < fullpath.length - 1" :key="`sep-${part.id}`" />
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
-              <div
-                v-if="ownLocationPath && ownLocationPath.length > 0"
-                class="flex flex-wrap items-center gap-1 text-sm text-foreground/70"
-              >
-                <MdiMapMarkerOutline class="size-4 shrink-0" />
-                <Breadcrumb :aria-label="$t('items.location')">
-                  <BreadcrumbList>
-                    <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
-                      <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
-                        <NuxtLink :to="`/${part.type}/${part.id}`">
-                          {{ part.name }}
-                        </NuxtLink>
-                      </BreadcrumbLink>
-                      <BreadcrumbSeparator v-if="idx < ownLocationPath.length - 1" :key="`sep-${part.id}`" />
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
-                <span>({{ $t("items.own_location") }})</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
-                <h1 class="text-wrap text-2xl">{{ item.name }}</h1>
-                <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
-                <Badge v-if="item.totalPrice != null" variant="secondary">
-                  {{ $t("global.value") }}
-                  <Currency :amount="item.totalPrice" />
-                </Badge>
-              </div>
-              <div class="flex flex-wrap gap-2 pb-1">
-                <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
-              </div>
-              <div class="flex flex-wrap gap-1 text-wrap text-xs">
-                <div>
-                  {{ $t("items.created_at") }}
-                  <DateTime :date="item?.createdAt" />
-                </div>
-                -
-                <div>
-                  {{ $t("items.updated_at") }}
-                  <DateTime :date="item?.updatedAt" />
-                </div>
-              </div>
+                    </NuxtLink>
+                  </BreadcrumbLink>
+                  <BreadcrumbSeparator v-if="idx < ownLocationPath.length - 1" :key="`sep-${part.id}`" />
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <span>({{ $t("items.own_location") }})</span>
+          </div>
+        </template>
+        <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
+        <Badge v-if="item.totalPrice != null" variant="secondary">
+          {{ $t("global.value") }}
+          <Currency :amount="item.totalPrice" />
+        </Badge>
+        <template #description>
+          <div v-if="itemTags?.length" class="flex flex-wrap gap-2 py-1">
+            <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
+          </div>
+          <div class="flex flex-wrap gap-1 text-wrap text-xs">
+            <div>
+              {{ $t("items.created_at") }}
+              <DateTime :date="item?.createdAt" />
             </div>
-            <div v-if="!snapshot" class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <Button v-if="!isEditing" v-write-guard as-child>
-                <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
-                  $t("global.edit")
-                }}</NuxtLink>
-              </Button>
-              <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
-              <Button as-child variant="outline" class="w-9 md:w-auto">
-                <NuxtLink :to="{ path: '/box-finder', query: { item: item.id } }" :aria-label="$t('box_finder.action')">
-                  <MdiCrosshairsGps />
-                  <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
-                </NuxtLink>
-              </Button>
-              <PageQRCode :name="item.name" :asset-id="item.assetId" :url="shareUrl" />
-              <Button
-                v-write-guard
-                class="w-9 md:w-auto"
-                :aria-label="$t('global.create_subitem')"
-                @click="createSubitem"
-              >
-                <MdiPlus />
-                <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
-              </Button>
-
-              <!-- More actions dropdown -->
-              <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="icon" :aria-label="$t('global.more_actions')">
-                    <MdiDotsVertical class="size-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="w-56">
-                  <template v-if="setupChoices.length">
-                    <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
-                      <MdiShapePlusOutline class="mr-2 size-4" />
-                      {{ $t("item_setup.action") }}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </template>
-                  <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
-                    <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
-                    {{ $t("global.duplicate") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem v-write-guard @click="saveAsTemplate">
-                    <MdiContentSaveEdit class="mr-2 size-4" />
-                    {{ $t("components.template.save_as_template") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    v-if="!snapshot && canArchive"
-                    v-write-guard
-                    :disabled="archiving"
-                    @click="setArchived(!item.archived)"
-                  >
-                    <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
-                    {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
-                    <MdiDelete class="mr-2 size-4" />
-                    {{ $t("global.delete") }}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            -
+            <div>
+              {{ $t("items.updated_at") }}
+              <DateTime :date="item?.updatedAt" />
             </div>
           </div>
-        </header>
-        <Separator v-if="item.description" />
-        <div v-if="item.description" class="prose max-w-full p-1">
+        </template>
+        <template v-if="!snapshot" #actions>
+          <Button v-if="!isEditing" v-write-guard as-child>
+            <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
+              $t("global.edit")
+            }}</NuxtLink>
+          </Button>
+          <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
+          <Button as-child variant="outline" class="w-9 md:w-auto">
+            <NuxtLink :to="{ path: '/box-finder', query: { item: item.id } }" :aria-label="$t('box_finder.action')">
+              <MdiCrosshairsGps />
+              <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
+            </NuxtLink>
+          </Button>
+          <PageQRCode :name="item.name" :asset-id="item.assetId" :url="shareUrl" />
+          <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
+            <MdiPlus />
+            <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
+          </Button>
+
+          <!-- More actions dropdown -->
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="outline" size="icon" :aria-label="$t('global.more_actions')">
+                <MdiDotsVertical class="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-56">
+              <template v-if="setupChoices.length">
+                <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
+                  <MdiShapePlusOutline class="mr-2 size-4" />
+                  {{ $t("item_setup.action") }}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </template>
+              <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
+                <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
+                {{ $t("global.duplicate") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem v-write-guard @click="saveAsTemplate">
+                <MdiContentSaveEdit class="mr-2 size-4" />
+                {{ $t("components.template.save_as_template") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="!snapshot && canArchive"
+                v-write-guard
+                :disabled="archiving"
+                @click="setArchived(!item.archived)"
+              >
+                <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
+                {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
+                <MdiDelete class="mr-2 size-4" />
+                {{ $t("global.delete") }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </template>
+      </AppPageHeader>
+      <Card v-if="item.description" class="p-3">
+        <div class="prose max-w-full p-1">
           <Markdown class="text-base" :source="item.description" />
         </div>
       </Card>
