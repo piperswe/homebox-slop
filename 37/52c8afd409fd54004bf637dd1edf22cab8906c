@@ -1,0 +1,1136 @@
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_769f8d9d801a56::t_881a081dfef774 440
+  s_769f8d9d801a56::t_8d4566f5d11875 33-74,441-598
+frontend/components/Garage/OwnershipDocuments.vue
+  s_769f8d9d801a56::t_881a081dfef774 194
+  s_769f8d9d801a56::t_a687912772ccc7 50,57-59,72-74,106-121,131-140,155,164,169,173-174,176,178-192,195-197,199,204,220-227,229,240-243,255-262,268-277,296,395-403,422-433,440,475-480,525-534,608-611,642
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_7060b570af6cc6 29,139-140,144,169,273,275,277-283,291,294,299-310,321-322,359,390,402-403,409,541,551,585-587,629-634,645,647,711-716,728,730,753,1065-1071,1095,1097-1109,1113-1116,1118-1119,1122-1131,1133-1141,1143-1152,1156-1158,1163-1164,1247,1441,1750,1759
+  s_769f8d9d801a56::t_881a081dfef774 30,179,206-208,216-219,222,257-262,276,344,1183
+  s_769f8d9d801a56::t_1cb1e599b693f4 232-239
+frontend/components/Garage/RestorationPanel.vue
+  s_769f8d9d801a56::t_881a081dfef774 226
+  s_769f8d9d801a56::t_2ef6493c2ed1a9 8,21,28-43,69-73,75,79-109,113-115,118-138,141,146-152,159,163-164,166,177-179,185-187,193-225,227-232,236-237,259-260,263-285,289,292-300,303,314-315,318-331,334-335,340-343,357,362-367,387-389,405-418,420-422,428,431,443,495-496,642,662,680
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_b9f1d9806f3452 102-109
+  s_769f8d9d801a56::t_9f25cf5fb012ac 110-111
+backend/internal/core/services/service_garage_capture_test.go
+  s_769f8d9d801a56::t_7060b570af6cc6 261
+  s_769f8d9d801a56::t_a1b36eb5f06ba7 272-295
+frontend/components/Detail/VehicleUsage.vue
+  s_769f8d9d801a56::t_677793983902b7 51
+backend/internal/data/repo/repo_item_edit.go
+  s_769f8d9d801a56::t_d67734026af938 217
+  s_769f8d9d801a56::t_f344b91c9e0c3e 24,27,37,51,59,120,331
+frontend/pages/garage/index.vue
+  s_769f8d9d801a56::t_881a081dfef774 214
+  s_769f8d9d801a56::t_0128f2c4092655 16,28-31,42-49,52,57,85-88,90-91,93,95-102,109,112-132,137-138,142-143,151-156,160-164,169-184,195-197,200,203-213,215-219,286,291,298-300,302-304,325,327,348,351
+frontend/layouts/default.vue
+  s_769f8d9d801a56::t_881a081dfef774 624,626-627,632-667
+  s_769f8d9d801a56::t_e09974a38b798a 187,335-336,363,668-669,671-677,761,764-780
+frontend/components/Garage/WheelsPanel.vue
+  s_769f8d9d801a56::t_677793983902b7 282
+  s_769f8d9d801a56::t_50b46bb64bc614 2,18,28,40,46,64-67,75-76,88-143,146-148,154,160,169-175,178,203-221,229,234-240,279,289,318-319,329,339,343,411,456-457,464,489,514-520,529-530
+frontend/components/Maintenance/ListView.vue
+  s_769f8d9d801a56::t_881a081dfef774 103-133,138,142,144,146,157,161-165,167-169,172,193-197,221-238,240-248,251-255,258-259,263-267,269-271
+  s_769f8d9d801a56::t_0d75fbf2f62af9 28,32,65,67,69-71,73,75,79-96,98-101,394,434-439,452-457,554,561
+frontend/components/Garage/MeterPanel.vue
+  s_769f8d9d801a56::t_881a081dfef774 90-108,110-114,116,126,128,138,140-168,191,209-222,224,233,247-248,250,258,263-269,271-273,275,301
+  s_769f8d9d801a56::t_2e646848536e6f 2,41-44,62,70,76,86-87,89,325,327,329,366,483-485
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_769f8d9d801a56::t_881a081dfef774 105,107-108
+  s_769f8d9d801a56::t_10590cd4f3f867 51-54,69,75-76,78-85,96-103,109,111-126,128-139,143,186-188,190-202,206-207,211-224,256,279-283,285-288,290,295-296,299-300,302-303,315-318,352-357,359,489-490,492,495-497
+frontend/components/Garage/ServicePanel.vue
+  s_769f8d9d801a56::t_881a081dfef774 42,94-100,110,134-143,154-164,169-174,177-195,197-217,260,284-286,292-293
+  s_769f8d9d801a56::t_e65f6a8d64bf51 8-9,33-34,296,303,307-309,332,359,405,472-480,707,714,767
+frontend/components/Garage/ProfileForm.vue
+  s_769f8d9d801a56::t_d67734026af938 51-54,161-162
+  s_769f8d9d801a56::t_7895ab957be6a1 12-13,24,114,116-134,153-160,163-170,172-179,183-184,191-192,203-204,206-209,214-215,217,258-261,301-304,308-311
+backend/internal/data/repo/repo_vehicles.go
+  s_769f8d9d801a56::t_881a081dfef774 280
+  s_769f8d9d801a56::t_6f99abbfb549db 11,18,158-169,259-262,268,281-288,391-399
+frontend/components/Detail/LegacyGarage.vue
+  s_769f8d9d801a56::t_7060b570af6cc6 37-39,41,45-46,48,186,371,397,403,406,410,415
+  s_769f8d9d801a56::t_19cd28094b2ff2 47
+frontend/components/Garage/PartsPanel.vue
+  s_769f8d9d801a56::t_677793983902b7 357
+  s_769f8d9d801a56::t_881a081dfef774 164
+  s_769f8d9d801a56::t_84e2832acf7c44 2,31-34,44-48,66-67,77-84,87-93,95-133,140-143,152-155,157-159,163,165-172,178-184,186-196,199-222,229-230,232-251,255-271,283,323-325,329-331,338,340-341,343-346,349-356,369-378,380-383,456-461,464,478,482,492-496,499,505
+frontend/pages/item/[id]/index/edit.vue
+  s_769f8d9d801a56::t_881a081dfef774 218-225,271,565-566,1068-1071,1077
+  s_769f8d9d801a56::t_d67734026af938 437-442,486,888
+  s_769f8d9d801a56::t_aea0b1d3b84480 13,113,118-119,149,151,154,157,163,180,187,190-191,209-210,215-217,226-232,236-237,266-270,272-273,298-300,426,482,484-485,487-490,492-494,509-512,514,563-564,568,571-578,583-584,588-589,593,595,876,886-887,889,891,893-895,898-904,957,972,996-998,1004,1007-1008,1010-1011,1016,1025,1030,1065-1067,1072-1076,1078,1080-1081,1084,1088,1096-1097,1100-1102,1104,1107-1112,1130,1212-1213,1312
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_769f8d9d801a56::t_881a081dfef774 702
+  s_769f8d9d801a56::t_d9e1d8e2b7a901 404-413,472,671,697-700,991-1330
+backend/internal/core/services/service_item_edit_test.go
+  s_769f8d9d801a56::t_7f7a9520199c6e 187
+.github/scripts/go-lint.sh
+  s_769f8d9d801a56::t_90c286a8659141 1-16
+.github/scripts/install-playwright-deps.sh
+  s_769f8d9d801a56::t_925ce16c9d4e0b 8,10
+.github/scripts/upgrade-test/README.md
+  s_769f8d9d801a56::t_ccce3d4da82cda 1-20,23,25-26,29
+.github/scripts/upgrade-test/fixture.py
+  s_769f8d9d801a56::t_c549b807896cf6 43,155
+.github/scripts/upgrade-test/test_fixture.py
+  s_769f8d9d801a56::t_2078800116e47d 1-8,11-37,69-147
+.github/workflows/partial-backend.yaml
+  s_769f8d9d801a56::t_e72d35cd52e1b7 14-15,38,40-41
+.github/workflows/update-currencies.yml
+  s_769f8d9d801a56::t_1c55c959089c06 7-11,19,24,28,35-36,40,46-49,51,53-56,91,104-109
+Taskfile.yml
+  s_769f8d9d801a56::t_9a28aa3d78eada 183
+backend/.golangci.yml
+  s_769f8d9d801a56::t_df2d4551f5e5ff 57-58
+backend/app/api/attachment_organization_test.go
+  s_769f8d9d801a56::t_3c873ffc180664 33-34,76,299
+backend/app/api/auth_request_regression_test.go
+  s_769f8d9d801a56::t_4af2656a2838e9 5,13,18-155
+backend/app/api/collection_members_test.go
+  s_769f8d9d801a56::t_b1e3609ee4d0db 1-48
+backend/app/api/demo.go
+  s_769f8d9d801a56::t_bff05bb654af22 14,54,63,67-69,71-72,75-77,79-82,85-87,89-91,93
+backend/app/api/demo_test.go
+  s_769f8d9d801a56::t_33f1371f26c22f 1-161
+backend/app/api/duplicate_policy_test.go
+  s_769f8d9d801a56::t_4c8708c1be6df1 100
+backend/app/api/export_download_test.go
+  s_769f8d9d801a56::t_924e7f63ef17bf 1-47
+backend/app/api/garage_connectors_test.go
+  s_769f8d9d801a56::t_cf6fd49db577bf 33
+backend/app/api/garage_foundation_test.go
+  s_769f8d9d801a56::t_ff3cc8e3e4315a 6,47-52,282,332-373
+backend/app/api/garage_ownership_test.go
+  s_769f8d9d801a56::t_0e6c5800567780 9,14,122,147-148,152,161-162,170,174-242
+backend/app/api/handlers/v1/helpers.go
+  s_769f8d9d801a56::t_d734804f5de394 16,97-98,103-105,133-134,186,189
+backend/app/api/handlers/v1/helpers_test.go
+  s_769f8d9d801a56::t_0cf0d24e4f588d 4,131-153
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_769f8d9d801a56::t_dbbf13070aa20e 109,316,319,377,412,420,422-423,460,473-474,477,479,531-532,689,694,758-760,763,767,769,804,846
+backend/app/api/handlers/v1/v1_ctrl_auth_cookies_test.go
+  s_769f8d9d801a56::t_477f82d2a4594e 6,11,47,61-105
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_769f8d9d801a56::t_91de8d779b7150 474-484
+backend/app/api/handlers/v1/v1_ctrl_entities_attachments.go
+  s_769f8d9d801a56::t_7fac9accd1af07 58,259-261
+backend/app/api/handlers/v1/v1_ctrl_exports.go
+  s_769f8d9d801a56::t_12593810670f50 132-133,144
+backend/app/api/handlers/v1/v1_ctrl_group.go
+  s_769f8d9d801a56::t_56a938c800b5bd 87-89,217,221,223
+backend/app/api/handlers/v1/v1_ctrl_label_templates.go
+  s_769f8d9d801a56::t_01ef34fafc521e 326,499-500,506-507,556-558,579-581,910,1048,1059
+backend/app/api/handlers/v1/v1_ctrl_label_templates_test.go
+  s_769f8d9d801a56::t_30163f9009d988 23,27,35,42
+backend/app/api/handlers/v1/v1_ctrl_maintenance.go
+  s_769f8d9d801a56::t_5ec296b25ad6c8 4,11,54-80
+backend/app/api/handlers/v1/v1_ctrl_oidc_link_test.go
+  s_769f8d9d801a56::t_39243241132747 139
+backend/app/api/handlers/v1/v1_ctrl_oidc_mcp_test.go
+  s_769f8d9d801a56::t_0d9540ecadf111 24-26,84,88-91
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  s_769f8d9d801a56::t_3fa0af2178a194 57,60,63-65,67-70,74,151-152,158,214,316-321
+backend/app/api/handlers/v1/v1_ctrl_tags.go
+  s_769f8d9d801a56::t_47105099cc7bfc 75
+backend/app/api/handlers/v1/v1_ctrl_user.go
+  s_769f8d9d801a56::t_fb28771510e611 186
+backend/app/api/handlers/v1/v1_ctrl_wheels.go
+  s_769f8d9d801a56::t_15b1a583eccf90 5,10,20-25,38-47
+backend/app/api/handlers/v1/v1_ctrl_workload_identity.go
+  s_769f8d9d801a56::t_39f10bba80640e 110-114,123
+backend/app/api/mcp.go
+  s_769f8d9d801a56::t_7d47b472a5f845 128,130
+backend/app/api/mcp_auth_test.go
+  s_769f8d9d801a56::t_3ced502fc8aefb 70-71,76-82,85,99-102,151,155-159,257-259,309-384
+backend/app/api/mcp_bulk_parity_test.go
+  s_769f8d9d801a56::t_3de96c0ed41ebb 1-106
+backend/app/api/mcp_inventory_test.go
+  s_769f8d9d801a56::t_5037fe48de9585 14-16,20,24,28-59,168-172,245-334,429-485,894
+backend/app/api/mcp_maintenance_test.go
+  s_769f8d9d801a56::t_3be1887bbeda6c 5-7,12,19-25,33,48,57-70,73,93,102,115-336,338-340
+backend/app/api/mcp_test.go
+  s_769f8d9d801a56::t_2aa6c5fd95a640 554-589
+backend/app/api/mcp_tools_test.go
+  s_769f8d9d801a56::t_18a8ee076a9963 7,33-89,649-717
+backend/app/api/mcp_valuation_location_test.go
+  s_769f8d9d801a56::t_a327592e8801a2 6,43-116
+backend/app/api/middleware.go
+  s_769f8d9d801a56::t_d090686feaa3a3 19,196-206,244
+backend/app/api/middleware_passkeys_test.go
+  s_769f8d9d801a56::t_81cb38155b7fc0 22,29-55,263,277
+backend/app/api/profile_session_test.go
+  s_769f8d9d801a56::t_62073f5a58b757 1-65
+backend/app/api/providers/oidc.go
+  s_769f8d9d801a56::t_55af704ce7da7b 195-199,529-530,532,621-622,624
+backend/app/api/providers/oidc_test.go
+  s_769f8d9d801a56::t_095c6f876bdb33 14,102-123
+backend/app/api/public_contact_test.go
+  s_769f8d9d801a56::t_b7e617e5f9aa85 92-109
+backend/app/api/request_validation_test.go
+  s_769f8d9d801a56::t_f67ecc8aace7c4 5,16,19-59,171-204
+backend/app/api/routes.go
+  s_769f8d9d801a56::t_03a14d6e486a43 162,546
+backend/app/api/service_catalog_test.go
+  s_769f8d9d801a56::t_b1867cfd273296 8-10,13,15-16,18,20,23,28-110,147-175
+backend/app/api/service_provider_mcp_test.go
+  s_769f8d9d801a56::t_0e7bf7a31caaf2 69,96,98,189-196
+backend/app/api/service_schedules_test.go
+  s_769f8d9d801a56::t_1b1736386845ca 234-254
+backend/app/api/setup.go
+  s_769f8d9d801a56::t_759c566c9baad3 5,19,71-80
+backend/app/api/vehicles_test.go
+  s_769f8d9d801a56::t_7d37a0953654eb 56-62
+backend/app/api/wheels_test.go
+  s_769f8d9d801a56::t_cbf95e1ff57efa 14,23-24,69-100,126-137
+backend/app/api/workload_identity_test.go
+  s_769f8d9d801a56::t_fc38d2df7523eb 140,147-155,162,165,183-216
+backend/internal/core/garage/connector.go
+  s_769f8d9d801a56::t_4d4a13dc95ecb5 4,6,11,15-39
+backend/internal/core/garage/installations.go
+  s_769f8d9d801a56::t_424507874b11ca 58,105-106,265,280-284
+backend/internal/core/garage/operation_search.json
+  s_769f8d9d801a56::t_f3d666d0fe5d63 2-3
+backend/internal/core/garage/operation_search_test.go
+  s_769f8d9d801a56::t_1cf8a2272bd906 15,22
+backend/internal/core/garage/operations.json
+  s_769f8d9d801a56::t_914cf49b30b7ac 458,477
+backend/internal/core/garage/service_catalog.go
+  s_769f8d9d801a56::t_ba7ec34385bd27 27-34,130,163
+backend/internal/core/garage/service_interval_usage.go
+  s_769f8d9d801a56::t_b3cd03fe0f0689 6,93-129
+backend/internal/core/garage/wheel_warnings.go
+  s_769f8d9d801a56::t_055d17bb6956f7 1-35
+backend/internal/core/maintenance/catalog/catalog.go
+  s_769f8d9d801a56::t_1f5a1ad0657db0 81-86,94-96,123-124,190-192,196-200,260-265,276
+backend/internal/core/maintenance/catalog/catalog_test.go
+  s_769f8d9d801a56::t_9f5abfee6d4266 15-16,19,81,119,142,188-219
+backend/internal/core/maintenance/catalog/identity_projection.go
+  s_769f8d9d801a56::t_cad85f69d4f1f5 1-47
+backend/internal/core/services/reporting/csv_names.go
+  s_769f8d9d801a56::t_95f62f5bd2e867 1-66
+backend/internal/core/services/reporting/csv_names_test.go
+  s_769f8d9d801a56::t_fdc2b77e33dc30 1-32
+backend/internal/core/services/reporting/io_sheet.go
+  s_769f8d9d801a56::t_4f7ae2c5455222 9,71-84,234-237,538-539,629-648,665-686
+backend/internal/core/services/service_account_guards_test.go
+  s_769f8d9d801a56::t_965f27673506a8 1-146
+backend/internal/core/services/service_account_lifecycle_test.go
+  s_769f8d9d801a56::t_6557c106c458f4 5-6,17,20-83
+backend/internal/core/services/service_appointments_test.go
+  s_769f8d9d801a56::t_72ecf031fb8fbb 450-490,493-502,527-528,795-796
+backend/internal/core/services/service_attachment_claims_test.go
+  s_769f8d9d801a56::t_40947f66763e7c 131,378-427
+backend/internal/core/services/service_attachment_session_test.go
+  s_769f8d9d801a56::t_0bc6270dce0eec 25-33,44-45
+backend/internal/core/services/service_batch_preview_test.go
+  s_769f8d9d801a56::t_fccfdd9512ed95 1-91
+backend/internal/core/services/service_catalog_test.go
+  s_769f8d9d801a56::t_f919b278c92ce2 20,658-750
+backend/internal/core/services/service_csv_exact_names_test.go
+  s_769f8d9d801a56::t_6e2f4b37262c6e 1-144
+backend/internal/core/services/service_csv_locations.go
+  s_769f8d9d801a56::t_ef92c4eb994bdd 54
+backend/internal/core/services/service_demo_seed.go
+  s_769f8d9d801a56::t_6a0ff478d32452 1-84
+backend/internal/core/services/service_demo_seed_test.go
+  s_769f8d9d801a56::t_4344963a467920 1-73
+backend/internal/core/services/service_entities.go
+  s_769f8d9d801a56::t_c3cbb8bf0c5ef7 947
+backend/internal/core/services/service_exports.go
+  s_769f8d9d801a56::t_85a732e324e56d 34,41-43,187-192,209-214,221-225,228,317,1645-1649,1651,1657-1664,2416,2435,2481,2526-2548,2567-2568,2578-2584
+backend/internal/core/services/service_exports_appointments.go
+  s_769f8d9d801a56::t_5ae4274195bfd9 17
+backend/internal/core/services/service_exports_maintenance.go
+  s_769f8d9d801a56::t_dbea0cf98b9c39 40
+backend/internal/core/services/service_exports_parts.go
+  s_769f8d9d801a56::t_4b3e3d99905e65 7,10,81-100
+backend/internal/core/services/service_federated_ent_contract_test.go
+  s_769f8d9d801a56::t_842200346dc32f 1-107
+backend/internal/core/services/service_garage_capture_confirm.go
+  s_769f8d9d801a56::t_baa1f274a9242b 392,398-399,407
+backend/internal/core/services/service_garage_connectors.go
+  s_769f8d9d801a56::t_5bf85997058c57 20-21,46
+backend/internal/core/services/service_garage_test.go
+  s_769f8d9d801a56::t_660a1d9fb5908a 221-222,644-653
+backend/internal/core/services/service_group.go
+  s_769f8d9d801a56::t_939c46b4970ee6 42-46,51,55,69,121-123
+backend/internal/core/services/service_item_edit.go
+  s_769f8d9d801a56::t_4236f47b62f1a9 20,29
+backend/internal/core/services/service_items_attachments.go
+  s_769f8d9d801a56::t_21124d34b61321 154
+backend/internal/core/services/service_maintenance_cost_archive_test.go
+  s_769f8d9d801a56::t_432e0bdbe0c886 1-188
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_769f8d9d801a56::t_c57444830a7476 31-32,63-108,115,384-385
+backend/internal/core/services/service_notifier_membership_test.go
+  s_769f8d9d801a56::t_6378cbc1e5b431 4,10,13,166-250
+backend/internal/core/services/service_ownership_costs_test.go
+  s_769f8d9d801a56::t_869a4c744a1aef 119-185,493-535,1065-1176
+backend/internal/core/services/service_parts_test.go
+  s_769f8d9d801a56::t_d38f9157bbdea3 41,688-741
+backend/internal/core/services/service_passkeys.go
+  s_769f8d9d801a56::t_24ab67e9ddba87 494
+backend/internal/core/services/service_password_reset_atomicity_test.go
+  s_769f8d9d801a56::t_857f0d5856d1e6 7,197-262
+backend/internal/core/services/service_schedules_test.go
+  s_769f8d9d801a56::t_8b07fa0ff053ca 595-598,613-614,646-647,651,668-669,680-692,696-834
+backend/internal/core/services/service_search_fold_test.go
+  s_769f8d9d801a56::t_c6570b33b6c061 1-118
+backend/internal/core/services/service_user.go
+  s_769f8d9d801a56::t_25eb5e2aec8472 9,68-72,89,97-99,102-104,107,119,142,224-228,233,290,314,316,331,333,462,693,706,709-713,750
+backend/internal/core/services/service_user_login_test.go
+  s_769f8d9d801a56::t_dfd61dc902c6e0 7,10-15,51-115
+backend/internal/core/services/service_user_oidc_link_test.go
+  s_769f8d9d801a56::t_9b46a4d9db42cc 5,10,12,128-182
+backend/internal/core/services/service_user_password_reset_test.go
+  s_769f8d9d801a56::t_15bf84b3454645 186-187,190-202
+backend/internal/core/services/service_user_session_test.go
+  s_769f8d9d801a56::t_cc568768fe643d 7,15,35-66
+backend/internal/core/services/service_vehicles.go
+  s_769f8d9d801a56::t_5279cd616f6507 78,144-146
+backend/internal/core/services/service_vehicles_test.go
+  s_769f8d9d801a56::t_3f251a66dcf99f 7-8,341-401
+backend/internal/core/services/service_wheels.go
+  s_769f8d9d801a56::t_3e3c3f95c29843 8,14-18,23,74,76,82
+backend/internal/core/services/service_wheels_test.go
+  s_769f8d9d801a56::t_23dc15480ea763 6,13,15,41-42,48-83,496-509,539-684,706-730,749-760
+backend/internal/core/services/service_workload_identity.go
+  s_769f8d9d801a56::t_87bd39c6c18c18 76,224-226,240-249,315-317,319-325,327-331,333,335-336,338-341,343-344,346
+backend/internal/core/services/service_workload_identity_test.go
+  s_769f8d9d801a56::t_ba6cd60f6a26b3 9,446-525
+backend/internal/data/ent/authroles/authroles.go
+  s_769f8d9d801a56::t_8508400a7fb21f 17-18,37,86-90,106
+backend/internal/data/ent/authroles/where.go
+  s_769f8d9d801a56::t_1dbdddc78bcec7 8,57-91,117
+backend/internal/data/ent/authtokens/authtokens.go
+  s_769f8d9d801a56::t_6d7ea0cabd4d91 121-122,124-131,145
+backend/internal/data/ent/authtokens/where.go
+  s_769f8d9d801a56::t_b8c263069c6adf 267
+backend/internal/data/ent/entity/entity.go
+  s_769f8d9d801a56::t_ce92fbf96a756e 8,19-34,224-231,299-303,305,384-388
+backend/internal/data/ent/entity/where.go
+  s_769f8d9d801a56::t_5bb7889fb0b4e7 59-98,274-698
+backend/internal/data/ent/entityfield/entityfield.go
+  s_769f8d9d801a56::t_4946bc18d3aa63 9,20-23,58-59,92-96,98,152-156
+backend/internal/data/ent/entityfield/where.go
+  s_769f8d9d801a56::t_3e3f1495886ee0 59-68,109-233
+backend/internal/data/ent/garageinstallationaction/garageinstallationaction.go
+  s_769f8d9d801a56::t_67c40fdb38f2f0 32-33,78,153-157
+backend/internal/data/ent/garageinstallationaction/where.go
+  s_769f8d9d801a56::t_31d3ea7f4fb44a 94-98,424-498
+backend/internal/data/ent/maintenanceentry/maintenanceentry.go
+  s_769f8d9d801a56::t_674eedec6b0c6a 34-39,64-66,92-93,146-160
+backend/internal/data/ent/maintenanceentry/where.go
+  s_769f8d9d801a56::t_6be0953c10ab6d 99-113,494-658
+backend/internal/data/ent/migrate/schema.go
+  s_769f8d9d801a56::t_2bd15dac524326 319,334-340,458-462,584-588,737-741,1068-1072,1706-1713,1762,1768,1774,1780,1789,1794,1799,1804,1809,1814,1821-1822,1842,3153,3165,3171,3180,4524-4526,4537,5714-5715,5734,5740
+backend/internal/data/ent/runtime/runtime.go
+  s_769f8d9d801a56::t_d7efce9eb82093 5-6052
+backend/internal/data/ent/schema/auth_roles.go
+  s_769f8d9d801a56::t_bf39fbfdbc9937 7-8,19,35,39-44
+backend/internal/data/ent/schema/cable.go
+  s_769f8d9d801a56::t_9ac4677bf597ef 226,368,387,512,527,568
+backend/internal/data/ent/schema/entity.go
+  s_769f8d9d801a56::t_e8d16455db03b0 20
+backend/internal/data/ent/schema/entity_field.go
+  s_769f8d9d801a56::t_1464be3b047924 19
+backend/internal/data/ent/schema/garage_installation.go
+  s_769f8d9d801a56::t_be1597aab2f58b 55
+backend/internal/data/ent/schema/maintenance_entry.go
+  s_769f8d9d801a56::t_08b75844a10be2 36-38
+backend/internal/data/ent/schema/search_fold.go
+  s_769f8d9d801a56::t_8f31b39335a3c3 1-62
+backend/internal/data/ent/schema/tag.go
+  s_769f8d9d801a56::t_73966610f06eeb 17
+backend/internal/data/ent/schema/templates/client_debug.tmpl
+  s_769f8d9d801a56::t_99539852ae4ae5 426
+backend/internal/data/ent/schema/templates/query_eager.tmpl
+  s_769f8d9d801a56::t_c3481a0b7ead44 390
+backend/internal/data/ent/schema/templates/query_projection.tmpl
+  s_769f8d9d801a56::t_fd739ac39e1b1a 40,80,89,110,134,225,313,416-417
+backend/internal/data/ent/schema/templates/traversal_select.tmpl
+  s_769f8d9d801a56::t_672ed83f2bb4ab 3
+backend/internal/data/ent/schema/templates/update_contracts.tmpl
+  s_769f8d9d801a56::t_cfd278939abc71 46-105
+backend/internal/data/ent/tag/tag.go
+  s_769f8d9d801a56::t_8aa3fe269185dd 8,19-22,72-73,111-115,117,146-150
+backend/internal/data/ent/tag/where.go
+  s_769f8d9d801a56::t_7eaa725d741190 59-68,104-228
+backend/internal/data/migrations/postgres/20261231000033_token_multiple_roles.sql
+  s_769f8d9d801a56::t_412c6308a2d236 1-9
+backend/internal/data/migrations/postgres/20261231000034_demo_inventory_seed.sql
+  s_769f8d9d801a56::t_44db066bf43eb4 1-9
+backend/internal/data/migrations/postgres/20261231000035_wheel_fitment_warnings.sql
+  s_769f8d9d801a56::t_ddb2fee0dd2d72 1-5
+backend/internal/data/migrations/postgres/20261231000036_cable_collection_scope.sql
+  s_769f8d9d801a56::t_c5ee462285e671 1-52
+backend/internal/data/migrations/postgres/20261231000037_maintenance_cost_purpose.sql
+  s_769f8d9d801a56::t_0b33521614eb8f 1-13
+backend/internal/data/migrations/postgres/20261231000038_search_fold.sql
+  s_769f8d9d801a56::t_016991a1733253 1-106
+backend/internal/data/migrations/sqlite3/20261231000033_token_multiple_roles.sql
+  s_769f8d9d801a56::t_0999b78b2c8566 1-9
+backend/internal/data/migrations/sqlite3/20261231000034_demo_inventory_seed.sql
+  s_769f8d9d801a56::t_1f51cba9900ff4 1-9
+backend/internal/data/migrations/sqlite3/20261231000035_wheel_fitment_warnings.sql
+  s_769f8d9d801a56::t_43aea68e212289 1-5
+backend/internal/data/migrations/sqlite3/20261231000036_cable_collection_scope.sql
+  s_769f8d9d801a56::t_f89c0b573e707e 1-154
+backend/internal/data/migrations/sqlite3/20261231000037_maintenance_cost_purpose.sql
+  s_769f8d9d801a56::t_91b65fa4a10c47 1-13
+backend/internal/data/migrations/sqlite3/20261231000038_search_fold.sql
+  s_769f8d9d801a56::t_d16e97e6873c6f 1-27
+backend/internal/data/migrations/token_roles_test.go
+  s_769f8d9d801a56::t_9654dfd0b8572d 1-53
+backend/internal/data/repo/repo_attachment_access.go
+  s_769f8d9d801a56::t_4f868c4debcbf6 68,72,74-80
+backend/internal/data/repo/repo_cables.go
+  s_769f8d9d801a56::t_c94f8774f07617 46-47
+backend/internal/data/repo/repo_capture_matches.go
+  s_769f8d9d801a56::t_aa11b45a97fd86 22,34-35,48-49,117,146,149,155
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_769f8d9d801a56::t_a4ccba8c0e2989 190,200-203,208-209,255-258,260,331,380-388
+backend/internal/data/repo/repo_catalog_draft.go
+  s_769f8d9d801a56::t_1436e3fa7680f8 16,59,66,68,81-89,110,121,124,152-156,161-182
+backend/internal/data/repo/repo_catalog_draft_test.go
+  s_769f8d9d801a56::t_91a89f58823230 1-14
+backend/internal/data/repo/repo_demo_seed.go
+  s_769f8d9d801a56::t_61c6ec57f2f2bc 1-74
+backend/internal/data/repo/repo_detail_activity.go
+  s_769f8d9d801a56::t_22e76bb73bdb0c 31,34,47-48,116
+backend/internal/data/repo/repo_detail_references.go
+  s_769f8d9d801a56::t_e6a9fb19f38b10 34,37,44-45,54
+backend/internal/data/repo/repo_entities.go
+  s_769f8d9d801a56::t_4ffec1e1f15c51 116-118,275-277,284-288,295-296,535-537,544-548,1722,2287,2294,2297-2304,2315-2316,2324-2326,2331-2335,2338-2349,2396,2400,2404,2624,2631-2633,3255,3258,3503-3505
+backend/internal/data/repo/repo_entity_merge.go
+  s_769f8d9d801a56::t_130caec6ae1a01 65,127
+backend/internal/data/repo/repo_garage_coverage.go
+  s_769f8d9d801a56::t_5f94f077405281 303-311,322-324
+backend/internal/data/repo/repo_garage_coverage_wheels.go
+  s_769f8d9d801a56::t_0550d38b87f47f 63
+backend/internal/data/repo/repo_garage_documents.go
+  s_769f8d9d801a56::t_690958126549a1 60,285,288,290-296,303-317
+backend/internal/data/repo/repo_group.go
+  s_769f8d9d801a56::t_811b1ab810548a 23,404-419,421-452,467-471,473,536,541-542,689-717
+backend/internal/data/repo/repo_group_contact.go
+  s_769f8d9d801a56::t_ca87656198cd82 19-20,29,31-32
+backend/internal/data/repo/repo_group_contact_test.go
+  s_769f8d9d801a56::t_9c94c62c813b17 72,89-90,132-136
+backend/internal/data/repo/repo_installation_evidence.go
+  s_769f8d9d801a56::t_02c48cf03cf666 6,22,25-27,47,123,159-162,166-167,203,228,233
+backend/internal/data/repo/repo_installation_restore.go
+  s_769f8d9d801a56::t_be87ae38d05ea8 1-162
+backend/internal/data/repo/repo_installation_restore_test.go
+  s_769f8d9d801a56::t_48ea300f370ffe 1-68
+backend/internal/data/repo/repo_installation_views.go
+  s_769f8d9d801a56::t_27397b33463eaa 184
+backend/internal/data/repo/repo_installations.go
+  s_769f8d9d801a56::t_dd5ed972798032 40-44,287,290,295-296
+backend/internal/data/repo/repo_inventory_csv.go
+  s_769f8d9d801a56::t_4b7e1006213fdc 31,43-50,83
+backend/internal/data/repo/repo_item_attachments.go
+  s_769f8d9d801a56::t_08187752857ffc 315-327,829,834-840
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_769f8d9d801a56::t_d4c6fb8a140ea9 18,133-185
+backend/internal/data/repo/repo_item_detail.go
+  s_769f8d9d801a56::t_28740d6ad51015 23,64,106,118,129
+backend/internal/data/repo/repo_maintenance.go
+  s_769f8d9d801a56::t_27935250debf07 36,75-83,92-96,240,244,250,260-263,265
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_769f8d9d801a56::t_d4a46cfe0bf3be 5,7,9,13,29-94,96,105-107,115,118-120,130-146,155-173,175-178,214-217,222-227,237-244,251-253,256-259,263-297,303-308,311-349,387-408
+backend/internal/data/repo/repo_maintenance_entry_test.go
+  s_769f8d9d801a56::t_09299c82b4cf9c 208-252
+backend/internal/data/repo/repo_notifier.go
+  s_769f8d9d801a56::t_01e3f00a558f57 51-57,159-163,174-175,177-181
+backend/internal/data/repo/repo_ownership_ledger.go
+  s_769f8d9d801a56::t_9fb67b11fe5672 244-247
+backend/internal/data/repo/repo_ownership_portfolio.go
+  s_769f8d9d801a56::t_684c7179c82be0 74-76,79
+backend/internal/data/repo/repo_ownership_reports.go
+  s_769f8d9d801a56::t_7a36281173ff74 68-74,80,87,185,190,198,201-203,210,213-219,233,242-244,317,326,392-405,409-410
+backend/internal/data/repo/repo_parts_restore.go
+  s_769f8d9d801a56::t_893054b5c09951 83-85,96
+backend/internal/data/repo/repo_passkeys.go
+  s_769f8d9d801a56::t_7e5c9d4c3bdf74 288,292,395,454-456,612-622,637-639
+backend/internal/data/repo/repo_passkeys_test.go
+  s_769f8d9d801a56::t_5e83294e8dcf5f 54-68
+backend/internal/data/repo/repo_query_first_test.go
+  s_769f8d9d801a56::t_874767a65df0dc 1-37
+backend/internal/data/repo/repo_schedule_evidence.go
+  s_769f8d9d801a56::t_5b58ab27258917 8,22-23,121-157,177,182-206
+backend/internal/data/repo/repo_schedule_rules.go
+  s_769f8d9d801a56::t_6295b5f6ef0ee1 48,351,375-380
+backend/internal/data/repo/repo_schedule_status.go
+  s_769f8d9d801a56::t_a3a362e9bc8d90 470-473,478
+backend/internal/data/repo/repo_service_appointments.go
+  s_769f8d9d801a56::t_5993f391893e83 63-68,70-72,121-132,289-295,297
+backend/internal/data/repo/repo_service_component_targets.go
+  s_769f8d9d801a56::t_ce7c747f7a592f 105,113,145,171,180,213
+backend/internal/data/repo/repo_service_history.go
+  s_769f8d9d801a56::t_d0041d293a6fc6 98,230
+backend/internal/data/repo/repo_service_packages.go
+  s_769f8d9d801a56::t_6073f1adc67549 100,111-114,132,135-137,147-162,196
+backend/internal/data/repo/repo_service_reading.go
+  s_769f8d9d801a56::t_5791a860bd16f1 15,19-39,42,44,47,50,52,55,57,59,63,65,68,75,86,89,92,97-101
+backend/internal/data/repo/repo_service_visit.go
+  s_769f8d9d801a56::t_f9957a4ab021c6 128,130-131,221
+backend/internal/data/repo/repo_tags.go
+  s_769f8d9d801a56::t_9b1888afc049fa 143-145,147,149-153,162,437,555,564-567
+backend/internal/data/repo/repo_tags_test.go
+  s_769f8d9d801a56::t_68d19cf3aaea0b 340-367
+backend/internal/data/repo/repo_tokens.go
+  s_769f8d9d801a56::t_eaca02224e490d 82-105,134,176
+backend/internal/data/repo/repo_tokens_test.go
+  s_769f8d9d801a56::t_711ea86486f9d3 10-12,138-165
+backend/internal/data/repo/repo_usage_meters.go
+  s_769f8d9d801a56::t_2568ac4fb9c416 53-63,162-165
+backend/internal/data/repo/repo_users.go
+  s_769f8d9d801a56::t_b36fa581f9054a 94-99,319-322,371-375,439-446,458,463-470,472
+backend/internal/data/repo/repo_wheel_additive_test.go
+  s_769f8d9d801a56::t_c8f915a04bfc5e 6,10-11,13,58-159
+backend/internal/data/repo/repo_wheel_commands.go
+  s_769f8d9d801a56::t_a94d4a9cc213cd 5-6,57-62,99,148,150,162,171,173,177,180,185,319,322-323,329,333-344,348-350,354-387
+backend/internal/data/repo/repo_wheel_service.go
+  s_769f8d9d801a56::t_34bb63c5cad255 4-6,47,51-89,92,97,104,107,119
+backend/internal/data/repo/repo_wheel_views.go
+  s_769f8d9d801a56::t_64ad1925b1c12d 46-47,67-73,252-254,260-267
+backend/internal/data/search/database.go
+  s_769f8d9d801a56::t_a7bd01b6a9d62f 19,47-48,53-58,76,79,84-85,96-98,100,105-120,138,143-159,218,232,240-241,245,275
+backend/internal/data/search/embedding.go
+  s_769f8d9d801a56::t_b605faaa3f03ea 25,472-483,523-525,528-530,541-544,589-596,598,601,604-610,628-635,1467
+backend/internal/data/search/embedding_test.go
+  s_769f8d9d801a56::t_0481b21cffbe6e 388-432
+backend/internal/data/search/experimental_max_hits_test.go
+  s_769f8d9d801a56::t_8e32b58d5f622c 37,62-84
+backend/internal/data/search/experimental_test.go
+  s_769f8d9d801a56::t_7c322067429760 52,161,167
+backend/internal/data/search/meilisearch.go
+  s_769f8d9d801a56::t_cc5c03641b5558 9,57-68,99,134-136,154,225,227,231,235,249-252,265,267,491-501,518,529-531
+backend/internal/data/search/meilisearch_facets_test.go
+  s_769f8d9d801a56::t_98dca56062d12f 1-158
+backend/internal/data/searchfold/fields.go
+  s_769f8d9d801a56::t_c7addfd89bc002 1-68
+backend/internal/data/searchfold/postgres.go
+  s_769f8d9d801a56::t_bf9bca5ec0cb42 1-112
+backend/internal/garageadapter/bmw.go
+  s_769f8d9d801a56::t_3b92584cd7b232 61-73,77
+backend/internal/garageadapter/bmw_budget_test.go
+  s_769f8d9d801a56::t_4dc70f1c668849 103-128
+backend/internal/garageadapter/homebox.go
+  s_769f8d9d801a56::t_56da6bef6fee90 24
+backend/internal/garageadapter/homebox_test.go
+  s_769f8d9d801a56::t_c5e4d35be74c6b 78-94
+backend/internal/mcp/codemode.go
+  s_769f8d9d801a56::t_212d587e64695f 11,17,80,87-91,97-125,130,146-147,149-155,164-166,168,218-222,503-504,506-507,561,563-566,579-580,916-918,927-930
+backend/internal/mcp/codemode_test.go
+  s_769f8d9d801a56::t_7928ee937a9608 476-535
+backend/internal/mcp/garage_request_schema_test.go
+  s_769f8d9d801a56::t_85e3f1f21d8988 5,25-27,84-156
+backend/internal/mcp/oauth/oauth_test.go
+  s_769f8d9d801a56::t_03bdefc57da43f 32,54-56,287,301-310,329-339,367-368,372-377,396-397,409-410
+backend/internal/mcp/oauth/origin.go
+  s_769f8d9d801a56::t_e6bd41f26079b3 5,7-8,15-17,19-21,28-51
+backend/internal/mcp/oauth/origin_test.go
+  s_769f8d9d801a56::t_49855da3731ebf 1-91
+backend/internal/mcp/oauth/provider.go
+  s_769f8d9d801a56::t_ef779be76bc88a 10,13,22-24,95-100,213-232,259-279,325-340,349-352,364-374,394-399,402-403,407-424,431,434-438,521-524,536-541,545,550-554,558-560,562-564,566-585,596,697-698,709,725,732,759,772
+backend/internal/mcp/oauth/provider_integrity_test.go
+  s_769f8d9d801a56::t_a28520c9b66947 34-35,38-39,142-180
+backend/internal/mcp/oauth/ratelimit.go
+  s_769f8d9d801a56::t_038ed607cd2a37 47,49-52,58,60,63,74-76
+backend/internal/mcp/oauth/router.go
+  s_769f8d9d801a56::t_3324edad2b6319 16,95-96,138-140,142-147,149,185-194,230-231,234,263-264,289,318,333,370,409,411-414,416,423,462-470,502,544,563,582,586-590
+backend/internal/mcp/oauth/security_test.go
+  s_769f8d9d801a56::t_2995e34e35327a 291-324
+backend/internal/mcp/server.go
+  s_769f8d9d801a56::t_ce873c6f894906 484-490
+backend/internal/mcp/tools/app_helpers.go
+  s_769f8d9d801a56::t_bdab105c9414c3 11,50,52
+backend/internal/mcp/tools/attachments.go
+  s_769f8d9d801a56::t_4bc8001a8abf4e 9,196,198-199,201-205,248-251,278,289-303,333-336,338,340-342,436,700-702,704,706-707,709-710,720-722
+backend/internal/mcp/tools/bulk.go
+  s_769f8d9d801a56::t_c65cf687dbd655 68-74,78-103,193,238-254,273-280,324,352,369-370,437-438,509,513,522,525,673,692,707-708,749,753,762,765
+backend/internal/mcp/tools/custom_fields.go
+  s_769f8d9d801a56::t_b4dbebddce0bcf 11,56,263,320,351-355,438-448,451-452,480,518-519,527-529,657-660
+backend/internal/mcp/tools/garage_capture.go
+  s_769f8d9d801a56::t_701e941e56265b 73
+backend/internal/mcp/tools/garage_import.go
+  s_769f8d9d801a56::t_a46f779f2b1ecb 28,32,56-62,67-71,73-74,114,174,259,269,298-299,318-319
+backend/internal/mcp/tools/group.go
+  s_769f8d9d801a56::t_3bfecb9286d426 74,76,82,101
+backend/internal/mcp/tools/inventory.go
+  s_769f8d9d801a56::t_ea1bbd84698ff5 156,207-213,215-218,294-316,404-405,449,492-495,501-504,761
+backend/internal/mcp/tools/items.go
+  s_769f8d9d801a56::t_36a39fb145a870 465,467-474
+backend/internal/mcp/tools/labels.go
+  s_769f8d9d801a56::t_8271909df78c23 92-96
+backend/internal/mcp/tools/locations.go
+  s_769f8d9d801a56::t_9d4b9fa41c51f4 132
+backend/internal/mcp/tools/maintenance.go
+  s_769f8d9d801a56::t_27869a269dedc6 7,11,15,18-23,41-44,51-52,59-101,108-110,120-122,124,135,145-191
+backend/internal/mcp/tools/notifiers.go
+  s_769f8d9d801a56::t_5cf0b270f76f9b 10,74,83-87
+backend/internal/mcp/tools/service_catalog.go
+  s_769f8d9d801a56::t_17d55cf59c9501 73
+backend/internal/mcp/tools/service_providers.go
+  s_769f8d9d801a56::t_b7498f86c1d877 30,36
+backend/internal/mcp/tools/service_schedules.go
+  s_769f8d9d801a56::t_dad51dfb2d997e 85-88,138-139,141,167-168,184-191
+backend/internal/mcp/tools/service_visits.go
+  s_769f8d9d801a56::t_856e944c6d2daa 201,226,233-234,259
+backend/internal/mcp/tools/tags.go
+  s_769f8d9d801a56::t_4190886dc0cd1b 5-6,129-131
+backend/internal/mcp/tools/time_parse.go
+  s_769f8d9d801a56::t_f391accff2300d 43-52
+backend/internal/mcp/tools/types.go
+  s_769f8d9d801a56::t_20814e6142f542 172,196,209-211,437,440,444,448-450,452,454,456,462,465-466,472-475,482-483
+backend/internal/mcp/tools/types_test.go
+  s_769f8d9d801a56::t_ed3a5af92869b4 1-27
+backend/internal/mcp/tools/usage.go
+  s_769f8d9d801a56::t_89a1b006238327 69,172,177-181,218-219,222-225,236-238
+backend/internal/mcp/tools/users.go
+  s_769f8d9d801a56::t_39ac066986a5dd 6,44,46-50,53,55,112,119,140-143
+backend/internal/mcp/tools/vehicles.go
+  s_769f8d9d801a56::t_4db33ffc634e3f 43,58
+backend/internal/mcp/tools/wheels.go
+  s_769f8d9d801a56::t_4b154f98c37cd0 41-45,57,73,110,127-160,162,168-174,183-184,189,199,201,207,210-211,213-215,217-220,225-226
+backend/internal/mcp/validate.go
+  s_769f8d9d801a56::t_69fdb3afe0f312 77-81
+backend/internal/sys/config/conf.go
+  s_769f8d9d801a56::t_dd3dc02b286b12 18-19,164-170,172-184,385-391,417-423,431-437,518-522,556-562,804,979,981-982,1019-1022,1047-1051
+backend/internal/sys/config/conf_mcp_test.go
+  s_769f8d9d801a56::t_f64fe32ad6298d 1-33
+backend/internal/sys/config/conf_normalize_test.go
+  s_769f8d9d801a56::t_d13731200680b6 20,46-50
+backend/internal/sys/config/conf_passkeys_test.go
+  s_769f8d9d801a56::t_911da9acbb2e29 10-22
+backend/internal/sys/config/conf_search_test.go
+  s_769f8d9d801a56::t_d44d3bce9cc5ba 59,175-206
+backend/internal/sys/otel/database.go
+  s_769f8d9d801a56::t_6757717e6e4ea6 6,12-13,20-24,28-33,42,52,54,58,60-62,71-75,77-79,82-84,87-94,96,98,116-118,120-121
+backend/internal/sys/otel/database_test.go
+  s_769f8d9d801a56::t_76718d776f8865 1-104
+backend/internal/sys/otel/otel.go
+  s_769f8d9d801a56::t_61c6a50604dd3a 6,9,40-48,90,92,95-107
+backend/internal/sys/testidp/testidp.go
+  s_769f8d9d801a56::t_8578a3d2b6fced 23-26,41-45
+backend/pkgs/hasher/password.go
+  s_769f8d9d801a56::t_dd285a2da8679a 11,127,249-259,363-367,369,375-389,402-404,410-417
+backend/pkgs/hasher/password_test.go
+  s_769f8d9d801a56::t_3eb48e9daac789 4,69-129
+backend/pkgs/httputil/origin.go
+  s_769f8d9d801a56::t_1105e8eec16a51 6,8,10,18-39,71,74,77,82-88,104-145,151,153-154,156,159
+backend/pkgs/httputil/origin_test.go
+  s_769f8d9d801a56::t_07c5f0ff1a2aca 31-42,51-53,64-71,90-94
+backend/pkgs/labelmaker/auto_length.go
+  s_769f8d9d801a56::t_6cc9ee179a5a6b 168
+backend/pkgs/labelmaker/barcode_generator_test.go
+  s_769f8d9d801a56::t_e3359e754b565e 6,70-93
+backend/pkgs/labelmaker/pdf_renderer.go
+  s_769f8d9d801a56::t_a8a98b4180033f 98-164,177-181,214,235-241,247,252,497-500,519-524,545-547,583-585,587
+backend/pkgs/labelmaker/pdf_renderer_test.go
+  s_769f8d9d801a56::t_ddf21afebe3e18 5-6,8,10-11,129-229
+backend/pkgs/labelmaker/presets.go
+  s_769f8d9d801a56::t_bcc365218473f9 42-50
+backend/pkgs/labelmaker/template_renderer.go
+  s_769f8d9d801a56::t_8e8c90eab3cdab 561-562,627-639,660,803-804,830-834,836,870-871,896,899
+backend/pkgs/labelmaker/template_renderer_frame_test.go
+  s_769f8d9d801a56::t_6d80a1369d5a35 87-120
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_769f8d9d801a56::t_bf3e0e1a03f20f 69-78
+docs/src/content/docs/en/advanced/import-csv.mdx
+  s_769f8d9d801a56::t_ae358ddeb6f699 44-47,55-60
+docs/src/content/docs/en/quick-start/configure/database.mdx
+  s_769f8d9d801a56::t_3e2809687253da 59,61-73
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_769f8d9d801a56::t_9ceb1e809b9ae7 55
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  s_769f8d9d801a56::t_178ad5f500bcdc 22-24,65
+frontend/components/App/OutdatedModal.vue
+  s_769f8d9d801a56::t_d92293932cf4fa 29,55-56,58-65,68-79,85,87-91,95-102,106-109,111,113,115
+frontend/components/App/PullToRefresh.vue
+  s_769f8d9d801a56::t_95f1446d3609c0 7,100,117,119
+frontend/components/App/ScannerModal.vue
+  s_769f8d9d801a56::t_01cc84ff900696 169,175,185-187,294-297,299-306,344,365-366,372-373,382-390,435-439,450,475-476,479
+frontend/components/Collection/InviteCreateModal.vue
+  s_769f8d9d801a56::t_3ff1b8ad6b1f61 4-12,49,51-68,71,82-85,95,100-101,103-106,109,114,127,135,138,144,146,153
+frontend/components/Collection/Selector.vue
+  s_769f8d9d801a56::t_73bca59039490f 34,42-45,62-85,115-119,131-133
+frontend/components/Detail/TabList.vue
+  s_769f8d9d801a56::t_b5572424593ff7 5-11,46
+frontend/components/Detail/VehiclePanels.vue
+  s_769f8d9d801a56::t_6ac83c56e3ea74 76,78-80,85,90,141,148
+frontend/components/Entity/CreateModal.vue
+  s_769f8d9d801a56::t_c2c8cc4845e6b6 71,218,259,371-374,415-419,432,435,448,495-496,513-527,529,539,556,568,573-574,591,596,684-685,706-710,724-731,745,799-800,847,860,867-868,881,888-889,899-900,902-903,957-959,969-970,972-1020,1022-1030,1032-1034,1037-1047,1051-1063,1065-1075,1080-1093,1095-1099,1101,1103,1118
+frontend/components/Form/Password.vue
+  s_769f8d9d801a56::t_f6b42d55a5fffd 9,69-70
+frontend/components/Form/TextArea.vue
+  s_769f8d9d801a56::t_75a6ba24f2635b 12,15,17,31,35,37,45-46,80-83,85,87-88,91-97,99-101,103-112
+frontend/components/Form/TextField.vue
+  s_769f8d9d801a56::t_75ae61f94649e4 26,30,57,61,68-69,146,168-170,172-195,197,199-201,204-207,209,211-214,219,222-223
+frontend/components/Form/field-length.test.ts
+  s_769f8d9d801a56::t_0766575036da27 1-19
+frontend/components/Form/field-length.ts
+  s_769f8d9d801a56::t_6d81bb89789fcb 1-19
+frontend/components/Form/photo-uploader.ts
+  s_769f8d9d801a56::t_a2096c12f7e886 108,113
+frontend/components/Garage/AppointmentsPanel.vue
+  s_769f8d9d801a56::t_f55801249ab28f 7,34-35,67-71,75-76,80-81,92,102-105,109-111,130-135,139,151,164,175,192-193,214-215,285,291-296,312-316,319,323
+frontend/components/Garage/CapturePanel.vue
+  s_769f8d9d801a56::t_3039aefdd2fbd6 2,45-46,53,55,57-63,66-70,75-77,95-99,103-107,126-127,136-148,232,252,259,261,268-272,274,278,284,422,425-429,451-459,485-486
+frontend/components/Garage/CaptureReview.vue
+  s_769f8d9d801a56::t_3863c8583f950d 3,53-54,60-63,65-75,228,230,233-258,263-266,300,311,315,366
+frontend/components/Garage/CatalogPanel.vue
+  s_769f8d9d801a56::t_00dd867b7b7e0c 12,297-308
+frontend/components/Garage/CatalogRuleEditor.vue
+  s_769f8d9d801a56::t_5a5b3fce8a01fa 49-51,68-80,89-98,100,180-185,189-194
+frontend/components/Garage/ComponentCompatibility.vue
+  s_769f8d9d801a56::t_d63032fff33811 31-46,50-64,67-82,86-134,136-141,143-144,146-147,149,152-165,169-172,176-189,194-198,202-203,209-210,221-226,231,234-242,246,265,268,271-279,282-287,330-333
+frontend/components/Garage/IssuePanel.vue
+  s_769f8d9d801a56::t_0e8d394b35d746 2,68-69,92-109,157-224,232
+frontend/components/Garage/IssueWorkspace.vue
+  s_769f8d9d801a56::t_b6f1e238f77c63 20-23
+frontend/components/Garage/MeterForm.vue
+  s_769f8d9d801a56::t_dba462c1fa97d1 51,56-60
+frontend/components/Garage/OwnershipPanel.vue
+  s_769f8d9d801a56::t_308589c82d3118 39-42,44-47,53,57-64,66-73,75-85,87-89,95-105,107
+frontend/components/Garage/OwnershipProvenance.vue
+  s_769f8d9d801a56::t_8646fe5b361ba1 2-3,17,37,41,46-50,52,56,73-89,91,93-100,110-112,143,155,167-169,195-203
+frontend/components/Garage/OwnershipTransactionForm.vue
+  s_769f8d9d801a56::t_fc135005c4a1c2 29-35,70-73,78-95,98-113,120-123,150-155,165-170,172-173,212,277,280-285,334,339
+frontend/components/Garage/OwnershipWarranties.vue
+  s_769f8d9d801a56::t_306afb67a61761 12,22,31-35,43-46,50-52,64-77,83,89-91,128-129,133,135-141,144-151,153-155,157,159-163,166-168,173,210,250,258,268-271,273-284,286-300,307,312,329-335,395,454-462,464-470,501-503,536-538,543-560
+frontend/components/Garage/ScheduleConditionForm.vue
+  s_769f8d9d801a56::t_c9f7750666adc5 8,12-20,37-38,42
+frontend/components/Garage/ScheduleContextForm.vue
+  s_769f8d9d801a56::t_a24e5c6b9ca22f 8,13-35,64,66,73-78,81-82,99-104,108-113,119-124,128-133,137-142
+frontend/components/Garage/SchedulePanel.vue
+  s_769f8d9d801a56::t_0aaf1df5a3d9e8 31-32,491-512,520-527,634-671,689-693
+frontend/components/Garage/ScheduleRuleForm.vue
+  s_769f8d9d801a56::t_f45d67c638297a 14-19,53-57,59-63,65-69,72,76,81-86,107,175-180,191-197,200-206,210-215,263-268,272-277,343-350
+frontend/components/Garage/ScheduleStatusList.vue
+  s_769f8d9d801a56::t_5a3ea8d16a7871 49-50,120-123,128-148
+frontend/components/Garage/ServiceDirectory.vue
+  s_769f8d9d801a56::t_5d8990a936e91d 65-72,74,92,103-121,123,125-128,130-134,136-174,195,200-203,314,370
+frontend/components/Garage/ServiceEditor.vue
+  s_769f8d9d801a56::t_5a612e0d31c795 68-80,82-84,100-121,210-213,220-223,244-246,257,265-268,277-292,301-305,333,335-343,361,535,653,705
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_769f8d9d801a56::t_83207cb2dc1aa9 49,75-84,87-90,94,100,104-135,183-184,204,211-233,237-238,240-270,332-338,389,393,488-491,510,579-585
+frontend/components/Garage/ServicePackageDirectory.vue
+  s_769f8d9d801a56::t_1d5cfd9e582b36 26-41,52-60,63-92,94-104,106,109-113,115,117,120-121,123-125,127,130-137,139,159-160,166-174,176-192,200-201,204,209-211,215-216,218,225-229,268
+frontend/components/Garage/ServicePartsFields.vue
+  s_769f8d9d801a56::t_ab5d22c59c450b 20-21,24-27,54-84,86-93,95-96,98-116,118,122-128,131-132,134-153,210-217,277-282,284,296-301,304-306
+frontend/components/Garage/WheelFitmentForm.vue
+  s_769f8d9d801a56::t_bbc78d0334ba6b 3,27,36,69-103,106,117-125,130-132,138-161,165-201,209-217,230-253,255-267,272-274,276-283,285-301,306-319,321-323,328,402-404,407-423,432,440,445,457-458,533,571-581
+frontend/components/Garage/WheelMeasurements.vue
+  s_769f8d9d801a56::t_e0a74bb2755cbf 14,30-47,80,88-91,107,144,159-172,175-191
+frontend/components/Garage/WheelSpecForm.vue
+  s_769f8d9d801a56::t_0adfb0f917be37 3-4,19-20,51,57,64,67-71,73-76,81-102,109-135,194-200
+frontend/components/Garage/WorkDocumentLinks.vue
+  s_769f8d9d801a56::t_bf5e3cf80cfa59 16-17,20-23,30-56,58-64,67,82-84,89,91,97-101,105
+frontend/components/Item/AttachmentMetadataEditor.vue
+  s_769f8d9d801a56::t_bed712f99de4c2 58-76,79-80,83-85,91-92,94-95,98,100,136-158,188-192,194,237-240,242,259-262,265,288
+frontend/components/Item/AttachmentUploadControls.vue
+  s_769f8d9d801a56::t_7834fe76a1e79d 98,111,115
+frontend/components/Item/DuplicateSettings.vue
+  s_769f8d9d801a56::t_0f06dfdf8df9ab 18-33,35-40,47-52,58-63,69-74,81-83,85,89,93-95,98
+frontend/components/Item/ImageDialog.vue
+  s_769f8d9d801a56::t_966167644c07dc 95,105,108
+frontend/components/LabelTemplate/CreateModal.vue
+  s_769f8d9d801a56::t_211021548840f7 83-85,150,302-306,308-316,321,324-325,334-336,341-343,347,353-356,360,379,386-387
+frontend/components/LabelTemplate/Editor/BarcodePanel.vue
+  s_769f8d9d801a56::t_7fc8801e5d89e2 54-56,102,167
+frontend/components/LabelTemplate/Editor/Canvas.vue
+  s_769f8d9d801a56::t_7687240d4a9f09 5-6,208-211,213,224-226,272-275,279-284,337-345,348-359,362,410-412,415,421-423,425,497-500,534,577-582,637,640,658,664,672,675,681-682,695-699,702-724,728-732,834-835
+frontend/components/LabelTemplate/Editor/Ruler.vue
+  s_769f8d9d801a56::t_bc24f526e9a8f7 2,22-29,47-52,54-55,66-76,84-89,91-92,103-112
+frontend/components/LabelTemplate/Editor/SheetLayoutPanel.vue
+  s_769f8d9d801a56::t_880d5f79b19418 7,44-45,59-60,67-80,85-87,120-121,132-133,144,156,169,181,193,203,224,228
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_769f8d9d801a56::t_f4fed33de6ee98 112,119,128-131,170,172-175,207,209-210
+frontend/components/LabelTemplate/Editor/TransformPanel.vue
+  s_769f8d9d801a56::t_70b0008d3d21f0 43-45,64-66,81-83,94-97,180
+frontend/components/LabelTemplate/Editor/barcode-sources.test.ts
+  s_769f8d9d801a56::t_74bdd7d9034ac1 1-41
+frontend/components/LabelTemplate/Editor/barcode-sources.ts
+  s_769f8d9d801a56::t_be8cb2036fbebf 1,21,25,31,91-109,112-118,136,151-152,171-172
+frontend/components/LabelTemplate/Editor/ruler-ticks.test.ts
+  s_769f8d9d801a56::t_721caa372675a2 1-33
+frontend/components/LabelTemplate/Editor/ruler-ticks.ts
+  s_769f8d9d801a56::t_993f80c5c4a81d 1-42
+frontend/components/LabelTemplate/Editor/text-frame.ts
+  s_769f8d9d801a56::t_0e700ef719dd3d 34-35,93-113
+frontend/components/LabelTemplate/PrintButton.vue
+  s_769f8d9d801a56::t_0a1d89b40a0b99 19,50-52,61-64,66,87-89,93,96-97,126,135,147,150,153,157
+frontend/components/Maintenance/EditModal.vue
+  s_769f8d9d801a56::t_a8749bd3b14fe4 15-25,27-30,32,34-40,60,63-73,82-83,87,89-92,95,97-114,116-120,123-135,139-147,150-172,174-195,200-214,216,223-224,226,236-238,247-249,256
+frontend/components/Profile/OfflineData.vue
+  s_769f8d9d801a56::t_9d0dc114779992 80-82,85-90,93,95-99,102-105,107-124,136,143-144
+frontend/components/Profile/Passkeys.vue
+  s_769f8d9d801a56::t_e02f67754cffb7 17,22-23,26,29,33,35-39,41-42,44,48-51,53-61,63-69,77-79,81-103,106,108,114-122,125-129,134-139,143-145,147-149,151-154,159-168,170-174,176,178-182,184-187,208-210,236-241,243,260,294
+frontend/components/Profile/WorkloadIdentity.vue
+  s_769f8d9d801a56::t_0b8d59a695bfe5 22,27-28,30,35-40,48-51,53-80,84-86,88-112,126-148,151,153-156,160,173-179,181-183,185-202,207-235,261-262,349-354,375-380,382,393,455-461
+frontend/components/QuickAdd/Capture.vue
+  s_769f8d9d801a56::t_681170c83fe421 118,135-138,229,231,233
+frontend/components/QuickAdd/Notices.vue
+  s_769f8d9d801a56::t_3b011b72ef6726 35,77,108-110
+frontend/components/Scanner/AROverlayCard.vue
+  s_769f8d9d801a56::t_c8833abbe5ce65 125-126,129,152-165,174,188,266
+frontend/components/Tag/Chip.vue
+  s_769f8d9d801a56::t_2fac2d1f8156ba 2-3,11,26-29,52-55,61-62,69,72,75-77,79-82,84-85
+frontend/components/Tag/Selector.vue
+  s_769f8d9d801a56::t_35057b6f6af443 24-32,34-44,83,87,95-97,152-172,208,216,219,223-238,241-244,248-251,256,260-261,264,266-270,272
+frontend/components/Template/CreateModal.vue
+  s_769f8d9d801a56::t_3269e193519bef 33,106,129-130,134,140-144,201-205,207-229,233-263,268,273,280,284,287-302
+frontend/components/Template/Selector.vue
+  s_769f8d9d801a56::t_56c35d77e8f444 35,41-43,61-63,86,92-94,112-113,159,186-187,190
+frontend/components/Value/ItemTable.vue
+  s_769f8d9d801a56::t_7adaf456b39fbc 3,23,46-47,50-52,55,58-59,62-63
+frontend/components/global/AlphabetJumpRail.vue
+  s_769f8d9d801a56::t_285c1c3467b1af 14,16-31,35-38,42,45-46,50-64,79-80
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_769f8d9d801a56::t_4afb6eb1abbc49 4-8,13,52-53,57,64,76,85-94,98-99,104,109,115,121,126,131,136
+frontend/components/global/DetailsSection/types.test.ts
+  s_769f8d9d801a56::t_12af8027905d9f 1-23
+frontend/components/global/DetailsSection/types.ts
+  s_769f8d9d801a56::t_198703d5f86c07 1-2,6,21,50-53,59-60
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_769f8d9d801a56::t_d580a511369504 10,63
+frontend/components/ui/dialog-provider/utils.ts
+  s_769f8d9d801a56::t_f62e8908128e0a 142
+frontend/components/ui/input/Input.vue
+  s_769f8d9d801a56::t_b564184b39cc95 20-21,26
+frontend/components/ui/textarea/Textarea.vue
+  s_769f8d9d801a56::t_8ac24fb282d966 11,19,29,33
+frontend/composables/use-attachment-upload.ts
+  s_769f8d9d801a56::t_64623811fa19ea 19,198,239-241,253,260,264,269,275,279,308
+frontend/composables/use-barcode-detector.test.ts
+  s_769f8d9d801a56::t_36782969db9e99 3,82-112
+frontend/composables/use-barcode-detector.ts
+  s_769f8d9d801a56::t_1a8d60200b7000 160-180,184-185,202,220-223
+frontend/composables/use-box-camera.test.ts
+  s_769f8d9d801a56::t_3c86bda20446bd 1-107
+frontend/composables/use-box-camera.ts
+  s_769f8d9d801a56::t_5965a668acf585 1,3-6,28-31,37-38,50,54-55,59,64,66,86,90-92,94-100,102-111,118-119,125-142,144,147-150,153-154,158,161-176,178-187,190,192,194,207-215,217-222,225
+frontend/composables/use-camera-capture.test.ts
+  s_769f8d9d801a56::t_4a6bc899db4e08 86-134
+frontend/composables/use-camera-capture.ts
+  s_769f8d9d801a56::t_aceb8ac98e0bd9 1-2,12-14,20,23-24,27-50,52-55,58-69,72-79,81-84,86-95,97-106,108-113,118,125-128,158-167,175
+frontend/composables/use-collection-members.ts
+  s_769f8d9d801a56::t_1a2436f1cdb4be 1-19
+frontend/composables/use-collections.ts
+  s_769f8d9d801a56::t_d64ae1256a75d4 15-17,22,28-31,34-36,54,62,65,70,101,123-124,134,155
+frontend/composables/use-connectivity.ts
+  s_769f8d9d801a56::t_c3e48c20baedd3 107-121
+frontend/composables/use-coverage.ts
+  s_769f8d9d801a56::t_0d035d3affbe70 3-4,8-9,17-18,21-24,26-40,42-58,61-72,74-77,79-102,104-105
+frontend/composables/use-garage-context.test.ts
+  s_769f8d9d801a56::t_2d8df9aea41fae 98-103,105-109,111
+frontend/composables/use-garage-context.ts
+  s_769f8d9d801a56::t_334a0392e02b48 82-88,96-98,104-105,116-132,134-141,143-165
+frontend/composables/use-garage-record-scope.ts
+  s_769f8d9d801a56::t_eb56625e6d2516 1,5,14,16,45-50
+frontend/composables/use-item-detail-context.ts
+  s_769f8d9d801a56::t_0d1c2668f37f8d 1-50
+frontend/composables/use-item-search.ts
+  s_769f8d9d801a56::t_c857ccef431ff0 6,28-29,43-53,55
+frontend/composables/use-label-queue.test.ts
+  s_769f8d9d801a56::t_e485229bef75e3 2
+frontend/composables/use-label-queue.ts
+  s_769f8d9d801a56::t_cc58c3863c8b3a 1,4-5
+frontend/composables/use-label-templates.test.ts
+  s_769f8d9d801a56::t_f7bdeab5f015b9 178,190
+frontend/composables/use-label-templates.ts
+  s_769f8d9d801a56::t_93175056a36140 146,151,171
+frontend/composables/use-otel.test.ts
+  s_769f8d9d801a56::t_b7267bf3ed2203 1-55
+frontend/composables/use-otel.ts
+  s_769f8d9d801a56::t_bfdae223944b17 6-7,28,45-46
+frontend/composables/use-quick-add.test.ts
+  s_769f8d9d801a56::t_18d59a435eeaa3 2,79-89,95,116-131,158,234,244,246,273,331,378,382,480,485
+frontend/composables/use-quick-add.ts
+  s_769f8d9d801a56::t_de4854035540f8 1,7,22,27,203,239-271,406-449,451-452,534-569,571,590-594,624-625
+frontend/composables/use-serial-entity-save.ts
+  s_769f8d9d801a56::t_0bfcceb2b872c4 5,16
+frontend/composables/utils.ts
+  s_769f8d9d801a56::t_e1bd46c08e53d0 1
+frontend/lib/api/classes/garage.ts
+  s_769f8d9d801a56::t_e9b2b02b7f391b 536-545,550,569-575,579-585,981-999,1339-1346,1354
+frontend/lib/api/classes/group.ts
+  s_769f8d9d801a56::t_eba75a9cb691bb 9,37,40,56,62,65
+frontend/lib/api/classes/items.ts
+  s_769f8d9d801a56::t_3ee715b96cc16c 263,266,271,274-275
+frontend/lib/api/classes/label-templates.ts
+  s_769f8d9d801a56::t_d90d1b992a1ff2 57-58,70-71
+frontend/lib/api/classes/maintenance.ts
+  s_769f8d9d801a56::t_9a3aeed12be067 3,22,25,37-45,50
+frontend/lib/api/classes/tags.ts
+  s_769f8d9d801a56::t_55a25c0fe16a44 9-10
+frontend/lib/api/classes/value.ts
+  s_769f8d9d801a56::t_cd6f959b6197a9 5-6
+frontend/lib/api/public.ts
+  s_769f8d9d801a56::t_8fff9c67a2cdda 45-46
+frontend/lib/attachments/upload.test.ts
+  s_769f8d9d801a56::t_05c5b582c5946c 3,7-10,24-29,32,41-42,73,89,92-109
+frontend/lib/attachments/upload.ts
+  s_769f8d9d801a56::t_383b5ae0243540 18,22-27,36,47,58,63-64,66-76
+frontend/lib/box-finder/target.test.ts
+  s_769f8d9d801a56::t_194abac6c5f91d 4,87-95
+frontend/lib/box-finder/target.ts
+  s_769f8d9d801a56::t_1c0ee2f3368385 27-35,39-44
+frontend/lib/cable-profile.ts
+  s_769f8d9d801a56::t_cd564d7a087ef6 3-5
+frontend/lib/camera/handoff.test.ts
+  s_769f8d9d801a56::t_cb1703f6d7a117 1-48
+frontend/lib/camera/handoff.ts
+  s_769f8d9d801a56::t_cb2f841bcc3ef9 1-58
+frontend/lib/camera/scan-session.ts
+  s_769f8d9d801a56::t_9d782f85415008 29,43,113-119
+frontend/lib/format-locale.test.ts
+  s_769f8d9d801a56::t_ed9bc38503019f 6-12,46-56
+frontend/lib/format-locale.ts
+  s_769f8d9d801a56::t_9ce0db453592fb 38-82
+frontend/lib/garage-refresh-pages.test.ts
+  s_769f8d9d801a56::t_589d4d8a5602c6 1-23
+frontend/lib/garage-refresh-pages.ts
+  s_769f8d9d801a56::t_6f033d765eb695 1-24
+frontend/lib/garage-schedules.ts
+  s_769f8d9d801a56::t_b8d8283bd93ab6 107-112
+frontend/lib/garage-service.test.ts
+  s_769f8d9d801a56::t_f46b88610240af 44-49
+frontend/lib/garage-service.ts
+  s_769f8d9d801a56::t_caded89da8e1d8 3,86,88-89,93-94,98-102,125
+frontend/lib/garage.ts
+  s_769f8d9d801a56::t_b1693ac48c2700 39
+frontend/lib/hierarchy-ui.ts
+  s_769f8d9d801a56::t_646635e81a93ae 7-10,12
+frontend/lib/i18n-message.test.ts
+  s_769f8d9d801a56::t_cc64a78974ff4f 1-66
+frontend/lib/i18n-message.ts
+  s_769f8d9d801a56::t_38fe2b25073f82 1-60
+frontend/lib/label-preset.test.ts
+  s_769f8d9d801a56::t_d1231e434ff980 32,40
+frontend/lib/label-preset.ts
+  s_769f8d9d801a56::t_5ad4beff40a168 26,31-32
+frontend/lib/label-template-validation.test.ts
+  s_769f8d9d801a56::t_341dfccc6a73f3 1-47
+frontend/lib/label-template-validation.ts
+  s_769f8d9d801a56::t_79f70af9e3e6eb 1-61
+frontend/lib/mobile/pull.test.ts
+  s_769f8d9d801a56::t_e88e626f4801b7 39
+frontend/lib/mobile/pull.ts
+  s_769f8d9d801a56::t_8b22fda620aa99 30
+frontend/lib/offline/cache.test.ts
+  s_769f8d9d801a56::t_cb99227c0a53b5 12,68-135
+frontend/lib/offline/cache.ts
+  s_769f8d9d801a56::t_b18008ebd568d7 3-4,6-7,77-82,87,89,91,93-94,106,132-139
+frontend/lib/offline/guard.test.ts
+  s_769f8d9d801a56::t_71400fa6ea17f4 11-18,43,60-75,171-186
+frontend/lib/offline/guard.ts
+  s_769f8d9d801a56::t_23315c15ab2a3d 22,51-53
+frontend/lib/offline/sw-plugins.test.ts
+  s_769f8d9d801a56::t_cd8ba09646fe0d 115-121
+frontend/lib/oidc-return.ts
+  s_769f8d9d801a56::t_298df545c6039e 1-64
+frontend/lib/passwords/index.test.ts
+  s_769f8d9d801a56::t_87a57a599b2587 2-8
+frontend/lib/passwords/index.ts
+  s_769f8d9d801a56::t_d8b7d9a6d778dc 6-9,20
+frontend/lib/product-merge.ts
+  s_769f8d9d801a56::t_5d9248d5d128dc 1,26,35
+frontend/lib/quick-add/lock.test.ts
+  s_769f8d9d801a56::t_965b76ac4f6ad1 3,72-119
+frontend/lib/quick-add/lock.ts
+  s_769f8d9d801a56::t_4dfa1df20e8860 9-32,42-43,50-53,55,57,62-74,78-83,92-93,100-101,133-140
+frontend/lib/requests/requests.test.ts
+  s_769f8d9d801a56::t_fc556340bb6114 3-4,128-141,144
+frontend/lib/requests/requests.ts
+  s_769f8d9d801a56::t_43f987ba2f9a7d 83,166,240,251
+frontend/lib/scan/deskew.test.ts
+  s_769f8d9d801a56::t_ca34318783025f 7-13,29-30,37,45-62,87-115
+frontend/lib/scan/deskew.ts
+  s_769f8d9d801a56::t_46c466118bb925 1,54,77,79
+frontend/lib/template-input.ts
+  s_769f8d9d801a56::t_5a83de677c8227 1-6
+frontend/lib/utils.ts
+  s_769f8d9d801a56::t_17b6be9e266558 86-97
+frontend/lib/uuid.ts
+  s_769f8d9d801a56::t_f43cabe898bfa8 1-8
+frontend/lib/value/model.test.ts
+  s_769f8d9d801a56::t_7ea1231877982b 14,17-35
+frontend/lib/value/model.ts
+  s_769f8d9d801a56::t_99340b4e5056f5 53-59
+frontend/lib/webauthn.ts
+  s_769f8d9d801a56::t_2a9c110143b3ac 150-151,154
+frontend/locales/en.json
+  s_769f8d9d801a56::t_6fe44e3f8aba14 9-10,349,555,574-577,944,996,1057,1078,1104,1141-1142,1252,2515-2518,2730-2731,2766,3148,3153,3523,3562-3564,3571,3575-3576,3644,3776-3778,3889,3913-3914,3944-3945,3953,4016-4018,4094-4095,4343-4344,4463-4466,4688,4780-4784,5473-5478,5880
+frontend/locales/nb-NO.json
+  s_769f8d9d801a56::t_3652189b32b805 72,291,698,719,745,782-783,893,1108,2347-2349,2383,3039,3060-3062,3080-3082,3160,3455-3456,3602-3603,3847-3848,3967-3970,4192,4284-4288
+frontend/middleware/oidc-return.ts
+  s_769f8d9d801a56::t_78023851401fd8 1-8
+frontend/package.json
+  s_769f8d9d801a56::t_ebd9be5408a8da 14-15,25,41,54
+frontend/pages/assets/[id].vue
+  s_769f8d9d801a56::t_9203dfab6b9b29 7-8,16-68,70-83,85-95,100-101
+frontend/pages/box-finder.vue
+  s_769f8d9d801a56::t_8c98abbff6caa8 68,110-114,134,162-163,182,205-211,226,235-236,259-260,268-269,279-280,310-324
+frontend/pages/collection/index.vue
+  s_769f8d9d801a56::t_3c2dad6cd9ddd5 16-18,29,80-87,89,91-92,94-96,99-108,110-120,122-139,141-145,147-148,150,152,154,157,159,162-165,167-170,172-190,194-209,211,214-224,227,229,231-244,291-292,295
+frontend/pages/collection/index/entity-types.vue
+  s_769f8d9d801a56::t_02ea76ac06f435 35-37,39,43-87,97-98,101,115-116,127,130-150,164,167,174-181,186-187,194,199,202-226,231-238,240-253,287-289,322-324,339-343,396
+frontend/pages/collection/index/invites.vue
+  s_769f8d9d801a56::t_b5341379e30a8e 14,26,29-32,34,36-40,42-44,46-53,55-69,72-74,76-86,88-92,94-108,110,112,114,116-119,121-125,128,130-135,137-138,140-141,143-144,146-148,150,152,154,156-170,186,204,208-213,217,261
+frontend/pages/collection/index/members.vue
+  s_769f8d9d801a56::t_687860438402eb 7,17-19,28-32,63-64
+frontend/pages/collection/index/settings.vue
+  s_769f8d9d801a56::t_0f55fb74a19cdd 30,39-40,45-73,98,117,144,147-148,151,156-158,160-162,164-165,173-182,186,278-284
+frontend/pages/home/index.vue
+  s_769f8d9d801a56::t_00ab0812d87505 23
+frontend/pages/index.vue
+  s_769f8d9d801a56::t_3572fb026a787d 2,56,346-349,688
+frontend/pages/label-templates/[id]/edit.vue
+  s_769f8d9d801a56::t_342db4a7e7d70c 37,40,54-59,108-109,125-132,139,150,177,194-201,268,285,325-326,332-345,348-350,356,363-365,369,372,376-391,399-404,410,412-414,421,423,452,456,509,517,527,590
+frontend/pages/label-templates/batch.vue
+  s_769f8d9d801a56::t_48fb2179a6dac6 34,215-231,331,356-358,364,389-394,708-714,719
+frontend/pages/label-templates/index.vue
+  s_769f8d9d801a56::t_c6bf80497f2b8f 36-39,50,79
+frontend/pages/label-templates/queue.vue
+  s_769f8d9d801a56::t_a5b1d0347052de 14,26,56-57,59,65,71-72,96,99-102,106,112-115,117-123,131-136,144,146,148-166,169-170,174-179,192,198,217,237-243,247-255,260
+frontend/pages/location/[id]/index/edit.vue
+  s_769f8d9d801a56::t_cfacaba8a8703c 10-16,61,63-78,89-101,103,107,114-118,120-122,124-126,128-131,133-136,138,140-147,150-152,154,161,163,226-228,235,237,244-246,251-252,257,267-278,285,287,289-291,318,480
+frontend/pages/location/[id]/index/index.vue
+  s_769f8d9d801a56::t_27b0a1bae924f6 8,62-63,71-81,83,89-91,94,100,102,104-106,237-248,260-261,263-267,269,271,274,278-287,289,303,313,333,355-358,370,436-439
+frontend/pages/profile.vue
+  s_769f8d9d801a56::t_1ff50d8d4f3e57 37,86-90,94-97,173,177-188,216,219-226,228,293,295-299,315-317,320-326,329-335,341-342,557,573-574,577-583,601-605
+frontend/pages/quick-add.vue
+  s_769f8d9d801a56::t_54f64ec2e8b7b4 20-21,38
+frontend/pages/reports/label-generator.vue
+  s_769f8d9d801a56::t_fcda693d0bc35a 14-15,34-39,52-54,62-68,70-72,74-77,79,81-83,86,90-100,102-103,105-118,120-126,128-135,137,139-142,161-164,183-188,208,212,245,250
+frontend/pages/reset-password.vue
+  s_769f8d9d801a56::t_56d61d2387559f 26-27,37-41,50-52,55-69,71-87,126-131
+frontend/pages/tag/[id].vue
+  s_769f8d9d801a56::t_33db1618d38e01 3,17,39,47-48,55-66,68,74,97-100,110-115,117-126,128,131-136,139-155,157-161,164,166-168,171-178,187-195,200-206,208-217,222-223,225-229,231,233,236,239-246,272,291-293,316-323
+frontend/pages/template/[id].vue
+  s_769f8d9d801a56::t_aaf1aaf705a0b0 22-24,32,77-97,152-155,157-161,163-190,193-219,265,343-344,347,373-375,488-494
+frontend/pages/value.vue
+  s_769f8d9d801a56::t_be434dfa8bb873 3,24,46,50,52-54,58-60,64,75-76,86,89-93,110,135-136
+frontend/plugins/connectivity.client.ts
+  s_769f8d9d801a56::t_e058bb415f1552 17,102
+frontend/plugins/i18n.test.ts
+  s_769f8d9d801a56::t_c0ba385e5ec8a9 1-32
+frontend/plugins/i18n.ts
+  s_769f8d9d801a56::t_4dae50cfd7410c 3-4,7-14,25,27,42,55,60
+frontend/plugins/otel.client.test.ts
+  s_769f8d9d801a56::t_d2c08ad3cfe1ed 1-90
+frontend/plugins/otel.client.ts
+  s_769f8d9d801a56::t_43fed5e6501cc4 9-10,19,22-23,26-27,38-39
+frontend/pnpm-lock.yaml
+  s_769f8d9d801a56::t_9e3f9af827504b 40-42,260-262,305-307,2729-2731,5656-5659,9967-9970,13403-13404,14447
+frontend/test/e2e/asset-matches.browser.spec.ts
+  s_769f8d9d801a56::t_b5cb9b5378370e 1-188
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_769f8d9d801a56::t_3b2a8f913dc820 7,99-139
+frontend/test/e2e/barcode.test.ts
+  s_769f8d9d801a56::t_57f4e96156c9e4 1-23
+frontend/test/e2e/barcode.ts
+  s_769f8d9d801a56::t_39a78850ea65a6 3,22-30,32-38
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_769f8d9d801a56::t_aa35aaa511be8e 345-347,351,396-397,415-416,430-703
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_769f8d9d801a56::t_e9245af736ca09 42-94,131-415,465-1042
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_769f8d9d801a56::t_d71056e0892ed7 227-232,239,241
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_769f8d9d801a56::t_f19535af0d049f 6,19,227-265,469-481,484-486
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_769f8d9d801a56::t_e5dc5d92a2b7a6 591
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_769f8d9d801a56::t_aebfda626ae91d 311-316,319-322,602-637
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_769f8d9d801a56::t_c4b3a7c56c2069 237-272,557-563,573-580,582,895,905-912,918,921-923,925-927,935-989,1516-1580
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_769f8d9d801a56::t_b251a0b6aef2e6 172-189,193-195,260-264,266
+frontend/test/e2e/garage.browser.spec.ts
+  s_769f8d9d801a56::t_167b9a88336991 2,1093-1150
+frontend/test/e2e/hierarchy-ui.browser.spec.ts
+  s_769f8d9d801a56::t_0ae9662a94e99c 62-63,80-81,97-98
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_769f8d9d801a56::t_b37bba6ffb40c2 1-652
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_769f8d9d801a56::t_91cf488aa5e748 2,122-219
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_769f8d9d801a56::t_ca188c4198fd59 4-6,31-32,39,92-176,205,211-212,239-288,309-403
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_769f8d9d801a56::t_83d4de21a6203d 317,325-332,478-532
+frontend/test/e2e/label-sheet-render.browser.spec.ts
+  s_769f8d9d801a56::t_48ee651dbda8bf 23,29-31,66,74,113-138
+frontend/test/e2e/label-template-scope.browser.spec.ts
+  s_769f8d9d801a56::t_33d6487a83722a 2-3,30-36,42-43,47,175-395
+frontend/test/e2e/maintenance-costs.browser.spec.ts
+  s_769f8d9d801a56::t_2f026ad73cb859 1-68
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_769f8d9d801a56::t_a8a8a0f9fd075f 452-510
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_769f8d9d801a56::t_54447f3a5cb609 7,134-173,427-538
+frontend/test/e2e/offline.browser.spec.ts
+  s_769f8d9d801a56::t_9be702a0c6a80b 93-133
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_769f8d9d801a56::t_94cecfb278e9bf 85-96,111-122
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_769f8d9d801a56::t_315f5dc845f249 132,145,234-235,237-239,241,255,258,261-266,534,554-563,565
+frontend/test/e2e/pirate-language.browser.spec.ts
+  s_769f8d9d801a56::t_849a440ecd686a 13-20,22,24-25
+frontend/test/e2e/profile-session.browser.spec.ts
+  s_769f8d9d801a56::t_06b211509c7cd4 1-85
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_769f8d9d801a56::t_9696fd933756bc 391-431
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_769f8d9d801a56::t_7dd0bc7b54d1bb 654-691,696-697
+frontend/test/e2e/template-flags.browser.spec.ts
+  s_769f8d9d801a56::t_f235041b8e23ee 108-190
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_769f8d9d801a56::t_ab19216ba60bd9 77-156
+frontend/test/e2e/value.browser.spec.ts
+  s_769f8d9d801a56::t_6ffd73eb02db8b 1,147-154,180-181,204-214,218-276
+frontend/test/playwright.config.ts
+  s_769f8d9d801a56::t_61eb7673a9758e 8
+frontend/test/test_passkeys_runner.py
+  s_769f8d9d801a56::t_5c5390d1799a6f 27,46
+frontend/workers/barcode-detector.ts
+  s_769f8d9d801a56::t_0e664f5a87b717 45-48,117
+backend/app/api/static/docs/docs.go
+  s_769f8d9d801a56::t_38074e4c1e535d 1953-1958,9171-9182,11697,12701-12748,13683-13686,13693-13696,16094-16097,16174-16177,17170-17173,17202-17205,17210-17213,20331-20341,22293-22301,22414-22416,22435-22437,23090-23095,23165-23173,23286-23288,23305-23307,24406-24409,25269-25285,26950-26957,26961-26965,26976-26980,26984-26986,27001-27005,27016-27020,27035-27039,27050-27054,27066-27070,27097-27101,27111-27113,27147-27151,27188-27190,29086-29093,32020-32028,32153-32155,32175-32177,33086-33094,33207-33209,33226-33228
+backend/app/api/static/docs/openapi-3.json
+  s_769f8d9d801a56::t_895dcbeb3ca7f0 2136-2143,9928-9943,12569,13669-13723,14721,14728-14735,17462-17465,17542-17545,18538-18541,18570-18573,18578-18581,21699-21709,23661-23669,23782-23784,23803-23805,24458-24463,24533-24541,24654-24656,24673-24675,25774-25777,26637-26653,28318-28325,28329-28333,28344-28348,28352-28354,28369-28373,28384-28388,28403-28407,28418-28422,28434-28438,28465-28469,28479-28481,28515-28519,28556-28558,30454-30461,33388-33396,33521-33523,33543-33545,34454-34462,34575-34577,34594-34596
+backend/app/api/static/docs/openapi-3.yaml
+  s_769f8d9d801a56::t_d7b409e4c65033 1301-1305,6018-6027,7592,8250-8282,8885-8886,8893-8896,10688-10690,10744-10746,11457-11459,11482-11484,11488-11490,13660-13666,14973-14979,15065-15066,15080-15081,15532-15537,15584-15590,15676-15677,15689-15690,16483-16485,17063-17073,18222-18226,18230-18233,18241-18244,18247-18248,18258-18261,18269-18272,18282-18285,18293-18296,18304-18307,18327-18330,18337-18338,18362-18365,18391-18392,19657-19662,21660-21666,21760-21761,21775-21776,22392-22398,22484-22485,22497-22498
+backend/app/api/static/docs/swagger.json
+  s_769f8d9d801a56::t_476d98f5191122 1950-1955,9168-9179,11694,12698-12745,13680-13683,13690-13693,16091-16094,16171-16174,17167-17170,17199-17202,17207-17210,20328-20338,22290-22298,22411-22413,22432-22434,23087-23092,23162-23170,23283-23285,23302-23304,24403-24406,25266-25282,26947-26954,26958-26962,26973-26977,26981-26983,26998-27002,27013-27017,27032-27036,27047-27051,27063-27067,27094-27098,27108-27110,27144-27148,27185-27187,29083-29090,32017-32025,32150-32152,32172-32174,33083-33091,33204-33206,33223-33225
+backend/app/api/static/docs/swagger.yaml
+  s_769f8d9d801a56::t_b0029bb2e431ef 1102-1104,1156-1158,1860-1862,1884-1886,1890-1893,4053-4059,5366-5372,5455-5456,5470-5471,5920-5925,5975-5981,6064-6065,6077-6078,6865-6867,7446-7456,8605-8609,8612-8615,8623-8626,8629-8630,8638-8641,8649-8652,8662-8665,8673-8676,8686-8689,8709-8712,8719-8720,8744-8747,8773-8774,10038-10043,12040-12046,12137-12138,12152-12153,12769-12775,12858-12859,12871-12872,14378-14381,18947-18954,20606,21233-21262,21843-21846,21850-21851
+docs/public/api/openapi-3.0.json
+  s_769f8d9d801a56::t_e999d68c538dc3 2136-2143,9928-9943,12569,13669-13723,14721,14728-14735,17462-17465,17542-17545,18538-18541,18570-18573,18578-18581,21699-21709,23661-23669,23782-23784,23803-23805,24458-24463,24533-24541,24654-24656,24673-24675,25774-25777,26637-26653,28318-28325,28329-28333,28344-28348,28352-28354,28369-28373,28384-28388,28403-28407,28418-28422,28434-28438,28465-28469,28479-28481,28515-28519,28556-28558,30454-30461,33388-33396,33521-33523,33543-33545,34454-34462,34575-34577,34594-34596
+docs/public/api/openapi-3.0.yaml
+  s_769f8d9d801a56::t_f5cfff5508f526 1301-1305,6018-6027,7592,8250-8282,8885-8886,8893-8896,10688-10690,10744-10746,11457-11459,11482-11484,11488-11490,13660-13666,14973-14979,15065-15066,15080-15081,15532-15537,15584-15590,15676-15677,15689-15690,16483-16485,17063-17073,18222-18226,18230-18233,18241-18244,18247-18248,18258-18261,18269-18272,18282-18285,18293-18296,18304-18307,18327-18330,18337-18338,18362-18365,18391-18392,19657-19662,21660-21666,21760-21761,21775-21776,22392-22398,22484-22485,22497-22498
+docs/public/api/swagger-2.0.json
+  s_769f8d9d801a56::t_38eb24c76f546c 1950-1955,9168-9179,11694,12698-12745,13680-13683,13690-13693,16091-16094,16171-16174,17167-17170,17199-17202,17207-17210,20328-20338,22290-22298,22411-22413,22432-22434,23087-23092,23162-23170,23283-23285,23302-23304,24403-24406,25266-25282,26947-26954,26958-26962,26973-26977,26981-26983,26998-27002,27013-27017,27032-27036,27047-27051,27063-27067,27094-27098,27108-27110,27144-27148,27185-27187,29083-29090,32017-32025,32150-32152,32172-32174,33083-33091,33204-33206,33223-33225
+docs/public/api/swagger-2.0.yaml
+  s_769f8d9d801a56::t_c5df28bfb1bbc5 1102-1104,1156-1158,1860-1862,1884-1886,1890-1893,4053-4059,5366-5372,5455-5456,5470-5471,5920-5925,5975-5981,6064-6065,6077-6078,6865-6867,7446-7456,8605-8609,8612-8615,8623-8626,8629-8630,8638-8641,8649-8652,8662-8665,8673-8676,8686-8689,8709-8712,8719-8720,8744-8747,8773-8774,10038-10043,12040-12046,12137-12138,12152-12153,12769-12775,12858-12859,12871-12872,14378-14381,18947-18954,20606,21233-21262,21843-21846,21850-21851
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3752c8afd409fd54004bf637dd1edf22cab8906c",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
