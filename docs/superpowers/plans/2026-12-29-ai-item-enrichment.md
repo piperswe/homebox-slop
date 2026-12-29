@@ -216,6 +216,30 @@ Revision 2, after the first cross-model plan review. **Where an amendment and a 
 - E14 (Tasks 2–4; completes C19). Startup housekeeping that touches every collection (asset-ID allocation in `main.go` and `MoveLegacyBarcodes` when it changes nothing) must not make a pristine collection ineligible for restore: asset-ID allocation runs under `WithoutHistory`. The existing seed checks in `service_exports.go` are not loosened. Test in sequence: register, run startup initialization, restore succeeds; then edit a seeded location and restore is refused.
 - E15 (smaller items). The History tab shows the actor kind (web, API key, MCP, enrichment, system) beside the label. `item_histories.basis` is 32 characters.
 
+**Revision 7, after round three on milestone 1a (second reviewer, who read the plan before revision 6).** Binding. An F amendment wins over all earlier ones. All milestone 1a. Its findings on split history, the barcode move, template and merge paths, pointer validation, the price `known` formula, the `basis` width, the free designation and stage inheritance are already settled by E13, E7, E9, E6, E10, E15, E2 and E5.
+
+- F1 (Tasks 8, 9; completes D1). `Binding.generate`, used by Garage capture, also sends images over chat and responses. D1's bound applies only when the caller set `textBytes > 0 || images > 0`, which only `Converse` does. Every other caller leaves both zero and keeps today's behaviour exactly, including failing closed under a monthly cap. Test: a capture call under a monthly cap with a token price still returns `ErrBudget`.
+- F2 (Tasks 7, 10; completes D2, E4). `FeatureEnrichDefault` and `FeatureEnrichIdentify` declare `Optional: []string{"vision"}`. The `photos`-needs-vision rule in `validData()` and in `ai.vue`'s `availableData` applies only to features whose requirement lists `vision` as optional, plus `tags` as today; `photos`, `regions`, `invoice` and `odometer` are untouched.
+- F3 (Task 1; completes A1, E7). `product_barcode` is a search source wherever A1 adds `ai_description`: `searchfold/fields.go` and its fold column and trigger, `search/database.go`, the Meilisearch document and searchable attributes, and the projection. The item query's `productBarcode` filter takes several values and matches any of them, so the frontend's barcode variants are one request. Test: free-text search for a barcode finds the item on the database engine in both dialects.
+- F4 (Tasks 2–4; amends C15 and Task 3 Step 4). Existing tests write fixtures straight through the ent client with no transaction, about 54 times in `repo` tests and 72 in `services` tests. Task 3 Step 4's "without changes" rule is withdrawn for those fixture writes: Task 3 adds test helpers `repo.FixtureCtx(ctx)` (returns `WithoutHistory(ctx)`) and updates each direct fixture write to use it. No test's assertions change. Production code still gets `ErrHistoryNoTx`.
+- F5 (Task 7; replaces Task 7's table, B12's purchase row and C3's class lists, and moves C3's class split into 1a). The only requirement table. Operations `chat/completions` and `responses`, required signal `tools`, for every row.
+
+  | Feature | Optional | Data classes |
+  | --- | --- | --- |
+  | `enrich` | `vision` | the union of the nine rows below |
+  | `enrich.identify` | `vision` | `name`, `entityType`, `description`, `manufacturer`, `modelNumber`, `notes`, `customFields`, `serials`, `photos` |
+  | `enrich.record` | | `name`, `entityType`, `description`, `manufacturer`, `modelNumber`, `customFields`, `tags` |
+  | `enrich.documents`, `enrich.drivers` | | `name`, `manufacturer`, `modelNumber` |
+  | `enrich.purchase` | | `name`, `manufacturer`, `modelNumber`, `receipts`, `purchaseDate`, `purchaseSeller`, `purchasePrice` |
+  | `enrich.warranty` | | `name`, `manufacturer`, `modelNumber`, `purchaseDate`, `purchaseSeller` |
+  | `enrich.value` | | `name`, `manufacturer`, `modelNumber`, `condition` |
+  | `enrich.cable` | | `name`, `manufacturer`, `modelNumber`, `customFields` |
+  | `enrich.garage` | | `name`, `manufacturer`, `modelNumber` |
+
+  Value is not shown the purchase price; the equal-to-purchase check is the writer's (A25), and C3's `purchasePrice` on Value is withdrawn. There is no `purchase` class. `validData()` for `enrich` and each `enrich.*`: `name` is granted, every granted class is in the feature's row, and `photos` is granted only with a vision profile. New class keys (`purchaseDate`, `purchaseSeller`, `purchasePrice`, `condition`, `receipts`, `serials`, `entityType`, `customFields`, and any other not already present) get `ai.fields.*` entries in `en.json`; a test asserts every class in `Requirements()` has one. Task 7's tests assert this table.
+- F6 (Tasks 7, 10; completes E5). For a stage in `default` mode, `Snapshot.Lookup(ctx, stage, id)` authorizes `id` against the `enrich` assignment's profile and first alternative, builds the binding for `FeatureEnrichDefault` (so the operator grant must list `enrich`, not each stage), checks `Approvals["enrich/"+id]` and readiness against `enrich`, then narrows the data to the stage's row and re-checks `validData()` for the stage. `impact` and `planFeature` in `publication.go` treat `default` as assigned through `enrich` and do not warn that the stage is being disabled. `TestEnrichFeature_DraftProbePublishResolve` covers an inheriting stage. The AI settings browser spec expects ten enrichment rows.
+- F7 (smaller items). `item_histories` comes after `entities`, `entity_fields`, `tags` and `attachments` in `exportTables`, and its `ref_id` is remapped in a custom hook that nulls a reference to a row missing from the archive. Parent changes are `kind = moved, field = parent` and location changes `kind = moved, field = location`, with labels in the values and the target UUID in `ref_id`. `TestEnrichArchiveExclusion` for `enrich_settings` and `enrich_secrets` moves into Task 16. The probe handlers receive the `http.ResponseWriter` so E3 can set the deadline; E3's tests use sub-second scripted delays against a short server write timeout.
+
 ---
 
 ## Shared names
