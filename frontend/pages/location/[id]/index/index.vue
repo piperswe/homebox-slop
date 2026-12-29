@@ -6,7 +6,6 @@
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { Details } from "~~/components/global/DetailsSection/types";
-  import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
   import { initialAttachmentFormat, isGalleryPhoto } from "~/lib/attachments/preview-formats";
@@ -57,7 +56,6 @@
 
   const route = useRoute();
   const api = useUserApi();
-  const preferences = useViewPreferences();
 
   const locationId = computed<string>(() => route.params.id as string);
   const pageContext = useItemDetailContext(locationId);
@@ -236,7 +234,7 @@
       return [];
     }
 
-    const ret: Details = [
+    return [
       {
         name: "items.notes",
         type: "markdown",
@@ -244,12 +242,6 @@
       },
       ...(location.value.fields ?? []).map(field => customFieldDetail(field, t)),
     ];
-
-    if (!preferences.value.showEmpty) {
-      return filterZeroValues(ret);
-    }
-
-    return ret;
   });
 
   const itemListFailed = ref(false);

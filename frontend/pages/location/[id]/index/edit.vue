@@ -2,6 +2,7 @@
 <script setup lang="ts">
   import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentCategoryLabel } from "~/lib/attachments/organization";
+  import { AUTOMATIC_CATEGORY, linkCategory, uploadCategory } from "~/lib/attachments/upload";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
@@ -226,8 +227,7 @@
 
   // - Attachments
   const uploader = useAttachmentUploader(locationId, "location");
-  const attachmentCategory = ref<string>(AttachmentTypes.Attachment);
-  const builtinCategories = new Set<string>(Object.values(AttachmentTypes));
+  const attachmentCategory = ref<string>(AUTOMATIC_CATEGORY);
 
   async function pastePhotos(files: File[]) {
     if (pageContext.scopeCurrent.value && item.value?.id === locationId.value) {
@@ -258,9 +258,8 @@
     const target = pageContext.capture(locationId.value);
     if (!transfer || !target.current() || item.value?.id !== target.id) return;
     const choice = attachmentCategory.value;
-    const customCategoryId = builtinCategories.has(choice) ? undefined : choice;
-    const type = customCategoryId ? AttachmentTypes.Attachment : (choice as AttachmentTypes);
     if (transfer.files.length > 0) {
+      const { type, customCategoryId } = uploadCategory(choice);
       await uploader.upload(Array.from(transfer.files), type, { customCategoryId, form: formToken.value });
       return;
     }
@@ -271,6 +270,7 @@
         .find(line => line && !line.startsWith("#")) ?? transfer.getData("text/plain");
     const url = URL.parse(dropped.trim());
     if (!url || !["http:", "https:"].includes(url.protocol) || readOnly.value) return;
+    const { type, customCategoryId } = linkCategory(choice);
     const result = await api.items.attachments
       .addExternalLink(
         target.id,

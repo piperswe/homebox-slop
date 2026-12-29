@@ -68,7 +68,12 @@
     </template>
 
     <form class="flex min-w-0 flex-col gap-2" @submit.prevent="create()">
-      <LocationSelector v-model="form.location" @update:model-value="locationChosen = !!$event?.id" />
+      <LocationSelector
+        ref="locationField"
+        v-model="form.location"
+        :error="locationMissing ? $t('components.entity.create_modal.toast.please_select_location') : undefined"
+        @update:model-value="locationChosen = !!$event?.id"
+      />
 
       <!-- Template Info Display - Collapsible banner with distinct styling -->
       <div v-if="templateData" class="rounded-lg border-l-4 border-l-primary bg-primary/5 p-3">
@@ -510,7 +515,8 @@
   type PhotoDraft = PhotoPreview & { barcodeCover?: true };
   type CreatePhoto = PhotoDraft & { id: string };
   const form = reactive({
-    location: (locations.value[0] ?? null) as EntitySummary | null,
+    // Empty until there is a reason for a place: the page, a parent or a template.
+    location: null as EntitySummary | null,
     parentId: null,
     name: "",
     quantity: 1,
@@ -523,6 +529,12 @@
     fields: [] as EntityFieldData[],
     tags: [] as string[],
     photos: [] as CreatePhoto[],
+  });
+
+  const locationField = useTemplateRef("locationField");
+  const locationMissing = ref(false);
+  watch([() => form.location?.id, () => form.parentId, () => selectedEntityType.value?.id], () => {
+    locationMissing.value = false;
   });
 
   function routeTag() {
@@ -742,7 +754,8 @@
         draftGeneration++;
         resetDraft();
         locationChosen = false;
-        form.location = params.baseType === "location" ? null : (locations.value[0] ?? null);
+        form.location = null;
+        locationMissing.value = false;
       }
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
@@ -750,8 +763,6 @@
       // Coming back from a lookup, the form is still the same subitem, or not one.
       if (!draft) {
         subItemCreate.value = false;
-        // A fresh location is a root unless this invocation supplies a parent.
-        if (params.baseType === "location") form.location = null;
         parent.value = {};
         resolvedParent.value = null;
         form.parentId = null;
@@ -870,6 +881,11 @@
       }
 
       const locId = locationId.value ? locationId.value : parentItemLocationId;
+      if (locId) {
+        // The page's own location is known before the list that names it.
+        await locationsStore.ensureLocationsFetched().catch(error => console.error("Locations fetch error:", error));
+        if (dialog !== dialogGeneration) return;
+      }
 
       // A draft keeps its location, unless its parent has only now arrived.
       if (locId && !locationChosen && !(draft && form.location?.id && !parentItemLocationId)) {
@@ -934,10 +950,12 @@
       return;
     }
 
-    // Items must live somewhere, but a top-level location has no parent, so the
-    // parent location selector is optional when creating a location.
-    if (!selectedEntityType.value?.isLocation && !form.location?.id) {
-      toast.error(t("components.entity.create_modal.toast.please_select_location"));
+    // Items must live somewhere, but a top-level location has no parent, and a
+    // subitem is wherever its parent is.
+    if (!selectedEntityType.value?.isLocation && !form.location?.id && !form.parentId) {
+      locationMissing.value = true;
+      await nextTick();
+      locationField.value?.focus();
       return;
     }
 
