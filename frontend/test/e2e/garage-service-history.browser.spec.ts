@@ -244,7 +244,7 @@ test("lists completed visits and evidence in one history, newest first, without 
   await expect(dialog.getByText("Historical service evidence")).toBeVisible();
   await dialog.getByRole("button", { name: "Back to service visit" }).click();
   await dialog.getByRole("button", { name: "Undo reconciliation" }).click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Undo reconciliation", exact: true }).click();
   await expect(flush).toContainText("Verified evidence");
   await expect(flush).toContainText("February 2024");
   await expect(titlesOf(page)).toHaveCount(8);
@@ -421,7 +421,7 @@ test("filters only the history, and tasks can still be completed and deleted", a
   await task("Finish me").getByRole("button", { name: "Complete", exact: true }).click();
   await expect(task("Finish me")).toHaveCount(0);
   await task("Delete me").getByRole("button", { name: "Delete", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete maintenance entry", exact: true }).click();
   await expect(task("Delete me")).toHaveCount(0);
   await expect(upcomingOf(page).getByText("No tasks planned.")).toBeVisible();
 
@@ -860,7 +860,7 @@ test.describe("bookings", () => {
     await returnToPage(page);
     await reread;
     await upcoming.getByRole("button", { name: "Cancel appointment" }).click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Cancel appointment", exact: true }).click();
     await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
   });
 
