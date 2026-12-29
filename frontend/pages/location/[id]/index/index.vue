@@ -46,7 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
-  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isEntityRecord, isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
     middleware: ["auth"],
@@ -65,7 +65,10 @@
   const viewerDeletedIds = new Set<string>();
 
   const unavailable = useUnavailableOffline(() => reload());
-  const { state, read, checked, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
+  const { state, read, checked, lost, retry } = useRecordState({
+    scopeCurrent: pageContext.scopeCurrent,
+    isRecord: isEntityRecord,
+  });
   const {
     data: location,
     pending,
@@ -77,7 +80,7 @@
       const result = await read(target.id, () => api.items.getLocation(target.id), signal);
       if (!target.current() || signal.aborted) return;
       if (result) unavailable(result);
-      if (!result || result.error || result.data?.id !== target.id) {
+      if (!result || result.error || !isEntityRecord(result.data, target.id)) {
         lost(target.id, result);
         return;
       }
@@ -101,7 +104,7 @@
         return undefined;
       }
       const data = unwrap(result);
-      if (data?.id !== target.id) throw new Error("Location changed");
+      if (!isEntityRecord(data, target.id)) throw new Error("Location changed");
       unavailable({});
       return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     },

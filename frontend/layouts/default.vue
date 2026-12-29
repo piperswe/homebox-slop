@@ -186,7 +186,7 @@
       </Sidebar>
       <SidebarInset class="min-h-dvh max-w-full overflow-hidden bg-background-accent">
         <div class="relative flex h-full flex-col justify-center pb-[var(--bottom-nav-height)]">
-          <div v-if="preferences.displayLegacyHeader">
+          <div v-if="legacyHeader">
             <AppHeaderDecor class="-mt-10 hidden lg:block" aria-hidden="true" />
             <div class="absolute left-2 top-2 hidden items-center gap-2 lg:flex">
               <SidebarTrigger variant="default" />
@@ -198,7 +198,7 @@
             data-no-pull-refresh
             class="sticky top-0 z-20 flex h-[var(--header-height-mobile)] translate-y-[-0.5px] items-center gap-2 bg-secondary p-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] shadow-md sm:h-[var(--header-height)]"
             :class="{
-              'lg:hidden': preferences.displayLegacyHeader,
+              'lg:hidden': legacyHeader,
             }"
           >
             <SidebarTrigger variant="default" />
@@ -484,6 +484,8 @@
   );
 
   const route = useRoute();
+  // A page that fills the screen is measured against the standard header.
+  const legacyHeader = computed(() => preferences.value.displayLegacyHeader && !route.meta.fullHeight);
   const router = useRouter();
 
   const onSearchPage = computed(() => samePath(route.path, "/search"));

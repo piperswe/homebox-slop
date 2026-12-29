@@ -44,7 +44,7 @@
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
-  import { canonicalRecordId } from "~~/lib/record-state";
+  import { canonicalRecordId, isEntityRecord } from "~~/lib/record-state";
   import { itemWrites } from "~~/lib/serial-queue";
   import { invalidNumberField } from "~/lib/custom-fields";
 
@@ -90,7 +90,10 @@
     // Never over a form that has loaded meanwhile.
     if (!item.value) void refresh();
   });
-  const { state, loading, read, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
+  const { state, loading, read, lost, retry } = useRecordState({
+    scopeCurrent: pageContext.scopeCurrent,
+    isRecord: isEntityRecord,
+  });
   const {
     data: nullableItem,
     refresh,
@@ -105,7 +108,7 @@
       const result = await read(target.id, () => api.items.get(target.id), signal);
       if (!target.current() || signal.aborted) return;
       if (result) unavailable(result);
-      if (!result || result.error || result.data?.id !== target.id) {
+      if (!result || result.error || !isEntityRecord(result.data, target.id)) {
         lost(target.id, result);
         return;
       }

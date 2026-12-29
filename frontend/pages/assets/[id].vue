@@ -15,6 +15,8 @@
   const app = useNuxtApp();
   const preferences = useViewPreferences();
   const auth = useAuthContext();
+  // Until one is chosen it is the default one, so choosing that changes nothing.
+  const collection = computed(() => preferences.value.collectionId ?? auth.user?.defaultGroupId ?? null);
   const items = shallowRef<EntitySummary[]>([]);
   const isResult = (data: unknown): data is { items: EntitySummary[] } => {
     const rows = (data as { items?: unknown } | null | undefined)?.items;
@@ -24,7 +26,7 @@
   const { state, loading, ask, checked, lost } = useRecordState({
     validId: isAssetId,
     isRecord: isResult,
-    scope: () => JSON.stringify([auth.sessionVersion, preferences.value.collectionId]),
+    scope: () => JSON.stringify([auth.sessionVersion, collection.value]),
   });
   let active: AbortController | undefined;
 
@@ -38,7 +40,7 @@
     active = undefined;
   }
 
-  async function load(id: string, collection: string | null) {
+  async function load(id: string) {
     cancelLookup();
     const controller = new AbortController();
     active = controller;
@@ -48,7 +50,7 @@
     loading();
 
     try {
-      const api = await app.runWithContext(() => useUserApi(collection));
+      const api = await app.runWithContext(() => useUserApi(collection.value));
       if (!current()) return;
       const response = await ask(id, () => api.assets.get(id, -1, -1, { signal }));
       if (!current()) return;
@@ -78,15 +80,15 @@
   }
 
   function reload() {
-    if (assetId.value) void load(assetId.value, preferences.value.collectionId ?? null);
+    if (assetId.value) void load(assetId.value);
   }
 
   watch(
-    [assetId, () => preferences.value.collectionId, () => auth.sessionVersion],
-    ([id, collection]) => {
+    [assetId, collection, () => auth.sessionVersion],
+    ([id]) => {
       // What the last lookup was waiting for no longer matters.
       unavailable({});
-      if (id) void load(id, collection ?? null);
+      if (id) void load(id);
       else cancelLookup();
     },
     { immediate: true, flush: "sync" }

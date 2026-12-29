@@ -1278,6 +1278,46 @@ test.describe("a load by hand that is overtaken by the page's own", () => {
     await expect(title(page, "First's template")).toHaveCount(0);
   });
 
+  test("a refused asset lookup stands when the collection it was for turns out to be the default one", async ({
+    page,
+  }) => {
+    await signIn(page);
+    const known = Promise.withResolvers<void>();
+    await page.route("**/api/v1/groups/all", async route => {
+      await known.promise;
+      await route.continue().catch(() => undefined);
+    });
+    const lookup = "**/api/v1/assets/000-001**";
+    await page.route(lookup, refuse(403));
+    await page.goto("/assets/000-001");
+    const alert = page.getByRole("alert").filter({ hasText: "Failed to load asset" });
+    await expect(alert).toBeVisible();
+    await page.route(lookup, keptCopy);
+    known.resolve();
+    await expect.poll(() => activeCollection(page)).toBeTruthy();
+    await page.waitForTimeout(1_000);
+    await expect(alert).toBeVisible();
+    await expect(page).toHaveURL(/\/assets\/000-001$/);
+  });
+
+  for (const path of ["", "/edit"]) {
+    test(`location${path}: half an answer is a failure that can be tried again`, async ({ page }) => {
+      const ids = await signIn(page);
+      const record = `**/api/v1/entities/${ids.location}`;
+      await page.route(record, async route => {
+        const { attachments: _, ...rest } = await (await route.fetch()).json();
+        await route.fulfill({ json: rest });
+      });
+      await page.goto(`/location/${ids.location}${path}`);
+      const again = page.getByRole("alert").getByRole("button", { name: "Try again" });
+      await expect(again).toBeVisible();
+      await page.unroute(record);
+      await again.click();
+      if (path) await expect(page.getByLabel(/^\W*Name/).first()).toHaveValue("Tool cupboard");
+      else await expect(title(page, "Tool cupboard")).toBeVisible();
+    });
+  }
+
   test("a refused asset lookup is not repeated over and over", async ({ page }) => {
     await signIn(page);
     const lookup = "**/api/v1/assets/000-001**";

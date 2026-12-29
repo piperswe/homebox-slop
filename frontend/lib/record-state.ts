@@ -1,3 +1,5 @@
+import type { EntityOut } from "./api/types/data-contracts";
+
 /** Why a page has no record to show. */
 export type RecordFailure = "missing" | "failed";
 
@@ -61,6 +63,12 @@ export function recordFailure(response: FailedResponse | null | undefined, valid
  */
 export function isRefusal(response: FailedResponse): boolean {
   return !response.networkError && [401, 403, 404].includes(response.status ?? 0);
+}
+
+/** Whether this is the whole item or location with that id. */
+export function isEntityRecord(data: unknown, id: string): data is EntityOut {
+  const entity = data as Partial<EntityOut> | null | undefined;
+  return entity?.id === id && Array.isArray(entity.attachments);
 }
 
 /**

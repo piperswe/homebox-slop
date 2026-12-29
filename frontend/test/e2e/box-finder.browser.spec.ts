@@ -451,6 +451,25 @@ test("every control can be reached on a phone held sideways", async ({ page }) =
   for (const name of ["Retry", "Switch Camera"]) await reach(name);
 });
 
+test("the picture and its controls fit below the header, also for those who chose the legacy one", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const saved = await page.request.put("/api/v1/users/self/settings", { headers, data: { displayLegacyHeader: true } });
+  expect(saved.ok()).toBeTruthy();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/home");
+  // The standard header, with its search box, makes way for the legacy one.
+  await expect(page.getByRole("main").locator("header[data-no-pull-refresh]")).toBeHidden();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Box Finder" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Box Finder" })).toBeVisible();
+  for (const width of [1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const video = (await page.locator("main video").boundingBox())!;
+    expect(video.y + video.height, `${width}`).toBeLessThanOrEqual(900.5);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), `${width}`).toBeLessThanOrEqual(900);
+  }
+});
+
 test("the way back stays where the page was opened from, whatever is looked for", async ({ page }) => {
   await page.addInitScript(installCamera);
   const headers = await login(page);
