@@ -56,6 +56,7 @@ jobs:
         include:
           - suite: app
           - suite: packages
+          - suite: data
           - suite: services
             shard: 1
           - suite: services
@@ -110,7 +111,7 @@ jobs:
         run: tar -xzf "$RUNNER_TEMP/mcp-apps.tar.gz" -C backend/internal/mcp/apps/dist
 
       - name: Install Poppler for PDF capture tests
-        if: matrix.suite == 'packages'
+        if: matrix.suite == 'packages' || matrix.suite == 'data'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends poppler-utils
@@ -120,7 +121,7 @@ jobs:
         working-directory: backend
         env:
           HOMEBOX_TEST_GARAGE_POSTGRES_DSN: ${{ matrix.suite == 'services' && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
-          TEST_POSTGRES_URL: ${{ matrix.suite == 'packages' && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
+          TEST_POSTGRES_URL: ${{ (matrix.suite == 'packages' || matrix.suite == 'data') && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
           GO_TEST_SUITE: ${{ matrix.suite }}
           GO_TEST_SHARD: ${{ matrix.shard }}
         run: |
@@ -135,11 +136,18 @@ jobs:
             packages)
               : "${TEST_POSTGRES_URL:?missing PostgreSQL connection string}"
               services_path=$(go list "$services")
-              package_list=$(go list ./internal/... ./pkgs/... | grep -vxF "$services_path")
+              # The data packages run in their own job: together with the rest
+              # they starve each other past the package timeout.
+              data_path=$(go list ./internal/data)
+              package_list=$(go list ./internal/... ./pkgs/... | grep -vxF "$services_path" | grep -v "^$data_path\\(/\\|\$\\)")
               packages=()
               while IFS= read -r package; do
                 packages+=("$package")
               done <<< "$package_list"
+              ;;
+            data)
+              : "${TEST_POSTGRES_URL:?missing PostgreSQL connection string}"
+              packages=(./internal/data/...)
               ;;
             services)
               : "${HOMEBOX_TEST_GARAGE_POSTGRES_DSN:?missing PostgreSQL connection string}"
