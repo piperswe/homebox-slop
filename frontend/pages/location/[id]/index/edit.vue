@@ -66,6 +66,7 @@
   const pageContext = useItemDetailContext(locationId);
   const viewerDeletedIds = new Set<string>();
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  usePageTitle(() => (item.value ? `${t("global.edit")}: ${item.value.name}` : null));
   const parent = ref<EntitySummary | null>(null);
   const saving = ref(false);
   const formToken = shallowRef(Symbol("location-edit"));
@@ -362,7 +363,6 @@
     <ItemImageDialog />
     <ItemDocumentDialog />
     <ItemVideoDialog />
-    <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
     <AppPageHeader
       :title="`${$t('global.edit')}: ${item.name}`"
       :back="{ to: `/location/${locationId}`, label: nullableItem?.name ?? item.name }"

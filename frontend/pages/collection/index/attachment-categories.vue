@@ -10,6 +10,7 @@
   definePageMeta({ middleware: ["auth"] });
   const api = useUserApi();
   const { t } = useI18n();
+  usePageTitle(() => t("attachment_catalog.category_management"));
   const prefs = useViewPreferences();
   const auth = useAuthContext();
   let scope = 0;

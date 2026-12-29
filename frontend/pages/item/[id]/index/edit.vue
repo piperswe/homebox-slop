@@ -201,6 +201,7 @@
   const draftFailure = computed(() => recordFailure(asRecordError(draftError.value), isRecordId(itemId.value)));
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  usePageTitle(() => (item.value ? `${t("global.edit")}: ${item.value.name}` : null));
 
   // A reminder only goes when its owner removes the date it counts to, and comes
   // back with that date. Opening the form must not change what is stored.

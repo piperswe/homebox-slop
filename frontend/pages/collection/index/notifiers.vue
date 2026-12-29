@@ -22,7 +22,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.notifiers")}` });
+  usePageTitle(() => t("collection.tabs.notifiers"));
 
   const api = useUserApi();
   const confirm = useConfirm();

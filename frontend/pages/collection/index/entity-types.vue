@@ -31,7 +31,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.entity_types")}` });
+  usePageTitle(() => t("collection.tabs.entity_types"));
 
   const app = useNuxtApp();
   const preferences = useViewPreferences();

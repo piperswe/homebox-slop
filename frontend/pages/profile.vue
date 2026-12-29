@@ -44,9 +44,7 @@
   definePageMeta({
     middleware: ["auth"],
   });
-  useHead({
-    title: "HomeBox | " + t("menu.profile"),
-  });
+  usePageTitle(() => t("menu.profile"));
 
   const api = useUserApi();
   const confirm = useConfirm();

@@ -22,7 +22,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.invites")}` });
+  usePageTitle(() => t("collection.tabs.invites"));
 
   const nuxt = useNuxtApp();
   const { openDialog } = useDialog();

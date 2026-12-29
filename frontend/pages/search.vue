@@ -54,9 +54,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: "HomeBox | " + t("global.items"),
-  });
+  usePageTitle(() => t("menu.search"));
 
   const searchLocked = ref(false);
 

@@ -121,6 +121,8 @@ export default defineNuxtConfig({
     // These are resolved by the <base href> tag that the Go backend injects at runtime.
     cdnURL: "./",
     head: {
+      // Until a page sets its own, see usePageTitle.
+      title: "HomeBox",
       // viewport-fit=cover exposes env(safe-area-inset-*) to main.css and the layouts
       viewport: "width=device-width, initial-scale=1, viewport-fit=cover",
       meta: [

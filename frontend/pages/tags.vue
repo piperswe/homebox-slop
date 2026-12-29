@@ -28,9 +28,7 @@
   const { t } = useI18n();
   const { openDialog } = useDialog();
 
-  useHead({
-    title: "HomeBox | " + t("global.tags"),
-  });
+  usePageTitle(() => t("global.tags"));
 
   const api = useUserApi();
 

@@ -736,6 +736,8 @@
   // Hidden when nothing in the item has a known value.
   const totalValue = computed(() => knownAmount(item.value?.totalPrice, item.value?.totalPriceKnown));
 
+  usePageTitle(() => item.value?.name);
+
   const hasPurchase = computed(() => {
     return !!(item.value?.purchaseFrom?.trim() || purchasePrice.value != null || validDate(item.value?.purchaseDate));
   });
@@ -1435,10 +1437,7 @@
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
   <BaseContainer v-else-if="scopeCurrent && item?.id === itemId">
-    <DetailStatus v-if="failed" record="item" state="failed" @retry="reload" />
-    <!-- set page title -->
-    <Title>{{ item.name }}</Title>
-
+    <DetailStatus v-if="failed" beside-record record="item" state="failed" @retry="reload" />
     <ItemImageDialog :read-only="snapshot" />
     <ItemDocumentDialog :read-only="snapshot" />
     <ItemVideoDialog :read-only="snapshot" />

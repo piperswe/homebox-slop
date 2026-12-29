@@ -16,9 +16,7 @@
 
   const { t } = useI18n();
 
-  useHead({
-    title: computed(() => `HomeBox | ${t("pages.templates.title")}`),
-  });
+  usePageTitle(() => t("pages.templates.title"));
 
   const api = useUserApi();
   const { openDialog } = useDialog();

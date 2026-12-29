@@ -83,7 +83,7 @@
   };
 
   const lifecycleOptions = [GarageLifecycle.Active, GarageLifecycle.Former, GarageLifecycle.Archived];
-  useHead({ title: () => `HomeBox | ${t("garage.title")}` });
+  usePageTitle(() => t("garage.title"));
 
   let retryCursor: string | undefined;
 

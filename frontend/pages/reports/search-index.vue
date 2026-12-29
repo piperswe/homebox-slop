@@ -10,7 +10,7 @@
 
   definePageMeta({ middleware: ["auth"] });
   const { t } = useI18n();
-  useHead({ title: computed(() => "HomeBox | " + t("search_index.title")) });
+  usePageTitle(() => t("search_index.title"));
 
   const api = useUserApi(null);
   const prefs = useViewPreferences();

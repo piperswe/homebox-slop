@@ -99,7 +99,9 @@ const hasValue = <T extends Pick<ValueItem, "value">>(item: T): item is T & { va
 
 function searchText(index: Index, item: ValueItem): string {
   const tagNames = item.tagIds.flatMap(t => index.tagChain(t).map(a => index.tags.get(a)!.name));
-  return [item.name, index.locationPath(item.locationId), csvPath(index, item.locationId), ...tagNames].join(" ").toLowerCase();
+  return [item.name, index.locationPath(item.locationId), csvPath(index, item.locationId), ...tagNames]
+    .join(" ")
+    .toLowerCase();
 }
 
 function compare(sort: Filters["sort"]): (a: SortableValue, b: SortableValue) => number {

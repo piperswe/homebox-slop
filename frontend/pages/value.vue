@@ -32,9 +32,7 @@
   definePageMeta({
     middleware: ["auth"],
   });
-  useHead({
-    title: "HomeBox | " + t("menu.value"),
-  });
+  usePageTitle(() => t("menu.value"));
 
   const PAGE_SIZE = 25;
   // Reka's SelectItem refuses an empty value, so "all" needs a stand-in.

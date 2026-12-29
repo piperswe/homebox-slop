@@ -25,8 +25,6 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("menu.collection")}` });
-
   const route = useRoute();
   const nuxt = useNuxtApp();
   const auth = useAuthContext();
@@ -209,8 +207,6 @@
 
 <template>
   <BaseContainer>
-    <Title>{{ t("menu.collection_options") }}</Title>
-
     <AppPageHeader :title="t('collection.manage_collection')">
       <template #description>
         <span class="[overflow-wrap:anywhere]" data-testid="collection-name">{{

@@ -32,9 +32,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: "HomeBox | " + t("menu.locations"),
-  });
+  usePageTitle(() => t("menu.locations"));
 
   const api = useUserApi();
 

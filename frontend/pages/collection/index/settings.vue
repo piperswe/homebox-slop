@@ -18,7 +18,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.settings")}` });
+  usePageTitle(() => t("collection.tabs.settings"));
 
   const api = useUserApi();
   const garageNavigation = useGarageNavigation();

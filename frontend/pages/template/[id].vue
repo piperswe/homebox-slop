@@ -94,6 +94,7 @@
     return { key: target.key, template: result.data };
   });
   const template = computed(() => (loaded.value?.key === scopeKey.value ? loaded.value.template : undefined));
+  usePageTitle(() => template.value?.name);
 
   async function confirmDelete() {
     const target = capture();
@@ -415,8 +416,6 @@
   </Dialog>
 
   <BaseContainer v-if="template">
-    <Title>{{ template.name }}</Title>
-
     <AppPageHeader :title="template.name" :back="{ to: '/templates', label: $t('menu.templates') }">
       <template #description>
         <div class="flex flex-wrap gap-1 text-xs">

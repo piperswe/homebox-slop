@@ -21,9 +21,7 @@
 
   const { t } = useI18n();
 
-  useHead({
-    title: computed(() => `HomeBox | ${t("pages.label_templates.title")}`),
-  });
+  usePageTitle(() => t("pages.label_templates.title"));
 
   const { templates, refresh, pending } = useLabelTemplates();
   const { create } = useLabelTemplateActions();

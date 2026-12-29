@@ -271,6 +271,8 @@
       return result.data;
     }
   );
+  usePageTitle(() => tag.value?.name);
+
   // Hidden when none of the items has a known value.
   const totalValue = computed(() => knownAmount(items.value?.totalPrice, items.value?.totalPriceKnown));
 
@@ -340,9 +342,6 @@
   </Dialog>
 
   <BaseContainer v-if="tag">
-    <!-- set page title -->
-    <Title>{{ tag.name }}</Title>
-
     <AppPageHeader :title="tag.name" :back="{ to: '/tags', label: $t('global.tags') }">
       <template #leading>
         <div

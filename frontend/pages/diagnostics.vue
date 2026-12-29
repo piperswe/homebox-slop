@@ -24,7 +24,7 @@
   });
 
   const { t } = useI18n();
-  useHead({ title: computed(() => `HomeBox | ${t("diagnostics.title")}`) });
+  usePageTitle(() => t("diagnostics.title"));
 
   const inApp = useRoute().meta.layout === "default";
 

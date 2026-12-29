@@ -14,9 +14,7 @@
   definePageMeta({
     middleware: ["auth"],
   });
-  useHead({
-    title: "HomeBox | " + t("menu.insurance"),
-  });
+  usePageTitle(() => t("menu.insurance"));
 
   const { items, failed, money, load } = useCoverage();
 

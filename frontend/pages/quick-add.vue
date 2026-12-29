@@ -13,9 +13,7 @@
   definePageMeta({
     middleware: ["auth"],
   });
-  useHead({
-    title: computed(() => `HomeBox | ${t("menu.quick_add")}`),
-  });
+  usePageTitle(() => t("menu.quick_add"));
 
   const scope = effectScope();
   const quickAdd = shallowRef(scope.run(() => useQuickAdd()));

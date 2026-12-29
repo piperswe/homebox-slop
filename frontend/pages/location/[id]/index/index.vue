@@ -326,6 +326,7 @@
     format => (money.value = format),
     () => {}
   );
+  usePageTitle(() => location.value?.name);
   const totalValue = computed(() => knownAmount(location.value?.totalPrice, location.value?.totalPriceKnown));
   const directValue = computed(() => knownAmount(items.value?.totalPrice, items.value?.totalPriceKnown));
   const showDirectValue = computed(() => {
@@ -355,9 +356,6 @@
     <ItemVideoDialog />
 
     <div v-if="location && location.id === locationId && pageContext.scopeCurrent.value">
-      <!-- set page title -->
-      <Title>{{ location.name }}</Title>
-
       <AppPageHeader :title="location.name" :back="{ to: '/locations', label: $t('menu.locations') }">
         <template #leading>
           <div

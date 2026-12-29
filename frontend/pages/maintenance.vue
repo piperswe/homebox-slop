@@ -27,9 +27,7 @@
   definePageMeta({
     middleware: ["auth"],
   });
-  useHead({
-    title: "HomeBox | " + t("menu.maintenance"),
-  });
+  usePageTitle(() => t("menu.maintenance"));
 </script>
 
 <template>
