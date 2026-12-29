@@ -9,7 +9,7 @@
       <template v-else-if="type === 'percent'">{{ percentFormatter.format(value / 100) }}</template>
       <template v-else>{{ value }}</template>
     </CardContent>
-    <CardFooter v-if="subtitle">{{ subtitle }}</CardFooter>
+    <CardFooter v-if="subtitle" class="p-0 text-center text-xs">{{ subtitle }}</CardFooter>
   </Card>
 </template>
 

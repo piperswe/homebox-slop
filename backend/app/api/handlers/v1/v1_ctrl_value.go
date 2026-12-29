@@ -17,7 +17,7 @@ import (
 // HandleValueReport godoc
 //
 //	@Summary		Get Value Report
-//	@Description	Items that are neither archived nor sold with their estimated values, the location and tag trees, and the valuation history.
+//	@Description	The items the collection owns, the location and tag trees, and the valuation history. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price; valueSource tells which.
 //	@Tags			Value
 //	@Produce		json
 //	@Success		200	{object}	repo.ValueReport

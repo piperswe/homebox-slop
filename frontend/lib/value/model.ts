@@ -1,5 +1,6 @@
 // Filtering and totals for the Value page. No Vue or network code in here.
 import { neutralizeCsvCell } from "../csv";
+import { exactSum } from "./sum";
 import type { ValueItem, ValueLocation, ValueReport, ValueTag } from "../api/types/data-contracts";
 
 export type Filters = {
@@ -15,7 +16,8 @@ export type ValueGroup = {
   label: string;
   value: number;
   count: number;
-  direct: boolean; // the selected node's own items
+  direct: boolean; // only the items of the node itself, not those below it
+  selectable: boolean;
   color?: string;
 };
 
@@ -25,6 +27,8 @@ export type InventoryRow = SortableValue & {
   key: string;
   item: ValueItem;
   kind: "single" | "item-only" | "with-sub-items";
+  /** The value is, or includes, a purchase price instead of an estimate. */
+  fromPurchasePrice: boolean;
 };
 
 export type Index = {
@@ -36,7 +40,8 @@ export type Index = {
   locationPath: (id: string | null | undefined) => string;
   /** The tag first, then its ancestors. */
   tagChain: (id: string) => string[];
-  vehicleTags: Set<string>;
+  /** Locations that have others in them. */
+  parentLocations: Set<string>;
 };
 
 const delimiter = " / ";
@@ -73,11 +78,17 @@ export function buildIndex(report: ValueReport): Index {
         .map(l => locations.get(l)!.name)
         .join(delimiter),
     tagChain,
-    vehicleTags: new Set(report.tags.filter(t => tagChain(t.id).some(a => tags.get(a)!.isVehicle)).map(t => t.id)),
+    parentLocations: new Set(report.locations.flatMap(l => (l.parentId ? [l.parentId] : []))),
   };
 }
 
-const isVehicle = (index: Index, item: ValueItem) => item.tagIds.some(t => index.vehicleTags.has(t));
+/**
+ * Whether the report has what this page needs. One cached by an older version
+ * holds only market estimates, which must not be shown as the total value.
+ */
+export const isCurrentReport = (report: ValueReport) =>
+  report.items.every(item => item.valueSource !== undefined) &&
+  report.history.every(point => point.basis !== undefined);
 
 const hasValue = <T extends Pick<ValueItem, "value">>(item: T): item is T & { value: number } =>
   typeof item.value === "number";
@@ -109,7 +120,7 @@ export function filterItems(index: Index, filters: Filters): ValueItem[] {
   return index.items
     .filter(
       item =>
-        (filters.scope === "all" || (filters.scope === "vehicles") === isVehicle(index, item)) &&
+        (filters.scope === "all" || (filters.scope === "vehicles") === item.isVehicle) &&
         (!filters.locationId || index.locationChain(item.locationId).includes(filters.locationId)) &&
         (!filters.tagId || item.tagIds.some(t => index.tagChain(t).includes(filters.tagId))) &&
         (!q || searchText(index, item).includes(q))
@@ -130,6 +141,7 @@ export function inventoryRows(items: ValueItem[], sort: Filters["sort"]): Invent
         value: item.value,
         asOf: item.asOf,
         kind: split ? "item-only" : "single",
+        fromPurchasePrice: item.valueSource === "purchase_price",
       };
       if (!split) return [own];
       return [
@@ -140,69 +152,74 @@ export function inventoryRows(items: ValueItem[], sort: Filters["sort"]): Invent
           value: rollup.value,
           asOf: "",
           kind: "with-sub-items",
+          fromPurchasePrice: rollup.includesPurchasePrices,
         },
       ];
     })
     .sort(compare(sort));
 }
 
-export function summarize(index: Index, items: ValueItem[]) {
-  const out = {
-    total: 0,
-    household: 0,
-    vehicles: 0,
+const total = (items: ValueItem[]) => exactSum(items.map(item => item.value));
+
+export function summarize(items: ValueItem[]) {
+  const fromPrice = items.filter(item => item.valueSource === "purchase_price");
+  return {
+    total: total(items),
+    household: total(items.filter(item => !item.isVehicle)),
+    vehicles: total(items.filter(item => item.isVehicle)),
     count: items.length,
-    valued: 0,
+    valued: items.filter(hasValue).length,
+    /** The part of the total that is purchase prices, and for how many items. */
+    purchasePrices: total(fromPrice),
+    fromPurchasePrice: fromPrice.length,
   };
-  for (const item of items) {
-    if (!hasValue(item)) continue;
-    out.valued++;
-    out.total += item.value;
-    out[isVehicle(index, item) ? "vehicles" : "household"] += item.value;
-  }
-  return out;
 }
 
-function addTo(groups: Map<string, ValueGroup>, id: string, item: ValueItem, make: () => Partial<ValueGroup>) {
-  const group = groups.get(id) ?? {
-    id,
-    label: "",
-    value: 0,
-    count: 0,
-    direct: false,
-    ...make(),
-  };
-  group.value += item.value ?? 0;
-  group.count++;
-  groups.set(id, group);
+type GroupLook = Pick<ValueGroup, "label" | "direct" | "selectable" | "color">;
+
+function toGroups(members: Map<string, ValueItem[]>, look: (id: string) => GroupLook): ValueGroup[] {
+  return [...members]
+    .map(([id, items]) => ({ id, ...look(id), value: total(items), count: items.length }))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
 
-const byValue = (groups: Map<string, ValueGroup>) =>
-  [...groups.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+function addTo(members: Map<string, ValueItem[]>, id: string, item: ValueItem) {
+  const items = members.get(id);
+  if (items) items.push(item);
+  else members.set(id, [item]);
+}
 
 export function groupByLocation(index: Index, items: ValueItem[], locationId: string): ValueGroup[] {
-  const groups = new Map<string, ValueGroup>();
+  const members = new Map<string, ValueItem[]>();
   for (const item of items) {
     const path = index.locationChain(item.locationId);
-    let key: string;
     if (locationId) {
       const at = path.indexOf(locationId);
-      if (at === -1) continue;
-      key = path[at + 1] ?? locationId;
+      if (at !== -1) addTo(members, path[at + 1] ?? locationId, item);
     } else {
       // Depth two: everything usually sits under one or two root places.
-      key = path[Math.min(1, path.length - 1)] ?? "";
+      addTo(members, path[Math.min(1, path.length - 1)] ?? "", item);
     }
-    addTo(groups, key, item, () => ({
-      label: locationId ? index.locations.get(key)!.name : index.locationPath(key),
-      direct: key === locationId && !!locationId,
-    }));
   }
-  return byValue(groups);
+  return toGroups(members, id => {
+    if (locationId) {
+      return {
+        label: index.locations.get(id)!.name,
+        direct: id === locationId,
+        selectable: id !== locationId,
+      };
+    }
+    return {
+      label: index.locationPath(id),
+      // The places in a root have rows of their own, so its row is what is left.
+      direct: index.locationChain(id).length === 1 && index.parentLocations.has(id),
+      selectable: id !== "",
+    };
+  });
 }
 
 export function groupByTag(index: Index, items: ValueItem[], tagId: string): ValueGroup[] {
-  const groups = new Map<string, ValueGroup>();
+  const members = new Map<string, ValueItem[]>();
   for (const item of items) {
     const keys = new Set<string>();
     for (const tag of item.tagIds) {
@@ -217,24 +234,32 @@ export function groupByTag(index: Index, items: ValueItem[], tagId: string): Val
     if (!tagId && keys.size === 0) keys.add("");
     // The direct subtotal excludes anything already counted under a child.
     if (tagId && keys.size > 1) keys.delete(tagId);
-    for (const key of keys) {
-      addTo(groups, key, item, () => ({
-        label: index.tags.get(key)?.name ?? "",
-        color: index.tags.get(key)?.color,
-        direct: key === tagId && !!tagId,
-      }));
-    }
+    for (const key of keys) addTo(members, key, item);
   }
-  return byValue(groups);
+  return toGroups(members, id => {
+    const direct = !!tagId && id === tagId;
+    return {
+      label: index.tags.get(id)?.name ?? "",
+      color: index.tags.get(id)?.color,
+      direct,
+      selectable: id !== "" && !direct,
+    };
+  });
 }
 
 export const barWidth = (value: number, max: number) =>
   max > 0 && Number.isFinite(max) ? `${Math.max(0, (value / max) * 100)}%` : "0%";
 
+const csvSource: Record<ValueItem["valueSource"], string> = {
+  estimate: "Market estimate",
+  purchase_price: "Purchase price",
+  "": "",
+};
+
 export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string {
   const base = baseUrl.replace(/\/+$/, "");
   const rows = [
-    ["Name", "Location", "Tags", "Quantity", "Est. value", "As of", "Homebox link"],
+    ["Name", "Location", "Tags", "Quantity", "Value", "As of", "Homebox link", "Value source"],
     ...items.map(item => [
       neutralizeCsvCell(item.name),
       neutralizeCsvCell(index.locationPath(item.locationId)),
@@ -243,6 +268,7 @@ export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string
       String(item.value ?? ""),
       neutralizeCsvCell(item.asOf),
       `${base}/item/${item.id}`,
+      csvSource[item.valueSource],
     ]),
   ];
   return rows.map(row => row.map(cell => `"${cell.replaceAll('"', '""')}"`).join(",")).join("\r\n");

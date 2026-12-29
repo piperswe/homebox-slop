@@ -1,9 +1,11 @@
 <script setup lang="ts" generic="TValue">
   import MdiLoading from "~icons/mdi/loading";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+  import { Badge } from "@/components/ui/badge";
   import DataTableExpandedRow from "./data-table-expanded-row.vue";
   import { FlexRender, type Column, type ColumnDef, type Table as TableType } from "@tanstack/vue-table";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
+  import { UNLINKED_COLUMNS } from "~/lib/item-table-preferences";
 
   const props = defineProps<{
     table: TableType<EntitySummary>;
@@ -11,8 +13,6 @@
     loading?: boolean;
     itemHref?: (item: EntitySummary) => string;
   }>();
-
-  const UNLINKED_COLUMNS = ["select", "actions", "location"];
 
   // Every linked cell of a row points to the same page. Only one of them (the
   // name, or the first visible linked column if name is hidden) is exposed to
@@ -82,7 +82,15 @@
               :class="cell.column.id === 'select' || cell.column.id === 'actions' ? 'w-10 px-3' : ''"
               :compact="cell.column.id === 'select' || cell.column.id === 'actions'"
             >
-              <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+              <!-- As on the cards: tells a location apart, whichever columns are shown. -->
+              <span
+                v-if="cell.column.id === primaryLinkColumn && row.original.entityType?.isLocation"
+                class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+              >
+                <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+                <Badge variant="outline" data-testid="card-type">{{ row.original.entityType.name }}</Badge>
+              </span>
+              <FlexRender v-else :render="cell.column.columnDef.cell" :props="cell.getContext()" />
             </TableCell>
           </TableRow>
           <TableRow v-if="row.getIsExpanded()">

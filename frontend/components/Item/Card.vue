@@ -61,7 +61,11 @@
             </TooltipContent>
           </Tooltip>
           <div class="grow" />
-          <Tooltip>
+          <!-- Tells a location apart in a list that mixes them; its quantity means nothing. -->
+          <Badge v-if="item.entityType?.isLocation" variant="outline" data-testid="card-type">
+            {{ item.entityType.name }}
+          </Badge>
+          <Tooltip v-else>
             <TooltipTrigger class="relative z-10" :aria-label="`${$t('global.quantity')}: ${item.quantity}`">
               <Badge>
                 {{ item.quantity }}

@@ -83,7 +83,13 @@ func checkVehicleLifecycle(t *testing.T, f garageFixture) { //nolint:gocyclo // 
 	require.ErrorIs(t, err, repo.ErrGarageRequestConflict)
 	after, err := f.repos.Value.Report(ctx, g.ID)
 	require.NoError(t, err)
-	assert.Equal(t, before, after)
+	for i := range before.Items {
+		if before.Items[i].ID == car.ID {
+			assert.False(t, before.Items[i].IsVehicle)
+			before.Items[i].IsVehicle = true
+		}
+	}
+	assert.Equal(t, before, after, "a Garage profile makes the item a vehicle and changes nothing else in the report")
 
 	_, err = f.svc.Garage.Vehicle(other, car.ID, true, true)
 	require.True(t, ent.IsNotFound(err), "%v", err)

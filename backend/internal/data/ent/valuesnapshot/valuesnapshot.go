@@ -31,6 +31,10 @@ const (
 	FieldItemCount = "item_count"
 	// FieldAutomatic holds the string denoting the automatic field in the database.
 	FieldAutomatic = "automatic"
+	// FieldEstimated holds the string denoting the estimated field in the database.
+	FieldEstimated = "estimated"
+	// FieldIncludesPurchasePrices holds the string denoting the includes_purchase_prices field in the database.
+	FieldIncludesPurchasePrices = "includes_purchase_prices"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
 	EdgeGroup = "group"
 	// Table holds the table name of the valuesnapshot in the database.
@@ -55,6 +59,8 @@ var Columns = []string{
 	FieldHousehold,
 	FieldItemCount,
 	FieldAutomatic,
+	FieldEstimated,
+	FieldIncludesPurchasePrices,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -78,6 +84,8 @@ var (
 	DateValidator func(string) error
 	// DefaultAutomatic holds the default value on creation for the "automatic" field.
 	DefaultAutomatic bool
+	// DefaultIncludesPurchasePrices holds the default value on creation for the "includes_purchase_prices" field.
+	DefaultIncludesPurchasePrices bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -128,6 +136,16 @@ func ByItemCount(opts ...sql.OrderTermOption) OrderOption {
 // ByAutomatic orders the results by the automatic field.
 func ByAutomatic(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAutomatic, opts...).ToFunc()
+}
+
+// ByEstimated orders the results by the estimated field.
+func ByEstimated(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEstimated, opts...).ToFunc()
+}
+
+// ByIncludesPurchasePrices orders the results by the includes_purchase_prices field.
+func ByIncludesPurchasePrices(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIncludesPurchasePrices, opts...).ToFunc()
 }
 
 // ByGroupField orders the results by group field.

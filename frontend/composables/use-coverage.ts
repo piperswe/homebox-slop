@@ -1,7 +1,7 @@
 import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { getLocaleCode } from "./use-formatters";
-import { fmtCurrency } from "./utils";
+import { fmtCurrency, fmtCurrencyAsync } from "./utils";
 
 /** The owned items behind the insurance and warranty overviews. */
 export function useCoverage(includeGarage = false) {
@@ -31,9 +31,12 @@ export function useCoverage(includeGarage = false) {
     if (!current()) return "superseded";
     if (!includeGarage) {
       void api.group.get(group, true, signal).then(
-        response => {
+        async response => {
           if (!current() || response.error || response.fromCache || !response.data.currency) return;
           const { currency } = response.data;
+          // Loads how many decimals each currency has, which fmtCurrency needs.
+          await nuxt.runWithContext(() => fmtCurrencyAsync(0, currency, getLocaleCode()));
+          if (!current()) return;
           money.value = value => fmtCurrency(value, currency, getLocaleCode());
         },
         () => {}

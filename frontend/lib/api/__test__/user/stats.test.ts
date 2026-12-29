@@ -55,6 +55,8 @@ function importFileGenerator(entries: number): ImportObj[] {
   const locations = distinctWords(3);
 
   const half = Math.floor(entries / 2);
+  // Every fifth item was sold. The statistics are about what is still owned.
+  const sold = (i: number) => i % 5 === 4;
 
   // YYYY-MM-DD
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
@@ -77,9 +79,9 @@ function importFileGenerator(entries: number): ImportObj[] {
       [`HB.purchase_date`]: formatDate(faker.date.past()),
       [`HB.lifetime_warranty`]: half > i,
       [`HB.warranty_details`]: "",
-      [`HB.sold_to`]: faker.person.fullName(),
-      [`HB.sold_price`]: faker.number.int(100),
-      [`HB.sold_date`]: formatDate(faker.date.past()),
+      [`HB.sold_to`]: sold(i) ? faker.person.fullName() : "",
+      [`HB.sold_price`]: sold(i) ? faker.number.int(100) : 0,
+      [`HB.sold_date`]: sold(i) ? formatDate(faker.date.past()) : "",
       [`HB.sold_notes`]: "",
     });
   }
@@ -94,6 +96,7 @@ describe("group related statistics tests", () => {
 
   let tAPI: UserClient | undefined;
   const imports = importFileGenerator(TOTAL_ITEMS);
+  const owned = imports.filter(item => !item[`HB.sold_date`]);
 
   const api = (): UserClient => {
     if (!tAPI) {
@@ -113,7 +116,7 @@ describe("group related statistics tests", () => {
 
     expect(setupResp.status).toBe(204);
 
-    for (const item of imports) {
+    for (const item of owned) {
       const tags = item[`HB.tags`].split(";");
       for (const tag of tags) {
         if (tagData[tag]) {
@@ -136,17 +139,19 @@ describe("group related statistics tests", () => {
     const { status, data } = await api().stats.group();
     expect(status).toBe(200);
 
-    expect(data.totalItems).toEqual(TOTAL_ITEMS);
+    expect(data.totalItems).toEqual(owned.length);
+    expect(data.totalItemPrice).toEqual(owned.reduce((total, item) => total + item[`HB.purchase_price`], 0));
     expect(data.totalTags).toEqual(11); // default + new
     expect(data.totalLocations).toEqual(11); // default + new
     expect(data.totalUsers).toEqual(1);
-    expect(data.totalWithWarranty).toEqual(Math.floor(TOTAL_ITEMS / 2));
+    expect(data.totalWithWarranty).toEqual(owned.filter(item => item[`HB.lifetime_warranty`]).length);
   });
 
   test("Validate Tags Statistics", async () => {
     const { status, data } = await api().stats.tags();
     expect(status).toBe(200);
 
+    expect(data).toHaveLength(Object.keys(tagData).length);
     for (const tag of data) {
       expect(tag.total).toEqual(tagData[tag.name]);
     }
@@ -164,6 +169,6 @@ describe("group related statistics tests", () => {
   test("Validate Purchase Over Time", async () => {
     const { status, data } = await api().stats.totalPriceOverTime();
     expect(status).toBe(200);
-    expect(data.entries.length).toEqual(TOTAL_ITEMS);
+    expect(data.entries.length).toEqual(owned.length);
   });
 });

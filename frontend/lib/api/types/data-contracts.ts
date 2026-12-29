@@ -1912,12 +1912,16 @@ export interface EntValueSnapshot {
    * The values are being populated by the ValueSnapshotQuery when eager-loading is set.
    */
   edges: EntValueSnapshotEdges;
+  /** Estimated holds the value of the "estimated" field. */
+  estimated: number;
   /** GroupID holds the value of the "group_id" field. */
   group_id: string;
   /** Household holds the value of the "household" field. */
   household: number;
   /** ID of the ent. */
   id: string;
+  /** IncludesPurchasePrices holds the value of the "includes_purchase_prices" field. */
+  includes_purchase_prices: boolean;
   /** ItemCount holds the value of the "item_count" field. */
   item_count: number;
   /** Total holds the value of the "total" field. */
@@ -3277,6 +3281,12 @@ export interface DetailInventory {
   attachments: ItemAttachment[];
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
+  /**
+   * ContainedItemCount is how many owned item records are in a location or
+   * in any location inside it: not archived, sold or disposed of. Populated
+   * when querying locations; absent when it is not available.
+   */
+  containedItemCount?: number | null;
   createdAt: Date | string;
   /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
   createdFieldIds?: Record<string, string> | null;
@@ -3291,7 +3301,10 @@ export interface DetailInventory {
   id: string;
   imageId?: string | null;
   insured: boolean;
-  /** Container-specific (populated when querying locations) */
+  /**
+   * ItemCount is the summed quantity of the unarchived items stored
+   * directly in a location, populated when querying locations.
+   */
   itemCount: number;
   /** Warranty */
   lifetimeWarranty: boolean;
@@ -3330,7 +3343,10 @@ export interface DetailInventory {
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
-  /** Active inventory value for this entity's subtree, when computed. */
+  /**
+   * TotalPrice is what the owned items in this entity's subtree are worth:
+   * each one's market estimate, or else its purchase price.
+   */
   totalPrice?: number | null;
   updatedAt: Date | string;
   warrantyDetails: string;
@@ -3570,6 +3586,12 @@ export interface EntityOut {
   attachments: ItemAttachment[];
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
+  /**
+   * ContainedItemCount is how many owned item records are in a location or
+   * in any location inside it: not archived, sold or disposed of. Populated
+   * when querying locations; absent when it is not available.
+   */
+  containedItemCount?: number | null;
   createdAt: Date | string;
   /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
   createdFieldIds?: Record<string, string> | null;
@@ -3584,7 +3606,10 @@ export interface EntityOut {
   id: string;
   imageId?: string | null;
   insured: boolean;
-  /** Container-specific (populated when querying locations) */
+  /**
+   * ItemCount is the summed quantity of the unarchived items stored
+   * directly in a location, populated when querying locations.
+   */
   itemCount: number;
   /** Warranty */
   lifetimeWarranty: boolean;
@@ -3623,7 +3648,10 @@ export interface EntityOut {
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
-  /** Active inventory value for this entity's subtree, when computed. */
+  /**
+   * TotalPrice is what the owned items in this entity's subtree are worth:
+   * each one's market estimate, or else its purchase price.
+   */
   totalPrice?: number | null;
   updatedAt: Date | string;
   warrantyDetails: string;
@@ -3651,6 +3679,12 @@ export interface EntitySummary {
   archived: boolean;
   /** @example "0" */
   assetId: string;
+  /**
+   * ContainedItemCount is how many owned item records are in a location or
+   * in any location inside it: not archived, sold or disposed of. Populated
+   * when querying locations; absent when it is not available.
+   */
+  containedItemCount?: number | null;
   createdAt: Date | string;
   description: string;
   dispositionRecorded?: boolean | null;
@@ -3659,7 +3693,10 @@ export interface EntitySummary {
   id: string;
   imageId?: string | null;
   insured: boolean;
-  /** Container-specific (populated when querying locations) */
+  /**
+   * ItemCount is the summed quantity of the unarchived items stored
+   * directly in a location, populated when querying locations.
+   */
   itemCount: number;
   /**
    * Location is set only when this entity has its own location, i.e. it is
@@ -5837,6 +5874,11 @@ export interface TagCreate {
   color: string;
   description: string;
   icon: string;
+  /**
+   * IsVehicle counts items with this tag, or a tag under it, as vehicles.
+   * Garage vehicles always count as vehicles and need no tag.
+   */
+  isVehicle?: boolean | null;
   /** @minLength 1 */
   name: string;
   parentId?: string | null;
@@ -5957,6 +5999,12 @@ export interface TotalsByOrganizer {
 export interface TreeItem {
   children: TreeItem[];
   color?: string | null;
+  /**
+   * ContainedItemCount is how many owned item records are in a location or in
+   * any location inside it. Archived, sold and disposed items are listed in
+   * the tree but not counted. Locations only.
+   */
+  containedItemCount?: number | null;
   icon?: string | null;
   id: string;
   name: string;
@@ -5995,11 +6043,13 @@ export interface UserUpdate {
 export interface ValueItem {
   asOf: string;
   id: string;
+  isVehicle: boolean;
   locationId?: string | null;
   name: string;
   quantity: number;
   tagIds: string[];
   value?: number | null;
+  valueSource: "estimate" | "purchase_price" | "";
   withSubItems?: ValueSubItemTotal | null;
 }
 
@@ -6031,7 +6081,9 @@ export interface ValueReport {
 }
 
 export interface ValueSnapshot {
+  basis: "value" | "estimates" | "imported";
   date: Date | string;
+  estimated?: number | null;
   household?: number | null;
   itemCount: number;
   total: number;
@@ -6048,6 +6100,7 @@ export interface ValueSnapshotImport {
 }
 
 export interface ValueSubItemTotal {
+  includesPurchasePrices: boolean;
   value?: number | null;
 }
 
@@ -6407,6 +6460,12 @@ export interface AttachmentUploadResponse {
   attachments: ItemAttachment[];
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
+  /**
+   * ContainedItemCount is how many owned item records are in a location or
+   * in any location inside it: not archived, sold or disposed of. Populated
+   * when querying locations; absent when it is not available.
+   */
+  containedItemCount?: number | null;
   createdAt: Date | string;
   /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
   createdFieldIds?: Record<string, string> | null;
@@ -6423,7 +6482,10 @@ export interface AttachmentUploadResponse {
   id: string;
   imageId?: string | null;
   insured: boolean;
-  /** Container-specific (populated when querying locations) */
+  /**
+   * ItemCount is the summed quantity of the unarchived items stored
+   * directly in a location, populated when querying locations.
+   */
   itemCount: number;
   /** Warranty */
   lifetimeWarranty: boolean;
@@ -6464,7 +6526,10 @@ export interface AttachmentUploadResponse {
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
-  /** Active inventory value for this entity's subtree, when computed. */
+  /**
+   * TotalPrice is what the owned items in this entity's subtree are worth:
+   * each one's market estimate, or else its purchase price.
+   */
   totalPrice?: number | null;
   updatedAt: Date | string;
   warrantyDetails: string;
@@ -6790,6 +6855,12 @@ export interface ExternalAttachmentResponse {
   attachments: ItemAttachment[];
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
+  /**
+   * ContainedItemCount is how many owned item records are in a location or
+   * in any location inside it: not archived, sold or disposed of. Populated
+   * when querying locations; absent when it is not available.
+   */
+  containedItemCount?: number | null;
   createdAt: Date | string;
   /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
   createdFieldIds?: Record<string, string> | null;
@@ -6804,7 +6875,10 @@ export interface ExternalAttachmentResponse {
   id: string;
   imageId?: string | null;
   insured: boolean;
-  /** Container-specific (populated when querying locations) */
+  /**
+   * ItemCount is the summed quantity of the unarchived items stored
+   * directly in a location, populated when querying locations.
+   */
   itemCount: number;
   /** Warranty */
   lifetimeWarranty: boolean;
@@ -6843,7 +6917,10 @@ export interface ExternalAttachmentResponse {
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
   thumbnailId?: string | null;
-  /** Active inventory value for this entity's subtree, when computed. */
+  /**
+   * TotalPrice is what the owned items in this entity's subtree are worth:
+   * each one's market estimate, or else its purchase price.
+   */
   totalPrice?: number | null;
   updatedAt: Date | string;
   warrantyDetails: string;

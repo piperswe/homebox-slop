@@ -1,4 +1,5 @@
 import type { CoverageItem } from "../api/types/data-contracts";
+import { exactSum } from "../value/sum";
 
 export type InsuranceFilters = {
   tab: "all" | "insured" | "uninsured";
@@ -7,19 +8,19 @@ export type InsuranceFilters = {
 };
 
 export function insuranceSummary(items: CoverageItem[]) {
-  const out = { insuredCount: 0, insuredValue: 0, uninsuredCount: 0, uninsuredValue: 0, percentInsured: 0 };
-  for (const item of items) {
-    if (item.insured) {
-      out.insuredCount++;
-      out.insuredValue += item.value;
-    } else {
-      out.uninsuredCount++;
-      out.uninsuredValue += item.value;
-    }
-  }
-  // Floored, so that one uninsured item never reads as 100%.
-  if (items.length > 0) out.percentInsured = Math.floor((out.insuredCount * 100) / items.length);
-  return out;
+  const total = (list: CoverageItem[]) => exactSum(list.map(item => item.value));
+  const insured = items.filter(item => item.insured);
+  const uninsured = items.filter(item => !item.insured);
+  return {
+    // Added from the items, so that it equals the total on Home and Value.
+    totalValue: total(items),
+    insuredCount: insured.length,
+    insuredValue: total(insured),
+    uninsuredCount: uninsured.length,
+    uninsuredValue: total(uninsured),
+    // Floored, so that one uninsured item never reads as 100%.
+    percentInsured: items.length > 0 ? Math.floor((insured.length * 100) / items.length) : 0,
+  };
 }
 
 export function filterInsurance(items: CoverageItem[], { tab, q, sort }: InsuranceFilters): CoverageItem[] {

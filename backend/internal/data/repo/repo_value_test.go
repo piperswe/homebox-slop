@@ -167,7 +167,7 @@ func TestValueReport_SubItemTotals(t *testing.T) {
 	require.NotNil(t, items["zero"].WithSubItems)
 	require.NotNil(t, items["zero"].WithSubItems.Value)
 	assert.Zero(t, *items["zero"].WithSubItems.Value)
-	assert.Equal(t, ValueTotals{Total: 142, Household: 142, ItemCount: 9, ValuedCount: 6}, Totals(report.Items, report.Tags))
+	assert.Equal(t, ValueTotals{Total: 142, Household: 142, Estimated: 142, ItemCount: 9, ValuedCount: 6}, Totals(report.Items))
 
 	require.NoError(t, tRepos.Value.RecordMonthly(ctx, f.gid, time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)))
 	history := f.history()
@@ -213,22 +213,16 @@ func TestValueReport_SubItemTotalsBeyondLocationDepthLimit(t *testing.T) {
 }
 
 func TestValueTotals(t *testing.T) {
-	cars, parts, other := uuid.New(), uuid.New(), uuid.New()
-	tags := []ValueTag{
-		{ID: parts, ParentID: &cars},
-		{ID: cars, IsVehicle: true},
-		{ID: other},
-	}
 	v := func(x float64) *float64 { return &x }
 	items := []ValueItem{
-		{Value: v(100), TagIDs: []uuid.UUID{parts}},
-		{Value: v(10), Quantity: 3, TagIDs: []uuid.UUID{other}},
-		{Value: v(0)},
-		{Value: nil, TagIDs: []uuid.UUID{cars}},
+		{Value: v(100), ValueSource: valueFromEstimate, IsVehicle: true},
+		{Value: v(10), ValueSource: valueFromPrice, Quantity: 3},
+		{Value: v(0), ValueSource: valueFromEstimate},
+		{Value: nil, IsVehicle: true},
 	}
-
-	got := Totals(items, tags)
-	assert.Equal(t, ValueTotals{Total: 110, Household: 10, Vehicles: 100, ItemCount: 4, ValuedCount: 3}, got)
+	assert.Equal(t, ValueTotals{
+		Total: 110, Household: 10, Vehicles: 100, Estimated: 100, ItemCount: 4, ValuedCount: 3,
+	}, Totals(items))
 }
 
 func TestValueRecordMonthly(t *testing.T) {

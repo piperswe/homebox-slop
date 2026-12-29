@@ -93,6 +93,17 @@ func TestEntitySubtreeValue(t *testing.T) {
 			value(free, 0)
 			value(archived, 7)
 
+			// The counts and the collection's total cover the same items.
+			tree, err := entities.Tree(ctx, group.ID, repo.TreeQuery{WithItems: true})
+			require.NoError(t, err)
+			require.Len(t, tree, 2)
+			require.Equal(t, 8, *tree[0].ContainedItemCount)
+			require.Equal(t, 2, *tree[1].ContainedItemCount)
+			stats, err := f.repos.Groups.StatsGroup(ctx, group.ID)
+			require.NoError(t, err)
+			require.Equal(t, 10, stats.TotalItems)
+			require.InDelta(t, 75+51, stats.TotalItemPrice, 0.000001)
+
 			// Legacy location and item cycles must terminate without multiplying values.
 			require.NoError(t, f.client.Entity.UpdateOneID(attic).SetParentID(drawer).Exec(ctx))
 			value(attic, 75)

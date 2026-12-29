@@ -885,7 +885,7 @@
                         "Bearer": []
                     }
                 ],
-                "description": "Items that are neither archived nor sold, with their value, insurance and warranty fields.",
+                "description": "The items the collection owns, with their value, insurance and warranty fields. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Coverage"
                 ],
@@ -13266,6 +13266,7 @@
                         "Bearer": []
                     }
                 ],
+                "description": "What the collection holds: the number of owned items, their total value and more. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
@@ -13291,6 +13292,7 @@
                         "Bearer": []
                     }
                 ],
+                "description": "The value of the owned items in each location, without those in the locations inside it. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
@@ -13319,10 +13321,11 @@
                         "Bearer": []
                     }
                 ],
+                "description": "The value of the items owned now, by when each was added. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
-                "summary": "Get Purchase Price Statistics",
+                "summary": "Get Value Over Time",
                 "parameters": [
                     {
                         "description": "start date",
@@ -13387,6 +13390,7 @@
                         "Bearer": []
                     }
                 ],
+                "description": "The value of the owned items with each tag. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price.",
                 "tags": [
                     "Statistics"
                 ],
@@ -16190,7 +16194,7 @@
                         "Bearer": []
                     }
                 ],
-                "description": "Items that are neither archived nor sold with their estimated values, the location and tag trees, and the valuation history.",
+                "description": "The items the collection owns, the location and tag trees, and the valuation history. Archived, sold and otherwise disposed of items are left out. An item is worth its market estimate, or else its purchase price; valueSource tells which.",
                 "tags": [
                     "Value"
                 ],
@@ -20975,6 +20979,10 @@
                             }
                         ]
                     },
+                    "estimated": {
+                        "description": "Estimated holds the value of the \"estimated\" field.",
+                        "type": "number"
+                    },
                     "group_id": {
                         "description": "GroupID holds the value of the \"group_id\" field.",
                         "type": "string"
@@ -20986,6 +20994,10 @@
                     "id": {
                         "description": "ID of the ent.",
                         "type": "string"
+                    },
+                    "includes_purchase_prices": {
+                        "description": "IncludesPurchasePrices holds the value of the \"includes_purchase_prices\" field.",
+                        "type": "boolean"
                     },
                     "item_count": {
                         "description": "ItemCount holds the value of the \"item_count\" field.",
@@ -25395,6 +25407,12 @@
                             "$ref": "#/components/schemas/repo.EntitySummary"
                         }
                     },
+                    "containedItemCount": {
+                        "description": "ContainedItemCount is how many owned item records are in a location or\nin any location inside it: not archived, sold or disposed of. Populated\nwhen querying locations; absent when it is not available.",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -25454,7 +25472,7 @@
                         "type": "boolean"
                     },
                     "itemCount": {
-                        "description": "Container-specific (populated when querying locations)",
+                        "description": "ItemCount is the summed quantity of the unarchived items stored\ndirectly in a location, populated when querying locations.",
                         "type": "number"
                     },
                     "lifetimeWarranty": {
@@ -25561,7 +25579,7 @@
                         "nullable": true
                     },
                     "totalPrice": {
-                        "description": "Active inventory value for this entity's subtree, when computed.",
+                        "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
                         "x-omitempty": true,
                         "nullable": true
@@ -26267,6 +26285,12 @@
                             "$ref": "#/components/schemas/repo.EntitySummary"
                         }
                     },
+                    "containedItemCount": {
+                        "description": "ContainedItemCount is how many owned item records are in a location or\nin any location inside it: not archived, sold or disposed of. Populated\nwhen querying locations; absent when it is not available.",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -26326,7 +26350,7 @@
                         "type": "boolean"
                     },
                     "itemCount": {
-                        "description": "Container-specific (populated when querying locations)",
+                        "description": "ItemCount is the summed quantity of the unarchived items stored\ndirectly in a location, populated when querying locations.",
                         "type": "number"
                     },
                     "lifetimeWarranty": {
@@ -26431,7 +26455,7 @@
                         "nullable": true
                     },
                     "totalPrice": {
-                        "description": "Active inventory value for this entity's subtree, when computed.",
+                        "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
                         "x-omitempty": true,
                         "nullable": true
@@ -26528,6 +26552,12 @@
                         "type": "string",
                         "example": "0"
                     },
+                    "containedItemCount": {
+                        "description": "ContainedItemCount is how many owned item records are in a location or\nin any location inside it: not archived, sold or disposed of. Populated\nwhen querying locations; absent when it is not available.",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -26565,7 +26595,7 @@
                         "type": "boolean"
                     },
                     "itemCount": {
-                        "description": "Container-specific (populated when querying locations)",
+                        "description": "ItemCount is the summed quantity of the unarchived items stored\ndirectly in a location, populated when querying locations.",
                         "type": "number"
                     },
                     "location": {
@@ -33334,6 +33364,12 @@
                     "icon": {
                         "type": "string"
                     },
+                    "isVehicle": {
+                        "description": "IsVehicle counts items with this tag, or a tag under it, as vehicles.\nGarage vehicles always count as vehicles and need no tag.",
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "name": {
                         "type": "string",
                         "minLength": 1
@@ -33689,6 +33725,12 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "containedItemCount": {
+                        "description": "ContainedItemCount is how many owned item records are in a location or in\nany location inside it. Archived, sold and disposed items are listed in\nthe tree but not counted. Locations only.",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "icon": {
                         "type": "string",
                         "x-omitempty": true,
@@ -33809,6 +33851,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "isVehicle": {
+                        "type": "boolean"
+                    },
                     "locationId": {
                         "type": "string",
                         "x-omitempty": true,
@@ -33829,6 +33874,14 @@
                     "value": {
                         "type": "number",
                         "nullable": true
+                    },
+                    "valueSource": {
+                        "type": "string",
+                        "enum": [
+                            "estimate",
+                            "purchase_price",
+                            ""
+                        ]
                     },
                     "withSubItems": {
                         "allOf": [
@@ -33926,8 +33979,20 @@
             "repo.ValueSnapshot": {
                 "type": "object",
                 "properties": {
+                    "basis": {
+                        "type": "string",
+                        "enum": [
+                            "value",
+                            "estimates",
+                            "imported"
+                        ]
+                    },
                     "date": {
                         "type": "string"
+                    },
+                    "estimated": {
+                        "type": "number",
+                        "nullable": true
                     },
                     "household": {
                         "type": "number",
@@ -33970,6 +34035,9 @@
             "repo.ValueSubItemTotal": {
                 "type": "object",
                 "properties": {
+                    "includesPurchasePrices": {
+                        "type": "boolean"
+                    },
                     "value": {
                         "type": "number",
                         "nullable": true
@@ -35125,6 +35193,12 @@
                             "$ref": "#/components/schemas/repo.EntitySummary"
                         }
                     },
+                    "containedItemCount": {
+                        "description": "ContainedItemCount is how many owned item records are in a location or\nin any location inside it: not archived, sold or disposed of. Populated\nwhen querying locations; absent when it is not available.",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -35193,7 +35267,7 @@
                         "type": "boolean"
                     },
                     "itemCount": {
-                        "description": "Container-specific (populated when querying locations)",
+                        "description": "ItemCount is the summed quantity of the unarchived items stored\ndirectly in a location, populated when querying locations.",
                         "type": "number"
                     },
                     "lifetimeWarranty": {
@@ -35304,7 +35378,7 @@
                         "nullable": true
                     },
                     "totalPrice": {
-                        "description": "Active inventory value for this entity's subtree, when computed.",
+                        "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
                         "x-omitempty": true,
                         "nullable": true
@@ -36326,6 +36400,12 @@
                             "$ref": "#/components/schemas/repo.EntitySummary"
                         }
                     },
+                    "containedItemCount": {
+                        "description": "ContainedItemCount is how many owned item records are in a location or\nin any location inside it: not archived, sold or disposed of. Populated\nwhen querying locations; absent when it is not available.",
+                        "type": "integer",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -36385,7 +36465,7 @@
                         "type": "boolean"
                     },
                     "itemCount": {
-                        "description": "Container-specific (populated when querying locations)",
+                        "description": "ItemCount is the summed quantity of the unarchived items stored\ndirectly in a location, populated when querying locations.",
                         "type": "number"
                     },
                     "lifetimeWarranty": {
@@ -36490,7 +36570,7 @@
                         "nullable": true
                     },
                     "totalPrice": {
-                        "description": "Active inventory value for this entity's subtree, when computed.",
+                        "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
                         "x-omitempty": true,
                         "nullable": true

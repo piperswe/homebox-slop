@@ -1,11 +1,14 @@
 package repo
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -241,8 +244,13 @@ type (
 		DispositionRecorded    bool       `json:"dispositionRecorded,omitempty" extensions:"x-nullable,x-omitempty"`
 		MergeValuesTransferred bool       `json:"-"`
 
-		// Container-specific (populated when querying locations)
+		// ItemCount is the summed quantity of the unarchived items stored
+		// directly in a location, populated when querying locations.
 		ItemCount float64 `json:"itemCount,omitempty"`
+		// ContainedItemCount is how many owned item records are in a location or
+		// in any location inside it: not archived, sold or disposed of. Populated
+		// when querying locations; absent when it is not available.
+		ContainedItemCount *int `json:"containedItemCount,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntityOut struct {
@@ -297,7 +305,8 @@ type (
 
 		// Child locations (for entities whose entity_type.is_location = true).
 		Children []EntitySummary `json:"children,omitempty"`
-		// Active inventory value for this entity's subtree, when computed.
+		// TotalPrice is what the owned items in this entity's subtree are worth:
+		// each one's market estimate, or else its purchase price.
 		TotalPrice *float64 `json:"totalPrice,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
@@ -827,6 +836,7 @@ func (r *EntityRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID)
 				out.Children[i].ItemCount = counts[out.Children[i].ID]
 			}
 		}
+		recordSpanError(span, r.setContainedItemCounts(ctx, gid, out.Children))
 	}
 	return out, nil
 }
@@ -1374,6 +1384,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 				}
 			}
 		}
+		recordSpanError(childSpan, r.setContainedItemCounts(childCtx, gid, entities))
 		childSpan.End()
 	}
 
@@ -3616,6 +3627,15 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		recordSpanError(span, err)
 		return list, err
 	}
+	counts, err := r.ownedItemCounts(ctx, gid)
+	if err != nil {
+		recordSpanError(span, err)
+		return list, err
+	}
+	for i := range list {
+		n := counts[list[i].ID]
+		list[i].ContainedItemCount = &n
+	}
 	span.SetAttributes(attribute.Int("containers.count", len(list)))
 	return list, nil
 }
@@ -3866,16 +3886,10 @@ type TreeItem struct {
 	Color    *string     `json:"color,omitempty" extensions:"x-nullable,x-omitempty"`
 	Icon     *string     `json:"icon,omitempty"  extensions:"x-nullable,x-omitempty"`
 	Children []*TreeItem `json:"children"`
-}
-
-type FlatTreeItem struct {
-	ID       uuid.UUID
-	Name     string
-	Type     string
-	Color    *string
-	Icon     *string
-	ParentID uuid.UUID
-	Level    int
+	// ContainedItemCount is how many owned item records are in a location or in
+	// any location inside it. Archived, sold and disposed items are listed in
+	// the tree but not counted. Locations only.
+	ContainedItemCount *int `json:"containedItemCount,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type TreeQuery struct {
@@ -3965,6 +3979,9 @@ func (r *EntityRepository) PathForEntity(ctx context.Context, gid, entityID uuid
 	return path, nil
 }
 
+// Tree returns the location hierarchy, optionally with the items in it. Every
+// entity sits where effectiveLocationCTE places it, so the items shown under a
+// location are the ones its counts and values are about.
 func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery) ([]TreeItem, error) {
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.Tree",
 		trace.WithAttributes(
@@ -3973,208 +3990,110 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 		))
 	defer span.End()
 
-	query := `
-		WITH recursive entity_tree(id, NAME, parent_id, level, node_type, color, icon) AS
-		(
-			SELECT  e.id,
-					e.NAME,
-					e.entity_children AS parent_id,
-					0 AS level,
-					CASE WHEN et.is_location THEN 'location' ELSE 'item' END AS node_type,
-					et.color as color,
-					et.icon as icon
-			FROM    entities e
-			JOIN    entity_types et ON et.id = e.entity_type_entities
-			WHERE   e.entity_children IS NULL
-			AND     e.group_entities = $1
-			AND     et.is_location = true
-
-			UNION ALL
-			SELECT  c.id,
-					c.NAME,
-					c.entity_children AS parent_id,
-					level + 1,
-					CASE WHEN ct.is_location THEN 'location' ELSE 'item' END AS node_type,
-					ct.color as color,
-					ct.icon as icon
-			FROM   entities c
-			JOIN   entity_types ct ON ct.id = c.entity_type_entities
-			JOIN   entity_tree p
-			ON     c.entity_children = p.id
-			WHERE  level < 10 -- prevent infinite loop & excessive recursion
-			AND    ct.is_location = true
-			AND    c.group_entities = $1
-		){{ WITH_ITEMS }}
-
-		SELECT   id,
-				 NAME,
-				 level,
-				 parent_id,
-				 node_type,
-				 color,
-				 icon
-		FROM    (
-					SELECT  *
-					FROM    entity_tree
-
-					{{ WITH_ITEMS_FROM }}
-
-				) tree
-		ORDER BY node_type DESC, -- sort locations before items
-				 level,
-				 lower(NAME),
-				 id`
-
-	if tq.WithItems {
-		// Items hang off their effective location. The base arm uses the
-		// effective-location expression, so overridden children are picked up
-		// under the location they're stored in. The recursive arm follows
-		// children through their parent column and skips those whose override
-		// names a location, since the base arm already placed them.
-		//
-		// An override is only validated as a location when it is written; if
-		// its target later stops being one (its type is changed, or the type's
-		// is_location flag is cleared), it is treated as unset, like NULL, and
-		// the child stays under its parent instead of dropping out of the tree.
-		// The same goes for an override naming another group's location: the
-		// base arm only sees this group's locations, so it can't place it there.
-		//
-		// Both details of the recursive arm are deliberate (#1827). SQLite has no
-		// real index on entity_children and relies on an automatic index over
-		// (group_entities, entity_children) for this join; joining on the COALESCE
-		// expression prevents that and makes the walk quadratic. The override
-		// test is wrapped in a CASE so the planner can't pick
-		// idx_entities_location to satisfy it, which matches nearly every row
-		// and is even slower.
-		eff := locationOrParentColumn("e")
-		itemQuery := `, item_tree(id, NAME, parent_id, level, node_type, color, icon) AS
-		(
-			SELECT  e.id,
-					e.NAME,
-					` + eff + ` as parent_id,
-					0 AS level,
-					'item' AS node_type,
-					et.color AS color,
-					et.icon AS icon
-			FROM    entities e
-			JOIN    entity_types et ON et.id = e.entity_type_entities
-			WHERE   et.is_location = false
-			AND     e.group_entities = $1
-			AND     ` + eff + ` IN (SELECT id FROM entity_tree)
-
-			UNION ALL
-
-			SELECT  c.id,
-					c.NAME,
-					c.entity_children AS parent_id,
-					level + 1,
-					'item' AS node_type,
-					ct.color AS color,
-					ct.icon AS icon
-			FROM    entities c
-			JOIN    entity_types ct ON ct.id = c.entity_type_entities
-			JOIN    item_tree p
-			ON      c.entity_children = p.id
-			WHERE   (CASE
-						WHEN c.entity_location_entities IS NULL THEN 1
-						WHEN EXISTS (
-							SELECT  1
-							FROM    entities l
-							JOIN    entity_types lt ON lt.id = l.entity_type_entities
-							WHERE   l.id = c.entity_location_entities
-							AND     l.group_entities = $1
-							AND     lt.is_location = true
-						) THEN 0
-						ELSE 1
-					END) = 1
-			AND     ct.is_location = false
-			AND     c.group_entities = $1
-			AND     level < 10 -- prevent infinite loop & excessive recursion
-		)`
-
-		itemsFrom := `
-		UNION ALL
-		SELECT  *
-		FROM    item_tree`
-
-		query = strings.ReplaceAll(query, "{{ WITH_ITEMS }}", itemQuery)
-		query = strings.ReplaceAll(query, "{{ WITH_ITEMS_FROM }}", itemsFrom)
-	} else {
-		query = strings.ReplaceAll(query, "{{ WITH_ITEMS }}", "")
-		query = strings.ReplaceAll(query, "{{ WITH_ITEMS_FROM }}", "")
-	}
-
-	queryCtx, querySpan := entityTracer().Start(ctx, "repo.EntityRepository.Tree.query")
-	rows, err := r.db.Sql().QueryContext(queryCtx, query, gid)
+	places, err := loadPlacement(ctx, r.db, gid)
 	if err != nil {
-		recordSpanError(querySpan, err)
-		querySpan.End()
 		recordSpanError(span, err)
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-
-	var flatItems []FlatTreeItem
-	for rows.Next() {
-		var item FlatTreeItem
-		if err := rows.Scan(&item.ID, &item.Name, &item.Level, &item.ParentID, &item.Type, &item.Color, &item.Icon); err != nil {
-			recordSpanError(querySpan, err)
-			querySpan.End()
-			recordSpanError(span, err)
-			return nil, err
-		}
-		flatItems = append(flatItems, item)
-	}
-
-	if err := rows.Err(); err != nil {
-		recordSpanError(querySpan, err)
-		querySpan.End()
+	counts, err := places.ownedCounts(ctx, r.db, gid)
+	if err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
-	querySpan.SetAttributes(attribute.Int("flat_items.count", len(flatItems)))
-	querySpan.End()
 
-	_, buildSpan := entityTracer().Start(ctx, "repo.EntityRepository.Tree.build",
-		trace.WithAttributes(attribute.Int("flat_items.count", len(flatItems))))
-	tree := ConvertEntitiesToTree(flatItems)
-	buildSpan.SetAttributes(attribute.Int("tree.roots.count", len(tree)))
-	buildSpan.End()
+	where := []predicate.Entity{entity.HasGroupWith(group.ID(gid))}
+	if !tq.WithItems {
+		where = append(where, entity.HasEntityTypeWith(entitytype.IsLocation(true)))
+	}
+	rows, err := r.db.Entity.Query().
+		Where(where...).
+		WithEntityType().
+		WithParent(func(q *ent.EntityQuery) { q.Select(entity.FieldID) }).
+		Select(entity.FieldName).
+		All(ctx)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
 
+	tree := buildTree(rows, places, counts)
 	span.SetAttributes(
-		attribute.Int("flat_items.count", len(flatItems)),
+		attribute.Int("entities.count", len(rows)),
 		attribute.Int("tree.roots.count", len(tree)),
 	)
 	return tree, nil
 }
 
-func ConvertEntitiesToTree(items []FlatTreeItem) []TreeItem {
-	itemMap := make(map[uuid.UUID]*TreeItem, len(items))
-
-	var rootIds []uuid.UUID
-
-	for _, item := range items {
-		node := &TreeItem{
-			ID:       item.ID,
-			Name:     item.Name,
-			Type:     item.Type,
-			Color:    item.Color,
-			Icon:     item.Icon,
-			Children: []*TreeItem{},
-		}
-
-		itemMap[item.ID] = node
-		if item.ParentID != uuid.Nil {
-			parent, ok := itemMap[item.ParentID]
-			if ok {
-				parent.Children = append(parent.Children, node)
+// buildTree leaves out items without a location, and locations that are part of
+// a loop, which old data may contain: neither can be reached from a root.
+func buildTree(rows []*ent.Entity, places placement, counts map[uuid.UUID]int) []TreeItem {
+	nodes := make(map[uuid.UUID]*TreeItem, len(rows))
+	for _, e := range rows {
+		node := &TreeItem{ID: e.ID, Name: e.Name, Type: string(EntityPathTypeItem), Children: []*TreeItem{}}
+		if et := e.Edges.EntityType; et != nil {
+			node.Color, node.Icon = lo.EmptyableToPtr(et.Color), lo.EmptyableToPtr(et.Icon)
+			if et.IsLocation {
+				n := counts[e.ID]
+				node.Type, node.ContainedItemCount = string(EntityPathTypeLocation), &n
 			}
-		} else {
-			rootIds = append(rootIds, item.ID)
+		}
+		nodes[e.ID] = node
+	}
+
+	itemParent := make(map[uuid.UUID]uuid.UUID, len(rows))
+	for _, e := range rows {
+		if parent := e.Edges.Parent; parent != nil && nodes[e.ID].Type == string(EntityPathTypeItem) {
+			itemParent[e.ID] = parent.ID
+		}
+	}
+	// Items that contain each other, in old data, would hide each other.
+	looped := func(id uuid.UUID) bool {
+		seen := map[uuid.UUID]bool{}
+		for cur, ok := itemParent[id]; ok && !seen[cur]; cur, ok = itemParent[cur] {
+			if cur == id {
+				return true
+			}
+			seen[cur] = true
+		}
+		return false
+	}
+
+	var roots []*TreeItem
+	for _, e := range rows {
+		node := nodes[e.ID]
+		isLocation := node.Type == string(EntityPathTypeLocation)
+		location, placed := places.location[e.ID]
+		if !placed {
+			if isLocation {
+				roots = append(roots, node)
+			}
+			continue
+		}
+		// An item stays with the item it belongs to while both are in the same
+		// place, however that came about. Otherwise it is shown directly in its
+		// location.
+		under := location
+		if parent := e.Edges.Parent; parent != nil && !isLocation && !looped(e.ID) {
+			if at, ok := places.location[parent.ID]; ok && at == location && nodes[parent.ID] != nil &&
+				nodes[parent.ID].Type == string(EntityPathTypeItem) {
+				under = parent.ID
+			}
+		}
+		if parent := nodes[under]; parent != nil {
+			parent.Children = append(parent.Children, node)
 		}
 	}
 
-	return lo.Map(rootIds, func(id uuid.UUID, _ int) TreeItem {
-		return *itemMap[id]
-	})
+	byPlace := func(a, b *TreeItem) int {
+		return cmp.Or(
+			cmp.Compare(b.Type, a.Type), // locations before items
+			cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
+			bytes.Compare(a.ID[:], b.ID[:]),
+		)
+	}
+	for _, node := range nodes {
+		slices.SortFunc(node.Children, byPlace)
+	}
+	slices.SortFunc(roots, byPlace)
+	return lo.Map(roots, func(node *TreeItem, _ int) TreeItem { return *node })
 }

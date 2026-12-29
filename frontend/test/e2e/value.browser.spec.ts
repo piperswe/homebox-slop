@@ -1,6 +1,6 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { expect, test } from "../playwright";
-import type { ValueReport } from "../../lib/api/types/data-contracts";
+import type { ValueItem, ValueReport } from "../../lib/api/types/data-contracts";
 
 // Playwright cannot intercept a request a service worker makes, and the outage
 // test has to.
@@ -78,6 +78,18 @@ async function createValuedItem(page: Page, name: string, value: number, tagIds:
   return item.id as string;
 }
 
+const valued = (name: string, value: number, more: Partial<ValueItem> = {}): ValueItem => ({
+  id: name,
+  name,
+  value,
+  valueSource: "estimate",
+  isVehicle: false,
+  asOf: "",
+  tagIds: [],
+  quantity: 1,
+  ...more,
+});
+
 const card = (page: Page, title: string) => page.getByTestId(`value-card-${title}`);
 
 test("the Value page shows sub-item totals and follows the vehicle checkbox", async ({ page }) => {
@@ -94,7 +106,7 @@ test("the Value page shows sub-item totals and follows the vehicle checkbox", as
   });
   expect(unpriced.ok()).toBeTruthy();
   await page.reload();
-  await expect(page.getByText("No market value estimates yet.")).toBeVisible();
+  await expect(page.getByText("No items have a market value estimate or a purchase price yet.")).toBeVisible();
 
   const tag = await page.request.post("/api/v1/tags", {
     data: { name: "Runabouts", description: "", color: "", icon: "" },
@@ -157,24 +169,13 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
     locations: [],
     tags: [],
     items: [
-      { id: "case", name: "Carry case", value: 50, withSubItems: { value: 75 }, asOf: "", tagIds: [], quantity: 1 },
-      {
-        id: "toolbox",
-        name: "Toolbox",
-        value: 60,
-        withSubItems: { value: 60 },
+      valued("Carry case", 50, { withSubItems: { value: 75, includesPurchasePrices: false } }),
+      valued("Toolbox", 60, {
+        withSubItems: { value: 60, includesPurchasePrices: false },
         asOf: "2026-01-15",
-        tagIds: [],
         quantity: 3,
-      },
-      ...Array.from({ length: 23 }, (_, i) => ({
-        id: `item-${i}`,
-        name: `Item ${i}`,
-        value: 60,
-        asOf: "",
-        tagIds: [],
-        quantity: 1,
-      })),
+      }),
+      ...Array.from({ length: 23 }, (_, i) => valued(`Item ${i}`, 60)),
     ],
   };
   let items = report.items;
@@ -184,7 +185,7 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   const own = page.getByRole("row", { name: /Carry case.*Item only/ });
   const inclusive = page.getByRole("row", { name: /Carry case.*Including sub-items/ });
   const toolbox = page.getByRole("row", { name: /Toolbox/ });
-  const hint = page.getByText(/Including sub-items adds estimates/);
+  const hint = page.getByText(/Including sub-items adds the values/);
   await expect(page.getByText("Page 1 of 2")).toBeVisible();
   await expect(inclusive).toBeVisible();
   await expect(own).toHaveCount(0);
@@ -250,10 +251,7 @@ test("inventory tag chips stay compact and filter from the keyboard", async ({ p
     history: [],
     locations: [],
     tags: names.map((name, i) => ({ id: String(i), name, icon: "mdi-camera", color: "#23395b", isVehicle: false })),
-    items: [
-      { id: "tagged", name: "Tagged item", value: 60, asOf: "", tagIds: ["0", "1"], quantity: 1 },
-      { id: "other", name: "Other item", value: 50, asOf: "", tagIds: [], quantity: 1 },
-    ],
+    items: [valued("Tagged item", 60, { tagIds: ["0", "1"] }), valued("Other item", 50)],
   };
   await page.route("**/api/v1/value", route => route.fulfill({ json: report }));
   await page.goto("/value");

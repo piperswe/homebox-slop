@@ -256,7 +256,7 @@ func checkGarageRoundTrip(t *testing.T, f garageFixture) {
 	candidates, err := f.repos.Garage.CandidateIDs(ctx, src.ID)
 	require.NoError(t, err)
 	assert.Equal(t, []uuid.UUID{car.ID}, candidates)
-	assert.Zero(t, repo.Totals(before.Items, before.Tags).Vehicles)
+	assert.Zero(t, repo.Totals(before.Items).Vehicles)
 
 	coverage, err := f.repos.Entities.Coverage(ctx, src.ID)
 	require.NoError(t, err)

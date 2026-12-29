@@ -76,7 +76,7 @@ test.describe("search filters and jump rail", () => {
     await page.route(
       url => url.pathname.endsWith("/api/v1/entities") && url.searchParams.get("page") === "2",
       async route => {
-        // Only the results of the page holding M are held back.
+        // Only the results of the page holding Z are held back.
         if (route.request().url().includes("pageSize=12")) await held;
         await route.continue();
       }
@@ -89,7 +89,7 @@ test.describe("search filters and jump rail", () => {
     const pageTwo = page.waitForRequest(
       request => request.url().includes("page=2") && request.url().includes("pageSize=12")
     );
-    await rail.getByRole("button", { name: "Jump to M", exact: true }).tap();
+    await rail.getByRole("button", { name: "Jump to Z", exact: true }).tap();
     await pageTwo;
     await rail.getByRole("button", { name: "Jump to A", exact: true }).tap();
 
@@ -120,8 +120,8 @@ test.describe("search filters and jump rail", () => {
     await page.goto("/search?orderBy=name");
     await expect(names(page).first()).toHaveText("a-thing 10");
 
-    // Twenty more names ahead of Z than the results on screen know about.
-    for (let i = 10; i < 30; i++) {
+    // More names ahead of Z than the results on screen know about.
+    for (let i = 10; i < 38; i++) {
       const data = { name: `b-thing ${i}`, description: "", quantity: 1 };
       expect((await page.request.post("/api/v1/entities", { data })).ok()).toBe(true);
     }
@@ -130,8 +130,8 @@ test.describe("search filters and jump rail", () => {
       .getByRole("button", { name: "Jump to Z", exact: true })
       .tap();
 
-    // The new account's locations are listed too, so 48 names now sort before Z:
-    // the top of the fifth page. The 38 on screen only reach the fourth.
+    // 48 names now sort before Z: the top of the fifth page. The 20 on screen
+    // only reach the second. The new account's locations are not listed.
     await expect(page).toHaveURL(/[?&]page=5(&|$)/);
     await expect(names(page).first()).toHaveText("z-thing 10");
   });

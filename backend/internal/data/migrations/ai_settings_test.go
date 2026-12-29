@@ -28,13 +28,13 @@ func TestAISettingsUpgrade(t *testing.T) {
 			require.NoError(t, err)
 			goose.SetBaseFS(fs)
 			require.NoError(t, goose.SetDialect(driver))
-			require.NoError(t, goose.UpTo(db, driver, 20261231000040))
+			require.NoError(t, goose.UpTo(db, driver, 20261231000041))
 			a, b := uuid.New(), uuid.New()
 			for _, id := range []uuid.UUID{a, b} {
 				_, err = db.Exec(`INSERT INTO groups(id,created_at,updated_at,name,currency) VALUES($1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'AI test','usd')`, id)
 				require.NoError(t, err)
 			}
-			require.NoError(t, goose.UpTo(db, driver, 20261231000042))
+			require.NoError(t, goose.UpTo(db, driver, 20261231000043))
 			var n int
 			require.NoError(t, db.QueryRow("SELECT count(*) FROM ai_settings").Scan(&n))
 			require.Zero(t, n)

@@ -41,6 +41,9 @@ type (
 		Description string    `json:"description" validate:"max_bytes=1000"`
 		Color       string    `json:"color"       validate:"max_bytes=255"`
 		Icon        string    `json:"icon"        validate:"max_bytes=255"`
+		// IsVehicle counts items with this tag, or a tag under it, as vehicles.
+		// Garage vehicles always count as vehicles and need no tag.
+		IsVehicle bool `json:"isVehicle,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	// TagUpdate represents the input data for updating an existing tag.
@@ -422,6 +425,7 @@ func (r *TagRepository) Create(ctx context.Context, groupID uuid.UUID, data TagC
 		SetDescription(data.Description).
 		SetColor(data.Color).
 		SetIcon(data.Icon).
+		SetIsVehicle(data.IsVehicle).
 		SetGroupID(groupID)
 
 	if data.ParentID != uuid.Nil {

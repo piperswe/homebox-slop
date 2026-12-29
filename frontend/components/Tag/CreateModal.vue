@@ -22,6 +22,7 @@
       />
       <ColorSelector v-model="form.color" :label="$t('components.tag.create_modal.tag_color')" :show-hex="true" />
       <IconSelector v-model="form.icon" :label="$t('components.tag.create_modal.tag_icon')" />
+      <TagVehicleField v-model="form.isVehicle" />
       <div class="mt-4 flex flex-row-reverse">
         <ButtonGroup>
           <Button :disabled="loading" type="submit">{{ $t("global.create") }}</Button>
@@ -46,6 +47,7 @@
   import FormTextArea from "~/components/Form/TextArea.vue";
   import { Button, ButtonGroup } from "~/components/ui/button";
   import TagSingleSelector from "~/components/Tag/SingleSelector.vue";
+  import TagVehicleField from "~/components/Tag/VehicleField.vue";
   import type { TagOut } from "~~/lib/api/types/data-contracts";
   import { utf8Length } from "~/lib/utils";
   import { useTagStore } from "~/stores/tags";
@@ -66,6 +68,7 @@
     color: "",
     icon: "",
     parentTag: null as TagOut | null,
+    isVehicle: false,
   });
 
   onMounted(async () => {
@@ -82,6 +85,7 @@
     form.color = "";
     form.icon = "";
     form.parentTag = null;
+    form.isVehicle = false;
     focused.value = false;
     loading.value = false;
   }
@@ -121,6 +125,7 @@
       color: form.color,
       icon: form.icon,
       parentId: form.parentTag?.id,
+      isVehicle: form.isVehicle,
     });
 
     if (opening !== generation || activeDialog.value !== DialogID.CreateTag) return;
