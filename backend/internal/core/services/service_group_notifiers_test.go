@@ -21,7 +21,7 @@ func newNotifier(t *testing.T, ctx Context, name string) repo.NotifierOut {
 	return n
 }
 
-func TestGroupService_RemoveMember_DeletesTheirNotifiers(t *testing.T) {
+func TestGroupService_RemoveMember_RevokesTheirNotifiersPreservingHistory(t *testing.T) {
 	f := newOwnershipFixture(t)
 
 	ownerNotifier := newNotifier(t, f.ownerCtx, "owner")
@@ -41,7 +41,9 @@ func TestGroupService_RemoveMember_DeletesTheirNotifiers(t *testing.T) {
 
 	exists, err := tClient.Notifier.Query().Where(notifier.ID(memberNotifier.ID)).Exist(f.ownerCtx)
 	require.NoError(t, err)
-	assert.False(t, exists, "the removed member's notifier must be gone")
+	assert.True(t, exists, "preserve historical delivery evidence referencing the removed member's notifier")
+	_, err = tRepos.Notifiers.GetActiveDestination(f.ownerCtx, f.group.ID, memberNotifier.ID)
+	require.True(t, ent.IsNotFound(err), "former member destination must not be dispatchable")
 
 	active, err = tRepos.Notifiers.GetActiveByGroup(f.ownerCtx, other.ID)
 	require.NoError(t, err)
@@ -49,8 +51,7 @@ func TestGroupService_RemoveMember_DeletesTheirNotifiers(t *testing.T) {
 	assert.Equal(t, elsewhere.ID, active[0].ID)
 }
 
-// Rows orphaned by a removal that predates the cleanup above are still in
-// existing databases.
+// Legacy orphan rows and retained historical destinations must both stay inert.
 func TestNotifiers_OrphanedByEarlierRemovalAreInert(t *testing.T) {
 	f := newOwnershipFixture(t)
 

@@ -67,6 +67,7 @@ func TestImportRejectsCaseVariantColumns(t *testing.T) {
 			impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size, "")
 			require.NoError(t, err)
 
+			require.NoError(t, tRepos.Exports.SetRunning(ctx, dst.ID, impRow.ID))
 			err = tSvc.Exports.runImport(ctx, dst.ID, tUser.ID, impRow.ID, importKey)
 			require.ErrorContains(t, err, "unknown column")
 
