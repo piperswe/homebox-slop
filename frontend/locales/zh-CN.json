@@ -1045,7 +1045,6 @@
         "tips": "建议",
         "tips_sub": "搜索提示",
         "toast": {
-            "asset_not_found": "未找到资产",
             "attachment_deleted": "附件已删除",
             "attachment_too_large": "附件过大：超出了服务器的上传大小限制",
             "attachment_updated": "附件已更新",
@@ -1138,7 +1137,6 @@
         "show_items": "显示物品",
         "toast": {
             "failed_delete_location": "无法删除位置",
-            "failed_load_location": "无法加载位置",
             "failed_update_location": "无法更新位置",
             "location_deleted": "已删除位置",
             "location_updated": "已更新位置"
@@ -1450,7 +1448,6 @@
         "tag_delete_confirm": "确定要删除此标签吗？此操作无法撤销。",
         "toast": {
             "failed_delete_tag": "删除标签失败",
-            "failed_load_tag": "加载标签失败",
             "failed_update_tag": "更新标签失败",
             "tag_deleted": "标签已删除",
             "tag_updated": "标签已更新"
@@ -1535,9 +1532,6 @@
         "labels_sub": "设计标签模板，并为物品和位置打印标签。",
         "reports": "报告",
         "reports_set": {
-            "asset_labels": "资产ID标签",
-            "asset_labels_button": "标签生成器",
-            "asset_labels_sub": "为资产ID标签生成可打印PDF。这些标签并不特定于您的库存，因此您可以提前打印标签，并在收到标签时将其应用于您的仓库。",
             "bill_of_materials": "物料清单",
             "bill_of_materials_button": "生成物料清单",
             "bill_of_materials_sub": "生成可供导入的 CSV（逗号分隔值）电子表格文件。这是您的库存摘要，包括基本的物品和价格信息。"

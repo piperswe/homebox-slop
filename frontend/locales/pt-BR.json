@@ -617,7 +617,6 @@
         "tips": "Dicas",
         "tips_sub": "Dicas de pesquisa",
         "toast": {
-            "asset_not_found": "Ativo não encontrado",
             "attachment_deleted": "Anexo deletado",
             "attachment_updated": "Anexo atualizado",
             "attachment_uploaded": "Anexo enviado",
@@ -695,7 +694,6 @@
         "show_items": "Exibir Itens",
         "toast": {
             "failed_delete_location": "Falha ao deletar localização",
-            "failed_load_location": "Falhou ao carregar localização",
             "failed_update_location": "Falha ao atualizar localização",
             "location_deleted": "Localização deletada",
             "location_updated": "Localização atualizada"
@@ -849,7 +847,6 @@
         "tag_delete_confirm": "Quer mesmo deletar essa tag? Esta ação não pode ser desfeita.",
         "toast": {
             "failed_delete_tag": "Falha ao deletar tag",
-            "failed_load_tag": "Falha ao carregar tag",
             "failed_update_tag": "Falha ao atualizar tag",
             "tag_deleted": "Tag deletada",
             "tag_updated": "Tag atualizada"
@@ -904,9 +901,6 @@
         "import_export_sub": "Importar e exportar seu inventário de ou para um arquivo CSV. Isso é útil para migrar o seu inventário para uma nova instância do Homebox.",
         "reports": "Relatórios",
         "reports_set": {
-            "asset_labels": "Etiquetas de ID de ativo",
-            "asset_labels_button": "Gerador de etiquetas",
-            "asset_labels_sub": "Gera um PDF imprimível das etiquetas no intervalo de ID de Ativo. Essas não são específicas do seu inventário, então você pode imprimir elas antes e aplicar no seu inventário depois quando receber os items.",
             "bill_of_materials": "Lista de Materiais",
             "bill_of_materials_button": "Gerar Lista de Materiais",
             "bill_of_materials_sub": "Gera um arquivo CSV (Valores Separados por Vírgula) que pode ser importado para um programa de planilha. Esse é um sumário do seu inventário com informações básicas dos itens e dos preços."

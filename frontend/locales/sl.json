@@ -269,7 +269,6 @@
         "tips": "Nasveti",
         "tips_sub": "Nasveti za iskanje",
         "toast": {
-            "asset_not_found": "Sredstva ni bilo mogoče najti",
             "attachment_deleted": "Priloga je izbrisana",
             "attachment_updated": "Priloga je posodobljena",
             "attachment_uploaded": "Priloga je naložena",
@@ -342,7 +341,6 @@
         "no_results": "Ni najdenih lokacij",
         "toast": {
             "failed_delete_location": "Brisanje lokacije ni uspelo",
-            "failed_load_location": "Nalaganje lokacije ni uspelo",
             "failed_update_location": "Posodobitev lokacije ni uspela",
             "location_deleted": "Lokacija izbrisana",
             "location_updated": "Lokacija posodobljena"
@@ -493,9 +491,6 @@
         "import_export_sub": "Uvozite in izvozite svoj inventar v in iz datoteke CSV. To je uporabno za selitev vašega inventarja v novo namestitev Homeboxa.",
         "reports": "Poročila",
         "reports_set": {
-            "asset_labels": "Oznake ID-jev sredstev",
-            "asset_labels_button": "Generator etiket",
-            "asset_labels_sub": "Ustvari natisljiv PDF z nalepkami za vrsto ID-jev sredstev. Te niso specifične za vaš inventar, zato lahko nalepke natisnete vnaprej in jih uporabite v svojem inventarju, ko jih prejmete.",
             "bill_of_materials": "Kosovnica",
             "bill_of_materials_button": "Ustvari kosovnico",
             "bill_of_materials_sub": "Ustvari datoteko CSV (vrednosti, ločene z vejico), ki jo je mogoče uvoziti v program za preglednice. To je povzetek vaše zaloge z osnovnimi informacijami o izdelkih in cenah."

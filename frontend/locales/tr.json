@@ -639,7 +639,6 @@
     "tips": "İpuçları",
     "tips_sub": "Arama İpuçları",
     "toast": {
-      "asset_not_found": "Varlık bulunamadı",
       "attachment_deleted": "Ek silindi",
       "attachment_too_large": "Ek çok büyük: sunucunun yükleme boyutu sınırını aşıyor",
       "attachment_updated": "Ek güncellendi",
@@ -718,7 +717,6 @@
     "no_results": "Konum bulunamadı",
     "toast": {
       "failed_delete_location": "Konum silinemedi",
-      "failed_load_location": "Konum yüklenemedi",
       "failed_update_location": "Konum güncellenemedi",
       "location_deleted": "Konum silindi",
       "location_updated": "Konum güncellendi"
@@ -941,9 +939,6 @@
     "import_export_sub": "Envanterinizi bir CSV dosyasına içe ve dışa aktarın. Bu, envanterinizi yeni bir Homebox örneğine taşımak için faydalıdır.",
     "reports": "Raporlar",
     "reports_set": {
-      "asset_labels": "Varlık Kimlik Etiketleri",
-      "asset_labels_button": "Etiket Oluşturucu",
-      "asset_labels_sub": "Bir dizi Varlık Kimliği için yazdırılabilir bir PDF etiketleri oluşturur. Bu etiketler envanterinize özgü değildir, bu nedenle etiketleri önceden yazdırabilir ve onları aldığınızda envanterinize uygulayabilirsiniz.",
       "bill_of_materials": "Malzeme Listesi",
       "bill_of_materials_button": "Malzeme Listesi Oluştur",
       "bill_of_materials_sub": "Bir elektronik tablo programına içe aktarılabilen bir CSV (Virgülle Ayrılmış Değerler) dosyası oluşturur. Bu, envanterinizin temel öğe ve fiyat bilgileriyle birlikte bir özetidir."
@@ -996,7 +991,6 @@
     "tag_delete_confirm": "Bu etiketi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
     "toast": {
       "failed_delete_tag": "Etiket silinemedi",
-      "failed_load_tag": "Etiket yüklenemedi",
       "failed_update_tag": "Etiket güncellenemedi",
       "tag_deleted": "Etiket silindi",
       "tag_updated": "Etiket güncellendi"

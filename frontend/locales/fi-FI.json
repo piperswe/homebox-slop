@@ -527,7 +527,6 @@
         "tips": "Vinkit",
         "tips_sub": "Hae vinkeistä",
         "toast": {
-            "asset_not_found": "Resurssia ei löytynyt",
             "attachment_deleted": "Liite poistettu",
             "attachment_updated": "Liite päivitetty",
             "attachment_uploaded": "Liite ladattu",
@@ -605,7 +604,6 @@
         "show_items": "Näytä esineet",
         "toast": {
             "failed_delete_location": "Sijainnin poistaminen epäonnistui",
-            "failed_load_location": "Sijainnin lataaminen epäonnistui",
             "failed_update_location": "Sijainnin päivitys epäonnistui",
             "location_deleted": "Sijainti poistettu",
             "location_updated": "Sijainti päivitetty"
@@ -743,7 +741,6 @@
         "tag_delete_confirm": "Haluatko varmasti poistaa tämän tunnisteen? Tätä toimintoa ei voi perua.",
         "toast": {
             "failed_delete_tag": "Tunnisteen poistaminen epäonnistui",
-            "failed_load_tag": "Tunnisteen lataus epäonnistui",
             "failed_update_tag": "Tunnisteen päivitys epäonnistui",
             "tag_deleted": "Tunniste poistettu",
             "tag_updated": "Tunniste päivitetty"
@@ -798,9 +795,6 @@
         "import_export_sub": "Tuo ja vie varastosi CSV-tiedostoon. Tämä on hyödyllistä siirrettäessä varastosi uuteen Homebox-asennukseen.",
         "reports": "Raportit",
         "reports_set": {
-            "asset_labels": "Resurssitunnustarrat",
-            "asset_labels_button": "Tarrageneraattori",
-            "asset_labels_sub": "Luo tulostettavan PDF-tiedoston tarroista tietylle resurssitarra-alueelle. Tarrat eivät ole sidottuja varastoosi, joten voit tulostaa ne etukäteen ja liittää ne varastosi esineisiin, kun ne saapuvat.",
             "bill_of_materials": "Materiaaliluettelo",
             "bill_of_materials_button": "Luo BOM",
             "bill_of_materials_sub": "Luo CSV-tiedoston (pilkulla erotetut arvot), joka voidaan tuoda taulukkolaskentaohjelmaan. Tämä on yhteenveto varastostasi, jossa on perustuotteet ja hintatiedot."

@@ -42,20 +42,18 @@
           :aria-label="$t('global.main_navigation')"
           class="flex size-full min-h-0 flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)] [[data-mobile=true]_&]:pl-[env(safe-area-inset-left,0px)]"
         >
-          <SidebarHeader class="items-center">
-            <SidebarGroupLabel class="text-base group-data-[collapsible=icon]:hidden">{{
-              $t("global.welcome", { username: username })
-            }}</SidebarGroupLabel>
-            <!-- The logo is decoration; skip it where height is scarce. -->
-            <NuxtLink
-              class="group-data-[collapsible=icon]:hidden [@media(max-height:560px)]:hidden"
-              to="/home"
-              :aria-label="$t('menu.home')"
-            >
-              <div class="flex size-24 items-center justify-center rounded-full bg-background-accent p-4">
-                <AppLogo aria-hidden="true" />
-              </div>
-            </NuxtLink>
+          <SidebarHeader>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <p
+                  class="truncate px-2 text-sm font-medium text-sidebar-foreground/80 group-data-[collapsible=icon]:hidden"
+                  data-testid="sidebar-greeting"
+                >
+                  {{ greeting }}
+                </p>
+              </TooltipTrigger>
+              <TooltipContent side="right" class="max-w-xs [overflow-wrap:anywhere]">{{ greeting }}</TooltipContent>
+            </Tooltip>
 
             <CollectionSelector />
 
@@ -63,7 +61,7 @@
               <div v-write-guard>
                 <DropdownMenuTrigger as-child>
                   <SidebarMenuButton
-                    class="flex justify-center bg-primary text-primary-foreground drop-shadow-md hover:bg-primary/90 active:bg-primary/90 active:text-primary-foreground group-data-[collapsible=icon]:justify-start"
+                    class="h-9 justify-center bg-primary text-primary-foreground drop-shadow-md hover:bg-primary/90 active:bg-primary/90 active:text-primary-foreground group-data-[collapsible=icon]:justify-start [[data-mobile=true]_&]:h-11"
                     :tooltip="$t('global.create')"
                     hotkey="Shortcut: Ctrl+`"
                   >
@@ -93,79 +91,26 @@
             </DropdownMenu>
           </SidebarHeader>
 
-          <SidebarContent class="flex-none overflow-visible">
-            <SidebarGroup>
-              <SidebarMenu>
-                <template v-for="n in visibleNav" :key="n.id">
-                  <SidebarMenuItem v-if="!n.collapsible" :key="n.id">
-                    <SidebarMenuLink
-                      :href="n.to"
-                      :class="{
-                        'bg-accent text-accent-foreground': n.active?.value,
-                        'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
-                      }"
-                      :tooltip="n.name.value"
-                    >
-                      <component :is="n.icon" />
-                      <span>{{ n.name.value }}</span>
-                    </SidebarMenuLink>
-                  </SidebarMenuItem>
-
-                  <Collapsible v-else as-child default-open class="group/collapsible">
-                    <SidebarMenuItem>
-                      <div data-sidebar="menu-item" class="group/menu-item relative flex gap-1">
-                        <SidebarMenuLink
-                          :href="n.to"
-                          :class="{
-                            'bg-accent text-accent-foreground': n.active?.value,
-                            'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
-                          }"
-                          :tooltip="n.name.value"
-                        >
-                          <component :is="n.icon" />
-                          <span>{{ n.name.value }}</span>
-                        </SidebarMenuLink>
-                        <!-- Icon-only sidebar: no room for the toggle, and the sub-menu is
-                             already hidden there, so it would have no effect. -->
-                        <CollapsibleTrigger as-child>
-                          <SidebarMenuButton
-                            class="flex size-12 items-center justify-center group-data-[collapsible=icon]:hidden"
-                            :aria-label="$t('components.app.sidebar.toggle_section', { name: n.name.value })"
-                          >
-                            <MdiChevronRight
-                              class="transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
-                              aria-hidden="true"
-                            />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                      </div>
-                      <CollapsibleContent>
-                        <SidebarMenuSub>
-                          <SidebarMenuSubItem v-for="c in n.collapsible" :key="c.id">
-                            <SidebarMenuLink
-                              :href="c.to"
-                              :class="{
-                                'bg-accent text-accent-foreground': c.active?.value,
-                                'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
-                                'h-min py-0': true,
-                              }"
-                              :tooltip="c.name.value"
-                            >
-                              <span>{{ c.name.value }}</span>
-                            </SidebarMenuLink>
-                          </SidebarMenuSubItem>
-                        </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </SidebarMenuItem>
-                  </Collapsible>
-                </template>
+          <SidebarContent class="flex-none gap-0 overflow-visible">
+            <SidebarGroup v-for="group in groups" :key="group.id" class="py-1" :data-nav-group="group.id">
+              <template v-if="group.label">
+                <SidebarGroupLabel class="h-6 group-data-[collapsible=icon]:hidden" aria-hidden="true">
+                  {{ $t(group.label) }}
+                </SidebarGroupLabel>
+                <SidebarSeparator class="mb-2 hidden group-data-[collapsible=icon]:block" />
+              </template>
+              <SidebarMenu class="gap-0.5" :aria-label="group.label && $t(group.label)">
+                <SidebarMenuItem v-for="entry in group.sections" :key="entry.id">
+                  <SidebarMenuLink v-bind="linkProps(entry)">
+                    <component :is="icons[entry.id]" />
+                    <span>{{ $t(entry.label) }}</span>
+                  </SidebarMenuLink>
+                </SidebarMenuItem>
 
                 <!-- makes scanner accessible easily if using legacy header -->
-                <SidebarMenuItem v-if="preferences.displayLegacyHeader">
+                <SidebarMenuItem v-if="group.id === 'tools' && preferences.displayLegacyHeader">
                   <SidebarMenuButton
-                    :class="{
-                      'text-nowrap': typeof locale === 'string' && locale.startsWith('zh-'),
-                    }"
+                    :class="rowClass"
                     :tooltip="$t('menu.scanner')"
                     @click.prevent="openDialog(DialogID.Scanner)"
                   >
@@ -177,11 +122,50 @@
             </SidebarGroup>
           </SidebarContent>
 
-          <SidebarFooter class="mt-auto">
+          <SidebarFooter class="mt-auto gap-0.5 py-1">
+            <SidebarSeparator class="mb-1" />
+            <SidebarMenu class="gap-0.5">
+              <Collapsible v-for="entry in settingsSections" :key="entry.id" as-child class="group/collapsible">
+                <SidebarMenuItem>
+                  <div class="flex gap-1">
+                    <SidebarMenuLink v-bind="linkProps(entry)">
+                      <component :is="icons[entry.id]" />
+                      <span>{{ $t(entry.label) }}</span>
+                    </SidebarMenuLink>
+                    <!-- Icon-only sidebar: no room for the toggle, and the sub-menu is
+                         already hidden there, so it would have no effect. -->
+                    <CollapsibleTrigger v-if="entry.id === 'collection'" as-child>
+                      <SidebarMenuButton
+                        class="size-8 justify-center group-data-[collapsible=icon]:hidden [[data-mobile=true]_&]:size-11"
+                        :aria-label="$t('components.app.sidebar.toggle_section', { name: $t(entry.label) })"
+                      >
+                        <MdiChevronRight
+                          class="transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
+                          aria-hidden="true"
+                        />
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                  </div>
+                  <CollapsibleContent v-if="entry.id === 'collection'">
+                    <SidebarMenuSub class="mr-0 gap-0.5 pr-0">
+                      <SidebarMenuSubItem v-for="tab in collectionTabs" :key="tab.id">
+                        <SidebarMenuLink
+                          :href="tab.to"
+                          :class="[rowClass, 'h-7', collectionTab === tab.id && activeClass]"
+                          :aria-current="ariaCurrent(collectionTab === tab.id, tab.to, route.path)"
+                        >
+                          <span>{{ $t(tab.label) }}</span>
+                        </SidebarMenuLink>
+                      </SidebarMenuSubItem>
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </SidebarMenuItem>
+              </Collapsible>
+            </SidebarMenu>
             <!-- Signing out has to reach the server, or the session would live on. -->
             <div v-write-guard>
               <SidebarMenuButton
-                class="flex justify-center group-data-[collapsible=icon]:justify-start group-data-[collapsible=icon]:bg-destructive group-data-[collapsible=icon]:text-destructive-foreground group-data-[collapsible=icon]:shadow-sm group-data-[collapsible=icon]:hover:bg-destructive/90"
+                :class="rowClass"
                 :tooltip="$t('global.sign_out')"
                 data-testid="logout-button"
                 :disabled="signingOut"
@@ -207,42 +191,61 @@
               <AppHistoryNavigation />
             </div>
           </div>
-          <!-- IMPORTANT: if you change the height of this div, alter the top value in the item edit page-->
+          <!-- Its height is --header-height(-mobile), which sticky toolbars and jump targets also use. -->
           <header
             data-no-pull-refresh
-            class="sticky top-0 z-20 flex h-[var(--header-height-mobile)] translate-y-[-0.5px] flex-col bg-secondary p-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] shadow-md sm:h-[var(--header-height)] sm:flex-row"
+            class="sticky top-0 z-20 flex h-[var(--header-height-mobile)] translate-y-[-0.5px] items-center gap-2 bg-secondary p-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] shadow-md sm:h-[var(--header-height)]"
             :class="{
               'lg:hidden': preferences.displayLegacyHeader,
             }"
           >
-            <div class="flex h-1/2 items-center gap-2 sm:h-auto">
-              <SidebarTrigger variant="default" />
+            <SidebarTrigger variant="default" />
+            <!-- On phones the open search box takes the place of these. -->
+            <div class="flex min-w-0 items-center gap-2" :class="{ 'max-sm:hidden': searchOpen }">
               <AppHistoryNavigation />
-              <NuxtLink to="/home" :aria-label="$t('menu.home')">
-                <AppHeaderText class="h-6" aria-hidden="true" />
+              <NuxtLink to="/home" class="min-w-0" :aria-label="$t('menu.home')">
+                <AppHeaderText class="h-6 max-w-full" preserveAspectRatio="xMinYMid meet" aria-hidden="true" />
               </NuxtLink>
             </div>
-            <div class="sm:grow" />
-            <div class="flex h-1/2 grow items-center justify-end gap-2 sm:h-auto">
+            <div class="grow" :class="{ 'max-sm:hidden': searchOpen }" />
+            <!-- The Search page has its own box. -->
+            <template v-if="!onSearchPage">
               <Input
+                id="header-search"
+                ref="searchInput"
                 v-model:model-value="search"
-                class="h-9 grow sm:max-w-sm"
+                class="h-9 min-w-0 grow sm:max-w-sm"
+                :class="{ 'max-sm:hidden': !searchOpen }"
                 :placeholder="$t('global.search')"
                 :aria-label="$t('global.search')"
                 type="search"
                 @keyup.enter="triggerSearch"
+                @keydown.esc="closeSearch"
               />
-              <div>
-                <Button size="icon" :aria-label="$t('global.search')" @click="triggerSearch">
-                  <MdiMagnify aria-hidden="true" />
-                </Button>
-              </div>
-              <div>
-                <Button size="icon" :aria-label="$t('menu.scanner')" @click="openDialog(DialogID.Scanner)">
-                  <MdiQrcodeScan aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
+              <Button
+                ref="searchButton"
+                size="icon"
+                class="shrink-0"
+                :aria-label="$t('global.search')"
+                :aria-expanded="phone ? searchOpen : undefined"
+                :aria-controls="phone ? 'header-search' : undefined"
+                @click="phone && !searchOpen ? openSearch() : triggerSearch()"
+              >
+                <MdiMagnify aria-hidden="true" />
+              </Button>
+              <Button
+                v-if="searchOpen"
+                size="icon"
+                class="shrink-0 sm:hidden"
+                :aria-label="$t('components.app.header.close_search')"
+                @click="closeSearch"
+              >
+                <MdiClose aria-hidden="true" />
+              </Button>
+            </template>
+            <Button size="icon" class="shrink-0" :aria-label="$t('menu.scanner')" @click="openDialog(DialogID.Scanner)">
+              <MdiQrcodeScan aria-hidden="true" />
+            </Button>
           </header>
 
           <!-- SidebarInset already is the <main> landmark. -->
@@ -251,7 +254,7 @@
           </div>
           <div class="grow" />
 
-          <footer v-if="status" class="bottom-0 w-full pb-4 text-center">
+          <footer v-if="status && !route.meta.fullHeight" class="bottom-0 w-full pb-4 text-center">
             <p class="text-center text-sm">
               <a
                 :href="`https://github.com/piperswe/homebox-slop/commit/${encodeURIComponent(status.build.commit)}`"
@@ -274,6 +277,7 @@
 <script lang="ts" setup>
   import { useI18n } from "vue-i18n";
   import DOMPurify from "dompurify";
+  import { useMediaQuery } from "@vueuse/core";
   import { useTagStore } from "~/stores/tags";
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
@@ -296,6 +300,8 @@
   import MdiCalendarClock from "~icons/mdi/calendar-clock";
   import MdiPlus from "~icons/mdi/plus";
   import MdiLogout from "~icons/mdi/logout";
+  import MdiClose from "~icons/mdi/close";
+  import MdiLabel from "~icons/mdi/label";
   import MdiFileDocumentMultiple from "~icons/mdi/file-document-multiple";
   import MdiChevronRight from "~icons/mdi/chevron-right";
 
@@ -315,6 +321,7 @@
     SidebarMenuLink,
     SidebarProvider,
     SidebarRail,
+    SidebarSeparator,
     SidebarTrigger,
   } from "@/components/ui/sidebar";
   import {
@@ -323,6 +330,7 @@
     DropdownMenuItem,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu";
+  import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
   import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
   import { Shortcut } from "~/components/ui/shortcut";
   import { useDialog } from "~/components/ui/dialog-provider";
@@ -345,7 +353,6 @@
   import AppScannerModal from "~/components/App/ScannerModal.vue";
   import AppBottomTabBar from "~/components/App/BottomTabBar.vue";
   import AppPullToRefresh from "~/components/App/PullToRefresh.vue";
-  import AppLogo from "~/components/App/Logo.vue";
   import AppHeaderDecor from "~/components/App/HeaderDecor.vue";
   import AppHistoryNavigation from "~/components/App/HistoryNavigation.vue";
   import AppHeaderText from "~/components/App/HeaderText.vue";
@@ -354,14 +361,26 @@
   import CollectionJoinModal from "~/components/Collection/JoinModal.vue";
   import CollectionInviteCreateModal from "~/components/Collection/InviteCreateModal.vue";
 
+  import {
+    ariaCurrent,
+    collectionTabFor,
+    collectionTabs,
+    navigationGroups,
+    quickAddSection,
+    sectionFor,
+    settingsSections,
+    type Section,
+    type SectionId,
+  } from "~~/lib/navigation";
+
   function skipToContent() {
     const main = document.getElementById("main-content");
     main?.focus();
     main?.scrollIntoView();
   }
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const authCtx = useAuthContext();
-  const username = computed(() => authCtx.user?.name || "User");
+  const greeting = computed(() => t("global.welcome", { username: authCtx.user?.name || "User" }));
 
   const { openDialog } = useDialog();
   const { readOnly } = useConnectivity();
@@ -391,12 +410,32 @@
         query: { q: search.value },
       });
       search.value = "";
+      searchOpen.value = false;
       // remove focus from input
       if (document.activeElement && "blur" in document.activeElement) {
         (document.activeElement as HTMLElement).blur();
       }
     }
   };
+
+  // Phones have room for the box only once it is asked for.
+  const phone = useMediaQuery("(max-width: 639.98px)");
+  const searchOpen = ref(false);
+  const searchInput = ref<{ $el?: HTMLElement } | null>(null);
+  const searchButton = ref<{ $el?: HTMLElement } | null>(null);
+
+  async function openSearch() {
+    searchOpen.value = true;
+    await nextTick();
+    searchInput.value?.$el?.focus();
+  }
+
+  async function closeSearch() {
+    if (!searchOpen.value) return;
+    searchOpen.value = false;
+    await nextTick();
+    searchButton.value?.$el?.focus();
+  }
 
   // Preload currency format
   useFormatCurrency();
@@ -444,178 +483,30 @@
   const route = useRoute();
   const router = useRouter();
 
-  const nav: {
-    icon: Component;
-    active: ComputedRef<boolean>;
-    id: number;
-    name: ComputedRef<string>;
-    to: string;
-    collapsible?: {
-      active: ComputedRef<boolean>;
-      id: number;
-      name: ComputedRef<string>;
-      to: string;
-    }[];
-  }[] = [
-    {
-      icon: MdiHome,
-      active: computed(() => route.path === "/home"),
-      id: 0,
-      name: computed(() => t("menu.home")),
-      to: "/home",
-    },
-    {
-      icon: MdiCameraBurst,
-      id: 9,
-      active: computed(() => route.path === "/quick-add"),
-      name: computed(() => t("menu.quick_add")),
-      to: "/quick-add",
-    },
-    {
-      icon: MdiCrosshairsGps,
-      id: 10,
-      active: computed(() => route.path === "/box-finder"),
-      name: computed(() => t("menu.box_finder")),
-      to: "/box-finder",
-    },
-    {
-      icon: MdiCashMultiple,
-      id: 8,
-      active: computed(() => route.path === "/value"),
-      name: computed(() => t("menu.value")),
-      to: "/value",
-    },
-    {
-      icon: MdiFileTree,
-      id: 1,
-      active: computed(() => route.path === "/locations"),
-      name: computed(() => t("menu.locations")),
-      to: "/locations",
-    },
-    {
-      icon: MdiTagMultiple,
-      id: 2,
-      active: computed(() => route.path === "/tags"),
-      name: computed(() => t("global.tags")),
-      to: "/tags",
-    },
-    {
-      icon: MdiMagnify,
-      id: 3,
-      active: computed(() => route.path === "/search"),
-      name: computed(() => t("menu.search")),
-      to: "/search",
-    },
-    {
-      icon: MdiFileDocumentMultiple,
-      id: 4,
-      active: computed(() => route.path === "/templates"),
-      name: computed(() => t("menu.templates")),
-      to: "/templates",
-    },
-    {
-      icon: MdiCableData,
-      id: 14,
-      active: computed(() => route.path === "/cables"),
-      name: computed(() => t("cables.settings.title")),
-      to: "/cables",
-    },
-    {
-      icon: MdiGarage,
-      id: 13,
-      active: computed(() => route.path.startsWith("/garage")),
-      name: computed(() => t("garage.title")),
-      to: "/garage",
-    },
-    {
-      icon: MdiWrench,
-      id: 5,
-      active: computed(() => route.path === "/maintenance"),
-      name: computed(() => t("menu.maintenance")),
-      to: "/maintenance",
-    },
-    {
-      icon: MdiCalendarClock,
-      id: 11,
-      active: computed(() => route.path === "/warranties"),
-      name: computed(() => t("menu.warranties")),
-      to: "/warranties",
-    },
-    {
-      icon: MdiShieldCheck,
-      id: 12,
-      active: computed(() => route.path === "/insurance"),
-      name: computed(() => t("menu.insurance")),
-      to: "/insurance",
-    },
-    {
-      icon: MdiAccount,
-      id: 6,
-      active: computed(() => route.path === "/profile" || route.path.startsWith("/label-templates")),
-      name: computed(() => t("menu.profile")),
-      to: "/profile",
-      // Label templates are personal unless shared, so they live under the profile
-      collapsible: [
-        {
-          id: 51,
-          active: computed(() => route.path === "/profile"),
-          name: computed(() => t("profile.user_profile")),
-          to: "/profile",
-        },
-        {
-          id: 52,
-          active: computed(() => route.path.startsWith("/label-templates")),
-          name: computed(() => t("menu.label_templates")),
-          to: "/label-templates",
-        },
-      ],
-    },
-    {
-      icon: MdiCog,
-      id: 7,
-      active: computed(() => route.path.includes("/collection")),
-      name: computed(() => t("menu.collection")),
-      to: "/collection/members",
-      collapsible: [
-        {
-          id: 61,
-          active: computed(() => route.path === "/collection/members"),
-          name: computed(() => t("collection.tabs.members")),
-          to: "/collection/members",
-        },
-        {
-          id: 62,
-          active: computed(() => route.path === "/collection/invites"),
-          name: computed(() => t("collection.tabs.invites")),
-          to: "/collection/invites",
-        },
-        {
-          id: 63,
-          active: computed(() => route.path === "/collection/notifiers"),
-          name: computed(() => t("collection.tabs.notifiers")),
-          to: "/collection/notifiers",
-        },
-        {
-          id: 64,
-          active: computed(() => route.path === "/collection/settings"),
-          name: computed(() => t("collection.tabs.settings")),
-          to: "/collection/settings",
-        },
-        {
-          id: 65,
-          active: computed(() => route.path === "/collection/entity-types"),
-          name: computed(() => t("collection.tabs.entity_types")),
-          to: "/collection/entity-types",
-        },
-        {
-          id: 66,
-          active: computed(() => route.path === "/collection/tools"),
-          name: computed(() => t("collection.tabs.tools")),
-          to: "/collection/tools",
-        },
-      ],
-    },
-  ];
+  const onSearchPage = computed(() => route.path === "/search");
+  watch(
+    () => route.path,
+    () => (searchOpen.value = false)
+  );
+
+  const icons: Record<SectionId, Component> = {
+    home: MdiHome,
+    search: MdiMagnify,
+    locations: MdiFileTree,
+    tags: MdiTagMultiple,
+    templates: MdiFileDocumentMultiple,
+    garage: MdiGarage,
+    cables: MdiCableData,
+    maintenance: MdiWrench,
+    warranties: MdiCalendarClock,
+    insurance: MdiShieldCheck,
+    value: MdiCashMultiple,
+    "box-finder": MdiCrosshairsGps,
+    "label-templates": MdiLabel,
+    "quick-add": MdiCameraBurst,
+    collection: MdiCog,
+    profile: MdiAccount,
+  };
 
   const { tenant: garageTenant, session: garageSession } = useGarageContext();
   const garageNavigation = useGarageNavigation();
@@ -676,13 +567,41 @@
     },
     { immediate: true, flush: "sync" }
   );
-  const visibleNav = computed(() =>
-    nav.filter(
-      n =>
-        (n.to !== "/garage" || garageNavigation.enabled.value) && (n.to !== "/cables" || cableNavigation.enabled.value)
-    )
+  const groups = computed(() =>
+    navigationGroups.map(group => {
+      const sections = group.sections.filter(
+        ({ id }) =>
+          (id !== "garage" || garageNavigation.enabled.value) && (id !== "cables" || cableNavigation.enabled.value)
+      );
+      // Quick Add is in the Create menus, which are disabled while read-only. Photos
+      // and reports that were not sent are kept there, so it must stay reachable.
+      if (group.id === "tools" && readOnly.value) sections.unshift(quickAddSection);
+      return { ...group, sections };
+    })
   );
 
+  const pageSection = useNavigationSection();
+  const activeSection = computed(() => pageSection.value ?? sectionFor(route.path));
+  const collectionTab = computed(() => collectionTabFor(route.path));
+
+  const activeClass = "bg-accent font-medium text-accent-foreground";
+  const rowClass = "[&>svg]:size-5 [[data-mobile=true]_&]:h-11 [[data-mobile=true]_&]:text-base";
+
+  function linkProps(entry: Section) {
+    const active = activeSection.value === entry.id;
+    return {
+      href: entry.to,
+      tooltip: t(entry.label),
+      class: [rowClass, active && activeClass],
+      "aria-current": ariaCurrent(active, entry.to, route.path),
+    };
+  }
+
+  const quickMenuSections = computed(() => [
+    ...groups.value.flatMap(group => group.sections.filter(({ id }) => id !== "quick-add")),
+    quickAddSection,
+    ...settingsSections,
+  ]);
   const quickMenuActions = computed(() => [
     ...dropdown.map(v => ({
       text: v.name.value,
@@ -691,8 +610,8 @@
       id: v.id,
       type: "create" as const,
     })),
-    ...visibleNav.value.map(v => ({
-      text: v.name.value,
+    ...quickMenuSections.value.map(v => ({
+      text: t(v.label),
       href: v.to,
       type: "navigate" as const,
     })),

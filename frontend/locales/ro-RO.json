@@ -460,9 +460,6 @@
         "import_export_sub": "Importați și exportați inventarul într-un fișier CSV. Acest lucru este util atunci când se migrează inventarul către o instanță nouă de Homebox.",
         "reports": "Rapoarte",
         "reports_set": {
-            "asset_labels": "Etichete de identificare a activului",
-            "asset_labels_button": "Generator de etichete",
-            "asset_labels_sub": "Generează un PDF imprimabil conținând etichete pentru o serie de ID-uri de activ. Acestea nu sunt specifice inventarului tău așadar etichetele se pot imprima din timp și se pot aplica ulterior.",
             "bill_of_materials": "Lista Materialelor",
             "bill_of_materials_button": "Generează BOM",
             "bill_of_materials_sub": "Generează un fișier CSV (Valori separate prin virgulă) care poate fi importat într-un program de foi de calcul. Acesta este un sumar ar inventarului cu informații minimale legate de articole și prețuri."
