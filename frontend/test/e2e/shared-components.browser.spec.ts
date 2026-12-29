@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import { themes } from "../../lib/data/themes";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -39,6 +38,17 @@ async function deleteEntities(page: Page, ids: string[]) {
   for (const id of ids.toReversed()) {
     await page.request.delete(`/api/v1/entities/${id}`, { headers: { Authorization: token } });
   }
+}
+
+/** Every theme in the app's stylesheet. CI runs these specs without the frontend sources. */
+async function themesIn(page: Page) {
+  const themes = await page.evaluate(() => {
+    const rules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]);
+    const selectors = rules.map(rule => (rule instanceof CSSStyleRule ? rule.selectorText : ""));
+    return ["homebox", ...new Set(selectors.flatMap(text => /^\.theme-(\w+)$/.exec(text)?.[1] ?? []))];
+  });
+  expect(themes.length).toBeGreaterThan(20);
+  return themes;
 }
 
 async function setTheme(page: Page, theme: string) {
@@ -99,7 +109,7 @@ test("placeholders are readable and do not look like entered text in any theme",
   const tags = page.getByPlaceholder("Select Tags");
   const picker = page.getByRole("combobox").filter({ hasText: "Select a Location" });
   await expect(picker).toBeVisible();
-  for (const { value: theme } of themes) {
+  for (const theme of await themesIn(page)) {
     await setTheme(page, theme);
     const typed = await contrastOf(field);
     for (const [name, contrast] of [
@@ -129,7 +139,7 @@ test("a switch looks off when it is off and on when it is on in every theme", as
   await setTheme(page, "homebox");
   const offset = async () => (await thumb.boundingBox())!.x - (await control.boundingBox())!.x;
   const off = { offset: await offset(), width: (await thumb.boundingBox())!.width };
-  for (const { value: theme } of themes) {
+  for (const theme of await themesIn(page)) {
     await setTheme(page, theme);
     expect.soft(await contrastOf(control, "border"), `${theme} off outline`).toBeGreaterThanOrEqual(3);
     expect.soft(await contrastOf(control, "fill"), `${theme} off track is hollow`).toBeLessThan(1.5);
@@ -140,7 +150,7 @@ test("a switch looks off when it is off and on when it is on in every theme", as
   await expect(control).toHaveAttribute("aria-checked", "true");
   expect(await offset()).toBeGreaterThan(off.offset + 10);
   expect((await thumb.boundingBox())!.width).toBeGreaterThan(off.width);
-  for (const { value: theme } of themes) {
+  for (const theme of await themesIn(page)) {
     await setTheme(page, theme);
     expect.soft(await contrastOf(control, "border"), `${theme} on outline`).toBeGreaterThanOrEqual(3);
     expect.soft(await contrastOf(thumb, "fill"), `${theme} on thumb`).toBeGreaterThanOrEqual(3);
@@ -158,7 +168,7 @@ test("helper text on a highlighted row, and a surface nested in it, stay readabl
     await option.hover();
     await expect(option).toHaveAttribute("data-highlighted", "");
     const path = option.locator(".text-muted-foreground");
-    for (const { value: theme } of themes) {
+    for (const theme of await themesIn(page)) {
       await setTheme(page, theme);
       expect.soft(await contrastOf(path), `${theme} location path`).toBeGreaterThanOrEqual(4.5);
     }
@@ -174,7 +184,7 @@ test("helper text on a highlighted row, and a surface nested in it, stay readabl
     }).toPass();
     await command.hover();
     await expect(command).toHaveAttribute("data-highlighted", "");
-    for (const { value: theme } of themes) {
+    for (const theme of await themesIn(page)) {
       await setTheme(page, theme);
       expect
         .soft(await contrastOf(command.locator("kbd span").first()), `${theme} shortcut`)
