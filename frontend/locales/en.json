@@ -6359,7 +6359,17 @@
       "rerank": "Search reranking",
       "tags": "Tag suggestions",
       "invoice": "Garage invoices",
-      "odometer": "Odometer capture"
+      "odometer": "Odometer capture",
+      "enrich": "Enrichment default",
+      "enrich_identify": "Enrichment: Identify",
+      "enrich_record": "Enrichment: Record",
+      "enrich_documents": "Enrichment: Documents",
+      "enrich_drivers": "Enrichment: Drivers",
+      "enrich_purchase": "Enrichment: Purchase",
+      "enrich_warranty": "Enrichment: Warranty",
+      "enrich_value": "Enrichment: Value",
+      "enrich_cable": "Enrichment: Cable profile",
+      "enrich_garage": "Enrichment: Garage"
     },
     "fields": {
       "name": "Name",
@@ -6403,7 +6413,23 @@
       "query": "Search queries",
       "photos": "Photos",
       "crops": "Image crops",
-      "documents": "Documents"
-    }
+      "documents": "Documents",
+      "receipts": "Receipt text",
+      "purchaseDate": "Purchase date",
+      "purchaseSeller": "Seller",
+      "purchasePrice": "Purchase price",
+      "condition": "Condition"
+    },
+    "enrichment": "Enrichment",
+    "enrichment_help": "Enrichment looks up details for your items with a model that can call tools. Each stage uses the enrichment default unless you give it a profile of its own or turn it off.",
+    "use_default": "Use the enrichment default",
+    "uses_default": "Uses the enrichment default",
+    "uses_default_profile": "Uses the enrichment default: {profile}",
+    "default_off": "The enrichment default is off, so this stage does not run.",
+    "off": "Off",
+    "escalate": "Escalate to",
+    "escalate_help": "A stronger model for one retry when the first attempt does not finish the stage.",
+    "no_escalation": "No retry model",
+    "photos_unbounded": "{profile} cannot send photos while a spending limit is set. The operator has to state the most input tokens one image can use (imageTokens) or a fixed request price for {model}."
   }
 }

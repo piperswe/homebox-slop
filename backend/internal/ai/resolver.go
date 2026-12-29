@@ -265,8 +265,15 @@ func (rt *Runtime) Resolve(ctx context.Context, scope Scope) (Snapshot, error) {
 }
 
 // Lookup authorizes the default or an explicitly allowed task alternative.
+//
+// A stage that follows the enrichment default is served under that default's
+// approval and evidence, with the data limited to the stage's own classes.
 func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
-	a := s.Settings.Assignments[f]
+	a, stage := s.Settings.Assignments[f], ""
+	if a.Mode == ModeDefault && enrichStage(f) {
+		stage, f = f, FeatureEnrichDefault
+		a = s.Settings.Assignments[f]
+	}
 	if !s.Managed || a.Mode != ModeAssigned || !s.rt.available(f) {
 		return Binding{}, ErrPolicy
 	}
@@ -296,6 +303,11 @@ func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
 	if err := b.ready(ctx, s.rt.db); err != nil {
 		return Binding{}, err
 	}
+	if stage != "" {
+		if b, err = b.narrow(stage); err != nil {
+			return Binding{}, err
+		}
+	}
 	return b, b.check(ctx)
 }
 
@@ -303,3 +315,37 @@ const embeddingDriver = "embedding"
 
 // LegacyOnly allows startup to skip the management workers and keep legacy hot paths intact.
 func (rt *Runtime) LegacyOnly() bool { return rt == nil || rt.legacyOnly }
+
+// inheriting lists, in order, the stages that follow the enrichment default.
+func (s Settings) inheriting() []string {
+	stages := []string{}
+	for _, stage := range EnrichFeatures() {
+		if s.Assignments[stage].Mode == ModeDefault {
+			stages = append(stages, stage)
+		}
+	}
+	slices.Sort(stages)
+	return stages
+}
+
+// effective reports whether a feature has a model behind it, directly or
+// through the enrichment default.
+func (s Settings) effective(feature string) bool {
+	switch s.Assignments[feature].Mode {
+	case ModeAssigned:
+		return true
+	case ModeDefault:
+		return enrichStage(feature) && s.Assignments[FeatureEnrichDefault].Mode == ModeAssigned
+	}
+	return false
+}
+
+// narrow limits a binding approved for the enrichment default to one stage's row.
+func (b Binding) narrow(stage string) (Binding, error) {
+	r, _ := requirement(stage)
+	b.data = slices.DeleteFunc(slices.Clone(b.data), func(class string) bool { return !slices.Contains(r.Data, class) })
+	if !b.validEnrichData(stage) {
+		return Binding{}, ErrPolicy
+	}
+	return b, nil
+}

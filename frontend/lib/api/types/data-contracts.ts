@@ -408,6 +408,8 @@ export interface AiEvidence {
   signals: string[];
   status: string;
   testedAt: number;
+  /** Timeout is the connection timeout, in seconds, the test ran with. */
+  timeoutSeconds: number;
   unknownCost: boolean;
 }
 
@@ -482,6 +484,12 @@ export interface AiLegacyRoute {
 }
 
 export interface AiPrice {
+  /**
+   * ImageTokens is the operator's stated maximum input tokens for one
+   * image whose longest side is 1,568 pixels. Without it, or a fixed
+   * request price, a photo cannot be sent under a spending ceiling.
+   */
+  imageTokens: number;
   inputPerMillion: number;
   outputPerMillion: number;
   request: number;

@@ -125,7 +125,7 @@ func describe(id string, custom bool, contracts map[string]contract) Descriptor 
 		Field{Key: "apiKey", Type: "secret", Label: "API key", Required: true, VisibleWhen: map[string]string{"source": sourceSecret}, Help: "Stored separately. Enter only when setting or rotating a key."},
 		Field{Key: "allow", Type: "multi", Label: "Allowed models"},
 		Field{Key: "deny", Type: "multi", Label: "Denied models"},
-		Field{Key: "timeout", Type: "number", Label: "Timeout in seconds", Min: 1, Max: 60, Default: "25"},
+		Field{Key: "timeout", Type: "number", Label: "Timeout in seconds", Min: 1, Max: 300, Default: "25"},
 		Field{Key: "attempts", Type: "number", Label: "Maximum attempts", Min: 1, Max: 3, Default: "1"},
 		Field{Key: "concurrency", Type: "number", Label: "Concurrent requests", Min: 1, Max: 8, Default: "1"},
 		Field{Key: "enabled", Type: "boolean", Label: "Enabled", Default: "true"},

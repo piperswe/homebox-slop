@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
@@ -36,6 +38,15 @@ type Runtime struct {
 	robust          bool
 	index           IndexCheck
 	legacyEndpoints map[string]string
+	// unit is one configured timeout second. Tests shorten it.
+	unit time.Duration
+}
+
+func (rt *Runtime) seconds(n int) time.Duration {
+	if rt.unit > 0 {
+		return time.Duration(n) * rt.unit
+	}
+	return time.Duration(n) * time.Second
 }
 
 type pool struct {
@@ -247,6 +258,27 @@ type outbound struct {
 	sdk       bool
 	keyIndex  int
 	limit     int64
+	// timeout is set only by tool turns. Zero keeps the connection timeout
+	// for the request and the SDK's fixed minute for its relay.
+	timeout time.Duration
+	// The remaining fields are set only by Converse. textBytes is the
+	// payload without inline image data, so one photo is not priced as
+	// millions of tokens. Every other caller keeps its existing bound.
+	converse  bool
+	textBytes int64
+	images    int
+	// bounded marks a reservation that no conforming provider can exceed.
+	bounded bool
+}
+
+// deadline is the one duration a request, its client and the SDK relay share.
+func (r route) deadline(req outbound) (request, relay time.Duration) {
+	request = r.runtime.seconds(r.connection.Timeout)
+	if req.timeout <= 0 {
+		return request, 60 * time.Second
+	}
+	request = min(request, req.timeout)
+	return request, request
 }
 
 func (r route) allowance() Allowance {
@@ -275,7 +307,8 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	if req.endpoint != r.grant.Endpoint && !strings.HasPrefix(req.endpoint, r.grant.Endpoint+"/") {
 		return nil, ErrPolicy
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(r.connection.Timeout)*time.Second)
+	timeout, relay := r.deadline(req)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	key, release, err := r.acquire(ctx, req.keyIndex)
 	if err != nil {
@@ -285,20 +318,13 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	var result wireResult
 	for i := 0; i < r.connection.Attempts; i++ {
 		if i > 0 || reserved == nil {
-			a := r.allowance()
-			// A per-request price is required for hard caps on images and other
-			// inputs for which an upper token bound cannot be established.
-			if r.profile.Operation == opEmbed || r.profile.Operation == opRerank {
-				a.MaxInput = int64(len(req.payload))*2 + 4096
-			}
-			reserved, err = r.runtime.Reserve(ctx, a, 1)
-			if err != nil {
+			if reserved, err = r.reserve(ctx, &req); err != nil {
 				return nil, err
 			}
 		}
 		send := func(c context.Context) wireResult { return r.send(c, req, key, reserved, i > 0) }
 		if req.sdk {
-			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, send)
+			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, send)
 		} else {
 			result = send(ctx)
 		}
@@ -317,7 +343,61 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		case <-time.After(time.Duration(1<<i) * 250 * time.Millisecond):
 		}
 	}
+	if req.converse && result.err != nil && !errors.Is(result.err, ErrUsage) {
+		// A turn stopped because its route was revoked or suspended says so.
+		verify, cancelVerify := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancelVerify()
+		if err := r.check(verify); err != nil {
+			return nil, err
+		}
+	}
 	return nil, result.err
+}
+
+// reserve admits one attempt. Retries reserve again.
+func (r route) reserve(ctx context.Context, req *outbound) (*Reservation, error) {
+	a := r.allowance()
+	// A per-request price is required for hard caps on images and other
+	// inputs for which an upper token bound cannot be established.
+	if r.profile.Operation == opEmbed || r.profile.Operation == opRerank {
+		a.MaxInput = int64(len(req.payload))*2 + 4096
+	}
+	if req.textBytes > 0 || req.images > 0 {
+		var err error
+		if req.bounded, err = r.bound(ctx, &a, *req); err != nil {
+			return nil, err
+		}
+	}
+	return r.runtime.Reserve(ctx, a, 1)
+}
+
+// bound turns a tool turn into a priced reservation. A token is at least one
+// byte, so text never exceeds textBytes; twice that plus a fixed allowance
+// covers framing. Output is capped by the limit the request always carries.
+// A photo has no such bound of its own: under a ceiling the operator must
+// state one, as a fixed request price or as imageTokens for the model.
+func (r route) bound(ctx context.Context, a *Allowance, req outbound) (bool, error) {
+	a.MaxInput = req.textBytes*2 + framingTokens
+	a.MaxOutput = int64(r.profile.OutputLimit)
+	capped := r.runtime.policy.MonthlyMicros > 0 || r.monthly > 0 || underCeiling(ctx)
+	if _, priced := a.Price.cost(a.MaxInput, a.MaxOutput); !priced {
+		if capped {
+			return false, fmt.Errorf("%w: the operator's grant has no price for model %q", ErrBudget, r.profile.Model)
+		}
+		return false, nil
+	}
+	if req.images == 0 || a.Price.InputPerMillion == nil || *a.Price.InputPerMillion == 0 {
+		return true, nil
+	}
+	if a.Price.ImageTokens != nil {
+		a.MaxInput += int64(req.images) * *a.Price.ImageTokens
+		return true, nil
+	}
+	if capped {
+		return false, fmt.Errorf("%w: photos need imageTokens or a fixed request price for model %q in the operator's grant", ErrBudget, r.profile.Model)
+	}
+	// No ceiling to protect: the real cost is recorded at settlement.
+	return false, nil
 }
 
 func (r route) send(ctx context.Context, req outbound, key string, res *Reservation, retry bool) wireResult {
@@ -326,7 +406,8 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		if err := r.check(ctx); err != nil {
 			return err
 		}
-		client, err := httputil.DestinationClient(req.endpoint, r.grant.Networks, time.Duration(r.connection.Timeout)*time.Second)
+		timeout, _ := r.deadline(req)
+		client, err := httputil.DestinationClient(req.endpoint, r.grant.Networks, timeout)
 		if err != nil {
 			return ErrPolicy
 		}
@@ -358,6 +439,12 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		defer cancel()
 		if err := res.Finish(settle, time.Since(start), result.err != nil, input, output); err != nil {
 			return ErrQuota
+		}
+		if req.bounded && res.exceeded(input, output) {
+			// Settled in full above. The profile stays out of enrichment
+			// until an owner tests it again.
+			r.suspend(settle)
+			return ErrUsage
 		}
 		return result.err
 	})
@@ -440,4 +527,39 @@ func (r route) watch(ctx context.Context, cancel context.CancelFunc) {
 			}
 		}
 	}
+}
+
+const suspendedStatus = "suspended"
+
+// suspend withdraws this profile's enrichment evidence, here and on every
+// replica. Calls in flight see it through watch; new ones through check.
+func (r route) suspend(ctx context.Context) {
+	db := r.runtime.db
+	log.Warn().Str("group", r.scope.Group.String()).Str("profile", r.profile.ID).Str("feature", r.feature).
+		Msg("AI provider reported usage above the reservation; profile suspended for enrichment until tested again")
+	for scope, evidence := range r.enrichEvidence(ctx) {
+		_, _ = db.ExecContext(ctx, "UPDATE ai_probes SET evidence=$1 WHERE group_id=$2 AND profile_id=$3 AND scope=$4", evidence, r.scope.Group, r.profile.ID, scope)
+	}
+}
+
+// enrichEvidence returns this profile's supported enrichment evidence, rewritten as suspended.
+func (r route) enrichEvidence(ctx context.Context) map[string]string {
+	updates := map[string]string{}
+	rows, err := r.runtime.db.QueryContext(ctx, "SELECT scope,evidence FROM ai_probes WHERE group_id=$1 AND profile_id=$2", r.scope.Group, r.profile.ID)
+	if err != nil {
+		return updates
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var scope, raw string
+		var e Evidence
+		if rows.Scan(&scope, &raw) != nil || json.Unmarshal([]byte(raw), &e) != nil || !enrichFeature(e.Feature) || e.Status != supportedStatus {
+			continue
+		}
+		e.Status = suspendedStatus
+		if next, err := json.Marshal(e); err == nil {
+			updates[scope] = string(next)
+		}
+	}
+	return updates
 }

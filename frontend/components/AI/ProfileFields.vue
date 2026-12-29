@@ -37,6 +37,8 @@
     embeddings: ["normalize", "omitDimensions"],
     image: ["crossModal", "joint"],
     decisions: ["vision", "reviewSelected"],
+    responses: ["vision"],
+    "chat/completions": ["vision"],
   };
   function operation(value: string) {
     if (value === "auto") value = automatic.value ?? "";

@@ -237,8 +237,14 @@ func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed 
 	defer func() { _ = tx.Rollback() }()
 	if known && r.priced {
 		for _, c := range a.spending(r.store.policy) {
-			_, err = tx.ExecContext(ctx, `UPDATE ai_allowances SET amount=amount+$1 WHERE period=$2 AND scope=$3`, cost-r.maximum, r.day[:7], c.key)
-			if err != nil {
+			// A cost above the reservation is recorded in full, also when
+			// this is the period's first charge and no row exists yet.
+			query := `UPDATE ai_allowances SET amount=amount+$1 WHERE period=$2 AND scope=$3`
+			if cost > r.maximum {
+				query = `INSERT INTO ai_allowances(amount,period,scope) VALUES($1,$2,$3)
+ ON CONFLICT(period,scope) DO UPDATE SET amount=ai_allowances.amount+excluded.amount`
+			}
+			if _, err = tx.ExecContext(ctx, query, cost-r.maximum, r.day[:7], c.key); err != nil {
 				return err
 			}
 		}
@@ -251,6 +257,12 @@ func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed 
 		return err
 	}
 	return tx.Commit()
+}
+
+// exceeded reports measured usage that costs more than was reserved.
+func (r *Reservation) exceeded(input, output int64) bool {
+	cost, known := r.allowance.Price.cost(input, output)
+	return known && r.priced && cost > r.maximum
 }
 
 // Usage returns at most ninety UTC days. An empty principal aggregates all

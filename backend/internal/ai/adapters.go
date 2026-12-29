@@ -21,6 +21,8 @@ type Binding struct {
 	route
 	data     []string
 	keyIndex int
+	// inherits lists the stages that follow the enrichment default.
+	inherits []string
 }
 
 // Allows reports whether this assignment permits a data category.
@@ -66,11 +68,23 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 	if err != nil {
 		return nil, err
 	}
-	sdk := b.profile.Operation != opDecisions && (b.grant.Provider == protocolOpenAI || b.grant.Provider == providerRouter)
-	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, keyIndex: b.keyIndex, limit: limit}, res)
+	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: b.viaSDK(), payload: payload, keyIndex: b.keyIndex, limit: limit}, res)
+}
+
+func (b Binding) viaSDK() bool {
+	return b.profile.Operation != opDecisions && (b.grant.Provider == protocolOpenAI || b.grant.Provider == providerRouter)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
+	raw, err := b.body(m)
+	if err != nil {
+		return nil, err
+	}
+	return b.invoke(ctx, raw, 16<<20, nil)
+}
+
+// body merges the owner's approved extensions and the fixed routing rules.
+func (b Binding) body(m map[string]any) ([]byte, error) {
 	ext, err := extensions(b.profile, b.grant)
 	if err != nil {
 		return nil, err
@@ -88,7 +102,7 @@ func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) 
 	if err != nil {
 		return nil, ErrInvalid
 	}
-	return b.invoke(ctx, raw, 16<<20, nil)
+	return raw, nil
 }
 
 // Text returns an encoder scoped to this revision.

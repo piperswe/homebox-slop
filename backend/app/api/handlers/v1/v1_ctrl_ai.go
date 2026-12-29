@@ -1,11 +1,13 @@
 package v1
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -77,7 +79,9 @@ func aiError(err error) error {
 		return validate.NewRequestError(ai.ErrPolicy, http.StatusForbidden)
 	case errors.Is(err, ai.ErrMissing):
 		return validate.NewRequestError(ai.ErrMissing, http.StatusNotFound)
-	case errors.Is(err, ai.ErrInvalid), errors.Is(err, ai.ErrProbe):
+	case errors.Is(err, ai.ErrProbeBudget):
+		return validate.NewRequestError(err, http.StatusBadRequest)
+	case errors.Is(err, ai.ErrInvalid), errors.Is(err, ai.ErrProbe), errors.Is(err, ai.ErrConnectionTimeout):
 		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 	case errors.Is(err, ai.ErrKey):
 		return validate.NewRequestError(ai.ErrKey, http.StatusServiceUnavailable)
@@ -267,9 +271,38 @@ func (ctrl *V1Controller) HandleAIOverride() errchain.HandlerFunc {
 //	@Router		/v1/groups/ai/profiles/{id}/probe [post]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAIProbe() errchain.HandlerFunc {
-	return aiAction(ctrl, func(_ *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, id string, in AIProbe) (ai.Evidence, error) {
+	return aiTest(ctrl, func(ctx context.Context, rt *ai.Runtime, scope ai.Scope, id string, in AIProbe) (ai.Evidence, error) {
 		return rt.Probe(ctx, scope, in.Version, in.Feature, id, in.Consent)
 	})
+}
+
+// aiTest runs a capability test under a deadline known before the first
+// provider call: every request with every key running into its connection
+// timeout. The response gets the same time, whatever the server's write
+// timeout, and a test that could not finish in time is refused up front.
+func aiTest[O any](ctrl *V1Controller, run func(context.Context, *ai.Runtime, ai.Scope, string, AIProbe) (O, error)) errchain.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		return aiAction(ctrl, func(_ *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, id string, in AIProbe) (O, error) {
+			var zero O
+			if !in.Consent {
+				return zero, ai.ErrPolicy
+			}
+			ids := in.Profiles
+			if id != "" {
+				ids = []string{id}
+			}
+			budget, err := rt.ProbeBudget(ctx, scope, in.Version, in.Feature, ids)
+			if err != nil {
+				return zero, err
+			}
+			if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(budget)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+				return zero, err
+			}
+			bounded, cancel := context.WithTimeout(ctx, budget)
+			defer cancel()
+			return run(bounded, rt, scope, id, in)
+		})(w, r)
+	}
 }
 
 // HandleAICompare godoc
@@ -283,7 +316,7 @@ func (ctrl *V1Controller) HandleAIProbe() errchain.HandlerFunc {
 //	@Router		/v1/groups/ai/compare [post]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleAICompare() errchain.HandlerFunc {
-	return aiAction(ctrl, func(_ *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, _ string, in AIProbe) ([]ai.Evidence, error) {
+	return aiTest(ctrl, func(ctx context.Context, rt *ai.Runtime, scope ai.Scope, _ string, in AIProbe) ([]ai.Evidence, error) {
 		return rt.Compare(ctx, scope, in.Version, in.Feature, in.Profiles, in.Consent)
 	})
 }

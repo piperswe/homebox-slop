@@ -88,3 +88,30 @@ func (s *Store) secret(ctx context.Context, q reader, gid uuid.UUID, c Connectio
 	}
 	return string(value), nil
 }
+
+// sealContext separates sealed values from stored connection credentials.
+const sealContext = "homebox-ai/seal/v1/"
+
+// Seal encrypts with the policy key. aad binds the value to its owner, so a
+// value sealed for one owner cannot be opened as another's.
+func (rt *Runtime) Seal(aad, plaintext []byte) ([]byte, error) {
+	aead, err := rt.aead()
+	if err != nil {
+		return nil, err
+	}
+	return aead.Seal(nil, nil, plaintext, append([]byte(sealContext), aad...)), nil
+}
+
+// Unseal returns ErrKey when the policy has no key, the key or owner differ,
+// or the value was altered.
+func (rt *Runtime) Unseal(aad, sealed []byte) ([]byte, error) {
+	aead, err := rt.aead()
+	if err != nil {
+		return nil, err
+	}
+	plaintext, err := aead.Open(nil, nil, sealed, append([]byte(sealContext), aad...))
+	if err != nil {
+		return nil, ErrKey
+	}
+	return plaintext, nil
+}

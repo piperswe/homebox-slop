@@ -78,7 +78,8 @@
     }).format(n / 1000000);
   }
   function label(key: string) {
-    return t("ai.features." + key);
+    // A dotted feature ID cannot be a message key when another ID is its prefix.
+    return t("ai.features." + key.replaceAll(".", "_"));
   }
   function id() {
     return crypto.randomUUID();
@@ -102,7 +103,8 @@
     s.assignments ??= {};
     for (const r of setup.value?.requirements ?? []) {
       const a = (s.assignments[r.feature] ??= {
-        mode: "disabled",
+        // A stage with no assignment of its own follows the enrichment default.
+        mode: r.feature.startsWith("enrich.") ? "default" : "disabled",
         profile: "",
         alternatives: [],
         data: [],
@@ -390,10 +392,32 @@
   function availableData(f: string, k: string) {
     const a = draft.value?.assignments[f];
     if (!a) return false;
+    // Photos need a vision profile wherever vision is optional for the feature.
+    const optional = setup.value?.requirements.find(r => r.feature === f)?.optional?.includes("vision");
     return [a.profile, ...a.alternatives].every(id => {
       const p = draft.value?.profiles.find(p => p.id === id);
       const g = destination(draft.value?.connections.find(c => c.id === p?.connection)?.grant ?? "");
-      return g?.data.includes(k) && (k !== "photos" || f !== "tags" || p?.vision);
+      return g?.data.includes(k) && (k !== "photos" || !optional || p?.vision);
+    });
+  }
+  const enrichment = (f: string) => f === "enrich" || f.startsWith("enrich.");
+  function modeLabel(mode?: string) {
+    return mode === "default" ? t("ai.uses_default") : t("ai." + (mode || "disabled"));
+  }
+  // The profile a stage gets from the enrichment default, if that is assigned.
+  function defaultProfile() {
+    const a = draft.value?.assignments.enrich;
+    return a?.mode === "assigned" ? draft.value?.profiles.find(p => p.id === a.profile) : undefined;
+  }
+  // Profiles that would send photos with no operator bound on what an image costs.
+  function unboundedPhotos(f: string) {
+    const a = draft.value?.assignments[f];
+    if (a?.mode !== "assigned" || !a.data.includes("photos")) return [];
+    return [a.profile, ...a.alternatives].flatMap(id => {
+      const p = draft.value?.profiles.find(p => p.id === id);
+      const g = destination(draft.value?.connections.find(c => c.id === p?.connection)?.grant ?? "");
+      const price = p && g?.prices?.[p.model];
+      return p && price && (price.inputPerMillion ?? 0) > 0 && !price.imageTokens ? [p] : [];
     });
   }
   function testProfiles(ids: string[], task: string) {
@@ -634,7 +658,7 @@
             </div>
             <Badge variant="secondary">{{
               view.state.activeRevision
-                ? t("ai." + (view.state.active.assignments?.[r.feature]?.mode || "disabled"))
+                ? modeLabel(view.state.active.assignments?.[r.feature]?.mode)
                 : t(view.legacy.routes.some(x => x.feature === r.feature && x.available) ? "ai.legacy" : "ai.disabled")
             }}</Badge>
           </div>
@@ -911,7 +935,11 @@
         <template v-else-if="section === 'assignments'">
           <p>{{ t("ai.sensitive") }}</p>
           <label><Checkbox v-model="includeUnverified" /> {{ t("ai.include_unverified") }}</label>
-          <Card v-for="r in setup.requirements" :key="r.feature" class="grid gap-3 p-5">
+          <Card
+            v-for="r in setup.requirements.filter(r => !enrichment(r.feature))"
+            :key="r.feature"
+            class="grid gap-3 p-5"
+          >
             <h3>{{ label(r.feature) }}</h3>
             <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
               {{ t("ai.model_disappeared", { model: p.model }) }}
@@ -985,6 +1013,94 @@
                   {{ t("ai.fields." + k) }}</label
                 >
               </div>
+            </template>
+          </Card>
+          <h3>{{ t("ai.enrichment") }}</h3>
+          <p>{{ t("ai.enrichment_help") }}</p>
+          <Card
+            v-for="r in setup.requirements.filter(r => enrichment(r.feature))"
+            :key="r.feature"
+            data-ai-enrichment
+            class="grid gap-3 p-5"
+          >
+            <h4>{{ label(r.feature) }}</h4>
+            <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
+              {{ t("ai.model_disappeared", { model: p.model }) }}
+            </p>
+            <small>{{ r.operations.join(" / ") }} · {{ r.required.join(", ") }}</small>
+            <label
+              >{{ t("ai.mode")
+              }}<FormSelect
+                :model-value="draft.assignments[r.feature]!.mode"
+                :options="[
+                  ...(r.feature === 'enrich' ? [] : [{ value: 'default', label: t('ai.use_default') }]),
+                  { value: 'assigned', label: t('ai.assigned') },
+                  { value: 'disabled', label: t('ai.off') },
+                ]"
+                @update:model-value="changeMode(r.feature, $event)"
+            /></label>
+            <p v-if="draft.assignments[r.feature]!.mode === 'default'">
+              {{
+                defaultProfile()
+                  ? t("ai.uses_default_profile", { profile: defaultProfile()!.name })
+                  : draft.assignments.enrich?.mode === "assigned"
+                    ? t("ai.uses_default")
+                    : t("ai.default_off")
+              }}
+            </p>
+            <template v-if="draft.assignments[r.feature]!.mode === 'assigned'">
+              <label
+                >{{ t("ai.profile")
+                }}<FormSelect
+                  v-model="draft.assignments[r.feature]!.profile"
+                  :options="[
+                    { value: '', label: t('ai.choose'), disabled: true },
+                    ...choices(r.feature).map(p => ({
+                      value: p.id,
+                      label: `${p.name} · ${p.model} · ${verification(p, r.feature)}`,
+                    })),
+                  ]"
+                  @change="
+                    draft.assignments[r.feature]!.data = [];
+                    draft.assignments[r.feature]!.alternatives = [];
+                  "
+              /></label>
+              <label
+                >{{ t("ai.escalate")
+                }}<FormSelect
+                  :model-value="draft.assignments[r.feature]!.alternatives[0] ?? ''"
+                  :options="[
+                    { value: '', label: t('ai.no_escalation') },
+                    ...choices(r.feature)
+                      .filter(p => p.id !== draft?.assignments[r.feature]?.profile)
+                      .map(p => ({
+                        value: p.id,
+                        label: `${p.name} · ${p.model} · ${verification(p, r.feature)}`,
+                      })),
+                  ]"
+                  @update:model-value="draft.assignments[r.feature]!.alternatives = $event ? [$event] : []"
+                /><small>{{ t("ai.escalate_help") }}</small></label
+              >
+              <p>{{ t("ai.data") }}</p>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <label v-for="k in r.data" :key="k"
+                  ><Checkbox
+                    :model-value="draft.assignments[r.feature]!.data.includes(k)"
+                    :disabled="!availableData(r.feature, k) && !draft.assignments[r.feature]!.data.includes(k)"
+                    @update:model-value="
+                      draft.assignments[r.feature]!.data = toggled(
+                        draft.assignments[r.feature]!.data,
+                        k,
+                        $event === true
+                      )
+                    "
+                  />
+                  {{ t("ai.fields." + k) }}</label
+                >
+              </div>
+              <p v-for="p in unboundedPhotos(r.feature)" :key="p.id" role="status">
+                {{ t("ai.photos_unbounded", { profile: p.name, model: p.model }) }}
+              </p>
             </template>
           </Card>
         </template>
@@ -1131,7 +1247,8 @@
   [data-ai-settings] p[role="alert"] {
     color: hsl(var(--destructive));
   }
-  [data-ai-settings] h3 {
+  [data-ai-settings] h3,
+  [data-ai-settings] h4 {
     font-weight: 600;
   }
   [data-ai-settings] summary {
