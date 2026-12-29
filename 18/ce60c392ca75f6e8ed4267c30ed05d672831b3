@@ -1,0 +1,61 @@
+docs/public/api/swagger-2.0.json
+  s_26426733550e2a::t_e6b080abd3d278 15240-15242,15475-15477
+backend/internal/ai/legacy.go
+  s_26426733550e2a::t_2b2f1edc09521c 27,60
+frontend/components/AI/ProfileFields.vue
+  s_26426733550e2a::t_baa83a27e695b8 122-127
+  s_26426733550e2a::t_b511bc3deb9792 11
+backend/internal/ai/jobs.go
+  s_26426733550e2a::t_b511bc3deb9792 105,134,160,273-274,276,280,293,466,471
+  s_26426733550e2a::t_2b2f1edc09521c 156,159,161,275,277-279,281-291,302,317
+  s_26426733550e2a::t_82d0d199819a0d 292,294-295,318
+backend/internal/ai/publication_test.go
+  s_26426733550e2a::t_2b2f1edc09521c 142-144,147-148,211-218
+  s_26426733550e2a::t_b511bc3deb9792 145-146,210
+  s_26426733550e2a::t_e5e75ea7fa173d 219
+docs/public/api/swagger-2.0.yaml
+  s_26426733550e2a::t_e6b080abd3d278 9-10,163-164
+docs/public/api/openapi-3.0.json
+  s_26426733550e2a::t_e6b080abd3d278 16635-16637,16870-16872
+frontend/pages/collection/index/ai.vue
+  s_26426733550e2a::t_baa83a27e695b8 821
+  s_26426733550e2a::t_b511bc3deb9792 1063
+backend/internal/data/search/generation.go
+  s_26426733550e2a::t_2b2f1edc09521c 230
+  s_26426733550e2a::t_b511bc3deb9792 200
+backend/internal/ai/admin.go
+  s_26426733550e2a::t_b511bc3deb9792 105
+  s_26426733550e2a::t_2b2f1edc09521c 72-81,101-104
+backend/internal/ai/transport.go
+  s_26426733550e2a::t_b511bc3deb9792 165,204-209
+  s_26426733550e2a::t_173aa64f1f9326 114,116-143
+  s_26426733550e2a::t_2b2f1edc09521c 115,189
+backend/app/api/static/docs/openapi-3.yaml
+  s_26426733550e2a::t_d8de4384730a34 10046-10047,10200-10201
+docs/public/api/openapi-3.0.yaml
+  s_26426733550e2a::t_e6b080abd3d278 10046-10047,10200-10201
+backend/app/api/static/docs/docs.go
+  s_26426733550e2a::t_12239010a059a9 15243-15245,15478-15480
+backend/app/api/static/docs/openapi-3.json
+  s_26426733550e2a::t_2282643cc1f052 16635-16637,16870-16872
+backend/app/api/static/docs/swagger.json
+  s_26426733550e2a::t_8cf1f17c1dc1c2 15240-15242,15475-15477
+backend/app/api/static/docs/swagger.yaml
+  s_26426733550e2a::t_fafa8192419f2f 9-10,163-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18ce60c392ca75f6e8ed4267c30ed05d672831b3",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
