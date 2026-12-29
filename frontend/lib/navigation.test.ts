@@ -8,6 +8,7 @@ import {
   collectionTabs,
   navigationGroups,
   quickAddSection,
+  samePath,
   sectionFor,
   settingsSections,
 } from "./navigation";
@@ -109,5 +110,13 @@ test("every label exists", () => {
 test("aria-current tells the page itself from one below it", () => {
   expect(ariaCurrent(true, "/tags", "/tags")).toBe("page");
   expect(ariaCurrent(true, "/tags", "/tag/1b2c")).toBe("true");
+  expect(ariaCurrent(true, "/tags", "/tags/")).toBe("page");
   expect(ariaCurrent(false, "/tags", "/home")).toBeUndefined();
+});
+
+test("a slash at the end does not make it another page", () => {
+  expect(samePath("/search/", "/search")).toBe(true);
+  expect(samePath("/", "/")).toBe(true);
+  expect(samePath("/tags", "/tag")).toBe(false);
+  expect(samePath("/", "/search")).toBe(false);
 });

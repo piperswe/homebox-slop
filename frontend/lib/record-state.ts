@@ -21,7 +21,7 @@ export class RecordError extends Error {
 
 /** Entities, tags and templates: the server refuses any other id with a 400, not a 404. */
 export function isRecordId(id: string): boolean {
-  return /^[\da-f]{8}-?[\da-f]{4}-?[\da-f]{4}-?[\da-f]{4}-?[\da-f]{12}$/i.test(id);
+  return /^([\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}|[\da-f]{32})$/i.test(id);
 }
 
 /** The asset IDs the server can parse: digits, with at most one hyphen between them. */
@@ -36,6 +36,14 @@ export function isAssetId(id: string): boolean {
 export function recordFailure(response: FailedResponse | null | undefined, validId: boolean): RecordFailure {
   if (!validId) return "missing";
   return !response?.networkError && response?.status === 404 ? "missing" : "failed";
+}
+
+/**
+ * Whether the server no longer gives this record out, so that a copy on screen must
+ * go too. An unreachable or failing server says nothing about the record.
+ */
+export function isRefusal(response: FailedResponse): boolean {
+  return !response.networkError && [401, 403, 404].includes(response.status ?? 0);
 }
 
 /** The RecordError behind an error from useAsyncData, which wraps what its handler throws. */

@@ -9,7 +9,7 @@
   const api = useUserApi();
   const { tenant, session } = useGarageContext();
   const attempt = ref(0);
-  const { state, loading, lost } = useRecordState();
+  const { state, loading, read, lost } = useRecordState();
   watch(
     [tenant, session, () => route.fullPath, attempt],
     async ([group, user, path], _, onCleanup) => {
@@ -18,7 +18,7 @@
       const id = String(route.params.id);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      const response = await api.items.detailContext(id, group, controller.signal).catch(() => null);
+      const response = await read(id, () => api.items.detailContext(id, group, controller.signal));
       if (controller.signal.aborted || router.currentRoute.value.fullPath !== path) return;
       if (!response || response.error || response.data.garage.groupId !== group || response.data.item.id !== id) {
         lost(id, response);

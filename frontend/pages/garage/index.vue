@@ -242,7 +242,7 @@
 
     <p v-if="readOnly" role="status" class="rounded-lg border bg-card p-4">{{ $t("garage.offline") }}</p>
     <template v-else>
-      <AppFeatureOff v-if="page && !page.enabled" :feature="$t('garage.title')" />
+      <AppFeatureOff v-if="tenant && page && !page.enabled" :feature="$t('garage.title')" :collection="tenant" />
       <p v-else-if="page && !page.canWrite" class="rounded-lg border bg-card p-4">{{ $t("garage.paused") }}</p>
       <OwnershipCostPanel v-if="page?.enabled && view === 'list'" />
       <nav v-if="view === 'list'" :aria-label="$t('garage.lifecycle_filter')" class="flex flex-wrap gap-2">

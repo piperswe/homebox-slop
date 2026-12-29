@@ -83,6 +83,7 @@
   });
 
   const props = defineProps<{ adaptiveContext: ItemDetailContext }>();
+  const emit = defineEmits<{ missing: [] }>();
   const { readOnly } = useGarageContext();
   let pristine = "";
   let originalSerial = "";
@@ -161,7 +162,11 @@
     if (!target.current()) return;
     const uploadSeq = uploader.stored.value?.seq ?? 0;
     const result = await loadDraft().catch(error => {
-      if (error instanceof RecordError && target.current()) unavailable(error);
+      if (error instanceof RecordError && target.current()) {
+        unavailable(error);
+        // The page around this form still shows the item, which was deleted meanwhile.
+        if (recordFailure(error, true) === "missing") emit("missing");
+      }
       throw error;
     });
     if (!target.current()) return;

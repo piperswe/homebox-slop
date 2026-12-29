@@ -277,6 +277,11 @@
       window.history.replaceState({ ...entry, searchScroll: window.scrollY }, "");
     }
   });
+  // Wherever the page is by then, only the visitor's own doing outranks that position:
+  // the router has tried it already and got as far as the page was long.
+  let touched = false;
+  for (const event of ["wheel", "touchmove", "pointerdown", "keydown"])
+    useEventListener(window, event, () => (touched = true), { passive: true });
   onMounted(async () => {
     await startRouteRestore(false);
     if (left) return;
@@ -287,7 +292,7 @@
     // The results are hidden until the loading indicator's minimum time is up.
     await until(loading).toBe(false);
     await nextTick();
-    if (!left && window.scrollY === 0) window.scroll({ top: returnedTo });
+    if (!left && !touched) window.scroll({ top: returnedTo });
   });
 
   const locationsStore = useLocationStore();

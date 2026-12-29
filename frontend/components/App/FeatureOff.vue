@@ -2,22 +2,20 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
 
-  /** Shown in place of Garage or Cable Library while the collection has it turned off. */
-  defineProps<{ feature: string }>();
+  /** Shown in place of Garage or Cable Library while `collection` has it turned off. */
+  const props = defineProps<{ feature: string; collection: string }>();
 
   const { t } = useI18n();
   const auth = useAuthContext();
-  const { tenant } = useGarageContext();
   const nuxt = useNuxtApp();
 
   // Only owners can change collection settings. Until a live answer says which this
   // is, both facts are shown and no role is claimed.
   const role = ref<"owner" | "member" | null>(null);
   watch(
-    [tenant, () => auth.sessionVersion],
+    [() => props.collection, () => auth.sessionVersion],
     async ([id], _, onCleanup) => {
       role.value = null;
-      if (!id) return;
       const request = new AbortController();
       onCleanup(() => request.abort());
       try {

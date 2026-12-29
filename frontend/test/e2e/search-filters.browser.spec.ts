@@ -300,6 +300,42 @@ test.describe("search filters and jump rail", () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
+  test("the way back holds its place where the page scrolls before its results are in", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 320 });
+    // Slow enough for the router to have scrolled as far as the loading page goes.
+    let slow = false;
+    await page.route(
+      url => url.pathname === "/api/v1/entities",
+      async route => {
+        if (slow) await new Promise(resolve => setTimeout(resolve, 1_500));
+        await route.continue().catch(() => undefined);
+      }
+    );
+    await page.goto("/search?orderBy=name");
+    const last = page.getByRole("link", { name: "a-thing 19" }).first();
+    const open = async () => {
+      await last.scrollIntoViewIfNeeded();
+      const before = await page.evaluate(() => window.scrollY);
+      await last.tap();
+      await expect(page.getByRole("heading", { name: "a-thing 19", level: 1 })).toBeVisible();
+      await page.getByRole("link", { name: "Back to Search", exact: true }).tap();
+      return before;
+    };
+    slow = true;
+    const before = await open();
+    expect(before).toBeGreaterThan(300);
+    await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(50);
+    await expect(last).toBeInViewport();
+
+    // Someone who has started to scroll or type is left where they are.
+    await open();
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Home");
+    await expect(names(page).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(before - 50);
+  });
+
   test("field filters and their chips stay in step", async ({ page }) => {
     await page.goto("/search?orderBy=name&fieldSelector=true&fields=Shelf%3Dtop");
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });

@@ -241,7 +241,7 @@
         {{ $t("cables.ui.failure_count", { count: counts.recentFailures }) }}
       </template>
     </AppPageHeader>
-    <AppFeatureOff v-if="blocked === 'off'" :feature="$t('cables.settings.title')" />
+    <AppFeatureOff v-if="tenant && blocked === 'off'" :feature="$t('cables.settings.title')" :collection="tenant" />
     <p v-else-if="blocked === 'denied'" class="rounded-lg border bg-card p-4">{{ $t("cables.ui.no_access") }}</p>
     <div v-else-if="blocked === 'failed'" role="alert" class="flex flex-wrap items-center gap-3">
       <p>{{ $t("cables.ui.load_failed") }}</p>

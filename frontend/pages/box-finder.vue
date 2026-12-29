@@ -10,8 +10,12 @@
 
     <BoxFinderFlashOverlay :kind="feedback.flash.value" :sequence="feedback.flashSequence.value" />
 
-    <div class="pointer-events-none absolute inset-0 z-20 flex flex-col">
-      <header class="pointer-events-auto flex flex-col gap-2 bg-background/80 px-4 py-3 backdrop-blur-sm">
+    <!-- Controls above and below the picture, or on either side of it where that is too low, as on a phone
+         held sideways. Either way they scroll rather than run out of the page. -->
+    <div class="pointer-events-none absolute inset-0 z-20 flex flex-col short:flex-row">
+      <header
+        class="pointer-events-auto flex min-h-0 flex-col gap-2 overflow-y-auto bg-background/80 px-4 py-3 backdrop-blur-sm *:shrink-0 short:w-2/5 short:max-w-80"
+      >
         <AppPageHeader :title="t('box_finder.title')" :back="back" class="mb-0">
           <template #actions>
             <Button
@@ -48,10 +52,12 @@
         </div>
       </header>
 
-      <div ref="scanStatus" class="relative" />
-      <div class="grow" />
+      <div ref="scanStatus" class="relative short:grow" />
+      <div class="grow short:hidden" />
 
-      <footer class="pointer-events-auto flex flex-col items-center gap-2 bg-background/80 p-3 backdrop-blur-sm">
+      <footer
+        class="pointer-events-auto flex min-h-0 flex-col items-center gap-2 overflow-y-auto bg-background/80 p-3 backdrop-blur-sm *:shrink-0 short:w-1/3 short:max-w-64"
+      >
         <div v-if="camera.error.value" class="flex flex-col items-center gap-2 text-center" role="alert">
           <p class="text-sm text-foreground">{{ t(camera.error.value) }}</p>
           <Button variant="outline" size="sm" @click="camera.start()">{{ t("box_finder.retry") }}</Button>
@@ -88,10 +94,10 @@
 
     <section
       v-if="panel"
-      class="absolute inset-x-0 bottom-0 z-40 flex max-h-[70dvh] flex-col gap-3 rounded-t-xl border-t bg-background p-4 text-foreground shadow-lg"
+      class="absolute inset-x-0 bottom-0 z-40 flex max-h-[min(70dvh,100%)] flex-col gap-3 rounded-t-xl border-t bg-background p-4 text-foreground shadow-lg short:max-h-full"
       :aria-label="panelTitle"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <h2 class="min-w-0 grow truncate text-base font-semibold">
           {{ panelTitle }}
         </h2>
@@ -99,20 +105,23 @@
           <MdiClose class="size-5" />
         </Button>
       </div>
-      <BoxFinderTargetPicker v-if="panel === 'picker'" @select="select" />
-      <BoxFinderSettingsPanel
-        v-else-if="panel === 'settings'"
-        v-model:prefs="feedback.prefs.value"
-        class="overflow-y-auto"
-        :can-vibrate="feedback.canVibrate"
-        :has-torch="camera.hasTorch.value"
-        @test="feedback.test"
-      />
-      <BoxFinderMatchPanel
-        v-else-if="inventoryMatch"
-        :containers="inventoryMatch.containers"
-        :contents="inventoryMatch.contents"
-      />
+      <!-- Too low a page leaves the lists inside no room of their own: all of it scrolls instead. -->
+      <div class="flex min-h-0 flex-col short:block short:overflow-y-auto">
+        <BoxFinderTargetPicker v-if="panel === 'picker'" @select="select" />
+        <BoxFinderSettingsPanel
+          v-else-if="panel === 'settings'"
+          v-model:prefs="feedback.prefs.value"
+          class="overflow-y-auto"
+          :can-vibrate="feedback.canVibrate"
+          :has-torch="camera.hasTorch.value"
+          @test="feedback.test"
+        />
+        <BoxFinderMatchPanel
+          v-else-if="inventoryMatch"
+          :containers="inventoryMatch.containers"
+          :contents="inventoryMatch.contents"
+        />
+      </div>
     </section>
   </div>
 </template>

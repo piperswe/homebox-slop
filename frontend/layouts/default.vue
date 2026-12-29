@@ -371,6 +371,7 @@
     settingsSections,
     type Section,
     type SectionId,
+    samePath,
   } from "~~/lib/navigation";
 
   function skipToContent() {
@@ -483,7 +484,7 @@
   const route = useRoute();
   const router = useRouter();
 
-  const onSearchPage = computed(() => route.path === "/search");
+  const onSearchPage = computed(() => samePath(route.path, "/search"));
   watch(
     () => route.path,
     () => (searchOpen.value = false)

@@ -20,7 +20,7 @@
   const preferences = useViewPreferences();
   const auth = useAuthContext();
   const items = shallowRef<EntitySummary[]>([]);
-  const { state, loading, lost } = useRecordState(isAssetId);
+  const { state, loading, lost } = useRecordState({ validId: isAssetId });
   let active: AbortController | undefined;
   let stopRecovery: (() => void) | undefined;
 

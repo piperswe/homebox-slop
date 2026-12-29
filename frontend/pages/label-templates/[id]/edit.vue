@@ -125,6 +125,16 @@
     offsetY.value = tpl.offsetY ?? 0;
   }
 
+  // Never over a design that has loaded meanwhile.
+  const unavailable = useUnavailableOffline(() => {
+    if (!savedTemplate.value) void refresh();
+  });
+  watch([template, loadError], () => {
+    const failure = asRecordError(loadError.value);
+    if (failure) unavailable(failure);
+    else if (template.value) unavailable({});
+  });
+
   watch(scopeKey, () => (savedTemplate.value = null), { flush: "sync" });
   watch(
     [template, scopeKey],

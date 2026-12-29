@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isAssetId, isRecordId, recordFailure, RecordError } from "./record-state";
+import { isAssetId, isRecordId, isRefusal, recordFailure, RecordError } from "./record-state";
 
 test.each([
   [{ status: 404 }, "missing"],
@@ -25,6 +25,10 @@ describe("ids", () => {
     expect(isRecordId("0D562EC88E3F4E969C9762CF8EA9376C")).toBe(true);
     expect(isRecordId("not-a-real-id")).toBe(false);
     expect(isRecordId("000-001")).toBe(false);
+    expect(isRecordId("undefined")).toBe(false);
+    // uuid.Parse wants every hyphen or none.
+    expect(isRecordId("0d562ec88e3f-4e96-9c97-62cf8ea9376c")).toBe(false);
+    expect(isRecordId("0d562ec8-8e3f4e969c9762cf8ea9376c")).toBe(false);
   });
 
   test("assets use numbers, as ParseAssetID reads them", () => {
@@ -33,6 +37,13 @@ describe("ids", () => {
       expect(isAssetId(id), id).toBe(false);
     }
   });
+});
+
+test("only the server's own answer takes a shown record away", () => {
+  for (const status of [401, 403, 404]) expect(isRefusal({ status }), String(status)).toBe(true);
+  for (const status of [200, 400, 500, 503]) expect(isRefusal({ status }), String(status)).toBe(false);
+  expect(isRefusal({ status: 404, networkError: true })).toBe(false);
+  expect(isRefusal({ status: 0, networkError: true })).toBe(false);
 });
 
 test("RecordError keeps the status and the network flag", () => {

@@ -90,6 +90,36 @@ async function hover(page: Page, target: Locator) {
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const destinations = [...navigationGroups.flatMap(group => group.sections), ...settingsSections].map(({ to }) => to);
 
+/** What the collection picker leaves behind for a page that is not loaded again. */
+async function switchCollection(page: Page, collection: string) {
+  await page.evaluate(value => {
+    const key = "homebox/active-collection";
+    const oldValue = sessionStorage.getItem(key);
+    sessionStorage.setItem(key, value);
+    window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: value, storageArea: sessionStorage }));
+  }, collection);
+}
+
+const activeCollection = (page: Page) => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
+
+async function pullToRefresh(page: Page) {
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+}
+
 async function currentEntries(page: Page) {
   return sidebar(page)
     .locator("[aria-current]")
@@ -312,6 +342,18 @@ test("the Search page has one search box, and the header offers one elsewhere", 
   await expect(page.locator("main").getByRole("textbox", { name: "Search", exact: true })).toHaveValue("van");
   await expect(header).toHaveCount(0);
   await expect(appHeader(page).getByRole("button", { name: "Scanner" })).toBeVisible();
+
+  // Also at the address with a slash at the end, and on the way back to it.
+  await page.goto("/search/?q=drill");
+  const results = page.locator("[data-list-row] h2");
+  await expect(results).toHaveText(["Cordless drill"]);
+  await expect(header).toHaveCount(0);
+  await expect(sidebar(page).locator("[aria-current]")).toHaveAttribute("aria-current", "page");
+  await results.first().click();
+  await expect(title(page, "Cordless drill")).toBeVisible();
+  await page.getByRole("link", { name: "Back to Search", exact: true }).click();
+  await expect(results).toHaveText(["Cordless drill"]);
+  await expect(page).toHaveURL(/q=drill/);
 });
 
 for (const width of [1440, 390]) {
@@ -405,6 +447,16 @@ test.describe("missing records", () => {
       [`/label-templates/${missing}/edit`, "Label template not found", "/label-templates"],
       ["/assets/999-999", "Asset not found", "/search"],
       ["/assets/not-a-number", "Asset not found", "/search"],
+      // What a link made from a missing value looks like: no request can be made for these.
+      ["/item/undefined", "Item not found", "/search"],
+      ["/item/undefined/edit", "Item not found", "/search"],
+      ["/garage/undefined", "Item not found", "/search"],
+      ["/location/undefined", "Location not found", "/locations"],
+      ["/location/null/edit", "Location not found", "/locations"],
+      ["/tag/undefined", "Tag not found", "/tags"],
+      ["/template/null", "Template not found", "/templates"],
+      ["/label-templates/undefined/edit", "Label template not found", "/label-templates"],
+      ["/assets/undefined", "Asset not found", "/search"],
     ] as const) {
       await page.goto(path);
       await expect(title(page, heading), path).toBeVisible();
@@ -455,6 +507,219 @@ test.describe("missing records", () => {
       }
     }
   });
+});
+
+test("an item deleted before its editor has loaded leaves nothing of it on screen", async ({ page }) => {
+  const ids = await signIn(page);
+  const draft = (url: URL) => url.pathname.endsWith(`/entities/${ids.item}/detail-edit`);
+  const main = page.getByRole("main");
+  await page.route(draft, refuse(404));
+  await page.goto(`/item/${ids.item}/edit`);
+  await expect(title(page, "Item not found")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(main).not.toContainText("Cordless drill");
+  await expect(main.getByRole("tab")).toHaveCount(0);
+
+  // A failure leaves the item, and the form comes back with its values.
+  await page.unroute(draft);
+  await page.route(draft, refuse(500));
+  await page.goto(`/item/${ids.item}/edit`);
+  const alert = main.getByRole("alert").filter({ hasText: "Failed to load item" });
+  await expect(alert).toBeVisible();
+  await expect(title(page, "Cordless drill")).toBeVisible();
+  await page.unroute(draft);
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(main.getByLabel(/^\W*Name/).first()).toHaveValue("Cordless drill");
+});
+
+test.describe("a record on screen that is loaded again", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  for (const [kind, name, heading] of [
+    ["item", "Cordless drill", "Item not found"],
+    ["location", "Tool cupboard", "Location not found"],
+    ["tag", "Workshop", "Tag not found"],
+  ] as const) {
+    test(`${kind}: stays through an outage and goes when it is deleted or refused`, async ({ page }) => {
+      const ids = await signIn(page);
+      const reads = (url: URL) =>
+        url.pathname.startsWith(`/api/v1/${kind === "tag" ? "tags" : "entities"}/${ids[kind]}`);
+      await page.goto(`/${kind}/${ids[kind]}`);
+      await expect(title(page, name)).toBeVisible();
+      const reload = async (answer: (route: Route) => unknown) => {
+        await page.unroute(reads);
+        // A pull is ignored while the one before it is still being answered.
+        await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+        const asked = page.waitForRequest(request => reads(new URL(request.url())));
+        await page.route(reads, answer);
+        await pullToRefresh(page);
+        await asked;
+      };
+      await reload(refuse(500));
+      await page.waitForTimeout(500);
+      await expect(title(page, name)).toBeVisible();
+
+      await reload(refuse(403));
+      const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${kind}` });
+      await expect(alert).toBeVisible();
+      await expect(title(page, name)).toHaveCount(0);
+      await page.unroute(reads);
+      await alert.getByRole("button", { name: "Try again" }).click();
+      await expect(title(page, name)).toBeVisible();
+
+      await reload(refuse(404));
+      await expect(title(page, heading)).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    });
+  }
+});
+
+test.describe("a collection that changes under the page", () => {
+  /** An owner of two collections, with the first one selected. */
+  async function twoCollections(page: Page) {
+    const session = await register(page, "Switcher");
+    await setSessionCookies(page, session);
+    const first = (await send(page, session, "GET", "/groups")).id as string;
+    const second = (await send(page, session, "POST", "/groups", { name: "Second collection" })).id as string;
+    return { session, first, second };
+  }
+
+  test("a template is asked for, shown and deleted only where it belongs", async ({ page }) => {
+    const { session, first, second } = await twoCollections(page);
+    const { id } = await send(page, session, "POST", "/templates", { name: "First's template", defaultQuantity: 1 });
+    const asked: [string, string | undefined][] = [];
+    let failing = true;
+    let held: Promise<void> | undefined;
+    await page.route(`**/api/v1/templates/${id}`, async route => {
+      asked.push([route.request().method(), route.request().headers()["x-tenant"]]);
+      if (failing) return refuse(500)(route);
+      const response = await route.fetch();
+      await held;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    await page.goto(`/template/${id}`);
+    await expect.poll(() => activeCollection(page)).toBe(first);
+    const alert = page.getByRole("alert").filter({ hasText: "Failed to load template" });
+    await expect(alert).toBeVisible();
+
+    // Another collection: it is asked for there, where it does not exist.
+    failing = false;
+    await switchCollection(page, second);
+    await expect(title(page, "Template not found")).toBeVisible();
+    expect(asked.at(-1)).toEqual(["GET", second]);
+
+    // Back in its own, a confirmation from before the next switch deletes nothing.
+    await switchCollection(page, first);
+    await expect(title(page, "First's template")).toBeVisible();
+    await page.getByRole("main").getByRole("button", { name: "Delete", exact: true }).click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toBeVisible();
+    await switchCollection(page, second);
+    await expect(page.getByText("First's template", { exact: true })).toHaveCount(0);
+    const yes = confirm.getByRole("button", { name: /confirm|delete/i });
+    if (await yes.isVisible()) await yes.click();
+    await page.waitForTimeout(500);
+    expect(asked.map(([method]) => method)).not.toContain("DELETE");
+
+    // An answer that arrives after the switch is not shown either.
+    const late = Promise.withResolvers<void>();
+    held = late.promise;
+    const before = asked.length;
+    await switchCollection(page, first);
+    await expect.poll(() => asked.length).toBeGreaterThan(before);
+    held = undefined;
+    await switchCollection(page, second);
+    await expect(title(page, "Template not found")).toBeVisible();
+    late.resolve();
+    await page.waitForTimeout(500);
+    await expect(title(page, "Template not found")).toBeVisible();
+  });
+
+  for (const kind of ["tag", "location"] as const) {
+    test(`a ${kind}'s page can still be opened again from "Try again"`, async ({ page }) => {
+      const { session, second } = await twoCollections(page);
+      const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+      const { id } =
+        kind === "tag"
+          ? await send(page, session, "POST", "/tags", { name: "First's record" })
+          : await send(page, session, "POST", "/entities", {
+              name: "First's record",
+              quantity: 1,
+              entityTypeId: types.find(type => type.isLocation)!.id,
+            });
+      await page.goto(`/${kind}/${id}`);
+      await expect(title(page, "First's record")).toBeVisible();
+      await switchCollection(page, second);
+      const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${kind}` });
+      await expect(alert).toBeVisible();
+      await alert.getByRole("button", { name: "Try again" }).click();
+      await expect(title(page, `${kind === "tag" ? "Tag" : "Location"} not found`)).toBeVisible();
+    });
+  }
+
+  test("Cable Library's help follows the role in the collection it asks about", async ({ page }) => {
+    const { first, second } = await twoCollections(page);
+    // An owner of the first, a member of the second.
+    await page.route("**/api/v1/groups/members", async route => {
+      const rows = await (await route.fetch()).json();
+      const role = route.request().headers()["x-tenant"] === second ? "user" : "owner";
+      await route.fulfill({ json: rows.map((row: object) => ({ ...row, role })) });
+    });
+    await page.goto("/cables");
+    const off = page.locator("[data-feature-off]");
+    await expect(off).toContainText("You can turn it on in Collection Settings.");
+    await switchCollection(page, second);
+    await expect(off).toContainText("Only an owner of this collection can turn it on.");
+    await expect(off.getByRole("link")).toHaveCount(0);
+    await switchCollection(page, first);
+    await expect(off).toContainText("You can turn it on in Collection Settings.");
+  });
+});
+
+test("a label template that loads after a retry is not loaded again over the design", async ({ page }) => {
+  const session = await register(page, "Designer");
+  await setSessionCookies(page, session);
+  const { id } = await send(page, session, "POST", "/label-templates", {
+    name: "Shelf label",
+    width: 62,
+    height: 29,
+    dpi: 300,
+    outputFormat: "png",
+  });
+  let reachable = false;
+  let reads = 0;
+  await page.route(`**/api/v1/label-templates/${id}`, route => {
+    if (!reachable) return route.abort("failed");
+    reads++;
+    return route.continue();
+  });
+  await page.goto("/home");
+  await expect(title(page, "Home")).toBeVisible();
+  await page.route("**/api/v1/status**", route => route.abort("failed"));
+  await page.goto(`/label-templates/${id}/edit`);
+  await expect(page.getByText("This page isn't available offline.")).toBeVisible();
+  reachable = true;
+  await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  const name = page.getByRole("textbox", { name: "Template name" });
+  await expect(name).toHaveValue("Shelf label");
+  await name.fill("Half-typed name");
+  const before = reads;
+  await page.unroute("**/api/v1/status**");
+  const checked = page.waitForResponse("**/api/v1/status**");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await checked;
+  await page.waitForTimeout(1_000);
+  await expect(name).toHaveValue("Half-typed name");
+  expect(reads).toBe(before);
+
+  // Without a retry, it loads by itself once the server is back.
+  reachable = false;
+  await page.route("**/api/v1/status**", route => (reachable ? route.continue() : route.abort("failed")));
+  page.on("dialog", dialog => void dialog.accept());
+  await page.goto(`/label-templates/${id}/edit`);
+  await expect(page.getByRole("alert").filter({ hasText: "Failed to load label template" })).toBeVisible();
+  reachable = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(name).toHaveValue("Shelf label", { timeout: 20_000 });
 });
 
 test("a label template or asset lookup that fails can be tried again where it is", async ({ page }) => {

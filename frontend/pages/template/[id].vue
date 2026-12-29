@@ -34,7 +34,6 @@
 
   const { activeDialog, openDialog, closeDialog } = useDialog();
   const route = useRoute();
-  const api = useUserApi();
   const confirm = useConfirm();
 
   const tagStore = useTagStore();
@@ -44,30 +43,58 @@
 
   const { t } = useI18n();
 
+  const nuxt = useNuxtApp();
+  const auth = useAuthContext();
+  const preferences = useViewPreferences();
+
+  // Everything here belongs to one collection, session and template. The collection
+  // can change under the page, so each request names the one it is for.
+  const collection = computed(() => preferences.value.collectionId ?? auth.user?.defaultGroupId ?? null);
+  const scopeKey = computed(
+    () => `template-detail:${JSON.stringify([auth.sessionVersion, collection.value, templateId.value])}`
+  );
+  let mounted = true;
+  onBeforeUnmount(() => (mounted = false));
+  function capture() {
+    const key = scopeKey.value;
+    const group = collection.value;
+    return {
+      key,
+      id: templateId.value,
+      current: () => mounted && scopeKey.value === key,
+      client: () => nuxt.runWithContext(() => useUserApi(group)),
+    };
+  }
+
   const unavailable = useUnavailableOffline(() => refresh());
-  const { state, loading, lost } = useRecordState();
-  const { data: template, refresh } = useAsyncData(templateId.value, async () => {
-    const id = templateId.value;
-    loading();
-    const result = await api.templates.get(id).catch(() => null);
+  const { state, read, lost } = useRecordState();
+  const { data: loaded, refresh } = useAsyncData(scopeKey, async () => {
+    const target = capture();
+    const result = await read(target.id, async () => (await target.client()).templates.get(target.id));
+    if (!target.current()) return;
     if (result) unavailable(result);
-    if (!result || result.error || !result.data) {
-      lost(id, result);
+    if (!result || result.error || result.data?.id !== target.id || !Array.isArray(result.data.fields)) {
+      lost(target.id, result);
       return;
     }
-    return result.data;
+    return { key: target.key, template: result.data };
   });
+  const template = computed(() => (loaded.value?.key === scopeKey.value ? loaded.value.template : undefined));
 
   async function confirmDelete() {
+    const target = capture();
     const { isCanceled } = await confirm.open({
       title: t("components.template.card.delete"),
       message: t("components.template.confirm_delete"),
       tone: "destructive",
     });
-    if (isCanceled) return;
+    if (isCanceled || !target.current()) return;
 
-    const { error } = await api.templates.delete(templateId.value);
-    if (error) {
+    const client = await target.client();
+    if (!target.current()) return;
+    const result = await client.templates.delete(target.id).catch(() => null);
+    if (!target.current()) return;
+    if (!result || result.error) {
       toast.error(t("components.template.toast.delete_failed"));
       return;
     }
@@ -82,8 +109,6 @@
   };
 
   const updating = ref(false);
-  const nuxt = useNuxtApp();
-  const auth = useAuthContext();
   const { tenant, readOnly } = useGarageContext();
   let updateRevision = 0;
   watch(
@@ -212,7 +237,7 @@
         toast.error(t("components.template.toast.update_failed"));
         return;
       }
-      template.value = data;
+      loaded.value = { key: scopeKey.value, template: data };
       toast.success(t("components.template.toast.updated"));
       closeDialog(DialogID.UpdateTemplate);
     } catch {

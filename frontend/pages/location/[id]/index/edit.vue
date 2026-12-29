@@ -89,7 +89,7 @@
     // Never over a form that has loaded meanwhile.
     if (!item.value) void refresh();
   });
-  const { state, loading, lost } = useRecordState();
+  const { state, loading, read, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
   const {
     data: nullableItem,
     refresh,
@@ -101,7 +101,7 @@
       loading();
       await itemWrites.idle();
       if (!target.current()) return;
-      const result = await api.items.get(target.id).catch(() => null);
+      const result = await read(target.id, () => api.items.get(target.id));
       if (!target.current()) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
@@ -350,7 +350,7 @@
 </script>
 
 <template>
-  <DetailStatus v-if="!item" record="location" :state="state" @retry="refresh()" />
+  <DetailStatus v-if="!item" record="location" :state="state" @retry="retry(refresh)" />
   <div v-else class="pb-8">
     <ItemImageDialog />
     <ItemDocumentDialog />

@@ -406,6 +406,51 @@ test("an item's actual location wins over legacy Box Code fields", async ({ page
   await expect(page.getByRole("link", { name })).toBeVisible();
 });
 
+test("every control can be reached on a phone held sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 320 });
+  await page.addInitScript(installCamera);
+  await page.addInitScript(() => {
+    navigator.mediaDevices.enumerateDevices = async () =>
+      ["a", "b"].map(id => ({ deviceId: id, groupId: id, kind: "videoinput", label: id }) as MediaDeviceInfo);
+  });
+  const headers = await login(page);
+  const { itemId, locationId } = await inventory(page, headers);
+  await page.route("**/api/v1/entities?*", async route => {
+    // A container as well as a content, so there are two targets to choose from.
+    if (!new URL(route.request().url()).searchParams.has("parentItemIds")) return route.fallback();
+    const item = await (await page.request.get(`/api/v1/entities/${itemId}`, { headers })).json();
+    await route.fulfill({ json: { items: [item], total: 1, page: 1, pageSize: 1 } });
+  });
+  const main = page.locator("main");
+  const reach = async (name: string) => {
+    const button = main.getByRole("button", { name, exact: true });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button, name).toBeInViewport({ ratio: 1 });
+    await button.click({ trial: true });
+  };
+  await page.goto(`/box-finder?item=${itemId}`);
+  await expect(main.locator("[aria-pressed]")).toHaveCount(2);
+  for (const name of ["Feedback settings", "Switch Camera"]) await reach(name);
+  for (const option of await main.locator("[aria-pressed]").all()) {
+    await option.scrollIntoViewIfNeeded();
+    await option.click({ trial: true });
+  }
+  await main.getByRole("button", { name: "Feedback settings" }).click();
+  await reach("Close");
+  // The panel stays within the page, and its last control can be scrolled to.
+  const panel = main.getByRole("region", { name: "Feedback settings" });
+  const [inner, outer] = [(await panel.boundingBox())!, (await main.boundingBox())!];
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y - 1);
+  const last = panel.getByRole("button").last();
+  await last.scrollIntoViewIfNeeded();
+  await last.click({ trial: true });
+  await main.getByRole("button", { name: "Close" }).click();
+
+  await page.route(`**/api/v1/entities/${locationId}**`, route => route.abort("failed"));
+  await page.goto(`/box-finder?location=${locationId}`);
+  for (const name of ["Retry", "Switch Camera"]) await reach(name);
+});
+
 test("a dismissed target picker can be opened again", async ({ page }) => {
   await page.addInitScript(installCamera);
   await login(page);

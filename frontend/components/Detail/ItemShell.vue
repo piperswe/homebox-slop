@@ -12,7 +12,7 @@
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
-  import { isRecordId, recordFailure, type RecordFailure } from "~/lib/record-state";
+  import { isRecordId, isRefusal, recordFailure, type RecordFailure } from "~/lib/record-state";
   import VehicleOverview from "./VehicleOverview.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
@@ -226,9 +226,21 @@
       throw error;
     }
   }
+  /** Nothing of a record that is gone stays on screen, also when it is a panel or the editor that finds out. */
+  function recordMissing() {
+    failed.value = true;
+    failure.value = "missing";
+    denied = true;
+    snapshot.value = false;
+    context.value = undefined;
+  }
   async function readItem(id: string) {
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
+    if (!isRecordId(id)) {
+      recordMissing();
+      throw new Error(t("items.toast.failed_load_item"));
+    }
     const target = pageContext.capture(id);
     const current = () => target.current() && !scope.signal.aborted;
     missingNetwork.value = false;
@@ -238,6 +250,8 @@
         : await boundedRead(signal => api.items.detailContext(id, group, signal), detailReadTimeout);
     if (!current()) throw new DOMException("Item scope ended", "AbortError");
     const networkError = !response || response.networkError;
+    // The server is back, so this load need not be repeated once a probe says so.
+    if (!networkError) unavailable({});
     if (!context.value && networkError && !denied) {
       const cached = cachedGroup.value;
       if (readOnly.value || (cached?.tenant === group && cached.session === session.value)) {
@@ -249,7 +263,7 @@
           // A pre-upgrade worker may have stored a full entity under this key.
           return { ...saved, data: { ...saved.data, serialNumber: "" } };
         }
-        if (saved && [401, 403, 404].includes(saved.status)) denied = true;
+        if (saved && isRefusal(saved)) denied = true;
       }
     }
     if (!response || response.error || response.data.garage?.groupId !== group || response.data.item?.id !== id) {
@@ -257,7 +271,7 @@
       failure.value = recordFailure(response, isRecordId(id));
       missingNetwork.value = networkError && !denied;
       snapshot.value = false;
-      if (response && [401, 403, 404].includes(response.status)) {
+      if (response && isRefusal(response)) {
         denied = true;
         context.value = undefined;
       }
@@ -1673,7 +1687,7 @@
       <NuxtPage
         v-if="context && (!vehicle || isEditing)"
         :item="item"
-        v-bind="isEditing ? { adaptiveContext: context } : { showPlans: plansShown }"
+        v-bind="isEditing ? { adaptiveContext: context, onMissing: recordMissing } : { showPlans: plansShown }"
         :page-key="itemId"
       />
       <p v-if="vehicle && !vehicle.enabled" role="status">{{ $t("garage.disabled") }}</p>

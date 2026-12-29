@@ -124,6 +124,12 @@ export const collectionTabs: CollectionTab[] = [
   },
 ];
 
+/** The router also accepts a page's address with a slash at the end. */
+export function samePath(a: string, b: string) {
+  const bare = (path: string) => path.replace(/(?!^)\/+$/, "");
+  return bare(a) === bare(b);
+}
+
 /** Compares whole path segments, so that /tag does not cover /tags. */
 function within(path: string, base: string) {
   return path === base || path.startsWith(base + "/");
@@ -146,5 +152,5 @@ export function collectionTabFor(path: string): string | null {
 /** `page` on the entry's own page, `true` on a page below it. */
 export function ariaCurrent(active: boolean, to: string, path: string): "page" | "true" | undefined {
   if (!active) return undefined;
-  return to === path ? "page" : "true";
+  return samePath(to, path) ? "page" : "true";
 }

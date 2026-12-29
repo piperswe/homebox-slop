@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { initialTagParent, tagParentId } from "~~/lib/hierarchy-ui";
+  import { isRefusal } from "~~/lib/record-state";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
@@ -48,7 +49,7 @@
   const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 
   const unavailable = useUnavailableOffline(() => refreshTag());
-  const { state, loading, lost } = useRecordState();
+  const { state, read, lost, retry } = useRecordState({ scopeCurrent: context.scopeCurrent });
   const {
     data: tag,
     pending,
@@ -58,8 +59,7 @@
     async () => {
       const target = context.capture(tagId.value);
       if (!target.current()) return;
-      loading();
-      const result = await api.tags.get(target.id).catch(() => null);
+      const result = await read(target.id, () => api.tags.get(target.id));
       if (!target.current()) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
@@ -73,7 +73,18 @@
   onDataRefresh(
     tag,
     pending,
-    async () => unwrap(await api.tags.get(tagId.value)),
+    async () => {
+      const target = context.capture(tagId.value);
+      const result = await api.tags.get(target.id);
+      if (!target.current()) throw new Error("Tag changed");
+      if (isRefusal(result)) {
+        lost(target.id, result);
+        return undefined;
+      }
+      const data = unwrap(result);
+      if (data.id !== target.id) throw new Error("Tag changed");
+      return data;
+    },
     () => pageKey.value
   );
 
@@ -349,6 +360,6 @@
     </section>
   </BaseContainer>
   <BaseContainer v-else>
-    <DetailStatus record="tag" :state="state" @retry="refreshTag()" />
+    <DetailStatus record="tag" :state="state" @retry="retry(refreshTag)" />
   </BaseContainer>
 </template>

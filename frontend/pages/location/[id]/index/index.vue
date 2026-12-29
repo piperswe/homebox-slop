@@ -46,6 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
+  import { isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
     middleware: ["auth"],
@@ -64,7 +65,7 @@
   const viewerDeletedIds = new Set<string>();
 
   const unavailable = useUnavailableOffline(() => refreshLocation());
-  const { state, loading, lost } = useRecordState();
+  const { state, read, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
   const {
     data: location,
     pending,
@@ -73,8 +74,7 @@
     () => `location-detail:${viewKey.value}`,
     async () => {
       const target = pageContext.capture(locationId.value);
-      loading();
-      const result = await api.items.getLocation(target.id).catch(() => null);
+      const result = await read(target.id, () => api.items.getLocation(target.id));
       if (!target.current()) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
@@ -90,8 +90,14 @@
     pending,
     async () => {
       const target = pageContext.capture(locationId.value);
-      const data = unwrap(await api.items.getLocation(target.id));
-      if (!target.current() || data.id !== target.id) throw new Error("Location changed");
+      const result = await api.items.getLocation(target.id);
+      if (!target.current()) throw new Error("Location changed");
+      if (isRefusal(result)) {
+        lost(target.id, result);
+        return undefined;
+      }
+      const data = unwrap(result);
+      if (data.id !== target.id) throw new Error("Location changed");
       return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     },
     () => viewKey.value
@@ -503,6 +509,6 @@
         </TabsContent>
       </TabsRoot>
     </div>
-    <DetailStatus v-else record="location" :state="state" @retry="refreshLocation()" />
+    <DetailStatus v-else record="location" :state="state" @retry="retry(refreshLocation)" />
   </div>
 </template>

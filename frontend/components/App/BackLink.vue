@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import MdiArrowLeft from "~icons/mdi/arrow-left";
+  import { samePath } from "~~/lib/navigation";
 
   const props = defineProps<{ to: string; label: string }>();
 
@@ -12,7 +13,11 @@
   function follow(event: MouseEvent, navigate: (event?: MouseEvent) => unknown) {
     const previous = window.history.state?.back;
     const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (plain && typeof previous === "string" && router.resolve(previous).path === router.resolve(props.to).path) {
+    if (
+      plain &&
+      typeof previous === "string" &&
+      samePath(router.resolve(previous).path, router.resolve(props.to).path)
+    ) {
       event.preventDefault();
       router.back();
       return;
