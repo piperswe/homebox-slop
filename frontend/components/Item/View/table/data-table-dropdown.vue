@@ -9,6 +9,7 @@
     DropdownMenuTrigger,
     DropdownMenuSeparator,
   } from "@/components/ui/dropdown-menu";
+  import type { SelectionItem, ItemTableMeta } from "~/lib/item-selection";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
   import type { Column, Table } from "@tanstack/vue-table";
   import { useI18n } from "vue-i18n";
@@ -69,7 +70,7 @@
     emit("refresh");
   };
 
-  const openMultiTab = async (items: EntitySummary[]) => {
+  const openMultiTab = async (items: SelectionItem[]) => {
     if (!preferences.value.shownMultiTabWarning) {
       // TODO: add warning with link to docs and just improve this
       const { isCanceled } = await confirm.open({
@@ -137,9 +138,29 @@
     },
     { flush: "sync" }
   );
-  const act = (action: (items: EntitySummary[]) => unknown) => {
+  const act = (action: (items: SelectionItem[]) => unknown) => {
     if (!blocked.value) action(targets());
   };
+  async function exportSelection(download: typeof downloadCsv) {
+    if (blocked.value) return;
+    const ids = targets().map(item => item.id);
+    const meta = props.table.options.meta as ItemTableMeta | undefined;
+    const snapshot = meta?.allMatching();
+    const rows = snapshot
+      ? await meta?.exportRows?.().catch(() => null)
+      : props.item
+        ? [props.item]
+        : props.table.getSelectedRowModel().rows.map(row => row.original);
+    const byId = new Map(rows?.map(row => [row.id, row]));
+    if (!rows || snapshot !== meta?.allMatching() || blocked.value || ids.some(id => !byId.has(id))) {
+      toast.error(t("components.item.view.bulk_bar.results_changed"));
+      return;
+    }
+    download(
+      ids.map(id => byId.get(id)!),
+      props.table.getAllLeafColumns()
+    );
+  }
   const isMultiPage = () => !!props.multi && spansPages(props.table);
   // The server renders at most this many labels at once.
   const MAX_PRINT_ENTRIES = 500;
@@ -196,7 +217,10 @@
         @click="
           act(items =>
             openDialog(DialogID.EditMaintenance, {
-              params: { type: 'create', itemId: multi ? items.map(item => item.id) : items[0]!.id },
+              params: {
+                type: 'create',
+                itemId: multi ? items.map(item => item.id) : items[0]!.id,
+              },
               onClose: result => {
                 if (result) {
                   toast.success(t('components.item.view.table.dropdown.create_maintenance_success'));
@@ -281,16 +305,10 @@
       </DropdownMenuItem>
       <!-- download -->
       <DropdownMenuSeparator v-if="multi && view === 'table'" />
-      <DropdownMenuItem
-        v-if="multi && view === 'table'"
-        @click="act(items => downloadCsv(items, table.getAllLeafColumns()))"
-      >
+      <DropdownMenuItem v-if="multi && view === 'table'" @click="exportSelection(downloadCsv)">
         {{ t("components.item.view.table.dropdown.download_csv") }}
       </DropdownMenuItem>
-      <DropdownMenuItem
-        v-if="multi && view === 'table'"
-        @click="act(items => downloadJson(items, table.getAllLeafColumns()))"
-      >
+      <DropdownMenuItem v-if="multi && view === 'table'" @click="exportSelection(downloadJson)">
         {{ t("components.item.view.table.dropdown.download_json") }}
       </DropdownMenuItem>
     </DropdownMenuContent>

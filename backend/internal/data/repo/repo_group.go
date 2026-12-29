@@ -47,6 +47,7 @@ func PersonalCollectionName(name string) string {
 }
 
 type GroupRepository struct {
+	stats            *statsCache
 	db               *ent.Client
 	groupMapper      MapFunc[*ent.Group, Group]
 	invitationMapper MapFunc[*ent.GroupInvitationToken, GroupInvitation]
@@ -290,7 +291,7 @@ func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID,
 	return &stats, nil
 }
 
-func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupStatistics, error) {
+func (r *GroupRepository) loadStats(ctx context.Context, gid uuid.UUID) (GroupStatistics, error) {
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return GroupStatistics{}, err
@@ -307,15 +308,28 @@ func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupS
 	if stats.TotalTags, err = tx.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).Count(ctx); err != nil {
 		return stats, err
 	}
-	owned, err := ownedItemValues(ctx, tx.Entity, gid)
+	// Count equal valuations in SQL. Keep final addition in ValueSum so a
+	// floating-point SUM cannot change totals across pages or dialects.
+	var values []struct {
+		Price    float64  `json:"purchase_price"`
+		Estimate *float64 `json:"estimated_market_value"`
+		Count    int      `json:"count"`
+	}
+	err = tx.Entity.Query().Where(ownedItems(gid)).
+		GroupBy(entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue).
+		Aggregate(ent.As(ent.Count(), "count")).Scan(ctx, &values)
 	if err != nil {
 		return stats, err
 	}
-	stats.TotalItems = len(owned)
 	var total ValueSum
-	for _, item := range owned {
-		value, _ := entityValue(item)
-		total.Add(value)
+	for _, bucket := range values {
+		stats.TotalItems += bucket.Count
+		value, _ := itemValue(bucket.Estimate, bucket.Price, false)
+		if value != nil && *value != 0 {
+			for range bucket.Count {
+				total.Add(value)
+			}
+		}
 	}
 	stats.TotalItemPrice = total.Float()
 	now := time.Now()

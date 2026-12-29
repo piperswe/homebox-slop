@@ -231,6 +231,7 @@
     items.value = [];
     total.value = 0;
     fetchListedQuery = null;
+    fetchExportRows = null;
     if (clearImage) dropImage();
     const state = readSearchRoute(router.currentRoute.value.query);
     applyRouteState(state);
@@ -530,18 +531,23 @@
     };
   }
 
-  let fetchListedQuery: (() => ReturnType<typeof api.items.getAll>) | null = null;
+  let fetchListedQuery: (() => ReturnType<typeof api.items.selectMatching>) | null = null;
+  let fetchExportRows: (() => Promise<EntitySummary[] | null>) | null = null;
 
   async function fetchAllMatching() {
     if (!fetchListedQuery) return null;
 
     // A dropped connection rejects rather than returning an error.
     const result = await fetchListedQuery().catch(() => null);
-    if (!result || result.error) {
+    if (!result || result.error || !result.data) {
       toast.error(t("items.toast.failed_search_items"));
       return null;
     }
-    return result.data.items;
+    return result.data.map(item => ({
+      id: item.id,
+      archived: item.archived,
+      entityType: { isLocation: item.isLocation },
+    }));
   }
 
   // Only the latest search may write its results; an older, slower one is dropped.
@@ -651,7 +657,6 @@
     const roi = queryROI.value
       ? [queryROI.value.x, queryROI.value.y, queryROI.value.width, queryROI.value.height].join(",")
       : undefined;
-    // Without page and pageSize the server returns every match.
     const fetchResults = (options: ItemsQuery) =>
       image ? api.items.searchImage(image, { ...options, q: undefined }, roi) : api.items.getAll(options);
     // A dropped connection rejects rather than returning an error.
@@ -704,7 +709,11 @@
     total.value = data.total;
     items.value = data.items;
     // Bound to the query that produced the listed results, not to what is in the form now.
-    fetchListedQuery = () => fetchResults(allOptions);
+    fetchListedQuery = () => api.items.selectMatching(allOptions, image ?? undefined, roi);
+    fetchExportRows = async () => {
+      const response = await api.items.collectPages(page => fetchResults({ ...allOptions, page, pageSize: 500 }));
+      return response.error ? null : response.data.items;
+    };
 
     loading.value = false;
     if (pendingJump?.key === key) {
@@ -781,7 +790,7 @@
 
     /** How many results match now, or sort before `nameBefore`. */
     async function count(nameBefore?: string) {
-      const { data, error } = await api.items.getAll({
+      const { data, error } = await api.items.ids({
         ...searchOptions(1),
         pageSize: 1,
         ...(nameBefore !== undefined && { nameBefore }),
@@ -959,6 +968,7 @@
       page.value = newPage;
     },
     fetchAllMatching,
+    fetchExportRows: async () => fetchExportRows?.() ?? null,
   });
 
   // saved search
@@ -1338,7 +1348,9 @@
       </template>
     </div>
     <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="clearAll()" />
-    <p v-if="typesMissing" role="status" class="mb-2 text-sm">{{ $t("items.types_missing") }}</p>
+    <p v-if="typesMissing" role="status" class="mb-2 text-sm">
+      {{ $t("items.types_missing") }}
+    </p>
     <p v-if="offerLocations" class="mb-2 text-sm text-muted-foreground">
       {{ $t("items.locations_excluded") }}
       <button type="button" class="text-foreground underline" @click="searchLocations">

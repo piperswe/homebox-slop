@@ -1295,6 +1295,49 @@
                 }
             }
         },
+        "/v1/entities/ids": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "List matching inventory IDs with the filters supported by GET /entities",
+                "parameters": [
+                    {
+                        "description": "One-based page",
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Page size (default 50, maximum 500)",
+                        "name": "pageSize",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/repo.EntityIDPage"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/import": {
             "post": {
                 "security": [
@@ -1336,6 +1379,48 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/selection": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Select all matching entities using GET /entities filters",
+                "parameters": [
+                    {
+                        "description": "Excluded UUIDs",
+                        "name": "exclude",
+                        "in": "query",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/repo.EntitySelection"
+                                    }
                                 }
                             }
                         }
@@ -26355,6 +26440,20 @@
                     }
                 }
             },
+            "repo.EntityIDPage": {
+                "type": "object",
+                "properties": {
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                }
+            },
             "repo.EntityListResult": {
                 "type": "object",
                 "properties": {
@@ -26657,6 +26756,20 @@
                     "EntityPathTypeLocation",
                     "EntityPathTypeItem"
                 ]
+            },
+            "repo.EntitySelection": {
+                "type": "object",
+                "properties": {
+                    "archived": {
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "isLocation": {
+                        "type": "boolean"
+                    }
+                }
             },
             "repo.EntitySummary": {
                 "type": "object",

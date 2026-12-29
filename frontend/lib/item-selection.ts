@@ -1,18 +1,23 @@
 import type { Table } from "@tanstack/vue-table";
 import type { CableDeletion, EntitySummary } from "./api/types/data-contracts";
 
+export type SelectionItem = Pick<EntitySummary, "id" | "archived"> & {
+  entityType?: { isLocation: boolean } | null;
+};
+
 export type ItemTableMeta = {
+  exportRows?: () => Promise<EntitySummary[] | null>;
   /** Full proven matching snapshot while selection may extend beyond the listed page. */
-  allMatching: () => EntitySummary[] | null;
+  allMatching: () => SelectionItem[] | null;
   /** Whether results are still loading, so the selection is not what the user asked for or can see. */
   selectionPending?: () => boolean;
 };
 
-export function allMatchingItems(table: Table<EntitySummary>): EntitySummary[] | null {
+export function allMatchingItems(table: Table<EntitySummary>): SelectionItem[] | null {
   return (table.options.meta as ItemTableMeta | undefined)?.allMatching() ?? null;
 }
 
-export function getSelectedItems(table: Table<EntitySummary>): EntitySummary[] {
+export function getSelectedItems(table: Table<EntitySummary>): SelectionItem[] {
   const snapshot = allMatchingItems(table);
   return snapshot
     ? snapshot.filter(item => table.getState().rowSelection[item.id])
@@ -30,7 +35,7 @@ export function spansPages(table: Table<EntitySummary>): boolean {
 }
 
 /** Whether freshly loaded results still agree with the listed page and total. */
-export function matchesListing(results: EntitySummary[], listed: EntitySummary[], total: number): boolean {
+export function matchesListing(results: SelectionItem[], listed: SelectionItem[], total: number): boolean {
   const ids = new Set(results.map(item => item.id));
   return results.length === total && ids.size === total && listed.every(item => ids.has(item.id));
 }
@@ -43,16 +48,16 @@ export function pruneSelection(selection: Record<string, boolean>, ids: string[]
   return kept.length === entries.length ? selection : Object.fromEntries(kept);
 }
 
-export function needsArchiveChange(items: EntitySummary[], archived: boolean): EntitySummary[] {
+export function needsArchiveChange(items: SelectionItem[], archived: boolean): SelectionItem[] {
   return items.filter(item => item.archived !== archived);
 }
 
-export function countLocations(items: EntitySummary[]): number {
+export function countLocations(items: SelectionItem[]): number {
   return items.filter(item => item.entityType?.isLocation).length;
 }
 
 /** The translation key that names a bulk action after what it applies to. */
-export function bulkActionTitleKey(action: "archive" | "restore" | "delete" | "duplicate", items: EntitySummary[]) {
+export function bulkActionTitleKey(action: "archive" | "restore" | "delete" | "duplicate", items: SelectionItem[]) {
   const locations = countLocations(items);
   if (locations > 0) return `confirm.${action}_${items.length > 1 ? "entries" : "location"}`;
   return `components.item.view.table.dropdown.${action}_${items.length > 1 ? "selected" : "item"}`;
@@ -81,7 +86,10 @@ export async function runSequentially<T>(
 // An earlier deletion in the same batch may have disconnected this item.
 export async function deleteWithCurrentLinks(
   initial: CableDeletion | undefined,
-  refresh: () => Promise<{ data?: { cables?: CableDeletion; cableEvidenceInUse?: boolean } | null; error?: unknown }>,
+  refresh: () => Promise<{
+    data?: { cables?: CableDeletion; cableEvidenceInUse?: boolean } | null;
+    error?: unknown;
+  }>,
   confirm: (connections: string[]) => Promise<boolean>,
   remove: (token?: string) => Promise<{ error?: unknown }>
 ) {

@@ -3640,6 +3640,11 @@ export interface EntityFieldData {
   type: string;
 }
 
+export interface EntityIDPage {
+  ids: string[];
+  total: number;
+}
+
 export interface EntityListResult {
   items: EntitySummary[];
   page: number;
@@ -3742,6 +3747,12 @@ export interface EntityPath {
   id: string;
   name: string;
   type: EntityPathType;
+}
+
+export interface EntitySelection {
+  archived: boolean;
+  id: string;
+  isLocation: boolean;
 }
 
 export interface EntitySummary {

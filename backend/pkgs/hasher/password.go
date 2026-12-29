@@ -10,7 +10,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -21,6 +20,24 @@ import (
 )
 
 var enabled = true
+
+// Each default Argon2 job needs 64 MiB. Share the limit across accounts,
+// including registration, dummy checks, legacy bcrypt and password upgrades.
+var passwordSlots = make(chan struct{}, 2)
+
+func acquirePasswordSlot(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case passwordSlots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func releasePasswordSlot() { <-passwordSlots }
 
 type params struct {
 	memory      uint32
@@ -117,6 +134,10 @@ func HashPasswordCtx(ctx context.Context, password string) (string, error) {
 	saltSpan.End()
 	_ = saltCtx
 
+	if err := acquirePasswordSlot(ctx); err != nil {
+		return "", err
+	}
+	defer releasePasswordSlot()
 	_, kdfSpan := hasherTracer().Start(ctx, "hasher.HashPassword.argon2.derive")
 	hash := argon2.IDKey([]byte(password), salt, p.iterations, p.memory, p.parallelism, p.keyLength)
 	kdfSpan.End()
@@ -135,42 +156,9 @@ func CheckPasswordHash(password, hash string) (bool, bool) {
 	return CheckPasswordHashCtx(context.Background(), password, hash)
 }
 
-// staticDummyHash is a valid argon2id-encoded hash used as a fallback for timing
-// equalization if hashing a placeholder at runtime ever fails. Because decodeHash
-// reads the argon2 cost parameters from the encoded hash itself, comparing against
-// this runs the full KDF at the same cost as a real login. The plaintext behind it
-// is intentionally unknown and irrelevant — it is only ever compared against a
-// deliberately-wrong guess.
+// The dummy uses the same parameters as a real login. Using a precomputed
+// hash avoids a second, uncancellable KDF on the first rejected login.
 const staticDummyHash = "$argon2id$v=19$m=65536,t=3,p=2$sD6MJ4qEDD8pJGFFb8Ew7A$v0FY6vLHFJyJUm2cAa8qEYLd1x5WlCQ01B24AJ/Tcxs"
-
-var (
-	dummyHashOnce sync.Once
-	dummyHash     string
-)
-
-// timingEqualizationHash returns a valid argon2id hash generated with the active
-// params, computed once on first use. Comparing a password against it forces the
-// same argon2id work a real login performs.
-func timingEqualizationHash() string {
-	dummyHashOnce.Do(func() {
-		// With password protection disabled HashPassword is a no-op that returns
-		// the plaintext unchanged, which is not a decodable argon2id hash. Use the
-		// compiled-in constant instead so this function's contract — always a
-		// valid argon2id hash — holds in every mode, not just the default one.
-		if !enabled {
-			dummyHash = staticDummyHash
-			return
-		}
-
-		h, err := HashPassword("homebox-timing-equalization-placeholder")
-		if err != nil {
-			dummyHash = staticDummyHash
-			return
-		}
-		dummyHash = h
-	})
-	return dummyHash
-}
 
 // CheckDummyPasswordHashCtx performs a password comparison against a fixed, valid
 // argon2id hash purely to equalize response timing. Callers use it on authentication
@@ -188,7 +176,9 @@ func CheckDummyPasswordHashCtx(ctx context.Context) {
 		// so there is no timing to equalize.
 		return
 	}
-	CheckPasswordHashCtx(ctx, "not-a-real-password", timingEqualizationHash())
+	if ctx.Err() == nil {
+		CheckPasswordHashCtx(ctx, "not-a-real-password", staticDummyHash)
+	}
 }
 
 // CheckPasswordHashCtx checks the password and emits spans for each branch (argon2id
@@ -220,6 +210,10 @@ func CheckPasswordHashCtx(ctx context.Context, password, hash string) (bool, boo
 		return matched, false
 	}
 
+	if err := acquirePasswordSlot(ctx); err != nil {
+		return false, false
+	}
+	defer releasePasswordSlot()
 	match, decodeErr, compareErr := comparePasswordAndHash(ctx, password, hash)
 	span.SetAttributes(
 		attribute.Bool("password.argon2.decode_ok", decodeErr == nil),
