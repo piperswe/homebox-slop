@@ -20,7 +20,7 @@
               <MdiArrowUp class="hidden size-6 group-hover/location-card:block" />
             </div>
           </div>
-          <span class="min-w-0 grow break-words text-left">
+          <span class="min-w-0 grow truncate text-left" :title="location.name">
             {{ location.name }}
           </span>
           <Badge v-if="count != null" class="shrink-0" :title="$t('locations.contained_items', { count })">

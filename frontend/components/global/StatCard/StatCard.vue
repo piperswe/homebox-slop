@@ -3,11 +3,13 @@
     <CardHeader class="p-0">
       <CardTitle as="h2" class="text-sm font-medium">{{ title }}</CardTitle>
     </CardHeader>
-    <CardContent class="p-0 text-2xl font-bold">
-      <template v-if="value === null">—</template>
-      <Currency v-else-if="type === 'currency'" :amount="value" />
-      <template v-else-if="type === 'percent'">{{ percentFormatter.format(value / 100) }}</template>
-      <template v-else>{{ value }}</template>
+    <CardContent class="w-full p-0 text-2xl font-bold">
+      <FitText>
+        <template v-if="value === null">—</template>
+        <Currency v-else-if="type === 'currency'" :amount="value" />
+        <template v-else-if="type === 'percent'">{{ percentFormatter.format(value / 100) }}</template>
+        <template v-else>{{ value }}</template>
+      </FitText>
     </CardContent>
     <CardFooter v-if="subtitle" class="p-0 text-center text-xs">{{ subtitle }}</CardFooter>
   </Card>
@@ -16,6 +18,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import Currency from "../Currency.vue";
+  import FitText from "../FitText.vue";
   import type { StatsFormat } from "./types";
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 

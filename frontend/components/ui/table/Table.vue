@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import { ref } from 'vue'
-import { useResizeObserver } from '@vueuse/core'
+import { useResizeFrame } from '~/composables/use-resize-frame'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const wrapper = ref<HTMLElement | null>(null)
 const tableEl = ref<HTMLElement | null>(null)
 const scrollable = ref(false)
 // Watch both: the container (window resize) and the table (rows/columns change).
-useResizeObserver([wrapper, tableEl], () => {
+useResizeFrame([wrapper, tableEl], () => {
   const el = wrapper.value
   scrollable.value = !!el && el.scrollWidth > el.clientWidth
 })
