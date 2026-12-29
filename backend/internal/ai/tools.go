@@ -70,6 +70,7 @@ const (
 	maxImagePixels = 64 << 20
 	framingTokens  = 4096
 
+	keyModel       = "model"
 	keyContent     = "content"
 	keyFunction    = "function"
 	keyDescription = "description"
@@ -236,7 +237,8 @@ type turnCodec struct {
 }
 
 var turnCodecs = map[string]turnCodec{
-	opChat: {chatTurn, chatReply},
+	opChat:      {chatTurn, chatReply},
+	opResponses: {responsesTurn, responsesReply},
 }
 
 // toolArguments accepts the JSON text a provider returns for a call. An

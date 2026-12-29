@@ -37,7 +37,7 @@ func chatTurn(p Profile, msgs []Message, tools []ToolSpec, require string) map[s
 			messages = append(messages, map[string]any{"role": m.Role, keyContent: parts})
 		}
 	}
-	request := map[string]any{"model": p.Model, "messages": messages, "max_tokens": p.OutputLimit}
+	request := map[string]any{keyModel: p.Model, "messages": messages, "max_tokens": p.OutputLimit}
 	if p.Temperature != nil {
 		request["temperature"] = *p.Temperature
 	}

@@ -11,14 +11,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const callA = "call_a"
+const (
+	callA = "call_a"
+	call1 = "call_1"
+)
 
 func conversation() []Message {
 	return []Message{
 		{Role: "system", Text: "s"},
 		{Role: "user", Text: "u"},
-		{Role: "assistant", Calls: []ToolCall{{ID: "call_1", Name: "echo", Arguments: json.RawMessage(`{"value":"x"}`)}}},
-		{Role: "tool", CallID: "call_1", Text: `{"ok":true}`},
+		{Role: roleAssistant, Calls: []ToolCall{{ID: call1, Name: "echo", Arguments: json.RawMessage(`{"value":"x"}`)}}},
+		{Role: "tool", CallID: call1, Text: `{"ok":true}`},
 	}
 }
 

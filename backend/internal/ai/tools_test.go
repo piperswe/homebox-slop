@@ -163,7 +163,7 @@ func TestConverse_ValidatesInput(t *testing.T) {
 		"no messages":       {nil, nil, ""},
 		"unknown role":      {[]Message{{Role: "developer", Text: "u"}}, nil, ""},
 		"tool without call": {[]Message{{Role: "tool", Text: "{}"}}, nil, ""},
-		"assistant images":  {[]Message{{Role: "assistant", Text: "x", Images: [][]byte{{1}}}}, nil, ""},
+		"assistant images":  {[]Message{{Role: roleAssistant, Text: "x", Images: [][]byte{{1}}}}, nil, ""},
 		"calls on user":     {[]Message{{Role: "user", Text: "x", Calls: []ToolCall{{ID: "a", Name: "echo"}}}}, nil, ""},
 	} {
 		_, err := b.Converse(t.Context(), tc.msgs, tc.tools, tc.require)
