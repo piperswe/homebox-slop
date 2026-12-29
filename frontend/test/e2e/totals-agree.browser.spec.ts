@@ -151,11 +151,8 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
         const oldValue = localStorage.getItem(key);
         const next = JSON.parse(oldValue ?? "{}");
         next.itemDisplayView = "table";
-        next.tableHeaders = [
-          { value: shown, enabled: true },
-          { value: hidden, enabled: false },
-          { value: "quantity", enabled: false },
-        ];
+        const others = ["quantity", "insured", "purchasePrice"].map(value => ({ value, enabled: false }));
+        next.tableHeaders = [{ value: shown, enabled: true }, { value: hidden, enabled: false }, ...others];
         const newValue = JSON.stringify(next);
         localStorage.setItem(key, newValue);
         window.dispatchEvent(
@@ -171,6 +168,7 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
     );
     await expect(page.locator("tr[data-list-row]").getByTestId("card-type")).toHaveText(place.name);
     await expect(page.getByRole("link", { name: "Zinc shelf" })).toHaveCount(1);
+    await expect(page.getByRole("columnheader", { name: "Name" })).toHaveCount(shown === "assetId" ? 0 : 1);
   }
   await page.evaluate(() => {
     const key = "homebox/preferences/location";
