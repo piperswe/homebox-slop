@@ -189,6 +189,9 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 	if workers {
 		contexts := make([]map[string]string, len(documents))
 		for i, doc := range documents {
+			if doc == "" {
+				doc = " "
+			}
 			contexts[i] = map[string]string{"text": doc}
 		}
 		m = map[string]any{fieldQuery: query, "contexts": contexts, "top_k": len(documents)}
@@ -211,10 +214,13 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 	if json.Unmarshal(raw, &reply) != nil {
 		return nil, errProtocol
 	}
-	if workers && reply.Success {
+	if workers {
+		if !reply.Success {
+			return nil, errProtocol
+		}
 		reply.Results = reply.Result.Response
 	}
-	if len(reply.Results) == 0 {
+	if len(reply.Results) != len(documents) {
 		return nil, errProtocol
 	}
 	result := map[int]float64{}
@@ -229,7 +235,14 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 		if _, ok := result[*i]; ok {
 			return nil, errProtocol
 		}
-		result[*i] = *v
+		value := *v
+		if workers {
+			value = embed.WorkersAIRerankScore(value)
+		}
+		if value < 0 || value > 1 {
+			return nil, errProtocol
+		}
+		result[*i] = value
 	}
 	return result, nil
 }

@@ -230,8 +230,7 @@ func (c *rerankClient) workersAIScores(ctx context.Context, query string, docume
 		if r.Score == nil || math.IsNaN(*r.Score) || math.IsInf(*r.Score, 0) {
 			return nil, fmt.Errorf("invalid Workers AI reranker score")
 		}
-		// BGE returns logits. Sigmoid converts to the existing [0,1] contract.
-		score := 1 / (1 + math.Exp(-*r.Score))
+		score := embed.WorkersAIRerankScore(*r.Score)
 		out = append(out, rerankScore{Index: r.Index, Score: &score})
 	}
 	return out, nil

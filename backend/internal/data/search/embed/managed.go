@@ -14,7 +14,7 @@ func ManagedImage(provider, endpoint, model string, dimensions int, client *http
 	case config.WorkersAIProvider:
 		return &WorkersAIImageProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client}, dimensions: dimensions}
 	case "homebox-gemini":
-		return &GeminiImageProvider{dimensions: dimensions, client: client}
+		return &GeminiImageProvider{managedEndpoint: endpoint, dimensions: dimensions, client: client}
 	default:
 		return &HTTPImageProvider{endpoint: endpoint, model: model, dimensions: dimensions, client: client}
 	}

@@ -22,7 +22,7 @@ func TestPublication(t *testing.T) {
 					w.WriteHeader(404)
 					return
 				}
-				_, _ = fmt.Fprint(w, `{"results":[{"index":0,"relevance_score":0.8}]}`)
+				_, _ = fmt.Fprint(w, `{"results":[{"index":0,"relevance_score":0.8},{"index":1,"relevance_score":0.2}]}`)
 			})
 			rt.robust = true
 			rt.deployment.Driver = embeddingDriver
