@@ -1,4 +1,3 @@
-import { vehicleTab } from "./garage-fixture";
 import { createServer, request as forward, type Server } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
@@ -14,10 +13,38 @@ import { setSessionCookies } from "./session";
  */
 function outage(upstream: string) {
   const target = new URL(upstream);
-  const state = { down: false, writes: [] as string[] };
+  const state = {
+    cachedGroup: false,
+    down: false,
+    stalledItem: "",
+    stalledReads: 0,
+    stallSnapshot: false,
+    stalledSnapshotReads: 0,
+    writes: [] as string[],
+  };
   const sockets = new Set<Socket>();
 
   const server: Server = createServer((req, res) => {
+    if (state.stalledItem && req.url) {
+      const { pathname } = new URL(req.url, target);
+      const entityPath = `/api/v1/entities/${state.stalledItem}`;
+      if (pathname === entityPath + "/detail-context") {
+        state.stalledReads++;
+        return;
+      }
+      if (state.stallSnapshot && pathname === entityPath) {
+        state.stalledSnapshotReads++;
+        return;
+      }
+      if (state.stallSnapshot && req.url === "/api/v1/groups?live=1") {
+        res.writeHead(503).end();
+        return;
+      }
+      if (!state.stallSnapshot && state.stalledReads && (pathname === "/api/v1/status" || pathname === entityPath)) {
+        res.writeHead(504).end();
+        return;
+      }
+    }
     if (state.down) {
       req.socket.destroy();
       return;
@@ -26,6 +53,7 @@ function outage(upstream: string) {
     const proxied = forward(
       { host: target.hostname, port: target.port, path: req.url, method: req.method, headers: req.headers },
       answer => {
+        if (state.cachedGroup && req.url === "/api/v1/groups") answer.headers["x-hb-cache"] = "hit";
         res.writeHead(answer.statusCode ?? 502, answer.headers);
         answer.pipe(res);
       }
@@ -189,12 +217,71 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     const cookies = await page.context().cookies();
     await page.context().addCookies(cookies.map(c => ({ ...c, domain: "localhost" })));
 
+    proxy.state.cachedGroup = true;
     await throughWorker(page, `${origin}/item/${childId}`);
     await page.goto(`${origin}/item/${itemId}`);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { name: "Offline lantern" })).toBeVisible();
     await expect(page.getByTestId("offline-banner")).toHaveCount(0);
 
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
+    proxy.state.cachedGroup = false;
+
+    proxy.state.stalledItem = itemId;
+    proxy.state.cachedGroup = true;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect.poll(() => proxy.state.stalledReads, { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect(page.getByRole("heading", { name: "Offline lantern" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+    proxy.state.stalledItem = "";
+    proxy.state.cachedGroup = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await reconnect(page);
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
+
+    async function createUncachedItem(name: string): Promise<string> {
+      const response = await request.post("/api/v1/entities", {
+        headers: { Authorization: session.token },
+        data: { name, quantity: 1 },
+      });
+      expect(response.ok()).toBeTruthy();
+      return (await response.json()).id;
+    }
+    const stalledId = await createUncachedItem("Stalled lantern");
+    proxy.state.stalledItem = stalledId;
+    proxy.state.stallSnapshot = true;
+    proxy.state.cachedGroup = true;
+    await page.goto(`${origin}/item/${stalledId}`);
+    await expect.poll(() => proxy.state.stalledSnapshotReads, { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect(page.getByText("This page isn't available offline.")).toBeVisible({ timeout: 15_000 });
+    proxy.state.stalledItem = "";
+    proxy.state.stallSnapshot = false;
+    proxy.state.cachedGroup = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByRole("heading", { name: "Stalled lantern" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
+    await page.goto(`${origin}/item/${itemId}`);
+    await expect(page.getByRole("heading", { name: "Offline lantern", exact: true })).toBeVisible();
+
+    const uncachedId = await createUncachedItem("Uncached lantern");
+    // Old workers shared a cache key for full and redacted entity responses.
+    const seeded = await page.evaluate(async id => {
+      const cache = await caches.open("hb-api-v1");
+      const key = (await cache.keys()).find(req => {
+        const url = new URL(req.url);
+        return (
+          url.pathname === "/api/v1/entities/" + id &&
+          url.searchParams.has("__owner") &&
+          url.searchParams.has("__tenant")
+        );
+      });
+      if (!key) return false;
+      const original = await cache.match(key);
+      const data = await original!.json();
+      await cache.put(key, Response.json({ ...data, serialNumber: "PRE-UPGRADE-SECRET" }));
+      return true;
+    }, itemId);
+    expect(seeded).toBe(true);
     proxy.cut();
     proxy.state.writes.length = 0;
     await page.context().setOffline(true);
@@ -215,15 +302,30 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     const banner = page.getByTestId("offline-banner");
     await expect(banner).toContainText("viewing cached data (read-only)", { timeout: 30_000 });
     await expect(banner).toContainText("cannot be reached");
+    await expect(page.locator("body")).not.toContainText("PRE-UPGRADE-SECRET");
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
 
+    for (const suffix of ["?tab=service", "?tab=maintenance", "/maintenance", "/edit"]) {
+      await page.goto(`${origin}/item/${itemId}${suffix}`);
+      await expect(page.getByText("This section or record is unavailable.")).toBeVisible();
+      if (suffix.startsWith("?"))
+        await expect(page.getByRole("tab", { name: "Overview", selected: true })).toBeVisible();
+      await expect(page.locator("body")).not.toContainText("PRE-UPGRADE-SECRET");
+    }
+    await page.goto(`${origin}/item/${itemId}`);
+    await expect(banner).toBeVisible();
     const create = page.getByRole("button", { name: "Create", exact: true });
     await expect(create).toHaveAttribute("aria-disabled", "true");
     await create.click({ force: true });
     await expect(page.getByText("HomeBox is read-only while offline").first()).toBeVisible();
     await expect(page.getByRole("menuitem")).toHaveCount(0);
 
+    await page.goto(`${origin}/item/${uncachedId}`);
+    await expect(page.getByText("This page isn't available offline.")).toBeVisible();
     proxy.state.down = false;
     await reconnect(page);
+    await expect(page.getByRole("heading", { name: "Uncached lantern" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
     await expect(create).not.toHaveAttribute("aria-disabled", "true");
     // Nothing tried while offline is sent afterwards.
     expect(proxy.state.writes.filter(write => write.includes("/entities"))).toEqual([]);
@@ -512,7 +614,7 @@ test("Garage private reads bypass cached responses after an account change", asy
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
+    await page.getByRole("tab", { name: "Usage", exact: true }).click();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
     for (const path of [appointmentsPath, connectorsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
       expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);

@@ -3,31 +3,25 @@
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
   import VehicleOverview from "./VehicleOverview.vue";
-  import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
   import CableFacts from "./CableFacts.vue";
-  import CableTests from "~/components/Item/CableTests.vue";
-  import CableBatchForm from "~/components/Item/CableBatchForm.vue";
-  import CableFinder from "~/components/Item/CableFinder.vue";
-  import CablePorts from "~/components/Item/CablePorts.vue";
-  import WireStock from "~/components/Item/WireStock.vue";
   import { emptyQuery } from "~/lib/cable-search";
-  import CablePanel from "~/components/Item/CablePanel.vue";
-  import MeterPanel from "~/components/Garage/MeterPanel.vue";
-  import PartsPanel from "~/components/Garage/PartsPanel.vue";
-  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
-  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { itemWrites } from "~~/lib/serial-queue";
   import { truncateUtf8, getContrastTextColor } from "~/lib/utils";
-  import type { EntityOut, EntityTemplateCreate, ItemDetailContext } from "~~/lib/api/types/data-contracts";
+  import type {
+    EntityOut,
+    EntitySummary,
+    EntityTemplateCreate,
+    ItemDetailContext,
+  } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -66,7 +60,6 @@
   import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
-  import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import { initialAttachmentFormat, isGalleryPhoto } from "~/lib/attachments/preview-formats";
   import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
@@ -83,7 +76,6 @@
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
-  import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import { getIconComponent } from "~/lib/icons";
 
   const { t } = useI18n();
@@ -93,9 +85,25 @@
   const { openDialog, closeDialog } = useDialog();
 
   const [DefineFinancialDetails, FinancialDetails] = createReusableTemplate();
+  const ItemAttachmentFilters = defineAsyncComponent(() => import("~/components/Item/AttachmentFilters.vue"));
+  const CableTests = defineAsyncComponent(() => import("~/components/Item/CableTests.vue"));
+  const CableBatchForm = defineAsyncComponent(() => import("~/components/Item/CableBatchForm.vue"));
+  const CableFinder = defineAsyncComponent(() => import("~/components/Item/CableFinder.vue"));
+  const CablePorts = defineAsyncComponent(() => import("~/components/Item/CablePorts.vue"));
+  const WireStock = defineAsyncComponent(() => import("~/components/Item/WireStock.vue"));
+  const CablePanel = defineAsyncComponent(() => import("~/components/Item/CablePanel.vue"));
+  const MeterPanel = defineAsyncComponent(() => import("~/components/Garage/MeterPanel.vue"));
+  const PartsPanel = defineAsyncComponent(() => import("~/components/Garage/PartsPanel.vue"));
+  const WheelsPanel = defineAsyncComponent(() => import("~/components/Garage/WheelsPanel.vue"));
+  const OwnershipPanel = defineAsyncComponent(() => import("~/components/Garage/OwnershipPanel.vue"));
+  const ItemAttachmentUploadControls = defineAsyncComponent(
+    () => import("~/components/Item/AttachmentUploadControls.vue")
+  );
+  const ItemViewSelectable = defineAsyncComponent(() => import("~/components/Item/View/Selectable.vue"));
   const FileUses = defineAsyncComponent(() => import("./FileUses.vue"));
   const VehiclePanels = defineAsyncComponent(() => import("./VehiclePanels.vue"));
   const snapshot = ref(false);
+  let denied = false;
   const cachedGroup = useCachedGroupScope();
   const { tenant, session, readOnly } = useGarageContext();
   const groupAtMount = tenant.value;
@@ -126,6 +134,8 @@
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
   const failed = ref(false);
   const missingNetwork = ref(false);
+  const detailReadTimeout = 5_000;
+  const snapshotReadTimeout = 8_000;
   const scope = new AbortController();
   onScopeDispose(() => scope.abort());
   const route = useRoute();
@@ -173,39 +183,56 @@
   }
 
   const unavailable = useUnavailableOffline(() => reload());
+  // Workbox can wait beyond its network timeout when an entry is not cached.
+  async function boundedRead<T>(request: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
+    const timeout = AbortSignal.timeout(ms);
+    try {
+      const response = await request(AbortSignal.any([scope.signal, timeout]));
+      return timeout.aborted ? null : response;
+    } catch (error) {
+      if (timeout.aborted) return null;
+      throw error;
+    }
+  }
   async function readItem(id: string) {
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
+    const target = pageContext.capture(id);
+    const current = () => target.current() && !scope.signal.aborted;
     missingNetwork.value = false;
-    const cached = cachedGroup.value;
-    const offline = readOnly.value || (cached?.tenant === group && cached.session === session.value);
     const response =
-      offline && !context.value ? null : await api.items.detailContext(id, group, scope.signal).catch(() => null);
-    if (!scope.signal.aborted && !context.value && (!response || response.networkError || response.status === 0)) {
-      missingNetwork.value = true;
-      if (offline || readOnly.value) {
-        const saved = await api.items.inventorySnapshot(id, group, scope.signal);
-        if (!saved.error && saved.data.id === id && !scope.signal.aborted) {
+      readOnly.value && !context.value
+        ? null
+        : await boundedRead(signal => api.items.detailContext(id, group, signal), detailReadTimeout);
+    if (!current()) throw new DOMException("Item scope ended", "AbortError");
+    const networkError = !response || response.networkError;
+    if (!context.value && networkError && !denied) {
+      const cached = cachedGroup.value;
+      if (readOnly.value || (cached?.tenant === group && cached.session === session.value)) {
+        const saved = await boundedRead(signal => api.items.inventorySnapshot(id, group, signal), snapshotReadTimeout);
+        if (!current()) throw new DOMException("Item scope ended", "AbortError");
+        if (saved && !saved.error && saved.data.id === id) {
           snapshot.value = true;
           failed.value = false;
           // A pre-upgrade worker may have stored a full entity under this key.
           return { ...saved, data: { ...saved.data, serialNumber: "" } };
         }
+        if (saved && [401, 403, 404].includes(saved.status)) denied = true;
       }
     }
-    if (
-      scope.signal.aborted ||
-      !response ||
-      response.error ||
-      response.data.garage.groupId !== group ||
-      response.data.item.id !== id
-    ) {
+    if (!response || response.error || response.data.garage?.groupId !== group || response.data.item?.id !== id) {
       failed.value = true;
-      missingNetwork.value = !response || response.networkError || response.status === 0;
-      if (response && [401, 403, 404].includes(response.status)) context.value = undefined;
+      missingNetwork.value = networkError && !denied;
+      snapshot.value = false;
+      if (response && [401, 403, 404].includes(response.status)) {
+        denied = true;
+        context.value = undefined;
+      }
+      if (!context.value && missingNetwork.value) unavailable({ networkError });
       throw new Error(t("items.toast.failed_load_item"));
     }
     snapshot.value = false;
+    denied = false;
     context.value = response.data;
     // Prime only the redacted inventory URL under the ordinary scoped key.
     if (navigator.serviceWorker?.controller)
@@ -226,7 +253,6 @@
       if (!target.current()) return;
       const result = await keepingUploads(() => readItem(target.id));
       if (!target.current()) return;
-      if (unavailable(result)) return;
       const { data, error } = result;
       if (error || data?.id !== target.id) {
         toast.error(t("items.toast.failed_load_item"));
@@ -249,7 +275,7 @@
   // A bulk operation may still be writing when the user opens a result.
   // Let them navigate immediately. The editor waits for itemWrites.idle()
   // before reading the authoritative draft, and mutations remain serialized.
-  // The layout has resolved the tenant and presentation before this shell
+  // The layout has resolved the tenant before this shell
   // exists. Start the read during setup, before mounting unrelated panels.
   {
     const reconcile = itemWrites.busy;
@@ -261,10 +287,13 @@
         if (!scope.signal.aborted) await refresh();
       });
   }
+  onScopeDispose(
+    onVerifiedReachability(() => {
+      if (scopeCurrent.value && snapshot.value) void reload();
+    })
+  );
   watch([readOnly, cachedGroup], ([offline, cached]) => {
-    if (!scopeCurrent.value || context.value) return;
-    if (snapshot.value && !offline && !cached) void reload();
-    else if (missingNetwork.value && !snapshot.value && (offline || cached)) void reload();
+    if (scopeCurrent.value && !context.value && missingNetwork.value && (offline || cached)) void reload();
   });
   watch(scopeCurrent, current => {
     if (!current) {
@@ -815,6 +844,10 @@
     return resp.data;
   });
 
+  const snapshotContents = {
+    href: (child: EntitySummary) => itemPath("", child.id),
+    details: () => undefined,
+  };
   const itemListFailed = ref(false);
   const {
     data: items,
@@ -916,7 +949,13 @@
       label: labels[id] ?? baseTabs.value.find(tab => tab.id === id)?.label ?? "garage.tabs." + id,
     }));
   });
-  const target = computed(() => resolveItemLink(route.fullPath, features.value));
+  const target = computed(() => {
+    const link = resolveItemLink(route.fullPath, features.value);
+    if (snapshot.value && (hasNested.value || !detailTabs.value.some(tab => tab.id === link.tab))) {
+      return { ...link, tab: "overview" as const, unavailable: true, focus: undefined };
+    }
+    return link;
+  });
   const selectedTab = computed(() => target.value.tab);
   const anchorTab = computed(() => target.value.focus && target.value.tab);
   const shareUrl = computed(
@@ -1176,10 +1215,10 @@
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
-    <ItemImageDialog />
-    <ItemDocumentDialog />
-    <ItemVideoDialog />
-    <ItemVideoUploadDialog />
+    <ItemImageDialog :read-only="snapshot" />
+    <ItemDocumentDialog :read-only="snapshot" />
+    <ItemVideoDialog :read-only="snapshot" />
+    <ItemVideoUploadDialog v-if="!snapshot" />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
       <DialogContent>
         <DialogHeader>
@@ -1208,7 +1247,7 @@
         <MdiArchive class="size-5 shrink-0 text-destructive" aria-hidden="true" />
         <span class="grow text-sm font-medium">{{ $t("items.archived_banner") }}</span>
         <Button
-          v-if="canArchive"
+          v-if="!snapshot && canArchive"
           v-write-guard
           variant="outline"
           class="min-h-11"
@@ -1338,7 +1377,7 @@
                     {{ $t("components.template.save_as_template") }}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    v-if="canArchive"
+                    v-if="!snapshot && canArchive"
                     v-write-guard
                     :disabled="archiving"
                     @click="setArchived(!item.archived)"
@@ -1615,7 +1654,7 @@
         }}</NuxtLink>
         <OwnershipPanel v-if="vehicle && opened.has('files')" mode="documents" :item-id="itemId" show-offline />
         <ItemAttachmentFilters :entity-id="item.id" @filtered="attachmentMatches = $event" />
-        <BaseCard collapsable>
+        <BaseCard v-if="!snapshot" collapsable>
           <template #title>
             {{ $t("components.item.upload_controls.title") }}
           </template>
@@ -1648,7 +1687,7 @@
           <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
             <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
               <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id">
-                <template v-if="opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
+                <template v-if="context && opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
                   ><FileUses :file="file" :owner="item.id"
                 /></template>
               </ItemAttachmentsList>
@@ -1741,7 +1780,12 @@
         />
       </TabsContent>
       <TabsContent v-if="!vehicle" value="contents" :force-mount="hasNested" v-bind="nestedPanelAttrs">
-        <ItemViewSelectable v-if="items?.length" :items="items" @refresh="refreshSubitems" />
+        <ItemViewSelectable
+          v-if="items?.length"
+          :items="items"
+          :browse="snapshot ? snapshotContents : undefined"
+          @refresh="refreshSubitems"
+        />
         <p v-else-if="!hasNested && !itemsPending" class="rounded-lg border bg-card p-4">
           {{ $t(itemListFailed ? "items.toast.failed_load_items" : "detail_tabs.no_subitems") }}
         </p>

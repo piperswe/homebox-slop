@@ -107,8 +107,6 @@ func TestMCPCodeModeNestedCallsShareRateBudget(t *testing.T) {
 }
 
 func TestDetailEditDuringGaragePause(t *testing.T) {
-	t.Setenv("HBOX_FORCE_LEGACY_ITEM_DETAIL", "true")
-	t.Setenv("HBOX_ADAPTIVE_ITEM_DETAIL", "false")
 	o := newContactOwner(t, func(cfg *config.Config) { cfg.Garage.EmergencyStop = true })
 	enableTestGarage(t, o)
 	id := o.create("items_create", map[string]any{"name": "Before"})

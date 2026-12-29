@@ -72,7 +72,6 @@
     message.value = t("cables.ui.load_details");
   }
   async function load() {
-    let enabled = true;
     loading.value = true;
     ready.value = false;
     try {
@@ -95,18 +94,7 @@
         }
         return;
       }
-      const group = await api.group.get(undefined, true);
-      if (group.error) {
-        if (enabled) showLoadFailure();
-        return;
-      }
-      if (!group.data.cablesEnabled) {
-        ready.value = false;
-        panelVisible.value = false;
-        message.value = "";
-        return;
-      }
-      enabled = true;
+      // The parent already resolved Cable Library access for this item.
       const [defs, detail] = await Promise.all([api.items.cableCatalog(), api.items.cableProfile(props.item.id)]);
       if (defs.error || (detail.error && detail.status !== 404)) {
         showLoadFailure();
@@ -118,7 +106,7 @@
       ready.value = true;
       message.value = "";
     } catch {
-      if (enabled) showLoadFailure();
+      showLoadFailure();
     } finally {
       loading.value = false;
     }

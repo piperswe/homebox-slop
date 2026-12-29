@@ -641,12 +641,17 @@
         try {
           const client = await app.runWithContext(() => useUserApi(tenant));
           if (signal.aborted || !tenant || !session) return;
-          const response = await client.group.get(tenant, false, signal);
+          const recovering = !!stopRecovery;
+          const response = await client.group.get(tenant, recovering, signal);
           if (signal.aborted) return;
           if (!response.error && response.data?.id === tenant) {
             cachedGroup.value = response.fromCache ? { tenant, session } : null;
-            stopRecovery?.();
-            stopRecovery = undefined;
+            if (response.fromCache && !recovering) {
+              stopRecovery ??= onVerifiedReachability(() => void load());
+            } else {
+              stopRecovery?.();
+              stopRecovery = undefined;
+            }
             garageNavigation.setEnabled(tenant, response.data.garage.enabled);
             cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
           } else if (response.networkError) {

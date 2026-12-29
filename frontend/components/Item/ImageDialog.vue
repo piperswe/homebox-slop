@@ -34,6 +34,7 @@
     originalSrc: "",
   });
 
+  defineProps<{ readOnly?: boolean }>();
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemImage, () => image);
 
   const auth = useAuthContext();
@@ -119,6 +120,7 @@
         />
       </div>
       <Button
+        v-if="!readOnly"
         v-write-guard
         variant="destructive"
         size="icon"

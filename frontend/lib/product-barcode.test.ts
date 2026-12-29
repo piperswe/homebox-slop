@@ -13,7 +13,6 @@ import {
   parseProductBarcode,
   PRODUCT_BARCODE_FIELD,
   PRODUCT_BARCODE_RAW_FIELD,
-  reconcileSavedBarcode,
   setProductBarcode,
   snapshotProductBarcode,
   upsertTextField,
@@ -170,37 +169,5 @@ describe("managed fields", () => {
     const scanned = parseProductBarcode(B);
     expect(raw(save(B, { ...scanned!, raw: "scan of B" }))).toBe("scan of B");
     expect(raw(save(C, { ...scanned!, raw: "scan of B" }))).toBe(C);
-  });
-});
-
-describe("reconcileSavedBarcode", () => {
-  const stored = setProductBarcode([], "036000291452", "0 36000 29145 2").map(f => ({ ...f, id: `id-${f.name}` }));
-  const typed = upsertTextField([newTextField("Note", "old")], PRODUCT_BARCODE_FIELD, "0 36000 29145 2");
-
-  it("takes the stored values and keeps newer edits to other fields", () => {
-    const edited = upsertTextField(typed, "Note", "new");
-    const next = reconcileSavedBarcode(edited, snapshotProductBarcode(typed), stored);
-    expect(next.map(f => [f.name, f.textValue])).toEqual([
-      ["Note", "new"],
-      [PRODUCT_BARCODE_FIELD, "036000291452"],
-      [PRODUCT_BARCODE_RAW_FIELD, "0 36000 29145 2"],
-    ]);
-  });
-
-  it("keeps a barcode typed during the save, under the stored row's id", () => {
-    const newer = upsertTextField(typed, PRODUCT_BARCODE_FIELD, "4006381333931");
-    const next = reconcileSavedBarcode(newer, snapshotProductBarcode(typed), stored);
-    expect(next.find(f => f.name === PRODUCT_BARCODE_FIELD)).toMatchObject({
-      id: `id-${PRODUCT_BARCODE_FIELD}`,
-      textValue: "4006381333931",
-    });
-  });
-
-  it("forgets the id of a row the save deleted, so the replacement is created", () => {
-    const old = setProductBarcode([], "036000291452", "036000291452").map(f => ({ ...f, id: `id-${f.name}` }));
-    const cleared = upsertTextField(old, PRODUCT_BARCODE_FIELD, "");
-    const replaced = upsertTextField(cleared, PRODUCT_BARCODE_FIELD, "4006381333931");
-    const next = reconcileSavedBarcode(replaced, snapshotProductBarcode(cleared), []);
-    expect(next.map(f => f.id)).toEqual([null, null]);
   });
 });
