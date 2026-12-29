@@ -1,0 +1,19 @@
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_769f8d9d801a56::t_f1650a0e739c67 811-812,817
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "254536d1d0489fdcb776e3aed03c39d844651e1d",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
