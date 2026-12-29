@@ -33,3 +33,17 @@ func TestDecisionPhoto(t *testing.T) {
 	_, err = DecisionPhoto(nil)
 	require.Error(t, err)
 }
+
+func TestDecisionPhotoOrientationAndPadding(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buf, image.NewGray(image.Rect(0, 0, 800, 100)), nil))
+	// EXIF IFD0 with orientation 6 (rotate 90 degrees clockwise).
+	segment := []byte("\xff\xe1\x00\x22Exif\x00\x00II\x2a\x00\x08\x00\x00\x00\x01\x00\x12\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00")
+	raw := append(append([]byte{0xff, 0xd8}, segment...), buf.Bytes()[2:]...)
+	data, err := DecisionPhoto(raw)
+	require.NoError(t, err)
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
+	require.NoError(t, err)
+	require.Equal(t, 280, cfg.Width)
+	require.Equal(t, 800, cfg.Height)
+}

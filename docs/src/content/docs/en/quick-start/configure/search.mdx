@@ -651,3 +651,35 @@ operates in the configured multimodal encoder's shared space. The reference
 adapter requires the relevant local Python model libraries and model files;
 the Go regressions exercise the protocol using synthetic providers rather than
 downloading neural checkpoints.
+
+## Item tag suggestions
+
+Tag suggestions are off by default. An administrator can configure one decision model for the entire server, independently of the search driver and Garage. Users can choose **Suggest tags** when creating or editing an item. Select individual suggestions to add them to the form, then save as usual. HomeBox only offers existing tags in the current collection.
+
+For [Workers AI](https://developers.cloudflare.com/workers-ai/concepts/decision-models/), set the following environment variables. Supply the token securely through `HBOX_SEARCH_EMBEDDING_WORKERS_AI_API_KEY`.
+
+```sh
+HBOX_DECISIONS_PROVIDER=cloudflare
+HBOX_DECISIONS_MODEL=@cf/cloudflare/clef-2
+HBOX_SEARCH_EMBEDDING_WORKERS_AI_ACCOUNT_ID=<32-character-account-id>
+```
+
+For [OpenRouter Decisions](https://openrouter.ai/docs/guides/features/decisions), use the existing native OpenRouter embedding or reranking key. For an installation using database search, set `HBOX_SEARCH_EMBEDDING_PROVIDER=openrouter` and supply `HBOX_SEARCH_EMBEDDING_API_KEY` securely.
+
+```sh
+HBOX_DECISIONS_PROVIDER=openrouter
+HBOX_DECISIONS_MODEL=cloudflare/clef-2
+```
+
+| Provider | Vision models (default first) | Text-only models |
+| --- | --- | --- |
+| Cloudflare | `@cf/cloudflare/clef-2`, `@cf/cloudflare/clef`, `@cf/cloudflare/clef-flash` | None |
+| OpenRouter | `cloudflare/clef-2`, `typesafe/jev-1.16` | `nvidia/nemotron-3.5-decision-8b` |
+
+Leaving the provider unset, choosing an unsupported model or omitting credentials hides the feature. Restart the server after changing settings.
+
+**Data sharing.** Enabling a vision model authorizes remote photo processing for this feature independently of image search settings. When a user requests suggestions, HomeBox sends the item name, manufacturer, model number, description and candidate tag paths. Vision models also receive up to three photos. Saved items follow the grounded embedding index's primary-first order and thumbnail fallback. New items use primary-first draft photos. HomeBox resizes and re-encodes images as JPEG to remove metadata. OpenRouter requests require zero data retention and deny data collection. The browser upload is limited to 2 MiB per photo and 7 MiB overall. A lower server upload limit still applies. An unreadable photo stops the request.
+
+**Usage.** Each run scores up to 500 collection tags in batches of up to 64 unselected tags and 16 KiB of tag paths. Each batch resends item details and any photos. A collection with 100 short unselected tags needs two provider calls. The item details must fit in 4 KiB of JSON. HomeBox shows up to eight tags scoring at least 0.70. If any batch fails, the entire run returns no suggestions.
+
+`HBOX_DECISIONS_REQUESTS_PER_DAY` defaults to 60 batches per server process (maximum 1,000). A collection can use half and a user can use one quarter, rounded down with a minimum of one. HomeBox reserves all batches before starting and counts them even if the provider fails. Counters reset at midnight UTC or on restart. Provider charges and quotas apply separately.

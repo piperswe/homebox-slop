@@ -924,6 +924,19 @@
             }
         },
         "tag": {
+            "suggestions": {
+                "action": "Suggest tags",
+                "busy": "Checking tags…",
+                "vision": "Sends item details, tag names and up to three photos to {provider}.",
+                "text": "Sends item details and tag names to {provider}. No photos are sent.",
+                "empty": "No matching tags found.",
+                "add": "Add {tag}",
+                "failed": "Couldn’t suggest tags. Try again later.",
+                "photo": "Couldn’t read a photo. Check the item photos and try again.",
+                "large": "The photos exceed the server upload limit.",
+                "limit": "The request exceeds the configured tag or input limit.",
+                "busy_error": "Tag suggestions are busy or the daily limit has been reached."
+            },
             "create_modal": {
                 "tag_color": "Tag Color",
                 "tag_description": "Tag Description",

@@ -442,6 +442,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/actions/wipe-inventory", chain.ToHandlerFunc(v1Ctrl.HandleWipeInventory(), userMW...))
 
 		// Tags endpoints
+		r.Get("/tags/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleSuggestionModel(), userMW...))
+		r.Post("/tags/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleTagSuggestions(), userMW...))
 		r.Get("/tags", chain.ToHandlerFunc(v1Ctrl.HandleTagsGetAll(), userMW...))
 		r.Post("/tags", chain.ToHandlerFunc(v1Ctrl.HandleTagsCreate(), userMW...))
 		r.Get("/tags/{id}", chain.ToHandlerFunc(v1Ctrl.HandleTagGet(), userMW...))

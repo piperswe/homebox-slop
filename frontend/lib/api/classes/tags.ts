@@ -1,7 +1,20 @@
 import { BaseAPI, route } from "../base";
-import type { TagCreate, TagOut, TagUpdate } from "../types/data-contracts";
+import type { ConfigCaptureModel, TagCreate, TagOut, TagUpdate } from "../types/data-contracts";
 
 export class TagsApi extends BaseAPI {
+  suggestionModel(signal: AbortSignal) {
+    return this.http.get<ConfigCaptureModel>({ url: route("/tags/suggestions"), signal });
+  }
+
+  suggest(data: FormData, tenant: string, signal: AbortSignal) {
+    return this.http.post<FormData, string[]>({
+      url: route("/tags/suggestions"),
+      data,
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
   getAll(live = false, signal?: AbortSignal) {
     return this.http.get<TagOut[]>({ url: route("/tags", live ? { live: 1 } : {}), signal });
   }
