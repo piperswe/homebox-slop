@@ -1,0 +1,54 @@
+frontend/lib/list-logic.test.ts
+  s_163f67dba28edd::t_dfb181fd21ba36 11,247-252
+frontend/pages/search.vue
+  s_163f67dba28edd::t_dfb181fd21ba36 30,303,309,547-564,728,1032-1033
+backend/internal/data/repo/repo_owned_items_test.go
+  s_163f67dba28edd::t_dfb181fd21ba36 260,263-264,267-268,296,300-303,313
+  s_163f67dba28edd::t_6d0d91c95aad49 261-262,265-266
+frontend/lib/offline/totals-upgrade.test.ts
+  s_163f67dba28edd::t_dfb181fd21ba36 77-92
+frontend/public/totals-cache-upgrade.js
+  s_163f67dba28edd::t_dfb181fd21ba36 24-25
+frontend/test/e2e/totals-agree.browser.spec.ts
+  s_163f67dba28edd::t_dfb181fd21ba36 145-159,168-169
+backend/app/api/totals_agree_test.go
+  s_163f67dba28edd::t_a7053d9725e390 150
+  s_163f67dba28edd::t_dfb181fd21ba36 11,75-85,126-149,151-179
+  s_163f67dba28edd::t_d4c94d2265c71e 180-181
+backend/internal/data/migrations/sqlite3/20261231000041_value_snapshot_basis.sql
+  s_163f67dba28edd::t_25a26e89f97916 10-12
+frontend/lib/search-filters.ts
+  s_163f67dba28edd::t_dfb181fd21ba36 89-93,97,101
+backend/internal/mcp/tools/placement.go
+  s_163f67dba28edd::t_25a26e89f97916 29-32,39-40
+backend/internal/data/migrations/postgres/20261231000041_value_snapshot_basis.sql
+  s_163f67dba28edd::t_25a26e89f97916 10-12
+backend/internal/mcp/tools/reporting.go
+  s_163f67dba28edd::t_25a26e89f97916 482-485,495-496,512,641,644-646,649,683
+backend/internal/data/migrations/value_snapshot_basis_upgrade_test.go
+  s_163f67dba28edd::t_25a26e89f97916 69-74,78-79
+backend/internal/data/repo/repo_entities.go
+  s_163f67dba28edd::t_25a26e89f97916 4040-4057,4070-4071,4073
+backend/app/api/handlers/v1/query_params.go
+  s_163f67dba28edd::t_dfb181fd21ba36 18-26
+backend/internal/data/repo/repo_owned_items.go
+  s_163f67dba28edd::t_25a26e89f97916 106-108,112
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_163f67dba28edd::t_dfb181fd21ba36 137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b15f5273217aa691d0b5c35e95cb44f8599535c2",
+  "prompts": {},
+  "sessions": {
+    "s_163f67dba28edd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "891c89a1-6d67-4f1b-be49-f9864c2e24b7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
