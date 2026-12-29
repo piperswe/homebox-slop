@@ -120,9 +120,9 @@ func describe(id string, custom bool, contracts map[string]contract) Descriptor 
 		d.Fields = append(d.Fields, Field{Key: "account", Type: "text", Label: "Account ID", Required: true, Min: 32, Max: 32})
 	}
 	d.Fields = append(d.Fields,
-		Field{Key: "source", Type: "choice", Label: "Credential source", Required: true, Choices: []string{"secret", "handle"}, Default: "secret"},
-		Field{Key: "handle", Type: "choice", Label: "Deployment credential", Required: true, VisibleWhen: map[string]string{"source": "handle"}},
-		Field{Key: "apiKey", Type: "secret", Label: "API key", Required: true, VisibleWhen: map[string]string{"source": "secret"}, Help: "Stored separately. Enter only when setting or rotating a key."},
+		Field{Key: "source", Type: "choice", Label: "Credential source", Required: true, Choices: []string{sourceSecret, sourceHandle}, Default: sourceSecret},
+		Field{Key: "handle", Type: "choice", Label: "Deployment credential", Required: true, VisibleWhen: map[string]string{"source": sourceHandle}},
+		Field{Key: "apiKey", Type: "secret", Label: "API key", Required: true, VisibleWhen: map[string]string{"source": sourceSecret}, Help: "Stored separately. Enter only when setting or rotating a key."},
 		Field{Key: "allow", Type: "multi", Label: "Allowed models"},
 		Field{Key: "deny", Type: "multi", Label: "Denied models"},
 		Field{Key: "timeout", Type: "number", Label: "Timeout in seconds", Min: 1, Max: 60, Default: "25"},

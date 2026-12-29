@@ -1,0 +1,160 @@
+package ai
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+)
+
+// Settings is a self-contained revision. Secret values never enter this type.
+type Settings struct {
+	Connections   []Connection          `json:"connections"`
+	Profiles      []Profile             `json:"profiles"`
+	Assignments   map[string]Assignment `json:"assignments"`
+	MonthlyMicros int64                 `json:"monthlyMicros"`
+	WarningMicros int64                 `json:"warningMicros"`
+}
+
+// Connection references a single exact operator-approved destination.
+type Connection struct {
+	ID                string   `json:"id"`
+	Name              string   `json:"name"`
+	Grant             string   `json:"grant"`
+	Allow             []string `json:"allow"`
+	Deny              []string `json:"deny"`
+	Timeout           int      `json:"timeout"`
+	Attempts          int      `json:"attempts"`
+	Concurrency       int      `json:"concurrency"`
+	Enabled           bool     `json:"enabled"`
+	CredentialVersion int64    `json:"credentialVersion"`
+}
+
+// Profile records an exact upstream ID, independent of catalog availability.
+type Profile struct {
+	ID             string   `json:"id"`
+	Name           string   `json:"name"`
+	Connection     string   `json:"connection"`
+	Model          string   `json:"model"`
+	ModelRevision  string   `json:"modelRevision,omitempty"`
+	Operation      string   `json:"operation"`
+	Dimensions     int      `json:"dimensions,omitempty"`
+	BatchSize      int      `json:"batchSize,omitempty"`
+	QueryPrefix    string   `json:"queryPrefix,omitempty"`
+	QueryTask      string   `json:"queryTask,omitempty"`
+	DocumentTask   string   `json:"documentTask,omitempty"`
+	Normalize      bool     `json:"normalize,omitempty"`
+	Truncate       int      `json:"truncate,omitempty"`
+	CrossModal     bool     `json:"crossModal,omitempty"`
+	Joint          bool     `json:"joint,omitempty"`
+	Vision         bool     `json:"vision,omitempty"`
+	ReviewSelected bool     `json:"reviewSelected,omitempty"`
+	Daily          int      `json:"daily,omitempty"`
+	Regions        int      `json:"regions,omitempty"`
+	Candidates     int      `json:"candidates,omitempty"`
+	Threshold      float64  `json:"threshold,omitempty"`
+	OutputLimit    int      `json:"outputLimit,omitempty"`
+	Temperature    *float64 `json:"temperature,omitempty"`
+	Reasoning      string   `json:"reasoning,omitempty"`
+	OutputMode     string   `json:"outputMode,omitempty"`
+	Extensions     string   `json:"extensions,omitempty"`
+}
+
+// Assignment is disabled by default. Alternatives are explicit capture choices.
+type Assignment struct {
+	Mode         string   `json:"mode"`
+	Profile      string   `json:"profile,omitempty"`
+	Alternatives []string `json:"alternatives,omitempty"`
+	Data         []string `json:"data"`
+}
+
+// Assignment modes. Missing entries default to disabled after migration.
+const (
+	ModeDisabled  = "disabled"
+	ModeInherited = "inherited"
+	ModeAssigned  = "assigned"
+)
+
+func (s Settings) connection(id string) (Connection, bool) {
+	for _, c := range s.Connections {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return Connection{}, false
+}
+
+func (s Settings) profile(id string) (Profile, bool) {
+	for _, p := range s.Profiles {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return Profile{}, false
+}
+
+func validName(s string) bool {
+	return strings.TrimSpace(s) != "" && utf8.ValidString(s) && len(s) <= 256 && !strings.ContainsAny(s, "\x00\n\r")
+}
+
+func (c Connection) permits(g Grant, model string) bool {
+	return validName(model) && strings.TrimSpace(model) == model &&
+		(len(g.Models) == 0 || slices.Contains(g.Models, model)) && !slices.Contains(g.Deny, model) &&
+		(len(c.Allow) == 0 || slices.Contains(c.Allow, model)) && !slices.Contains(c.Deny, model)
+}
+
+func validateConnection(c Connection, g Grant) error {
+	if !identifier.MatchString(c.ID) || !validName(c.Name) || c.CredentialVersion < 0 {
+		return ErrInvalid
+	}
+	if c.Timeout < 1 || c.Timeout > g.Timeout || c.Attempts < 1 || c.Attempts > g.Attempts || c.Concurrency < 1 || c.Concurrency > g.Concurrency {
+		return ErrPolicy
+	}
+	if len(c.Allow) > 500 || len(c.Deny) > 500 {
+		return ErrInvalid
+	}
+	for _, id := range c.Allow {
+		if !c.permits(g, id) {
+			return ErrPolicy
+		}
+	}
+	for _, id := range c.Deny {
+		if !validName(id) {
+			return ErrInvalid
+		}
+	}
+	return nil
+}
+
+func (p Policy) validateConnections(gid uuid.UUID, s, prior Settings) error {
+	if len(s.Connections) > 64 || len(s.Profiles) > 128 || s.MonthlyMicros < 0 || s.WarningMicros < 0 {
+		return ErrInvalid
+	}
+	if p.MonthlyMicros > 0 && s.MonthlyMicros > p.MonthlyMicros {
+		return ErrPolicy
+	}
+	seen := map[string]bool{}
+	for i, c := range s.Connections {
+		g, err := p.grant(gid, c.Grant)
+		if err != nil {
+			return err
+		}
+		if seen[c.ID] {
+			return fmt.Errorf("connections[%d].id: %w", i, ErrInvalid)
+		}
+		seen[c.ID] = true
+		if err := validateConnection(c, g); err != nil {
+			return fmt.Errorf("connections[%d]: %w", i, err)
+		}
+		prev, _ := prior.connection(c.ID)
+		if prev.Grant != c.Grant {
+			prev.CredentialVersion = 0
+		}
+		if c.CredentialVersion != prev.CredentialVersion {
+			return ErrConflict
+		}
+	}
+	return nil
+}
