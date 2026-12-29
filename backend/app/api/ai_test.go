@@ -15,7 +15,7 @@ import (
 func TestAIAdministrationOwner(t *testing.T) {
 	o := newContactOwner(t)
 	f := connectorFixture{owner: o}
-	o.a.services.AI = ai.NewRuntime(ai.NewStore(o.a.db.Sql(), ai.Policy{Enabled: true}), embed.NewInferenceLimits(2))
+	o.a.services.AI = ai.NewRuntime(ai.NewStore(o.a.db.Sql(), ai.Options{}), embed.NewInferenceLimits(2))
 	_, member := o.member("ai-member@example.test")
 	key, err := o.a.services.User.CreateAPIKey(t.Context(), o.uid, repo.APIKeyCreate{Name: "AI admin denial"})
 	require.NoError(t, err)

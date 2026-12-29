@@ -7617,11 +7617,6 @@ paths:
           in: query
           schema:
             type: integer
-        - description: Catalog scope and pagination
-          name: key
-          in: query
-          schema:
-            type: integer
       responses:
         "200":
           description: OK
@@ -7789,7 +7784,7 @@ paths:
         - Bearer: []
       tags:
         - AI
-      summary: Get provider descriptors and grants
+      summary: Get provider descriptors and available features
       responses:
         "200":
           description: OK
@@ -10180,6 +10175,8 @@ components:
     ai.Connection:
       type: object
       properties:
+        account:
+          type: string
         allow:
           type: array
           items:
@@ -10196,11 +10193,21 @@ components:
             type: string
         enabled:
           type: boolean
-        grant:
+        endpoint:
           type: string
         id:
           type: string
+        local:
+          type: boolean
         name:
+          type: string
+        prices:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ai.Price"
+        provider:
+          type: string
+        source:
           type: string
         timeout:
           type: integer
@@ -10251,46 +10258,22 @@ components:
     ai.Destination:
       type: object
       properties:
-        account:
-          type: string
         attempts:
           type: integer
         concurrency:
-          type: integer
-        daily:
           type: integer
         data:
           type: array
           items:
             type: string
-        deny:
-          type: array
-          items:
-            type: string
         endpoint:
           type: string
-        extensions:
-          type: object
-          additionalProperties:
-            type: object
-            additionalProperties:
-              type: string
         features:
           type: array
           items:
             type: string
         id:
           type: string
-        keys:
-          type: integer
-        models:
-          type: array
-          items:
-            type: string
-        prices:
-          type: object
-          additionalProperties:
-            $ref: "#/components/schemas/ai.Price"
         provider:
           type: string
         source:
@@ -10492,8 +10475,6 @@ components:
           type: integer
         documentTask:
           type: string
-        extensions:
-          type: string
         id:
           type: string
         joint:
@@ -10615,20 +10596,14 @@ components:
     ai.Setup:
       type: object
       properties:
-        daily:
-          type: integer
         destinations:
           type: array
           items:
             $ref: "#/components/schemas/ai.Destination"
+        local:
+          type: boolean
         manifest:
           $ref: "#/components/schemas/ai.ProviderManifest"
-        manualOnly:
-          type: boolean
-        monthlyMicros:
-          type: integer
-        offline:
-          type: boolean
         requirements:
           type: array
           items:
@@ -10659,16 +10634,12 @@ components:
             type: string
         draft:
           $ref: "#/components/schemas/ai.Settings"
-        enabled:
-          type: boolean
         pendingRevision:
           type: integer
         previousRevision:
           type: integer
         previousUntil:
           type: integer
-        recovery:
-          type: boolean
         version:
           type: integer
     ai.Usage:
@@ -23554,8 +23525,6 @@ components:
           type: boolean
         force:
           type: boolean
-        key:
-          type: integer
     v1.AIVersion:
       type: object
       properties:

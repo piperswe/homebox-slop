@@ -127,6 +127,8 @@ definitions:
     type: object
   ai.Connection:
     properties:
+      account:
+        type: string
       allow:
         items:
           type: string
@@ -143,11 +145,21 @@ definitions:
         type: array
       enabled:
         type: boolean
-      grant:
+      endpoint:
         type: string
       id:
         type: string
+      local:
+        type: boolean
       name:
+        type: string
+      prices:
+        additionalProperties:
+          $ref: '#/definitions/ai.Price'
+        type: object
+      provider:
+        type: string
+      source:
         type: string
       timeout:
         type: integer
@@ -198,46 +210,22 @@ definitions:
     type: object
   ai.Destination:
     properties:
-      account:
-        type: string
       attempts:
         type: integer
       concurrency:
-        type: integer
-      daily:
         type: integer
       data:
         items:
           type: string
         type: array
-      deny:
-        items:
-          type: string
-        type: array
       endpoint:
         type: string
-      extensions:
-        additionalProperties:
-          additionalProperties:
-            type: string
-          type: object
-        type: object
       features:
         items:
           type: string
         type: array
       id:
         type: string
-      keys:
-        type: integer
-      models:
-        items:
-          type: string
-        type: array
-      prices:
-        additionalProperties:
-          $ref: '#/definitions/ai.Price'
-        type: object
       provider:
         type: string
       source:
@@ -439,8 +427,6 @@ definitions:
         type: integer
       documentTask:
         type: string
-      extensions:
-        type: string
       id:
         type: string
       joint:
@@ -560,20 +546,14 @@ definitions:
     type: object
   ai.Setup:
     properties:
-      daily:
-        type: integer
       destinations:
         items:
           $ref: '#/definitions/ai.Destination'
         type: array
+      local:
+        type: boolean
       manifest:
         $ref: '#/definitions/ai.ProviderManifest'
-      manualOnly:
-        type: boolean
-      monthlyMicros:
-        type: integer
-      offline:
-        type: boolean
       requirements:
         items:
           $ref: '#/definitions/ai.Requirement'
@@ -604,16 +584,12 @@ definitions:
         type: array
       draft:
         $ref: '#/definitions/ai.Settings'
-      enabled:
-        type: boolean
       pendingRevision:
         type: integer
       previousRevision:
         type: integer
       previousUntil:
         type: integer
-      recovery:
-        type: boolean
       version:
         type: integer
     type: object
@@ -13436,8 +13412,6 @@ definitions:
         type: boolean
       force:
         type: boolean
-      key:
-        type: integer
     type: object
   v1.AIVersion:
     properties:
@@ -21498,10 +21472,6 @@ paths:
         in: query
         name: limit
         type: integer
-      - description: Catalog scope and pagination
-        in: query
-        name: key
-        type: integer
       produces:
       - application/json
       responses:
@@ -21690,7 +21660,7 @@ paths:
             $ref: '#/definitions/ai.Setup'
       security:
       - Bearer: []
-      summary: Get provider descriptors and grants
+      summary: Get provider descriptors and available features
       tags:
       - AI
   /v1/groups/ai/rollback:

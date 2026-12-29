@@ -31,7 +31,7 @@ func TestManagedGemini(t *testing.T) {
 	})
 	ctx := t.Context()
 	scope := addScope(t, rt.db)
-	g := &rt.policy.Grants[0]
+	g := &rt.options.TestTargets[0]
 	g.Provider, g.Features, g.Data = providerGemini, []string{FeaturePhotos}, []string{FeaturePhotos, fieldQuery, "name"}
 	d := testDraft()
 	d.Profiles[0] = Profile{ID: "p1", Name: "Images", Connection: "one", Model: model, Operation: opImage, Dimensions: 2, CrossModal: true, Joint: true}
@@ -61,7 +61,7 @@ func TestManagedWorkersRerank(t *testing.T) {
 	rt.deployment.Driver, rt.robust = embeddingDriver, true
 	ctx := t.Context()
 	scope := addScope(t, rt.db)
-	g := &rt.policy.Grants[0]
+	g := &rt.options.TestTargets[0]
 	g.Provider, g.Features = providerWorkers, []string{FeatureRerank}
 	d := testDraft()
 	d.Profiles[0] = Profile{ID: "p1", Name: "Rank", Connection: "one", Model: config.WorkersAIRerankModel, Operation: opRerank, Candidates: 2}

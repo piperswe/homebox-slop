@@ -1,7 +1,6 @@
 package ai
 
 import (
-	"bytes"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -17,20 +16,20 @@ import (
 func mockRuntime(t *testing.T, driver string, handlers ...http.HandlerFunc) *Runtime {
 	t.Helper()
 	db := fixtureDB(t, driver)
-	policy := Policy{Enabled: true, ManualOnly: true, RequestsPerDay: 1000, key: bytes.Repeat([]byte{3}, 32)}
+	options := Options{ManualOnly: true}
 	for i, h := range handlers {
 		server := httptest.NewServer(h)
 		t.Cleanup(server.Close)
-		g := testGrant()
+		g := testTarget()
 		if i > 0 {
 			g.ID = fmt.Sprintf("text%d", i)
 		}
 		g.Endpoint = server.URL + "/v1"
 		g.Networks = []string{"127.0.0.1/32"}
-		require.True(t, g.valid())
-		policy.Grants = append(policy.Grants, g)
+
+		options.TestTargets = append(options.TestTargets, g)
 	}
-	return NewRuntime(NewStore(db, policy), embed.NewInferenceLimits(4))
+	return NewRuntime(NewStore(db, options), embed.NewInferenceLimits(4))
 }
 
 func TestCatalogIsolation(t *testing.T) {
@@ -67,7 +66,7 @@ func TestCatalogIsolation(t *testing.T) {
 	d.Profiles[0].Model = "Model/A"
 	second := d.Connections[0]
 	second.ID = "two"
-	second.Grant = "text1"
+	second.Provider = "text1"
 	d.Connections = append(d.Connections, second)
 	for _, scope := range []Scope{a, b} {
 		_, err := rt.SaveDraft(ctx, scope, 0, d)
@@ -78,24 +77,24 @@ func TestCatalogIsolation(t *testing.T) {
 		require.NoError(t, err)
 	}
 	read := func(scope Scope, id string) Catalog {
-		c, err := rt.Models(ctx, scope, id, true, 0, 0, 100)
+		c, err := rt.Models(ctx, scope, id, true, 0, 100)
 		require.NoError(t, err)
 		return c
 	}
 	refresh := func(id string) error {
-		queued, err := rt.RefreshModels(ctx, a, id, true, 0, true)
+		queued, err := rt.RefreshModels(ctx, a, id, true, true)
 		require.NoError(t, err)
 		require.True(t, queued)
-		queued, err = rt.RefreshModels(ctx, a, id, true, 0, true)
+		queued, err = rt.RefreshModels(ctx, a, id, true, true)
 		require.NoError(t, err)
 		require.False(t, queued)
 		job := <-rt.jobs
 		return job.route.refresh(ctx, job.lease)
 	}
 	require.Empty(t, read(a, "one").Models)
-	_, err := rt.RefreshModels(ctx, a, "one", true, 0, false)
+	_, err := rt.RefreshModels(ctx, a, "one", true, false)
 	require.ErrorIs(t, err, ErrPolicy)
-	_, err = rt.RefreshModels(ctx, a, "one", false, 0, false)
+	_, err = rt.RefreshModels(ctx, a, "one", false, false)
 	require.ErrorIs(t, err, ErrPolicy)
 	require.Zero(t, calls.Load())
 	require.NoError(t, refresh("one"))
@@ -148,8 +147,8 @@ func TestCatalogScheduleAndRotation(t *testing.T) {
 		}
 		_, _ = fmt.Fprint(w, `{"data":[{"id":"Private"}]}`)
 	})
-	rt.policy.RefreshMinutes = 360
-	rt.policy.ManualOnly = false
+
+	rt.options.ManualOnly = false
 	now := time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)
 	rt.now = func() time.Time { return now }
 	scope := addScope(t, rt.db)
@@ -168,7 +167,7 @@ func TestCatalogScheduleAndRotation(t *testing.T) {
 	require.Len(t, rt.jobs, 1)
 	job := <-rt.jobs
 	require.NoError(t, job.route.refresh(ctx, job.lease))
-	catalog, err := rt.Models(ctx, scope, "one", false, 0, 0, 20)
+	catalog, err := rt.Models(ctx, scope, "one", false, 0, 20)
 	require.NoError(t, err)
 	require.Len(t, catalog.Models, 1)
 	require.InDelta(t, 6*3600, catalog.RefreshAt-now.Unix(), 1080)
@@ -193,8 +192,31 @@ func TestCatalogScheduleAndRotation(t *testing.T) {
 	require.NoError(t, err)
 	close(release)
 	require.Error(t, <-done)
-	updated, err := rt.Models(ctx, scope, "one", false, 0, 0, 20)
+	updated, err := rt.Models(ctx, scope, "one", false, 0, 20)
 	require.NoError(t, err)
 	require.Empty(t, updated.Models)
 	require.EqualValues(t, 2, count.Load())
+}
+
+func TestCatalogScopeIgnoresPrices(t *testing.T) {
+	ctx := t.Context()
+	rt := NewRuntime(NewStore(fixtureDB(t, config.DriverSqlite3), Options{}), nil)
+	scope := addScope(t, rt.db)
+	c := Connection{ID: "one", Name: "Public", Provider: protocolOpenAI, Endpoint: "https://example.com/v1", Source: sourceKeyless, Enabled: true, Timeout: 25, Attempts: 1, Concurrency: 1}
+	draft := Settings{Connections: []Connection{c}}
+	v, err := rt.SaveDraft(ctx, scope, 0, draft)
+	require.NoError(t, err)
+	before, err := rt.catalogRoute(ctx, scope, c.ID, true)
+	require.NoError(t, err)
+	var zero int64
+	rate := int64(123)
+	draft.Connections[0].Prices = map[string]Price{"": {Request: &zero}, "model": {Request: &rate}}
+	_, err = rt.SaveDraft(ctx, scope, v, draft)
+	require.NoError(t, err)
+	after, err := rt.catalogRoute(ctx, scope, c.ID, true)
+	require.NoError(t, err)
+	require.Equal(t, before.access, after.access)
+	cost, known := after.allowance().Price.cost(0, 0)
+	require.True(t, known)
+	require.Zero(t, cost)
 }

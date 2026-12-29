@@ -7,6 +7,19 @@ from pathlib import Path
 
 def entries(path):
     data = json.loads(Path(path).read_text())
+    # Normalize only the retired v1 file-handle fields. Keep comparing all
+    # operations, protocols, and other fields across the v2 transition.
+    if data.get("version") == 1:
+        for row in data["providers"] + data["protocols"]:
+            if not row.get("ready"):
+                continue
+            fields = row["fields"]
+            for field in fields:
+                if field["key"] == "endpoint" and field["label"] == "Approved endpoint":
+                    field["label"] = "API base URL"
+                if field["key"] == "source" and field.get("choices") == ["secret", "handle"]:
+                    field["choices"] = ["secret", "keyless"] if row.get("supportsCustomEndpoints") else ["secret"]
+            row["fields"] = [f for f in fields if f["key"] != "handle"]
     return {
         (kind, row["id"]): row
         for kind in ("providers", "protocols")

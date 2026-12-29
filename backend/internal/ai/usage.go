@@ -15,19 +15,19 @@ import (
 // The reserved amount covers one dispatch for every batch, including those
 // that may not be reached if the caller stops early.
 type Allowance struct {
-	Scope          Scope
-	Feature        string
-	Profile        string
-	Grant          string
+	Scope   Scope
+	Feature string
+	Profile string
+
 	GlobalLimit    int
 	GroupLimit     int
 	PrincipalLimit int
 	ProfileLimit   int
-	GrantLimit     int
-	MonthlyMicros  int64
-	Price          Price
-	MaxInput       int64
-	MaxOutput      int64
+
+	MonthlyMicros int64
+	Price         Price
+	MaxInput      int64
+	MaxOutput     int64
 }
 
 // Reservation binds metering and settlement to the original UTC period.
@@ -93,7 +93,7 @@ type ceiling struct {
 	max int64
 }
 
-func (a Allowance) requests(policy Policy) []ceiling {
+func (a Allowance) requests() []ceiling {
 	group := a.Scope.Group.String()
 	actor := a.Scope.Actor.String()
 	feature := a.Feature
@@ -101,10 +101,6 @@ func (a Allowance) requests(policy Policy) []ceiling {
 		feature = "garage"
 	}
 	return []ceiling{
-		{"all", int64(policy.RequestsPerDay)},
-		{"group/" + group, int64(policy.RequestsPerDay)},
-		{"user/" + actor, int64(policy.RequestsPerDay)},
-		{"grant/" + a.Grant, int64(a.GrantLimit)},
 		{"feature/" + feature, int64(a.GlobalLimit)},
 		{"tenant/" + feature + "/" + group, int64(a.GroupLimit)},
 		{"principal/" + feature + "/" + actor, int64(a.PrincipalLimit)},
@@ -112,8 +108,8 @@ func (a Allowance) requests(policy Policy) []ceiling {
 	}
 }
 
-func (a Allowance) spending(policy Policy) []ceiling {
-	return []ceiling{{"deployment", policy.MonthlyMicros}, {"collection/" + a.Scope.Group.String(), a.MonthlyMicros}}
+func (a Allowance) spending() []ceiling {
+	return []ceiling{{"collection/" + a.Scope.Group.String(), a.MonthlyMicros}}
 }
 
 // charge performs the comparison in the upsert, serializing competitors for
@@ -144,7 +140,7 @@ func charge(ctx context.Context, tx *sql.Tx, period string, c ceiling, amount in
 // Reserve admits an entire run or none of it. Retries require a fresh
 // reservation. No database lock is held across a provider call.
 func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, error) {
-	if !s.policy.Enabled || s.policy.Offline || a.Scope.Group == uuid.Nil || a.Feature == "" || n < 1 || n > 1000 {
+	if a.Scope.Group == uuid.Nil || a.Feature == "" || n < 1 || n > 1000 {
 		return nil, ErrPolicy
 	}
 	r := &Reservation{store: s, allowance: a, day: s.now().UTC().Format(time.DateOnly)}
@@ -154,7 +150,7 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		r.priced = false
 		r.maximum = 0
 	}
-	if (!r.priced && (s.policy.MonthlyMicros > 0 || a.MonthlyMicros > 0)) || r.maximum > math.MaxInt64/int64(n) {
+	if (!r.priced && (a.MonthlyMicros > 0)) || r.maximum > math.MaxInt64/int64(n) {
 		return nil, ErrBudget
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -162,12 +158,12 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	for _, c := range a.requests(s.policy) {
+	for _, c := range a.requests() {
 		if err = charge(ctx, tx, r.day, c, int64(n), ErrQuota); err != nil {
 			return nil, err
 		}
 	}
-	for _, c := range a.spending(s.policy) {
+	for _, c := range a.spending() {
 		if c.max == 0 {
 			c.max = math.MaxInt64
 		}
@@ -236,7 +232,7 @@ func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed 
 	}
 	defer func() { _ = tx.Rollback() }()
 	if known && r.priced {
-		for _, c := range a.spending(r.store.policy) {
+		for _, c := range a.spending() {
 			_, err = tx.ExecContext(ctx, `UPDATE ai_allowances SET amount=amount+$1 WHERE period=$2 AND scope=$3`, cost-r.maximum, r.day[:7], c.key)
 			if err != nil {
 				return err

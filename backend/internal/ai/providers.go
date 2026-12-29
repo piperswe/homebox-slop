@@ -78,13 +78,13 @@ func reviewedContracts() map[string]contract {
 }
 
 // ProviderDescriptors enumerates the linked SDK and independent native adapters.
-// The caller supplies collection-specific endpoint and credential grants.
+// Only adapters with reviewed operations can be configured.
 func ProviderDescriptors() ProviderManifest {
 	return buildManifest(schemas.StandardProviders, schemas.SupportedBaseProviders, reviewedContracts())
 }
 
 func buildManifest(native, bases []schemas.ModelProvider, contracts map[string]contract) ProviderManifest {
-	m := ProviderManifest{Version: 1}
+	m := ProviderManifest{Version: 2}
 	for _, id := range native {
 		m.Providers = append(m.Providers, describe(string(id), false, contracts))
 	}
@@ -114,14 +114,17 @@ func describe(id string, custom bool, contracts map[string]contract) Descriptor 
 	d.Name, d.Protocol, d.Ready, d.Endpoint, d.Operations = c.label, c.protocol, true, c.endpoint, slices.Clone(c.operations)
 	d.Fields = []Field{{Key: "name", Type: "text", Label: "Connection name", Required: true, Max: 100}}
 	if d.Endpoint {
-		d.Fields = append(d.Fields, Field{Key: "endpoint", Type: "url", Label: "Approved endpoint", Required: true})
+		d.Fields = append(d.Fields, Field{Key: "endpoint", Type: "url", Label: "API base URL", Required: true})
 	}
 	if id == providerWorkers {
 		d.Fields = append(d.Fields, Field{Key: "account", Type: "text", Label: "Account ID", Required: true, Min: 32, Max: 32})
 	}
+	sources := []string{sourceSecret}
+	if d.Endpoint {
+		sources = append(sources, sourceKeyless)
+	}
 	d.Fields = append(d.Fields,
-		Field{Key: "source", Type: "choice", Label: "Credential source", Required: true, Choices: []string{sourceSecret, sourceHandle}, Default: sourceSecret},
-		Field{Key: "handle", Type: "choice", Label: "Deployment credential", Required: true, VisibleWhen: map[string]string{"source": sourceHandle}},
+		Field{Key: "source", Type: "choice", Label: "Credential source", Required: true, Choices: sources, Default: sourceSecret},
 		Field{Key: "apiKey", Type: "secret", Label: "API key", Required: true, VisibleWhen: map[string]string{"source": sourceSecret}, Help: "Stored separately. Enter only when setting or rotating a key."},
 		Field{Key: "allow", Type: "multi", Label: "Allowed models"},
 		Field{Key: "deny", Type: "multi", Label: "Denied models"},

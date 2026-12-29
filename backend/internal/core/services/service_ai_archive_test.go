@@ -19,7 +19,7 @@ func TestAIArchiveExclusion(t *testing.T) {
 			for _, query := range []string{
 				`INSERT INTO ai_settings(group_id,draft) VALUES($1,'{"connections":[{"name":"ai-private-draft"}]}')`,
 				`INSERT INTO ai_revisions(group_id,revision,published_at,config) VALUES($1,1,1,'{"profiles":[{"model":"ai-private-model"}]}')`,
-				`INSERT INTO ai_secrets(group_id,connection_id,version,destination,ciphertext) VALUES($1,'test',1,'ai-private-destination','ai-private-ciphertext')`,
+				`INSERT INTO ai_secrets(group_id,connection_id,version,destination,credential) VALUES($1,'test',1,'ai-private-destination','ai-private-credential')`,
 				`INSERT INTO ai_catalogs(group_id,connection_id,scope,snapshot) VALUES($1,'test','test','[{"id":"ai-private-catalog"}]')`,
 				`INSERT INTO ai_probes(group_id,profile_id,scope,evidence,tested_at) VALUES($1,'test','test','{"profile":"ai-private-probe"}',1)`,
 			} {

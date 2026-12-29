@@ -16,11 +16,10 @@ import (
 )
 
 // Binding is an immutable assignment. The transport owns the credential,
-// recipient, retry policy and model, even for native providers.
+// recipient, retry options and model, even for native providers.
 type Binding struct {
 	route
-	data     []string
-	keyIndex int
+	data []string
 }
 
 // Allows reports whether this assignment permits a data category.
@@ -30,17 +29,17 @@ func (b Binding) Allows(field string) bool { return slices.Contains(b.data, fiel
 func (b Binding) Profile() Profile { return b.profile }
 
 // Recipient identifies the origin without private path segments.
-func (b Binding) Recipient() string { return origin(b.grant.Endpoint) }
+func (b Binding) Recipient() string { return origin(b.target.Endpoint) }
 
 // Model describes the effective member-visible model.
 func (b Binding) Model() config.CaptureModel {
-	return config.CaptureModel{Provider: b.grant.Provider, Model: b.profile.Model, Vision: b.profile.Vision && b.Allows(FeaturePhotos) || b.feature == FeatureInvoice || b.feature == FeatureOdometer}
+	return config.CaptureModel{Provider: b.target.Provider, Model: b.profile.Model, Vision: b.profile.Vision && b.Allows(FeaturePhotos) || b.feature == FeatureInvoice || b.feature == FeatureOdometer}
 }
 
 var pathModel = regexp.MustCompile(`^[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*(/[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*)+$`)
 
 func (b Binding) endpoint() (string, error) {
-	op, g := b.profile.Operation, b.grant
+	op, g := b.profile.Operation, b.target
 	if g.Provider == providerWorkers {
 		switch op {
 		case opEmbed, opChat:
@@ -66,22 +65,12 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 	if err != nil {
 		return nil, err
 	}
-	sdk := b.profile.Operation != opDecisions && (b.grant.Provider == protocolOpenAI || b.grant.Provider == providerRouter)
-	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, keyIndex: b.keyIndex, limit: limit}, res)
+	sdk := b.profile.Operation != opDecisions && (b.target.Provider == protocolOpenAI || b.target.Provider == providerRouter)
+	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, limit: limit}, res)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
-	ext, err := extensions(b.profile, b.grant)
-	if err != nil {
-		return nil, err
-	}
-	for k := range ext {
-		if _, ok := m[k]; ok {
-			return nil, ErrInvalid
-		}
-	}
-	maps.Copy(m, ext)
-	if b.grant.Provider == providerRouter {
+	if b.target.Provider == providerRouter {
 		m["provider"] = map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}
 	}
 	raw, err := json.Marshal(m)
@@ -96,7 +85,7 @@ func (b Binding) Text() embed.Provider { return textEncoder{b} }
 
 type textEncoder struct{ Binding }
 
-func (t textEncoder) Name() string  { return t.grant.Provider }
+func (t textEncoder) Name() string  { return t.target.Provider }
 func (t textEncoder) Model() string { return t.profile.Model }
 func (t textEncoder) Dimensions() int {
 	if t.profile.Truncate > 0 {
@@ -185,7 +174,7 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 		return nil, ErrPolicy
 	}
 	m := map[string]any{"model": b.profile.Model, fieldQuery: query, "documents": documents, "top_n": len(documents)}
-	workers := b.grant.Provider == providerWorkers
+	workers := b.target.Provider == providerWorkers
 	if workers {
 		contexts := make([]map[string]string, len(documents))
 		for i, doc := range documents {

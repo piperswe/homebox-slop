@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "providers": [
     {
       "id": "anthropic",
@@ -117,19 +117,9 @@
           "label": "Credential source",
           "required": true,
           "choices": [
-            "secret",
-            "handle"
+            "secret"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -303,19 +293,9 @@
           "label": "Credential source",
           "required": true,
           "choices": [
-            "secret",
-            "handle"
+            "secret"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -398,7 +378,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -408,18 +388,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -500,7 +471,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -510,18 +481,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -683,7 +645,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -693,18 +655,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -814,19 +767,9 @@
           "label": "Credential source",
           "required": true,
           "choices": [
-            "secret",
-            "handle"
+            "secret"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",
@@ -1122,7 +1065,7 @@
         {
           "key": "endpoint",
           "type": "url",
-          "label": "Approved endpoint",
+          "label": "API base URL",
           "required": true
         },
         {
@@ -1132,18 +1075,9 @@
           "required": true,
           "choices": [
             "secret",
-            "handle"
+            "keyless"
           ],
           "default": "secret"
-        },
-        {
-          "key": "handle",
-          "type": "choice",
-          "label": "Deployment credential",
-          "required": true,
-          "visibleWhen": {
-            "source": "handle"
-          }
         },
         {
           "key": "apiKey",

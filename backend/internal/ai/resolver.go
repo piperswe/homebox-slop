@@ -3,7 +3,8 @@ package ai
 import (
 	"context"
 	"database/sql"
-	"maps"
+	"net/netip"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -11,31 +12,18 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
-// Open constructs the resolver before any indexing worker starts. A legacy
-// deployment with no managed collections needs no database reads on requests.
-func Open(ctx context.Context, db *sql.DB, cfg *config.Config, path string, limits *embed.InferenceLimits, check IndexCheck) (*Runtime, error) {
-	policy, err := LoadPolicy(path)
-	if err != nil {
-		return nil, err
-	}
-	var managed bool
-	if err := db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM ai_settings WHERE active_revision>0 OR pending_revision>0)").Scan(&managed); err != nil {
-		return nil, err
-	}
-	rt := NewRuntime(NewStore(db, policy), limits)
-	rt.legacyOnly = !policy.Enabled && !managed
+// Open keeps the runtime available for the first Apply without a restart.
+func Open(db *sql.DB, cfg *config.Config, limits *embed.InferenceLimits, check IndexCheck) *Runtime {
+	rt := NewRuntime(NewStore(db, Options{Local: !cfg.Options.AllowRegistration && !cfg.Demo}), limits)
 	rt.deployment = LegacySettings(cfg)
 	rt.robust = cfg.Search.Embedding.RobustSearch()
 	rt.index = check
 	rt.legacyEndpoints = legacyEndpoints(cfg, rt.deployment)
-	return rt, nil
+	return rt
 }
 
 // Deployment returns the sanitized migration preview.
 func (rt *Runtime) Deployment() Deployment { return rt.deployment }
-
-// ManagedOnly permits a database fallback during initial embedding setup.
-func (rt *Runtime) ManagedOnly() bool { return rt != nil && rt.policy.ManagedOnly }
 
 // Limits returns the admission pool shared by legacy and managed calls.
 func (rt *Runtime) Limits() *embed.InferenceLimits { return rt.limits }
@@ -95,8 +83,7 @@ func legacyEndpoints(c *config.Config, d Deployment) map[string]string {
 	return out
 }
 
-// Migration returns candidate profiles referencing only operator-approved
-// deployment handles or explicitly authorized keyless endpoints.
+// Migration copies only exact keyless matches with recognized API paths.
 func (rt *Runtime) Migration(scope Scope) (Settings, []string) {
 	s := Settings{Assignments: map[string]Assignment{}}
 	blocked := []string{}
@@ -126,15 +113,27 @@ func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 	if !ok || !rt.available(r.Feature) {
 		return false
 	}
-	for _, g := range rt.policy.Grants {
-		if _, err := rt.policy.grant(scope.Group, g.ID); err != nil || g.Provider != r.Provider || !slices.Contains(g.Features, r.Feature) {
+	endpoint := rt.legacyEndpoints[r.Feature+"/"+r.Model]
+	for _, suffix := range []string{"/embeddings", "/chat/completions", "/rerank"} {
+		if !strings.HasSuffix(endpoint, suffix) {
 			continue
 		}
-		if g.Source != sourceHandle && (g.Source != sourceKeyless || r.Credential != "none") {
+		base := strings.TrimSuffix(endpoint, suffix)
+		if r.Credential != "none" || !strings.HasPrefix(base, "http") {
 			continue
 		}
-		c := Connection{ID: g.ID, Name: g.ID, Grant: g.ID, Timeout: g.Timeout, Attempts: g.Attempts, Concurrency: g.Concurrency, Enabled: true}
-		if !c.permits(g, r.Model) {
+		u, err := url.Parse(base)
+		if err != nil || u.Path != "/v1" && u.Path != "/api/v1" {
+			continue
+		}
+		ip, _ := netip.ParseAddr(u.Hostname())
+		id := "legacy-" + digest(base)[:16]
+		c := Connection{ID: id, Name: id, Provider: r.Provider, Endpoint: base, Source: sourceKeyless, Local: u.Scheme == "http" || ip.Unmap().IsPrivate() || ip.Unmap().IsLoopback() || u.Hostname() == "localhost", Timeout: 25, Attempts: 1, Concurrency: 1, Enabled: true}
+		g, err := rt.options.target(scope.Group, c)
+		if err != nil || !slices.Contains(g.Features, r.Feature) {
+			continue
+		}
+		if !c.permits(r.Model) {
 			continue
 		}
 		p := Profile{ID: "legacy-" + digest([]string{r.Feature, r.Model})[:16], Name: r.Model, Connection: g.ID, Model: r.Model, Operation: req.Operations[0]}
@@ -164,7 +163,7 @@ func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 			p.OutputLimit = 2400
 			p.OutputMode = "json_schema"
 		}
-		b := Binding{route: route{grant: g, profile: p}}
+		b := Binding{route: route{target: g, profile: p}}
 		endpoint, err := b.endpoint()
 		if err != nil || endpoint != rt.legacyEndpoints[r.Feature+"/"+r.Model] || validateOptions(p, g) != nil {
 			continue
@@ -188,54 +187,6 @@ func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 	return false
 }
 
-// SaveDraft makes inherited profiles available for synthetic testing without
-// converting the owner's selection into an explicit assignment. Publication
-// resolves the selection again against the current deployment and policy.
-func (rt *Runtime) SaveDraft(ctx context.Context, scope Scope, expected int64, draft Settings) (int64, error) {
-	selections := draft.Assignments
-	draft.Assignments = maps.Clone(selections)
-	expanded, err := rt.inherit(scope, draft)
-	if err != nil {
-		return 0, err
-	}
-	expanded.Assignments = selections
-	return rt.Store.SaveDraft(ctx, scope, expected, expanded)
-}
-
-func (rt *Runtime) inherit(scope Scope, draft Settings) (Settings, error) {
-	for f, a := range draft.Assignments {
-		if a.Mode != ModeInherited {
-			continue
-		}
-		s, blocked := rt.Migration(scope)
-		for _, v := range blocked {
-			if strings.HasPrefix(v, f+"/") {
-				return Settings{}, ErrPolicy
-			}
-		}
-		inherited, ok := s.Assignments[f]
-		if !ok {
-			return Settings{}, ErrPolicy
-		}
-		for _, id := range append([]string{inherited.Profile}, inherited.Alternatives...) {
-			p, _ := s.profile(id)
-			c, _ := s.connection(p.Connection)
-			if prior, ok := draft.connection(c.ID); !ok {
-				draft.Connections = append(draft.Connections, c)
-			} else if prior.Grant != c.Grant {
-				return Settings{}, ErrPolicy
-			}
-			if prior, ok := draft.profile(id); !ok {
-				draft.Profiles = append(draft.Profiles, p)
-			} else if digest(prior) != digest(p) {
-				return Settings{}, ErrPolicy
-			}
-		}
-		draft.Assignments[f] = inherited
-	}
-	return draft, nil
-}
-
 // Snapshot binds all feature lookups to a single immutable revision.
 type Snapshot struct {
 	Managed  bool
@@ -248,9 +199,9 @@ type Snapshot struct {
 	lease    string
 }
 
-// Resolve never restores broader legacy permissions on database or policy failure.
+// Resolve never restores broader legacy permissions on database failure.
 func (rt *Runtime) Resolve(ctx context.Context, scope Scope) (Snapshot, error) {
-	if rt == nil || rt.legacyOnly {
+	if rt == nil {
 		return Snapshot{}, nil
 	}
 	st, err := rt.state(ctx, rt.db, scope.Group)
@@ -258,9 +209,6 @@ func (rt *Runtime) Resolve(ctx context.Context, scope Scope) (Snapshot, error) {
 		return Snapshot{Managed: true}, err
 	}
 	snap := Snapshot{Managed: st.ActiveRevision != 0, Revision: st.ActiveRevision, Settings: st.Active, rt: rt, scope: scope, disabled: st.Disabled}
-	if snap.Managed && (!rt.policy.Enabled || rt.policy.Offline) {
-		return snap, ErrPolicy
-	}
 	return snap, nil
 }
 
@@ -300,6 +248,3 @@ func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
 }
 
 const embeddingDriver = "embedding"
-
-// LegacyOnly allows startup to skip the management workers and keep legacy hot paths intact.
-func (rt *Runtime) LegacyOnly() bool { return rt == nil || rt.legacyOnly }
