@@ -195,5 +195,8 @@ export function fmtActivityDate(event: ActivityEvent, timeZone: string): string 
     event.kind === "purchased" ||
     event.kind === "maintenance" ||
     (["sold", "disposition"].includes(event.kind) && event.precision === "day");
-  return fmtDate(event.at, "human", "date", day ? "UTC" : timeZone);
+  if (!day) return fmtDate(event.at, "human", "date", timeZone);
+  // As a calendar date, so that a day before the year 1000 is not taken for the API's empty date.
+  const at = new Date(event.at);
+  return Number.isNaN(at.getTime()) ? "" : fmtDate(at.toISOString().slice(0, 10));
 }

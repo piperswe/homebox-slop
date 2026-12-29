@@ -49,6 +49,8 @@ describe.each(["America/Los_Angeles", "UTC", "Pacific/Kiritimati"])("dates in %s
     const show = (kind: string, precision?: string) =>
       fmtActivityDate({ kind, precision, at: "2020-04-16T00:00:00Z" }, "America/Chicago");
     expect(show("purchased", "day")).toBe("Apr 16, 2020");
+    expect(fmtActivityDate({ kind: "purchased", at: "0985-06-01T00:00:00Z" }, "America/Chicago")).toBe("0985-06-01");
+    expect(fmtActivityDate({ kind: "purchased", at: "0001-01-01T00:00:00Z" }, "America/Chicago")).toBe("");
     expect(show("maintenance", "day")).toBe("Apr 16, 2020");
     expect(show("sold", "day")).toBe("Apr 16, 2020");
     expect(show("disposition", "day")).toBe("Apr 16, 2020");

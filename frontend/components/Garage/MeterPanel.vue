@@ -456,8 +456,8 @@
                   <p v-if="entry.tripStart" class="text-sm text-muted-foreground">
                     {{
                       $t("garage.usage.trip_start", {
-                        date: fmtDate(entry.tripStart.date),
-                        time: entry.tripStart.time ? ` ${entry.tripStart.time}` : "",
+                        date: fmtDayTime(entry.tripStart.date, entry.tripStart.time),
+                        time: "", // Part of the date. The translations still have a place for it.
                         order: entry.tripStart.order,
                       })
                     }}
