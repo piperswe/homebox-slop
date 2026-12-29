@@ -1,0 +1,25 @@
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_f032a5c9cdc271::t_6eb0b6e40693b8 149
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_f032a5c9cdc271::t_6eb0b6e40693b8 105,114,203
+frontend/locales/en.json
+  s_f032a5c9cdc271::t_b36e4471a28e94 358,2161,2254,2847,3127,3284
+frontend/lib/item-selection.test.ts
+  s_f032a5c9cdc271::t_4dd290d896c595 137-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "01f8d62d211d4ebbac06a673c8c6b28a4a194ee2",
+  "prompts": {},
+  "sessions": {
+    "s_f032a5c9cdc271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03f36f25-9a18-4a8f-8894-9b792f15e620",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

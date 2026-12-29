@@ -1,0 +1,44 @@
+frontend/components/Maintenance/ListView.vue
+  s_f032a5c9cdc271::t_16b37e460d1cd4 148-151
+  s_f032a5c9cdc271::t_06e8766aef271a 152,155-156
+frontend/components/Garage/CaptureReview.vue
+  s_f032a5c9cdc271::t_06e8766aef271a 546,566
+frontend/components/Item/WireStock.vue
+  s_f032a5c9cdc271::t_06e8766aef271a 239
+frontend/lib/money.ts
+  s_f032a5c9cdc271::t_06e8766aef271a 49-50
+frontend/lib/money.test.ts
+  s_f032a5c9cdc271::t_91923f1cbe47d1 49
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_f032a5c9cdc271::t_dade618ff6a254 401-402
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_feac075a1dfd5f::t_a3f52df2d73815 472-474,503-504
+frontend/test/e2e/maintenance-costs.browser.spec.ts
+  s_f032a5c9cdc271::t_aa811929fa953f 2,70-96
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_f032a5c9cdc271::t_90f1503ea83ded 417,466
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26c78dff59386e5642ede5368fc5f514a6f126ed",
+  "prompts": {},
+  "sessions": {
+    "s_f032a5c9cdc271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03f36f25-9a18-4a8f-8894-9b792f15e620",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_feac075a1dfd5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edfe20ed-28d2-478a-9d39-49cb2c51780f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
