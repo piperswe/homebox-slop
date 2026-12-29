@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemPath, itemTabs, resolveItemLink, type DetailFeatures } from "./item-detail";
+import { itemPath, itemTabs, requestedSections, resolveItemLink, type DetailFeatures } from "./item-detail";
 
 const ordinary: DetailFeatures = {
   profile: "ordinary",
@@ -121,5 +121,60 @@ describe("A01, A02, A14 entry points", () => {
     expect(itemPath("/item/i?x=%2f#custom", "i", { tab: "more", section: "contents" })).toBe(
       "/item/i?x=%2f&tab=more&section=contents#custom"
     );
+  });
+});
+
+describe("sections an ordinary item shows only when asked", () => {
+  it.each([
+    ["/item/i", []],
+    ["/item/i?tab=overview", []],
+    ["/item/i?tab=equipment", ["equipment"]],
+    ["/item/i?tab=equipment&section=wheels", ["equipment", "wheels"]],
+    ["/item/i?tab=equipment&section=cable", ["equipment", "cable"]],
+    ["/item/i?tab=equipment&tab=ownership", []],
+    ["/item/i?tab=ownership&section=wheels", ["ownership"]],
+    ["/item/i?tab=maintenance", []],
+    ["/item/i?tab=maintenance&section=plans", ["plans"]],
+    ["/item/i?tab=service&section=plans", ["plans"]],
+    ["/item/i#cable-profile", ["equipment", "cable"]],
+    ["/item/i#garage-ownership", ["ownership"]],
+    ["/item/i#purchase-details", ["financial"]],
+    ["/item/i#market-value-details", ["financial"]],
+    ["/base/garage/i", ["issues"]],
+    ["/garage/i?tab=ownership", ["ownership"]],
+    ["/garage/i/more", []],
+  ])("%s asks for %j", (path, sections) => {
+    expect(requestedSections(path as string)).toEqual(sections);
+  });
+  it("still asks for cable setup once the address is tidied", () => {
+    const equipment = { ...ordinary, inventory: ["equipment"] as const };
+    const link = resolveItemLink("/item/i#cable-profile", equipment);
+    expect(requestedSections(itemPath("/item/i#cable-profile", "i", link))).toEqual(["equipment", "cable"]);
+  });
+  it("says when an item cannot have the service plans a link asks for", () => {
+    const link = "/item/i?tab=maintenance&section=plans";
+    expect(resolveItemLink(link, { ...ordinary, missingSections: ["plans"] })).toMatchObject({
+      tab: "maintenance",
+      section: undefined,
+      unavailable: true,
+    });
+    expect(resolveItemLink(link, { ...ordinary, missingSections: ["wheels"] }).unavailable).toBe(false);
+  });
+  it.each(["/item/i?tab=equipment&section=cable", "/item/i#cable-profile"])(
+    "says when %s leads to an item that cannot become a cable",
+    link => {
+      const equipment = { ...ordinary, inventory: ["equipment"] as const };
+      expect(resolveItemLink(link, equipment)).toMatchObject({ section: "cable", unavailable: false });
+      expect(resolveItemLink(link, { ...equipment, missingSections: ["cable"] })).toMatchObject({
+        tab: "equipment",
+        section: undefined,
+        unavailable: true,
+      });
+    }
+  );
+  it("opens service plans on ordinary items and keeps the section in the address", () => {
+    const link = resolveItemLink("/item/i?tab=maintenance&section=plans", ordinary);
+    expect(link).toMatchObject({ tab: "maintenance", section: "plans", unavailable: false });
+    expect(itemPath("/item/i?tab=service&section=plans", "i", link)).toBe("/item/i?tab=maintenance&section=plans");
   });
 });

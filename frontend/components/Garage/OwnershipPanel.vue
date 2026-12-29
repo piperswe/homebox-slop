@@ -9,6 +9,8 @@
   import type { GarageOwnershipSnapshot } from "~~/lib/api/types/data-contracts";
 
   const props = defineProps<{ itemId: string; showOffline?: boolean; mode?: "documents" | "coverage" }>();
+  /** A renewed or linked item warranty changes the item itself. */
+  const emit = defineEmits<{ itemChanged: [] }>();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const data = shallowRef<GarageOwnershipSnapshot>();
@@ -128,6 +130,7 @@
     class="space-y-4 rounded-lg border bg-card p-4"
   >
     <h2 class="text-lg font-semibold">{{ $t(files ? "garage.ownership.documents" : "garage.ownership.title") }}</h2>
+    <p v-if="files" class="text-sm text-muted-foreground">{{ $t("garage.ownership.documents_hint") }}</p>
     <p v-if="readOnly" role="status">{{ $t("garage.offline") }}</p>
     <p v-else-if="failed" role="alert" class="text-sm text-destructive">
       {{ $t("garage.ownership.load_failed") }}
@@ -163,7 +166,10 @@
         :item-id="itemId"
         :tenant="tenant"
         :ownership="data"
-        @changed="refreshAfterChange"
+        @changed="
+          refreshAfterChange();
+          emit('itemChanged');
+        "
       />
       <OwnershipRenewals
         v-else-if="section === 'renewals'"

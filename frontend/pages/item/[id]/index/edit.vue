@@ -1,4 +1,3 @@
-<!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
   import CablePanel from "~/components/Item/CablePanel.vue";
   import ProfileForm from "~/components/Garage/ProfileForm.vue";
@@ -12,6 +11,16 @@
   } from "~/lib/api/types/data-contracts";
   import { newUUID } from "~/lib/uuid";
   import { invalidNumberField } from "~/lib/custom-fields";
+  import {
+    itemFormFields,
+    priceToSave,
+    sectionForHash,
+    shownPrice,
+    type ItemFormField,
+    type ItemFormSection,
+  } from "~/lib/item-form";
+  import ItemEditField from "~/components/Item/EditField.vue";
+  import ItemEditSection from "~/components/Item/EditSection.vue";
   import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
@@ -26,20 +35,18 @@
   import MdiContentSaveOutline from "~icons/mdi/content-save-outline";
   import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import ItemDocumentPreviewButton from "~/components/Item/DocumentPreviewButton.vue";
-  import { withAdded } from "~/lib/attachments/upload";
+  import { AUTOMATIC_CATEGORY, linkCategory, uploadCategory, withAdded } from "~/lib/attachments/upload";
   import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import MdiOpenInNew from "~icons/mdi/open-in-new";
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+  import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+  import Currency from "~/components/global/Currency.vue";
+  import DateTime from "~/components/global/DateTime.vue";
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import FormTextField from "~/components/Form/TextField.vue";
-  import FormTextArea from "~/components/Form/TextArea.vue";
-  import MarkdownEditor from "~/components/Form/MarkdownEditor.vue";
-  import FormDatePicker from "~/components/Form/DatePicker.vue";
-  import FormCheckbox from "~/components/Form/Checkbox.vue";
   import FormCustomFieldValue from "~/components/Form/CustomFieldValue.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import ItemSelector from "~/components/Item/Selector.vue";
@@ -175,6 +182,34 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+
+  // A reminder only goes when its owner removes the date it counts to, and comes
+  // back with that date. Opening the form must not change what is stored.
+  const reminder = (() => {
+    type Terms = Pick<EntityOut, "lifetimeWarranty" | "warrantyExpires" | "notifyWarrantyExpiration">;
+    let loaded: Terms | undefined;
+    let cleared = false;
+    watch(
+      () => [item.value?.lifetimeWarranty, item.value?.warrantyExpires],
+      ([lifetime, expires]) => {
+        if (!item.value || !loaded) return;
+        if (lifetime === loaded.lifetimeWarranty && expires === loaded.warrantyExpires) {
+          if (cleared) item.value.notifyWarrantyExpiration = loaded.notifyWarrantyExpiration;
+          cleared = false;
+        } else if (!canNotifyWarrantyExpiration.value && item.value.notifyWarrantyExpiration) {
+          item.value.notifyWarrantyExpiration = false;
+          cleared = true;
+        }
+      },
+      { flush: "sync" }
+    );
+    return {
+      load(terms: Terms) {
+        loaded = { ...terms };
+        cleared = false;
+      },
+    };
+  })();
   const serially = useSerialEntitySave(itemWrites);
 
   // A watch, not a watchEffect: an upload finishing must not copy the fetched
@@ -189,7 +224,11 @@
         ...fetched,
         fields: fetched.fields ?? [],
         tagIds: fetched.tags.map(l => l.id) ?? [],
+        // An unknown price reads as empty instead of as a price of zero.
+        purchasePrice: shownPrice(fetched.purchasePrice, fetched.purchasePriceKnown) as number,
+        soldPrice: shownPrice(fetched.soldPrice, fetched.soldPriceKnown) as number,
       };
+      reminder.load(fetched);
 
       pristine = fieldSnapshot();
       // Files stored while this was loading may be missing from it.
@@ -378,6 +417,8 @@
       soldTo: payload.soldTo,
       soldNotes: payload.soldNotes,
       notes: payload.notes,
+      setPurchasePriceKnown: payload.setPurchasePriceKnown,
+      setSoldPriceKnown: payload.setSoldPriceKnown,
     };
     let command: DetailEdit = {
       item: fields,
@@ -472,7 +513,7 @@
   }
 
   function saveItem() {
-    if (saving.value || readOnly.value || uploader.busy.value) return;
+    if (saving.value || readOnly.value || uploader.busy.value || creatingTag.value) return;
     const id = item.value?.id;
     if (!id) return;
     const target = pageContext.capture(id);
@@ -491,10 +532,15 @@
     const invalid = invalidNumberField(item.value.fields);
     if (invalid) {
       toast.error(t("items.toast.whole_number", { name: invalid.name }));
+      void reveal("custom-fields");
       return;
     }
     const barcode = fieldsToSave();
-    if (!barcode) return;
+    if (!barcode) {
+      // The barcode shows above; a second field for it only among the custom fields.
+      void reveal(hasAddedDuplicate(item.value.fields, savedBarcode) ? "custom-fields" : "edit-barcode");
+      return;
+    }
 
     saving.value = true;
     const isConvertingToLocation = item.value.entityType?.isLocation;
@@ -514,14 +560,12 @@
       }
     }
 
-    let purchasePrice = 0;
-    let soldPrice = 0;
-    if (item.value.purchasePrice) {
-      purchasePrice = item.value.purchasePrice;
-    }
-    if (item.value.soldPrice) {
-      soldPrice = item.value.soldPrice;
-    }
+    const stored = draft.value?.item;
+    const purchase = priceToSave(item.value.purchasePrice, {
+      price: stored?.purchasePrice,
+      known: stored?.purchasePriceKnown,
+    });
+    const sale = priceToSave(item.value.soldPrice, { price: stored?.soldPrice, known: stored?.soldPriceKnown });
     const rawMarketVal = item.value.estimatedMarketValue as number | string | null | undefined;
     const estimatedMarketValue =
       rawMarketVal === "" || rawMarketVal === null || rawMarketVal === undefined ? null : Number(rawMarketVal);
@@ -536,9 +580,11 @@
       locationId: parent.value?.id && locationExplicit.value ? location.value?.id || null : null,
       tagIds: item.value.tagIds,
       assetId: item.value.assetId,
-      purchasePrice,
+      purchasePrice: purchase.price,
+      setPurchasePriceKnown: purchase.known,
       estimatedMarketValue,
-      soldPrice,
+      soldPrice: sale.price,
+      setSoldPriceKnown: sale.known,
       // Date-only fields stay as YYYY-MM-DD strings — see types.Date on the
       // backend. The form/picker hold strings; sending the spread above is
       // sufficient.
@@ -554,210 +600,130 @@
     }
   }
 
-  type NonNullableStringKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends string ? K : never]: any }>;
-  type NonNullableNumberKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends number ? K : never]: any }>;
-  type BooleanKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends boolean ? K : never]: any }>;
-  type DateKeys<T> = Extract<keyof T, keyof { [K in keyof T as T[K] extends Date | string ? K : never]: any }>;
-
-  type TextFormField = {
-    type: "text" | "textarea" | "markdown";
-    label: string;
-    ref: NonNullableStringKeys<EntityOut>;
-    maxLength?: number;
-    minLength?: number;
-  };
-
-  type NumberFormField = {
-    type: "number";
-    label: string;
-    ref: NonNullableNumberKeys<EntityOut> | NonNullableStringKeys<EntityOut>;
-    min?: number;
-  };
-
-  interface BoolFormField {
-    type: "checkbox";
-    label: string;
-    ref: BooleanKeys<EntityOut>;
-  }
-
-  type DateFormField = {
-    type: "date";
-    label: string;
-    ref: DateKeys<EntityOut>;
-  };
-
-  type FormField = TextFormField | BoolFormField | DateFormField | NumberFormField;
-
-  const mainFields: FormField[] = [
-    {
-      type: "text",
-      label: "items.name",
-      ref: "name",
-      maxLength: 255,
-      minLength: 1,
-    },
-    {
-      type: "number",
-      label: "items.quantity",
-      ref: "quantity",
-      min: 0,
-    },
-    {
-      type: "markdown",
-      label: "items.description",
-      ref: "description",
-      maxLength: 1000,
-    },
-    {
-      type: "text",
-      label: "items.serial_number",
-      ref: "serialNumber",
-      maxLength: 255,
-    },
-    {
-      type: "text",
-      label: "items.model_number",
-      ref: "modelNumber",
-      maxLength: 255,
-    },
-    {
-      type: "text",
-      label: "items.manufacturer",
-      ref: "manufacturer",
-      maxLength: 255,
-    },
-    {
-      type: "markdown",
-      label: "items.notes",
-      ref: "notes",
-      maxLength: 1000,
-    },
-    {
-      type: "checkbox",
-      label: "items.insured",
-      ref: "insured",
-    },
-    {
-      type: "checkbox",
-      label: "items.archived",
-      ref: "archived",
-    },
-    {
-      type: "text",
-      label: "items.asset_id",
-      ref: "assetId",
-    },
-  ];
-
-  const purchaseFields: FormField[] = [
-    {
-      type: "text",
-      label: "items.purchased_from",
-      ref: "purchaseFrom",
-      maxLength: 255,
-    },
-    {
-      type: "number",
-      label: "items.purchase_price",
-      ref: "purchasePrice",
-    },
-    {
-      type: "date",
-      label: "items.purchase_date",
-      ref: "purchaseDate",
-    },
-  ];
-
-  const estimatedMarketValueInput = computed<number | string | undefined>({
-    get: () => item.value?.estimatedMarketValue ?? undefined,
-    set: val => {
-      if (!item.value) return;
-      item.value.estimatedMarketValue = val === "" || val === undefined ? null : Number(val);
-    },
-  });
-
-  const estimatedMarketValueFields: FormField[] = [
-    {
-      type: "date",
-      label: "items.estimated_market_value_date",
-      ref: "estimatedMarketValueDate",
-    },
-    {
-      type: "textarea",
-      label: "items.estimated_market_value_justification",
-      ref: "estimatedMarketValueJustification",
-      maxLength: 1000,
-    },
-  ];
-
-  const warrantyFields: FormField[] = [
-    {
-      type: "checkbox",
-      label: "items.lifetime_warranty",
-      ref: "lifetimeWarranty",
-    },
-    {
-      type: "date",
-      label: "items.warranty_expires",
-      ref: "warrantyExpires",
-    },
-    {
-      type: "textarea",
-      label: "items.warranty_details",
-      ref: "warrantyDetails",
-      maxLength: 1000,
-    },
-    {
-      type: "checkbox",
-      label: "items.notify_warranty_expiration",
-      ref: "notifyWarrantyExpiration",
-    },
-  ];
+  const mainFields = computed(() =>
+    itemFormFields.main.filter(
+      field =>
+        !(field.ref === "serialNumber" && draft.value?.vehicle && !serialVisible.value) &&
+        !(field.ref === "quantity" && props.adaptiveContext.identityLocked)
+    )
+  );
 
   const canNotifyWarrantyExpiration = computed(
     () => !!item.value && !item.value.lifetimeWarranty && !!item.value.warrantyExpires
   );
 
-  watchEffect(() => {
-    if (!item.value) {
-      return;
-    }
-
-    if (!canNotifyWarrantyExpiration.value && item.value.notifyWarrantyExpiration) {
-      item.value.notifyWarrantyExpiration = false;
-    }
+  // Garage records when and how a vehicle left, so those facts have one editor.
+  // The buyer and sale notes always belong to the item.
+  const saleInGarage = computed(() => {
+    if (!draft.value?.vehicle) return false;
+    return props.adaptiveContext.garage.canWrite || !!draft.value.item.dispositionRecorded;
   });
+  const saleRecorded = computed(
+    () => !!draft.value && (validDate(draft.value.item.soldDate) || !!draft.value.item.dispositionRecorded)
+  );
+  const disposal = computed(() => props.adaptiveContext.garage.disposition);
 
-  const soldFields: FormField[] = [
-    {
-      type: "text",
-      label: "items.sold_to",
-      ref: "soldTo",
-      maxLength: 255,
+  const sections = computed(() => {
+    const has = (fields: ItemFormField[]) =>
+      fields.some(field => {
+        const value = item.value?.[field.ref];
+        if (field.type === "date") return validDate(value as string);
+        if (field.type === "number") return value != null && (value as unknown) !== "";
+        return typeof value === "string" ? !!value.trim() : !!value;
+      });
+    const { purchase, warranty, sale } = itemFormFields;
+    return [
+      {
+        id: "purchase",
+        title: "items.purchase_details",
+        fields: purchase as ItemFormField[],
+        filled: has(purchase),
+      },
+      {
+        id: "market-value",
+        title: "items.estimated_market_value_details",
+        fields: itemFormFields["market-value"] as ItemFormField[],
+        filled: has(itemFormFields["market-value"]),
+      },
+      {
+        id: "warranty",
+        title: "items.warranty_details",
+        fields: (warranty as ItemFormField[]).filter(
+          field => field.ref !== "notifyWarrantyExpiration" || canNotifyWarrantyExpiration.value
+        ),
+        filled: has(warranty.filter(field => field.ref !== "notifyWarrantyExpiration")),
+      },
+      {
+        id: "sale",
+        title: "items.sold_details",
+        fields: (sale as ItemFormField[]).filter(field => {
+          if (!saleInGarage.value) return true;
+          if (field.ref === "soldDate") return false;
+          // A price without a sale has no place in Garage yet.
+          return field.ref !== "soldPrice" || (!saleRecorded.value && storedSalePrice.value);
+        }),
+        filled: has(sale) || saleRecorded.value,
+      },
+    ] satisfies { id: ItemFormSection; title: string; fields: ItemFormField[]; filled: boolean }[];
+  });
+  const storedSalePrice = computed(
+    () => !!draft.value && (!!draft.value.item.soldPrice || draft.value.item.soldPriceKnown)
+  );
+
+  // Closed sections still name themselves; the preference opens them all.
+  const openSections = reactive<Record<ItemFormSection, boolean>>({
+    "custom-fields": false,
+    purchase: false,
+    "market-value": false,
+    warranty: false,
+    sale: false,
+  });
+  const sectionIds = Object.keys(openSections) as ItemFormSection[];
+  const allOpen = computed(() => sectionIds.every(id => openSections[id]));
+  function setAllOpen(open: boolean) {
+    for (const id of sectionIds) openSections[id] = open;
+  }
+  watch(
+    () => preferences.value.editorAdvancedView,
+    open => {
+      if (open) setAllOpen(true);
     },
-    {
-      type: "number",
-      label: "items.sold_price",
-      ref: "soldPrice",
+    { immediate: true }
+  );
+  function toggleAll() {
+    const open = !allOpen.value;
+    preferences.value.editorAdvancedView = open;
+    setAllOpen(open);
+  }
+
+  /** Shows a section or a field a link or a failed save points at, and focuses its input. */
+  async function reveal(id: string) {
+    const section = sectionForHash("#" + id);
+    if (section) openSections[section] = true;
+    await nextTick();
+    const element = document.getElementById(id);
+    if (!element) return;
+    element.scrollIntoView({ block: section === id || id.startsWith("attachment-") ? "start" : "center" });
+    if (id.startsWith("attachment-")) return;
+    const inputs = "input:not([type=hidden]), textarea, select, [contenteditable=true], [role=combobox], [role=switch]";
+    (element.querySelector<HTMLElement>(inputs) ?? element.querySelector<HTMLElement>("button"))?.focus({
+      preventScroll: true,
+    });
+  }
+  const form = useTemplateRef("form");
+  watch(
+    [() => route.hash, form],
+    ([hash, mounted]) => {
+      if (hash && mounted) void reveal(hash.slice(1));
     },
-    {
-      type: "date",
-      label: "items.sold_at",
-      ref: "soldDate",
-    },
-    {
-      type: "textarea",
-      label: "items.sold_notes",
-      ref: "soldNotes",
-      maxLength: 1000,
-    },
-  ];
+    { flush: "post" }
+  );
+  const creatingTag = ref(false);
 
   // - Attachments
-  const attachmentCategory = ref<string>(AttachmentTypes.Attachment);
-  const builtinCategories = new Set<string>(Object.values(AttachmentTypes));
+  const attachmentCategory = ref<string>(AUTOMATIC_CATEGORY);
   async function pastePhotos(files: File[]) {
-    await uploadAttachment(files, AttachmentTypes.Photo);
+    await uploadFiles(files);
   }
   usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
@@ -798,12 +764,8 @@
     const dt = event.dataTransfer;
     if (!dt) return;
 
-    const customCategoryId = builtinCategories.has(attachmentCategory.value) ? undefined : attachmentCategory.value;
-    const attachmentType = customCategoryId
-      ? AttachmentTypes.Attachment
-      : (attachmentCategory.value as AttachmentTypes);
     if (dt.files && dt.files.length > 0) {
-      await uploader.upload(Array.from(dt.files), attachmentType, { form: formToken, customCategoryId });
+      await uploadFiles(Array.from(dt.files));
       return;
     }
 
@@ -816,12 +778,13 @@
     }
 
     const title = fallbackLinkTitle(droppedURL);
+    const { type, customCategoryId } = linkCategory(attachmentCategory.value);
     const { data, error } = await api.items.attachments.addExternalLink(
       itemId.value,
       "link",
       droppedURL,
       title,
-      attachmentType,
+      type,
       customCategoryId ? { customCategoryId } : undefined
     );
 
@@ -834,8 +797,9 @@
     if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
   }
 
-  async function uploadAttachment(files: File[] | null, type: AttachmentTypes) {
-    await uploader.upload(files, type, { form: formToken });
+  async function uploadFiles(files: File[]) {
+    const { type, customCategoryId } = uploadCategory(attachmentCategory.value);
+    await uploader.upload(files, type, { form: formToken, customCategoryId });
   }
 
   const confirm = useConfirm();
@@ -1048,7 +1012,7 @@
       @updated="item.attachments = uploader.withoutRemoved($event)"
     />
 
-    <section class="relative">
+    <section class="relative" :aria-label="t('items.edit_details')">
       <div
         class="sticky z-10 my-4 flex items-center justify-between gap-2"
         :class="{
@@ -1057,21 +1021,19 @@
           'top-1': preferences.displayLegacyHeader,
         }"
       >
-        <TooltipProvider :delay-duration="0">
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Label class="flex cursor-pointer items-center gap-2 backdrop-blur-sm">
-                <Switch v-model="preferences.editorAdvancedView" />
-                {{ $t("items.advanced") }}
-              </Label>
-            </TooltipTrigger>
-            <TooltipContent>{{ $t("items.show_advanced_view_options") }}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Button size="sm" variant="outline" @click="toggleAll">{{
+          t(allOpen ? "items.close_sections" : "items.open_sections")
+        }}</Button>
+        <span class="grow" />
         <Button size="sm" variant="outline" :disabled="saving" @click="navigateTo(destination())">{{
           t("global.cancel")
         }}</Button>
-        <Button v-write-guard size="sm" :disabled="saving || readOnly || uploader.busy.value" @click="saveItem()">
+        <Button
+          v-write-guard
+          size="sm"
+          :disabled="saving || readOnly || uploader.busy.value || creatingTag"
+          @click="saveItem()"
+        >
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
           {{ $t(uncertain ? "detail_tabs.retry_original" : "detail_tabs.save_changes") }}
@@ -1082,7 +1044,7 @@
         t("detail_tabs.check_version")
       }}</Button>
       <p v-if="readOnly" role="status">{{ t("garage.offline") }}</p>
-      <div v-if="!requestPending" class="space-y-6" :inert="readOnly || saving || !!uncertain">
+      <div v-if="!requestPending" ref="form" class="space-y-6" :inert="readOnly || saving || !!uncertain">
         <CablePanel v-if="editingCable && item && draft" ref="cableForm" embedded :current="draft.cable" :item="item" />
         <ProfileForm
           v-if="editingVehicle && definitions"
@@ -1098,7 +1060,7 @@
         <BaseCard class="overflow-visible">
           <template #title> {{ $t("items.edit_details") }} </template>
           <div class="mb-6 grid gap-4 border-t px-5 pt-2 md:grid-cols-2">
-            <div class="flex flex-col gap-1">
+            <div id="edit-location" class="flex scroll-mt-32 flex-col gap-1">
               <LocationSelector v-model="location" @update:model-value="onLocationChanged()" />
               <p v-if="parent?.id && location?.id" class="px-1 text-xs text-muted-foreground">
                 {{ locationExplicit ? $t("items.location_hint_own") : $t("items.location_hint_inherited") }}
@@ -1127,7 +1089,7 @@
               />
             </div>
             <div class="flex min-w-0 flex-col gap-2">
-              <TagSelector v-model="item.tagIds" :tags="tags" />
+              <TagSelector v-model="item.tagIds" :tags="tags" @creating="creatingTag = $event" />
               <TagSuggestions
                 v-if="!item.entityType?.isLocation"
                 v-model="item.tagIds"
@@ -1148,7 +1110,7 @@
           </div>
 
           <div class="border-t sm:p-0">
-            <div class="flex flex-col gap-2 border-b px-4 pb-4 pt-2 sm:px-6">
+            <div id="edit-barcode" class="flex scroll-mt-32 flex-col gap-2 border-b px-4 pb-4 pt-2 sm:px-6">
               <FormTextField
                 v-model="productBarcode"
                 inputmode="numeric"
@@ -1166,69 +1128,17 @@
                 {{ $t("items.edit.lookup_barcode") }}
               </Button>
             </div>
-            <div
-              v-for="field in mainFields.filter(
-                f =>
-                  !(f.ref === 'serialNumber' && draft?.vehicle && !serialVisible) &&
-                  !(f.ref === 'quantity' && adaptiveContext?.identityLocked)
-              )"
-              :key="field.ref"
-              class="grid grid-cols-1 sm:divide-y"
-            >
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <MarkdownEditor
-                  v-else-if="field.type === 'markdown'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  type="text"
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
+            <ItemEditField v-for="field in mainFields" :key="field.ref" v-model="item[field.ref]" :field="field" />
           </div>
         </BaseCard>
 
-        <BaseCard v-if="preferences.editorAdvancedView" class="overflow-visible">
-          <template #title> {{ $t("items.custom_fields") }} </template>
-          <div class="space-y-4 divide-y border-t px-5">
+        <ItemEditSection
+          v-model:open="openSections['custom-fields']"
+          section="custom-fields"
+          :title="$t('items.custom_fields')"
+          :filled="item.fields.length > 0"
+        >
+          <div class="space-y-4 divide-y px-5">
             <div
               v-for="(field, idx) in item.fields"
               :key="field.clientRef || field.id || `field-${idx}`"
@@ -1261,318 +1171,147 @@
               {{ $t("global.add") }}
             </Button>
           </div>
-        </BaseCard>
+        </ItemEditSection>
 
-        <Card class="overflow-visible shadow-xl" @dragover.prevent @drop.prevent="handleAttachmentCardDrop">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">
-              {{ $t("items.attachments") }}
-            </h3>
-            <p class="text-xs">
-              {{ $t("items.changes_persisted_immediately") }}
-            </p>
+        <ItemEditSection
+          v-for="section in sections"
+          :key="section.id"
+          v-model:open="openSections[section.id]"
+          :section="section.id"
+          :title="$t(section.title)"
+          :filled="section.filled"
+        >
+          <ItemEditField v-for="field in section.fields" :key="field.ref" v-model="item[field.ref]" :field="field" />
+          <div
+            v-if="section.id === 'warranty' && adaptiveContext.garage.canWrite && item.quantity === 1"
+            class="border-t px-4 py-3 text-sm sm:px-6"
+          >
+            {{ $t("items.edit.warranty_renewed") }}
+            <NuxtLink class="underline underline-offset-4" :to="`/item/${itemId}?tab=ownership#garage-ownership`">{{
+              $t("items.edit.warranty_renew_link")
+            }}</NuxtLink>
           </div>
-          <div class="border-t p-4">
-            <div class="flex flex-col items-center gap-2">
-              <ItemAttachmentUploadControls v-model="attachmentCategory" dropzone :form="formToken" />
-              <div v-write-guard class="contents">
-                <PasteImageButton @paste="pastePhotos" />
-              </div>
-            </div>
+          <div
+            v-if="section.id === 'sale' && saleInGarage"
+            class="space-y-2 border-t px-4 py-3 text-sm sm:px-6"
+            data-testid="garage-sale"
+          >
+            <template v-if="saleRecorded">
+              <p v-if="disposal" class="font-medium">
+                {{ $t(`ownership.disposition.kinds.${disposal.kind}`) }} ·
+                <DateTime
+                  v-if="disposal.precision === 'day'"
+                  :date="disposal.date"
+                  datetime-type="date"
+                  format="human"
+                />
+                <template v-else>{{ disposal.date || $t("ownership.disposition.dates.unknown") }}</template>
+                <template v-if="storedSalePrice"> · <Currency :amount="draft!.item.soldPrice" /></template>
+              </p>
+              <p v-if="!adaptiveContext.garage.canWrite">{{ $t("items.edit.sale_locked") }}</p>
+            </template>
+            <NuxtLink
+              v-if="adaptiveContext.garage.canWrite"
+              class="inline-flex min-h-10 items-center underline underline-offset-4"
+              :to="`/item/${itemId}?tab=ownership&section=costs`"
+              >{{ $t(saleRecorded ? "items.edit.sale_change" : "items.edit.sale_record") }}</NuxtLink
+            >
           </div>
-
-          <div class="border-t p-4">
-            <ul role="list" class="divide-y rounded-md border">
-              <li
-                v-for="attachment in item.attachments"
-                :id="`attachment-${attachment.id}`"
-                :key="attachment.id"
-                class="flex flex-wrap items-center justify-end gap-2 py-3 pl-3 pr-4 text-sm"
-              >
-                <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
-                <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
-                  <span>{{ attachment.title }}</span>
-                  <ItemAttachmentFileDetails :attachment="attachment" />
-                </p>
-                <p class="mr-auto sm:mr-2">
-                  {{ attachmentCategoryLabel(attachment, $t) }}
-                </p>
-                <div class="flex shrink-0 justify-end gap-2">
-                  <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
-                  <Tooltip
-                    v-if="
-                      attachment.mimeType === 'link/url' ||
-                      (attachment.path ?? '').startsWith('http://') ||
-                      (attachment.path ?? '').startsWith('https://')
-                    "
-                  >
-                    <TooltipTrigger as-child>
-                      <Button variant="outline" size="icon" as-child>
-                        <a
-                          :href="attachment.path"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          :aria-label="$t('items.edit.open_link')"
-                        >
-                          <MdiOpenInNew aria-hidden="true" />
-                        </a>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {{ $t("components.item.attachments_list.open_new_tab") }}
-                    </TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button
-                        v-write-guard
-                        variant="destructive"
-                        size="icon"
-                        :aria-label="$t('global.delete')"
-                        @click="deleteAttachment(attachment.id)"
-                      >
-                        <MdiDelete />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button
-                        v-write-guard
-                        size="icon"
-                        :aria-label="$t('global.edit')"
-                        @click="openAttachmentEditDialog(attachment)"
-                      >
-                        <MdiPencil />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ $t("global.edit") }}</TooltipContent>
-                  </Tooltip>
-                </div>
-              </li>
-            </ul>
-          </div>
-        </Card>
-
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">
-              {{ $t("items.purchase_details") }}
-            </h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div v-for="field in purchaseFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">
-              {{ $t("items.estimated_market_value_details") }}
-            </h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextField
-                  v-model.number="estimatedMarketValueInput"
-                  type="number"
-                  step="any"
-                  :label="$t('items.estimated_market_value')"
-                  inline
-                />
-              </div>
-            </div>
-            <div v-for="field in estimatedMarketValueFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">
-              {{ $t("items.warranty_details") }}
-            </h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div v-for="field in warrantyFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div
-                v-if="field.ref !== 'notifyWarrantyExpiration' || canNotifyWarrantyExpiration"
-                class="border-b px-4 pb-4 pt-2 sm:px-6"
-              >
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        <Card v-if="preferences.editorAdvancedView" class="overflow-visible shadow-xl">
-          <div class="px-4 py-5 sm:px-6">
-            <h3 class="text-lg font-medium leading-6">
-              {{ $t("items.sold_details") }}
-            </h3>
-          </div>
-          <div class="border-t sm:p-0">
-            <div v-for="field in soldFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
-              <div class="border-b px-4 pb-4 pt-2 sm:px-6">
-                <FormTextArea
-                  v-if="field.type === 'textarea'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'text'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                  :max-length="field.maxLength"
-                  :min-length="field.minLength"
-                />
-                <FormTextField
-                  v-else-if="field.type === 'number'"
-                  v-model.number="item[field.ref]"
-                  type="number"
-                  step="any"
-                  :min="field.min"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormDatePicker
-                  v-else-if="field.type === 'date'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-                <FormCheckbox
-                  v-else-if="field.type === 'checkbox'"
-                  v-model="item[field.ref]"
-                  :label="$t(field.label)"
-                  inline
-                />
-              </div>
-            </div>
-          </div>
-        </Card>
+        </ItemEditSection>
       </div>
+    </section>
+
+    <section
+      v-if="!requestPending"
+      class="mt-10 border-t-4 pt-6"
+      aria-labelledby="edit-attachments"
+      :inert="readOnly || saving || !!uncertain"
+    >
+      <h2 id="edit-attachments" class="text-xl font-semibold">{{ $t("items.attachments") }}</h2>
+      <p class="mb-3 text-sm text-muted-foreground">{{ $t("items.edit.attachments_saved") }}</p>
+      <Card class="overflow-visible shadow-xl" @dragover.prevent @drop.prevent="handleAttachmentCardDrop">
+        <div class="p-4">
+          <div class="flex flex-col items-center gap-2">
+            <ItemAttachmentUploadControls v-model="attachmentCategory" dropzone :form="formToken" />
+            <div v-write-guard class="contents">
+              <PasteImageButton @paste="pastePhotos" />
+            </div>
+          </div>
+        </div>
+
+        <div v-if="item.attachments.length" class="border-t p-4">
+          <ul role="list" class="divide-y rounded-md border">
+            <li
+              v-for="attachment in item.attachments"
+              :id="`attachment-${attachment.id}`"
+              :key="attachment.id"
+              class="flex flex-wrap items-center justify-end gap-2 py-3 pl-3 pr-4 text-sm"
+            >
+              <!-- On a phone the name takes its own line, so the buttons never crowd it. -->
+              <p class="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
+                <span>{{ attachment.title }}</span>
+                <ItemAttachmentFileDetails :attachment="attachment" />
+              </p>
+              <p class="mr-auto sm:mr-2">
+                {{ attachmentCategoryLabel(attachment, $t) }}
+              </p>
+              <div class="flex shrink-0 justify-end gap-2">
+                <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
+                <Tooltip
+                  v-if="
+                    attachment.mimeType === 'link/url' ||
+                    (attachment.path ?? '').startsWith('http://') ||
+                    (attachment.path ?? '').startsWith('https://')
+                  "
+                >
+                  <TooltipTrigger as-child>
+                    <Button variant="outline" size="icon" as-child>
+                      <a
+                        :href="attachment.path"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        :aria-label="$t('items.edit.open_link')"
+                      >
+                        <MdiOpenInNew aria-hidden="true" />
+                      </a>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {{ $t("components.item.attachments_list.open_new_tab") }}
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <Button
+                      v-write-guard
+                      variant="destructive"
+                      size="icon"
+                      :aria-label="$t('global.delete')"
+                      @click="deleteAttachment(attachment.id)"
+                    >
+                      <MdiDelete />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <Button
+                      v-write-guard
+                      size="icon"
+                      :aria-label="$t('global.edit')"
+                      @click="openAttachmentEditDialog(attachment)"
+                    >
+                      <MdiPencil />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{{ $t("global.edit") }}</TooltipContent>
+                </Tooltip>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </Card>
     </section>
   </div>
 </template>

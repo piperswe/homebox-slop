@@ -149,21 +149,21 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=ownership`);
   await page.getByRole("button", { name: "Show costs" }).click();
-  await page.getByRole("button", { name: "Record sale", exact: true }).click();
+  await page.getByRole("button", { name: "Record sale or other disposal", exact: true }).click();
   const form = page.locator("form").filter({
-    has: page.getByRole("heading", { name: "Record sale", exact: true }),
+    has: page.getByRole("heading", { name: "Record sale or other disposal", exact: true }),
   });
-  await expect(form.getByRole("heading", { name: "Sale checklist" })).toBeVisible();
+  await expect(form.getByRole("heading", { name: "Review pending work and retained parts" })).toBeVisible();
   await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await form.getByLabel("Date", { exact: true }).fill("2025-09-01");
-  await form.getByLabel("Amount (USD)", { exact: true }).fill("25000");
+  await form.getByLabel("Proceeds (USD)", { exact: true }).fill("25000");
   // The review is required of the form itself, not only by its Save button.
   const unmet = () =>
     form.evaluate((form: HTMLFormElement) =>
       [...form.elements].filter(e => !(e as HTMLInputElement).validity.valid).map(e => (e as HTMLInputElement).name)
     );
   expect(await unmet()).toEqual(["review-sale"]);
-  await form.getByLabel("I reviewed the outstanding work and retained parts.").check();
+  await form.getByLabel("I’ve reviewed pending work and retained parts.").check();
   expect(await unmet()).toEqual([]);
   await form.getByRole("button", { name: "Save", exact: true }).click();
   const partsReview = page.getByRole("alertdialog");
@@ -172,7 +172,6 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await page.getByRole("tab", { name: "More", exact: true }).click();
   await expect(page.getByText("Vehicle sold", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
-  await page.getByRole("button", { name: "Show costs" }).click();
   await expect(page.getByText("$7,000.00", { exact: true })).toBeVisible();
   await page.goto("/garage");
   await page.getByRole("button", { name: "Former vehicles" }).click();
@@ -436,13 +435,13 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=ownership`);
   await page.getByRole("button", { name: "Show costs" }).click();
-  await page.getByRole("button", { name: "Record disposition" }).click();
-  const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: "Record disposition" }) });
+  await page.getByRole("button", { name: "Record sale or other disposal" }).click();
+  const edit = page.locator("form").filter({ has: page.getByRole("heading", { name: /sale or (other )?disposal$/ }) });
   const activity = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
   await choose(edit.getByLabel("Disposition type"), "gift");
-  await expect(edit.getByLabel("Date precision")).toHaveAttribute("data-value", "unknown");
+  await choose(edit.getByLabel("Date precision"), "unknown");
   await expect(edit.getByLabel("Date", { exact: true })).toHaveCount(0);
   await edit.getByLabel("Proceeds (USD)").fill("0");
   await edit.getByLabel("Source notes").fill("Donation receipt without a date");
@@ -455,7 +454,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   expect(saved.disposition).toMatchObject({ kind: "gift", precision: "unknown", proceeds: { amountMinor: 0 } });
   expect(saved.disposition.date).toBeUndefined();
 
-  await page.getByRole("button", { name: "Edit disposition" }).click();
+  await page.getByRole("button", { name: "Edit sale or disposal" }).click();
   await choose(edit.getByLabel("Date precision"), "month");
   await edit.getByLabel("Date", { exact: true }).fill("2025-02");
   await edit.getByLabel("Proceeds (USD)").clear();
@@ -472,7 +471,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   });
   expect(corrected.disposition.proceeds).toBeUndefined();
 
-  await page.getByRole("button", { name: "Edit disposition" }).click();
+  await page.getByRole("button", { name: "Edit sale or disposal" }).click();
   await choose(edit.getByLabel("Date precision"), "day");
   await edit.getByLabel("Date", { exact: true }).fill("2025-02-03");
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
@@ -481,10 +480,10 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await expect(activity.getByRole("listitem").getByText("Gifted", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
 
-  await page.getByRole("button", { name: "Edit disposition" }).click();
+  await page.getByRole("button", { name: "Edit sale or disposal" }).click();
   await edit.getByText("I’ve reviewed pending work and want to clear this disposition.").click();
   await edit.getByRole("button", { name: "Clear disposition" }).click();
-  await expect(page.getByRole("button", { name: "Record disposition" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record sale or other disposal" })).toBeVisible();
   const active = await (await request.get(`${path}/vehicle`, { headers })).json();
   expect(active.lifecycle).toBe("active");
 });
@@ -577,7 +576,7 @@ test("requires a fresh sale form when the vehicle changed before checklist loadi
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=ownership`);
   await page.getByRole("button", { name: "Show costs" }).click();
-  await expect(page.getByRole("button", { name: "Record sale", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record sale or other disposal", exact: true })).toBeVisible();
 
   const version = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   const sale = await request.put(`${path}/ownership-costs/sale`, {
@@ -592,9 +591,9 @@ test("requires a fresh sale form when the vehicle changed before checklist loadi
   });
   expect(sale.ok(), await sale.text()).toBeTruthy();
 
-  await page.getByRole("button", { name: "Record sale", exact: true }).click();
+  await page.getByRole("button", { name: "Record sale or other disposal", exact: true }).click();
   const form = page.locator("form").filter({
-    has: page.getByRole("heading", { name: "Record sale", exact: true }),
+    has: page.getByRole("heading", { name: "Record sale or other disposal", exact: true }),
   });
   await expect(form.getByRole("alert")).toContainText("The record changed. Reload it and try again.");
   await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();

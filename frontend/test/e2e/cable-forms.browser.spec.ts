@@ -357,7 +357,7 @@ test("a photo can go to the first unit of a converted lot", async ({ page }) => 
   });
   expect(uploaded.ok(), await uploaded.text()).toBeTruthy();
 
-  await page.goto(`/item/${lot}?tab=equipment`);
+  await page.goto(`/item/${lot}?tab=equipment&section=cable`);
   await page.getByText("Batch creation and lot conversion").click();
   await page.getByRole("button", { name: "Prepare units" }).click();
   const photo = field(page, "lead.png");
@@ -445,7 +445,7 @@ test("new cables without an asset number are told apart by unit, not by ID", asy
     if (route.request().postDataJSON().confirm) for (const row of plan.rows) row.asset = 0;
     await route.fulfill({ response, json: plan });
   });
-  await page.goto(`/item/${lot}?tab=equipment`);
+  await page.goto(`/item/${lot}?tab=equipment&section=cable`);
   await page.getByText("Batch creation and lot conversion").click();
   await page.getByRole("button", { name: "Prepare units" }).click();
   await page.getByRole("button", { name: "Preview batch" }).click();
@@ -467,7 +467,7 @@ test("a converted lot keeps its unit names when the template changes meanwhile",
     }
     await route.fulfill({ response });
   });
-  await page.goto(`/item/${lot}?tab=equipment`);
+  await page.goto(`/item/${lot}?tab=equipment&section=cable`);
   await page.getByText("Batch creation and lot conversion").click();
   await page.getByRole("button", { name: "Prepare units" }).click();
   await text(page.getByRole("group", { name: "Unit 1", exact: true }), "Unit name").fill("Left lead");
@@ -541,11 +541,11 @@ for (const width of [1440, 390]) {
     await page.goto(`/item/${cable}?tab=testing`);
     await page.getByRole("button", { name: "Record cable test" }).click();
     await measure(page.locator("main"), 14);
-    await page.goto(`/item/${dock}?tab=equipment`);
+    await page.goto(`/item/${dock}?tab=equipment&section=cable`);
     await page.getByText("Device ports and connections").click();
     await page.getByRole("button", { name: "Add port" }).click();
     await measure(page.locator("[data-cable]"), 14);
-    await page.goto(`/item/${lot}?tab=equipment`);
+    await page.goto(`/item/${lot}?tab=equipment&section=cable`);
     await page.getByText("Batch creation and lot conversion").click();
     await page.getByRole("button", { name: "Prepare units" }).click();
     await measure(page.locator("[data-cable]"), 12);
