@@ -1,0 +1,27 @@
+backend/internal/ai/tools.go
+  s_fde1ca67e05d81::t_10eadea9b24e8d 242-243
+backend/internal/ai/tools_chat_test.go
+  s_fde1ca67e05d81::t_d1112ae95657e5 14-17,23-24
+backend/internal/ai/tools_responses.go
+  s_fde1ca67e05d81::t_0c3995012592e2 1-137
+backend/internal/ai/tools_responses_test.go
+  s_fde1ca67e05d81::t_d47258feb531e8 1-180
+backend/internal/ai/tools_test.go
+  s_fde1ca67e05d81::t_55d85415fec17d 166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c70e32f0800376b63f3512d10f7bd0c1734ce2fc",
+  "prompts": {},
+  "sessions": {
+    "s_fde1ca67e05d81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c3d2-f829-7c61-ad9a-9814fcfc8ea8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
