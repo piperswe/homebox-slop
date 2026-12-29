@@ -104,10 +104,9 @@
     }
   }
   // Only a split shares out what the original cost. Units added beside it have no price yet.
-  function amount(minor: number | null | undefined, known: boolean) {
-    const { plan, request } = pending.value!;
-    const shared = request.split && known && minor != null;
-    return fmtMinorMoney(shared ? minor : null, plan.decimals, plan.currency);
+  function amount(minor: number | null | undefined, known = true) {
+    const { plan } = pending.value!;
+    return fmtMinorMoney(known ? minor : null, plan.decimals, plan.currency);
   }
   const cableDestination = useCableDestination();
 </script>
@@ -203,9 +202,9 @@
         <p>Preview · no changes saved yet</p>
         <p v-for="(row, i) in pending.plan.rows" :key="row.id">
           Unit {{ i + 1 }} · {{ row.id === item.id ? "Original item" : "New item" }} {{ row.asset || "" }} · purchase
-          {{ amount(row.amount.purchase, item.purchasePriceKnown || !!item.purchasePrice) }} · market value
-          {{ amount(row.amount.market, true) }} · sold for
-          {{ amount(row.amount.sold, item.soldPriceKnown || !!item.soldPrice) }}
+          {{ amount(row.amount.purchase, row.amount.purchaseKnown) }} · market value {{ amount(row.amount.market) }} ·
+          sold for
+          {{ amount(row.amount.sold, row.amount.soldKnown) }}
         </p>
         <Button
           type="button"

@@ -11003,8 +11003,17 @@ components:
           nullable: true
         purchase:
           type: integer
+        purchaseKnown:
+          description: >-
+            Whether these prices were recorded. A share of a recorded price is
+            recorded
+
+            too, even when it comes to 0. Any other 0 is an unknown price.
+          type: boolean
         sold:
           type: integer
+        soldKnown:
+          type: boolean
     cables.Catalog:
       type: object
       properties:

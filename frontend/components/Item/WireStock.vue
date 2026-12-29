@@ -4,7 +4,7 @@
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const { length, optionLabel } = useCableDisplay();
-  const props = defineProps<{ itemId: string; revision: number; priceKnown: boolean; readonly?: boolean }>();
+  const props = defineProps<{ itemId: string; revision: number; readonly?: boolean }>();
   const emit = defineEmits<{ changed: []; observed: [revision: number] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
@@ -129,10 +129,6 @@
     const { plan } = pending.value!;
     return fmtMinorMoney(minor, plan.decimals, plan.currency);
   }
-  // A recorded price stays recorded when it is shared out or put back, also where the share is 0.
-  const priceRecorded = computed(
-    () => props.priceKnown || !!pending.value?.plan.output.purchase || !!pending.value?.plan.spool.purchase
-  );
   const cableDestination = useCableDestination();
 </script>
 <template>
@@ -236,8 +232,9 @@
           </p>
           <p v-if="!reverse">The new bare lead includes the cost of trimming waste.</p>
           <p>
-            Purchase price · lead {{ amount(priceRecorded ? pending.plan.output.purchase : null) }} · spool
-            {{ amount(priceRecorded ? pending.plan.spool.purchase : null) }}
+            Purchase price · lead
+            {{ amount(pending.plan.output.purchaseKnown ? pending.plan.output.purchase : null) }} · spool
+            {{ amount(pending.plan.spool.purchaseKnown ? pending.plan.spool.purchase : null) }}
           </p>
           <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
             Market value · lead {{ amount(pending.plan.output.market) }} · spool

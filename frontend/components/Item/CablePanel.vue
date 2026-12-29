@@ -304,7 +304,6 @@
             v-if="saved.profile.kind === 'bulk_wire_spool'"
             :revision="saved.revision"
             :item-id="item.id"
-            :price-known="item.purchasePriceKnown || !!item.purchasePrice"
             @observed="observe"
             @changed="refreshItemAndProfile"
           />

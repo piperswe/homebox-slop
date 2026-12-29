@@ -11,6 +11,10 @@ type Allocation struct {
 	Purchase int64  `json:"purchase"`
 	Market   *int64 `json:"market"   extensions:"x-nullable"`
 	Sold     int64  `json:"sold"`
+	// Whether these prices were recorded. A share of a recorded price is recorded
+	// too, even when it comes to 0. Any other 0 is an unknown price.
+	PurchaseKnown bool `json:"purchaseKnown"`
+	SoldKnown     bool `json:"soldKnown"`
 }
 
 func MinorUnits(amount float64, decimals int) (int64, error) {
@@ -60,7 +64,7 @@ func (a Allocation) Allocate(weights []int64) ([]Allocation, error) {
 			}
 			return boundary(end) - boundary(start)
 		}
-		out[i] = Allocation{Purchase: share(a.Purchase), Sold: share(a.Sold)}
+		out[i] = Allocation{Purchase: share(a.Purchase), Sold: share(a.Sold), PurchaseKnown: a.PurchaseKnown, SoldKnown: a.SoldKnown}
 		if a.Market != nil {
 			out[i].Market = new(share(*a.Market))
 		}

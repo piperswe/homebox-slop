@@ -34,7 +34,10 @@ type CableCut struct {
 }
 
 func itemAllocation(e *ent.Entity, decimals int) (cables.Allocation, error) {
-	var a cables.Allocation
+	a := cables.Allocation{
+		PurchaseKnown: e.GaragePurchasePriceKnown || e.PurchasePrice != 0,
+		SoldKnown:     e.GarageSalePriceKnown || e.SoldPrice != 0,
+	}
 	var err error
 	if a.Purchase, err = cables.MinorUnits(e.PurchasePrice, decimals); err != nil {
 		return a, err
@@ -52,26 +55,13 @@ func itemAllocation(e *ent.Entity, decimals int) (cables.Allocation, error) {
 	return a, nil
 }
 
-// knownPrices says which prices were recorded for the item that is shared out.
-// A share of a recorded price is recorded too, even when it comes to 0.
-type knownPrices struct{ purchase, sold bool }
-
-// cutPrices looks at both sides of the cut, since a reversal can put a price
-// back on a spool that has none left.
-func cutPrices(spool *ent.Entity, plan cables.CutPlan) knownPrices {
-	return knownPrices{
-		purchase: spool.GaragePurchasePriceKnown || plan.Spool.Purchase != 0 || plan.Output.Purchase != 0,
-		sold:     spool.GarageSalePriceKnown || plan.Spool.Sold != 0 || plan.Output.Sold != 0,
-	}
-}
-
-func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a cables.Allocation, known knownPrices, decimals int) error {
+func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a cables.Allocation, decimals int) error {
 	scale := math.Pow10(decimals)
 	q := db.Entity.Update().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).SetPurchasePrice(float64(a.Purchase) / scale).SetSoldPrice(float64(a.Sold) / scale)
-	if known.purchase {
+	if a.PurchaseKnown {
 		q.SetGaragePurchasePriceKnown(true)
 	}
-	if known.sold {
+	if a.SoldKnown {
 		q.SetGarageSalePriceKnown(true)
 	}
 	if a.Market != nil {
@@ -175,11 +165,10 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if err != nil {
 		return plan, err
 	}
-	known := cutPrices(spool, plan)
-	if err = applyAllocation(ctx, db, gid, id, plan.Spool, known, decimals); err != nil {
+	if err = applyAllocation(ctx, db, gid, id, plan.Spool, decimals); err != nil {
 		return plan, err
 	}
-	if err = applyAllocation(ctx, db, gid, in.LeadID, plan.Output, known, decimals); err != nil {
+	if err = applyAllocation(ctx, db, gid, in.LeadID, plan.Output, decimals); err != nil {
 		return plan, err
 	}
 	if err = recordCut(ctx, db, gid, spool, prior, in, plan); err != nil {
@@ -281,6 +270,10 @@ func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.C
 	}
 	amount.Purchase += cost.Purchase
 	amount.Sold += cost.Sold
+	// A price that comes back is known, whatever was left on the spool.
+	amount.PurchaseKnown = amount.PurchaseKnown || amount.Purchase != 0
+	amount.SoldKnown = amount.SoldKnown || amount.Sold != 0
+	plan.Output.PurchaseKnown, plan.Output.SoldKnown = cost.PurchaseKnown, cost.SoldKnown
 	if amount.Market != nil {
 		*amount.Market += *cost.Market
 	}

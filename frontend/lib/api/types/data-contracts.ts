@@ -681,7 +681,13 @@ export interface AttachmentcatalogTarget {
 export interface CablesAllocation {
   market?: number | null;
   purchase: number;
+  /**
+   * Whether these prices were recorded. A share of a recorded price is recorded
+   * too, even when it comes to 0. Any other 0 is an unknown price.
+   */
+  purchaseKnown: boolean;
   sold: number;
+  soldKnown: boolean;
 }
 
 export interface CablesCatalog {

@@ -8,12 +8,16 @@ import (
 )
 
 func TestCableAllocation(t *testing.T) {
-	a := Allocation{Purchase: 100, Market: new(int64(101)), Sold: 98}
+	a := Allocation{Purchase: 100, Market: new(int64(101)), Sold: 98, PurchaseKnown: true}
 	rows, err := a.Allocate([]int64{1, 1, 1})
 	require.NoError(t, err)
 	require.Equal(t, []int64{33, 34, 33}, []int64{rows[0].Purchase, rows[1].Purchase, rows[2].Purchase})
 	require.Equal(t, *a.Market, *rows[0].Market+*rows[1].Market+*rows[2].Market)
 	require.Equal(t, a.Sold, rows[0].Sold+rows[1].Sold+rows[2].Sold)
+	for _, row := range rows {
+		require.True(t, row.PurchaseKnown)
+		require.False(t, row.SoldKnown)
+	}
 	for _, bad := range [][]int64{nil, {0}, {1, -1}, {math.MaxInt64, 1}} {
 		_, err = a.Allocate(bad)
 		require.ErrorIs(t, err, ErrInvalid)

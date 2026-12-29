@@ -912,6 +912,7 @@ func TestCableSpoolCut(t *testing.T) {
 			allPlan, err := e.CutCable(ctx, g.ID, item.ID, all, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.Zero(t, allPlan.Spool.Purchase)
+			require.True(t, allPlan.Spool.PurchaseKnown)
 			all.Confirm = &allPlan
 			_, err = e.CutCable(ctx, g.ID, item.ID, all, true, f.svc.Currencies)
 			require.NoError(t, err)
@@ -919,6 +920,43 @@ func TestCableSpoolCut(t *testing.T) {
 			require.True(t, f.client.Entity.GetX(ctx, item.ID).GaragePurchasePriceKnown)
 			require.True(t, f.client.Entity.GetX(ctx, all.LeadID).GaragePurchasePriceKnown)
 			require.False(t, f.client.Entity.GetX(ctx, all.LeadID).GarageSalePriceKnown)
+
+			// A price that someone else forgets makes the preview stale.
+			free, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Free spool", Quantity: 1})
+			require.NoError(t, err)
+			recorded := func(id uuid.UUID, known bool) {
+				require.NoError(t, f.client.Entity.UpdateOneID(id).SetGaragePurchasePriceKnown(known).Exec(ctx))
+			}
+			recorded(free.ID, true)
+			_, err = e.SaveCable(ctx, g.ID, free.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
+			require.NoError(t, err)
+			_, err = e.MeasureCable(ctx, g.ID, free.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(1000)), Source: "Tape"})
+			require.NoError(t, err)
+			piece := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Piece", LengthMM: 100}
+			known, err := e.CutCable(ctx, g.ID, free.ID, piece, true, f.svc.Currencies)
+			require.NoError(t, err)
+			recorded(free.ID, false)
+			piece.Confirm = &known
+			_, err = e.CutCable(ctx, g.ID, free.ID, piece, true, f.svc.Currencies)
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			recorded(free.ID, true)
+			_, err = e.CutCable(ctx, g.ID, free.ID, piece, true, f.svc.Currencies)
+			require.NoError(t, err)
+
+			// Each side of a reversal keeps what is known about its own 0.
+			recorded(free.ID, false)
+			left, err := e.CableStock(ctx, g.ID, free.ID)
+			require.NoError(t, err)
+			back := repo.CableCut{RequestKey: uuid.NewString(), ExpectedRevision: left.Revision, LeadID: piece.LeadID, ReverseID: &left.Movements[0].ID, Source: "Recorded in error"}
+			backPlan, err := e.CutCable(ctx, g.ID, free.ID, back, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.True(t, backPlan.Output.PurchaseKnown)
+			require.False(t, backPlan.Spool.PurchaseKnown)
+			back.Confirm = &backPlan
+			_, err = e.CutCable(ctx, g.ID, free.ID, back, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.True(t, f.client.Entity.GetX(ctx, piece.LeadID).GaragePurchasePriceKnown)
+			require.False(t, f.client.Entity.GetX(ctx, free.ID).GaragePurchasePriceKnown)
 		})
 	}
 }
