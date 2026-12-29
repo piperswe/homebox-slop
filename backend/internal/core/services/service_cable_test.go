@@ -918,7 +918,8 @@ func TestCableSpoolCut(t *testing.T) {
 			require.NoError(t, err)
 			require.Zero(t, f.client.Entity.GetX(ctx, item.ID).PurchasePrice)
 			require.True(t, f.client.Entity.GetX(ctx, item.ID).GaragePurchasePriceKnown)
-			require.True(t, f.client.Entity.GetX(ctx, all.LeadID).GaragePurchasePriceKnown)
+			// The lead has a price that is not 0, so nothing more is stored about it.
+			require.False(t, f.client.Entity.GetX(ctx, all.LeadID).GaragePurchasePriceKnown)
 			require.False(t, f.client.Entity.GetX(ctx, all.LeadID).GarageSalePriceKnown)
 
 			// A price that someone else forgets makes the preview stale.
@@ -1068,6 +1069,9 @@ func TestCableBatch(t *testing.T) {
 					purchase += unit.PurchasePrice
 					market += *unit.EstimatedMarketValue
 					sold += unit.SoldPrice
+					// No share is 0, so a split leaves the flags as they were.
+					require.False(t, unit.GaragePurchasePriceKnown)
+					require.False(t, unit.GarageSalePriceKnown)
 				}
 				require.InDelta(t, 10, purchase, 0.0001)
 				require.InDelta(t, 8.11, market, 0.0001)

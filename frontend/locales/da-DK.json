@@ -1055,8 +1055,11 @@
     "zh-MO": "Kinesisk (Macao)",
     "zh-TW": "Kinesisk (Traditionel)"
   },
+  "languages.da-DK": "Dansk",
   "languages.el-GR": "Græsk",
   "languages.en@pirate": "Engelsk (piratsprog)",
+  "languages.ro-RO": "Rumænsk",
+  "languages.sk-SK": "Slovakisk",
   "languages.sr-RS": "Serbisk (Serbien)",
   "locations": {
     "child_locations": "Underordnede placeringer",

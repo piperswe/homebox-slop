@@ -309,6 +309,9 @@
         "zh-MO": "kitajščina (Makav)",
         "zh-TW": "kitajščina (tradicionalna)"
     },
+    "languages.da-DK": "danščina",
+    "languages.ro-RO": "romunščina",
+    "languages.sk-SK": "slovaščina",
     "locations": {
         "child_locations": "Podrejene lokacije",
         "collapse_tree": "Strni drevo",

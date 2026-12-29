@@ -637,8 +637,12 @@
         "zh-MO": "Китайська (Макао)",
         "zh-TW": "Китайська (традиційне письмо)"
     },
+    "languages.da-DK": "Данська",
     "languages.el-GR": "Грецька",
     "languages.en@pirate": "Англійська (піратська)",
+    "languages.ro-RO": "Румунська",
+    "languages.sk-SK": "Словацька",
+    "languages.sq-AL": "Албанський",
     "languages.sr-RS": "Сербська (Сербія)",
     "locations": {
         "child_locations": "Вкладені місця",

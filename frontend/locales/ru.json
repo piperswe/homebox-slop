@@ -658,7 +658,11 @@
         "zh-MO": "Китайский (Макао)",
         "zh-TW": "китайский (традиционный)"
     },
+    "languages.da-DK": "Датский (Дания)",
     "languages.en@pirate": "Английский (Пиратский)",
+    "languages.ro-RO": "Румынский",
+    "languages.sk-SK": "Словацкий",
+    "languages.sq-AL": "Албанский",
     "languages.sr-RS": "Сербский (Сербия)",
     "locations": {
         "child_locations": "Вложенные локации",

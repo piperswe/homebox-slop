@@ -649,6 +649,9 @@
     "zh-MO": "Çince (Macau)",
     "zh-TW": "Geleneksel Çince"
   },
+  "languages.da-DK": "Danca",
+  "languages.ro-RO": "Romence",
+  "languages.sk-SK": "Slovakça",
   "locations": {
     "child_locations": "Alt konumlar",
     "collapse_tree": "Ağacı Daralt",

@@ -144,6 +144,22 @@ export function fmtDayTime(day: string | Date, time?: string | null): string {
   );
 }
 
+/**
+ * A date from inside a file, such as when a PDF was made or a photo was taken. With a zone it is an instant. A camera
+ * writes 2024:12:01 09:30:00, the time on its own clock, perhaps with its offset after it. Other text stays as it is.
+ */
+export function fmtFileDate(text: string): string {
+  // JavaScript reads 30 February as 2 March, so the day is checked first.
+  if (/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/.test(text) && parsePartialDate(text.slice(0, 10)))
+    return fmtDate(text, "human", "datetime") || text;
+  const clock = /^(\d{4})[-:](\d{2})[-:](\d{2})[T ]((?:[01]\d|2[0-3]):[0-5]\d)(?::[\d.]+)?( [+-]\d{2}:\d{2})?$/.exec(
+    text
+  );
+  if (!clock) return fmtWrittenDate(text);
+  const written = fmtDayTime(`${clock[1]}-${clock[2]}-${clock[3]}`, clock[4]);
+  return written ? written + (clock[5] ?? "") : text;
+}
+
 /** Two dates, or one when they are the same or only one is known. */
 export function fmtDateRange(from?: DateInput, to?: DateInput): string {
   const [first, last] = [fmtDate(from), fmtDate(to)];

@@ -637,8 +637,12 @@
         "zh-MO": "Kinesiska (Macao)",
         "zh-TW": "Kinesiska (traditionell)"
     },
+    "languages.da-DK": "Danska",
     "languages.el-GR": "Grekiska",
     "languages.en@pirate": "Engelska (Piratspråk)",
+    "languages.ro-RO": "Rumänska",
+    "languages.sk-SK": "Slovakiska",
+    "languages.sq-AL": "Albanska",
     "languages.sr-RS": "Serbiska (Serbien)",
     "locations": {
         "child_locations": "Underordnade platser",

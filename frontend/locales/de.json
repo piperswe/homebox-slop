@@ -947,8 +947,12 @@
         "zh-TW": "Chinesisch (traditionell)"
     },
     "languages.bg": "Bulgarisch",
+    "languages.da-DK": "Dänisch",
     "languages.el-GR": "Griechisch",
     "languages.en@pirate": "Englisch (Pirate)",
+    "languages.ro-RO": "Rumänisch",
+    "languages.sk-SK": "Slowakisch",
+    "languages.sq-AL": "Albanisch",
     "languages.sr-RS": "Serbisch (Serbien)",
     "locations": {
         "child_locations": "Unter-Lagerorte",

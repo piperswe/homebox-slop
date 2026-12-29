@@ -6,6 +6,7 @@ import {
   fmtDate,
   fmtDateRange,
   fmtDayTime,
+  fmtFileDate,
   fmtKnownDate,
   type DateTimeFormat,
 } from "./use-formatters";
@@ -78,6 +79,27 @@ it("formats a date from a document only when it can mean one day", () => {
   expect(fmtWrittenDate("2026-04")).toBe("Apr 2026");
   for (const text of ["03/04/2026", "3 April 2026", "2026-02-30", "4.3.26", ""])
     expect(fmtWrittenDate(text)).toBe(text);
+});
+
+it("formats the dates inside a file, and leaves text that is not a date alone", () => {
+  process.env.TZ = "America/Chicago";
+  expect(fmtFileDate("2025-01-02T03:04:05.000Z")).toBe("Jan 1, 2025, 9:04 PM");
+  expect(fmtFileDate("2025-01-02T03:04:05+02:00")).toBe("Jan 1, 2025, 7:04 PM");
+  // The time on the camera's clock, whatever zone the reader is in.
+  expect(fmtFileDate("2025:01:02 03:04:05")).toBe("Jan 2, 2025, 3:04 AM");
+  expect(fmtFileDate("2025:01:02 03:04:05 +02:00")).toBe("Jan 2, 2025, 3:04 AM +02:00");
+  expect(fmtFileDate("2025-01-02T03:04:05")).toBe("Jan 2, 2025, 3:04 AM");
+  expect(fmtFileDate("2025-01-02")).toBe("Jan 2, 2025");
+  preferences.value.dateFormat = "YYYY-MM-DD";
+  expect(fmtFileDate("2025-01-02T03:04:05Z")).toContain("2025-01-01");
+  for (const text of [
+    "2025-02-30T03:04:05Z",
+    "2025:02:30 03:04:05",
+    "0000:00:00 00:00:00",
+    "2025-01-02T25:04",
+    "Spring",
+  ])
+    expect(fmtFileDate(text)).toBe(text);
 });
 
 it("writes nothing for an absent date and the day itself for an ancient one", () => {

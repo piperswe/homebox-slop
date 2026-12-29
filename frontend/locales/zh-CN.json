@@ -1052,8 +1052,11 @@
         "zh-TW": "中文（繁体）"
     },
     "languages.bg": "保加利亚语",
+    "languages.da-DK": "丹麦语",
     "languages.el-GR": "希腊语",
     "languages.en@pirate": "英语（海盗）",
+    "languages.ro-RO": "罗马尼亚语",
+    "languages.sk-SK": "斯洛伐克语",
     "languages.sr-RS": "塞尔维亚语（塞尔维亚）",
     "locations": {
         "child_locations": "子位置",

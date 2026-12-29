@@ -1014,8 +1014,12 @@
         "zh-MO": "chiński (Makau)",
         "zh-TW": "chiński (tradycyjny)"
     },
+    "languages.da-DK": "duński",
     "languages.el-GR": "Grecki",
     "languages.en@pirate": "Angielski (Piracki)",
+    "languages.ro-RO": "rumuński",
+    "languages.sk-SK": "słowacki",
+    "languages.sq-AL": "Albański",
     "languages.sr-RS": "Serbski (Serbia)",
     "locations": {
         "child_locations": "Podlokalizacje",

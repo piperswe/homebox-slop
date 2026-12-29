@@ -58,10 +58,11 @@ func itemAllocation(e *ent.Entity, decimals int) (cables.Allocation, error) {
 func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a cables.Allocation, decimals int) error {
 	scale := math.Pow10(decimals)
 	q := db.Entity.Update().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).SetPurchasePrice(float64(a.Purchase) / scale).SetSoldPrice(float64(a.Sold) / scale)
-	if a.PurchaseKnown {
+	// Only a 0 needs the flag: any other price counts as known without it.
+	if a.PurchaseKnown && a.Purchase == 0 {
 		q.SetGaragePurchasePriceKnown(true)
 	}
-	if a.SoldKnown {
+	if a.SoldKnown && a.Sold == 0 {
 		q.SetGarageSalePriceKnown(true)
 	}
 	if a.Market != nil {

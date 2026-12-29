@@ -693,8 +693,12 @@
         "zh-MO": "Cinese (Macao)",
         "zh-TW": "Cinese (tradizionale)"
     },
+    "languages.da-DK": "Danese",
     "languages.el-GR": "Greco",
     "languages.en@pirate": "Inglese (Pirata)",
+    "languages.ro-RO": "Rumeno",
+    "languages.sk-SK": "Slovacco",
+    "languages.sq-AL": "Albanese",
     "languages.sr-RS": "Serbo",
     "locations": {
         "child_locations": "Ubicazione figlia",

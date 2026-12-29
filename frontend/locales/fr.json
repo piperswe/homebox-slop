@@ -940,8 +940,12 @@
         "zh-MO": "Chinois (Macao)",
         "zh-TW": "Chinois (traditionnel)"
     },
+    "languages.da-DK": "Danois",
     "languages.el-GR": "Grec",
     "languages.en@pirate": "Anglais (pirate)",
+    "languages.ro-RO": "Roumain",
+    "languages.sk-SK": "Slovaque",
+    "languages.sq-AL": "Albanais",
     "languages.sr-RS": "Serbe (Serbe)",
     "locations": {
         "child_locations": "Sous-emplacements",

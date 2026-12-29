@@ -25,6 +25,9 @@
 
   const { t } = useI18n();
 
+  // For the page itself: each of its tabs has a title of its own.
+  usePageTitle(() => t("collection.manage_collection"));
+
   const route = useRoute();
   const nuxt = useNuxtApp();
   const auth = useAuthContext();

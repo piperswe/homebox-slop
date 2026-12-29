@@ -626,6 +626,9 @@
         "zh-MO": "Chinês (Macau)",
         "zh-TW": "Chinês (Tradicional)"
     },
+    "languages.da-DK": "Dinamarquês",
+    "languages.ro-RO": "Romeno",
+    "languages.sk-SK": "Eslovaco",
     "languages.sr-RS": "Sérvia",
     "locations": {
         "child_locations": "Locais Filhos",

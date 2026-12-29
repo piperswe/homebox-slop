@@ -346,6 +346,9 @@
         "zh-MO": "Tionghoa (Makau)",
         "zh-TW": "Mandarin (Tradisional)"
     },
+    "languages.da-DK": "Denmark",
+    "languages.ro-RO": "Romania",
+    "languages.sk-SK": "Slovakia",
     "locations": {
         "child_locations": "Lokasi Turunan",
         "collapse_tree": "Ciutkan",

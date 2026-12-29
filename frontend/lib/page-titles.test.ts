@@ -17,8 +17,6 @@ it("names the browser tab on every page, in one way", () => {
   expect(untitled).toEqual([
     // Only sends you on.
     "a/[id].vue",
-    // Its tabs have titles of their own.
-    "collection/index.vue",
     // Sends you on, or DetailStatus says what is missing.
     "garage/[id].vue",
     // ItemShell names the item.

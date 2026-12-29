@@ -1051,8 +1051,11 @@
         "zh-MO": "Čínština (Macao)",
         "zh-TW": "Číština (tradičná)"
     },
+    "languages.da-DK": "Dánsko",
     "languages.el-GR": "Grécky",
     "languages.en@pirate": "angličtina (pirátska)",
+    "languages.ro-RO": "Rumunsko",
+    "languages.sk-SK": "Slovenčina",
     "languages.sr-RS": "Srbčina (Srbsko)",
     "locations": {
         "child_locations": "Miesta podriadených",

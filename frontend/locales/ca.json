@@ -624,6 +624,9 @@
         "zh-MO": "Xinès (Macau)",
         "zh-TW": "Xinès (tradicional)"
     },
+    "languages.da-DK": "Danès",
+    "languages.ro-RO": "Romanès",
+    "languages.sk-SK": "Eslovac",
     "locations": {
         "child_locations": "Ubicacions filles",
         "collapse_tree": "Col·lapsa l'arbre",

@@ -343,6 +343,7 @@ test("the browser tab names the page, also after moving between pages", async ({
   for (const [path, title] of [
     ["/home", "Home"],
     ["/search", "Search"],
+    ["/collection", "Collection settings"],
     ["/collection/settings", "Collection settings"],
     ["/collection/entity-types", "Item types"],
     [`/item/${id}`, "Kettle"],

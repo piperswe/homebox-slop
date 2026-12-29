@@ -758,8 +758,12 @@
         "zh-MO": "Chinees (Macau)",
         "zh-TW": "Chinees (traditioneel)"
     },
+    "languages.da-DK": "Deens",
     "languages.el-GR": "Greek",
     "languages.en@pirate": "Engels (Piraat)",
+    "languages.ro-RO": "Roemeens",
+    "languages.sk-SK": "Slowaaks",
+    "languages.sq-AL": "Albanees",
     "languages.sr-RS": "Servisch (Servië)",
     "locations": {
         "child_locations": "Sublocaties",

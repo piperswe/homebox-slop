@@ -326,7 +326,10 @@
         "zh-MO": "Chineză (Macau)",
         "zh-TW": "Chineză (Tradițională)"
     },
+    "languages.da-DK": "Daneză",
     "languages.el-GR": "Greacã",
+    "languages.ro-RO": "Română",
+    "languages.sk-SK": "Slovacă",
     "locations": {
         "child_locations": "Locații copii",
         "collapse_tree": "Contrage arbore",

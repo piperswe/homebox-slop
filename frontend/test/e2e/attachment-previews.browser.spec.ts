@@ -948,5 +948,7 @@ test("shows embedded metadata and file sizes in the attachment list", async ({ p
   dialog = await openRow(page, "document.pdf", "View PDF");
   await dialog.getByText("Embedded metadata", { exact: true }).click();
   await expect(dialog.getByText("Fixture XMP first author, Fixture XMP second author", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("2025-01-02T03:04:05.000Z", { exact: true })).toBeVisible();
+  // The browser's zone decides the hour.
+  await expect(dialog.getByText(/^Jan [12], 2025, \d{1,2}:04 [AP]M$/).first()).toBeVisible();
+  await expect(dialog.getByText(/2025-01-02T/)).toHaveCount(0);
 });
