@@ -1,0 +1,55 @@
+backend/internal/ai/publication.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 126-141
+backend/internal/ai/legacy.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 5,25-56
+  s_05f027980c6f1a::t_c74a2bbb427ec4 57
+backend/internal/ai/testdata/providers.json
+  s_05f027980c6f1a::t_0b16b0459a4fa0 163,349,453,555,738,860,1177
+backend/internal/ai/transport.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 39-47,259-271,300-301,324,352-353
+backend/internal/ai/store.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 8,201-211
+backend/internal/ai/requirements_enrich_test.go
+  s_05f027980c6f1a::t_8238a1ffc30949 18,27-34,121
+  s_05f027980c6f1a::t_24015bdd5c099f 1-15,24-25,35-79,81-108,110-116,120,122-136,138,140-141,144-156,158-177,180-181,185-189,193-203,205-213,215-262
+  s_05f027980c6f1a::t_bd2d2d136e387e 16-17,19-23,109,117-119,137,139,157,204,214
+  s_05f027980c6f1a::t_cf63bf449969cb 26,80,142-143,178-179,182-184,190-192
+backend/internal/ai/providers.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 128
+backend/internal/ai/settings.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 86-88
+frontend/pages/collection/index/ai.vue
+  s_05f027980c6f1a::t_64db7df734fa45 106-107
+  s_05f027980c6f1a::t_57465b02b3dd48 81-82
+backend/internal/ai/sdk.go
+  s_05f027980c6f1a::t_90a624c7a96c09 133-138,140,143-146
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 25-33,51,77-78,80,86
+  s_05f027980c6f1a::t_232705b33734aa 123,128-131,139
+backend/internal/ai/sdk_test.go
+  s_05f027980c6f1a::t_24015bdd5c099f 29,47,55,61-78
+  s_05f027980c6f1a::t_12b853adc88205 79
+backend/internal/ai/requirements.go
+  s_05f027980c6f1a::t_8238a1ffc30949 39-40,43-44
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 22,31-35,38,41-42,45-53,55-58,60-68,179-180,189,217-218,223
+  s_05f027980c6f1a::t_bd2d2d136e387e 36-37,54,59,184-186,190,196-214
+backend/internal/ai/policy.go
+  s_05f027980c6f1a::t_a5a0ea4a5def3f 179
+frontend/locales/en.json
+  s_05f027980c6f1a::t_57465b02b3dd48 6362-6372,6416-6421
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "276ac428e2c331dfe6aaed13dee11d96e5f9f02c",
+  "prompts": {},
+  "sessions": {
+    "s_05f027980c6f1a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83d52b67-7e02-4888-85d2-8bdb8ec47514",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
