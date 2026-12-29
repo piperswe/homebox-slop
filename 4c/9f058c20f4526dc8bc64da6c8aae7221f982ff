@@ -1,0 +1,34 @@
+frontend/pages/garage/index.vue
+  s_a22b5dc46efad1::t_d73f9ef11e2974 310
+frontend/lib/native-controls.test.ts
+  s_a22b5dc46efad1::t_365a65db299026 1-32
+frontend/components/Item/CableTests.vue
+  s_a22b5dc46efad1::t_5f3fbd78d146ce 604
+frontend/components/Form/Select.vue
+  s_a22b5dc46efad1::t_d73f9ef11e2974 4,109
+  s_a22b5dc46efad1::t_2a7f2416c96048 49-56
+frontend/components/Garage/OwnershipDocuments.vue
+  s_a22b5dc46efad1::t_9ba6b190c79b88 458
+frontend/components/Detail/CableFacts.vue
+  s_a22b5dc46efad1::t_d73f9ef11e2974 55,58,69-71
+frontend/components/Item/WireStock.vue
+  s_a22b5dc46efad1::t_d73f9ef11e2974 162
+frontend/components/Item/CableConnectorPicker.vue
+  s_a22b5dc46efad1::t_8de04f154c8811 66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c9f058c20f4526dc8bc64da6c8aae7221f982ff",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
