@@ -231,9 +231,14 @@ test.describe("paste image from clipboard", () => {
   }) => {
     const fixture = await seed(request);
     await login(page, fixture);
+    const search = page.getByRole("combobox", { name: "Quick menu" });
+    const home = page.getByRole("link", { name: "Home", exact: true }).first();
     const openQuickMenu = async () => {
+      await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(0);
+      await home.focus();
+      await expect(home).toBeFocused();
       await page.keyboard.press("Control+Backquote");
-      await expect(page.getByRole("combobox", { name: "Quick menu" })).toBeVisible();
+      await expect(search).toBeFocused();
     };
     for (const [text, label, shortcut] of [
       ["Item / Asset", /^Item Name/, "Shift+1"],
@@ -250,11 +255,14 @@ test.describe("paste image from clipboard", () => {
       await expect(page.getByLabel(label)).toHaveCount(0);
     }
     await openQuickMenu();
-    const search = page.getByRole("combobox", { name: "Quick menu" });
-    await search.press("1");
-    await expect(search).toHaveValue("1");
-    await search.press("Shift+Digit2");
+    await page.keyboard.press("Shift+2");
     await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await openQuickMenu();
+    await page.keyboard.press("1");
+    await expect(search).toHaveValue("1");
+    await expect(page.getByLabel(/^Item Name/)).toHaveCount(0);
     await page.keyboard.press("Escape");
   });
 
