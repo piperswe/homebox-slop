@@ -1,0 +1,16 @@
+backend/internal/data/migrations/sqlite3/20260513000000_add_warranty_notification.go
+  h_cb7f8177e9a94f 40
+backend/internal/data/migrations/sqlite3/20261231000026_entitytype_color.go
+  h_cb7f8177e9a94f 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dbb92e137e28b4a3d07c43810ebbb3821f751bf0",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
