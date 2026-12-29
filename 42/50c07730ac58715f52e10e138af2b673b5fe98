@@ -1,0 +1,45 @@
+frontend/test/e2e/offline.browser.spec.ts
+  s_769f8d9d801a56::t_d7d353172bfba9 28-32,37-38,44-46,231,233,237
+  s_769f8d9d801a56::t_de34856f3e6ca4 56,220,227-228,241,308-316
+  s_769f8d9d801a56::t_ece9b6fefb10e3 16-24,33-36,39-43,242-266,277
+  s_769f8d9d801a56::t_0eba9a8ede7976 47,229-230,232,234-236,239-240,306,323-324,327-328
+  s_769f8d9d801a56::t_2d2bfb23095de1 617
+  s_769f8d9d801a56::t_4f49f37d4a8db4 238,267-276,278-284,305,307
+frontend/components/Item/CablePanel.vue
+  s_769f8d9d801a56::t_8fdf8526b635d6 97,109
+frontend/components/Item/ImageDialog.vue
+  s_769f8d9d801a56::t_7ff53dd559aa7e 37,123
+frontend/layouts/default.vue
+  s_769f8d9d801a56::t_de34856f3e6ca4 650-654
+  s_769f8d9d801a56::t_a16d24d396719b 644-645,649
+frontend/components/Item/DocumentDialog.vue
+  s_769f8d9d801a56::t_7ff53dd559aa7e 39,98
+backend/internal/sys/config/conf_item_detail_test.go
+  s_769f8d9d801a56::t_581130cbebcc47 1-15
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_d4c91e6cdb0d12 88-102,138,186-196,206,212,214,220,294
+  s_769f8d9d801a56::t_ee81d11b6635e8 137,200-201,207-211,213,223,225,231,278
+  s_769f8d9d801a56::t_de34856f3e6ca4 106,204-205,226-230,235,952-958,1250,1380,1657
+  s_769f8d9d801a56::t_7ff53dd559aa7e 19-22,24,847-850,1218-1221,1690,1783-1788
+  s_769f8d9d801a56::t_fbfbb536e3afcd 23
+  s_769f8d9d801a56::t_1753bc5f683961 291-293
+  s_769f8d9d801a56::t_2762c0ae4da561 290,296
+frontend/components/Item/VideoDialog.vue
+  s_769f8d9d801a56::t_7ff53dd559aa7e 27,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4250c07730ac58715f52e10e138af2b673b5fe98",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
