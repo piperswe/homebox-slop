@@ -1,0 +1,43 @@
+frontend/components/Item/CablePanel.vue
+  s_769f8d9d801a56::t_72d518434ff52b 128-153,155-157,159-160,222,286,289,322-325,328
+  s_769f8d9d801a56::t_04079f4067b750 154
+frontend/composables/use-item-detail.ts
+  s_769f8d9d801a56::t_72d518434ff52b 7
+frontend/composables/use-cable-detail.ts
+  s_769f8d9d801a56::t_72d518434ff52b 36-39,41-43,45
+  s_769f8d9d801a56::t_feb7a2d0088912 40
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_769f8d9d801a56::t_483731acf4a5eb 354-364,367-378,381-397
+  s_769f8d9d801a56::t_8f62635de01e48 365-366,379-380
+frontend/components/Detail/ItemShell.vue
+  s_769f8d9d801a56::t_72d518434ff52b 112,118-119
+  s_769f8d9d801a56::t_2ce7a730a7f3f0 232-234,243-245,901,903-907,1408-1409,1411
+  s_769f8d9d801a56::t_48a11cb91d5348 902
+frontend/layouts/default.vue
+  s_769f8d9d801a56::t_72d518434ff52b 643
+frontend/pages/item/[id]/index.vue
+  s_769f8d9d801a56::t_72d518434ff52b 8,14-18,20-21,23
+  s_769f8d9d801a56::t_1b60c6f6b5ed27 19
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_769f8d9d801a56::t_151f878c9d0044 784-785,809-811
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_769f8d9d801a56::t_72d518434ff52b 626
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_2622099fef41d7 90-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53350729376ea2716b70e636d00844c2af6512ea",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
