@@ -197,8 +197,10 @@ func failureCode(err error) string {
 		return "authentication"
 	case errors.Is(err, ErrPolicy):
 		return "access"
-	case errors.Is(err, ErrQuota), errors.Is(err, ErrBudget), errors.Is(err, ErrCapacity), embed.IsRateLimited(err):
+	case errors.Is(err, ErrQuota), errors.Is(err, ErrBudget), embed.IsRateLimited(err):
 		return "quota"
+	case errors.Is(err, errAdmission):
+		return "capacity"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout"
 	case errors.Is(err, errProtocol):

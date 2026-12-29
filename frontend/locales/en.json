@@ -6704,6 +6704,7 @@
       "probe": "Not tested",
       "authentication": "Failed: the provider rejected the key",
       "access": "Failed: not allowed with these settings",
+      "capacity": "The local AI request queue is full",
       "quota": "Failed: a rate or spending limit was reached",
       "timeout": "Failed: no answer in time",
       "protocol": "Failed: the provider gave an unexpected answer",
