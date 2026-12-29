@@ -7,7 +7,7 @@
         </DialogTitle>
       </DialogHeader>
 
-      <form class="flex flex-col gap-2" @submit.prevent="dispatchFormSubmit">
+      <form class="flex min-w-0 flex-col gap-2" @submit.prevent="dispatchFormSubmit">
         <!-- Not again after an unknown outcome: the entry may already exist. -->
         <MaintenanceItemPicker
           v-if="itemCollection"

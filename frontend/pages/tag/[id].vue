@@ -48,7 +48,7 @@
   const context = useItemDetailContext(tagId);
   const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 
-  const unavailable = useUnavailableOffline(() => refreshTag());
+  const unavailable = useUnavailableOffline(() => reload());
   const { state, read, lost, retry } = useRecordState({ scopeCurrent: context.scopeCurrent });
   const {
     data: tag,
@@ -237,7 +237,11 @@
     }
   }
 
-  const { data: items, pending: itemsPending } = useAsyncData(
+  const {
+    data: items,
+    pending: itemsPending,
+    refresh: refreshItems,
+  } = useAsyncData(
     () => `tag-items:${pageKey.value}`,
     async () => {
       const target = context.capture(tagId.value);
@@ -251,6 +255,10 @@
       return result.data;
     }
   );
+  /** What took the tag down usually took its items too. */
+  function reload() {
+    return Promise.allSettled([refreshTag(), refreshItems()]);
+  }
   const refreshItemList = onDataRefresh(
     items,
     itemsPending,
@@ -360,6 +368,6 @@
     </section>
   </BaseContainer>
   <BaseContainer v-else>
-    <DetailStatus record="tag" :state="state" @retry="retry(refreshTag)" />
+    <DetailStatus record="tag" :state="state" @retry="retry(reload)" />
   </BaseContainer>
 </template>

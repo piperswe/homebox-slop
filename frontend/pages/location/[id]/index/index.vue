@@ -64,7 +64,7 @@
   const viewKey = computed(() => `${pageContext.scopeKey}:${locationId.value}:${pageContext.scopeCurrent.value}`);
   const viewerDeletedIds = new Set<string>();
 
-  const unavailable = useUnavailableOffline(() => refreshLocation());
+  const unavailable = useUnavailableOffline(() => reload());
   const { state, read, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
   const {
     data: location,
@@ -255,7 +255,11 @@
   });
 
   const itemListFailed = ref(false);
-  const { data: items, pending: itemsPending } = useAsyncData(
+  const {
+    data: items,
+    pending: itemsPending,
+    refresh: refreshItems,
+  } = useAsyncData(
     () => `location-contents:${viewKey.value}`,
     async () => {
       const target = pageContext.capture(locationId.value);
@@ -269,6 +273,10 @@
       return result.data;
     }
   );
+  /** What took the location down usually took its contents too. */
+  function reload() {
+    return Promise.allSettled([refreshLocation(), refreshItems()]);
+  }
   const reloadContents = onDataRefresh(
     items,
     itemsPending,
@@ -509,6 +517,6 @@
         </TabsContent>
       </TabsRoot>
     </div>
-    <DetailStatus v-else record="location" :state="state" @retry="retry(refreshLocation)" />
+    <DetailStatus v-else record="location" :state="state" @retry="retry(reload)" />
   </div>
 </template>

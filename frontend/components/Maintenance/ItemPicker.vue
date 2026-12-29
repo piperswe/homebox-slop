@@ -6,22 +6,26 @@
   const props = defineProps<{ collection: string; disabled?: boolean }>();
   const emit = defineEmits<{ select: [id: string | null] }>();
 
-  const { query, results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
+  // All of the collection's items are loaded. The selector searches them by what it
+  // shows, which the server would not do for an asset ID or a location.
+  const { results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
     immediate: true,
   });
   // Names repeat, and what this is for has to be the right one of them.
   const items = computed(() => {
-    const rows = results.value
-      .filter(item => !item.entityType?.isLocation)
-      .map(item => {
-        const asset = /[1-9]/.test(item.assetId) && `#${item.assetId}`;
-        const place = item.location?.name || item.parent?.name;
-        return { ...item, label: [item.name, asset, place].filter(Boolean).join(" · ") };
-      });
+    const rows = results.value.filter(item => !item.entityType?.isLocation);
+    const asset = (item: EntitySummary) => (/[1-9]/.test(item.assetId) ? `#${item.assetId}` : "");
+    const shown = (item: EntitySummary) => JSON.stringify([item.name, asset(item)]);
     const seen = new Map<string, number>();
-    for (const { label } of rows) seen.set(label, (seen.get(label) ?? 0) + 1);
-    return rows.map(row => (seen.get(row.label)! > 1 ? { ...row, label: `${row.label} · ${row.id}` } : row));
+    for (const item of rows) seen.set(shown(item), (seen.get(shown(item)) ?? 0) + 1);
+    return rows.map(item => {
+      const marks = [asset(item), seen.get(shown(item))! > 1 ? item.id.slice(0, 8) : ""].filter(Boolean);
+      const place = item.location?.name || item.parent?.name || "";
+      return { ...item, marks, place, label: [item.name, ...marks, place].filter(Boolean).join(" · ") };
+    });
   });
+  type Row = (typeof items.value)[number];
+  const row = (shown: unknown) => shown as Row;
   const item = ref<EntitySummary | null>(null);
   watch(item, chosen => emit("select", chosen?.id ?? null));
 </script>
@@ -30,7 +34,6 @@
   <div :inert="disabled">
     <ItemSelector
       v-model="item"
-      v-model:search="query"
       :label="$t('global.item')"
       :items="items"
       item-text="label"
@@ -40,7 +43,14 @@
       :trigger-search="triggerSearch"
     >
       <template #display="{ item: shown }">
-        <span v-if="shown" class="truncate">{{ (shown as { label: string }).label }}</span>
+        <!-- Long names and places give way to what tells two items apart. -->
+        <span v-if="shown" class="flex w-full min-w-0 gap-1" :title="row(shown).label">
+          <span class="truncate">{{ row(shown).name }}</span>
+          <span v-for="mark in row(shown).marks" :key="mark" class="shrink-0 text-muted-foreground">· {{ mark }}</span>
+          <span v-if="row(shown).place" class="max-w-[40%] shrink-0 truncate text-muted-foreground"
+            >· {{ row(shown).place }}</span
+          >
+        </span>
         <template v-else>{{ $t("components.item.selector.placeholder") }}</template>
       </template>
     </ItemSelector>

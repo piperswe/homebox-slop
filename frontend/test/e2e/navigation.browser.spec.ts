@@ -284,6 +284,8 @@ test.describe("phone", () => {
     await expect(page.getByRole("dialog").getByRole("link", { name: "Box Finder" })).toBeVisible();
     // The Create menu offers it; that menu is what is unavailable while offline.
     await expect(quickAdd).toHaveCount(0);
+    // An answer still on its way would show that the server can be reached.
+    await page.waitForLoadState("networkidle");
     await page.route("**/api/**", route => route.abort("failed"));
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
     await expect(quickAdd).toBeVisible({ timeout: 20_000 });
@@ -549,6 +551,43 @@ test.describe("missing records", () => {
       }
     }
   });
+});
+
+test("trying a tag or location again also brings back what is in it", async ({ page }) => {
+  const session = await register(page, "Keeper");
+  await setSessionCookies(page, session);
+  const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+  const type = (isLocation: boolean) => types.find(entry => entry.isLocation === isLocation)!.id;
+  const tag = await send(page, session, "POST", "/tags", { name: "Workshop" });
+  const location = await send(page, session, "POST", "/entities", {
+    name: "Tool cupboard",
+    quantity: 1,
+    entityTypeId: type(true),
+  });
+  await send(page, session, "POST", "/entities", {
+    name: "Cordless drill",
+    quantity: 1,
+    entityTypeId: type(false),
+    parentId: location.id,
+    tagIds: [tag.id],
+  });
+  for (const [path, record, name] of [
+    [`/tag/${tag.id}`, "tag", "Workshop"],
+    [`/location/${location.id}`, "location", "Tool cupboard"],
+  ] as const) {
+    const outage = (url: URL) => /^\/api\/v1\/(entities|tags)(\/|$)/.test(url.pathname);
+    await page.route(outage, refuse(500));
+    await page.goto(path);
+    await expect.poll(() => activeCollection(page)).toBeTruthy();
+    const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+    await expect(alert).toBeVisible();
+    await page.unroute(outage);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(title(page, name)).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByText("Cordless drill").first(), record).toBeVisible();
+    await expect(main.getByRole("alert")).toHaveCount(0);
+  }
 });
 
 test("an item deleted before its editor has loaded leaves nothing of it on screen", async ({ page }) => {
@@ -978,7 +1017,8 @@ test("Maintenance entries cannot be started before the collection is known", asy
   await expect(page.getByRole("dialog").getByRole("combobox", { name: "Item" })).toBeVisible();
 });
 
-test("Maintenance tells items with the same name apart and finds one by its asset ID", async ({ page }) => {
+test("Maintenance tells items with the same name apart and finds one by what it shows", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const session = await register(page, "Maintainer");
   await setSessionCookies(page, session);
   const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
@@ -989,24 +1029,44 @@ test("Maintenance tells items with the same name apart and finds one by its asse
       parentId,
       entityTypeId: types.find(type => type.isLocation === isLocation)!.id,
     });
-  const items: { assetId: string; id: string }[] = [];
-  for (const place of ["Boiler room", "Garden shed"]) {
-    const { id } = await add("Boiler", false, (await add(place, true)).id);
-    items.push(await send(page, session, "GET", `/entities/${id}`));
+  const name = "Wall-mounted condensing combination boiler with weather compensation";
+  const places = ["Boiler room beside the northern stairwell", "Garden shed behind the southern greenhouse"];
+  const assets: string[] = [];
+  for (const place of places) {
+    const { id } = await add(name, false, (await add(place, true)).id);
+    assets.push((await send(page, session, "GET", `/entities/${id}`)).assetId);
   }
-  expect(items[0]!.assetId).not.toBe(items[1]!.assetId);
+  expect(assets[0]).not.toBe(assets[1]);
   await page.goto("/maintenance");
   await page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
   const item = page.getByRole("dialog").getByRole("combobox", { name: "Item" });
   await item.click();
   const options = page.getByRole("option");
   await expect(options).toHaveCount(2);
-  const labels = [`Boiler · #${items[0]!.assetId} · Boiler room`, `Boiler · #${items[1]!.assetId} · Garden shed`];
-  expect((await options.allTextContents()).map(text => text.trim()).sort()).toEqual(labels);
-  await page.getByPlaceholder("Type to search…").last().fill(items[1]!.assetId);
-  await expect(options).toHaveText([labels[1]!]);
-  await options.click();
-  await expect(item).toHaveText(labels[1]!);
+  /** Neither cut off nor pushed out of its row. */
+  const readable = async (row: Locator, text: string) => {
+    const mark = row.getByText(`· #${text}`, { exact: true });
+    const [outer, inner] = [(await row.boundingBox())!, (await mark.boundingBox())!];
+    expect(inner.x).toBeGreaterThanOrEqual(outer.x);
+    expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
+    expect(await mark.evaluate(node => node.scrollWidth <= node.clientWidth || !node.clientWidth)).toBe(true);
+  };
+  for (const asset of assets) await readable(options.filter({ hasText: asset }), asset);
+
+  const search = page.getByPlaceholder("Type to search…").last();
+  for (const query of [assets[1]!, `#${assets[1]}`, "Garden shed"]) {
+    await search.fill(query);
+    await expect(options.first()).toContainText(assets[1]!);
+    // Also once a search on the server would have answered.
+    await page.waitForTimeout(700);
+    await expect(options.first(), query).toContainText(assets[1]!);
+  }
+  await options.first().click();
+  await expect(item).toContainText(assets[1]!);
+  await readable(item, assets[1]!);
+  // The long name does not push the form past the screen.
+  const box = (await item.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
 });
 
 for (const [width, height] of [
