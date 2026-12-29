@@ -25,15 +25,17 @@ for arg in "$@"; do
   esac
 done
 
-if [ ! -f "$run/password" ]; then
+if [ ! -f "$run/.ui-usability-audit" ]; then
   if [ -n "$(ls -A "$run")" ]; then
     echo "$run holds other files; use a new folder" >&2
     exit 1
   fi
   openssl rand -hex 32 >"$run/pepper"
   openssl rand -hex 16 >"$run/password"
+  touch "$run/.ui-usability-audit" # marks the folder as made here
 fi
-if pgrep -f "^$run/homebox\$" >/dev/null; then
+process="^$(printf %s "$run/homebox" | sed 's/[][\.*^$+?(){}|]/\\&/g')\$"
+if pgrep -f "$process" >/dev/null; then
   echo "This run is already being served" >&2
   exit 1
 fi
@@ -67,7 +69,7 @@ printf '{ "url": "http://127.0.0.1:%s", "password": "%s" }\n' "$port" "$(cat "$r
 mkdir -p "$run/data"
 cd "$run"
 echo "Serving http://127.0.0.1:$port as demo@example.com, password in $run/password"
-echo "Stop with Ctrl-C, or: pkill -f '^$run/homebox\$'"
+echo "Stop with Ctrl-C, or: pkill -f '$process'"
 # A clean environment: HBOX_* settings of the caller, such as HBOX_*_FILE, could
 # otherwise point the app at a real database.
 exec env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \

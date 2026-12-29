@@ -43,7 +43,7 @@ node capture.mjs <run-dir> --tabs                         # whole app
 node capture.mjs <run-dir> --tabs --only '^/warranties'   # or one section, by page path
 ```
 
-- Run the capture again with `--empty` (new account without records) and `--theme night`. For problems with colour, try other themes too.
+- Run the capture again with `--empty` (new account without records, default settings) and `--theme night`. For problems with colour, try other themes too.
 - Your section may need records that the seed lacks, such as dates on both sides of a limit. Add them with a script in the run folder.
 - Use this throwaway server only. Never audit against someone's real inventory.
 - When finished, stop the server and check that it is gone.
@@ -70,9 +70,12 @@ await page.route("**/api/v1/tags", route =>
 );
 await visit(page, `${url}/tags`);
 await page.locator("main").getByRole("button", { name: "Create" }).first().click();
-await page.getByRole("dialog").waitFor();
+const dialog = page.getByRole("dialog");
+await dialog.getByRole("textbox").first().fill("Garden");
+await dialog.getByRole("button", { name: "Create", exact: true }).click();
+await page.waitForTimeout(1000); // the error and the opening animation
 console.log(await measure(page, "[role=dialog]"));
-await page.screenshot({ path: "<run-dir>/shots/create-tag-390.png" });
+await page.screenshot({ path: "<run-dir>/shots/create-tag-390.png", animations: "disabled" });
 await close();
 ```
 

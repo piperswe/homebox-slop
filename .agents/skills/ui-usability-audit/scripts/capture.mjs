@@ -84,6 +84,8 @@ if (options.empty) {
 
 mkdirSync(out, { recursive: true });
 const suffix = (options.theme ? `-${options.theme}` : "") + (options.empty ? "-empty" : "");
+const reportFile = `${out}/report${suffix}.json`;
+const earlier = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, "utf8")) : {};
 const report = {};
 for (const width of options.widths.split(",").map(Number)) {
   for (const signedOut of [false, true]) {
@@ -98,20 +100,25 @@ for (const width of options.widths.split(",").map(Number)) {
     const record = async (label, path, open) => {
       const file = `${label}-${width}${suffix}.png`;
       errors.length = 0;
-      rmSync(`${out}/${file}`, { force: true });
       try {
         await open();
         const at = new URL(page.url()).pathname;
         const measured = await measure(page);
         if (options.theme && measured.theme !== options.theme) throw new Error(`theme is ${measured.theme}`);
         await page.screenshot({ path: `${out}/${file}`, fullPage: true, animations: "disabled" });
-        report[file] = { path, ...(at !== path && { redirectedTo: at }), ...measured, errors: [...errors] };
+        report[file] = { path, width, ...(at !== path && { redirectedTo: at }), ...measured, errors: [...errors] };
       } catch (error) {
-        report[file] = { path, failed: error.message.split("\n")[0] };
+        report[file] = { path, width, failed: error.message.split("\n")[0] };
       }
       return report[file];
     };
     for (const [path, label] of group) {
+      // Replace what an earlier run has of this page, its tabs included.
+      for (const [file, old] of Object.entries(earlier)) {
+        if (old.path !== path || old.width !== width) continue;
+        rmSync(`${out}/${file}`, { force: true });
+        delete earlier[file];
+      }
       const first = await record(label, path, () => visit(page, base + path));
       // A redirect leads to a page that has a path of its own here.
       if (!options.tabs || first.failed || first.redirectedTo) continue;
@@ -131,8 +138,6 @@ for (const width of options.widths.split(",").map(Number)) {
   }
 }
 
-const reportFile = `${out}/report${suffix}.json`;
-const earlier = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, "utf8")) : {};
 writeFileSync(reportFile, JSON.stringify({ ...earlier, ...report }, null, 2));
 for (const [file, r] of Object.entries(report)) {
   const leads = [

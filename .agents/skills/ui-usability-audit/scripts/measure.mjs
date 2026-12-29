@@ -8,10 +8,12 @@ const controls = new Set(
 );
 
 /** Controls for which the browser has no name to give to a screen reader. */
-async function unnamedControls(page) {
+async function unnamedControls(page, within) {
   const client = await page.context().newCDPSession(page);
   try {
-    const { nodes } = await client.send("Accessibility.getFullAXTree");
+    const expression = `document.querySelector(${JSON.stringify(within)})`;
+    const { result } = await client.send("Runtime.evaluate", { expression });
+    const { nodes } = await client.send("Accessibility.queryAXTree", { objectId: result.objectId });
     const found = nodes.filter(
       node => !node.ignored && controls.has(node.role?.value) && !node.name?.value?.trim() && node.backendDOMNodeId,
     );
@@ -26,7 +28,7 @@ async function unnamedControls(page) {
 
 /** Chromium only. `within` limits it to one part, such as "[role=dialog]". */
 export async function measure(page, within = "body") {
-  return { ...(await page.evaluate(measureInPage, within)), unnamed: await unnamedControls(page) };
+  return { ...(await page.evaluate(measureInPage, within)), unnamed: await unnamedControls(page, within) };
 }
 
 /** Runs in the page. */

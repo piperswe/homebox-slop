@@ -11,6 +11,7 @@ export async function openRun(dir) {
   for (let tries = 0; ; tries++) {
     try {
       const { url, password } = JSON.parse(readFileSync(`${dir}/run.json`, "utf8"));
+      if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url)) throw new Error(`unexpected address ${url}`);
       // The password is this run's own, so no other server accepts it.
       return { url, session: await login(url, "demo@example.com", password) };
     } catch (error) {
@@ -29,7 +30,9 @@ export async function login(url, email, password) {
     body: JSON.stringify({ username: email, password }),
   });
   if (!response.ok) throw new Error(`login: ${response.status}`);
-  return response.json();
+  const session = await response.json();
+  if (!session.token || !session.attachmentToken) throw new Error("login: not a HomeBox session");
+  return session;
 }
 
 /**
