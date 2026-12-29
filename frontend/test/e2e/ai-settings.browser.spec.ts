@@ -277,7 +277,8 @@ test("members see index progress without owner controls", async ({ page }) => {
 });
 
 test("a test shows what a request cost, who answered and why it failed", async ({ page }, info) => {
-  test.setTimeout(90000);
+  // Each of the nine runs waits for a confirmation, which WebKit on CI answers slowly.
+  test.setTimeout(240000);
   page.setDefaultTimeout(10000);
   const email = `ai-cost-${crypto.randomUUID()}@example.com`,
     password = "AI cost test account password";
