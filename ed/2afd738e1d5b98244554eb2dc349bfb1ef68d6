@@ -1,0 +1,96 @@
+frontend/locales/en.json
+  s_79095595bc024f::t_cd14969f48b7ac 927-939
+frontend/lib/api/classes/tags.ts
+  s_79095595bc024f::t_cd14969f48b7ac 5-6
+  s_79095595bc024f::t_489a503269c3f4 2,7-17
+backend/internal/core/decisions/client_test.go
+  s_79095595bc024f::t_426e621caa2d00 26-28
+  s_79095595bc024f::t_8c273262cc362f 1-18,20-25,29-71
+  s_79095595bc024f::t_3421b24aa81fb1 19
+backend/internal/core/decisions/client.go
+  s_79095595bc024f::t_8c273262cc362f 1-111,113-124
+  s_79095595bc024f::t_a0a60c32a6cbaf 112
+backend/internal/sys/config/decisions_test.go
+  s_79095595bc024f::t_cd14969f48b7ac 6,11,27
+  s_79095595bc024f::t_426e621caa2d00 12,14-16,18-25
+  s_79095595bc024f::t_8e08a60c8fdc7b 13,17
+backend/app/api/main.go
+  s_79095595bc024f::t_426e621caa2d00 226
+backend/app/api/routes.go
+  s_79095595bc024f::t_cd14969f48b7ac 445-446
+backend/app/api/handlers/v1/v1_ctrl_tag_suggestions.go
+  s_79095595bc024f::t_cd14969f48b7ac 1-110
+frontend/components/Tag/Suggestions.vue
+  s_79095595bc024f::t_d3e932816c34b6 2-3
+  s_79095595bc024f::t_cd14969f48b7ac 18-141
+  s_79095595bc024f::t_8bcb3a0510880d 1,4-17,142-165
+backend/internal/core/services/service_tag_suggestions.go
+  s_79095595bc024f::t_4783da34c5d1b5 1-21,26-28,35-36,39-86,88-90,93-177
+  s_79095595bc024f::t_cd14969f48b7ac 37,87
+  s_79095595bc024f::t_426e621caa2d00 22-25,29-34,38,91-92
+docs/public/api/openapi-3.0.json
+  s_79095595bc024f::t_25be6d118cd897 14135,14142,14166
+  s_79095595bc024f::t_426e621caa2d00 14125-14134,14136-14141,14143-14165,14167-14199
+backend/app/api/static/docs/swagger.yaml
+  s_79095595bc024f::t_426e621caa2d00 21530-21537,21539-21540,21542-21547,21549-21571
+  s_79095595bc024f::t_44062424c133cc 21538,21541,21548
+backend/app/api/static/docs/openapi-3.yaml
+  s_79095595bc024f::t_426e621caa2d00 8521-8526,8528-8533,8535-8547,8550-8566
+  s_79095595bc024f::t_25be6d118cd897 8527,8534,8548-8549
+docs/public/api/swagger-2.0.yaml
+  s_79095595bc024f::t_25be6d118cd897 21538,21541,21548-21549
+  s_79095595bc024f::t_426e621caa2d00 21530-21537,21539-21540,21542-21547,21550-21571
+frontend/test/e2e/tag-suggestions.browser.spec.ts
+  s_79095595bc024f::t_cd14969f48b7ac 27-66
+  s_79095595bc024f::t_33e2f93f09c658 1-26,67-76
+backend/app/api/static/docs/openapi-3.json
+  s_79095595bc024f::t_426e621caa2d00 14125-14134,14136-14141,14143-14165,14167-14199
+  s_79095595bc024f::t_eb1ea153730948 14135,14142,14166
+backend/app/api/tag_suggestions_test.go
+  s_79095595bc024f::t_cd14969f48b7ac 17-20
+  s_79095595bc024f::t_fe608b9984062d 1-16,21-24
+backend/app/api/static/docs/docs.go
+  s_79095595bc024f::t_426e621caa2d00 13120-13132,13134-13137,13139-13161,13163-13186
+  s_79095595bc024f::t_ecc3e6b0f6fcf9 13133,13138,13162
+docs/public/api/swagger-2.0.json
+  s_79095595bc024f::t_426e621caa2d00 13117-13129,13131-13134,13136-13158,13160-13183
+  s_79095595bc024f::t_25be6d118cd897 13130,13135,13159
+backend/internal/core/services/all.go
+  s_79095595bc024f::t_426e621caa2d00 16,31,63-67,173-175
+docs/public/api/openapi-3.0.yaml
+  s_79095595bc024f::t_426e621caa2d00 8521-8526,8528-8533,8535-8547,8550-8566
+  s_79095595bc024f::t_25be6d118cd897 8527,8534,8548-8549
+backend/app/api/static/docs/swagger.json
+  s_79095595bc024f::t_426e621caa2d00 13117-13129,13131-13134,13136-13158,13160-13183
+  s_79095595bc024f::t_1ec8fc50877fca 13130,13135,13159
+backend/internal/sys/config/decisions.go
+  s_79095595bc024f::t_cd14969f48b7ac 8,27-30
+  s_79095595bc024f::t_426e621caa2d00 10-12,20-21,37-39,42
+  s_79095595bc024f::t_8aa88bea7e5eb7 24
+backend/internal/core/services/service_tag_suggestions_test.go
+  s_79095595bc024f::t_6d44495f79afdd 1-117
+backend/internal/data/search/embed/decision_photo_test.go
+  s_79095595bc024f::t_25dcc6d34b2e44 36-49
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  s_79095595bc024f::t_8257680da2665c 654-685
+frontend/components/Entity/CreateModal.vue
+  s_79095595bc024f::t_6770574c158b96 219-225,295
+frontend/pages/item/[id]/index/edit.vue
+  s_79095595bc024f::t_a2571ac76d54eb 46,1106-1115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ed2afd738e1d5b98244554eb2dc349bfb1ef68d6",
+  "prompts": {},
+  "sessions": {
+    "s_79095595bc024f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c03b-9c5c-7522-92f0-e888115c48c9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
