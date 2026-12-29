@@ -227,14 +227,15 @@ test("deleting a location names the action, says what is kept, and keeps it", as
 });
 
 test("deleting from an outdated link names what the entry is now", async ({ page }) => {
-  const [locationId] = await createLocations(page, [`Converted ${randomUUID()}`]);
-  const created = await page.request.post("/api/v1/entities", {
-    headers: { Authorization: token },
-    data: { name: `Converted ${randomUUID()}`, quantity: 1 },
-  });
-  expect(created.ok()).toBeTruthy();
-  const itemId = (await created.json()).id as string;
+  const ids = await createLocations(page, [`Converted ${randomUUID()}`]);
   try {
+    const created = await page.request.post("/api/v1/entities", {
+      headers: { Authorization: token },
+      data: { name: `Converted ${randomUUID()}`, quantity: 1 },
+    });
+    expect(created.ok()).toBeTruthy();
+    ids.push((await created.json()).id);
+    const [locationId, itemId] = ids;
     for (const [path, title, message] of [
       [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept"],
       [`/location/${itemId}`, "Delete Item", "delete this item"],
@@ -255,7 +256,7 @@ test("deleting from an outdated link names what the entry is now", async ({ page
       await expect(dialog).toBeHidden();
     }
   } finally {
-    await deleteEntities(page, [locationId!, itemId]);
+    await deleteEntities(page, ids);
   }
 });
 
@@ -323,10 +324,11 @@ test("the demo wipe error has one button, and later confirmations keep their own
   const alert = page.getByRole("alertdialog", { name: "Cannot wipe in demo mode" });
   const ok = alert.getByRole("button", { name: "OK", exact: true });
 
+  // Nothing can be wiped before the server has said whether this is a demo.
+  await expect(wipe).toBeDisabled();
+  answered.resolve();
   for (const close of ["button", "Escape"]) {
     await wipe.press("Enter");
-    // The first press comes before the server has said that this is a demo, and must wait for that.
-    answered.resolve();
     await expect(alert).toContainText("cannot be wiped whilst Homebox is in demo mode");
     await expect(alert.getByRole("button")).toHaveCount(1);
     await expect(ok).toBeFocused();

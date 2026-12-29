@@ -227,7 +227,8 @@
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.create_missing_thumbnails_sub'))" />
             <template #button> {{ $t("tools.actions_set.create_missing_thumbnails_button") }} </template>
           </DetailAction>
-          <DetailAction v-write-guard @action="wipeInventory">
+          <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped. -->
+          <DetailAction v-write-guard :disabled="statusState === 'pending'" @action="wipeInventory">
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.wipe_inventory_sub'))" />
@@ -278,11 +279,10 @@
   const api = useUserApi();
   const confirm = useConfirm();
   const pubApi = usePublicApi();
-  const statusRequest = useAsyncData(async () => {
+  const { data: status, status: statusState } = useAsyncData(async () => {
     const { data, error } = await pubApi.status();
     return error ? null : data;
   });
-  const { data: status } = statusRequest;
 
   const getBillOfMaterials = () => {
     const url = api.reports.billOfMaterialsURL(prefs.value.collectionId ?? undefined);
@@ -577,10 +577,6 @@
   }
 
   const wipeInventory = async () => {
-    // Until the status arrives, demo mode is unknown and the wipe form would open by mistake.
-    const { signal } = backupScope;
-    await statusRequest;
-    if (signal.aborted) return;
     if (status.value?.demo) {
       await confirm.alert({
         title: t("confirm.demo_wipe_title"),
