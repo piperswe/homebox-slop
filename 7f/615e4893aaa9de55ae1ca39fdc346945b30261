@@ -1,0 +1,39 @@
+backend/internal/sys/config/conf.go
+  s_79095595bc024f::t_30785731675eef 94
+backend/internal/sys/config/decisions.go
+  s_79095595bc024f::t_30785731675eef 1-71
+backend/internal/core/services/all.go
+  s_79095595bc024f::t_225a95edd07f0e 160-162
+backend/internal/core/services/service_garage_capture.go
+  s_79095595bc024f::t_ff11e71c591c7a 37-40,42-43,60,77,97,126-136,150-152,157-159,512-518
+backend/internal/core/services/service_garage_capture_test.go
+  s_79095595bc024f::t_a1f43737e7baaf 956-966
+backend/internal/data/repo/repo_grounded_search.go
+  s_79095595bc024f::t_c509bf27e7d5ec 229-272
+backend/internal/data/repo/repo_grounded_search_test.go
+  s_79095595bc024f::t_373cd4eb99014d 93-112
+backend/internal/data/repo/repo_tags.go
+  s_79095595bc024f::t_289b01fa352838 572-576
+backend/internal/data/search/embed/decision_photo.go
+  s_79095595bc024f::t_5e83df25b1eba2 1-46
+backend/internal/data/search/embed/decision_photo_test.go
+  s_79095595bc024f::t_2009846a882690 1-35
+backend/internal/sys/config/decisions_test.go
+  s_79095595bc024f::t_c1a514a3c31353 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f615e4893aaa9de55ae1ca39fdc346945b30261",
+  "prompts": {},
+  "sessions": {
+    "s_79095595bc024f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c03b-9c5c-7522-92f0-e888115c48c9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
