@@ -1,0 +1,21 @@
+docs/superpowers/plans/adaptive-item-handoff.md
+  s_769f8d9d801a56::t_2e4f28c733e301 96-101
+docs/superpowers/evidence/adaptive-item/README.md
+  s_769f8d9d801a56::t_705134b1a45ca9 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4c939b63ae2b30e119cd0ae00f9a8e3db5bc009",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
