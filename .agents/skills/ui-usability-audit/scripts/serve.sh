@@ -1,39 +1,40 @@
 #!/bin/sh
-# Build this checkout and serve it with its own throwaway database.
-#   sh serve.sh start <state-dir> [port] [--no-build]
-#   sh serve.sh stop  <state-dir>
+# Build this checkout and serve it with its own throwaway database, in the
+# foreground: the app stops when this command does.
+#   sh serve.sh <run-dir> [port] [--no-build]
+# Everything about the run is in <run-dir>. The other scripts read the address
+# and the password from there, so they cannot reach any other HomeBox server.
 set -eu
+umask 077
 
-usage() {
-  echo "usage: serve.sh start <state-dir> [port] [--no-build] | stop <state-dir>" >&2
+if [ $# -lt 1 ]; then
+  echo "usage: serve.sh <run-dir> [port] [--no-build]" >&2
   exit 2
-}
-[ $# -ge 2 ] || usage
-action=$1
-mkdir -p "$2"
-state=$(cd "$2" && pwd)
-root=$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)
-
-if [ "$action" = stop ]; then
-  # Only the process started here: other sessions may run a server of their own.
-  [ -f "$state/pid" ] && kill "$(cat "$state/pid")" 2>/dev/null || true
-  rm -f "$state/pid"
-  exit 0
 fi
-[ "$action" = start ] || usage
-
+mkdir -p "$1"
+run=$(cd "$1" && pwd)
+root=$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)
+shift
 port=7790
 build=1
-shift 2
 for arg in "$@"; do
   case $arg in
     --no-build) build= ;;
+    *[!0-9]* | "") echo "not a port: $arg" >&2; exit 2 ;;
     *) port=$arg ;;
   esac
 done
-url=http://127.0.0.1:$port
-if curl -s -o /dev/null --max-time 1 "$url/api/v1/status"; then
-  echo "Port $port already has a server; choose another" >&2
+
+if [ ! -f "$run/password" ]; then
+  if [ -n "$(ls -A "$run")" ]; then
+    echo "$run holds other files; use a new folder" >&2
+    exit 1
+  fi
+  openssl rand -hex 32 >"$run/pepper"
+  openssl rand -hex 16 >"$run/password"
+fi
+if pgrep -f "^$run/homebox\$" >/dev/null; then
+  echo "This run is already being served" >&2
   exit 1
 fi
 
@@ -42,38 +43,39 @@ if [ -n "$build" ]; then
     echo "frontend/lib/ptouch/pkg is missing: run 'task ptouch:build', or copy it from another checkout" >&2
     exit 1
   fi
-  echo "Building (log: $state/build.log)"
+  echo "Building (log: $run/build.log)"
+  public=backend/app/api/static/public
+  # One && chain: 'set -e' does nothing on the left of '||'.
   (
-    cd "$root/frontend"
-    [ -d node_modules ] || pnpm install --frozen-lockfile
-    pnpm run build
-    mkdir -p ../backend/app/api/static/public
-    cp -R .output/public/. ../backend/app/api/static/public/
-    cd ../backend
-    go build -o "$state/homebox" ./app/api
-  ) >"$state/build.log" 2>&1 || { tail -30 "$state/build.log" >&2; exit 1; }
+    cd "$root/frontend" &&
+      { [ -d node_modules ] || pnpm install --frozen-lockfile; } &&
+      pnpm run build &&
+      cd "$root" &&
+      git clean -fdxq "$public" && # untracked files only: an earlier build
+      cp -R frontend/.output/public/. "$public/" &&
+      cd backend &&
+      go build -o "$run/homebox" ./app/api
+  ) >"$run/build.log" 2>&1 || {
+    tail -30 "$run/build.log" >&2
+    exit 1
+  }
+  [ -f "$root/$public/attachment-decoders/manifest.json" ] ||
+    echo "Note: no attachment decoders, so some file previews fail. 'task attachment-decoders:build' adds them."
 fi
 
-mkdir -p "$state/data"
-[ -f "$state/pepper" ] || openssl rand -hex 32 >"$state/pepper"
-# Demo mode creates demo@example.com / demodemo.
-HBOX_WEB_HOST=127.0.0.1 HBOX_WEB_PORT=$port HBOX_MODE=development HBOX_DEMO=true \
+printf '{ "url": "http://127.0.0.1:%s", "password": "%s" }\n' "$port" "$(cat "$run/password")" >"$run/run.json"
+mkdir -p "$run/data"
+cd "$run"
+echo "Serving http://127.0.0.1:$port as demo@example.com, password in $run/password"
+echo "Stop with Ctrl-C, or: pkill -f '^$run/homebox\$'"
+# A clean environment: HBOX_* settings of the caller, such as HBOX_*_FILE, could
+# otherwise point the app at a real database.
+exec env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
+  HBOX_WEB_HOST=127.0.0.1 HBOX_WEB_PORT="$port" HBOX_MODE=development HBOX_LOG_LEVEL=warn \
+  HBOX_DEMO=true HBOX_DEMO_PASSWORD="$(cat "$run/password")" \
   HBOX_AUTH_RATE_LIMIT_ENABLED=false UNSAFE_DISABLE_PASSWORD_PROJECTION=yes_i_am_sure \
-  HBOX_AUTH_API_KEY_PEPPER=$(cat "$state/pepper") HBOX_DATABASE_DRIVER=sqlite3 \
-  HBOX_DATABASE_SQLITE_PATH="$state/data/homebox.db?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite" \
-  HBOX_STORAGE_CONN_STRING="file://$state/data" \
+  HBOX_AUTH_API_KEY_PEPPER="$(cat "$run/pepper")" HBOX_DATABASE_DRIVER=sqlite3 \
+  HBOX_DATABASE_SQLITE_PATH="$run/data/homebox.db?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1&_time_format=sqlite" \
+  HBOX_STORAGE_CONN_STRING="file://$run/data" \
   HBOX_GARAGE_CATALOG_PATH="$root/frontend/test/e2e/fixtures/garage-condition-catalog.json" \
-  nohup "$state/homebox" >"$state/server.log" 2>&1 &
-echo $! >"$state/pid"
-
-tries=0
-until curl -fs -o /dev/null --max-time 2 "$url/api/v1/status"; do
-  tries=$((tries + 1))
-  if [ $tries -ge 60 ] || ! kill -0 "$(cat "$state/pid")" 2>/dev/null; then
-    tail -30 "$state/server.log" >&2
-    exit 1
-  fi
-  sleep 1
-done
-sleep 5 # Demo data is still being added when the server starts answering.
-echo "Serving $url"
+  "$run/homebox"

@@ -1,15 +1,15 @@
 // Fills the demo account with varied, realistic records and writes their IDs.
-//   node seed.mjs <base-url> <ids.json>
-// Run it once, on a throwaway database only. A failed request is reported and
-// makes the script exit 1: the API has changed, so correct the request here.
-import { readFileSync, writeFileSync } from "node:fs";
-import { frontend, login } from "./app.mjs";
+//   node seed.mjs <run-dir>
+// Once per run folder. A failed request is reported and makes the script exit 1
+// without ids.json: the API has changed. Correct the request here, then start
+// again with a new run folder.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { frontend, openRun } from "./app.mjs";
 
-const [base, idsFile] = process.argv.slice(2);
-if (!base || !idsFile) throw new Error("usage: node seed.mjs <base-url> <ids.json>");
-if (!["127.0.0.1", "localhost"].includes(new URL(base).hostname)) throw new Error("only a local server can be seeded");
-
-const session = await login(base);
+const [dir] = process.argv.slice(2);
+const { url, session } = await openRun(dir);
+const idsFile = `${dir}/ids.json`;
+if (existsSync(idsFile)) throw new Error(`${dir} is already seeded`);
 const headers = {
   Authorization: session.token,
   "content-type": "application/json",
@@ -18,7 +18,7 @@ const key = () => crypto.randomUUID();
 let failures = 0;
 async function call(method, path, body) {
   const form = body instanceof FormData;
-  const response = await fetch(`${base}/api/v1${path}`, {
+  const response = await fetch(`${url}/api/v1${path}`, {
     method,
     headers: form ? { Authorization: session.token } : headers,
     body: form ? body : body && JSON.stringify(body),
@@ -35,13 +35,23 @@ const get = path => call("GET", path);
 const post = (path, body) => call("POST", path, body);
 const put = (path, body) => call("PUT", path, body);
 /** The date `offset` days from today, so that "overdue" and "soon" stay true. */
-const day = offset => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+const day = offset => {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return date.toLocaleDateString("en-CA"); // YYYY-MM-DD, in local time as in the browser
+};
+
+// The server answers before its own six demo items are in.
+for (let tries = 0; (await get("/entities?pageSize=10&isLocation=false")).total < 6; tries++) {
+  if (tries > 30) throw new Error("the demo items did not appear");
+  await new Promise(resolve => setTimeout(resolve, 500));
+}
 
 await put("/groups", {
   name: "Maple Street House",
   currency: "USD",
   cablesEnabled: true,
-  garage: { enabled: true, timeZone: "America/Chicago" },
+  garage: { enabled: true, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
 });
 const types = await get("/entity-types");
 const locationType = types.find(type => type.isLocation).id;
@@ -96,7 +106,7 @@ async function item(name, fields = {}, { parentId = workshop, tagIds = [] } = {}
   return id;
 }
 
-// Everything filled in: fields of each kind, notes, photo, manual, link, a warranty about to end.
+// Everything filled in: fields of each kind, notes, photo, link, a warranty about to end.
 const full = await item(
   "Sony α7 IV mirrorless camera",
   {
@@ -122,14 +132,14 @@ const full = await item(
 const photo = new FormData();
 photo.append(
   "file",
-  new Blob([readFileSync(`${frontend}public/no-image.jpg`)], {
-    type: "image/jpeg",
+  new Blob([readFileSync(`${frontend}public/pwa-512x512.png`)], {
+    type: "image/png",
   }),
-  "camera.jpg",
+  "camera.png",
 );
 photo.append("type", "photo");
 photo.append("primary", "true");
-photo.append("name", "camera.jpg");
+photo.append("name", "camera.png");
 await post(`/entities/${full}/attachments`, photo);
 await post(`/entities/${full}/attachments/external`, {
   source_type: "link",
@@ -223,7 +233,7 @@ await post("/label-templates", {
 await post("/notifiers", {
   name: "House Discord",
   url: "discord://token@id",
-  isActive: true,
+  isActive: false,
 });
 await post("/groups/invitations", {
   uses: 3,
@@ -376,6 +386,9 @@ const ids = {
   a: { asset: assetId },
   label: { electronics },
 };
+if (failures) {
+  console.error(`${failures} requests failed`);
+  process.exit(1);
+}
 writeFileSync(idsFile, JSON.stringify(ids, null, 2));
-console.log(failures ? `${failures} requests failed` : "Seeded", idsFile);
-process.exit(failures ? 1 : 0);
+console.log("Seeded", idsFile);
