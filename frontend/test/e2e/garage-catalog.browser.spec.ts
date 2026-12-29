@@ -78,7 +78,7 @@ test("adopts an edited offline catalog interval and retains its published value"
   };
   await page.reload();
   for (const position of ["front", "rear"]) {
-    await (await openCatalog(page)).selectOption(planId);
+    await choose(await openCatalog(page), planId);
     await catalog.getByRole("checkbox", { name: `Inspect bicycle drivetrain ${position} drivetrain` }).check();
     await catalog.getByRole("button", { name: "Preview selected rules" }).click();
     await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
@@ -113,7 +113,7 @@ test("adopts an edited offline catalog interval and retains its published value"
   await reviewPage.goto(`/item/${itemId}/maintenance`);
   catalog = reviewPage.getByTestId("garage-catalog");
   preview = catalog.getByTestId("catalog-preview");
-  await expect(await openCatalog(reviewPage)).toHaveValue(planId);
+  await expect(await openCatalog(reviewPage)).toHaveAttribute("data-value", planId);
   await catalog
     .getByRole("checkbox", { name: /Inspect bicycle drivetrain rear drivetrain Reconfirm applicability/ })
     .check();
@@ -159,7 +159,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await addService(page, "Find recommendations");
-  await catalog.getByRole("combobox", { name: "Model Code" }).selectOption("F8575X9");
+  await choose(catalog.getByRole("combobox", { name: "Model Code" }), "F8575X9");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   const choice = catalog.getByRole("checkbox", { name: "Change engine oil", exact: true });
   await choice.check();
@@ -188,13 +188,16 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await usage.getByRole("button", { name: "Record reading" }).click();
   await usage.getByLabel("Observation date").fill("2025-12-20");
   await usage.getByLabel("Value shown on the counter").fill("60");
-  const references = Promise.all(
-    ["service-operations", "equipment-roles", "meters"].map(resource =>
-      page.waitForResponse(response => new URL(response.url()).pathname === `${base}/${resource}`)
-    )
-  );
+  // Each step of a refresh drops the preview, so the next one has to wait for the last step.
+  const refreshed = () =>
+    Promise.all(
+      ["service-operations", "equipment-roles", "meters"].map(resource =>
+        page.waitForResponse(response => new URL(response.url()).pathname === `${base}/${resource}`)
+      )
+    );
+  const reading = refreshed();
   await usage.getByRole("button", { name: "Save", exact: true }).click();
-  await references;
+  await reading;
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(preview).toHaveCount(0);
   await expect(choice).toBeChecked();
@@ -216,7 +219,9 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Service history changed");
   await page.getByLabel("Completed date", { exact: true }).fill("2025-12-21");
+  const record = refreshed();
   await page.getByRole("button", { name: "Save service record" }).click();
+  await record;
   await expect(preview).toHaveCount(0);
   await expect(lifetime).toHaveValue("0");
   await previewButton.click();
@@ -294,7 +299,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await addService(page, "Find recommendations");
-  await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
+  await choose(catalog.getByRole("combobox", { name: "Engine", exact: true }), "Lambda 3.3 T-GDI");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
   await expect(catalog.getByRole("combobox", { name: "Starting interval" })).toHaveCount(0);
@@ -355,7 +360,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   expect(correction.ok(), await correction.text()).toBeTruthy();
   await page.reload();
   await addService(page, "Find recommendations");
-  await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
+  await choose(catalog.getByRole("combobox", { name: "Engine", exact: true }), "Lambda 3.3 T-GDI");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil Reconfirm applicability" }).check();
   await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
@@ -422,7 +427,7 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   await addService(page, "Find recommendations");
-  await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
+  await choose(catalog.getByRole("combobox", { name: "Engine", exact: true }), "Lambda 3.3 T-GDI");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
   await expect(catalog.getByRole("combobox", { name: "Starting interval" })).toHaveCount(0);
@@ -559,7 +564,7 @@ test("keeps replacement links when confirming the fitted assembly again on the s
   await addService(page, "Find recommendations");
   await catalog.locator("summary").filter({ hasText: "Confirm installed assembly" }).click();
   for (const evidence of ["Both replacements checked", "Rechecked the same model and marking"]) {
-    await catalog.getByRole("combobox", { name: "Fitted assembly" }).selectOption(role.id);
+    await choose(catalog.getByRole("combobox", { name: "Fitted assembly" }), role.id);
     await catalog.getByLabel("Evidence or marking").fill(evidence);
     await expect(
       catalog.getByText("This confirmation records the assembly fitted after 2 linked replacements.")
@@ -676,3 +681,34 @@ async function catalogVehicle(request: APIRequestContext, manufacturer: string, 
   ).json();
   return { itemId: item.id, base: `/api/v1/entities/${item.id}`, session, headers };
 }
+
+test("tells an unanswered catalog question from one answered with nothing", async ({ page, request }) => {
+  const { headers, base, itemId, session } = await catalogVehicle(request, "Volvo", "XC60");
+  const profile = await request.put(`${base}/vehicle`, {
+    headers,
+    data: {
+      kind: "automobile",
+      modelYear: 2024,
+      market: "US",
+      propulsion: "combustion",
+      powertrain: "internal combustion",
+      requestKey: "volvo-profile",
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${itemId}?tab=service`);
+  const catalog = page.getByTestId("garage-catalog");
+  await addService(page, "Find recommendations");
+  const question = catalog.getByRole("combobox", { name: "Usage Conditions", exact: true });
+  await expect(question).toHaveText("");
+  const rule = catalog.locator("li").getByRole("checkbox").and(catalog.locator(":enabled")).first();
+  await rule.check();
+  await choose(question, "");
+  await expect(question).toHaveText("Choose…");
+  await expect(rule).not.toBeChecked();
+  // The same answer again is no change.
+  await rule.check();
+  await choose(question, "");
+  await expect(rule).toBeChecked();
+});

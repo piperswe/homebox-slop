@@ -1,5 +1,7 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { Button } from "~/components/ui/button";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Input } from "~/components/ui/input";
   import CatalogRuleEditor from "~/components/Garage/CatalogRuleEditor.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
@@ -427,23 +429,24 @@
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="find()">
         <label class="grid gap-1 text-sm"
           >{{ t("garage.catalog.duty") }}
-          <select v-model="duty" class="h-9 rounded-md border bg-background px-2">
-            <option value="normal">
-              {{ t("garage.catalog.normal_duty") }}
-            </option>
-            <option value="severe">
-              {{ t("garage.catalog.severe_duty") }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="duty"
+            :options="[
+              { value: 'normal', label: t('garage.catalog.normal_duty') },
+              { value: 'severe', label: t('garage.catalog.severe_duty') },
+            ]"
+          />
         </label>
         <label v-for="[key, options] in confirmations" :key="key" class="grid gap-1 text-sm"
           >{{ selectorLabel(key) }}
-          <select v-model="answers[key]" class="h-9 max-w-72 rounded-md border bg-background px-2">
-            <option value="">{{ t("garage.catalog.choose") }}</option>
-            <option v-for="option in options" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="answers[key]"
+            class="max-w-72"
+            :options="[
+              { value: '', label: t('garage.catalog.choose') },
+              ...[...options].map(option => ({ value: option, label: option })),
+            ]"
+          />
         </label>
         <Button type="submit" size="sm" :disabled="busy">{{ t("garage.catalog.check") }}</Button>
       </form>
@@ -482,16 +485,14 @@
         </summary>
         <label class="grid gap-1"
           >{{ t("garage.catalog.observed_assembly") }}
-          <select
+          <FormSelect
             v-model="observationRole"
-            class="h-9 rounded-md border bg-background px-2"
-            @change="selectObservation"
-          >
-            <option value="">{{ t("garage.catalog.choose") }}</option>
-            <option v-for="role in applicableAssemblies" :key="role.id" :value="role.id">
-              {{ role.name }}
-            </option>
-          </select>
+            :options="[
+              { value: '', label: t('garage.catalog.choose') },
+              ...applicableAssemblies.map(role => ({ value: role.id, label: role.name })),
+            ]"
+            @change="selectObservation()"
+          />
         </label>
         <form v-if="observed" class="grid gap-2 sm:grid-cols-2" @submit.prevent="saveObservation">
           <label
@@ -515,12 +516,13 @@
       <div v-if="canWrite && result?.matches.length" class="grid gap-2 sm:grid-cols-2">
         <label class="grid gap-1 text-sm"
           >{{ t("garage.catalog.plan") }}
-          <select v-model="planId" class="h-9 rounded-md border bg-background px-2">
-            <option value="">{{ t("garage.catalog.new_plan") }}</option>
-            <option v-for="candidate in plans" :key="candidate.id" :value="candidate.id">
-              {{ candidate.name }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="planId"
+            :options="[
+              { value: '', label: t('garage.catalog.new_plan') },
+              ...plans.map(candidate => ({ value: candidate.id, label: candidate.name })),
+            ]"
+          />
         </label>
         <label v-if="!plan" class="grid gap-1 text-sm"
           >{{ t("garage.schedules.name") }}<Input v-model="newPlanName" maxlength="200"
@@ -529,14 +531,13 @@
       <ul v-if="result?.matches.length" class="space-y-2">
         <li v-for="match in positionedMatches" :key="match.key" class="space-y-2 rounded border p-3 text-sm">
           <label class="flex items-center gap-2 font-medium">
-            <input
+            <Checkbox
               v-if="canWrite && !match.applied"
-              type="checkbox"
               :disabled="
                 busy || !matchIsCurrent || !!match.missing.length || (selected.length >= 20 && !drafts[match.key])
               "
-              :checked="!!drafts[match.key]"
-              @change="choose(match, ($event.target as HTMLInputElement).checked)"
+              :model-value="!!drafts[match.key]"
+              @update:model-value="choose(match, $event === true)"
             />
             {{
               operationByKey[match.rule.operation]

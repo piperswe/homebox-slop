@@ -3,6 +3,7 @@
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Input } from "~/components/ui/input";
   import CatalogPanel from "~/components/Garage/CatalogPanel.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
@@ -71,6 +72,12 @@
   const busy = ref(false);
   const error = ref("");
   const basisFilter = ref("");
+  const basisOptions = computed(() =>
+    Object.values(GarageServicePlanBasis).map(basis => ({
+      value: basis,
+      label: t(`garage.schedules.basis.${basis}`),
+    }))
+  );
   const canWrite = computed(() => !!data.value?.canWrite && !readOnly.value);
   const plans = computed(() =>
     (data.value?.plans ?? []).filter(
@@ -146,6 +153,22 @@
   const conditionEditId = ref<string>();
   const occurrence = shallowRef<GarageServicePlanProgress>();
   const occurrenceDecision = ref<GarageServiceDecisionKind | "complete">(GarageServiceDecisionKind.ServiceSnooze);
+  const decisionOptions = computed(() => {
+    const status = occurrence.value;
+    if (!status) return [];
+    const { ServiceSnooze, ServiceSkip, ServiceClear } = GarageServiceDecisionKind;
+    return [
+      ...(status.state === "completed"
+        ? []
+        : [ServiceSnooze, ServiceSkip, ServiceClear].map(value => ({
+            value,
+            label: t(`garage.schedules.decision.${value}`),
+          }))),
+      ...(contextNames.value[status.occurrence.contextId]
+        ? [{ value: "complete" as const, label: t("garage.schedules.link_work") }]
+        : []),
+    ];
+  });
   const untilDate = ref("");
   const snoozeBy = ref<"date" | "reading">("date");
   const untilMeter = ref("");
@@ -932,12 +955,10 @@
         <h2 class="text-lg font-semibold">{{ t(vehicle ? "service_log.upcoming" : "garage.schedules.title") }}</h2>
         <label v-if="!vehicle && !data?.projectionLimited" class="flex items-center gap-2 text-sm"
           >{{ t("garage.schedules.filter_plans") }}
-          <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
-            <option value="">{{ t("garage.schedules.all_plans") }}</option>
-            <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
-              {{ t(`garage.schedules.basis.${basis}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="basisFilter"
+            :options="[{ value: '', label: t('garage.schedules.all_plans') }, ...basisOptions]"
+          />
         </label>
       </div>
       <p v-if="error && !errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
@@ -976,13 +997,7 @@
           >{{ t("garage.schedules.filter_plans") }}
           <FormSelect
             v-model="basisFilter"
-            :options="[
-              { value: '', label: t('garage.schedules.all_plans') },
-              ...Object.values(GarageServicePlanBasis).map(basis => ({
-                value: basis,
-                label: t(`garage.schedules.basis.${basis}`),
-              })),
-            ]"
+            :options="[{ value: '', label: t('garage.schedules.all_plans') }, ...basisOptions]"
           />
         </label>
         <ScheduleStatusList
@@ -1009,24 +1024,18 @@
         <h3 class="font-medium">{{ ruleNames[occurrence.ruleId] }}</h3>
         <label class="grid gap-1"
           >{{ t("garage.schedules.action") }}
-          <select v-model="occurrenceDecision" class="h-9 rounded-md border bg-background px-2">
-            <template v-if="occurrence.state !== 'completed'">
-              <option value="snooze">{{ t("garage.schedules.decision.snooze") }}</option>
-              <option value="skip">{{ t("garage.schedules.decision.skip") }}</option>
-              <option value="clear">{{ t("garage.schedules.decision.clear") }}</option>
-            </template>
-            <option v-if="contextNames[occurrence.occurrence.contextId]" value="complete">
-              {{ t("garage.schedules.link_work") }}
-            </option>
-          </select>
+          <FormSelect v-model="occurrenceDecision" :options="decisionOptions" />
         </label>
         <template v-if="occurrenceDecision === 'snooze'">
           <label v-if="meters?.meters.length" class="grid gap-1">
             {{ t("garage.appointments.snooze_until") }}
-            <select v-model="snoozeBy" class="h-9 rounded-md border bg-background px-2">
-              <option value="date">{{ t("garage.appointments.snooze_day") }}</option>
-              <option value="reading">{{ t("garage.appointments.snooze_reading") }}</option>
-            </select>
+            <FormSelect
+              v-model="snoozeBy"
+              :options="[
+                { value: 'date', label: t('garage.appointments.snooze_day') },
+                { value: 'reading', label: t('garage.appointments.snooze_reading') },
+              ]"
+            />
           </label>
           <label v-if="snoozeBy === 'date'" class="grid gap-1">
             {{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required />
@@ -1034,10 +1043,14 @@
           <template v-else>
             <label class="grid gap-1">
               {{ t("service_log.meter") }}
-              <select v-model="untilMeter" class="h-9 rounded-md border bg-background px-2" required>
-                <option disabled value="">{{ t("garage.appointments.select_meter") }}</option>
-                <option v-for="meter in meters?.meters" :key="meter.id" :value="meter.id">{{ meter.name }}</option>
-              </select>
+              <FormSelect
+                v-model="untilMeter"
+                required
+                :options="[
+                  { value: '', label: t('garage.appointments.select_meter'), disabled: true },
+                  ...(meters?.meters ?? []).map(meter => ({ value: meter.id, label: meter.name })),
+                ]"
+              />
             </label>
             <label v-if="snoozeMeter" class="grid gap-1">
               {{ t("garage.appointments.snooze_total", { unit: snoozeMeter.displayUnit }) }}
@@ -1050,10 +1063,14 @@
         /></label>
         <label v-if="occurrenceDecision === 'complete'" class="grid gap-1"
           >{{ t("garage.schedules.qualifying_work") }}
-          <select v-model="lineId" class="h-9 rounded-md border bg-background px-2" required>
-            <option value="" disabled>{{ t("garage.schedules.select_work") }}</option>
-            <option v-for="line in candidateLines" :key="line.id" :value="line.id">{{ line.label }}</option>
-          </select>
+          <FormSelect
+            v-model="lineId"
+            required
+            :options="[
+              { value: '', label: t('garage.schedules.select_work'), disabled: true },
+              ...candidateLines.map(line => ({ value: line.id, label: line.label })),
+            ]"
+          />
         </label>
         <template v-if="occurrenceDecision === 'complete'">
           <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">
@@ -1167,13 +1184,8 @@
               >{{ t("garage.schedules.name") }}<Input v-model="planDraft.name" required maxlength="200"
             /></label>
             <label class="grid gap-1"
-              >{{ t("garage.schedules.plan_basis")
-              }}<select v-model="planDraft.basis" class="h-9 rounded-md border bg-background px-2">
-                <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
-                  {{ t(`garage.schedules.basis.${basis}`) }}
-                </option>
-              </select></label
-            >
+              >{{ t("garage.schedules.plan_basis") }}<FormSelect v-model="planDraft.basis" :options="basisOptions"
+            /></label>
             <label class="grid gap-1"
               >{{ t("garage.schedules.start_date") }}<Input v-model="planDraft.from" type="date"
             /></label>
@@ -1182,10 +1194,10 @@
             /></label>
           </div>
           <label class="flex items-center gap-2"
-            ><input v-model="planDraft.enabled" type="checkbox" />{{ t("garage.schedules.enabled") }}</label
+            ><Checkbox v-model="planDraft.enabled" />{{ t("garage.schedules.enabled") }}</label
           >
           <label class="flex items-center gap-2"
-            ><input v-model="planDraft.severeDuty" type="checkbox" />{{ t("garage.schedules.severe_duty") }}</label
+            ><Checkbox v-model="planDraft.severeDuty" />{{ t("garage.schedules.severe_duty") }}</label
           >
           <div class="flex gap-2">
             <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button><Button

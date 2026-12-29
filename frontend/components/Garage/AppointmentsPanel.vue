@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Input } from "~/components/ui/input";
   import DateTime from "~/components/global/DateTime.vue";
   import type {
@@ -447,7 +448,7 @@
         </div>
         <label class="grid gap-1 text-sm">
           {{ t("service_log.notes") }}
-          <textarea v-model="draft.notes" class="min-h-16 rounded-md border bg-background px-3 py-2" maxlength="2500" />
+          <textarea v-model="draft.notes" class="form-field min-h-16" maxlength="2500" />
         </label>
         <fieldset class="space-y-2">
           <legend class="text-sm font-medium">
@@ -462,12 +463,11 @@
             </Button>
           </div>
           <label v-for="status in candidates" :key="key(status.occurrence)" class="flex items-start gap-2 text-sm">
-            <input
-              class="mt-1"
-              type="checkbox"
+            <Checkbox
+              class="mt-0.5"
               :disabled="occupied.has(key(status.occurrence)) && !chosen.has(key(status.occurrence))"
-              :checked="chosen.has(key(status.occurrence))"
-              @change="toggle(status.occurrence)"
+              :model-value="chosen.has(key(status.occurrence))"
+              @update:model-value="toggle(status.occurrence)"
             />
             <span>
               {{
