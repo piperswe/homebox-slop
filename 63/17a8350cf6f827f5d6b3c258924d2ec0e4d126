@@ -1,0 +1,68 @@
+frontend/components/AI/HistoryList.vue
+  s_9b7230078dc6c9::t_1c3e037e8ea152 24
+frontend/components/AI/MoneyInput.vue
+  s_9b7230078dc6c9::t_d3c038b84eb724 2
+  s_9b7230078dc6c9::t_dcdbd2a3581bbf 1,3-33
+frontend/components/AI/UsagePanel.vue
+  s_9b7230078dc6c9::t_010dbcd9970f3d 44
+frontend/components/AI/TestPanel.vue
+  s_9b7230078dc6c9::t_010dbcd9970f3d 59
+  s_9b7230078dc6c9::t_1c3e037e8ea152 80
+frontend/locales/en.json
+  s_9b7230078dc6c9::t_4d8f865669453a 6341,6539,6604-6606,6676,6754-6760,6778,6912,6927-6937
+  s_9b7230078dc6c9::t_d427e968a5a577 6560,6675
+  s_9b7230078dc6c9::t_00d32b24bd0bd5 6903-6904,6911
+frontend/components/AI/ProfileFields.vue
+  s_9b7230078dc6c9::t_4d8f865669453a 10-11,84-89
+  s_9b7230078dc6c9::t_010dbcd9970f3d 78
+  s_9b7230078dc6c9::t_d427e968a5a577 161,164
+frontend/components/AI/ProfileOverrides.vue
+  s_9b7230078dc6c9::t_4ff80adcc5a597 5-6,22-23,76-82,98
+  s_9b7230078dc6c9::t_1c3e037e8ea152 40,54
+backend/internal/ai/review_test.go
+  s_9b7230078dc6c9::t_56b8a7387a2479 122-127
+backend/internal/ai/problem.go
+  s_9b7230078dc6c9::t_67acae34d255fe 40,85-86,90
+frontend/pages/collection/index/ai.vue
+  s_9b7230078dc6c9::t_4ff80adcc5a597 14,655-660,920,1216,1229
+  s_9b7230078dc6c9::t_4d8f865669453a 466,1018
+  s_9b7230078dc6c9::t_010dbcd9970f3d 315-320,727,789,1010,1199-1201,1204-1206
+  s_9b7230078dc6c9::t_d427e968a5a577 800
+  s_9b7230078dc6c9::t_1c3e037e8ea152 733,790,859,875,910,998,1026,1078,1169,1196,1212,1247
+  s_9b7230078dc6c9::t_7b32f01b473e67 178,192,322,1192,1217,1219,1230,1232
+frontend/components/AI/ConnectionFields.vue
+  s_9b7230078dc6c9::t_1c3e037e8ea152 80
+frontend/lib/ai-settings.ts
+  s_9b7230078dc6c9::t_d427e968a5a577 63
+  s_9b7230078dc6c9::t_4d8f865669453a 29
+frontend/components/AI/ReviewPanel.vue
+  s_9b7230078dc6c9::t_1c3e037e8ea152 35,53,55,86,91
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_9b7230078dc6c9::t_010dbcd9970f3d 104-107,109-111
+  s_9b7230078dc6c9::t_fb98798f390a87 178
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_9b7230078dc6c9::t_00d32b24bd0bd5 51
+backend/internal/ai/publication.go
+  s_9b7230078dc6c9::t_67acae34d255fe 162,171
+docs/superpowers/evidence/ai-settings-usability/README.md
+  s_9b7230078dc6c9::t_00d32b24bd0bd5 1-20
+frontend/lib/ai-settings.test.ts
+  s_9b7230078dc6c9::t_f36682808322ac 291-294,296-300
+  s_9b7230078dc6c9::t_d3c038b84eb724 290,295
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6317a8350cf6f827f5d6b3c258924d2ec0e4d126",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
