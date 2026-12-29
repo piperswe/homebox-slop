@@ -4,7 +4,10 @@ import { Requests } from "../../requests";
 
 it("collects every page and computes the exact owned value across pages", async () => {
   const pages = [
-    [{ id: "a", purchasePrice: 1e16 }, { id: "b", estimatedMarketValue: 1, purchasePrice: 4 }],
+    [
+      { id: "a", purchasePrice: 1e16 },
+      { id: "b", estimatedMarketValue: 1, purchasePrice: 4 },
+    ],
     [
       { id: "c", purchasePrice: -1e16 },
       { id: "d", purchasePrice: 11, dispositionRecorded: true },

@@ -19,14 +19,14 @@
   import MdiArrowUp from "~icons/mdi/arrow-up";
   import Checkbox from "~/components/ui/checkbox/Checkbox.vue";
   import Label from "~/components/ui/label/Label.vue";
-  import type { SelectionItem } from "~/lib/item-selection";
+  import type { SelectionItem, ItemTableMeta } from "~/lib/item-selection";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
   import TableView from "./table-view.vue";
   import CardView from "./card-view.vue";
   import DataTableControls from "./data-table-controls.vue";
   import BulkActionBar from "./bulk-action-bar.vue";
-  import { matchesListing, pruneSelection, type ItemTableMeta } from "~/lib/item-selection";
+  import { matchesListing, pruneSelection } from "~/lib/item-selection";
   import { toast } from "~/components/ui/sonner";
   import { useI18n } from "vue-i18n";
   import type { ItemBrowseView } from "../browse";

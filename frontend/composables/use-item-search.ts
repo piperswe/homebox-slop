@@ -2,6 +2,8 @@ import type { EntitySummary, TagSummary } from "~~/lib/api/types/data-contracts"
 import type { UserClient } from "~~/lib/api/user";
 
 type SearchOptions = {
+  /** This picker matches display labels locally and must see every page. */
+  localSearch?: boolean;
   immediate?: boolean;
   liveScope?: { tenant: string; signal: AbortSignal; current: () => boolean };
 };
@@ -43,7 +45,7 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       const { data, error, fromCache } = await client.items.getAll(
         {
           q: searchQuery,
-          pageSize: 50,
+          ...(opts?.localSearch ? {} : { pageSize: 50 }),
           parentIds: locIds,
           tags: tagIds,
           includeArchived: includeArchived.value,

@@ -99,7 +99,7 @@ export function useItemBulkActions() {
 
   function deleteItems(items: SelectionItem[]) {
     return exclusively(async () => {
-      const previews = [];
+      const previews: Awaited<ReturnType<typeof api.items.deletionPreview>>[] = [];
       for (let i = 0; i < items.length; i += 4) {
         previews.push(...(await Promise.all(items.slice(i, i + 4).map(item => api.items.deletionPreview(item.id)))));
       }

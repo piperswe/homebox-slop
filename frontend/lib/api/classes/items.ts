@@ -347,10 +347,13 @@ export class ItemsApi extends BaseAPI {
       throw new Error("Inventory changed while paging");
     if (items.length === first.data.items.length) return first;
     // Match repo.OwnedValue: never add already rounded page subtotals.
-    const totalPrice = exactSum(items.map(item => {
-      if (item.entityType?.isLocation || item.dispositionRecorded || new Date(item.soldDate).getUTCFullYear() >= 100) return null;
-      return item.estimatedMarketValue ?? item.purchasePrice;
-    }));
+    const totalPrice = exactSum(
+      items.map(item => {
+        if (item.entityType?.isLocation || item.dispositionRecorded || new Date(item.soldDate).getUTCFullYear() >= 100)
+          return null;
+        return item.estimatedMarketValue ?? item.purchasePrice;
+      })
+    );
     return { ...first, data: { ...first.data, items, totalPrice } };
   }
 
