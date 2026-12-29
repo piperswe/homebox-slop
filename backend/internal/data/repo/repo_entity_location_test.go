@@ -2,9 +2,12 @@ package repo
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -869,33 +872,55 @@ func TestLocationShapeAcrossMutationPaths(t *testing.T) {
 	assert.Equal(t, f.basement.ID, restored.Parent.ID)
 }
 
-// An index that starts with group_entities once made SQLite read the whole
+// Indexes that start with group_entities once made SQLite read the whole
 // collection for every item, which took seconds from about 1,000 items.
-func TestEffectiveLocationLooksUpAncestorsByID(t *testing.T) {
+func TestLocationQueryPlans(t *testing.T) {
 	ctx := context.Background()
-	// From migration 20261231000047. This schema comes from ent, without it.
-	_, err := tClient.Sql().ExecContext(ctx, `CREATE INDEX test_group_active_prices ON entities
-		(group_entities, archived, purchase_price, estimated_market_value, entity_type_entities, garage_disposition_kind, sold_date)`)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		_, _ = tClient.Sql().ExecContext(context.Background(), `DROP INDEX test_group_active_prices`)
-	})
-
-	rows, err := tClient.Sql().QueryContext(ctx,
-		"EXPLAIN QUERY PLAN "+effectiveLocationCTE+"SELECT item_id, location_id FROM effective_location", uuid.New())
-	require.NoError(t, err)
-	defer func() { _ = rows.Close() }()
-	var plan []string
-	byID := 0
-	for rows.Next() {
-		var id, parent, unused int
-		var detail string
-		require.NoError(t, rows.Scan(&id, &parent, &unused, &detail))
-		plan = append(plan, detail)
-		if strings.HasPrefix(detail, "SEARCH e ") && strings.HasSuffix(detail, "(id=?)") {
-			byID++
-		}
+	// From the migrations. This schema comes from ent, without them.
+	for name, columns := range map[string]string{
+		"test_group_active_prices": "group_entities, archived, purchase_price, estimated_market_value, entity_type_entities, garage_disposition_kind, sold_date",
+		"test_parent_group":        "entity_children, group_entities",
+	} {
+		_, err := tClient.Sql().ExecContext(ctx, "CREATE INDEX "+name+" ON entities ("+columns+")")
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, _ = tClient.Sql().ExecContext(context.Background(), "DROP INDEX "+name)
+		})
 	}
-	require.NoError(t, rows.Err())
-	assert.Equal(t, 2, byID, "the recursive step and the final join: %s", strings.Join(plan, "\n"))
+	plan := func(query string, args ...any) string {
+		rows, err := tClient.Sql().QueryContext(ctx, "EXPLAIN QUERY PLAN "+query, args...)
+		require.NoError(t, err)
+		defer func() { _ = rows.Close() }()
+		var steps []string
+		for rows.Next() {
+			var id, parent, unused int
+			var detail string
+			require.NoError(t, rows.Scan(&id, &parent, &unused, &detail))
+			steps = append(steps, detail)
+		}
+		require.NoError(t, rows.Err())
+		return strings.Join(steps, "\n")
+	}
+
+	lookup := plan(effectiveLocationCTE+"SELECT item_id, location_id FROM effective_location", uuid.New())
+	byID := regexp.MustCompile(`(?m)^SEARCH e .*\(id=\?\)( LEFT-JOIN)?$`)
+	assert.Len(t, byID.FindAllString(lookup, -1), 2,
+		"the recursive step and the final join look up each ancestor by its ID:\n%s", lookup)
+
+	counts := plan(effectiveLocationCTE+`SELECT e.id, (SELECT COUNT(*) FROM effective_location p WHERE p.location_id = e.id)
+		FROM entities e WHERE e.group_entities = $1`, uuid.New())
+	assert.Equal(t, 1, strings.Count(counts, "RECURSIVE STEP"), "the locations are worked out once:\n%s", counts)
+	assert.Regexp(t, `(?m)^SEARCH p .*\(location_id=\?\)$`, counts, "each count looks up its location")
+
+	built := func(apply func(*sql.Selector)) string {
+		table := sql.Table(entity.Table)
+		selector := sql.Dialect(dialect.SQLite).Select(table.C(entity.FieldID)).From(table)
+		apply(selector)
+		query, args := selector.Query()
+		return plan(query, args...)
+	}
+	order := built(orderByLocation(uuid.New(), false))
+	assert.Len(t, byID.FindAllString(order, -1), 3, "both steps of the lookup, and the name of the location:\n%s", order)
+	assert.Contains(t, built(inSubtree(uuid.New(), uuid.New(), false)),
+		"SEARCH child USING INDEX test_parent_group (entity_children=? AND group_entities=?)")
 }
