@@ -1,0 +1,46 @@
+frontend/test/e2e/garage-fixture.ts
+  s_07a18cadcf9dc4::t_addd5e9199702f 34-46
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_07a18cadcf9dc4::t_addd5e9199702f 1,536,691,738,883,1157,1181,1327,1377,1600
+  s_07a18cadcf9dc4::t_2bac5b8032f2e6 236-237,1044-1045
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_07a18cadcf9dc4::t_addd5e9199702f 1,354,370,380
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_07a18cadcf9dc4::t_11cacaea43f470 218
+  s_07a18cadcf9dc4::t_2bac5b8032f2e6 266-267
+  s_07a18cadcf9dc4::t_48391800038273 367
+  s_07a18cadcf9dc4::t_21177660877126 327
+  s_07a18cadcf9dc4::t_addd5e9199702f 1,123,177,197,224,339
+  s_07a18cadcf9dc4::t_a22acb44938bca 308
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_07a18cadcf9dc4::t_addd5e9199702f 1,63
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_07a18cadcf9dc4::t_7b1e6602c2effb 1,3-4,8-97,101,103-154,156-159,166-176,180-189,193-405,407-424,428-447,450-456,461-462,465-484,489-614
+  s_07a18cadcf9dc4::t_ec56647fa21308 448-449
+  s_07a18cadcf9dc4::t_db73f1ae03e0ff 98-100,102,155,406
+  s_07a18cadcf9dc4::t_933492ffca7dfc 5-7,160-165,177-179,190-192,425-427,464
+  s_07a18cadcf9dc4::t_21177660877126 2,457-460,463,485-488
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_07a18cadcf9dc4::t_addd5e9199702f 83,169,174,246,652,677,746,952
+  s_07a18cadcf9dc4::t_11cacaea43f470 1,68,332,416,745,776,908-909,964-968,972-973,1005,1116
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_07a18cadcf9dc4::t_074240394c27a5 1
+  s_07a18cadcf9dc4::t_11cacaea43f470 70,73,80,84,115,121
+  s_07a18cadcf9dc4::t_addd5e9199702f 2,35,160,215,295,356,423,452,558,617
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a445a57bbf68bc868eb9ee9071239a3f2d162fa",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
