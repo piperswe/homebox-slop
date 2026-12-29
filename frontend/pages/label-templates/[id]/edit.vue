@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { useEventListener } from "@vueuse/core";
   import { toast } from "@/components/ui/sonner";
@@ -629,15 +630,15 @@
                 </Button>
                 <span class="mx-1 h-4 w-px bg-border" />
                 <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <input v-model="display.showGrid" type="checkbox" class="size-3.5" />
+                  <Checkbox v-model="display.showGrid" />
                   {{ $t("components.label_template.editor.display.grid") }}
                 </label>
                 <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <input v-model="display.snapToGrid" type="checkbox" class="size-3.5" />
+                  <Checkbox v-model="display.snapToGrid" />
                   {{ $t("components.label_template.editor.display.snap") }}
                 </label>
                 <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <input v-model="display.showRuler" type="checkbox" class="size-3.5" />
+                  <Checkbox v-model="display.showRuler" />
                   {{ $t("components.label_template.editor.display.rulers") }}
                 </label>
               </div>

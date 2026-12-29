@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { ItemBrowseView } from "~/components/Item/View/browse";
@@ -303,16 +304,15 @@
         </div>
         <div v-if="view === 'list'" class="space-y-1">
           <label for="garage-kind" class="block text-sm font-medium">{{ $t("garage.kind") }}</label>
-          <select
+          <FormSelect
             id="garage-kind"
             v-model="kind"
-            class="h-10 w-full rounded-md border border-input bg-background px-3 sm:w-auto"
-          >
-            <option value="">{{ $t("garage.all_kinds") }}</option>
-            <option v-for="entry in kinds" :key="entry.key" :value="entry.key">
-              {{ vehicleKindName(kinds, entry.key, t, te) }}
-            </option>
-          </select>
+            class="sm:w-auto"
+            :options="[
+              { value: '', label: $t('garage.all_kinds') },
+              ...kinds.map(entry => ({ value: entry.key, label: vehicleKindName(kinds, entry.key, t, te) })),
+            ]"
+          />
         </div>
         <Button type="submit" variant="outline">{{ $t("menu.search") }}</Button>
       </form>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -80,11 +81,10 @@
       /></Label>
       <Label class="grid gap-1"
         >{{ $t("attachment_catalog.category_group") }}
-        <select v-model="group" class="rounded border bg-background p-2">
-          <option v-for="key in catalog?.groups" :key="key" :value="key">
-            {{ $t(`attachment_catalog.groups.${key}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="group"
+          :options="(catalog?.groups ?? []).map(key => ({ value: key, label: $t(`attachment_catalog.groups.${key}`) }))"
+        />
       </Label>
       <Button v-write-guard :disabled="busy" type="submit">{{
         $t(editing ? "global.update" : "attachment_catalog.create")

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import ItemAttachmentCategoryPicker from "~/components/Item/AttachmentCategoryPicker.vue";
   import { useI18n } from "vue-i18n";
@@ -270,11 +271,15 @@
         </Label>
         <Label v-for="key in replacementFields" :key="key" class="grid gap-1">
           {{ $t(`attachment_catalog.replacement_fields.${key}`) }}
-          <select v-model="decisions[key]" class="rounded border bg-background p-2" required>
-            <option disabled value="">{{ $t("attachment_catalog.choose_replacement_action") }}</option>
-            <option value="keep">{{ $t("attachment_catalog.keep_field") }}</option>
-            <option value="clear">{{ $t("attachment_catalog.clear_field") }}</option>
-          </select>
+          <FormSelect
+            v-model="decisions[key]"
+            required
+            :options="[
+              { value: '', label: $t('attachment_catalog.choose_replacement_action'), disabled: true },
+              { value: 'keep', label: $t('attachment_catalog.keep_field') },
+              { value: 'clear', label: $t('attachment_catalog.clear_field') },
+            ]"
+          />
         </Label>
         <DialogFooter>
           <Button type="button" variant="outline" :disabled="busy" @click="replacing = false">{{
@@ -296,7 +301,7 @@
         </Label>
         <Label class="grid gap-1"
           >{{ $t("attachment_catalog.description") }}
-          <textarea v-model="draft.description" maxlength="4000" rows="3" class="rounded border bg-background p-2" />
+          <textarea v-model="draft.description" maxlength="4000" rows="3" class="form-field" />
         </Label>
         <div class="grid gap-2 sm:grid-cols-2">
           <Label class="grid gap-1"
@@ -305,12 +310,16 @@
           </Label>
           <Label class="grid gap-1"
             >{{ $t("attachment_catalog.date_kind") }}
-            <select v-model="draft.dateKind" class="rounded border bg-background p-2">
-              <option value=""></option>
-              <option v-for="kind in catalog?.dateKinds" :key="kind" :value="kind">
-                {{ $t(`attachment_catalog.date_kinds.${kind}`) }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="draft.dateKind"
+              :options="[
+                { value: '', label: '' },
+                ...(catalog?.dateKinds ?? []).map(kind => ({
+                  value: kind,
+                  label: $t(`attachment_catalog.date_kinds.${kind}`),
+                })),
+              ]"
+            />
           </Label>
         </div>
         <FormTextField v-model="draft.version" :label="$t('attachment_catalog.version')" maxlength="128" />
@@ -320,7 +329,7 @@
             <input
               :value="metadata[key] ?? ''"
               :type="kind === 'currency' ? 'text' : kind"
-              class="rounded border bg-background p-2"
+              class="form-field"
               @input="metadata[key] = fieldValue($event, kind)"
             />
           </Label>
@@ -332,7 +341,7 @@
             <input
               :value="metadata[key] ?? ''"
               :type="kind === 'currency' ? 'text' : kind"
-              class="rounded border bg-background p-2"
+              class="form-field"
               @input="metadata[key] = fieldValue($event, kind)"
             />
           </Label>
@@ -350,12 +359,17 @@
               class="grid gap-1"
             >
               <Label :for="`target-${index}-${field}`">{{ $t(`attachment_catalog.${field}`) }}</Label>
-              <select :id="`target-${index}-${field}`" v-model="target[field]" class="rounded border bg-background p-2">
-                <option value=""></option>
-                <option v-for="option in values" :key="option" :value="option">
-                  {{ $t(`attachment_catalog.target_values.${option}`) }}
-                </option>
-              </select>
+              <FormSelect
+                :id="`target-${index}-${field}`"
+                v-model="target[field]"
+                :options="[
+                  { value: '', label: '' },
+                  ...(values ?? []).map(option => ({
+                    value: option,
+                    label: $t(`attachment_catalog.target_values.${option}`),
+                  })),
+                ]"
+              />
               <Input
                 v-if="target[field] === 'other'"
                 v-model="target[`${field}Other`]"
@@ -372,7 +386,7 @@
               >{{ $t("attachment_catalog.device_ids") }}
               <input
                 :value="target.deviceIds?.join(', ') ?? ''"
-                class="rounded border bg-background p-2"
+                class="form-field"
                 @change="
                   target.deviceIds = ($event.target as HTMLInputElement).value
                     .split(',')

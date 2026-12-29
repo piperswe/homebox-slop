@@ -24,11 +24,10 @@
 
       <label class="flex flex-wrap items-center gap-2">
         <span class="font-medium">{{ $t("offline.data.retention") }}</span>
-        <select v-model.number="retention" class="rounded-md border bg-background px-2 py-1">
-          <option v-for="days in RETENTION_OPTIONS" :key="days" :value="days">
-            {{ $t("offline.data.days", { count: days }) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="retention"
+          :options="RETENTION_OPTIONS.map(days => ({ value: days, label: $t('offline.data.days', { count: days }) }))"
+        />
       </label>
 
       <div class="flex flex-wrap gap-2">
@@ -44,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "~/components/ui/button";

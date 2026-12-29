@@ -1,5 +1,7 @@
 <script setup lang="ts">
   import { useEventBus } from "@vueuse/core";
+  import FormSelect from "~/components/Form/Select.vue";
+  import type { FormSelectOption } from "~/lib/form-select";
   import { useI18n } from "vue-i18n";
   import { Input } from "~/components/ui/input";
   import { Label } from "~/components/ui/label";
@@ -63,6 +65,17 @@
         ),
       }))
       .filter(group => group.options.length)
+  );
+  const options = computed<FormSelectOption<string>[]>(() =>
+    [
+      { label: t("attachment_catalog.favorites"), options: favorites.value },
+      ...groups.value.map(group => ({
+        label: t(`attachment_catalog.groups.${group.key}`),
+        options: group.options,
+      })),
+    ].flatMap(group =>
+      group.options.map(category => ({ value: category.id, label: category.label, group: group.label }))
+    )
   );
   const current = computed(() => items.value.find(item => item.id === selected.value));
   let refreshID = 0;
@@ -153,14 +166,7 @@
     <Label :for="`${id}-search`">{{ $t("attachment_catalog.search") }}</Label>
     <Input :id="`${id}-search`" v-model="search" type="search" />
     <Label :for="id">{{ $t("components.item.upload_controls.category") }}</Label>
-    <select :id="id" v-model="selected" class="w-full rounded-md border bg-background p-2">
-      <optgroup v-if="favorites.length" :label="$t('attachment_catalog.favorites')">
-        <option v-for="category in favorites" :key="category.id" :value="category.id">{{ category.label }}</option>
-      </optgroup>
-      <optgroup v-for="group in groups" :key="group.key" :label="$t(`attachment_catalog.groups.${group.key}`)">
-        <option v-for="category in group.options" :key="category.id" :value="category.id">{{ category.label }}</option>
-      </optgroup>
-    </select>
+    <FormSelect :id="id" v-model="selected" :options="options" />
     <p v-if="['datasheet', 'invoice', 'inspection_report'].includes(selected)" class="text-sm text-muted-foreground">
       {{ $t(`attachment_catalog.help.${selected}`) }}
     </p>

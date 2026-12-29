@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
@@ -233,7 +234,7 @@
         <fieldset class="space-y-2">
           <legend class="font-medium">{{ $t("cables.settings.title") }}</legend>
           <label class="flex items-center gap-2">
-            <input v-model="cablesEnabled" type="checkbox" aria-describedby="cable-visibility" />
+            <Checkbox v-model="cablesEnabled" aria-describedby="cable-visibility" />
             {{ $t("cables.settings.enable") }}
           </label>
           <p id="cable-visibility" class="text-sm text-muted-foreground">{{ $t("cables.settings.visibility") }}</p>
@@ -242,7 +243,7 @@
         <fieldset class="space-y-2">
           <legend class="font-medium">{{ $t("garage.settings.title") }}</legend>
           <label class="flex items-center gap-2">
-            <input v-model="garageEnabled" type="checkbox" />
+            <Checkbox v-model="garageEnabled" />
             {{ $t("garage.settings.enable") }}
           </label>
           <p class="text-sm text-muted-foreground">{{ $t("garage.settings.visibility") }}</p>
@@ -252,7 +253,7 @@
             :placeholder="$t('garage.reminders.server_time_zone')"
           />
           <label class="flex items-center gap-2">
-            <input v-model="garageRemindersPaused" type="checkbox" />
+            <Checkbox v-model="garageRemindersPaused" />
             {{ $t("garage.settings.pause_reminders") }}
           </label>
           <p class="text-sm text-muted-foreground">{{ $t("garage.ownership.pause_linked_warranties") }}</p>

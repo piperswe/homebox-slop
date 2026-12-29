@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import type { AiProfile, AiConnection, AiDestination, AiDescriptor, AiCatalog } from "~/lib/api/types/data-contracts";
   const emit = defineEmits<{ open: [] }>();
@@ -62,8 +64,9 @@
   }
   function change(key: string, event: Event) {
     const el = event.target as HTMLInputElement;
-    const next =
-      el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value ? el.valueAsNumber : undefined) : el.value;
+    set(key, el.type === "number" ? (el.value ? el.valueAsNumber : undefined) : el.value);
+  }
+  function set(key: string, next: string | number | boolean | undefined) {
     profile.value = { ...profile.value, [key]: next };
   }
 </script>
@@ -72,20 +75,22 @@
     <label>{{ t("ai.fields.name") }}<input v-model="profile.name" required /></label>
     <label
       >{{ t("ai.connection")
-      }}<select v-model="profile.connection" @change="operation('')">
-        <option v-for="c in connections" :key="c.id" :value="c.id">
-          {{ c.name }}
-        </option>
-      </select></label
-    >
+      }}<FormSelect
+        v-model="profile.connection"
+        :options="connections.map(c => ({ value: c.id, label: c.name }))"
+        @change="operation('')"
+    /></label>
     <label
       >{{ t("ai.operation")
-      }}<select :value="profile.operation" @change="operation(($event.target as HTMLSelectElement).value)">
-        <option value="" disabled>{{ t("ai.choose") }}</option>
-        <option v-if="automatic" value="auto">{{ t("ai.auto_operation", { operation: automatic }) }}</option>
-        <option v-for="op in operations" :key="op" :value="op">{{ op }}</option>
-      </select></label
-    >
+      }}<FormSelect
+        :model-value="profile.operation"
+        :options="[
+          { value: '', label: t('ai.choose'), disabled: true },
+          ...(automatic ? [{ value: 'auto', label: t('ai.auto_operation', { operation: automatic }) }] : []),
+          ...operations.map(op => ({ value: op, label: op })),
+        ]"
+        @update:model-value="operation($event)"
+    /></label>
     <label
       >{{ t("ai.model")
       }}<input
@@ -132,7 +137,7 @@
         @input="change(key, $event)"
     /></label>
     <label v-for="key in flags[profile.operation]" :key="key" class="flex items-center gap-2"
-      ><input :checked="!!profile[key as keyof AiProfile]" type="checkbox" @change="change(key, $event)" />{{
+      ><Checkbox :model-value="!!profile[key as keyof AiProfile]" @update:model-value="set(key, $event === true)" />{{
         t("ai.fields." + key)
       }}</label
     >
@@ -144,20 +149,24 @@
     <template v-if="['responses', 'chat/completions'].includes(profile.operation)">
       <label
         >{{ t("ai.output")
-        }}<select v-model="profile.outputMode">
-          <option>json_schema</option>
-          <option>json_object</option>
-        </select></label
-      >
+        }}<FormSelect
+          v-model="profile.outputMode"
+          :options="[
+            { value: 'json_schema', label: 'json_schema' },
+            { value: 'json_object', label: 'json_object' },
+          ]"
+      /></label>
       <label
         >{{ t("ai.reasoning")
-        }}<select v-model="profile.reasoning">
-          <option value="">{{ t("ai.default") }}</option>
-          <option>low</option>
-          <option>medium</option>
-          <option>high</option>
-        </select></label
-      >
+        }}<FormSelect
+          v-model="profile.reasoning"
+          :options="[
+            { value: '', label: t('ai.default') },
+            { value: 'low', label: 'low' },
+            { value: 'medium', label: 'medium' },
+            { value: 'high', label: 'high' },
+          ]"
+      /></label>
     </template>
     <label v-if="grant?.extensions?.[profile.operation]" class="sm:col-span-2"
       >{{ t("ai.extensions")

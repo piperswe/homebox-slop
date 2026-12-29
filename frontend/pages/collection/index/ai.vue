@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
+  import { toggled } from "~/lib/form-select";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
@@ -443,10 +446,10 @@
   function command(action: string) {
     return update(c => c.command({ key: id(), version: version.value, action }));
   }
-  function changeMode(f: string, ev: Event) {
+  function changeMode(f: string, mode: string) {
     if (draft.value)
       draft.value.assignments[f] = {
-        mode: (ev.target as HTMLSelectElement).value,
+        mode,
         profile: "",
         data: [],
         alternatives: [],
@@ -553,13 +556,16 @@
       <h3>{{ t(impact.rollback ? "ai.rollback" : "ai.plan") }}</h3>
       <p v-if="impact.blocked.length" role="alert">{{ t("ai.blocked") }} {{ impact.blocked.join(", ") }}</p>
       <p v-if="impact.disabled.length">{{ t("ai.will_disable") }} {{ impact.disabled.map(label).join(", ") }}</p>
-      <label v-if="impact.disabled.length"
-        ><input v-model="confirmDisabled" type="checkbox" /> {{ t("ai.confirm_disabled") }}</label
-      >
+      <label v-if="impact.disabled.length"><Checkbox v-model="confirmDisabled" /> {{ t("ai.confirm_disabled") }}</label>
       <p v-if="impact.rebuild.length">{{ t("ai.rebuild") }} {{ impact.rebuild.map(label).join(", ") }}</p>
       <p>{{ t("ai.sensitive") }}</p>
       <label v-for="f in impact.flows" :key="f.digest" class="flex items-start gap-3 border-t pt-3">
-        <input v-if="f.changed" v-model="approved" type="checkbox" :value="f.digest" />
+        <Checkbox
+          v-if="f.changed"
+          class="mt-0.5"
+          :model-value="approved.includes(f.digest)"
+          @update:model-value="approved = toggled(approved, f.digest, $event === true)"
+        />
         <span
           >{{ f.changed ? t("ai.approve") : t("ai.unchanged") }} · {{ label(f.feature) }} · {{ f.model
           }}<small>{{ f.endpoint }}</small
@@ -567,7 +573,7 @@
         >
       </label>
       <label v-if="impact.purge.length"
-        ><input v-model="clear" type="checkbox" /> {{ t("ai.purge") }} {{ impact.purge.map(label).join(", ") }}</label
+        ><Checkbox v-model="clear" /> {{ t("ai.purge") }} {{ impact.purge.map(label).join(", ") }}</label
       >
       <div class="flex flex-wrap gap-2">
         <Button :disabled="busy || !canPublish" @click="publish">{{ t("ai.apply") }}</Button><Button
@@ -667,12 +673,12 @@
             <div class="flex flex-wrap items-end gap-3">
               <label class="min-w-0 flex-1"
                 >{{ t("ai.destination")
-                }}<select v-model="grant">
-                  <option v-for="d in setup.destinations" :key="d.id" :value="d.id">
-                    {{ descriptor(d.id)?.name }} · {{ d.id }}
-                  </option>
-                </select></label
-              >
+                }}<FormSelect
+                  v-model="grant"
+                  :options="
+                    setup.destinations.map(d => ({ value: d.id, label: `${descriptor(d.id)?.name} · ${d.id}` }))
+                  "
+              /></label>
               <Button :disabled="!chosen || !descriptor(grant)?.ready" @click="addConnection">{{
                 t("ai.add_connection")
               }}</Button>
@@ -713,12 +719,16 @@
             <div class="flex flex-wrap items-center gap-2">
               <label v-if="(destination(c.grant)?.keys ?? 0) > 1"
                 >{{ t("ai.key")
-                }}<select v-model.number="keys[c.id]" @change="perform(api => list(api, c.id))">
-                  <option v-for="n in destination(c.grant)?.keys" :key="n" :value="n - 1">
-                    {{ n }}
-                  </option>
-                </select></label
-              >
+                }}<FormSelect
+                  v-model="keys[c.id]"
+                  :options="
+                    Array.from({ length: destination(c.grant)?.keys ?? 0 }, (_, i) => ({
+                      value: i,
+                      label: String(i + 1),
+                    }))
+                  "
+                  @change="perform(api => list(api, c.id))"
+              /></label>
               <Button
                 size="sm"
                 variant="outline"
@@ -774,24 +784,26 @@
             <p>{{ t("ai.probe_help") }}</p>
             <label
               >{{ t("ai.task")
-              }}<select
+              }}<FormSelect
                 v-model="feature"
+                :options="setup.requirements.map(r => ({ value: r.feature, label: label(r.feature) }))"
                 @change="
                   compare = [];
                   consent = false;
                 "
-              >
-                <option v-for="r in setup.requirements" :key="r.feature" :value="r.feature">
-                  {{ label(r.feature) }}
-                </option>
-              </select></label
-            >
+            /></label>
             <label v-for="p in options(feature)" :key="p.id"
-              ><input v-model="compare" type="checkbox" :value="p.id" @change="consent = false" /> {{ p.name }} ·
-              {{ p.model }} ·
+              ><Checkbox
+                :model-value="compare.includes(p.id)"
+                @update:model-value="
+                  compare = toggled(compare, p.id, $event === true);
+                  consent = false;
+                "
+              />
+              {{ p.name }} · {{ p.model }} ·
               {{ destination(draft.connections.find(c => c.id === p.connection)?.grant ?? "")?.endpoint }}</label
             >
-            <label><input v-model="consent" type="checkbox" /> {{ t("ai.consent") }}</label>
+            <label><Checkbox v-model="consent" /> {{ t("ai.consent") }}</label>
             <div class="flex flex-wrap gap-2">
               <Button
                 :disabled="!consent || !compare.length || !!dirty || setup.offline"
@@ -853,9 +865,10 @@
               <div class="grid gap-2 py-2 sm:grid-cols-2">
                 <label
                   >{{ t("ai.fact")
-                  }}<select v-model="field">
-                    <option
-                      v-for="f in [
+                  }}<FormSelect
+                    v-model="field"
+                    :options="
+                      [
                         'vision',
                         'binary',
                         'tools',
@@ -869,13 +882,9 @@
                         'outputPerMillionMicros',
                         'requestMicros',
                         'effectiveDate',
-                      ]"
-                      :key="f"
-                    >
-                      {{ f }}
-                    </option>
-                  </select></label
-                >
+                      ].map(f => ({ value: f, label: f }))
+                    "
+                /></label>
                 <label>{{ t("ai.value") }}<input v-model="value" /></label>
                 <label class="sm:col-span-2">{{ t("ai.reason") }}<input v-model="reason" /></label>
                 <Button variant="outline" :disabled="!!dirty || !reason || !value" @click="auditOverride(p.id)">{{
@@ -901,7 +910,7 @@
         </template>
         <template v-else-if="section === 'assignments'">
           <p>{{ t("ai.sensitive") }}</p>
-          <label><input v-model="includeUnverified" type="checkbox" /> {{ t("ai.include_unverified") }}</label>
+          <label><Checkbox v-model="includeUnverified" /> {{ t("ai.include_unverified") }}</label>
           <Card v-for="r in setup.requirements" :key="r.feature" class="grid gap-3 p-5">
             <h3>{{ label(r.feature) }}</h3>
             <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
@@ -913,54 +922,65 @@
             </p>
             <label
               >{{ t("ai.mode")
-              }}<select :value="draft.assignments[r.feature]!.mode" @change="changeMode(r.feature, $event)">
-                <option value="disabled">{{ t("ai.disabled") }}</option>
-                <option
-                  v-if="
-                    view.migration.assignments?.[r.feature] && !view.blocked.some(k => k.startsWith(r.feature + '/'))
-                  "
-                  value="inherited"
-                >
-                  {{ t("ai.inherited") }}
-                </option>
-                <option value="assigned" :disabled="setup.unavailable.includes(r.feature)">
-                  {{ t("ai.assigned") }}
-                </option>
-              </select></label
-            >
+              }}<FormSelect
+                :model-value="draft.assignments[r.feature]!.mode"
+                :options="[
+                  { value: 'disabled', label: t('ai.disabled') },
+                  ...(view.migration.assignments?.[r.feature] && !view.blocked.some(k => k.startsWith(r.feature + '/'))
+                    ? [{ value: 'inherited', label: t('ai.inherited') }]
+                    : []),
+                  { value: 'assigned', label: t('ai.assigned'), disabled: setup.unavailable.includes(r.feature) },
+                ]"
+                @update:model-value="changeMode(r.feature, $event)"
+            /></label>
             <template v-if="draft.assignments[r.feature]!.mode === 'assigned'">
               <label
                 >{{ t("ai.profile")
-                }}<select
+                }}<FormSelect
                   v-model="draft.assignments[r.feature]!.profile"
+                  :options="[
+                    { value: '', label: t('ai.choose'), disabled: true },
+                    ...choices(r.feature).map(p => ({
+                      value: p.id,
+                      label: `${p.name} · ${p.model} · ${verification(p, r.feature)}`,
+                    })),
+                  ]"
                   @change="
                     draft.assignments[r.feature]!.data = [];
                     draft.assignments[r.feature]!.alternatives = [];
                   "
-                >
-                  <option value="" disabled>{{ t("ai.choose") }}</option>
-                  <option v-for="p in choices(r.feature)" :key="p.id" :value="p.id">
-                    {{ p.name }} · {{ p.model }} · {{ verification(p, r.feature) }}
-                  </option>
-                </select></label
-              >
+              /></label>
               <template v-if="['invoice', 'odometer'].includes(r.feature)">
                 <p>{{ t("ai.alternatives") }}</p>
                 <label
                   v-for="p in choices(r.feature).filter(p => p.id !== draft?.assignments[r.feature]?.profile)"
                   :key="p.id"
-                  ><input v-model="draft.assignments[r.feature]!.alternatives" type="checkbox" :value="p.id" />
+                  ><Checkbox
+                    :model-value="draft.assignments[r.feature]!.alternatives.includes(p.id)"
+                    @update:model-value="
+                      draft.assignments[r.feature]!.alternatives = toggled(
+                        draft.assignments[r.feature]!.alternatives,
+                        p.id,
+                        $event === true
+                      )
+                    "
+                  />
                   {{ p.name }}</label
                 >
               </template>
               <p>{{ t("ai.data") }}</p>
               <div class="grid gap-2 sm:grid-cols-2">
                 <label v-for="k in r.data" :key="k"
-                  ><input
-                    v-model="draft.assignments[r.feature]!.data"
-                    type="checkbox"
-                    :value="k"
+                  ><Checkbox
+                    :model-value="draft.assignments[r.feature]!.data.includes(k)"
                     :disabled="!availableData(r.feature, k) && !draft.assignments[r.feature]!.data.includes(k)"
+                    @update:model-value="
+                      draft.assignments[r.feature]!.data = toggled(
+                        draft.assignments[r.feature]!.data,
+                        k,
+                        $event === true
+                      )
+                    "
                   />
                   {{ t("ai.fields." + k) }}</label
                 >
@@ -1078,23 +1098,28 @@
     font-size: 0.875rem;
     font-weight: 500;
   }
-  [data-ai-settings] :deep(input:not([type="checkbox"])),
-  [data-ai-settings] :deep(select),
+  [data-ai-settings] :deep(input),
   [data-ai-settings] :deep(textarea) {
     display: block;
     width: 100%;
+    min-height: 2.5rem;
     margin-top: 0.25rem;
-    padding: 0.5rem 0.625rem;
+    padding: 0.5rem 0.75rem;
     background: hsl(var(--background));
     color: inherit;
-    border: 1px solid hsl(var(--border));
+    border: 1px solid hsl(var(--input));
     border-radius: 0.375rem;
     font-size: 0.875rem;
   }
-  [data-ai-settings] :deep(input[type="checkbox"]) {
+  [data-ai-settings] :deep(:is(input, textarea):focus-visible) {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  [data-ai-settings] :deep([role="combobox"]) {
+    margin-top: 0.25rem;
+  }
+  [data-ai-settings] :deep([role="checkbox"]) {
     vertical-align: middle;
-    width: 1rem;
-    height: 1rem;
     margin-right: 0.25rem;
   }
   [data-ai-settings] :deep(small),

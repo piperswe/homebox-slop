@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import type { AiConnection, AiDestination, AiDescriptor, AiField } from "~/lib/api/types/data-contracts";
@@ -42,18 +44,20 @@
       secret.value = v;
       return;
     }
-    if (!Object.hasOwn(connection.value, f.key)) return;
-    const next =
+    set(
+      f,
       f.type === "number"
         ? el.valueAsNumber
-        : f.type === "boolean"
-          ? el.checked
-          : f.type === "multi"
-            ? v
-                .split(/[\n,]/)
-                .map(x => x.trim())
-                .filter(Boolean)
-            : v;
+        : f.type === "multi"
+          ? v
+              .split(/[\n,]/)
+              .map(x => x.trim())
+              .filter(Boolean)
+          : v
+    );
+  }
+  function set(f: AiField, next: string | number | boolean | string[]) {
+    if (!Object.hasOwn(connection.value, f.key)) return;
     connection.value = { ...connection.value, [f.key]: next };
   }
   function store() {
@@ -84,10 +88,17 @@
         }}</Button>
         <small>{{ t(saved ? "ai.write_only" : "ai.save_first") }}</small>
       </template>
-      <input v-else-if="f.type === 'boolean'" type="checkbox" :checked="!!values[f.key]" @change="update(f, $event)" />
-      <select v-else-if="f.type === 'choice'" :value="values[f.key]" @change="update(f, $event)">
-        <option v-for="choice in f.choices" :key="choice">{{ choice }}</option>
-      </select>
+      <Checkbox
+        v-else-if="f.type === 'boolean'"
+        :model-value="!!values[f.key]"
+        @update:model-value="set(f, $event === true)"
+      />
+      <FormSelect
+        v-else-if="f.type === 'choice'"
+        :model-value="values[f.key] as string"
+        :options="f.choices.map(choice => ({ value: choice, label: choice }))"
+        @update:model-value="set(f, $event)"
+      />
       <textarea
         v-else-if="f.type === 'multi' || f.type === 'map'"
         :value="Array.isArray(values[f.key]) ? (values[f.key] as string[]).join(', ') : (values[f.key] as string)"
