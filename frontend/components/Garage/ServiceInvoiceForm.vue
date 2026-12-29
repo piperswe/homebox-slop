@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { validateServiceForm } from "~/lib/service-form";
   import { useI18n } from "vue-i18n";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
@@ -103,7 +104,12 @@
   function addInvoiceDetail() {
     const first = detailTypes.value[0];
     if (first && details.value.length < 100) {
-      details.value.push({ id: crypto.randomUUID(), key: first.key, answers: {}, notes: "" });
+      details.value.push({
+        id: crypto.randomUUID(),
+        key: first.key,
+        answers: {},
+        notes: "",
+      });
     }
   }
   const search = ref("");
@@ -112,11 +118,13 @@
   const key = ref(crypto.randomUUID());
   const error = ref("");
   const busy = ref(false);
+  const form = ref<HTMLFormElement>();
 
   type Allocation = {
     key: string;
     item: string;
     title: string;
+    notes: string;
     day: string;
     payer: string;
     amount: string;
@@ -130,6 +138,7 @@
     key: crypto.randomUUID(),
     item,
     title: "",
+    notes: "",
     day: props.today,
     payer: "current_owner",
     amount: "",
@@ -144,6 +153,7 @@
       item: visit.itemId,
       lines: serviceLineDrafts(visit.lines, visit.currencyExponent),
       title: visit.title,
+      notes: visit.notes,
       day: String(visit.date),
       payer: visit.payer,
       amount: decimalAmount(visit.totalMinor, visit.currencyExponent),
@@ -164,7 +174,12 @@
       try {
         const response = await garageRequest(
           api.items.getAll(
-            { ...(query ? { q: query } : {}), pageSize: 40, isLocation: false, live: 1 },
+            {
+              ...(query ? { q: query } : {}),
+              pageSize: 40,
+              isLocation: false,
+              live: 1,
+            },
             props.groupId,
             signal
           ),
@@ -239,13 +254,34 @@
   async function save() {
     const signal = scope.signal;
     if (!isCurrent(signal) || busy.value) return;
-    busy.value = true;
     error.value = "";
+    if (!(await validateServiceForm(form.value)) || !isCurrent(signal) || busy.value) return;
+    busy.value = true;
     try {
       const amount = minorUnits(total.value, priceExponent.value, locale.value);
       if (amount == null) throw new Error(t("service_log.invoice_total_required"));
       const rows = allocations.value.map(row => {
+        const reveal = () => {
+          const section = document.getElementById("service-allocation-" + row.key);
+          if (section instanceof HTMLDetailsElement) section.open = true;
+        };
+        const invalid = row.lines.find(line => line.partSelectionInvalid || !line.definition || line.packagePending);
+        if (invalid) {
+          reveal();
+          const line = document.getElementById("service-line-" + invalid.id);
+          if (line instanceof HTMLDetailsElement) line.open = true;
+          throw new Error(
+            t(
+              invalid.partSelectionInvalid
+                ? "garage_parts.choose_valid_part"
+                : invalid.packagePending
+                  ? "service_log.package_pending"
+                  : "service_log.operation_required"
+            )
+          );
+        }
         if (row.preserveReading && row.visit?.reading && row.day !== String(row.visit.date)) {
+          reveal();
           throw new Error(t("service_log.unlink_reading_for_date"));
         }
         const convertedExponent = convertedPriceExponent(
@@ -279,7 +315,7 @@
             totalMinor: minorUnits(row.amount, priceExponent.value, locale.value),
             requestKey: key.value,
             expectedRevision: row.visit?.revision ?? 0,
-            notes: row.visit?.notes ?? "",
+            notes: row.notes,
             lines: serviceLinePayloads(
               row.lines,
               priceExponent.value,
@@ -401,7 +437,7 @@
 </script>
 
 <template>
-  <form class="space-y-4 rounded border p-4" @submit.prevent="save">
+  <form ref="form" novalidate class="space-y-4 rounded border p-4" @submit.prevent="save">
     <h3 class="font-semibold">{{ t("service_log.shared_invoice") }}</h3>
     <fieldset :disabled="!current || busy" class="space-y-4">
       <div class="grid gap-3 sm:grid-cols-2">
@@ -451,108 +487,138 @@
             type="search"
         /></label>
       </div>
-      <fieldset
+      <p v-if="remainder" class="rounded-md bg-muted p-3 text-sm" aria-live="polite">
+        {{ t("service_log.unallocated", { amount: remainder }) }}
+      </p>
+      <details
         v-for="(row, i) in allocations"
+        :id="'service-allocation-' + row.key"
         :key="row.key"
-        class="grid min-w-0 gap-3 rounded border p-3 sm:grid-cols-2"
+        :open="!invoice || row.item === itemId"
+        class="min-w-0 rounded-md border"
       >
-        <legend class="px-1">
-          {{ t("service_log.allocation", { number: i + 1 }) }}
-        </legend>
-        <label class="grid min-w-0 gap-1"
-          >{{ t("service_log.item") }}
-          <select
-            :value="row.item"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            :disabled="!!invoice"
-            @change="changeItem(row, $event.target as HTMLSelectElement)"
+        <summary class="cursor-pointer break-words px-3 py-2 text-sm font-medium">
+          {{
+            itemNames[row.item] ||
+            items.find(item => item.id === row.item)?.name ||
+            row.title ||
+            t("service_log.allocation", { number: i + 1 })
+          }}
+          <span v-if="row.amount" class="text-muted-foreground">
+            · {{ row.amount }} {{ transactionCurrency.toUpperCase() }}</span
           >
-            <option value="">{{ t("service_log.choose") }}</option>
-            <option v-if="row.item && !items.some(item => item.id === row.item)" :value="row.item">
-              {{ itemNames[row.item] ?? row.item }}
-            </option>
-            <option v-for="item in items" :key="item.id" :value="item.id">
-              {{ item.name }}
-            </option>
-          </select>
-        </label>
-        <label class="grid gap-1"
-          >{{ t("service_log.title")
-          }}<input
-            v-model="row.title"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            maxlength="255"
-        /></label>
-        <label class="grid gap-1"
-          >{{ t("service_log.date")
-          }}<input
-            v-model="row.day"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            type="date"
-            required
-            :max="today"
-        /></label>
-        <div v-if="row.visit?.reading" class="space-y-1 sm:col-span-2">
-          <label class="flex items-center gap-2">
-            <input v-model="row.preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}
-          </label>
-          <p v-if="row.preserveReading && row.day !== String(row.visit.date)" class="text-sm text-destructive">
-            {{ t("service_log.unlink_reading_for_date") }}
-          </p>
-        </div>
-        <label class="grid gap-1"
-          >{{ t("service_log.amount")
-          }}<input
-            v-model="row.amount"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            inputmode="decimal"
-        /></label>
-        <label class="grid gap-1"
-          >{{ t("service_log.payer") }}
-          <select v-model="row.payer" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
-            <option v-for="value in ['current_owner', 'previous_owner', 'unknown']" :key="value" :value="value">
-              {{ t(`service_log.payers.${value}`) }}
-            </option>
-          </select>
-        </label>
-        <div v-if="foreign" class="grid gap-2 sm:grid-cols-2">
-          <label class="grid gap-1"
-            >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
-            <input v-model="row.converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
+        </summary>
+        <fieldset
+          class="grid min-w-0 gap-3 border-t p-3 sm:grid-cols-2"
+          :aria-label="t('service_log.allocation', { number: i + 1 })"
+        >
+          <label class="grid min-w-0 gap-1"
+            >{{ t("service_log.item") }}
+            <select
+              :value="row.item"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              required
+              :disabled="!!invoice"
+              @change="changeItem(row, $event.target as HTMLSelectElement)"
+            >
+              <option value="">{{ t("service_log.choose") }}</option>
+              <option v-if="row.item && !items.some(item => item.id === row.item)" :value="row.item">
+                {{ itemNames[row.item] ?? row.item }}
+              </option>
+              <option v-for="item in items" :key="item.id" :value="item.id">
+                {{ item.name }}
+              </option>
+            </select>
           </label>
           <label class="grid gap-1"
-            >{{ t("ownership.conversion_source") }}
-            <input
-              v-model="row.conversionSource"
-              :required="row.converted !== ''"
+            >{{ t("service_log.title")
+            }}<input
+              v-model="row.title"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              required
               maxlength="255"
-              class="min-h-10 rounded border bg-background px-2"
+          /></label>
+          <label class="grid gap-1"
+            >{{ t("service_log.date")
+            }}<input
+              v-model="row.day"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              type="date"
+              required
+              :max="today"
+          /></label>
+          <div v-if="row.visit?.reading" class="space-y-1 sm:col-span-2">
+            <label class="flex items-center gap-2">
+              <input v-model="row.preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}
+            </label>
+            <p v-if="row.preserveReading && row.day !== String(row.visit.date)" class="text-sm text-destructive">
+              {{ t("service_log.unlink_reading_for_date") }}
+            </p>
+          </div>
+          <label class="grid gap-1"
+            >{{ t("service_log.amount")
+            }}<input
+              v-model="row.amount"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              required
+              inputmode="decimal"
+          /></label>
+          <label class="grid gap-1"
+            >{{ t("service_log.payer") }}
+            <select
+              v-model="row.payer"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+            >
+              <option v-for="value in ['current_owner', 'previous_owner', 'unknown']" :key="value" :value="value">
+                {{ t(`service_log.payers.${value}`) }}
+              </option>
+            </select>
+          </label>
+          <div v-if="foreign" class="grid gap-2 sm:grid-cols-2">
+            <label class="grid gap-1"
+              >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
+              <input v-model="row.converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
+            </label>
+            <label class="grid gap-1"
+              >{{ t("ownership.conversion_source") }}
+              <input
+                v-model="row.conversionSource"
+                :required="row.converted !== ''"
+                maxlength="255"
+                class="min-h-10 rounded border bg-background px-2"
+              />
+            </label>
+          </div>
+          <label class="grid gap-1 sm:col-span-2">
+            {{ t("service_log.notes") }}
+            <textarea
+              v-model="row.notes"
+              maxlength="2500"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm"
             />
           </label>
-        </div>
-        <ServiceOperationEditor
-          v-if="row.item"
-          :key="row.item"
-          v-model="row.lines"
-          :item-id="row.item"
-          :day="row.day"
-          :group-id="groupId"
-          price-lines
-          :price-exponent="priceExponent"
-          class="sm:col-span-2"
-        />
-        <Button
-          v-if="!invoice && allocations.length > 2"
-          type="button"
-          variant="outline"
-          size="sm"
-          @click="allocations.splice(i, 1)"
-          >{{ t("service_log.remove_line") }}</Button
-        >
-      </fieldset>
+          <ServiceOperationEditor
+            v-if="row.item"
+            :key="row.item"
+            v-model="row.lines"
+            compact
+            :item-id="row.item"
+            :day="row.day"
+            :group-id="groupId"
+            price-lines
+            :price-exponent="priceExponent"
+            class="sm:col-span-2"
+          />
+          <Button
+            v-if="!invoice && allocations.length > 2"
+            type="button"
+            variant="outline"
+            size="sm"
+            @click="allocations.splice(i, 1)"
+            >{{ t("service_log.remove_line") }}</Button
+          >
+        </fieldset>
+      </details>
       <Button
         v-if="!invoice && allocations.length < 25"
         type="button"
@@ -560,9 +626,6 @@
         @click="allocations.push(blank())"
         >{{ t("service_log.add_allocation") }}</Button
       >
-      <p v-if="remainder" aria-live="polite">
-        {{ t("service_log.unallocated", { amount: remainder }) }}
-      </p>
       <ul v-if="evidence.length" class="space-y-2">
         <li v-for="(link, i) in evidence" :key="link.attachmentId" class="flex flex-wrap gap-2">
           {{ attachments.find(a => a.id === link.attachmentId)?.title ?? t("service_log.linked_file") }}
@@ -587,16 +650,6 @@
           >{{ t("service_log.link_file") }}</Button
         >
       </div>
-      <p v-if="error" role="alert" class="text-sm text-destructive">
-        {{ error }}
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <Button v-write-guard type="submit">{{ t("service_log.save") }}</Button>
-        <Button v-if="invoice" v-write-guard type="button" variant="outline" @click="remove">{{
-          t("service_log.delete_invoice")
-        }}</Button>
-        <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>
-      </div>
       <p v-if="detailsLoadFailed" role="alert" class="text-sm text-destructive">
         {{ t("service_log.load_error") }}
       </p>
@@ -617,7 +670,9 @@
                 delete referenceAmounts[detail.id];
               "
             >
-              <option v-for="option in detailTypes" :key="option.key" :value="option.key">{{ option.label }}</option>
+              <option v-for="option in detailTypes" :key="option.key" :value="option.key">
+                {{ option.label }}
+              </option>
             </select>
           </label>
           <label
@@ -643,17 +698,27 @@
               v-else-if="field.type === 'enum'"
               :value="detail.answers[field.id]?.value ?? ''"
               class="min-w-0 rounded border bg-background p-2"
-              @change="detail.answers[field.id] = { value: ($event.target as HTMLSelectElement).value }"
+              @change="
+                detail.answers[field.id] = {
+                  value: ($event.target as HTMLSelectElement).value,
+                }
+              "
             >
               <option value="">{{ t("service_log.unknown") }}</option>
-              <option v-for="choice in field.choices ?? []" :key="choice">{{ choice }}</option>
+              <option v-for="choice in field.choices ?? []" :key="choice">
+                {{ choice }}
+              </option>
             </select>
             <input
               v-else
               :value="detail.answers[field.id]?.value ?? ''"
               maxlength="1500"
               class="min-w-0 rounded border bg-background p-2"
-              @input="detail.answers[field.id] = { value: ($event.target as HTMLInputElement).value }"
+              @input="
+                detail.answers[field.id] = {
+                  value: ($event.target as HTMLInputElement).value,
+                }
+              "
             />
           </label>
           <label class="grid gap-1">
@@ -668,6 +733,16 @@
           {{ t("service_log.add_receipt_detail") }}
         </Button>
       </section>
+      <p v-if="error" role="alert" class="text-sm text-destructive">
+        {{ error }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <Button v-write-guard type="submit">{{ t("service_log.save") }}</Button>
+        <Button v-if="invoice" v-write-guard type="button" variant="outline" @click="remove">{{
+          t("service_log.delete_invoice")
+        }}</Button>
+        <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>
+      </div>
     </fieldset>
   </form>
 </template>

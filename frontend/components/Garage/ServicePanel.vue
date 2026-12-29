@@ -1,5 +1,8 @@
 <script setup lang="ts">
+  import { DialogRoot, DialogTitle, DialogDescription } from "reka-ui";
   import { useI18n } from "vue-i18n";
+  import ServiceRecordDetails from "~/components/Garage/ServiceRecordDetails.vue";
+  import DialogContent from "~/components/ui/dialog/DialogContent.vue";
   import ServiceEditor from "~/components/Garage/ServiceEditor.vue";
   import ServiceDirectory from "~/components/Garage/ServiceDirectory.vue";
   import ServiceInvoiceForm from "~/components/Garage/ServiceInvoiceForm.vue";
@@ -35,7 +38,10 @@
       acceptRecordLink: true,
     }
   );
-  const emit = defineEmits<{ changed: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
+  const emit = defineEmits<{
+    changed: [];
+    recordLinkHandled: [kind: "appointment" | "visit", id: string];
+  }>();
   const { t } = useI18n();
   const { operationLabel } = useServiceOperationLabels();
   const api = useUserApi();
@@ -60,6 +66,22 @@
   const editAppointment = ref<ServiceAppointmentView>();
   const reconcile = ref<HistoricalService>();
   const readDetails = ref<ServiceVisit | HistoricalService>();
+  const readParent = ref<ServiceVisit>();
+  const detailsError = ref("");
+  const detailsRetry = ref(false);
+  const sectionHeading = ref<HTMLElement>();
+  const detailsHeading = ref<HTMLElement>();
+  const editorRegion = ref<HTMLElement>();
+  let launcher: HTMLElement | undefined;
+  let detailLoad: AbortController | undefined;
+  const readVisit = computed(() => {
+    const record = readDetails.value;
+    return record && "date" in record ? record : undefined;
+  });
+  const editableDetails = computed(() => {
+    const record = readDetails.value;
+    return canWrite.value && record && ("date" in record ? !record.sourceHistoryId : !record.reconciledVisitId);
+  });
   const exactDate = ref("");
   const editorKey = ref(0);
   const busy = ref(false);
@@ -108,6 +130,7 @@
   function close() {
     editorRequest++;
     editorLoad?.abort();
+    detailLoad?.abort();
     busy.value = false;
     mode.value = undefined;
     editVisit.value = undefined;
@@ -117,6 +140,9 @@
     editAppointment.value = undefined;
     reconcile.value = undefined;
     readDetails.value = undefined;
+    readParent.value = undefined;
+    detailsError.value = "";
+    detailsRetry.value = false;
   }
 
   async function dismissEditor() {
@@ -128,7 +154,11 @@
     if (query.appointment === undefined && query.visit === undefined) return;
     delete query.appointment;
     delete query.visit;
-    await router.replace({ path: currentRoute.path, query, hash: currentRoute.hash });
+    await router.replace({
+      path: currentRoute.path,
+      query,
+      hash: currentRoute.hash,
+    });
   }
 
   function load(reset = true): Promise<void> {
@@ -258,6 +288,7 @@
     disposed = true;
     controller?.abort();
     editorLoad?.abort();
+    detailLoad?.abort();
   });
   watch(
     [() => props.acceptRecordLink, () => route.query.appointment, () => route.query.visit],
@@ -327,77 +358,169 @@
     }
   }
 
-  async function openReadOnly(id: string, visit: boolean, recordItem = props.itemId) {
+  function restoreDetailsFocus(event: Event) {
+    event.preventDefault();
+    if (!panelIsCurrent()) return;
+    if (mode.value && readDetails.value) editorRegion.value?.focus();
+    else if (launcher?.isConnected) launcher.focus();
+    else sectionHeading.value?.focus();
+  }
+
+  function keepDetailsOpen(event: Event) {
+    if (confirm.isRevealed.value) event.preventDefault();
+  }
+
+  function cancelEdit() {
+    if (!readDetails.value) return dismissEditor();
+    mode.value = undefined;
+    editVisit.value = undefined;
+    editHistory.value = undefined;
+    editInvoice.value = undefined;
+    error.value = "";
+  }
+
+  function detailsLauncher(event?: Event) {
+    return event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
+  }
+
+  async function openDetails(id: string, visit: boolean, event?: Event) {
+    const trigger = detailsLauncher(event);
+    if (!history.value && !(await waitForInitialHistory())) return;
     close();
+    launcher = trigger;
     error.value = "";
     const request = editorRequest;
     const groupId = tenant.value;
     const user = session.value;
-    if (!groupId || !user || !recordItem || readOnly.value) return;
-    const result = await (visit
-      ? api.garage.serviceVisit(groupId, recordItem, id)
-      : api.garage.historicalService(groupId, recordItem, id));
-    if (
-      request !== editorRequest ||
-      !panelIsCurrent() ||
-      tenant.value !== groupId ||
-      session.value !== user ||
-      readOnly.value
-    )
-      return;
-    if (result.error) {
+    const itemId = props.itemId;
+    if (!groupId || !user || !itemId || readOnly.value) return;
+    const current = () =>
+      request === editorRequest &&
+      panelIsCurrent() &&
+      tenant.value === groupId &&
+      session.value === user &&
+      props.itemId === itemId &&
+      !readOnly.value;
+    try {
+      const result = await (visit
+        ? api.garage.serviceVisit(groupId, itemId, id)
+        : api.garage.historicalService(groupId, itemId, id));
+      if (!current()) return;
+      if (!result.error && result.data.id === id && result.data.itemId === itemId) {
+        readDetails.value = result.data;
+        return;
+      }
       error.value = t("service_log.load_error");
       if (result.status === 0 || result.status >= 500) return "retry";
-    } else readDetails.value = result.data;
+    } catch {
+      if (current()) {
+        error.value = t("service_log.load_error");
+        return "retry";
+      }
+    }
   }
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
     if (record.totalMinor == null || !record.currency) return "";
     return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, getLocaleCode());
   }
-  async function openVisit(id: string) {
-    if (!history.value && !(await waitForInitialHistory())) return;
-    if (!canWrite.value) return openReadOnly(id, true);
-    close();
-    const request = editorRequest;
-    if (!(await prepare(request)) || request !== editorRequest || !tenant.value || !props.itemId) return "retry";
+
+  function openVisit(id: string, event?: Event) {
+    return openDetails(id, true, event);
+  }
+
+  async function showHistoricalSource() {
+    const visit = readVisit.value;
+    const sourceId = visit?.sourceHistoryId;
     const groupId = tenant.value;
-    const user = session.value;
-    const itemId = props.itemId;
-    const result = await api.garage.serviceVisit(groupId, itemId, id);
-    if (
-      request !== editorRequest ||
-      !panelIsCurrent() ||
-      tenant.value !== groupId ||
-      session.value !== user ||
-      props.itemId !== itemId ||
-      readOnly.value
-    )
-      return;
-    if (result.error) {
-      error.value = t("service_log.load_error");
-      if (result.status === 0 || result.status >= 500) return "retry";
-    } else if (result.data.invoiceId) {
-      const invoice = await api.garage.serviceInvoice(groupId, result.data.invoiceId);
-      if (
-        request !== editorRequest ||
-        !panelIsCurrent() ||
-        tenant.value !== groupId ||
-        session.value !== user ||
-        props.itemId !== itemId ||
-        readOnly.value
-      )
+    if (!visit || !sourceId || !groupId || busy.value) return;
+    const ctl = new AbortController();
+    detailLoad?.abort();
+    detailLoad = ctl;
+    busy.value = true;
+    detailsError.value = "";
+    detailsRetry.value = false;
+    try {
+      const result = await api.garage.historicalService(groupId, visit.itemId, sourceId, ctl.signal);
+      if (ctl.signal.aborted || !panelIsCurrent() || readDetails.value !== visit) return;
+      if (result.error || result.data.id !== sourceId || result.data.itemId !== visit.itemId) {
+        detailsError.value = t("service_log.load_error");
         return;
-      if (invoice.error) {
-        error.value = t("service_log.load_error");
-        if (invoice.status === 0 || invoice.status >= 500) return "retry";
-      } else {
-        editInvoice.value = invoice.data;
-        mode.value = "invoice";
       }
-    } else {
-      editVisit.value = result.data;
-      mode.value = "visit";
+      readParent.value = visit;
+      readDetails.value = result.data;
+      await nextTick();
+      detailsHeading.value?.focus();
+    } catch {
+      if (!ctl.signal.aborted && panelIsCurrent()) detailsError.value = t("service_log.load_error");
+    } finally {
+      if (!ctl.signal.aborted) busy.value = false;
+    }
+  }
+
+  async function backToVisit() {
+    if (!readParent.value) return;
+    readDetails.value = readParent.value;
+    readParent.value = undefined;
+    detailsError.value = "";
+    await nextTick();
+    detailsHeading.value?.focus();
+  }
+
+  async function editDetails() {
+    const record = readDetails.value;
+    const groupId = tenant.value;
+    if (!record || !groupId || !editableDetails.value || busy.value) return;
+    const request = ++editorRequest;
+    const ctl = new AbortController();
+    detailLoad?.abort();
+    detailLoad = ctl;
+    const current = () => !ctl.signal.aborted && request === editorRequest && panelIsCurrent() && editableDetails.value;
+    detailsError.value = "";
+    detailsRetry.value = false;
+    busy.value = true;
+    try {
+      const result = await ("date" in record
+        ? api.garage.serviceVisit(groupId, record.itemId, record.id, ctl.signal)
+        : api.garage.historicalService(groupId, record.itemId, record.id, ctl.signal));
+      if (!current()) return;
+      if (result.error || result.data.id !== record.id || result.data.itemId !== record.itemId) throw new Error();
+      const fresh = result.data;
+      readDetails.value = fresh;
+      if (!editableDetails.value) return;
+      if (!(await prepare(request)) || !current()) {
+        if (current()) throw new Error();
+        return;
+      }
+      busy.value = true;
+      if ("date" in fresh) {
+        if (fresh.invoiceId) {
+          const invoice = await api.garage.serviceInvoice(groupId, fresh.invoiceId, ctl.signal);
+          if (!current()) return;
+          if (
+            invoice.error ||
+            invoice.data.id !== fresh.invoiceId ||
+            !invoice.data.visits.some(row => row.id === fresh.id && row.itemId === fresh.itemId)
+          )
+            throw new Error();
+          editInvoice.value = invoice.data;
+          mode.value = "invoice";
+        } else {
+          editVisit.value = fresh;
+          mode.value = "visit";
+        }
+      } else {
+        editHistory.value = fresh;
+        mode.value = "history";
+      }
+    } catch {
+      if (current()) {
+        error.value = "";
+        detailsError.value = t("service_log.load_error");
+        detailsRetry.value = true;
+      }
+    } finally {
+      if (!ctl.signal.aborted && request === editorRequest) busy.value = false;
     }
   }
 
@@ -435,11 +558,11 @@
     } else return "retry";
   }
 
-  async function openHistory(id: string, redate = false) {
-    if (!canWrite.value) return openReadOnly(id, false);
+  async function openReconciliation(id: string) {
+    if (!canWrite.value || !tenant.value || !props.itemId) return;
     close();
+    error.value = "";
     const request = editorRequest;
-    if (!(await prepare(request)) || request !== editorRequest || !tenant.value || !props.itemId) return;
     const groupId = tenant.value;
     const user = session.value;
     const itemId = props.itemId;
@@ -450,18 +573,15 @@
       tenant.value !== groupId ||
       session.value !== user ||
       props.itemId !== itemId ||
-      readOnly.value
+      !canWrite.value
     )
       return;
     if (result.error) {
       error.value = t("service_log.load_error");
-    } else if (redate) {
-      reconcile.value = result.data;
-      exactDate.value = result.data.precision === "day" ? (result.data.dateFrom ?? "") : "";
-    } else {
-      editHistory.value = result.data;
-      mode.value = "history";
+      return;
     }
+    reconcile.value = result.data;
+    exactDate.value = result.data.precision === "day" ? (result.data.dateFrom ?? "") : "";
   }
 
   async function saveExactDate() {
@@ -513,7 +633,10 @@
       !readOnly.value;
     const answer = await confirm.open(t("service_log.delete_confirm"));
     if (answer.isCanceled || !sameContext()) return;
-    const command = { requestKey: crypto.randomUUID(), expectedRevision: record.revision };
+    const command = {
+      requestKey: crypto.randomUUID(),
+      expectedRevision: record.revision,
+    };
     const result = await (kind === "visit"
       ? api.garage.deleteServiceVisit(groupId, itemId, record.id, command)
       : api.garage.deleteHistoricalService(groupId, itemId, record.id, command));
@@ -526,31 +649,42 @@
     const itemId = props.itemId;
     const groupId = tenant.value;
     const user = session.value;
-    const visit = editVisit.value;
+    const visit = readVisit.value;
     const sourceId = visit?.sourceHistoryId;
-    if (!itemId || !groupId || !sourceId || !canWrite.value) return;
+    if (busy.value || !itemId || !groupId || !sourceId || !canWrite.value) return;
+    const request = editorRequest;
     const sameContext = () =>
       panelIsCurrent() &&
-      editVisit.value === visit &&
+      readVisit.value === visit &&
+      canWrite.value &&
       tenant.value === groupId &&
       session.value === user &&
       props.itemId === itemId &&
       !readOnly.value;
-    const answer = await confirm.open(t("service_log.undo_confirm"));
-    if (answer.isCanceled || !sameContext()) return;
-    const source = await api.garage.historicalService(groupId, itemId, sourceId);
-    if (!sameContext()) return;
-    if (source.error) {
-      error.value = t("service_log.load_error");
-      return;
+    detailsError.value = "";
+    detailsRetry.value = false;
+    busy.value = true;
+    try {
+      const answer = await confirm.open(t("service_log.undo_confirm"));
+      if (answer.isCanceled || !sameContext()) return;
+      const source = await api.garage.historicalService(groupId, itemId, sourceId);
+      if (!sameContext()) return;
+      if (source.error) {
+        detailsError.value = t("service_log.load_error");
+        return;
+      }
+      const result = await api.garage.undoServiceReconciliation(groupId, itemId, sourceId, {
+        requestKey: crypto.randomUUID(),
+        expectedRevision: source.data.revision,
+      });
+      if (!sameContext()) return;
+      if (result.error) detailsError.value = t("service_log.save_error");
+      else await changed();
+    } catch {
+      if (sameContext()) detailsError.value = t("service_log.save_error");
+    } finally {
+      if (request === editorRequest) busy.value = false;
     }
-    const result = await api.garage.undoServiceReconciliation(groupId, itemId, sourceId, {
-      requestKey: crypto.randomUUID(),
-      expectedRevision: source.data.revision,
-    });
-    if (!sameContext()) return;
-    if (result.error) error.value = t("service_log.save_error");
-    else await changed();
   }
 
   async function changed() {
@@ -566,13 +700,20 @@
     void load();
   }
 
-  defineExpose({ enrich, openVisit, openAppointment, ready: computed(() => !!history.value && !loading.value) });
+  defineExpose({
+    enrich,
+    openVisit,
+    openAppointment,
+    ready: computed(() => !!history.value && !loading.value),
+  });
 </script>
 
 <template>
   <section v-if="!maintenance || itemId || records.length" class="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold">{{ t("service_log.heading") }}</h2>
+      <h2 ref="sectionHeading" tabindex="-1" class="text-lg font-semibold">
+        {{ t("service_log.heading") }}
+      </h2>
       <div v-if="itemId && canWrite" class="flex flex-wrap gap-2">
         <Button
           v-if="history?.lifecycle === GarageLifecycle.Active"
@@ -599,13 +740,19 @@
         }}</Button>
       </div>
     </div>
-    <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>
-    <p v-else-if="loading" aria-live="polite" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
-    <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+    <p v-if="readOnly" class="text-sm text-muted-foreground">
+      {{ t("service_log.offline") }}
+    </p>
+    <p v-else-if="loading" aria-live="polite" class="text-sm text-muted-foreground">
+      {{ t("service_log.loading") }}
+    </p>
+    <p v-if="error" role="alert" class="text-sm text-destructive">
+      {{ error }}
+    </p>
     <Button v-if="retryRecord && error" variant="outline" :disabled="busy" @click="openRequestedRecord">{{
       t("global.retry")
     }}</Button>
-    <template v-if="itemId && history && canWrite && mode">
+    <div v-if="itemId && history && canWrite && mode" ref="editorRegion" tabindex="-1" class="space-y-2">
       <ServiceDirectory
         v-if="mode === 'directory'"
         :key="editorKey"
@@ -614,7 +761,7 @@
         :providers="providers"
         :roles="roles"
         :operations="operations"
-        @close="dismissEditor"
+        @close="cancelEdit"
         @saved="changed"
       />
       <ServiceInvoiceForm
@@ -628,22 +775,9 @@
         :providers="providers"
         :attachments="attachments"
         :invoice="editInvoice"
-        @close="dismissEditor"
+        @close="cancelEdit"
         @saved="changed"
       />
-      <div v-else-if="editVisit?.sourceHistoryId" class="space-y-3 rounded border p-4">
-        <p>{{ t("service_log.reconciled_notice") }}</p>
-        <p v-if="editVisit.notes" class="whitespace-pre-wrap break-words">{{ editVisit.notes }}</p>
-        <p>{{ t(`service_log.payers.${editVisit.payer}`) }}</p>
-        <Button size="sm" variant="outline" @click="openReadOnly(editVisit.sourceHistoryId!, false)">
-          {{ t("service_log.history_evidence") }}
-        </Button>
-
-        <Button v-write-guard size="sm" variant="outline" @click="undoReconciliation">{{
-          t("service_log.undo_reconciliation")
-        }}</Button>
-        <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
-      </div>
       <template v-else>
         <ServiceEditor
           :key="`${editorKey}:${editVisit?.id ?? editHistory?.id ?? editAppointment?.id ?? legacyEntry?.id ?? 'new'}`"
@@ -663,7 +797,7 @@
           :visit="editVisit"
           :legacy="legacyEntry"
           :appointment="editAppointment"
-          @close="dismissEditor"
+          @close="cancelEdit"
           @saved="changed"
         />
         <Button
@@ -676,22 +810,84 @@
           {{ t("service_log.delete_record") }}
         </Button>
       </template>
-    </template>
-    <article v-if="readDetails && history" class="space-y-2 rounded border p-4">
-      <h3 class="font-semibold">{{ readDetails.title }}</h3>
-      <p v-if="readDetails.notes" class="whitespace-pre-wrap break-words">{{ readDetails.notes }}</p>
-      <ul v-if="readDetails.evidence?.length" class="list-inside list-disc">
-        <li v-for="link in readDetails.evidence" :key="link.attachmentId">
-          <a
-            class="underline"
-            :href="api.garage.serviceEvidenceURL(history.groupId, link.itemId ?? readDetails.itemId, link.attachmentId)"
-          >
-            {{ t(link.kind === "receipt" ? "service_log.receipt" : "service_log.history_evidence") }}
-          </a>
-        </li>
-      </ul>
-      <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
-    </article>
+    </div>
+    <DialogRoot :open="!!readDetails && !mode" @update:open="value => !value && dismissEditor()">
+      <DialogContent
+        disable-close
+        class="flex max-h-[min(90dvh,56rem)] w-[calc(100%-1rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-lg p-0"
+        @open-auto-focus.prevent="detailsHeading?.focus()"
+        @close-auto-focus="restoreDetailsFocus"
+        @pointer-down-outside="keepDetailsOpen"
+        @interact-outside="keepDetailsOpen"
+        @escape-key-down="keepDetailsOpen"
+      >
+        <template v-if="readDetails && history">
+          <header class="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b p-4 sm:px-6">
+            <div class="min-w-0 flex-1">
+              <DialogDescription class="text-sm text-muted-foreground">
+                {{ t("date" in readDetails ? "service_log.visit" : "service_log.historical") }}
+              </DialogDescription>
+              <DialogTitle as-child>
+                <h3 ref="detailsHeading" tabindex="-1" class="break-words text-xl font-semibold">
+                  {{ readDetails.title }}
+                </h3>
+              </DialogTitle>
+            </div>
+            <div class="flex gap-1">
+              <Button v-if="editableDetails" v-write-guard size="sm" :disabled="busy" @click="editDetails">
+                {{ t("global.edit") }}
+              </Button>
+              <Button size="sm" variant="ghost" @click="dismissEditor">{{ t("global.close") }}</Button>
+            </div>
+          </header>
+          <div class="min-h-0 overflow-y-auto overscroll-contain p-4 sm:px-6">
+            <div v-if="detailsError" class="mb-4 flex flex-wrap items-center gap-2">
+              <p role="alert" class="text-sm text-destructive">
+                {{ detailsError }}
+              </p>
+              <Button v-if="detailsRetry && editableDetails" size="sm" variant="outline" @click="editDetails">
+                {{ t("global.retry") }}
+              </Button>
+            </div>
+            <ServiceRecordDetails
+              :record="readDetails"
+              :group-id="history.groupId"
+              :currency="history.currency"
+              :exponent="currencyDigits"
+            />
+            <div v-if="readVisit?.sourceHistoryId || readParent" class="mt-4 space-y-2 border-t pt-4">
+              <p v-if="readVisit?.sourceHistoryId" class="text-sm">
+                {{ t("service_log.reconciled_notice") }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  v-if="readVisit?.sourceHistoryId"
+                  size="sm"
+                  variant="outline"
+                  :disabled="busy"
+                  @click="showHistoricalSource"
+                >
+                  {{ t("service_log.history_evidence") }}
+                </Button>
+                <Button
+                  v-if="readVisit?.sourceHistoryId && canWrite"
+                  v-write-guard
+                  size="sm"
+                  variant="outline"
+                  :disabled="busy"
+                  @click="undoReconciliation"
+                >
+                  {{ t("service_log.undo_reconciliation") }}
+                </Button>
+                <Button v-if="readParent" size="sm" variant="outline" @click="backToVisit">
+                  {{ t("service_log.back_to_visit") }}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </DialogContent>
+    </DialogRoot>
     <form
       v-if="reconcile && history && canWrite"
       class="flex flex-wrap items-end gap-3 rounded border p-3"
@@ -730,25 +926,24 @@
               <span v-if="reportedAmount(record.source)"> · {{ reportedAmount(record.source) }}</span>
             </p>
             <p v-else class="text-sm text-muted-foreground">
-              {{ record.day }} <span v-if="record.visit?.providerName">· {{ record.visit.providerName }}</span>
+              {{ record.day }}
+              <span v-if="record.visit?.providerName">· {{ record.visit.providerName }}</span>
             </p>
           </div>
-          <div v-if="canWrite && itemId" class="flex flex-wrap gap-2">
-            <Button v-if="record.visit" size="sm" variant="outline" @click="openVisit(record.id)">{{
-              t("service_log.details")
-            }}</Button>
-            <template v-else>
-              <Button size="sm" variant="outline" @click="openHistory(record.id)">{{
-                t("service_log.details")
-              }}</Button>
-              <Button v-write-guard size="sm" variant="outline" @click="openHistory(record.id, true)">{{
-                t("service_log.reconcile")
-              }}</Button>
-            </template>
+          <div v-if="itemId" class="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" @click="openDetails(record.id, !!record.visit, $event)">
+              {{ t("service_log.details") }}
+            </Button>
+            <Button
+              v-if="canWrite && record.source"
+              v-write-guard
+              size="sm"
+              variant="outline"
+              @click="openReconciliation(record.id)"
+            >
+              {{ t("service_log.reconcile") }}
+            </Button>
           </div>
-          <Button v-else-if="itemId" size="sm" variant="outline" @click="openReadOnly(record.id, !!record.visit)">{{
-            t("service_log.details")
-          }}</Button>
           <NuxtLink
             v-else-if="record.source && !itemId"
             class="text-sm underline"

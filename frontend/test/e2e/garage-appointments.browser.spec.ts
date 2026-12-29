@@ -1,3 +1,4 @@
+import { editServiceDetails } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type APIResponse, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -238,13 +239,20 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await pullToRefresh(page);
   await expect(editor).toBeVisible();
 
-  const oil = editor.getByRole("group", { name: "Work performed" }).locator("div").filter({ hasText: "Oil service" });
+  const oil = editor
+    .getByRole("group", { name: "Work performed" })
+    .getByRole("listitem")
+    .filter({ hasText: "Oil service" });
   await oil.getByRole("button", { name: "Add actual work", exact: true }).click();
   await editor.getByText("Parts and supplies", { exact: true }).click();
   await editor.getByRole("button", { name: "Use tracked supply", exact: true }).click();
   await editor.getByLabel("Search inventory", { exact: true }).fill("Workshop oil");
   await editor.getByRole("combobox", { name: "Supply item", exact: true }).selectOption(oilSupply.id);
   await editor.getByLabel("Quantity used", { exact: true }).fill("1.25");
+  await oil.getByRole("button", { name: "Unlink booked work", exact: true }).click();
+  await expect(oil.getByText("The operation stays on this service until you remove it.")).toBeVisible();
+  await oil.getByRole("button", { name: "Add actual work", exact: true }).click();
+  await expect(editor.getByLabel("Quantity used", { exact: true })).toHaveValue("1.25");
   const preview = page.waitForResponse(response =>
     response.url().endsWith(`/appointments/${booked.id}/complete/preview`)
   );
@@ -278,11 +286,17 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   const serviceDetails = bookedRow.getByRole("link", { name: "Service details", exact: true });
   await serviceDetails.click();
   await expect(page).toHaveURL(url => url.search === "?source=garage&tab=service");
+  const readView = page.getByRole("dialog", { name: "Workshop booking" });
+  await expect(readView).toBeVisible();
+  await expect(readView.getByRole("textbox")).toHaveCount(0);
+  await editServiceDetails(page);
   await expect(visitEditor.getByLabel("Title", { exact: true })).toHaveValue("Workshop booking");
   await visitEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(readView).toBeVisible();
+  await readView.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(url => url.search === "?source=garage&tab=service");
   await serviceDetails.click();
-  await expect(visitEditor).toBeVisible();
+  await expect(readView).toBeVisible();
   const schedules = await json<ServiceScheduleSnapshot>(await request.get(`${root}/schedules`, { headers }));
   const outstanding = schedules.statuses.find(status => status.ruleName === "Condition inspection");
   expect(outstanding?.state).toMatch(/due|overdue/);
@@ -312,6 +326,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     const pendingRow = appointments.getByRole("listitem").filter({ hasText: name });
     if (path === `/item/${car.id}/maintenance`) {
       await serviceDetails.click();
+      await editServiceDetails(page);
       await expect(visitEditor).toBeVisible();
       await pendingRow.getByRole("link", { name: "Complete", exact: true }).click();
       await expect(page).toHaveURL(url => url.search === "?tab=service");
@@ -351,7 +366,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await page.goto(`/item/${car.id}/maintenance?visit=${closed.visitId}`);
   const readOnlyVisit = page.getByRole("heading", { name: "Workshop booking", exact: true, level: 3 });
   await expect(readOnlyVisit).toBeVisible();
-  await expect(bookedRow).toBeVisible();
+  await expect(readView.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   const refreshedAppointments = page.waitForResponse(
     response => new URL(response.url()).pathname === `${root}/appointments`
   );

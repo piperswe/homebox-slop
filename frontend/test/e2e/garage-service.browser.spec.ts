@@ -1,3 +1,4 @@
+import { editServiceDetails, expandEditorSection } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import type {
   HistoricalService,
@@ -28,6 +29,179 @@ async function serviceSession(request: APIRequestContext, enabled = true, curren
 
   return { session, headers };
 }
+
+test("reads a complete service record and reveals an invalid collapsed operation when editing", async ({
+  page,
+  request,
+}, testInfo) => {
+  const { session, headers } = await serviceSession(request, true, "usd");
+  const item = await serviceFixtureItem(request, headers, "2018 Volvo V60");
+  const root = "/api/v1/entities/" + item.id;
+  const provider = await request.post("/api/v1/garage/providers", {
+    headers,
+    data: { name: "North Loop Auto", requestKey: crypto.randomUUID() },
+  });
+  expect(provider.ok(), await provider.text()).toBeTruthy();
+  const evidence = await request.post(root + "/attachments/external", {
+    headers,
+    data: {
+      source_type: "link",
+      external_id: "https://example.test/volvo-service",
+      title: "Workshop receipt",
+      attachment_type: "manual",
+    },
+  });
+  expect(evidence.ok(), await evidence.text()).toBeTruthy();
+  const attachment = (await evidence.json()).attachments[0];
+  const saved = await request.post(root + "/visits", {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      title: "60,000-mile service",
+      date: "2025-12-01",
+      notes: "Oil and filter changed.\nRecheck the accessory belt next visit.",
+      providerId: (await provider.json()).id,
+      invoiceNumber: "NL-1842",
+      payer: "current_owner",
+      costKind: "actual",
+      currency: "usd",
+      totalMinor: 18500,
+      evidence: [{ attachmentId: attachment.id, kind: "receipt" }],
+      lines: [
+        {
+          operationKey: "engine_oil.replace",
+          operationRevision: 1,
+          answers: { product: { value: "Full synthetic 0W-20" } },
+          amountMinor: 10000,
+          followUp: true,
+        },
+        {
+          operationKey: "engine_oil_filter.replace",
+          operationRevision: 1,
+          answers: {},
+          partsMinor: 3000,
+          laborMinor: 4500,
+        },
+        {
+          operationKey: "receipt.recommendation",
+          operationRevision: 1,
+          answers: { source_text: { value: "Inspect belt at next service" }, stated_amount: { value: "1250" } },
+          relatedLine: { index: 0 },
+        },
+      ],
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  await setSessionCookies(page, session);
+  await page.goto("/garage/" + item.id + "?tab=service");
+  const trigger = page.getByRole("button", { name: "Service details" });
+  await trigger.click();
+  const details = page.getByRole("dialog", { name: "60,000-mile service" });
+  await expect(details.getByRole("heading", { name: "60,000-mile service" })).toBeFocused();
+  await expect(details.getByText("North Loop Auto")).toBeVisible();
+  await expect(details.getByText("NL-1842")).toBeVisible();
+  await expect(details.getByText("$185.00", { exact: true })).toBeVisible();
+  await expect(details.getByText("$12.50", { exact: true })).toBeVisible();
+  await expect(details.getByText("Full synthetic 0W-20")).toBeVisible();
+  await expect(details.getByText("Inspect belt at next service")).toBeVisible();
+  await expect(details.getByRole("link", { name: "Workshop receipt" })).toHaveAttribute("href", /garageEvidence=true/);
+  await expect(details.getByRole("textbox")).toHaveCount(0);
+  const screenshots = process.env.SERVICE_DETAILS_SCREENSHOTS;
+  if (screenshots && testInfo.project.name === "chromium") {
+    await page.setViewportSize({ width: 1280, height: 960 });
+    await page.screenshot({ path: screenshots + "/service-details-desktop.png", animations: "disabled" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: screenshots + "/service-details-mobile.png", animations: "disabled" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await editServiceDetails(page);
+  const editor = page.getByRole("form", { name: "Service visit" });
+  await expect(editor.getByLabel("Notes", { exact: true })).toHaveValue(/Oil and filter changed/);
+  await expect(editor.getByText("Unallocated amount: $10.00", { exact: true })).toBeVisible();
+  if (screenshots && testInfo.project.name === "chromium") {
+    await editor.screenshot({ path: screenshots + "/service-edit-desktop.png", animations: "disabled" });
+  }
+  await editor.getByRole("button", { name: "Add operation", exact: true }).click();
+  const newRow = editor.locator('details[id^="service-line-"]').last();
+  await expandEditorSection(newRow.locator(":scope > summary"));
+  await newRow.locator(":scope > summary").click();
+  await expect(newRow).not.toHaveAttribute("open", "");
+  await editor.getByRole("button", { name: "Save service record" }).click();
+  await expect(newRow).toHaveAttribute("open", "");
+  await expect(newRow.getByRole("combobox", { name: "Operation", exact: true })).toBeFocused();
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(details).toBeVisible();
+  await expect(details.getByText("Full synthetic 0W-20")).toBeVisible();
+});
+
+test("reads historical receipt amounts with collection precision and safely undoes reconciliation", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await serviceSession(request, true, "usd");
+  const item = await serviceFixtureItem(request, headers, "Historical service fixture");
+  const root = "/api/v1/entities/" + item.id + "/historical-services";
+  const created = await request.post(root, {
+    headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      title: "Service book inspection",
+      precision: "month",
+      dateFrom: "2025-12-01",
+      dateTo: "2025-12-31",
+      confidence: "reported",
+      provenance: "service_book",
+      payer: "previous_owner",
+      costKind: "unknown",
+      lines: [
+        { operationKey: "vehicle.inspect", operationRevision: 1, answers: {} },
+        {
+          operationKey: "receipt.recommendation",
+          operationRevision: 1,
+          answers: { stated_amount: { value: "1250" } },
+        },
+      ],
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const history: HistoricalService = await created.json();
+  await setSessionCookies(page, session);
+  await page.goto("/garage/" + item.id + "?tab=service");
+  const trigger = page.getByRole("button", { name: "Service details" });
+  const details = page.getByRole("dialog", { name: "Service book inspection" });
+  await trigger.click();
+  await expect(details.getByText("December 2025", { exact: true })).toBeVisible();
+  await expect(details.getByText("$12.50", { exact: true })).toBeVisible();
+  await details.getByRole("button", { name: "Close", exact: true }).click();
+
+  const reconciled = await request.post(root + "/" + history.id + "/reconcile", {
+    headers,
+    data: { date: "2025-12-14", requestKey: crypto.randomUUID(), expectedRevision: history.revision },
+  });
+  expect(reconciled.ok(), await reconciled.text()).toBeTruthy();
+  await page.reload();
+  await trigger.click();
+  await expect(details.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await details.getByRole("button", { name: "Service history", exact: true }).click();
+  await expect(details.getByText("December 2025")).toBeVisible();
+  await details.getByRole("button", { name: "Back to service visit" }).click();
+  const undo = details.getByRole("button", { name: "Undo reconciliation" });
+  await undo.click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await confirm.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(details).toHaveCount(0);
+  await trigger.click();
+  await expect(details.getByText("December 2025")).toBeVisible();
+  await expect(details.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+});
 
 test("displays structured Maintenance prices in a built-in four-letter currency", async ({ page, request }) => {
   const { session, headers } = await serviceSession(request, true, "slsh");
@@ -129,7 +303,11 @@ for (const recordKind of ["visit", "history"] as const) {
     await setSessionCookies(page, session);
     await page.goto(`/garage/${item.id}?tab=service`);
     await page.getByRole("button", { name: "Service details" }).click();
+    await editServiceDetails(page);
     const cost = page.getByRole("combobox", { name: "Cost status", exact: true });
+    for (const summary of await page.locator('details[id^="service-line-"] > summary').all()) {
+      await expandEditorSection(summary);
+    }
     const dialog = page.getByRole("alertdialog");
     await cost.selectOption("unknown");
     await expect(dialog).toContainText("clear all operation prices");
@@ -164,7 +342,9 @@ for (const recordKind of ["visit", "history"] as const) {
     const saved = await saving;
     expect(saved.ok(), await saved.text()).toBeTruthy();
     await page.getByRole("button", { name: "Service details" }).click();
+    await editServiceDetails(page);
     await expect(cost).toHaveValue("unknown");
+    await expandEditorSection(page.locator('details[id^="service-line-"] > summary').first());
     await expect(page.getByLabel("Line notes", { exact: true }).first()).toHaveValue("Keep these notes");
     const reopened = await request.get(recordPath, { headers });
     const after: HistoricalService | ServiceVisit = await reopened.json();
@@ -355,7 +535,6 @@ test.describe("installation pagination", () => {
     await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
     await page.getByRole("tab", { name: "Service", exact: true }).click();
     await page.getByRole("button", { name: "Log service visit" }).click();
-    await page.getByRole("button", { name: "Detailed mode" }).click();
     await page.getByRole("button", { name: "Add operation" }).click();
     await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
 
@@ -512,7 +691,6 @@ test("attributes backdated work to a transferred part on the original host", asy
   await page.goto(`/garage/${host.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Amplifier inspection before transfer");
-  await page.getByRole("button", { name: "Detailed mode" }).click();
   await page.getByRole("button", { name: "Add operation" }).click();
   await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
   const day = page.getByLabel("Completed date", { exact: true });
@@ -560,10 +738,8 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
 
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
-  await page.getByRole("button", { name: "Detailed mode" }).press("Enter");
   await page.getByRole("button", { name: "Add operation" }).click();
   await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("engine_oil.replace");
-  await expect(page.getByText("fluid exchanged", { exact: true })).toBeVisible();
   const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
   await page.getByRole("button", { name: "Preview effects" }).click();
   expect((await preview).ok()).toBeTruthy();
@@ -584,7 +760,9 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("Oil service fixture", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Service details" }).click();
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
+  const detail = page.getByRole("dialog", { name: "Oil service fixture" });
+  await expect(detail.getByRole("heading", { name: "Work performed" })).toBeVisible();
+  await expect(detail.getByRole("textbox")).toHaveCount(0);
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/maintenance");
@@ -592,6 +770,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   const detailsLink = page.getByRole("link", { name: "Service details" });
   const target = new URL((await detailsLink.getAttribute("href"))!, page.url());
   await detailsLink.click();
+  await editServiceDetails(page);
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
 
   const visitPath = new URL(page.url()).pathname;
@@ -658,6 +837,7 @@ test("keeps visit and line prices when editing a record saved at the previous cu
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
   await page.getByLabel("Title", { exact: true }).fill("Visit after precision change");
@@ -671,6 +851,7 @@ test("keeps visit and line prices when editing a record saved at the previous cu
   expect(saved.lines[0]).toMatchObject({ id: visit.lines[0]?.id, amountMinor: 3504 });
 
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("35.04");
   const maintenance = await request.get(`/api/v1/entities/${item.id}/maintenance?status=completed`, { headers });
@@ -807,10 +988,15 @@ test("edits allocated operations and retains visit links when correcting the inv
   await showCurrencyPrecision(page, first.id, 1);
   await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   const index = created.visits.findIndex(v => v.id === visit.id);
   const target = page.getByRole("group", { name: `Allocation ${index + 1}`, exact: true });
   await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
   await expect(target.getByLabel("Amount", { exact: true }).first()).toHaveValue("180.00");
+  await expandEditorSection(target.locator('details[id^="service-line-"] > summary').first());
+  for (const summary of await target.locator('details[id^="service-line-"] > summary').all()) {
+    await expandEditorSection(summary);
+  }
   await expect(target.getByLabel("Amount", { exact: true }).last()).toHaveValue("25.04");
   await target.getByLabel("Line notes", { exact: true }).fill("Retained line with revised notes");
   const editedResponse = page.waitForResponse(
@@ -832,10 +1018,12 @@ test("edits allocated operations and retains visit links when correcting the inv
   await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
   // The form follows the server order, which is stable across edits.
   for (const [i, v] of edited.visits.entries()) {
     const allocation = page.getByRole("group", { name: `Allocation ${i + 1}`, exact: true });
+    await expandEditorSection(page.locator('details[id^="service-allocation-"] > summary').nth(i));
     await allocation
       .getByLabel("Amount", { exact: true })
       .first()
@@ -859,6 +1047,7 @@ test("edits allocated operations and retains visit links when correcting the inv
   await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   const correctedIndex = corrected.visits.findIndex(v => v.id === visit.id);
   const readingAllocation = page.getByRole("group", { name: `Allocation ${correctedIndex + 1}`, exact: true });
   await expect(readingAllocation.getByLabel("Amount", { exact: true }).first()).toHaveValue("185.00");
@@ -992,7 +1181,6 @@ test("finds Garage operations by alias and confirms package work alongside a rec
   await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Alias, package and receipt");
-  await page.getByRole("button", { name: "Detailed mode" }).click();
   await page.getByRole("button", { name: "Add operation" }).click();
   const search = page.getByRole("searchbox", { name: "Search operations", exact: true });
   await search.fill("poly v belt");
@@ -1035,6 +1223,50 @@ test.describe("invoice receipt request races", () => {
   // These fixtures intercept actual browser requests. A claiming service
   // worker may bypass page.route, particularly in WebKit.
   test.use({ serviceWorkers: "block" });
+
+  test("keeps the service readable while retrying a shared invoice", async ({ page, request }) => {
+    const { session, headers } = await serviceSession(request, true, "usd");
+    const first = await serviceFixtureItem(request, headers, "Invoice service truck");
+    const second = await serviceFixtureItem(request, headers, "Invoice service trailer");
+    const created = await request.post("/api/v1/garage/service-invoices", {
+      headers,
+      data: {
+        requestKey: crypto.randomUUID(),
+        number: "TR-024",
+        currency: "usd",
+        totalMinor: 20000,
+        items: [first, second].map((item, index) => ({
+          itemId: item.id,
+          visit: {
+            title: index ? "Trailer inspection" : "Truck inspection",
+            date: "2025-12-01",
+            payer: "current_owner",
+            costKind: "actual",
+            currency: "usd",
+            totalMinor: 10000,
+            lines: [{ operationKey: "vehicle.inspect", operationRevision: 1, answers: {} }],
+          },
+        })),
+      },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const invoice: ServiceInvoiceView = await created.json();
+    await page.route("**/garage/service-invoices/" + invoice.id, route => route.fulfill({ status: 503 }), {
+      times: 1,
+    });
+    await setSessionCookies(page, session);
+    await page.goto("/garage/" + first.id + "?tab=service");
+    await page.getByRole("button", { name: "Service details" }).click();
+    const detail = page.getByRole("dialog", { name: "Truck inspection" });
+    await expect(detail.getByRole("heading", { name: "Work performed" })).toBeVisible();
+    await expect(detail.getByRole("alert")).toHaveText("Shared invoice details could not be loaded.");
+    await detail.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(detail.getByText("$200.00", { exact: true })).toBeVisible();
+    await expect(detail.getByRole("link", { name: "Trailer inspection" })).toHaveAttribute(
+      "href",
+      new RegExp("/item/" + second.id + "/maintenance\\?visit=")
+    );
+  });
 
   test("cancels a pending invoice-only receipt-details request without an unhandled watcher error", async ({
     page,
@@ -1209,6 +1441,7 @@ test("saves invoice-wide printed amounts from input events before blur", async (
   await setSessionCookies(page, session);
   await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   const amount = page.getByLabel("Amount as printed", { exact: true });
   await expect(amount).toHaveValue("5.00");
   const putBodies: unknown[] = [];
@@ -1279,6 +1512,7 @@ test("keeps allocated receipt reference amounts in the shared invoice currency",
   await setSessionCookies(page, session);
   await page.goto(`/garage/${first.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   const reference = page.getByLabel("Amount as printed", { exact: true });
   await expect(reference).toHaveValue("500");
   await reference.fill("550");
@@ -1318,6 +1552,7 @@ test("replaces a generic service line with window film and preserves the price",
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   const operation = page.getByRole("combobox", { name: "Operation", exact: true });
   await operation.selectOption({ label: "Install window film" });
   await page.getByLabel("Glazing positions", { exact: true }).fill("Front side windows and panoramic roof");
@@ -1331,6 +1566,7 @@ test("replaces a generic service line with window film and preserves the price",
   expect(saved.ok(), await saved.text()).toBeTruthy();
   await page.reload();
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   await expect(operation).toHaveValue("window_film.install");
   await expect(page.getByLabel("Glazing positions", { exact: true })).toHaveValue(
     "Front side windows and panoramic roof"
@@ -1364,7 +1600,6 @@ test("uses the bicycle inspection label in service editing and previews", async 
   await page.goto(`/garage/${id}?tab=service`);
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Bicycle inspection");
-  await page.getByRole("button", { name: "Detailed mode" }).click();
   await page.getByRole("button", { name: "Add operation" }).click();
   await page
     .getByRole("combobox", { name: "Operation", exact: true })
@@ -1379,6 +1614,7 @@ test("uses the bicycle inspection label in service editing and previews", async 
   });
   await page.getByRole("button", { name: "Save service record" }).click();
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   await expect(page.getByRole("combobox", { name: "Operation", exact: true }).locator("option:checked")).toHaveText(
     "Inspect complete bicycle"
   );
@@ -1444,9 +1680,10 @@ test.describe("superseded service visit request races", () => {
           );
           gates[name].resolve();
           expect((await response).ok()).toBeTruthy();
-          if (name === "B") await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Visit B");
+          if (name === "B") await expect(page.getByRole("dialog", { name: "Visit B" })).toBeVisible();
         }
-        await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Visit B");
+        await expect(page.getByRole("dialog", { name: "Visit B" })).toBeVisible();
+        await editServiceDetails(page);
         await page.getByLabel("Title", { exact: true }).fill("Edited B");
         const save = page.waitForResponse(
           r => r.request().method() === "PUT" && r.url().endsWith(`${path}/${records.B.id}`)

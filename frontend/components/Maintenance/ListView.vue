@@ -483,7 +483,7 @@
               v-if="props.currentItemId"
               size="sm"
               :disabled="!servicePanel?.ready"
-              @click="servicePanel?.openVisit(e.serviceVisitId)"
+              @click="servicePanel?.openVisit(e.serviceVisitId, $event)"
               >{{ t("service_log.details") }}</Button
             >
             <Button v-else as-child size="sm">

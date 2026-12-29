@@ -1,3 +1,4 @@
+import { editServiceDetails } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -30,7 +31,7 @@ test("opens the prior service record from an item without a vehicle profile", as
   const source = status.getByRole("link", { name: "Prior inspection evidence" });
   await expect(source).toHaveAttribute("href", `/item/${itemId}/maintenance?visit=${visit.id}`);
   await source.click();
-  await expect(page.getByRole("button", { name: "Save service record" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Prior inspection evidence" })).toBeVisible();
 });
 
 test("aborts a pending schedule delete when the collection changes", async ({ page, request }) => {
@@ -649,6 +650,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   const draft = panel.getByLabel("Name", { exact: true });
   await draft.fill("Unsaved preventive plan");
   await page.getByRole("button", { name: "Service details" }).click();
+  await editServiceDetails(page);
   await page.getByLabel("Completed date", { exact: true }).fill("2025-10-01");
   await page.route(
     `**${root}/schedules`,
@@ -672,7 +674,6 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Replacement inspection");
   await page.getByLabel("Completed date", { exact: true }).fill("2025-11-02");
-  await page.getByRole("button", { name: "Detailed mode" }).click();
   await page.getByRole("button", { name: "Add operation" }).click();
   await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("vehicle.inspect");
   const savedVisit = page.waitForResponse(
@@ -689,6 +690,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
 
   await page.goto(`/item/${itemId}/maintenance?visit=${replacement.id}`);
+  await editServiceDetails(page);
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
   await page.getByRole("button", { name: "Delete service record" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
