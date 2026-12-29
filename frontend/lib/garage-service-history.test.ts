@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import type { HistoricalService, MaintenanceEntryWithDetails, ServiceVisit } from "./api/types/data-contracts";
+import {
+  MaintenanceFilterStatus,
+  type HistoricalService,
+  type MaintenanceEntryWithDetails,
+  type ServiceVisit,
+} from "./api/types/data-contracts";
 import { FINISHED_SERVICE_HISTORY_CURSOR } from "./garage-service";
 import {
   loadServiceRecords,
@@ -499,6 +504,15 @@ describe("filters", () => {
   });
 });
 
+test("sorts and filters a visit before the year 1000 by its date", () => {
+  const visits = [visit(1, "0999-06-01")];
+  const effectiveStatus = MaintenanceFilterStatus.MaintenanceFilterStatusCompleted;
+  const log = [entry("old", "0999-06-01", { serviceVisitId: id(1), effectiveStatus, today })];
+  const list = serviceHistoryRecords(records({ log, visits, historical: [event(2, "0900-01-01")] }), today);
+  expect(list.map(record => record.day)).toEqual(["0999-06-01", "0900-01-01"]);
+  expect(list.filter(record => matchesServiceFilters(record, { dateTo: "2025-12-31" }))).toHaveLength(2);
+});
+
 describe("serviceHistoryStats", () => {
   const paid = (key: string, day: string, amount: number) =>
     entry(key, day, { countsAsSpend: true, spendAmount: amount });
@@ -532,6 +546,13 @@ describe("serviceHistoryStats", () => {
       ],
     });
     expect(result).toMatchObject({ records: 8, priced: 3, total: 150 });
+  });
+
+  test("rounds an amount only when it is shown", () => {
+    const usd = (amount: number | null) => amount!.toLocaleString("en-US", { style: "currency", currency: "USD" });
+    expect(usd(stats({ log: [paid("a", "2025-01-01", 1.004999999)] }).total)).toBe("$1.00");
+    const log = [1, 1, 1.01499999].map((cost, index) => paid(String(index), `2025-0${index + 1}-01`, cost));
+    expect(usd(stats({ log }).average)).toBe("$1.00");
   });
 
   test("averages only from three months with a known cost", () => {

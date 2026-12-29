@@ -30,6 +30,8 @@
       acceptRecordLink?: boolean;
       maintenance?: boolean;
       showHistory?: boolean;
+      /** The day of the records in the slot, which are read again more often than the ones here. */
+      today?: string;
       /** The vehicle's Service tab starts records from its own menu and lists them in the slot. */
       vehicle?: boolean;
       /** Where the provider, role and operation editor is shown instead of here. */
@@ -40,6 +42,7 @@
       maintenance: false,
       showHistory: true,
       acceptRecordLink: true,
+      today: "",
       directoryTarget: undefined,
     }
   );
@@ -138,10 +141,13 @@
   let controller: AbortController | undefined;
   let editorLoad: AbortController | undefined;
   let pendingHistory: Promise<void> | undefined;
+  const latestDay = computed(() => {
+    const loaded = history.value?.today ?? "";
+    return props.today > loaded ? props.today : loaded;
+  });
   const reconciliationMax = computed(() => {
-    const today = history.value?.today ?? "";
     const bound = reconcile.value?.dateTo;
-    return bound && bound < today ? bound : today;
+    return bound && bound < latestDay.value ? bound : latestDay.value;
   });
   let disposed = false;
   let editorRequest = 0;
@@ -854,7 +860,7 @@
           :item-id="itemId"
           :currency="history.currency"
           :exponent="currencyDigits"
-          :today="history.today"
+          :today="latestDay"
           :providers="providers"
           :attachments="attachments"
           :invoice="editInvoice"
@@ -867,7 +873,7 @@
             :key="`${editorKey}:${editVisit?.id ?? editHistory?.id ?? editAppointment?.id ?? legacyEntry?.id ?? 'new'}`"
             :item-id="itemId"
             :group-id="history.groupId"
-            :today="history.today"
+            :today="latestDay"
             :currency="history.currency"
             :exponent="currencyDigits"
             :operations="operations"

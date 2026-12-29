@@ -472,15 +472,29 @@
     await onSuccess(response.data);
   }
 
+  function editorIsAbout(id: string) {
+    return [
+      planDraft.value && planEditId.value,
+      clone.value?.id,
+      ruleDraft.value && rulePlanId.value,
+      contextDraft.value && contextEditId.value,
+      conditionDraft.value && conditionEditId.value,
+    ].includes(id);
+  }
+
   async function saved<T>(
-    action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
+    action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>,
+    /** The record that a command outside the editors changes. Only an editor about it is closed. */
+    subject?: string
   ) {
     if (busy.value) return;
-    const opened = (saving = editor);
+    const opened = editor;
+    if (!subject) saving = opened;
     try {
       return await run(action, async () => {
         // Another editor can have been opened while this one was saving.
-        if (opened === editor) closeEditors();
+        if (subject ? editorIsAbout(subject) : opened === editor) closeEditors();
+        else if (subject) closeRevisions();
         emit("changed");
         await load();
       });
@@ -505,7 +519,8 @@
       body: P & { requestKey: string },
       signal: AbortSignal
     ) => Promise<{ error: boolean; data: T }>,
-    mutableSlot?: string
+    mutableSlot?: string,
+    subject?: string
   ) {
     const scope = requests;
     if (!scope || scope.signal.aborted) return;
@@ -526,7 +541,7 @@
       const response = await action(groupId, itemId, { ...payload, requestKey }, signal);
       if (!response.error) pending.delete(slot);
       return response;
-    });
+    }, subject);
   }
 
   function catalogSaved() {
@@ -555,7 +570,7 @@
   function pausePlan(plan: SchedulePlanView) {
     openSetup();
     const draft = { ...schedulePlanDraft(plan), enabled: false };
-    return saved((id, item, signal) => api.garage.saveSchedulePlan(id, item, plan.id, draft, signal));
+    return saved((id, item, signal) => api.garage.saveSchedulePlan(id, item, plan.id, draft, signal), plan.id);
   }
 
   function editClone(plan: SchedulePlanView) {
@@ -807,8 +822,12 @@
       tone: "destructive",
     });
     if (isCanceled || !scope || scope.signal.aborted) return;
-    return saveOneShot(`delete:${resource}:${id}`, { expectedRevision: revision }, (groupId, itemId, body, signal) =>
-      api.garage.deleteScheduleRecord(groupId, itemId, resource, id, body, signal)
+    return saveOneShot(
+      `delete:${resource}:${id}`,
+      { expectedRevision: revision },
+      (groupId, itemId, body, signal) => api.garage.deleteScheduleRecord(groupId, itemId, resource, id, body, signal),
+      undefined,
+      id
     );
   }
 

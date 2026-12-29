@@ -726,6 +726,47 @@ test("keeps a plan that is started while another one is saved", async ({ page, r
   await expect(setup.getByLabel("Name", { exact: true })).toHaveValue("Second plan");
 });
 
+test("keeps a new plan's draft when another plan is deleted", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.plan(["Old plan"]);
+  await open(page, car);
+  const setup = page.getByTestId("service-setup");
+  await addService(page, "Add plan");
+  const name = setup.getByLabel("Name", { exact: true });
+  await name.fill("Unsaved plan");
+  const old = setup.locator("article").filter({ hasText: "Old plan" });
+  await old.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^Delete/ })
+    .click();
+  await expect(old).toHaveCount(0);
+  await expect(name).toHaveValue("Unsaved plan");
+});
+
+test("reconciles evidence of today although the tab was opened yesterday", async ({ page, request }) => {
+  const car = await vehicle(request);
+  const date = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  let old = true;
+  await page.route(
+    url => url.pathname === `${car.root}/service-history`,
+    async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      await route.fulfill({ response, json: old ? { ...json, today: yesterday } : json });
+    }
+  );
+  await open(page, car);
+  await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
+  await car.evidence({ title: "Wipers", precision: "day", dateFrom: date, dateTo: date });
+  old = false;
+  await returnToPage(page);
+  await rowOf(page, "Wipers").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await expect(rowOf(page, "Wipers")).toContainText("Confirmed visit");
+});
+
 test("asks which plan a new rule is for, and drops the other plan's preview", async ({ page, request }) => {
   const car = await vehicle(request);
   const [first, second] = await car.plan(["First plan", "Second plan"]);
@@ -1154,6 +1195,60 @@ test.describe("bookings", () => {
     await expect(upcoming.getByText("Could not load service appointments.")).toBeVisible();
     await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+  });
+
+  test("shows a new booking although the log cannot be read again", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    await car.post(`/appointments/${booking.id}/cancel`, { expectedRevision: booking.revision });
+    let fail = true;
+    await page.route(
+      url => url.pathname === `${car.root}/schedules`,
+      route => (fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.continue())
+    );
+    await open(page, car);
+    await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
+    const { statuses } = await car.read(`${car.root}/schedules`);
+    await car.post("/appointments", {
+      name: "After the log",
+      scheduledDate: "2098-03-01",
+      expectedRevision: 0,
+      targets: [statuses[0].occurrence],
+    });
+    await page.route(
+      url => url.pathname === `${car.root}/maintenance`,
+      route => route.fulfill({ status: 503, json: { error: "Unavailable" } })
+    );
+    fail = false;
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(page.getByText("Service records could not be refreshed.")).toBeVisible();
+    const bookings = page.getByTestId("service-appointments");
+    await expect(bookings.getByText("After the log", { exact: true })).toBeVisible();
+    await expect(bookings.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    await expect(bookings.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
+    await expect(bookings.getByText("No service appointments planned.")).toHaveCount(0);
+  });
+
+  test("does not claim that nothing is planned while bookings are left to read", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    const { items, bookedTargets } = await car.read(`${car.root}/appointments`);
+    const past = { ...items[0], id: crypto.randomUUID(), state: "cancelled", name: "Past booking" };
+    await page.route(
+      url => url.pathname === `${car.root}/maintenance`,
+      route => route.fulfill({ status: 503, json: { error: "Unavailable" } })
+    );
+    await page.route(isBookings(car.root), route =>
+      route.fulfill({
+        json: new URL(route.request().url()).searchParams.has("cursor")
+          ? { items, bookedTargets: [] }
+          : { items: [past], bookedTargets, nextCursor: booking.id },
+      })
+    );
+    await open(page, car);
+    const bookings = page.getByTestId("service-appointments");
+    await expect(bookings.getByText("Past appointments (1)")).toBeVisible();
+    await expect(bookings.getByText("No service appointments planned.")).toHaveCount(0);
+    await bookings.getByRole("button", { name: "Load more", exact: true }).click();
+    await expect(bookings.getByText("Workshop", { exact: true })).toBeVisible();
   });
 
   test("still manages bookings when the maintenance log cannot be loaded", async ({ page, request }) => {

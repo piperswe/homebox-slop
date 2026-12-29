@@ -6,7 +6,6 @@ import type {
   ServiceVisit,
 } from "./api/types/data-contracts";
 import { toDateOnlyString } from "./datelib/dateOnly";
-import { GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
 import { FINISHED_SERVICE_HISTORY_CURSOR } from "./garage-service";
 import { dateOrEmpty } from "./overview/dates";
 import { maintenanceUrgency } from "./overview/maintenance";
@@ -239,10 +238,12 @@ export function serviceHistoryRecords(records: ServiceRecords, today: string): S
     .filter(entry => maintenanceUrgency(entry, today) === "completed")
     .map((entry): ServiceHistoryRecord => {
       const visit = entry.serviceVisitId ? visits.get(entry.serviceVisitId) : undefined;
+      const day = toDateOnlyString(visit?.date ?? entry.completedDate);
       const base = {
         id: entry.id,
         title: visit?.title ?? entry.name,
-        day: dateOrEmpty(visit?.date ?? entry.completedDate),
+        // Service dates start at the year 100. An earlier one means that there is no date.
+        day: day < "0100" ? "" : day,
       };
       return entry.serviceVisitId ? { ...base, kind: "visit", entry, visit } : { ...base, kind: "entry", entry };
     });
@@ -337,7 +338,8 @@ function knownSpend(
   return { amount: totalMinor / 10 ** currencyExponent, month: month === dateTo?.slice(0, 7) ? month : "" };
 }
 
-const DECIMALS = GARAGE_MAX_CURRENCY_EXPONENT;
+// Far more than a currency has, so that an amount is rounded only when it is shown.
+const DECIMALS = 20;
 
 /** An amount as a whole number of its smallest unit. Intl reads it as it is written, 0.1 as 0.1. */
 function units(amount: number): bigint {

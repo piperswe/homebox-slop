@@ -101,6 +101,7 @@
   // The bookings and the log are separate requests, so an older answer of one can arrive
   // after a newer one of the other. A pending booking is shown only where they agree, or
   // when it was saved here after the log was read. Otherwise the tab shows the log's entry.
+  const readAt = ref(-Infinity);
   const logged = computed(() => new Map(props.log?.log.map(entry => [entry.appointmentId, entry])));
   function agrees(row: ServiceAppointmentView) {
     if (!props.log || (savedAt.get(row.id) ?? -Infinity) > props.log.startedAt) return true;
@@ -115,17 +116,25 @@
       dateOrEmpty(entry.scheduledDate) === dateOrEmpty(row.scheduledDate)
     );
   }
-  const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && agrees(row)));
-  const pastRows = computed(() => rows.value.filter(row => row.state !== "pending" && agrees(row)));
+  /**
+   * The log is asked again where it does not agree, but that can fail. A booking that it
+   * does not have is on no other list, so one that was read later is shown until then.
+   */
+  function visible(row: ServiceAppointmentView) {
+    return agrees(row) || (!logged.value.has(row.id) && readAt.value >= (props.log?.startedAt ?? 0));
+  }
+  const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && visible(row)));
+  const pastRows = computed(() => rows.value.filter(row => row.state !== "pending" && visible(row)));
   /** Bookings that this panel shows, so that the tab does not repeat them. */
   const shown = computed(() => new Set([...pendingRows.value, ...pastRows.value].map(row => row.id)));
-  const onlyLogged = computed(
-    () =>
-      props.vehicle &&
-      !!props.log?.log.some(
-        entry => entry.appointmentId && !entry.serviceVisitId && !shown.value.has(entry.appointmentId)
-      )
-  );
+  /** The log or a page that is not read yet can have a booking that this panel does not show. */
+  const othersPossible = computed(() => {
+    if (!props.vehicle) return false;
+    if (!props.log) return !!nextCursor.value;
+    return props.log.log.some(
+      entry => entry.appointmentId && !entry.serviceVisitId && !shown.value.has(entry.appointmentId)
+    );
+  });
   const groups = computed(() =>
     props.vehicle
       ? [
@@ -136,7 +145,6 @@
   );
   let followed: typeof props.log;
   let compared: typeof props.log;
-  let readAt = -Infinity;
   const cursors = new Set<string>();
   const relogged = new Set<string>();
   /**
@@ -154,7 +162,7 @@
     const visits = new Set(log.log.map(entry => entry.serviceVisitId));
     const unlike = rows.value.filter(row => !agrees(row) || (row.visitId && !visits.has(row.visitId)));
     // The log does not have the work of a booking, so older bookings are read again even if they look the same.
-    if (followed !== log && (missing || readAt < log.startedAt)) {
+    if (followed !== log && (missing || readAt.value < log.startedAt)) {
       followed = log;
       void load();
       return;
@@ -203,7 +211,7 @@
         const { items } = result.data;
         rows.value = cursor ? [...new Map([...rows.value, ...items].map(row => [row.id, row])).values()] : items;
         if (!cursor) {
-          readAt = startedAt;
+          readAt.value = startedAt;
           bookedTargets.value = result.data.bookedTargets ?? [];
           bookingSummaryReady.value = true;
         }
@@ -454,7 +462,7 @@
       </fieldset>
     </form>
     <p
-      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !onlyLogged && !draft"
+      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !othersPossible && !draft"
       class="text-sm text-muted-foreground"
     >
       {{ t(vehicle ? "garage.appointments.none_pending" : "garage.appointments.empty") }}

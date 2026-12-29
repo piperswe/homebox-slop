@@ -207,6 +207,7 @@
           vehicle
           maintenance
           :show-history="false"
+          :today="records?.today"
           :item-id="itemId"
           :accept-record-link="acceptRecordLink"
           :directory-target="directoryTarget"
