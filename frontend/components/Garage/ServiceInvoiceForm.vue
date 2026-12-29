@@ -614,6 +614,7 @@
           >{{ t("service_log.receipt") }}
           <FormSelect
             v-model="receipt"
+            class="min-w-44"
             :options="[
               { value: '', label: t('service_log.choose') },
               ...attachments.map(a => ({ value: a.id, label: a.title })),

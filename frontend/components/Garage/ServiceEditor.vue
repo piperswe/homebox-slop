@@ -802,6 +802,7 @@
               >{{ t("service_log.attachment") }}
               <FormSelect
                 v-model="attachmentId"
+                class="min-w-44"
                 :options="[
                   { value: '', label: t('service_log.choose') },
                   ...attachments.map(att => ({ value: att.id, label: att.title })),
@@ -812,6 +813,7 @@
               >{{ t("service_log.evidence_kind") }}
               <FormSelect
                 v-model="evidenceKind"
+                class="min-w-44"
                 :options="[
                   { value: 'receipt', label: t('service_log.receipt') },
                   { value: 'service_history', label: t('service_log.history_evidence') },

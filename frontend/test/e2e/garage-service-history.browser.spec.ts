@@ -402,7 +402,7 @@ test("does not move a button away while it is pressed", async ({ page, request }
     await page.getByRole("button", { name: "Save service record" }).click();
     await expect(rowOf(page, `Saved before ${path}`)).toBeVisible();
     await asked.promise;
-    await expect(upcomingOf(page).getByRole("status")).toHaveText("Loading…");
+    await expect(upcomingOf(page).getByRole("status").first()).toHaveText("Loading…");
     await expect(details).toBeEnabled();
     await details.hover();
     await page.mouse.down();

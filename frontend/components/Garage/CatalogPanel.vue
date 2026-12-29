@@ -441,7 +441,7 @@
           >{{ selectorLabel(key) }}
           <FormSelect
             v-model="answers[key]"
-            class="max-w-72"
+            class="min-w-44 max-w-72"
             :options="[
               { value: '', label: t('garage.catalog.choose') },
               ...[...options].map(option => ({ value: option, label: option })),
