@@ -1,0 +1,25 @@
+frontend/components/Garage/SchedulePanel.vue
+  s_07a18cadcf9dc4::t_8c76e51333593a 1217
+  s_07a18cadcf9dc4::t_b71943ec42fbdb 1218
+  s_07a18cadcf9dc4::t_37e6517483d5a1 2,432-434,976-985,1220-1225
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_07a18cadcf9dc4::t_8c76e51333593a 640-643
+  s_07a18cadcf9dc4::t_37e6517483d5a1 2,842,892,894,903,928,930,951,954-955
+  s_07a18cadcf9dc4::t_b71943ec42fbdb 923-927
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e5ec4a7f23c93d8680fde4b64f0b169780e5c8e1",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
