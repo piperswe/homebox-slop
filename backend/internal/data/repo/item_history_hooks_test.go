@@ -807,16 +807,11 @@ func TestHistory_CustomFieldResaveWithoutIDs(t *testing.T) {
 		ids[f.Name] = f.ID
 	}
 
-	ref := uuid.New()
-	withRef := textField(historyFieldUPC, "0123")
-	withRef.ClientRef = &ref
-	again := saveFields(t, env, e.ID, withRef, textField("Jaw", "100 mm"))
+	again := saveFields(t, env, e.ID, textField(historyFieldUPC, "0123"), textField("Jaw", "100 mm"))
 	assert.Len(t, env.history(t, e.ID), len(before), "an unchanged resave without IDs records nothing")
 	for _, f := range again.Fields {
 		assert.Equal(t, ids[f.Name], f.ID, "field %q keeps its row", f.Name)
 	}
-	assert.Equal(t, ids[historyFieldUPC], again.CreatedFieldIDs[ref.String()],
-		"a client reference resolves to the row the field was matched to")
 
 	saveFields(t, env, e.ID, textField(historyFieldUPC, "0456"), textField("Jaw", "100 mm"))
 	after := env.history(t, e.ID)
@@ -824,6 +819,21 @@ func TestHistory_CustomFieldResaveWithoutIDs(t *testing.T) {
 	last := after[len(after)-1]
 	assert.Equal(t, ids[historyFieldUPC], *last.RefID)
 	assert.JSONEq(t, `{"name":"UPC","type":"text","value":"0456"}`, string(last.New))
+}
+
+// A field the editor just added carries a client reference. It is a new row
+// even when a field of the same name was removed in the same save.
+func TestHistory_CustomFieldWithClientRefIsNew(t *testing.T) {
+	env := sqliteEnv()
+	e := env.item(t, "Bench vise")
+	saved := saveFields(t, env, e.ID, textField("Jaw", "100 mm"))
+	ref := uuid.New()
+	added := textField("Jaw", "100 mm")
+	added.ClientRef = &ref
+	again := saveFields(t, env, e.ID, added)
+	require.Len(t, again.Fields, 1)
+	assert.NotEqual(t, saved.Fields[0].ID, again.Fields[0].ID)
+	assert.Equal(t, again.Fields[0].ID, again.CreatedFieldIDs[ref.String()])
 }
 
 // Two fields may share a name. Without IDs there is no telling which is

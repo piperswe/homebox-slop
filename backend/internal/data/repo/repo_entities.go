@@ -2785,7 +2785,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 
 // matchFieldsByName pairs incoming custom fields that carry no ID with the
 // rows they mean, by index into incoming. Fields sent with an ID claim their
-// rows first. Of the rest, a field is paired only when it is the one incoming
+// rows first, and a field with a client reference is always new. Of the rest, a field is paired only when it is the one incoming
 // field, and the row the one unclaimed row, with that name and type: several
 // fields may share a name, and guessing between them would move a value to
 // the wrong one.
@@ -2806,7 +2806,9 @@ func matchFieldsByName(existing []*ent.EntityField, incoming []EntityFieldData) 
 	}
 	wanted := map[key][]int{}
 	for i, f := range incoming {
-		if f.ID == uuid.Nil {
+		// A client reference marks a field the editor just added. It is a
+		// new field even when one with its name was removed in the same save.
+		if f.ID == uuid.Nil && f.ClientRef == nil {
 			k := key{f.Name, f.Type}
 			wanted[k] = append(wanted[k], i)
 		}
