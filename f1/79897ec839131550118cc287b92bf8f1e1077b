@@ -1,0 +1,80 @@
+frontend/components/AI/ProfileFields.vue
+  s_05f027980c6f1a::t_3ca87335e87d16 40-41
+frontend/pages/collection/index/ai.vue
+  s_05f027980c6f1a::t_75cbb38457c6fc 938-942
+  s_05f027980c6f1a::t_3ca87335e87d16 395-396,400-420,661,1018-1105,1250-1251
+backend/app/api/static/docs/swagger.yaml
+  s_05f027980c6f1a::t_75cbb38457c6fc 276-278
+backend/internal/ai/adapters.go
+  s_05f027980c6f1a::t_a55713e1d3126a 24-25
+backend/app/api/static/docs/openapi-3.json
+  s_05f027980c6f1a::t_75cbb38457c6fc 17045-17048
+backend/internal/ai/probe_enrich_test.go
+  s_05f027980c6f1a::t_8b45fda9d81aa9 52-53,56-57,106-107,119,135,138,140,192-193,203,211,221,223,225,232,277,288-289,358-362,374,381,458,461,468,496,502
+  s_05f027980c6f1a::t_c876482830eb32 113-116,304-306,337-338
+  s_05f027980c6f1a::t_99982d414ec56c 154
+  s_05f027980c6f1a::t_a55713e1d3126a 260-262
+  s_05f027980c6f1a::t_207f63cfa91574 147-153
+  s_05f027980c6f1a::t_bf7710e1fb2d67 1-51,54-55,58-105,108-112,117-118,120-134,136-137,139,141-146,155-191,194-202,204-210,212-220,222,224,226-231,233-259,263-276,278-287,290-303,307-336,339-357,363-373,375-380,382-457,459-460,462-467,469-495,497-501,503-552
+backend/app/api/static/docs/openapi-3.yaml
+  s_05f027980c6f1a::t_75cbb38457c6fc 10329-10331
+docs/public/api/swagger-2.0.json
+  s_05f027980c6f1a::t_75cbb38457c6fc 15650-15653
+backend/internal/ai/requirements_enrich_test.go
+  s_05f027980c6f1a::t_8b45fda9d81aa9 22-26,31-32,51,71,83,122-123,141-142,147,181,185
+docs/public/api/openapi-3.0.json
+  s_05f027980c6f1a::t_75cbb38457c6fc 17045-17048
+backend/internal/ai/catalog.go
+  s_05f027980c6f1a::t_a55713e1d3126a 190-191
+docs/public/api/openapi-3.0.yaml
+  s_05f027980c6f1a::t_75cbb38457c6fc 10329-10331
+frontend/locales/en.json
+  s_05f027980c6f1a::t_3ca87335e87d16 6422-6433
+backend/internal/ai/tools_test.go
+  s_05f027980c6f1a::t_bf7710e1fb2d67 33-34,42-47,53-55
+  s_05f027980c6f1a::t_8b45fda9d81aa9 188
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_05f027980c6f1a::t_719935999e0ae4 121-137,139,141,143-146
+  s_05f027980c6f1a::t_90be3fd651d0c5 138,140,142,147
+backend/internal/ai/publication.go
+  s_05f027980c6f1a::t_a55713e1d3126a 54-57,97-100,105,113-115,213,377-381,383
+docs/public/api/swagger-2.0.yaml
+  s_05f027980c6f1a::t_75cbb38457c6fc 276-278
+backend/internal/ai/probe.go
+  s_05f027980c6f1a::t_207f63cfa91574 344,353-354,364
+  s_05f027980c6f1a::t_a55713e1d3126a 9,14,39-40,98-100,126-128,148,151,262-264,270-343,345-346,350-352,355-363,365-369
+  s_05f027980c6f1a::t_fdb7e91956a026 347-349
+  s_05f027980c6f1a::t_354ace0d2a4fa2 370
+backend/app/api/ai_probe_test.go
+  s_05f027980c6f1a::t_f2dd22739a4c64 65
+  s_05f027980c6f1a::t_986f0c0de66da8 7,10,17,19,26-32
+  s_05f027980c6f1a::t_fdb7e91956a026 1-6,8-9,11-16,18,20-25,33-55,57-64,66-76,78-91,93,101,104-113,117-123,127-133,137-138
+  s_05f027980c6f1a::t_8b45fda9d81aa9 56,77,92,94-100,102-103,114-116,124-126,134-136
+backend/internal/ai/secrets.go
+  s_05f027980c6f1a::t_a55713e1d3126a 91-117
+backend/app/api/static/docs/docs.go
+  s_05f027980c6f1a::t_75cbb38457c6fc 15653-15656
+backend/internal/ai/resolver.go
+  s_05f027980c6f1a::t_a55713e1d3126a 268-270,272-276,306-310,318-351
+backend/app/api/static/docs/swagger.json
+  s_05f027980c6f1a::t_75cbb38457c6fc 15650-15653
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_05f027980c6f1a::t_4d56a40910f069 82-84,274,279-307,319
+  s_05f027980c6f1a::t_fdb7e91956a026 4,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f179897ec839131550118cc287b92bf8f1e1077b",
+  "prompts": {},
+  "sessions": {
+    "s_05f027980c6f1a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83d52b67-7e02-4888-85d2-8bdb8ec47514",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
