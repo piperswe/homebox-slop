@@ -19,6 +19,28 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
+func TestGenerationZeroKeepsVisualSearch(t *testing.T) {
+	ctx := t.Context()
+	db := openMigratedTestDB(t)
+	group, _ := newTestFixture(t, db)
+	var cfg config.Config
+	cfg.Search.Driver = DriverEmbedding
+	cfg.Search.Embedding = config.EmbeddingConf{Experimental: true, ImageSearch: true}
+	rt := ai.Open(db.Sql(), &cfg, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
+	e := newEmbeddingEngineWithProvider(embed.Unavailable(), cfg.Search.Embedding, db, nil, false, rt)
+	defer func() { _ = e.Close() }()
+	scope := ai.Scope{Group: group.ID, Actor: uuid.New()}
+	require.True(t, e.ForGroup(ctx, group.ID).ImageSearchEnabled())
+	v, err := rt.SaveDraft(ctx, scope, 0, ai.Settings{})
+	require.NoError(t, err)
+	require.Same(t, e, e.ForGroup(ctx, group.ID))
+	plan, err := rt.Plan(ctx, scope, v, false)
+	require.NoError(t, err)
+	_, err = rt.Apply(ctx, scope, ai.Approval{Version: v, Digest: plan.Digest, Clear: true}, false)
+	require.NoError(t, err)
+	require.False(t, e.ForGroup(ctx, group.ID).ImageSearchEnabled())
+}
+
 func TestGenerationSwitch(t *testing.T) {
 	ctx := t.Context()
 	db := openMigratedTestDSN(t, "file:"+filepath.Join(t.TempDir(), "index.db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1")

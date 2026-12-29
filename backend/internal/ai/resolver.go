@@ -25,9 +25,6 @@ func Open(db *sql.DB, cfg *config.Config, limits *embed.InferenceLimits, check I
 // Deployment returns the sanitized migration preview.
 func (rt *Runtime) Deployment() Deployment { return rt.deployment }
 
-// ManagedOnly permits a database fallback during initial embedding setup.
-func (rt *Runtime) ManagedOnly() bool { return rt != nil && !rt.hasLegacy(FeatureSearch) }
-
 // Limits returns the admission pool shared by legacy and managed calls.
 func (rt *Runtime) Limits() *embed.InferenceLimits { return rt.limits }
 

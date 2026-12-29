@@ -82,7 +82,9 @@ func (e *EmbeddingEngine) ForGroup(ctx context.Context, gid uuid.UUID) *Embeddin
 	}
 	actor, _ := ctx.Value(actorKey{}).(uuid.UUID)
 	s, err := e.runtime.Resolve(ctx, ai.Scope{Group: gid, Actor: actor})
-	if err == nil && !s.Managed && !e.runtime.ManagedOnly() {
+	// Until the first publication, keep every deployment feature, including
+	// local visual search on instances without a text API key.
+	if err == nil && !s.Managed {
 		return e
 	}
 	return e.scoped(ctx, s, actor, err == nil)
