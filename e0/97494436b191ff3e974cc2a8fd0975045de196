@@ -1,0 +1,27 @@
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_a22b5dc46efad1::t_3f9db948fcbdbc 309-311
+frontend/components/Garage/CaptureReview.vue
+  s_a22b5dc46efad1::t_e2048743e02fbb 608,815-817,821
+frontend/components/Garage/ConnectorPanel.vue
+  s_a22b5dc46efad1::t_e2048743e02fbb 422,426,440,504
+frontend/components/Garage/CapturePanel.vue
+  s_a22b5dc46efad1::t_3f9db948fcbdbc 496
+docs/superpowers/evidence/native-controls/README.md
+  s_a22b5dc46efad1::t_96496ee95ac478 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e097494436b191ff3e974cc2a8fd0975045de196",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
