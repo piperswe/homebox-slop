@@ -1,11 +1,13 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { serviceDraftLineTotal, validateServiceForm } from "~/lib/service-form";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import {
     convertedPriceExponent,
     decimalAmount,
+    formattedServiceAmount,
     historicalBounds,
     minorUnits,
     newServiceLineDraft,
@@ -58,7 +60,6 @@
     () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
   const existing = props.history ?? props.visit;
-  const detailed = ref(props.historical || !!props.appointment || !!existing?.lines.length);
   const title = ref(existing?.title ?? props.appointment?.name ?? props.legacy?.name ?? "");
   const notes = ref(existing?.notes ?? props.appointment?.notes ?? props.legacy?.description ?? "");
   const date = ref(props.visit?.date ? String(props.visit.date) : String(props.legacy?.completedDate || props.today));
@@ -127,18 +128,22 @@
   const busy = ref(false);
   const preview = ref<ServiceVisit>();
   const key = ref(crypto.randomUUID());
-  const appointmentSelection = ref<Record<string, string>>({});
+  const appointmentSelection = ref<Record<string, string | undefined>>({});
   const appointmentTargets = computed(
     () => props.appointment?.targets.filter(target => target.outcome === "pending") ?? []
   );
+  const form = ref<HTMLFormElement>();
+  const operationEditor = ref<InstanceType<typeof ServiceOperationEditor>>();
   const heading = ref<HTMLElement>();
   const headingId = useId();
 
   onMounted(() => {
-    if (props.appointment) heading.value?.focus();
+    if (props.appointment || existing) heading.value?.focus();
   });
 
-  const lines = ref(serviceLineDrafts(existing?.lines, existing?.currencyExponent ?? props.exponent));
+  const lines = ref(
+    serviceLineDrafts(existing?.lines, existing?.currency ? existing.currencyExponent : props.exponent)
+  );
   const {
     currency: transactionCurrency,
     foreign,
@@ -162,9 +167,30 @@
     precision.value === "year" ? "text" : precision.value === "month" ? "month" : "date"
   );
 
+  const balance = computed(() => {
+    if (!["actual", "estimate"].includes(costKind.value) || priceExponent.value < 0) return "";
+    try {
+      const total = minorUnits(amount.value, priceExponent.value, locale.value);
+      if (total == null) return "";
+      let remainder = total;
+      for (const line of lines.value) {
+        const cost = serviceDraftLineTotal(line, priceExponent.value, locale.value);
+        if (cost == null) return "";
+        remainder -= cost;
+      }
+      if (Number.isSafeInteger(remainder)) {
+        return formattedServiceAmount(remainder, priceExponent.value, transactionCurrency.value, locale.value);
+      }
+    } catch {
+      // Invalid amounts are handled by the form and the save endpoint.
+    }
+    return "";
+  });
+
   function matchingLines(target: ServiceAppointmentWorkView) {
     return lines.value.filter(
       line =>
+        !line.packagePending &&
         line.definition?.key === target.target.operation &&
         line.definition.effect === target.target.effect &&
         (line.roleId || wholeItemRole) === target.target.roleId
@@ -178,14 +204,36 @@
     );
   }
 
-  function addBookedLine(target: ServiceAppointmentWorkView) {
-    const operation = bookedOperation(target);
-    if (!operation || !current.value || busy.value) return;
-    const role = props.roles.find(role => role.id === target.target.roleId);
-    const line = newServiceLineDraft(operation, role?.id);
-    lines.value.push(line);
-    appointmentSelection.value[target.id] = line.id;
+  function linkedLine(target: ServiceAppointmentWorkView) {
+    return matchingLines(target).find(line => line.id === appointmentSelection.value[target.id]);
   }
+
+  function addBookedLine(target: ServiceAppointmentWorkView) {
+    if (!target.available || !current.value || busy.value) return;
+    const matches = matchingLines(target);
+    if (matches.length > 1) return;
+    let line = matches[0];
+    if (!line) {
+      const operation = bookedOperation(target);
+      if (!operation || lines.value.length >= 100) return;
+      const role = props.roles.find(role => role.id === target.target.roleId);
+      line = newServiceLineDraft(operation, role?.id);
+      lines.value.push(line);
+    }
+    appointmentSelection.value[target.id] = line.id;
+    void operationEditor.value?.revealLine(line.id);
+  }
+
+  watch(
+    lines,
+    () => {
+      for (const target of appointmentTargets.value) {
+        if (appointmentSelection.value[target.id] && !linkedLine(target))
+          appointmentSelection.value[target.id] = undefined;
+      }
+    },
+    { deep: true }
+  );
 
   function selectedTargets() {
     return appointmentTargets.value.flatMap(target => {
@@ -262,8 +310,18 @@
   async function submit(check = false) {
     if (!current.value || busy.value) return;
     error.value = "";
-    if (lines.value.some(line => line.partSelectionInvalid)) {
-      error.value = t("garage_parts.choose_valid_part");
+    if (!check && !(await validateServiceForm(form.value))) return;
+    if (!current.value || busy.value) return;
+    const invalidLine = lines.value.find(line => line.partSelectionInvalid || !line.definition || line.packagePending);
+    if (invalidLine) {
+      await operationEditor.value?.revealLine(invalidLine.id);
+      error.value = t(
+        invalidLine.partSelectionInvalid
+          ? "garage_parts.choose_valid_part"
+          : invalidLine.packagePending
+            ? "service_log.package_pending"
+            : "service_log.operation_required"
+      );
       return;
     }
     busy.value = true;
@@ -419,16 +477,19 @@
 </script>
 
 <template>
-  <form class="space-y-4 rounded-lg border p-4" :aria-labelledby="headingId" @submit.prevent="submit()">
+  <form
+    ref="form"
+    novalidate
+    class="space-y-4 rounded-lg border p-4"
+    :aria-labelledby="headingId"
+    @submit.prevent="submit()"
+  >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 :id="headingId" ref="heading" tabindex="-1" class="text-base font-semibold">
         {{
           t(appointment ? "garage.appointments.complete" : historical ? "service_log.historical" : "service_log.visit")
         }}
       </h3>
-      <Button v-if="!appointment" type="button" size="sm" variant="outline" @click="detailed = !detailed">
-        {{ t(detailed ? "service_log.quick" : "service_log.detailed") }}
-      </Button>
     </div>
     <fieldset :disabled="!current || busy" class="space-y-4">
       <div class="grid gap-3 sm:grid-cols-2">
@@ -504,62 +565,6 @@
             </select>
           </label>
         </template>
-        <label class="grid gap-1"
-          >{{ t("service_log.payer") }}
-          <select v-model="payer" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
-            <option v-for="value in ['current_owner', 'previous_owner', 'unknown']" :key="value" :value="value">
-              {{ t(`service_log.payers.${value}`) }}
-            </option>
-          </select>
-        </label>
-        <label class="grid gap-1"
-          >{{ t("service_log.cost_kind") }}
-          <select
-            :value="costKind"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            @change="changeCostKind($event.target as HTMLSelectElement)"
-          >
-            <option v-for="value in ['unknown', 'actual', 'no_charge', 'estimate']" :key="value" :value="value">
-              {{ t(`service_log.costs.${value}`) }}
-            </option>
-          </select>
-        </label>
-        <label v-if="!historical && costKind !== 'unknown'" class="grid gap-1">
-          {{ t("ownership.currency") }}
-          <select v-model="transactionCurrency" class="min-h-10 rounded border bg-background px-2">
-            <option v-for="choice in currencyChoices" :key="choice" :value="choice">
-              {{ choice.toUpperCase() }}
-            </option>
-          </select>
-        </label>
-        <template v-if="!historical && costKind !== 'unknown' && costKind !== 'no_charge' && foreign">
-          <label class="grid gap-1"
-            >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
-            <input v-model="converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
-          </label>
-          <label class="grid gap-1"
-            >{{ t("ownership.conversion_source") }}
-            <input
-              v-model="conversionSource"
-              :required="converted !== ''"
-              maxlength="255"
-              class="min-h-10 rounded border bg-background px-2"
-            />
-          </label>
-        </template>
-        <label v-if="costKind === 'actual' || costKind === 'estimate'" class="grid gap-1"
-          >{{
-            t("service_log.total", {
-              currency: transactionCurrency.toUpperCase(),
-            })
-          }}
-          <input
-            v-model="amount"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            inputmode="decimal"
-            required
-          />
-        </label>
       </div>
       <label class="grid gap-1"
         >{{ t("service_log.notes")
@@ -569,11 +574,159 @@
           maxlength="2500"
         />
       </label>
+      <section class="space-y-2 rounded-md border bg-muted/30 p-3">
+        <h4 class="font-medium">{{ t("service_log.cost_summary") }}</h4>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid gap-1"
+            >{{ t("service_log.payer") }}
+            <select v-model="payer" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
+              <option v-for="value in ['current_owner', 'previous_owner', 'unknown']" :key="value" :value="value">
+                {{ t(`service_log.payers.${value}`) }}
+              </option>
+            </select>
+          </label>
+          <label class="grid gap-1"
+            >{{ t("service_log.cost_kind") }}
+            <select
+              :value="costKind"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              @change="changeCostKind($event.target as HTMLSelectElement)"
+            >
+              <option v-for="value in ['unknown', 'actual', 'no_charge', 'estimate']" :key="value" :value="value">
+                {{ t(`service_log.costs.${value}`) }}
+              </option>
+            </select>
+          </label>
+          <label v-if="!historical && costKind !== 'unknown'" class="grid gap-1">
+            {{ t("ownership.currency") }}
+            <select v-model="transactionCurrency" class="min-h-10 rounded border bg-background px-2">
+              <option v-for="choice in currencyChoices" :key="choice" :value="choice">
+                {{ choice.toUpperCase() }}
+              </option>
+            </select>
+          </label>
+          <template v-if="!historical && costKind !== 'unknown' && costKind !== 'no_charge' && foreign">
+            <label class="grid gap-1"
+              >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
+              <input v-model="converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
+            </label>
+            <label class="grid gap-1"
+              >{{ t("ownership.conversion_source") }}
+              <input
+                v-model="conversionSource"
+                :required="converted !== ''"
+                maxlength="255"
+                class="min-h-10 rounded border bg-background px-2"
+              />
+            </label>
+          </template>
+          <label v-if="costKind === 'actual' || costKind === 'estimate'" class="grid gap-1"
+            >{{
+              t("service_log.total", {
+                currency: transactionCurrency.toUpperCase(),
+              })
+            }}
+            <input
+              v-model="amount"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              inputmode="decimal"
+              required
+            />
+          </label>
+        </div>
+        <p v-if="balance" class="text-sm text-muted-foreground">
+          {{ t("service_log.unallocated", { amount: balance }) }}
+        </p>
+      </section>
       <label v-if="legacy" class="flex gap-2"
         ><input v-model="confirmLegacyDate" type="checkbox" />{{ t("service_log.confirm_legacy") }}</label
       >
-      <template v-if="detailed">
-        <div class="grid gap-3 sm:grid-cols-2">
+      <fieldset v-if="appointment" class="space-y-3 rounded-md border p-3">
+        <legend class="px-1 font-medium">
+          {{ t("garage.appointments.performed") }}
+        </legend>
+        <p class="text-sm text-muted-foreground">
+          {{ t("garage.appointments.remainder") }}
+        </p>
+        <ul class="space-y-2">
+          <li v-for="target in appointmentTargets" :key="target.id" class="space-y-2 rounded border p-3 text-sm">
+            <p class="font-medium">
+              {{
+                [target.name, roles.find(role => role.id === target.target.roleId)?.name].filter(Boolean).join(" · ")
+              }}
+            </p>
+            <template v-if="linkedLine(target)">
+              <p class="text-muted-foreground">
+                {{
+                  t("service_log.booked_work_linked", {
+                    operation: operationLabel(linkedLine(target)!.definition!, linkedLine(target)!),
+                  })
+                }}
+              </p>
+              <Button type="button" size="sm" variant="outline" @click="appointmentSelection[target.id] = undefined">
+                {{ t("service_log.booked_work_unlink") }}
+              </Button>
+            </template>
+            <template v-else-if="target.available && matchingLines(target).length > 1">
+              <label class="grid gap-1">
+                {{ t("garage.appointments.performed") }}
+                <select v-model="appointmentSelection[target.id]" class="rounded border bg-background p-2">
+                  <option :value="undefined">
+                    {{ t("garage.appointments.unperformed") }}
+                  </option>
+                  <option v-for="line in matchingLines(target)" :key="line.id" :value="line.id">
+                    {{
+                      t("garage.appointments.actual_line", {
+                        number: lines.indexOf(line) + 1,
+                        name: operationLabel(line.definition!, line),
+                      })
+                    }}
+                  </option>
+                </select>
+              </label>
+            </template>
+            <Button
+              v-else
+              type="button"
+              size="sm"
+              variant="outline"
+              :disabled="!target.available || !(bookedOperation(target) || matchingLines(target).length)"
+              @click="addBookedLine(target)"
+            >
+              {{
+                t(target.available ? "garage.appointments.add_performed" : "garage.appointments.outcomes.unavailable")
+              }}
+            </Button>
+            <p v-if="!linkedLine(target) && matchingLines(target).length" class="text-muted-foreground">
+              {{ t("service_log.booked_work_unlinked") }}
+            </p>
+          </li>
+        </ul>
+      </fieldset>
+      <ServiceOperationEditor
+        ref="operationEditor"
+        v-model="lines"
+        compact
+        :group-id="groupId"
+        :item-id="itemId"
+        :day="date"
+        :price-exponent="priceExponent"
+        :price-lines="costKind !== 'unknown' && costKind !== 'no_charge'"
+        :operations="operations"
+        :roles="roles"
+        :historical="historical"
+      />
+      <details class="rounded-md border p-3">
+        <summary class="cursor-pointer break-words font-medium">
+          {{ t("service_log.provider_invoice") }}
+          <span v-if="providerId || invoiceNumber" class="font-normal text-muted-foreground">
+            ·
+            {{
+              [providers.find(provider => provider.id === providerId)?.name, invoiceNumber].filter(Boolean).join(" · ")
+            }}
+          </span>
+        </summary>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1"
             >{{ t("service_log.provider") }}
             <select
@@ -597,6 +750,26 @@
               class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
               maxlength="200"
           /></label>
+        </div>
+      </details>
+      <details v-if="historical || (active && meters.length) || visit?.reading" class="rounded-md border p-3">
+        <summary class="cursor-pointer font-medium">
+          {{ t("service_log.reading_summary") }}
+          <span
+            v-if="reportedReading || readingValue || (preserveReading && visit?.reading)"
+            class="font-normal text-muted-foreground"
+          >
+            ·
+            {{
+              reportedReading
+                ? [reportedReading, readingUnit].join(" ")
+                : readingValue
+                  ? [readingValue, meter?.displayUnit].filter(Boolean).join(" ")
+                  : [visit?.reading?.value, visit?.reading?.unit].filter(Boolean).join(" ")
+            }}
+          </span>
+        </summary>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <template v-if="historical">
             <label class="grid gap-1"
               >{{ t("service_log.reported_reading")
@@ -654,61 +827,13 @@
             ><input v-model="preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}</label
           >
         </div>
-        <fieldset v-if="appointment" class="space-y-3 rounded-md border p-3">
-          <legend class="px-1 font-medium">
-            {{ t("garage.appointments.performed") }}
-          </legend>
-          <p class="text-sm text-muted-foreground">
-            {{ t("garage.appointments.remainder") }}
-          </p>
-          <div v-for="target in appointmentTargets" :key="target.id" class="flex flex-wrap items-end gap-2">
-            <label class="grid min-w-0 flex-1 gap-1 text-sm">
-              {{
-                [target.name, roles.find(role => role.id === target.target.roleId)?.name].filter(Boolean).join(" · ")
-              }}
-              <select
-                v-model="appointmentSelection[target.id]"
-                :disabled="!target.available"
-                class="min-w-0 rounded-md border bg-background px-3 py-2"
-              >
-                <option value="">
-                  {{
-                    t(target.available ? "garage.appointments.unperformed" : "garage.appointments.outcomes.unavailable")
-                  }}
-                </option>
-                <option v-for="line in matchingLines(target)" :key="line.id" :value="line.id">
-                  {{
-                    t("garage.appointments.actual_line", {
-                      number: lines.indexOf(line) + 1,
-                      name: line.definition ? operationLabel(line.definition, line) : "",
-                    })
-                  }}
-                </option>
-              </select>
-            </label>
-            <Button
-              v-if="target.available && !matchingLines(target).length && bookedOperation(target)"
-              type="button"
-              size="sm"
-              variant="outline"
-              @click="addBookedLine(target)"
-              >{{ t("garage.appointments.add_performed") }}</Button
-            >
-          </div>
-        </fieldset>
-        <ServiceOperationEditor
-          v-model="lines"
-          :group-id="groupId"
-          :item-id="itemId"
-          :day="date"
-          :price-exponent="priceExponent"
-          :price-lines="costKind !== 'unknown' && costKind !== 'no_charge'"
-          :operations="operations"
-          :roles="roles"
-          :historical="historical"
-        />
-        <div class="space-y-2">
-          <h4 class="font-medium">{{ t("service_log.evidence") }}</h4>
+      </details>
+      <details class="rounded-md border p-3">
+        <summary class="cursor-pointer font-medium">
+          {{ t("service_log.evidence") }}
+          <span v-if="evidence.length" class="font-normal text-muted-foreground">· {{ evidence.length }}</span>
+        </summary>
+        <div class="mt-3 space-y-2">
           <ul v-if="evidence.length" class="space-y-2">
             <li v-for="(link, index) in evidence" :key="link.attachmentId" class="flex flex-wrap items-center gap-2">
               <a
@@ -752,10 +877,13 @@
             }}</Button>
           </div>
         </div>
-      </template>
-      <section v-if="preview?.unallocatedMinor != null" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
+      </details>
+      <section v-if="preview" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
         <h4 class="font-medium">{{ t("service_log.effects") }}</h4>
-        <p>
+        <ul v-if="preview.lines.length" class="list-inside list-disc">
+          <li v-for="line in preview.lines" :key="line.id">{{ operationLabel(line.definition, line) }}</li>
+        </ul>
+        <p v-if="preview.unallocatedMinor != null">
           {{
             t("service_log.unallocated", {
               amount: decimalAmount(preview.unallocatedMinor, preview.currencyExponent),
@@ -768,7 +896,7 @@
       </p>
       <div class="flex flex-wrap gap-2">
         <Button v-write-guard type="submit" :disabled="!current || busy">{{ t("service_log.save") }}</Button>
-        <Button v-if="!historical && detailed" type="button" variant="outline" @click="submit(true)">{{
+        <Button v-if="!historical" type="button" variant="outline" @click="submit(true)">{{
           t("service_log.preview")
         }}</Button>
         <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>

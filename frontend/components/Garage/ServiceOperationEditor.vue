@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { serviceDraftLineTotal } from "~/lib/service-form";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import ServicePartsFields from "~/components/Garage/ServicePartsFields.vue";
@@ -26,9 +27,10 @@
     operations?: ServiceOperation[];
     roles?: ServiceRole[];
     historical?: boolean;
+    compact?: boolean;
   }>();
   const lines = defineModel<ServiceLineDraft[]>({ required: true });
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { operationLabel, operationFieldLabel, operationFieldHint } = useServiceOperationLabels();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
@@ -137,8 +139,29 @@
     { immediate: true, flush: "sync" }
   );
 
+  async function revealLine(id: string) {
+    if (!props.compact) return;
+    await nextTick();
+    const row = document.getElementById(`service-line-${id}`);
+    if (row instanceof HTMLDetailsElement) row.open = true;
+  }
+
+  defineExpose({ revealLine });
+
   function addLine() {
-    if (lines.value.length < 100) lines.value.push(newServiceLineDraft());
+    if (lines.value.length >= 100) return;
+    const line = newServiceLineDraft();
+    lines.value.push(line);
+    void revealLine(line.id);
+  }
+
+  function linePrice(line: ServiceLineDraft) {
+    if (!props.priceLines || !serviceLinePriceFields.some(field => line[field] !== "")) return "";
+    try {
+      return decimalAmount(serviceDraftLineTotal(line, props.priceExponent, locale.value), props.priceExponent);
+    } catch {
+      return "";
+    }
   }
 
   function isReceipt(line: ServiceLineDraft) {
@@ -147,7 +170,10 @@
 
   function addReceipt() {
     const detail = receipts.value[0];
-    if (detail && lines.value.length < 100) lines.value.push(newServiceLineDraft(detail));
+    if (!detail || lines.value.length >= 100) return;
+    const line = newServiceLineDraft(detail);
+    lines.value.push(line);
+    void revealLine(line.id);
   }
 
   function selectReceipt(line: ServiceLineDraft, key: string) {
@@ -339,206 +365,264 @@
     <p v-if="loadError" role="alert" class="text-sm text-destructive">
       {{ t("service_log.load_error") }}
     </p>
-    <fieldset v-for="(line, index) in lines" :key="line.id" class="min-w-0 space-y-3 rounded border p-3">
-      <legend class="px-1 text-sm">
-        {{ t("service_log.line", { number: index + 1 }) }}
-      </legend>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label v-if="isReceipt(line)" class="grid min-w-0 gap-1">
-          {{ t("service_log.receipt_detail") }}
-          <select
-            :value="line.definition?.key"
-            class="rounded-md border bg-background px-3 py-2"
-            @change="selectReceipt(line, ($event.target as HTMLSelectElement).value)"
-          >
-            <option v-for="detail in receipts" :key="detail.key" :value="detail.key">
-              {{ detail.label }}
-            </option>
-          </select>
-        </label>
-        <label v-else class="grid min-w-0 gap-1"
-          >{{ t("service_log.operation") }}
-          <select
-            :value="line.definition?.key"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            :disabled="loading || !!loadError"
-            @change="selectOperation(line, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">{{ t("service_log.choose") }}</option>
-            <option
-              v-if="line.definition && !catalog.some(op => op.key === line.definition?.key)"
-              :value="line.definition.key"
-            >
-              {{ operationLabel(line.definition, line) }}
-            </option>
-            <option v-for="operation in catalog" :key="operation.key" :value="operation.key">
-              {{ operationLabel(operation, operation) }}
-            </option>
-          </select>
-        </label>
-        <label v-if="line.definition && !isReceipt(line)" class="grid min-w-0 gap-1"
-          >{{ t("service_log.role") }}
-          <select
-            v-model="line.roleId"
-            :disabled="loading || !!loadError"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            @change="
-              line.savedId = undefined;
-              line.physicalTarget = undefined;
-              clearAnswerRequest(line);
-            "
-          >
-            <option value="">{{ t("service_log.whole_item") }}</option>
-            <option v-for="role in roleOptions(line)" :key="role.id" :value="role.id">
-              {{ role.name }}
-            </option>
-          </select>
-        </label>
-        <template v-for="field in line.definition?.fields" :key="field.id">
-          <label class="grid min-w-0 gap-1"
-            >{{ operationFieldLabel(line.definition?.key ?? "", field) }}
-            <select
-              v-if="field.type === 'enum' || field.type === 'boolean'"
-              :required="field.required ?? false"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              :value="line.answers[field.id]?.value ?? ''"
-              @change="setAnswer(line, field.id, ($event.target as HTMLSelectElement).value)"
-            >
-              <option value="">{{ t("service_log.unknown") }}</option>
-              <option v-for="choice in field.choices ?? ['true', 'false']" :key="choice">
-                {{ choice }}
-              </option>
-            </select>
-            <input
-              v-else-if="field.id === 'stated_amount'"
-              inputmode="decimal"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              :value="
-                line.statedAmount ??
-                decimalAmount(
-                  line.answers.stated_amount?.value ? Number(line.answers.stated_amount.value) : undefined,
-                  priceExponent
-                )
-              "
-              @input="line.statedAmount = ($event.target as HTMLInputElement).value"
-            />
-            <input
-              v-else
-              :type="field.type === 'date' ? 'date' : 'text'"
-              :aria-describedby="
-                operationFieldHint(line.definition?.key ?? '', field.id) ? `${line.id}-${field.id}-hint` : undefined
-              "
-              :inputmode="['integer', 'number'].includes(field.type) ? 'decimal' : 'text'"
-              :required="field.required ?? false"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              :value="line.answers[field.id]?.value ?? ''"
-              @input="
-                setAnswer(
-                  line,
-                  field.id,
-                  ($event.target as HTMLInputElement).value,
-                  line.answers[field.id]?.unit ?? field.units?.[0]
-                )
-              "
-            />
-          </label>
-          <p
-            v-if="operationFieldHint(line.definition?.key ?? '', field.id)"
-            :id="`${line.id}-${field.id}-hint`"
-            class="text-xs text-muted-foreground"
-          >
-            {{ operationFieldHint(line.definition?.key ?? "", field.id) }}
-          </p>
-          <label v-if="field.units?.length" class="grid gap-1"
-            >{{ t("service_log.unit_for", { field: field.label }) }}
-            <select
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              :value="line.answers[field.id]?.unit ?? field.units[0]"
-              @change="
-                setAnswer(
-                  line,
-                  field.id,
-                  line.answers[field.id]?.value ?? '',
-                  ($event.target as HTMLSelectElement).value
-                )
-              "
-            >
-              <option v-for="unit in field.units" :key="unit">
-                {{ unit }}
-              </option>
-            </select>
-          </label>
-        </template>
-        <template v-if="priceLines">
-          <label v-for="field in priceFields(line)" :key="field" class="grid gap-1"
-            >{{ t(`service_log.${field}`)
-            }}<input
-              v-model="line[field]"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              inputmode="decimal"
-          /></label>
-        </template>
-      </div>
-
-      <div v-if="line.definition?.fields.length && !isReceipt(line)" class="space-y-2">
-        <Button type="button" size="sm" variant="outline" @click="suggestAnswers(line)">{{
-          t("service_log.suggest_answers")
-        }}</Button>
-        <p v-if="answerError === line.id" role="alert" class="text-sm text-destructive">
-          {{ t("service_log.load_error") }}
-        </p>
-        <p v-else-if="line.suggested && !Object.keys(line.suggested).length" class="text-sm">
-          {{ t("service_log.no_answers") }}
-        </p>
-        <ul v-else-if="line.suggested" class="space-y-1 text-sm">
-          <li v-for="(answer, id) in line.suggested" :key="id">
-            {{
-              operationFieldLabel(
-                line.definition.key,
-                line.definition.fields.find(field => field.id === id) ?? { id, label: id }
-              )
-            }}: {{ answer.value }}
-            {{ answer.unit }}
-          </li>
-        </ul>
-        <Button
-          v-if="line.suggested && Object.keys(line.suggested).length"
-          type="button"
-          size="sm"
-          variant="outline"
-          @click="useAnswers(line)"
-          >{{ t("service_log.use_answers") }}</Button
-        >
-      </div>
-      <label class="grid gap-1"
-        >{{ t("service_log.line_notes")
-        }}<input
-          v-model="line.notes"
-          class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-          maxlength="1500"
-      /></label>
-      <label
-        v-if="
-          isReceipt(line) ||
-          line.relatedId ||
-          lines.some(candidate => ['vehicle.service', 'receipt.part_kit'].includes(candidate.definition?.key ?? ''))
-        "
-        class="grid gap-1"
+    <div v-for="(line, index) in lines" :key="line.id" class="min-w-0">
+      <component
+        :is="compact ? 'details' : 'fieldset'"
+        :id="compact ? `service-line-${line.id}` : undefined"
+        :open="compact && lines.length === 1 ? true : undefined"
+        class="min-w-0 rounded-md border"
+        :class="compact ? '' : 'p-3'"
       >
-        {{ t("service_log.related_line") }}
-        <select v-model="line.relatedId" class="rounded-md border bg-background px-3 py-2">
-          <option :value="undefined">{{ t("service_log.none") }}</option>
-          <option
-            v-for="target in lines.filter(candidate => candidate.id !== line.id && candidate.definition)"
-            :key="target.id"
-            :value="target.id"
+        <summary v-if="compact" class="cursor-pointer break-words px-3 py-2 text-sm font-medium">
+          {{ line.definition ? operationLabel(line.definition, line) : t("service_log.line", { number: index + 1 }) }}
+          <span v-if="line.roleId && roles.find(role => role.id === line.roleId)" class="text-muted-foreground">
+            · {{ roles.find(role => role.id === line.roleId)?.name }}
+          </span>
+          <span v-if="linePrice(line)" class="text-muted-foreground"> · {{ linePrice(line) }}</span>
+        </summary>
+        <legend v-else class="px-1 text-sm">
+          {{ t("service_log.line", { number: index + 1 }) }}
+        </legend>
+        <div class="space-y-3" :class="compact ? 'border-t p-3' : ''">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label v-if="isReceipt(line)" class="grid min-w-0 gap-1">
+              {{ t("service_log.receipt_detail") }}
+              <select
+                :value="line.definition?.key"
+                class="rounded-md border bg-background px-3 py-2"
+                @change="selectReceipt(line, ($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="detail in receipts" :key="detail.key" :value="detail.key">
+                  {{ detail.label }}
+                </option>
+              </select>
+            </label>
+            <label v-else class="grid min-w-0 gap-1"
+              >{{ t("service_log.operation") }}
+              <select
+                :value="line.definition?.key"
+                class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                required
+                :disabled="loading || !!loadError"
+                @change="selectOperation(line, ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="">{{ t("service_log.choose") }}</option>
+                <option
+                  v-if="line.definition && !catalog.some(op => op.key === line.definition?.key)"
+                  :value="line.definition.key"
+                >
+                  {{ operationLabel(line.definition, line) }}
+                </option>
+                <option v-for="operation in catalog" :key="operation.key" :value="operation.key">
+                  {{ operationLabel(operation, operation) }}
+                </option>
+              </select>
+            </label>
+            <label v-if="line.definition && !isReceipt(line)" class="grid min-w-0 gap-1"
+              >{{ t("service_log.role") }}
+              <select
+                v-model="line.roleId"
+                :disabled="loading || !!loadError"
+                class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                @change="
+                  line.savedId = undefined;
+                  line.physicalTarget = undefined;
+                  clearAnswerRequest(line);
+                "
+              >
+                <option value="">{{ t("service_log.whole_item") }}</option>
+                <option v-for="role in roleOptions(line)" :key="role.id" :value="role.id">
+                  {{ role.name }}
+                </option>
+              </select>
+            </label>
+            <template v-for="field in line.definition?.fields" :key="field.id">
+              <label class="grid min-w-0 gap-1"
+                >{{ operationFieldLabel(line.definition?.key ?? "", field) }}
+                <select
+                  v-if="field.type === 'enum' || field.type === 'boolean'"
+                  :required="field.required ?? false"
+                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  :value="line.answers[field.id]?.value ?? ''"
+                  @change="setAnswer(line, field.id, ($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="">{{ t("service_log.unknown") }}</option>
+                  <option v-for="choice in field.choices ?? ['true', 'false']" :key="choice">
+                    {{ choice }}
+                  </option>
+                </select>
+                <input
+                  v-else-if="field.id === 'stated_amount'"
+                  inputmode="decimal"
+                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  :value="
+                    line.statedAmount ??
+                    decimalAmount(
+                      line.answers.stated_amount?.value ? Number(line.answers.stated_amount.value) : undefined,
+                      priceExponent
+                    )
+                  "
+                  @input="line.statedAmount = ($event.target as HTMLInputElement).value"
+                />
+                <input
+                  v-else
+                  :type="field.type === 'date' ? 'date' : 'text'"
+                  :aria-describedby="
+                    operationFieldHint(line.definition?.key ?? '', field.id) ? `${line.id}-${field.id}-hint` : undefined
+                  "
+                  :inputmode="['integer', 'number'].includes(field.type) ? 'decimal' : 'text'"
+                  :required="field.required ?? false"
+                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  :value="line.answers[field.id]?.value ?? ''"
+                  @input="
+                    setAnswer(
+                      line,
+                      field.id,
+                      ($event.target as HTMLInputElement).value,
+                      line.answers[field.id]?.unit ?? field.units?.[0]
+                    )
+                  "
+                />
+              </label>
+              <p
+                v-if="operationFieldHint(line.definition?.key ?? '', field.id)"
+                :id="`${line.id}-${field.id}-hint`"
+                class="text-xs text-muted-foreground"
+              >
+                {{ operationFieldHint(line.definition?.key ?? "", field.id) }}
+              </p>
+              <label v-if="field.units?.length" class="grid gap-1"
+                >{{ t("service_log.unit_for", { field: field.label }) }}
+                <select
+                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  :value="line.answers[field.id]?.unit ?? field.units[0]"
+                  @change="
+                    setAnswer(
+                      line,
+                      field.id,
+                      line.answers[field.id]?.value ?? '',
+                      ($event.target as HTMLSelectElement).value
+                    )
+                  "
+                >
+                  <option v-for="unit in field.units" :key="unit">
+                    {{ unit }}
+                  </option>
+                </select>
+              </label>
+            </template>
+            <template v-if="priceLines">
+              <label v-for="field in priceFields(line)" :key="field" class="grid gap-1"
+                >{{ t(`service_log.${field}`)
+                }}<input
+                  v-model="line[field]"
+                  class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                  inputmode="decimal"
+              /></label>
+            </template>
+          </div>
+
+          <div v-if="line.definition?.fields.length && !isReceipt(line)" class="space-y-2">
+            <Button type="button" size="sm" variant="outline" @click="suggestAnswers(line)">{{
+              t("service_log.suggest_answers")
+            }}</Button>
+            <p v-if="answerError === line.id" role="alert" class="text-sm text-destructive">
+              {{ t("service_log.load_error") }}
+            </p>
+            <p v-else-if="line.suggested && !Object.keys(line.suggested).length" class="text-sm">
+              {{ t("service_log.no_answers") }}
+            </p>
+            <ul v-else-if="line.suggested" class="space-y-1 text-sm">
+              <li v-for="(answer, id) in line.suggested" :key="id">
+                {{
+                  operationFieldLabel(
+                    line.definition.key,
+                    line.definition.fields.find(field => field.id === id) ?? {
+                      id,
+                      label: id,
+                    }
+                  )
+                }}: {{ answer.value }}
+                {{ answer.unit }}
+              </li>
+            </ul>
+            <Button
+              v-if="line.suggested && Object.keys(line.suggested).length"
+              type="button"
+              size="sm"
+              variant="outline"
+              @click="useAnswers(line)"
+              >{{ t("service_log.use_answers") }}</Button
+            >
+          </div>
+          <label class="grid gap-1"
+            >{{ t("service_log.line_notes")
+            }}<input
+              v-model="line.notes"
+              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+              maxlength="1500"
+          /></label>
+          <label
+            v-if="
+              isReceipt(line) ||
+              line.relatedId ||
+              lines.some(candidate => ['vehicle.service', 'receipt.part_kit'].includes(candidate.definition?.key ?? ''))
+            "
+            class="grid gap-1"
           >
-            {{ lines.indexOf(target) + 1 }}. {{ target.definition ? operationLabel(target.definition, target) : "" }}
-          </option>
-        </select>
-      </label>
-      <label v-if="line.packagePending !== undefined" class="flex items-center gap-2">
+            {{ t("service_log.related_line") }}
+            <select v-model="line.relatedId" class="rounded-md border bg-background px-3 py-2">
+              <option :value="undefined">{{ t("service_log.none") }}</option>
+              <option
+                v-for="target in lines.filter(candidate => candidate.id !== line.id && candidate.definition)"
+                :key="target.id"
+                :value="target.id"
+              >
+                {{ lines.indexOf(target) + 1 }}.
+                {{ target.definition ? operationLabel(target.definition, target) : "" }}
+              </option>
+            </select>
+          </label>
+          <label v-if="!compact && line.packagePending !== undefined" class="flex items-center gap-2">
+            <input
+              type="checkbox"
+              :checked="!line.packagePending"
+              @change="line.packagePending = !($event.target as HTMLInputElement).checked"
+            />
+            {{ t("service_log.confirm_package_step") }}
+          </label>
+          <label v-if="!isReceipt(line)" class="flex items-center gap-2"
+            ><input v-model="line.followUp" type="checkbox" />{{ t("service_log.follow_up") }}</label
+          >
+          <ServicePartsFields
+            v-if="!isReceipt(line)"
+            :model-value="line"
+            :tenant="groupId"
+            :item-id="itemId"
+            :day="day"
+            :current="current"
+            :allow-fit="!historical"
+            @update:model-value="lines[index] = $event"
+          />
+          <div class="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" :disabled="index === 0" @click="moveLine(index, -1)">{{
+              t("service_log.move_up")
+            }}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="index + 1 === lines.length"
+              @click="moveLine(index, 1)"
+              >{{ t("service_log.move_down") }}</Button
+            >
+            <Button type="button" variant="outline" size="sm" @click="lines.splice(index, 1)">{{
+              t("service_log.remove_line")
+            }}</Button>
+          </div>
+        </div>
+      </component>
+      <label v-if="compact && line.packagePending !== undefined" class="flex items-center gap-2 px-3 py-2 text-sm">
         <input
           type="checkbox"
           :checked="!line.packagePending"
@@ -546,36 +630,7 @@
         />
         {{ t("service_log.confirm_package_step") }}
       </label>
-      <label v-if="!isReceipt(line)" class="flex items-center gap-2"
-        ><input v-model="line.followUp" type="checkbox" />{{ t("service_log.follow_up") }}</label
-      >
-      <ServicePartsFields
-        v-if="!isReceipt(line)"
-        :model-value="line"
-        :tenant="groupId"
-        :item-id="itemId"
-        :day="day"
-        :current="current"
-        :allow-fit="!historical"
-        @update:model-value="lines[index] = $event"
-      />
-      <div class="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" :disabled="index === 0" @click="moveLine(index, -1)">{{
-          t("service_log.move_up")
-        }}</Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          :disabled="index + 1 === lines.length"
-          @click="moveLine(index, 1)"
-          >{{ t("service_log.move_down") }}</Button
-        >
-        <Button type="button" variant="outline" size="sm" @click="lines.splice(index, 1)">{{
-          t("service_log.remove_line")
-        }}</Button>
-      </div>
-    </fieldset>
+    </div>
     <Button
       type="button"
       variant="outline"
@@ -587,7 +642,7 @@
     <Button v-if="receipts.length" type="button" variant="outline" :disabled="lines.length >= 100" @click="addReceipt">
       {{ t("service_log.add_receipt_detail") }}
     </Button>
-    <section v-if="effects.length" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
+    <section v-if="!compact && effects.length" class="space-y-1 rounded bg-muted p-3" aria-live="polite">
       <h4 class="font-medium">{{ t("service_log.effects") }}</h4>
       <ul class="list-inside list-disc">
         <li v-for="(effect, i) in effects" :key="i">

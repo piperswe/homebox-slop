@@ -1418,10 +1418,11 @@ export class GarageAPI extends BaseAPI {
         });
   }
 
-  serviceVisit(tenant: string, itemId: string, id: string) {
+  serviceVisit(tenant: string, itemId: string, id: string, signal?: AbortSignal) {
     return this.http.get<ServiceVisit>({
       url: route(`/entities/${itemId}/visits/${id}`),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 
@@ -1448,10 +1449,11 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  historicalService(tenant: string, itemId: string, id: string) {
+  historicalService(tenant: string, itemId: string, id: string, signal?: AbortSignal) {
     return this.http.get<HistoricalService>({
       url: route(`/entities/${itemId}/historical-services/${id}`),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 
@@ -1496,10 +1498,11 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  serviceInvoice(tenant: string, id: string) {
+  serviceInvoice(tenant: string, id: string, signal?: AbortSignal) {
     return this.http.get<ServiceInvoiceView>({
       url: route(`/garage/service-invoices/${id}`),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 

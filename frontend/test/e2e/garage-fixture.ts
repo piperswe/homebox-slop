@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from "../playwright";
+import { expect, type APIRequestContext, type Locator, type Page } from "../playwright";
 
 export async function setupGarage(request: APIRequestContext, timeZone?: string) {
   const email = `garage-vehicle-${crypto.randomUUID()}@example.com`;
@@ -21,4 +21,13 @@ export async function setupGarage(request: APIRequestContext, timeZone?: string)
     ).ok()
   ).toBeTruthy();
   return { session, headers, group };
+}
+
+export async function editServiceDetails(page: Page) {
+  await page.getByRole("dialog").getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+export async function expandEditorSection(summary: Locator) {
+  if (await summary.evaluate(node => !(node.parentElement as HTMLDetailsElement).open)) await summary.click();
 }
