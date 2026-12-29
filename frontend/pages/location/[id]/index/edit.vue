@@ -290,7 +290,11 @@
 
   async function deleteAttachment(attachmentId: string) {
     const target = pageContext.capture(locationId.value);
-    const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
+    const confirmed = await confirm.open({
+      title: t("confirm.delete_attachment"),
+      message: t("items.delete_attachment_confirm"),
+      tone: "destructive",
+    });
     if (confirmed.isCanceled || !target.current() || item.value?.id !== target.id) return;
 
     const result = await api.items.attachments.delete(target.id, attachmentId).catch(() => null);

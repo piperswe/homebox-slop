@@ -99,7 +99,13 @@
 
   async function confirmDelete() {
     const target = pageContext.capture(locationId.value);
-    const { isCanceled } = await confirm.open(t("locations.location_items_delete_confirm"));
+    // An old location link still opens an entity that has since become an item.
+    const isItem = location.value?.entityType?.isLocation === false;
+    const { isCanceled } = await confirm.open({
+      title: t(isItem ? "components.item.view.table.dropdown.delete_item" : "confirm.delete_location"),
+      message: t(isItem ? "items.delete_item_confirm" : "confirm.delete_location_message"),
+      tone: "destructive",
+    });
     if (isCanceled || !target.current() || location.value?.id !== target.id) return;
 
     const result = await api.items.deleteLocation(target.id).catch(() => null);

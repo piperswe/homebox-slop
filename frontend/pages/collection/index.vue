@@ -191,15 +191,12 @@
 
     actionLoading.value = true;
     try {
-      const result = await confirm.open(
-        t(
-          action === "delete"
-            ? "collection.delete_confirm"
-            : action === "leave"
-              ? "collection.leave_confirm"
-              : "collection.members.remove_confirm"
-        )
-      );
+      const [title, message] = {
+        delete: ["collection.delete_collection", "collection.delete_confirm"] as const,
+        leave: ["collection.leave_collection", "collection.leave_confirm"] as const,
+        remove: ["confirm.remove_member", "collection.members.remove_confirm"] as const,
+      }[action];
+      const result = await confirm.open({ title: t(title), message: t(message), tone: "destructive" });
       if (result.isCanceled || !current() || !allowed()) return;
 
       const res = await nuxt.runWithContext(() => {

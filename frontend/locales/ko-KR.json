@@ -628,7 +628,6 @@
         "collapse_tree": "전체 접기",
         "expand_tree": "전체 펼치기",
         "hide_items": "품목 숨기기",
-        "location_items_delete_confirm": "해당 위치와 모든 품목을 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.",
         "no_results": "검색된 위치가 없습니다",
         "show_items": "품목 보기",
         "toast": {

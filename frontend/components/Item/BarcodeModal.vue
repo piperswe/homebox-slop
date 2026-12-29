@@ -6,11 +6,9 @@
       </DialogHeader>
 
       <template v-if="!rows">
-        <!-- Foreground text reads well on the light red box in every theme except
-             "coffee", whose foreground is too dark there; it keeps the red text. -->
         <div
           v-if="errorMessage"
-          class="flex items-center gap-2 rounded-md border border-destructive bg-destructive/10 p-4 text-foreground [.theme-coffee_&]:text-destructive"
+          class="flex items-center gap-2 rounded-md border border-destructive bg-destructive/10 p-4 text-foreground"
           role="alert"
         >
           <MdiAlertCircleOutline class="shrink-0 text-destructive" aria-hidden="true" />

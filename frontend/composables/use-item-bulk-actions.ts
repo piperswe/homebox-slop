@@ -3,7 +3,13 @@ import { toast } from "~/components/ui/sonner";
 import { useDialog } from "~/components/ui/dialog-provider";
 import { DialogID } from "~/components/ui/dialog-provider/utils";
 import { hasGarageDeletionHistory } from "~/lib/garage";
-import { countLocations, deleteWithCurrentLinks, needsArchiveChange, runSequentially } from "~/lib/item-selection";
+import {
+  bulkActionTitleKey,
+  countLocations,
+  deleteWithCurrentLinks,
+  needsArchiveChange,
+  runSequentially,
+} from "~/lib/item-selection";
 import { itemWrites } from "~/lib/serial-queue";
 import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
@@ -31,8 +37,16 @@ export function useItemBulkActions() {
     }
   }
 
-  async function confirmed(message: string) {
-    const { isCanceled } = await confirm.open(message);
+  async function confirmed(
+    action: "archive" | "restore" | "delete" | "duplicate",
+    items: EntitySummary[],
+    message: string
+  ) {
+    const { isCanceled } = await confirm.open({
+      title: t(bulkActionTitleKey(action, items)),
+      message,
+      tone: action === "delete" ? "destructive" : "default",
+    });
     return !isCanceled;
   }
 
@@ -66,9 +80,10 @@ export function useItemBulkActions() {
       // Archiving a location hides it from the location pickers, so that is confirmed even for one.
       if (targets.length > 1 || (archived && countLocations(targets) > 0)) {
         const message = t(key(archived ? "archive_confirmation" : "restore_confirmation"), { count: targets.length });
-        if (!(await confirmed(archived ? withLocationNote(message, targets, "archive_locations_note") : message))) {
-          return false;
-        }
+        const accepted = archived
+          ? await confirmed("archive", targets, withLocationNote(message, targets, "archive_locations_note"))
+          : await confirmed("restore", targets, message);
+        if (!accepted) return false;
       }
 
       const result = await write(targets, async ({ id }) => {
@@ -116,13 +131,13 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
       const cables = new Map(items.map((item, i) => [item.id, previews[i]?.data?.cables]));
       const connections = previews.flatMap(preview => preview.data?.cables?.connections ?? []).join(", ");
       const cableMessage = connections ? "\n\n" + t("cables.disconnect", { connections }) : "";
-      if (!(await confirmed(message + historyMessage + cableMessage))) return false;
+      if (!(await confirmed("delete", items, message + historyMessage + cableMessage))) return false;
 
       const result = await write(items, item =>
         deleteWithCurrentLinks(
           cables.get(item.id),
           () => api.items.deletionPreview(item.id),
-          links => confirmed(t("cables.disconnect", { connections: links.join(", ") })),
+          links => confirmed("delete", [item], t("cables.disconnect", { connections: links.join(", ") })),
           token => api.items.delete(item.id, garageHistory.has(item.id), token)
         )
       );
@@ -133,8 +148,9 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
 
   function duplicateItems(items: EntitySummary[], { confirmFirst = false } = {}) {
     return exclusively(async () => {
-      if (confirmFirst && !(await confirmed(t(key("duplicate_confirmation"), { count: items.length })))) {
-        return false;
+      if (confirmFirst) {
+        const message = t(key("duplicate_confirmation"), { count: items.length });
+        if (!(await confirmed("duplicate", items, message))) return false;
       }
 
       const settings = preferences.value.duplicateSettings;

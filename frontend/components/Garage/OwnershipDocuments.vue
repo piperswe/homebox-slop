@@ -263,7 +263,11 @@
   }
 
   async function remove(row: GarageDocumentView) {
-    const answer = await confirm.open({ message: t("garage.ownership.confirm_remove_document") });
+    const answer = await confirm.open({
+      title: t("garage.ownership.remove_document"),
+      message: t("garage.ownership.confirm_remove_document"),
+      tone: "destructive",
+    });
     if (answer.isCanceled || !current) return;
     void change(
       () =>

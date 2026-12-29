@@ -70,7 +70,7 @@ test("aborts a pending schedule delete when the collection changes", async ({ pa
     predicate: req => req.method() === "DELETE" && new URL(req.url()).pathname === deletePath,
   });
   try {
-    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete service plan" }).click();
     await deleting.promise;
     const picker = page.getByRole("combobox", { name: "Select Collection" });
     await picker.click();
@@ -693,7 +693,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await editServiceDetails(page);
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
   await page.getByRole("button", { name: "Delete service record" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete service record" }).click();
   await expect(panel.getByRole("button", { name: "Manage occurrence" })).toBeVisible();
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
   await panel.getByLabel("Occurrence action").selectOption("complete");

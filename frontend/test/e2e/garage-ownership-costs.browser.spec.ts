@@ -160,7 +160,7 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await form.getByRole("button", { name: "Save", exact: true }).click();
   const partsReview = page.getByRole("alertdialog");
   await expect(partsReview.getByText(/Retained original carburetor/)).toBeVisible();
-  await partsReview.getByRole("button", { name: "Confirm", exact: true }).click();
+  await partsReview.getByRole("button", { name: "Record sale", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
   await expect(page.getByText("Vehicle sold", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();

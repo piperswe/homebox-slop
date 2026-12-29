@@ -3041,7 +3041,6 @@
         "collapse_tree": "Skjul alle underlokasjoner",
         "expand_tree": "Vis alle underlokasjoner",
         "hide_items": "Skjul objekter",
-        "location_items_delete_confirm": "Vil du slette denne lokasjonen og alle objektene på den? Dette kan ikke angres.",
         "no_results": "Fant ingen lokasjoner",
         "show_items": "Vis objekter",
         "toast": {
@@ -5397,7 +5396,6 @@
         "link_file": "Koble til fil",
         "unlink": "Fjern kobling",
         "unlink_confirm": "Vil du fjerne koblingen til dokumentasjonen? Originalfilen blir liggende som vedlegg til objektet.",
-        "clear_line_prices_confirm": "Vil du sette kostnaden til ukjent og fjerne alle prisene på arbeidsoppgavene? Arbeidsoppgavene og detaljene beholdes.",
         "effects": "Følger av servicen",
         "unallocated": "Ufordelt beløp: {amount}",
         "save": "Lagre serviceoppføring",

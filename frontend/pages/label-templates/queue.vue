@@ -55,7 +55,11 @@
   async function clear() {
     const key = queue.key.value;
     if (running.value) return;
-    const { isCanceled } = await confirm.open(t("pages.label_templates.queue.clear_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("confirm.clear_print_queue"),
+      message: t("pages.label_templates.queue.clear_confirm"),
+      tone: "destructive",
+    });
     if (!isCanceled && queue.key.value === key && !running.value) queue.clear();
   }
 

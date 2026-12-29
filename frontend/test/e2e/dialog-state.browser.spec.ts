@@ -224,7 +224,7 @@ test("collection member errors and successful removal update the header and tabl
 
   const otherRow = page.getByRole("row", { name: /Another owner/ });
   await otherRow.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("button", { name: "Remove member" }).click();
   await expect(otherRow).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
   await expect(
@@ -571,7 +571,7 @@ test("collection recovery preserves a surviving selection made during the reload
     await expect(action).toBeEnabled();
     await page.evaluate(() => (document.body.dataset.recoveryFixture = "current-document"));
     await action.click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: "Delete Collection" }).click();
     await expect.poll(() => recovering).toBe(true);
     await page.evaluate(tenant => {
       const key = "homebox/active-collection";

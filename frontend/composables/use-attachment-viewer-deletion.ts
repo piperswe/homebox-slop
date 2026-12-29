@@ -68,7 +68,11 @@ export function useAttachmentViewerDeletion(
     if (!target.itemId || !target.attachmentId || !current() || pending.has(targetKey)) return;
     pending.add(targetKey);
     try {
-      const result = await confirm.open(t("items.delete_attachment_confirm"));
+      const result = await confirm.open({
+        title: t("confirm.delete_attachment"),
+        message: t("items.delete_attachment_confirm"),
+        tone: "destructive",
+      });
       // Closing/reopening (even the same ID) invalidates confirmation ownership.
       if (result.isCanceled || !current()) return;
       const response = await api.items.attachments

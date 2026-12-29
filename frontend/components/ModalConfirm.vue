@@ -1,23 +1,30 @@
 <template>
   <AlertDialog :open="isRevealed">
     <AlertDialogContent @escape-key-down.prevent="cancel(false)">
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ $t("global.confirm") }}</AlertDialogTitle>
-        <AlertDialogDescription>
-          {{ text || $t("global.delete_confirm") }}
-        </AlertDialogDescription>
-        <div v-if="href && href !== ''">
-          <a :href="href" target="_blank" rel="noopener noreferrer" class="break-all text-sm text-primary underline">
-            {{ linkLabel || href }}
+      <AlertDialogHeader class="min-w-0">
+        <AlertDialogTitle>{{ options.title }}</AlertDialogTitle>
+        <AlertDialogDescription>{{ options.message }}</AlertDialogDescription>
+        <div v-if="options.href">
+          <a :href="options.href" target="_blank" rel="noopener noreferrer" class="break-all text-sm underline">
+            {{ options.linkLabel || options.href }}
           </a>
         </div>
       </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel @click="cancel(false)">
-          {{ cancelLabel || $t("global.cancel") }}
+      <AlertDialogFooter v-if="options.alert">
+        <!-- The dialog focuses its cancel button when it opens. -->
+        <AlertDialogCancel ref="safeButton" variant="default" @click="cancel(false)">{{
+          $t("global.ok")
+        }}</AlertDialogCancel>
+      </AlertDialogFooter>
+      <AlertDialogFooter v-else class="min-w-0">
+        <AlertDialogCancel ref="safeButton" @click="cancel(false)">
+          {{ options.cancelLabel || $t("global.cancel") }}
         </AlertDialogCancel>
-        <AlertDialogAction @click="confirm(true)">
-          {{ confirmLabel || $t("global.confirm") }}
+        <AlertDialogAction
+          :class="[buttonVariants({ variant: options.tone }), 'h-auto min-h-9 whitespace-normal']"
+          @click="confirm(true)"
+        >
+          {{ options.confirmLabel || options.title }}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
@@ -25,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+  import type { ComponentPublicInstance } from "vue";
   import { useDialog } from "./ui/dialog-provider";
   import {
     AlertDialog,
@@ -36,8 +44,9 @@
     AlertDialogHeader,
     AlertDialogTitle,
   } from "@/components/ui/alert-dialog";
+  import { buttonVariants } from "@/components/ui/button";
 
-  const { text, href, linkLabel, confirmLabel, cancelLabel, isRevealed, confirm, cancel } = useConfirm();
+  const { options, isRevealed, confirm, cancel } = useConfirm();
   const { addAlert, removeAlert } = useDialog();
 
   let registered = false;
@@ -47,6 +56,15 @@
     if (open) addAlert("confirm-modal");
     else removeAlert("confirm-modal");
   }
+  // The dialog only moves focus when it mounts. A request that arrives while the last one is still
+  // closing reuses the mounted dialog, and would leave focus on the button that was just pressed.
+  const safeButton = ref<ComponentPublicInstance>();
+  watch(options, async () => {
+    if (!safeButton.value) return;
+    await nextTick();
+    (safeButton.value?.$el as HTMLElement | undefined)?.focus();
+  });
+
   watch(isRevealed, register, { immediate: true });
   onBeforeUnmount(() => register(false));
 </script>

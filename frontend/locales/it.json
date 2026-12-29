@@ -661,7 +661,6 @@
         "collapse_tree": "Contrai albero",
         "expand_tree": "Espandi albero",
         "hide_items": "Nascondi oggetti",
-        "location_items_delete_confirm": "Sei sicuro di voler eliminare questa posizione e tutti i relativi elementi? Questa azione non può essere annullata.",
         "no_results": "Nessuna posizione trovata",
         "show_items": "Mostra oggetti",
         "toast": {

@@ -23,7 +23,11 @@
   const { t } = useI18n();
 
   async function handleDelete() {
-    const { isCanceled } = await confirm.open(t("components.template.confirm_delete"));
+    const { isCanceled } = await confirm.open({
+      title: t("components.template.card.delete"),
+      message: t("components.template.confirm_delete"),
+      tone: "destructive",
+    });
     if (isCanceled) return;
 
     const { error } = await api.templates.delete(props.template.id);

@@ -247,7 +247,7 @@ test.describe("Passkeys & unified MCP OAuth", () => {
     // 9. Delete passkey from /profile (allowed because user has password fallback).
     await page.goto("/profile");
     await page.getByTestId("passkey-delete-button").first().click();
-    await page.getByRole("button", { name: "Confirm" }).last().click();
+    await page.getByRole("button", { name: "Remove passkey" }).last().click();
     await expect(page.getByTestId("passkey-row")).toHaveCount(0);
   });
 });

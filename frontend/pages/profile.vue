@@ -77,7 +77,11 @@
   });
 
   async function deleteProfile() {
-    const result = await confirm.open(t("profile.delete_account_confirm"));
+    const result = await confirm.open({
+      title: t("profile.delete_account"),
+      message: t("profile.delete_account_confirm"),
+      tone: "destructive",
+    });
 
     if (result.isCanceled) {
       return;
@@ -146,7 +150,11 @@
   }
 
   async function logoutAllDevices() {
-    const result = await confirm.open(t("profile.logout_all_confirm"));
+    const result = await confirm.open({
+      title: t("profile.logout_all_devices"),
+      message: t("profile.logout_all_confirm"),
+      tone: "default",
+    });
     if (result.isCanceled) {
       return;
     }
@@ -264,7 +272,11 @@
   }
 
   async function revokeApiKey(key: APIKeyOut) {
-    const result = await confirm.open(t("profile.api_key_delete_confirm"));
+    const result = await confirm.open({
+      title: t("confirm.revoke_api_key"),
+      message: t("profile.api_key_delete_confirm"),
+      tone: "destructive",
+    });
     if (result.isCanceled) return;
 
     const { error } = await api.user.deleteApiKey(key.id);

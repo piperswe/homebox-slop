@@ -135,6 +135,8 @@ export function useAttachmentUploadWithChoice(entityKind: "item" | "location" = 
     if (!isCurrent() || !result.data?.attachmentId || (!differs && !result.data.deduplicated)) return result;
     const existing = result.data.attachmentId;
     const answer = await confirmDuplicate.open({
+      title: t("confirm.duplicate_attachment"),
+      tone: "default",
       message: differs
         ? t("attachment_catalog.duplicate_choice", { fields: result.data.differences?.join(", ") })
         : t("attachment_catalog.already_attached"),

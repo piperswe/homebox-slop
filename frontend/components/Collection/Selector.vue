@@ -6,7 +6,11 @@
         role="combobox"
         :aria-expanded="open"
         :size="sidebar.state.value === 'collapsed' ? 'icon' : undefined"
-        :class="sidebar.state.value === 'collapsed' ? 'size-10' : 'w-full justify-between drop-shadow-md'"
+        :class="
+          sidebar.state.value === 'collapsed'
+            ? 'size-10'
+            : cn('w-full justify-between drop-shadow-md', !selectedCollection?.name && 'text-placeholder')
+        "
         :aria-label="t('components.collection.selector.select_collection')"
         :title="t('components.collection.selector.select_collection')"
       >

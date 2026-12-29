@@ -23,7 +23,7 @@
       <li v-for="row in shown" :key="row.id">
         <NuxtLink
           :to="row.href ?? `/item/${row.id}`"
-          class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-accent"
+          class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-accent hover:text-accent-foreground"
         >
           <slot :row="row" />
         </NuxtLink>

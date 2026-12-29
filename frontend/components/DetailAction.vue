@@ -19,7 +19,7 @@
         </NuxtLink>
       </template>
       <template v-else>
-        <Button class="min-w-52 grow" size="lg" @click="$emit('action')">
+        <Button class="min-w-52 grow" size="lg" :disabled="disabled" @click="$emit('action')">
           <slot name="button">
             <slot name="title" />
           </slot>
@@ -35,6 +35,7 @@
 
   defineProps<{
     to?: string;
+    disabled?: boolean;
   }>();
 
   defineEmits(["action"]);

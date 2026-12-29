@@ -164,7 +164,11 @@
     try {
       const api = await nuxt.runWithContext(() => useUserApi());
       if (!current()) return;
-      const result = await confirm.open(t("profile.passkeys.delete_confirm"));
+      const result = await confirm.open({
+        title: t("confirm.remove_passkey"),
+        message: t("profile.passkeys.delete_confirm"),
+        tone: "destructive",
+      });
       if (result.isCanceled || !current()) return;
 
       const response = await api.user.deletePasskey(pk.id);

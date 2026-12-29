@@ -259,7 +259,11 @@
       (next === "unknown" || next === "no_charge") &&
       lines.value.some(line => serviceLinePriceFields.some(field => line[field] !== ""))
     ) {
-      const result = await confirm.open(t("service_log.clear_line_prices_confirm"));
+      const result = await confirm.open({
+        title: t("confirm.clear_prices"),
+        message: t("confirm.clear_prices_message"),
+        tone: "destructive",
+      });
       if (result.isCanceled || !current.value) return;
       for (const line of lines.value) {
         for (const field of serviceLinePriceFields) line[field] = "";
@@ -273,7 +277,11 @@
   }
 
   async function unlink(index: number) {
-    const result = await confirm.open(t("service_log.unlink_confirm"));
+    const result = await confirm.open({
+      title: t("confirm.remove_evidence_link"),
+      message: t("service_log.unlink_confirm"),
+      tone: "default",
+    });
     if (!result.isCanceled && current.value) evidence.value.splice(index, 1);
   }
 

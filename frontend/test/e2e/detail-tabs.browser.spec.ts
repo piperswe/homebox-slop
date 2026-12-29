@@ -228,7 +228,7 @@ test("keeps a cable draft until discard is confirmed", async ({ page }) => {
   await prompt.getByRole("button", { name: "Cancel" }).click();
   await expect(colors).toHaveValue("Draft violet");
   await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
-  await prompt.getByRole("button", { name: "Confirm" }).click();
+  await prompt.getByRole("button", { name: "Discard changes" }).click();
   await expect(equipment).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Add cable profile" })).toBeVisible();
 });

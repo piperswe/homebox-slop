@@ -1112,11 +1112,17 @@
     }
     const cables = preview.data.cables;
     const garageHistory = hasGarageDeletionHistory(preview.data);
-    const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
+    // An old item link still opens an entity that has since become a location.
+    const isLocation = !!item.value?.entityType?.isLocation;
+    const message = garageHistory
+      ? t("garage.delete.preview", { ...preview.data })
+      : t(isLocation ? "confirm.delete_location_message" : "items.delete_item_confirm");
     const connections = cables?.connections?.join(", ");
-    const confirmed = await confirm.open(
-      connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message
-    );
+    const confirmed = await confirm.open({
+      title: t(isLocation ? "confirm.delete_location" : "components.item.view.table.dropdown.delete_item"),
+      message: connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message,
+      tone: "destructive",
+    });
 
     if (confirmed.isCanceled || !confirmed.data || !target.current()) return;
 

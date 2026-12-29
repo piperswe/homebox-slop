@@ -281,7 +281,11 @@
     const { id, revision } = target;
     const active = () =>
       current() && !request.signal.aborted && props.expense?.id === id && props.expense.revision === revision;
-    const { isCanceled } = await confirm.open(t("ownership.delete_expense"));
+    const { isCanceled } = await confirm.open({
+      title: t("confirm.delete_expense"),
+      message: t("ownership.delete_expense"),
+      tone: "destructive",
+    });
     if (isCanceled || !active() || saving.value) return;
     if (deleteIntent?.id !== id || deleteIntent.revision !== revision) {
       deleteIntent = { id, revision, key: crypto.randomUUID() };

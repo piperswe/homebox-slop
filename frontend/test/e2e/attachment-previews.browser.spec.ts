@@ -427,7 +427,7 @@ routedTest("cancels the active preview, then deletes only the confirmed attachme
     response =>
       response.request().method() === "DELETE" && new URL(response.url()).pathname.endsWith(`/attachments/${keep}`)
   );
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete attachment" }).click();
   expect((await deleted).status()).toBe(204);
   await expect(page.getByText("keep.json", { exact: true })).toHaveCount(0);
   await expect(page.getByText("slow.json", { exact: true })).toBeVisible();

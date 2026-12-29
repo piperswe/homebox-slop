@@ -111,7 +111,7 @@
       class="flex w-full max-w-[520px] items-center justify-center overflow-hidden rounded border bg-white shadow"
       :style="{ aspectRatio }"
     >
-      <p v-if="!selectedItem" class="px-6 text-center text-xs text-muted-foreground">
+      <p v-if="!selectedItem" class="px-6 text-center text-xs text-neutral-600">
         {{ $t("components.label_template.editor.preview.select_item_hint") }}
       </p>
       <div v-else-if="isRenderingPreview" class="text-center">

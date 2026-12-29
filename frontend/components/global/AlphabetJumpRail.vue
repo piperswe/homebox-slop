@@ -83,8 +83,8 @@
       v-for="letter in ALPHABET"
       :key="letter"
       type="button"
-      class="min-h-0 flex-1 text-[10px] font-semibold leading-none"
-      :class="available && !available.has(letter) ? 'text-muted-foreground/40' : 'text-foreground'"
+      class="min-h-0 flex-1 text-[10px] leading-none"
+      :class="available && !available.has(letter) ? 'text-muted-foreground' : 'font-semibold text-foreground'"
       :aria-label="$t('components.global.alphabet_rail.jump_to', { letter })"
       @click="click($event, letter)"
     >

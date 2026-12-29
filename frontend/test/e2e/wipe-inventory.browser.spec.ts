@@ -94,7 +94,7 @@ test.describe.skip("Wipe Inventory", () => {
       await maintenance.check();
 
       const requestPromise = page.waitForRequest(WIPE_ROUTE);
-      await page.getByRole("button", { name: "Confirm" }).last().click();
+      await page.getByRole("button", { name: "Wipe Inventory" }).last().click();
       const request = await requestPromise;
 
       expect(request.postDataJSON()).toEqual({
@@ -118,7 +118,7 @@ test.describe.skip("Wipe Inventory", () => {
       await openWipeInventory(page);
 
       const requestPromise = page.waitForRequest(WIPE_ROUTE);
-      await page.getByRole("button", { name: "Confirm" }).last().click();
+      await page.getByRole("button", { name: "Wipe Inventory" }).last().click();
       await requestPromise;
 
       await expect(page.getByText("Failed to wipe inventory.")).toBeVisible();
@@ -171,7 +171,7 @@ test.describe.skip("Wipe Inventory", () => {
         }
 
         const requestPromise = page.waitForRequest(WIPE_ROUTE);
-        await page.getByRole("button", { name: "Confirm" }).last().click();
+        await page.getByRole("button", { name: "Wipe Inventory" }).last().click();
         const request = await requestPromise;
 
         expect(request.postDataJSON()).toEqual({

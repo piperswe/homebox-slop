@@ -193,7 +193,13 @@
 
   async function confirmDiscard() {
     if (!isDirty.value) return true;
-    return !(await confirm.open(t("components.label_template.editor.confirm_discard"))).isCanceled;
+    return !(
+      await confirm.open({
+        title: t("confirm.discard_changes"),
+        message: t("components.label_template.editor.confirm_discard"),
+        tone: "destructive",
+      })
+    ).isCanceled;
   }
 
   onBeforeRouteLeave(confirmDiscard);

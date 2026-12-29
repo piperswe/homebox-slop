@@ -13,7 +13,7 @@
       </Button>
       <span class="text-sm font-semibold text-foreground">{{ t("scanner_ar.title") }}</span>
       <div class="grow" />
-      <div v-if="isScanning" class="flex items-center gap-1.5">
+      <div v-if="isScanning" class="flex items-center gap-1.5 rounded-full bg-background px-2 py-0.5">
         <span class="size-2 animate-pulse rounded-full bg-green-500" />
         <span class="text-xs text-muted-foreground">{{ t("scanner_ar.scanning") }}</span>
       </div>

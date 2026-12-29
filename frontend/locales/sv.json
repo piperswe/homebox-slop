@@ -720,7 +720,6 @@
         "collapse_tree": "Dra ihop träd",
         "expand_tree": "Expandera Träd",
         "hide_items": "Dölj objekt",
-        "location_items_delete_confirm": "Är du säker på att du vill ta bort den här platsen och alla dess objekt? Denna åtgärd kan inte ångras.",
         "no_results": "Inga platser hittades",
         "show_items": "Visa objekt",
         "toast": {

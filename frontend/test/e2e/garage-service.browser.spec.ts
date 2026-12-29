@@ -196,7 +196,7 @@ test("reads historical receipt amounts with collection precision and safely undo
   await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(undo).toBeVisible();
   await undo.click();
-  await confirm.getByRole("button", { name: "Confirm", exact: true }).click();
+  await confirm.getByRole("button", { name: "Undo reconciliation", exact: true }).click();
   await expect(details).toHaveCount(0);
   await trigger.click();
   await expect(details.getByText("December 2025")).toBeVisible();
@@ -310,7 +310,7 @@ for (const recordKind of ["visit", "history"] as const) {
     }
     const dialog = page.getByRole("alertdialog");
     await cost.selectOption("unknown");
-    await expect(dialog).toContainText("clear all operation prices");
+    await expect(dialog).toContainText("Clear all operation prices");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(cost).toHaveValue("actual");
     await expect(page.getByLabel(/Total \(/)).toHaveValue("82.51");
@@ -320,7 +320,7 @@ for (const recordKind of ["visit", "history"] as const) {
     await expect(page.getByLabel("Discount (negative amount)", { exact: true }).last()).toHaveValue("-2.50");
     await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
     await cost.selectOption("unknown");
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog.getByRole("button", { name: "Clear prices", exact: true }).click();
     await expect(cost).toHaveValue("unknown");
     await expect(page.getByLabel("Amount", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Quantity used", exact: true })).toHaveValue("1.125");
@@ -797,7 +797,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   const deleteStatus = page.locator("html");
   try {
     await page.getByRole("button", { name: "Delete service record", exact: true }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete service record" }).click();
     await expect(deleteStatus).toHaveAttribute("data-service-delete-status", "204");
     await page.getByRole("link", { name: "Locations", exact: true }).first().click();
     await expect(page).toHaveURL(url => url.pathname === "/locations");

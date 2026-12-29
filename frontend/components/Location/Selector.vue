@@ -13,7 +13,7 @@
             variant="outline"
             role="combobox"
             :aria-expanded="open"
-            class="w-full justify-between"
+            :class="cn('w-full justify-between', !(selectedId && value?.name) && 'text-placeholder')"
           >
             <span :class="cn('min-w-0 flex-auto truncate text-left', selectedId && 'pr-8')">
               {{ selectedId && value?.name ? value.name : $t("components.location.selector.select_location") }}

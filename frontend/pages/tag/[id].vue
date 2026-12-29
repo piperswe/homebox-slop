@@ -77,7 +77,11 @@
   const confirm = useConfirm();
 
   async function confirmDelete() {
-    const { isCanceled } = await confirm.open(t("tags.tag_delete_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("confirm.delete_tag"),
+      message: t("tags.tag_delete_confirm"),
+      tone: "destructive",
+    });
 
     if (isCanceled) {
       return;

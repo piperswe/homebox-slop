@@ -273,7 +273,7 @@ test.describe("PDF attachment viewer", () => {
     await page.getByRole("button", { name: "View PDF" }).click();
     const dialog = page.getByRole("dialog", { name: "old-receipt.pdf" });
     await dialog.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: "Delete attachment" }).click();
 
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", { name: "View PDF" })).toHaveCount(0);
@@ -378,7 +378,7 @@ test.describe("viewer delete response ownership", () => {
       else await row.getByRole("button", { name: "View Image", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page.getByRole("button", { name: "Delete attachment", exact: true }).click();
       await expect(page.getByText("Failed to delete attachment", { exact: false })).toBeVisible();
       await expect(dialog).toHaveAttribute("data-state", "open");
       await expect(row).toBeVisible();
@@ -426,7 +426,7 @@ test.describe("viewer delete response ownership", () => {
         .getByRole("button", { name: kind === "pdf" ? "View PDF" : "View Image", exact: true, includeHidden: true });
       await secondOpener.dispatchEvent("click");
       expect(deletes).toEqual([]);
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page.getByRole("button", { name: "Delete attachment", exact: true }).click();
       await expect.poll(() => deletes).toEqual([first]);
       await dialog.getByRole("button", { name: "Close", exact: true }).click();
       await open("second");
@@ -473,7 +473,7 @@ test.describe("viewer delete response ownership", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page.getByRole("button", { name: "Delete attachment", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("img", { name: "Photo", exact: true })).toHaveCount(0);
     expect(deletes).toEqual([photoId]);

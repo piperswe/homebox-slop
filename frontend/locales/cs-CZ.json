@@ -720,7 +720,6 @@
         "collapse_tree": "Sbalit strom",
         "expand_tree": "Rozbalit strom",
         "hide_items": "Skrýt položky",
-        "location_items_delete_confirm": "Opravdu chcete odstranit toto umístění a všechny jeho položky? Tuto akci nelze vrátit zpět.",
         "no_results": "Nebyla nalezena žádná umístění",
         "show_items": "Zobrazit položky",
         "toast": {

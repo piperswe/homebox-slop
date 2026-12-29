@@ -240,7 +240,11 @@
   async function deleteEntry(entry: MaintenanceEntryWithDetails) {
     const action = await startWrite(entry);
     if (!action?.current()) return;
-    const result = await confirm.open(t("maintenance.modal.delete_confirmation"));
+    const result = await confirm.open({
+      title: t("confirm.delete_maintenance_entry"),
+      message: t("maintenance.modal.delete_confirmation"),
+      tone: "destructive",
+    });
     if (result.isCanceled || !action.current()) return;
     const { error, refused } = await action.api.maintenance.delete(entry.id, action.collection);
     if (!action.current() || refused) return;

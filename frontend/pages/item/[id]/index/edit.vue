@@ -275,7 +275,13 @@
     if (leaving || !pageContext.sameScope()) return true;
     if (saving.value) return false;
     if (!dirty.value) return true;
-    return !!(await confirm.open(t("detail_tabs.discard"))).data;
+    return !!(
+      await confirm.open({
+        title: t("confirm.discard_changes"),
+        message: t("detail_tabs.discard"),
+        tone: "destructive",
+      })
+    ).data;
   });
 
   async function showSerial() {
@@ -424,7 +430,16 @@
       result?.status === 409 &&
       (result.data as { error?: string }).error === "review the identifier warnings before saving"
     ) {
-      if (!(await confirm.open(t("detail_tabs.review_identifiers"))).data) return;
+      if (
+        !(
+          await confirm.open({
+            title: t("confirm.save_identifiers"),
+            message: t("detail_tabs.review_identifiers"),
+            tone: "default",
+          })
+        ).data
+      )
+        return;
       command.vehicle.reviewIdentifiers = true;
       result = await send();
     }
@@ -488,7 +503,11 @@
         saving.value = false;
         return;
       }
-      const { isCanceled } = await confirm.open(t("items.edit.change_entity_type_confirm"));
+      const { isCanceled } = await confirm.open({
+        title: t("confirm.change_entity_type"),
+        message: t("items.edit.change_entity_type_confirm"),
+        tone: "destructive",
+      });
       if (isCanceled || !target.current()) {
         saving.value = false;
         return;
@@ -826,7 +845,11 @@
     if (!id || !item.value.attachments.some(a => a.id === attachmentId)) return;
     const target = pageContext.capture(id);
     if (!target.current()) return;
-    const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
+    const confirmed = await confirm.open({
+      title: t("confirm.delete_attachment"),
+      message: t("items.delete_attachment_confirm"),
+      tone: "destructive",
+    });
     if (confirmed.isCanceled || !confirmed.data || !target.current()) return;
 
     const response = await api.items.attachments.delete(id, attachmentId).catch(() => null);

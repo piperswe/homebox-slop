@@ -171,7 +171,12 @@
 
   async function cancel(row: ServiceAppointmentView) {
     if (!current.value || !props.canWrite || busy.value) return;
-    const result = await confirm.open(t("garage.appointments.cancel_confirm"));
+    const result = await confirm.open({
+      title: t("garage.appointments.cancel_booking"),
+      message: t("garage.appointments.cancel_confirm"),
+      tone: "destructive",
+      cancelLabel: t("confirm.keep_appointment"),
+    });
     if (result.isCanceled || !current.value || !props.canWrite || busy.value) return;
     busy.value = true;
     error.value = "";
