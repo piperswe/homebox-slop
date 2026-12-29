@@ -149,7 +149,13 @@ func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
-	for _, a := range s.Settings.Assignments {
+	if s.pending {
+		return nil
+	}
+	for f, a := range s.Settings.Assignments {
+		if f != FeatureSearch && f != FeaturePhotos && f != FeatureRegions {
+			continue
+		}
 		if p, ok := s.Settings.profile(a.Profile); ok && slices.Contains(st.Disabled, p.Connection) {
 			return ErrPolicy
 		}
@@ -182,8 +188,7 @@ func (rt *Runtime) claimBuild(ctx context.Context) (Snapshot, int64, error) {
 	if err != nil {
 		return Snapshot{}, 0, err
 	}
-	st, err := rt.state(ctx, rt.db, gid)
-	return Snapshot{Managed: true, Revision: rev, Settings: target, rt: rt, scope: Scope{Group: gid}, disabled: st.Disabled, pending: true, lease: token}, epoch, err
+	return Snapshot{Managed: true, Revision: rev, Settings: target, rt: rt, scope: Scope{Group: gid}, pending: true, lease: token}, epoch, err
 }
 
 // Build runs the existing indexing paths for one immutable generation.
@@ -287,7 +292,7 @@ func (rt *Runtime) activateBuild(ctx context.Context, s Snapshot, epoch int64, p
 			}
 		}
 	}
-	if err := purgeRestricted(ctx, tx, gid, st.Active, s.Settings); err != nil {
+	if err := rt.purgeRestricted(ctx, tx, gid, st, s.Settings); err != nil {
 		return err
 	}
 	activate(&st, s.Settings, s.Revision, rt.now())
@@ -309,10 +314,28 @@ func (rt *Runtime) activateBuild(ctx context.Context, s Snapshot, epoch int64, p
 	return tx.Commit()
 }
 
-func purgeRestricted(ctx context.Context, tx *sql.Tx, gid uuid.UUID, old, next Settings) error {
-	for f, a := range old.Assignments {
-		changed := next.Assignments[f]
-		if changed.Mode != ModeAssigned || !slices.ContainsFunc(a.Data, func(k string) bool { return !slices.Contains(changed.Data, k) }) {
+func (rt *Runtime) purgeRestricted(ctx context.Context, tx *sql.Tx, gid uuid.UUID, st State, next Settings) error {
+	// Disabling a feature stops work but preserves its stored vectors.
+	// A subsequent assignment has to clear any unverified old data.
+	for _, f := range []string{FeatureSearch, FeaturePhotos, FeatureRegions} {
+		a, changed := st.Active.Assignments[f], next.Assignments[f]
+		if changed.Mode != ModeAssigned {
+			continue
+		}
+		if a.Mode != ModeAssigned {
+			if f == FeatureRegions {
+				continue
+			}
+			if rt.hasLegacy(f) {
+				query := "DELETE FROM entity_embeddings WHERE group_id=$1"
+				if f == FeaturePhotos {
+					query = "DELETE FROM grounded_photo_vectors WHERE group_id=$1"
+				}
+				if _, err := tx.ExecContext(ctx, query, gid); err != nil {
+					return err
+				}
+			}
+		} else if !slices.ContainsFunc(a.Data, func(k string) bool { return !slices.Contains(changed.Data, k) }) {
 			continue
 		}
 		switch f {
@@ -332,4 +355,81 @@ func purgeRestricted(ctx context.Context, tx *sql.Tx, gid uuid.UUID, old, next S
 // PhotoGeneration includes detector-only changes.
 func PhotoGeneration(s Settings) int64 {
 	return max(s.Spaces[FeaturePhotos].Generation, s.Spaces[FeatureRegions].Generation)
+}
+
+// Read the generation pointers under the same row lock as publication and
+// batch writes. Canceled jobs and expired rollbacks can share active spaces.
+func (s *Store) retireGenerations(ctx context.Context) {
+	rows, err := s.db.QueryContext(ctx, "SELECT group_id FROM ai_settings WHERE active_revision>0 OR EXISTS (SELECT 1 FROM ai_index_jobs WHERE ai_index_jobs.group_id=ai_settings.group_id)")
+	if err != nil {
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	if rows.Err() != nil {
+		return
+	}
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			return
+		}
+		_ = s.retireGroup(ctx, id)
+	}
+}
+
+func (s *Store) retireGroup(ctx context.Context, id uuid.UUID) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err = tx.ExecContext(ctx, "UPDATE ai_settings SET version=version WHERE group_id=$1", id); err != nil {
+		return err
+	}
+	st, err := s.state(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if st.PreviousUntil <= s.now().Unix() {
+		st.PreviousRevision = 0
+	}
+	previous, err := revision(ctx, tx, id, st.PreviousRevision)
+	if err != nil {
+		return err
+	}
+	pending, err := revision(ctx, tx, id, st.PendingRevision)
+	if err != nil {
+		return err
+	}
+	if st.Active.Assignments[FeatureSearch].Mode == ModeAssigned {
+		if _, err = tx.ExecContext(ctx, "DELETE FROM ai_text_vectors WHERE group_id=$1 AND generation NOT IN ($2,$3,$4)", id, st.Active.Spaces[FeatureSearch].Generation, previous.Spaces[FeatureSearch].Generation, pending.Spaces[FeatureSearch].Generation); err != nil {
+			return err
+		}
+	}
+	if st.Active.Assignments[FeaturePhotos].Mode == ModeAssigned {
+		if _, err = tx.ExecContext(ctx, "DELETE FROM ai_photo_vectors WHERE group_id=$1 AND generation NOT IN ($2,$3,$4)", id, PhotoGeneration(st.Active), PhotoGeneration(previous), PhotoGeneration(pending)); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// Report updates counts while a worker owns the job. Lost leases cannot
+// replace another worker's measurements or change its status.
+func (s Snapshot) Report(ctx context.Context, progress JobProgress) {
+	if !s.pending || s.lease == "" {
+		return
+	}
+	raw, err := json.Marshal(progress)
+	if err != nil {
+		return
+	}
+	_, _ = s.rt.db.ExecContext(ctx, `UPDATE ai_index_jobs SET progress=$1
+ WHERE group_id=$2 AND revision=$3 AND status='running' AND lease=$4 AND lease_until>$5`, string(raw), s.scope.Group, s.Revision, s.lease, s.rt.now().Unix())
 }

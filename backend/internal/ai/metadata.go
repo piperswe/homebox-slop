@@ -126,6 +126,7 @@ func (s *Store) Maintain(ctx context.Context) {
 				next = time.Unix(last.Int64, 0).Add(24 * time.Hour)
 			}
 		}
+		s.retireGenerations(ctx)
 		cutoff := now.AddDate(0, 0, -90)
 		_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_usage WHERE day<$1", cutoff.Format(time.DateOnly))
 		_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_allowances WHERE period<$1", cutoff.Format("2006-01"))

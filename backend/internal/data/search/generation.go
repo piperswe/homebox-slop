@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,7 +22,32 @@ type managedEngine struct {
 	snapshot                    ai.Snapshot
 	text, photo, region, rerank *ai.Binding
 	parent                      *EmbeddingEngine
+	build                       *buildProgress
 }
+type buildProgress struct {
+	text, photos ai.JobProgress
+	reported     time.Time
+}
+
+// ReportIndexBatch publishes approximate work counts from the serialized
+// batch consumer. Only the final reconciliation can activate a generation.
+func (e *EmbeddingEngine) ReportIndexBatch(ctx context.Context, photos bool, done, total int) {
+	if e.managed == nil || e.managed.build == nil {
+		return
+	}
+	p := e.managed.build
+	counts := &p.text
+	if photos {
+		counts = &p.photos
+	}
+	*counts = ai.JobProgress{Processed: done, Remaining: total - done}
+	if done > 0 && done < total && time.Since(p.reported) < time.Second {
+		return
+	}
+	p.reported = time.Now()
+	e.managed.snapshot.Report(ctx, ai.JobProgress{Processed: p.text.Processed + p.photos.Processed, Remaining: p.text.Remaining + p.photos.Remaining})
+}
+
 type buildEngineKey struct{}
 type actorKey struct{}
 
@@ -162,6 +188,7 @@ func (e *EmbeddingEngine) storeManagedPhoto(ctx context.Context, gid, id, attach
 func (e *EmbeddingEngine) buildGeneration(ctx context.Context, s ai.Snapshot) (ai.JobProgress, error) {
 	gid := s.Group()
 	child := e.scoped(ctx, s)
+	child.managed.build = &buildProgress{}
 	ctx = context.WithValue(ctx, buildEngineKey{}, child)
 	var progress ai.JobProgress
 	for f, b := range map[string]*ai.Binding{ai.FeatureSearch: child.managed.text, ai.FeaturePhotos: child.managed.photo, ai.FeatureRegions: child.managed.region} {
@@ -229,12 +256,14 @@ func projectedDoc(b *ai.Binding, row *ent.Entity, byID map[uuid.UUID]*ent.Entity
 	if b.Allows("paths") {
 		add(&detail, "paths", "Location", buildLocationPath(row, byID, false, semanticLocation))
 	}
+	start := len(detail)
 	for _, t := range row.Edges.Tag {
 		add(&detail, "tags", "Tag", t.Name)
 	}
 	for _, f := range row.Edges.Fields {
 		add(&detail, "customFields", "Field", f.Name+" "+f.TextValue)
 	}
+	slices.Sort(detail[start:])
 	if len(identity) == 0 {
 		identity = append(identity, "Inventory item")
 	}

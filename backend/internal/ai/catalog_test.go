@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -111,4 +112,75 @@ func TestCatalogIsolation(t *testing.T) {
 	_, err := rt.SetCredential(ctx, a, 3, "one", "rotated")
 	require.NoError(t, err)
 	require.Empty(t, read(a, "one").Models)
+}
+
+func TestCatalogScheduleAndRotation(t *testing.T) {
+	ctx := t.Context()
+	var count atomic.Int32
+	entered, release := make(chan struct{}), make(chan struct{})
+	rt := mockRuntime(t, config.DriverSqlite3, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			t.Error("unexpected inference request")
+			w.WriteHeader(400)
+			return
+		}
+		if count.Add(1) == 2 {
+			close(entered)
+			select {
+			case <-release:
+			case <-r.Context().Done():
+				return
+			}
+		}
+		_, _ = fmt.Fprint(w, `{"data":[{"id":"Private"}]}`)
+	})
+	rt.policy.RefreshMinutes = 360
+	rt.policy.ManualOnly = false
+	now := time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)
+	rt.now = func() time.Time { return now }
+	scope := addScope(t, rt.db)
+	draft := testDraft()
+	draft.Assignments = nil
+	_, err := rt.SaveDraft(ctx, scope, 0, draft)
+	require.NoError(t, err)
+	_, err = rt.SetCredential(ctx, scope, 1, "one", "key")
+	require.NoError(t, err)
+	rt.scheduleCatalogs(ctx)
+	require.Empty(t, rt.jobs)
+	plan, err := rt.Plan(ctx, scope, 2, false)
+	require.NoError(t, err)
+	_, err = rt.Apply(ctx, scope, Approval{Version: 2, Digest: plan.Digest}, false)
+	require.NoError(t, err)
+	require.Len(t, rt.jobs, 1)
+	job := <-rt.jobs
+	require.NoError(t, job.route.refresh(ctx, job.lease))
+	catalog, err := rt.Models(ctx, scope, "one", false, 0, 0, 20)
+	require.NoError(t, err)
+	require.Len(t, catalog.Models, 1)
+	require.InDelta(t, 6*3600, catalog.RefreshAt-now.Unix(), 1080)
+	rt.scheduleCatalogs(ctx)
+	require.Empty(t, rt.jobs)
+	now = now.Add(7 * time.Hour)
+	rt.scheduleCatalogs(ctx)
+	require.Len(t, rt.jobs, 1)
+	job = <-rt.jobs
+	done := make(chan error, 1)
+	go func() { done <- job.route.refresh(ctx, job.lease) }()
+	select {
+	case <-entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("listing did not start")
+	}
+	_, err = rt.SetCredential(ctx, scope, 3, "one", "replacement")
+	require.NoError(t, err)
+	plan, err = rt.Plan(ctx, scope, 4, false)
+	require.NoError(t, err)
+	_, err = rt.Apply(ctx, scope, Approval{Version: 4, Digest: plan.Digest}, false)
+	require.NoError(t, err)
+	close(release)
+	require.Error(t, <-done)
+	updated, err := rt.Models(ctx, scope, "one", false, 0, 0, 20)
+	require.NoError(t, err)
+	require.Empty(t, updated.Models)
+	require.EqualValues(t, 2, count.Load())
 }

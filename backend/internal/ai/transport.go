@@ -41,7 +41,7 @@ type Runtime struct {
 type pool struct {
 	active []int
 	total  int
-	next   int
+	credit []int
 }
 
 // NewRuntime must be constructed before starting either indexing worker.
@@ -78,7 +78,7 @@ func (r route) check(ctx context.Context) error {
 		return ErrPolicy
 	}
 	var ids []string
-	if json.Unmarshal([]byte(disabled), &ids) != nil || !r.draft && slices.Contains(ids, r.connection.ID) {
+	if json.Unmarshal([]byte(disabled), &ids) != nil || !r.draft && !r.pending && slices.Contains(ids, r.connection.ID) {
 		return ErrPolicy
 	}
 	switch {
@@ -100,6 +100,11 @@ func (r route) check(ctx context.Context) error {
 			return ErrConflict
 		}
 	}
+	if !r.draft && r.profile.Operation != opList {
+		if err := r.verifyEvidence(ctx, s.db); err != nil {
+			return err
+		}
+	}
 	return ctx.Err()
 }
 
@@ -116,7 +121,7 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 	runtime.mu.Lock()
 	p := runtime.pools[name]
 	if p == nil {
-		p = &pool{active: make([]int, count)}
+		p = &pool{active: make([]int, count), credit: make([]int, count)}
 		runtime.pools[name] = p
 	}
 	capacity := r.connection.Concurrency
@@ -129,15 +134,29 @@ func (r route) acquire(ctx context.Context, fixed int) (string, func(), error) {
 	}
 	index := fixed
 	if index < 0 {
-		index = p.next
-		for i := 1; i < count; i++ {
-			j := (p.next + i) % count
-			if (p.active[j]+1)*g.Keys[index].Weight < (p.active[index]+1)*g.Keys[j].Weight {
-				index = j
+		index = 0
+		if count > 1 {
+			// Smooth weighted round robin among the least-loaded keys. A
+			// sequential workload must not starve smaller pool members.
+			weight := 0
+			for j, k := range g.Keys {
+				if p.active[j]*g.Keys[index].Weight < p.active[index]*k.Weight {
+					index = j
+				}
 			}
+			for j, k := range g.Keys {
+				if p.active[j]*g.Keys[index].Weight != p.active[index]*k.Weight {
+					continue
+				}
+				p.credit[j] += k.Weight
+				weight += k.Weight
+				if p.credit[j] > p.credit[index] {
+					index = j
+				}
+			}
+			p.credit[index] -= weight
 		}
 	}
-	p.next = (index + 1) % count
 	p.active[index]++
 	p.total++
 	runtime.mu.Unlock()

@@ -81,6 +81,12 @@ func (b Binding) ready(ctx context.Context, q reader) error {
 			return err
 		}
 	}
+	return b.verifyEvidence(ctx, q)
+}
+
+func (rt route) verifyEvidence(ctx context.Context, q reader) error {
+	b := Binding{route: rt}
+	r, _ := requirement(b.feature)
 	e, err := b.evidence(ctx, q)
 	if err != nil {
 		return err
@@ -175,11 +181,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	for _, req := range Requirements() {
 		f := req.Feature
 		a := s.Assignments[f]
-		active := st.Active.Assignments[f]
-		if a.Mode != ModeAssigned {
-			if active.Mode == ModeAssigned || st.ActiveRevision == 0 && rt.hasLegacy(f) {
-				plan.Disabled = append(plan.Disabled, f)
-			}
+		if !rt.planFeature(&plan, st, f, a) {
 			continue
 		}
 		if !rt.available(f) {
@@ -267,6 +269,9 @@ func (rt *Runtime) Apply(ctx context.Context, scope Scope, in Approval, rollback
 			_, err = tx.ExecContext(ctx, "INSERT INTO ai_index_jobs(group_id,revision,request_key,status) VALUES($1,$2,$3,'queued')", scope.Group, st.Version, plan.Digest)
 			return err
 		}
+		if err := rt.purgeRestricted(ctx, tx, scope.Group, *st, target); err != nil {
+			return err
+		}
 		activate(st, target, st.Version, rt.now())
 		return nil
 	})
@@ -314,4 +319,18 @@ func (plan *Impact) indexChange(b Binding, s Settings, st State) {
 			}
 		}
 	}
+}
+
+func (rt *Runtime) planFeature(plan *Impact, st State, f string, a Assignment) bool {
+	active := st.Active.Assignments[f]
+	if a.Mode != ModeAssigned {
+		if active.Mode == ModeAssigned || st.ActiveRevision == 0 && rt.hasLegacy(f) {
+			plan.Disabled = append(plan.Disabled, f)
+		}
+		return false
+	}
+	if active.Mode != ModeAssigned && (f == FeatureSearch || f == FeaturePhotos) && (rt.hasLegacy(f) || st.ActiveRevision != 0) {
+		plan.Purge = append(plan.Purge, f)
+	}
+	return true
 }

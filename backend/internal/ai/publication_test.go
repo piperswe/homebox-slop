@@ -30,7 +30,7 @@ func TestPublication(t *testing.T) {
 			ctx := t.Context()
 			d := testDraft()
 			d.Profiles[0] = Profile{ID: "p1", Name: "Rank", Model: "Foo", Connection: "one", Operation: opRerank, Candidates: 10}
-			d.Assignments = map[string]Assignment{FeatureRerank: {Mode: ModeAssigned, Profile: "p1", Data: []string{"query", "name"}}}
+			d.Assignments = map[string]Assignment{FeatureRerank: {Mode: ModeAssigned, Profile: "p1", Data: []string{fieldQuery, "name"}}}
 			_, err := rt.SaveDraft(ctx, scope, 0, d)
 			require.NoError(t, err)
 			_, err = rt.SetCredential(ctx, scope, 1, "one", "secret")

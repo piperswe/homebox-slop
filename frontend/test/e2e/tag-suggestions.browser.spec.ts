@@ -25,7 +25,17 @@ test("suggests existing tags on demand in both item forms", async ({ page, reque
   await page.route("**/api/v1/tags/suggestions", async route => {
     const req = route.request();
     if (req.method() === "GET")
-      return route.fulfill({ json: { provider: "openrouter", model: "cloudflare/clef-2", vision: true } });
+      return route.fulfill({
+        json: {
+          provider: "openrouter",
+          model: "cloudflare/clef-2",
+          vision: true,
+          review: true,
+          flow: "flow-v1",
+          fields: ["name", "paths", "photos"],
+          recipient: "Test provider",
+        },
+      });
     calls++;
     const body = req.postDataBuffer()!.toString("latin1");
     expect(body).not.toContain("clef-2");
@@ -37,6 +47,13 @@ test("suggests existing tags on demand in both item forms", async ({ page, reque
       expect(body).not.toContain('name="photos"');
     }
     await route.fulfill({ json: [tag.id, second.id, crypto.randomUUID()] });
+  });
+  await page.route("**/api/v1/tags/review", async route => {
+    const body = route.request().postDataBuffer()!.toString("latin1");
+    expect(body).toContain("flow-v1");
+    expect(body).toContain(tag.id);
+    expect(body).not.toContain(second.id);
+    await route.fulfill({ json: [tag.id, second.id] });
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Create", exact: true }).first().click();
@@ -73,4 +90,27 @@ test("suggests existing tags on demand in both item forms", async ({ page, reque
   await expect(page.getByText("Photography", { exact: true })).toBeVisible();
   const saved = await (await request.get("/api/v1/entities/" + item.id, { headers })).json();
   expect(saved.tags ?? []).toHaveLength(0);
+  const review = page.getByRole("button", { name: "Review selected tags" });
+  const remove = page.getByRole("button", { name: "Remove Photography from draft" });
+  await review.click();
+  await expect(remove).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Electronics from draft" })).toHaveCount(0);
+  await remove.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("review-selected-tags.png") });
+  await remove.click();
+  await expect(review).toHaveCount(0);
+  await page.reload();
+  await expect(review).toHaveCount(0);
+  await suggest.click();
+  await add.click();
+  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  await save.click();
+  const read = async () => (await (await request.get("/api/v1/entities/" + item.id, { headers })).json()).tags ?? [];
+  await expect.poll(read).toMatchObject([{ id: tag.id }]);
+  await page.goto(`/item/${item.id}/edit`);
+  await review.click();
+  await remove.click();
+  expect(await read()).toMatchObject([{ id: tag.id }]);
+  await save.click();
+  await expect.poll(read).toHaveLength(0);
 });

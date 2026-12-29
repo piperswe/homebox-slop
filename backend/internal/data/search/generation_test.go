@@ -79,7 +79,13 @@ func TestGenerationSwitch(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, plan.Blocked)
 		require.Equal(t, []string{ai.FeatureSearch}, plan.Rebuild)
-		_, err = rt.Apply(ctx, scope, ai.Approval{Version: v, Digest: plan.Digest, Approve: []string{plan.Flows[0].Digest}}, rollback)
+		approval := ai.Approval{Version: v, Digest: plan.Digest, Approve: []string{plan.Flows[0].Digest}}
+		if len(plan.Purge) > 0 {
+			_, err = rt.Apply(ctx, scope, approval, rollback)
+			require.ErrorIs(t, err, ai.ErrPolicy)
+			approval.Clear = true
+		}
+		_, err = rt.Apply(ctx, scope, approval, rollback)
 		require.NoError(t, err)
 	}
 	run := func() {

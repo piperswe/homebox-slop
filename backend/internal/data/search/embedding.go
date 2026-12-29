@@ -1096,6 +1096,8 @@ func (e *EmbeddingEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) error
 	if e.experimental && !e.recommended && batchSize > 1 {
 		batchSize /= 2
 	}
+	processed := len(entities) - len(toEmbed)
+	e.ReportIndexBatch(ctx, false, processed, len(entities))
 	batches := (len(toEmbed) + batchSize - 1) / batchSize
 	var firstErr error
 	RunIndexJobs(ctx, e.indexConcurrency, batches, func(i int) indexBatch {
@@ -1109,7 +1111,12 @@ func (e *EmbeddingEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) error
 			firstErr = preferIndexError(firstErr, batch.err)
 			return !indexRateLimited(batch.err)
 		}
-		firstErr = preferIndexError(firstErr, e.storeIndexBatch(ctx, gid, batch))
+		if err := e.storeIndexBatch(ctx, gid, batch); err != nil {
+			firstErr = preferIndexError(firstErr, err)
+		} else {
+			processed += len(batch.chunk)
+			e.ReportIndexBatch(ctx, false, processed, len(entities))
+		}
 		return true
 	})
 	if ctx.Err() != nil {

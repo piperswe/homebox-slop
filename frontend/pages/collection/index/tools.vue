@@ -11,6 +11,11 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
+          <DetailAction v-if="aiOwner" to="/collection/ai">
+            <template #title>{{ t("ai.title") }}</template>
+            {{ t("ai.summary") }}
+            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
           <DetailAction to="/reports/search-index">
             <template #title>{{ $t("search_index.title") }}</template>
             {{ $t("search_index.description") }}
@@ -241,6 +246,7 @@
 </template>
 
 <script setup lang="ts">
+  import { collectionMembersKey } from "~/composables/use-collection-members";
   import DOMPurify from "dompurify";
   import { useI18n } from "vue-i18n";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
@@ -264,6 +270,9 @@
   import DetailAction from "@/components/DetailAction.vue";
 
   const { t } = useI18n();
+  const auth = useAuthContext();
+  const roster = inject(collectionMembersKey);
+  const aiOwner = computed(() => roster?.members.value.some(m => m.id === auth.user?.id && m.role === "owner"));
   const prefs = useViewPreferences();
   const { selectedCollection } = useCollections();
 

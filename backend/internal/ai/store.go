@@ -212,9 +212,22 @@ func (s *Store) checkDependencies(ctx context.Context, tx *sql.Tx, gid uuid.UUID
 
 // Disable immediately fences all revisions. Re-enabling requires a new plan.
 func (s *Store) Disable(ctx context.Context, scope Scope, expected int64, id string) (int64, error) {
-	return s.edit(ctx, scope, expected, "disable", []string{id}, func(_ *sql.Tx, st *State) error {
+	return s.edit(ctx, scope, expected, "disable", []string{id}, func(tx *sql.Tx, st *State) error {
 		_, inDraft := st.Draft.connection(id)
 		_, inActive := st.Active.connection(id)
+		if st.PendingRevision != 0 {
+			pending, err := revision(ctx, tx, scope.Group, st.PendingRevision)
+			if err != nil {
+				return err
+			}
+			if _, found := pending.connection(id); found {
+				if _, err = tx.ExecContext(ctx, "UPDATE ai_index_jobs SET status='cancelled',lease='',lease_until=0 WHERE group_id=$1 AND revision=$2", scope.Group, st.PendingRevision); err != nil {
+					return err
+				}
+				st.PendingRevision = 0
+				inDraft = true
+			}
+		}
 		if !inDraft && !inActive {
 			return ErrMissing
 		}
