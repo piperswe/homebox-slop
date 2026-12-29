@@ -159,7 +159,7 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 	if err := applyServiceCursors(ctx, visits, historical, visitCursor, historyCursor); err != nil {
 		return out, err
 	}
-	vrows, err := visits.WithEntry().Order(servicevisit.ByEntryField(maintenanceentry.FieldDate, sql.OrderDesc()),
+	vrows, err := visits.WithEntry().WithReading(func(q *ent.UsageReadingQuery) { q.WithMeter() }).Order(servicevisit.ByEntryField(maintenanceentry.FieldDate, sql.OrderDesc()),
 		ent.Asc(servicevisit.FieldID)).Limit(limit + 1).All(ctx)
 	if err != nil {
 		return out, err
@@ -221,8 +221,21 @@ func visitHistoryLines(ctx context.Context, db *ent.Client, out ServiceHistoryPa
 		itemsByRecord[row.ID] = row.EntityID
 		items = append(items, row.EntityID)
 		visitIDs = append(visitIDs, row.ID)
+	}
+	sources, err := db.HistoricalEvent.Query().Where(historicalevent.GroupID(out.GroupID),
+		historicalevent.ReconciledVisitIDIn(visitIDs...)).
+		Select(historicalevent.FieldID, historicalevent.FieldReconciledVisitID).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	sourceByVisit := make(map[uuid.UUID]*uuid.UUID, len(sources))
+	for _, source := range sources {
+		sourceByVisit[*source.ReconciledVisitID] = &source.ID
+	}
+	for _, row := range visits {
 		summary := serviceVisitSummary(row)
 		summary.Notes = ""
+		summary.SourceHistoryID = sourceByVisit[row.ID]
 		out.Visits = append(out.Visits, summary)
 	}
 	for _, row := range history {
