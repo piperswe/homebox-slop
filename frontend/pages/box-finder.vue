@@ -13,7 +13,8 @@
     <!-- Controls above and below the picture, or on either side of it where that is too low, as on a phone
          held sideways. Either way they scroll rather than run out of the page. -->
     <div class="pointer-events-none absolute inset-0 z-20 flex flex-col short:flex-row">
-      <header
+      <div
+        data-box-finder-controls
         class="pointer-events-auto flex min-h-0 flex-col gap-2 overflow-y-auto bg-background/80 px-4 py-3 backdrop-blur-sm *:shrink-0 short:w-2/5 short:max-w-80"
       >
         <AppPageHeader :title="t('box_finder.title')" :back="back || undefined" class="mb-0">
@@ -50,7 +51,7 @@
             {{ label(option) }}
           </Button>
         </div>
-      </header>
+      </div>
 
       <div ref="scanStatus" class="relative short:grow" />
       <div class="grow short:hidden" />

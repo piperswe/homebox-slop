@@ -1022,7 +1022,14 @@
     <div v-if="locations && tags">
       <div class="flex items-start gap-2 md:gap-4">
         <div class="min-w-0 flex-1">
-          <Input v-model:model-value="query" :placeholder="$t('global.search')" class="h-12" :disabled="!!queryImage" />
+          <Input
+            v-model:model-value="query"
+            type="search"
+            :aria-label="$t('global.search')"
+            :placeholder="$t('global.search')"
+            class="h-12"
+            :disabled="!!queryImage"
+          />
           <div v-if="imageSearchEnabled" class="flex items-center gap-2">
             <label class="cursor-pointer rounded border p-2">
               Similar image (experimental)

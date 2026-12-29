@@ -400,7 +400,7 @@ test("the Search page has one search box, and the header offers one elsewhere", 
   const header = appHeader(page).getByRole("searchbox", { name: "Search" });
   await header.fill("van");
   await header.press("Enter");
-  await expect(page.locator("main").getByRole("textbox", { name: "Search", exact: true })).toHaveValue("van");
+  await expect(page.locator("main").getByRole("searchbox", { name: "Search", exact: true })).toHaveValue("van");
   await expect(header).toHaveCount(0);
   await expect(appHeader(page).getByRole("button", { name: "Scanner" })).toBeVisible();
 

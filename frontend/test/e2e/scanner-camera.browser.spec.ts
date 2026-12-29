@@ -822,9 +822,7 @@ test.describe("scanner camera", () => {
         await expect(status).toHaveText("No barcode detected");
         if (path === "/box-finder") {
           await page.setViewportSize({ width: 844, height: 340 });
-          const header = page
-            .locator("main header", { has: page.getByRole("heading", { name: "Box Finder" }) })
-            .first();
+          const header = page.locator("[data-box-finder-controls]").first();
           await expect
             .poll(async () => {
               const bounds = await header.boundingBox();

@@ -453,9 +453,14 @@ test("every control can be reached on a phone held sideways", async ({ page }) =
 
 test("the picture and its controls fit below the header, also for those who chose the legacy one", async ({ page }) => {
   await page.addInitScript(installCamera);
-  const headers = await login(page);
-  const saved = await page.request.put("/api/v1/users/self/settings", { headers, data: { displayLegacyHeader: true } });
-  expect(saved.ok()).toBeTruthy();
+  // For this page only: saved settings would reach every other test of this user.
+  await page.route("**/api/v1/users/self/settings", async route => {
+    if (route.request().method() !== "GET") return route.fulfill({ status: 200, json: {} });
+    const response = await route.fetch();
+    const { item } = await response.json();
+    await route.fulfill({ response, json: { item: { ...item, displayLegacyHeader: true } } });
+  });
+  await login(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/home");
   // The standard header, with its search box, makes way for the legacy one.
