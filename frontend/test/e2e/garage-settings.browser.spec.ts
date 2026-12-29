@@ -1,20 +1,14 @@
-import { adaptiveDetail } from "./garage-fixture";
 import { readFile } from "node:fs/promises";
 import { allowLocaleFallback, expect, test, type Locator, type Page, type Request } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
 async function saveCableProfile(page: Page) {
-  if (adaptiveDetail) {
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
-    await expect(page.getByRole("tab", { name: "Specifications" })).toHaveAttribute("aria-selected", "true");
-  } else {
-    await page.getByText("Save cable profile").click();
-    await expect(page.getByText("Cable profile saved.")).toBeVisible();
-  }
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Specifications" })).toHaveAttribute("aria-selected", "true");
 }
 async function cableTab(page: Page, name: string) {
-  if (adaptiveDetail) await page.getByRole("tab", { name, exact: true }).click();
+  await page.getByRole("tab", { name, exact: true }).click();
 }
 
 async function registerOwner(page: Page) {
@@ -296,9 +290,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
     }
     await page.goto(`/item/${id}?tab=equipment`);
     const profilePanel = page.getByRole("region", { name: "Cable profile" });
-    const panel = adaptiveDetail
-      ? profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }))
-      : profilePanel;
+    const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
     if (name === "Wire reel") await panel.getByLabel("Template").selectOption("bulk_wire_spool");
     await panel.getByText("Add cable profile").click();
     if (name === "USB-C harness") {
@@ -367,7 +359,7 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
         await page.getByRole("button", { name: "Search cables" }).click();
         if (available) await expect(page.getByRole("link", { name: /Wire reel/ })).toBeVisible();
         else await expect(page.getByText(/No cable matched/)).toBeVisible();
-        await page.goto(`/item/${id}?tab=${adaptiveDetail ? "stock" : "equipment"}`);
+        await page.goto(`/item/${id}?tab=stock`);
       }
       await stockSearch(true);
       await panel.getByText("Measure wire stock").click();
@@ -428,9 +420,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   const id = await create("Modular lead");
   await page.goto(`/item/${id}?tab=equipment`);
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
-  const panel = adaptiveDetail
-    ? profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }))
-    : profilePanel;
+  const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await panel.getByText("Add cable profile").click();
   await panel.getByText("Add a collection connector (owners)").click();
   await panel.getByLabel("Custom connector name").fill("Camera dock");
@@ -464,7 +454,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await expect(page.getByText("Configuration · Camera")).toBeVisible();
   await expect(page.getByRole("link", { name: "Camera tip", exact: true })).toHaveAttribute(
     "href",
-    adaptiveDetail ? `/item/${tip}#cable-profile` : `/item/${tip}?tab=equipment`
+    `/item/${tip}#cable-profile`
   );
 
   await useNorwegianCatalog(page);
@@ -515,17 +505,17 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await panel.getByRole("button", { name: "Record cable test" }).press("Enter");
   await expect(panel.getByLabel("Test preset")).toBeFocused();
   await panel.getByLabel("Setup, target and orientation").fill("Port A to B");
-  if (adaptiveDetail) await page.route("**/cable-profile?**", r => r.fulfill({ status: 503, json: {} }), { times: 1 });
+  await page.route("**/cable-profile?**", r => r.fulfill({ status: 503, json: {} }), { times: 1 });
   await panel
     .getByLabel("Upload evidence to item")
     .setInputFiles({ name: "meter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await expect(panel.getByText("Attachment saved on item.")).toBeVisible();
-  if (adaptiveDetail) {
-    const failure = page.getByRole("alert").filter({ hasText: "Could not load cable details." });
-    await failure.getByRole("button").click();
-    await expect(failure).toHaveCount(0);
-    await expect(panel.getByLabel("Setup, target and orientation")).toHaveValue("Port A to B");
-  }
+
+  const failure = page.getByRole("alert").filter({ hasText: "Could not load cable details." });
+  await failure.getByRole("button").click();
+  await expect(failure).toHaveCount(0);
+  await expect(panel.getByLabel("Setup, target and orientation")).toHaveValue("Port A to B");
+
   const marker = panel.getByRole("group", { name: "Measurement 1" });
   await marker.getByRole("combobox", { name: "Property", exact: true }).selectOption("power.rating");
   await marker.getByRole("combobox", { name: "Support", exact: true }).selectOption("supported");
@@ -675,7 +665,7 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await item.click();
   await cableTab(page, "Testing");
   const localizedPanel = page.getByRole("region", {
-    name: adaptiveDetail ? "Kabeldokumentasjon" : "Kabelprofil",
+    name: "Kabeldokumentasjon",
     exact: true,
   });
   await expect(localizedPanel.getByText("Nominell effekt · 240 W · Markør · Støttet · Bestått").first()).toBeVisible();
@@ -699,9 +689,7 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
   await page.goto(`/item/${id}?tab=equipment`);
   await wheelResponse;
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
-  const panel = adaptiveDetail
-    ? profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }))
-    : profilePanel;
+  const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await panel.getByText("Batch creation and lot conversion").click();
   await panel.getByLabel("Split this pair", { exact: false }).check();
   await panel.getByText("Prepare units").click();
@@ -781,9 +769,7 @@ test("Cable Library finds a directional lead from a device port and records hist
   expect(profile.ok()).toBeTruthy();
   await page.goto(`/item/${device}?tab=equipment`);
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
-  const panel = adaptiveDetail
-    ? profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }))
-    : profilePanel;
+  const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Add port").click();
   await panel.getByLabel("Port label").fill("Desk output");
@@ -791,24 +777,24 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByLabel("Port connector").selectOption("usb.c");
   await panel.getByLabel("Port role").selectOption("source");
   await panel.getByText("Save port").click();
-  if (adaptiveDetail) {
-    await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
-    await page.route(
-      "**/entities/" + device + "/detail-context",
-      async route => {
-        const response = await route.fetch();
-        await route.fulfill({
-          response,
-          json: { ...(await response.json()), cableAccess: "read", canSetupCable: false },
-        });
-      },
-      { times: 1 }
-    );
-    await page.reload();
-    await panel.getByText("Device ports and connections").click();
-    await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
-    await expect(panel.getByRole("button", { name: /Add port|Edit port|Connect cable/ })).toHaveCount(0);
-  }
+
+  await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
+  await page.route(
+    "**/entities/" + device + "/detail-context",
+    async route => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), cableAccess: "read", canSetupCable: false },
+      });
+    },
+    { times: 1 }
+  );
+  await page.reload();
+  await panel.getByText("Device ports and connections").click();
+  await expect(panel.getByText("Desk output", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Add port|Edit port|Connect cable/ })).toHaveCount(0);
+
   await panel.getByText("Find a cable", { exact: true }).click();
   const find = page.getByRole("button", { name: "Find compatible cables" });
   await expect(page.getByRole("combobox", { name: "source port", exact: true }).locator("option:checked")).toHaveText(
@@ -828,7 +814,7 @@ test("Cable Library finds a directional lead from a device port and records hist
   await panel.getByLabel("Connected endpoint").selectOption(endpoints[0]!.id);
   await panel.getByText("Record connection", { exact: true }).click();
   await expect(panel.getByText("In use", { exact: true })).toBeVisible();
-  await page.goto(`/item/${id}?tab=${adaptiveDetail ? "compatibility" : "equipment"}`);
+  await page.goto(`/item/${id}?tab=compatibility`);
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Disconnect", { exact: true }).click();
   await expect(panel.getByText(/^Disconnected /)).toBeVisible();
@@ -972,9 +958,7 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto(`/item/${id}?tab=equipment`);
   const profilePanel = page.getByRole("region", { name: "Cable profile" });
-  const panel = adaptiveDetail
-    ? profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }))
-    : profilePanel;
+  const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await cableTab(page, "Testing");
   await panel.getByRole("button", { name: "Record cable test" }).click();
   await expectCableBoundary(panel.getByRole("combobox", { name: "Test preset" }));

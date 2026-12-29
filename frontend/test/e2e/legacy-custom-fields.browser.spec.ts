@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../playwright";
-import { adaptiveDetail } from "./garage-fixture";
+
 import { setSessionCookies } from "./session";
 
 type Field = { name: string; type: string; textValue: string };
@@ -58,16 +58,11 @@ test("legacy Box Code fields remain ordinary custom data through edit and locati
   page.on("request", req => {
     if (req.method() === "PUT" && req.url().includes(id)) writes.push(new URL(req.url()).pathname);
   });
-  // Legacy writes the toggle immediately. Adaptive keeps it in the draft until Save changes.
-  const synced = adaptiveDetail
-    ? undefined
-    : page.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith("/entities/" + id));
   await toggle.click();
   await expect(toggle).toBeChecked({ checked: !initial.sync });
-  if (synced) expect((await synced).ok()).toBeTruthy();
-  expect(await stateOf(page, headers, id)).toEqual({ fields, sync: adaptiveDetail ? initial.sync : !initial.sync });
-  await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save", exact: true }).click();
+  expect(await stateOf(page, headers, id)).toEqual({ fields, sync: initial.sync });
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page).toHaveURL(`/item/${id}`);
   expect(await stateOf(page, headers, id)).toEqual({ fields, sync: !initial.sync });
-  if (adaptiveDetail) expect(writes).toEqual([`/api/v1/entities/${id}/detail-edit`]);
+  expect(writes).toEqual([`/api/v1/entities/${id}/detail-edit`]);
 });

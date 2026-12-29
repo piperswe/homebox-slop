@@ -1,4 +1,3 @@
-import { vehicleTab } from "./garage-fixture";
 import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -183,7 +182,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   const preview = catalog.getByTestId("catalog-preview");
   await expect(preview).toBeVisible();
 
-  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
+  await page.getByRole("tab", { name: "Usage", exact: true }).click();
   const usage = page.getByRole("region", { name: "Usage", exact: true });
   await usage.getByRole("button", { name: "Record reading" }).click();
   await usage.getByLabel("Observation date").fill("2025-12-20");

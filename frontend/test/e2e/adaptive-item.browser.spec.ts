@@ -6,11 +6,6 @@ import { setupGarage } from "./garage-fixture";
 // bypass those routes. Worker behavior is covered in offline.browser.spec.ts.
 test.use({ serviceWorkers: "block" });
 
-test.skip(
-  process.env.HBOX_ADAPTIVE_ITEM_DETAIL !== "true" || process.env.HBOX_FORCE_LEGACY_ITEM_DETAIL === "true",
-  "Adaptive presentation only"
-);
-
 test("A01 US01 US05 one vehicle page from Garage and inventory with private reveal", async ({ page, request }) => {
   const { headers, session } = await setupGarage(request);
   const created = await request.post("/api/v1/entities", { headers, data: { name: "Touring car", quantity: 1 } });

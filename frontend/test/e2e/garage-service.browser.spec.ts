@@ -1,4 +1,3 @@
-import { adaptiveDetail } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import type {
   HistoricalService,
@@ -323,9 +322,7 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
   const draftSearch = panel.getByLabel("Search inventory", { exact: true });
   await draftSearch.fill("Spare dashboard unit");
   const refresh = page.waitForResponse(
-    response =>
-      new URL(response.url()).pathname ===
-      `/api/v1/entities/${host.id}/${adaptiveDetail ? "detail-context" : "vehicle"}`
+    response => new URL(response.url()).pathname === `/api/v1/entities/${host.id}/detail-context`
   );
   await pullToRefresh();
   await refresh;
@@ -554,13 +551,13 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
-  if (adaptiveDetail) {
-    // Only mounted panels need to reconcile a committed service visit.
-    for (const name of ["Usage", "Equipment", "Issues", "Service"]) {
-      await page.getByRole("tab", { name, exact: true }).click();
-      await expect(page.getByRole("tabpanel", { name, exact: true })).toBeVisible();
-    }
+
+  // Only mounted panels need to reconcile a committed service visit.
+  for (const name of ["Usage", "Equipment", "Issues", "Service"]) {
+    await page.getByRole("tab", { name, exact: true }).click();
+    await expect(page.getByRole("tabpanel", { name, exact: true })).toBeVisible();
   }
+
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
   await page.getByRole("button", { name: "Detailed mode" }).press("Enter");
@@ -599,9 +596,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
 
   const visitPath = new URL(page.url()).pathname;
   const visitId = target.searchParams.get("visit");
-  if (adaptiveDetail)
-    await expect(page).toHaveURL(url => url.pathname === "/item/" + item.id && url.search === "?tab=service");
-  else expect(new URL(page.url()).searchParams.get("visit")).toBe(visitId);
+  await expect(page).toHaveURL(url => url.pathname === "/item/" + item.id && url.search === "?tab=service");
   expect(visitId).toBeTruthy();
   const deletePath = `/api/v1/entities/${item.id}/visits/${visitId}`;
   await page.evaluate(path => {
@@ -861,7 +856,7 @@ test("edits allocated operations and retains visit links when correcting the inv
   // The HTTP response precedes Vue closing the prior editor and refreshing the list.
   await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
   // Only the adaptive service feed has a clickable amount on the visit row.
-  if (adaptiveDetail) await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Service details" }).click();
   const correctedIndex = corrected.visits.findIndex(v => v.id === visit.id);
