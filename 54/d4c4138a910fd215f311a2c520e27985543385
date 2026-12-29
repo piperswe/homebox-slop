@@ -1,0 +1,250 @@
+frontend/components/Collection/Selector.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3-49,69-71,73,112-113,144-149
+frontend/pages/assets/[id].vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3-4,6,18-19,21-33,46,53,56,58,60-61,63,66,69-70,81,85-88,90-94,104-108,113
+.agents/skills/ui-usability-audit/scripts/app.mjs
+  s_9b7230078dc6c9::t_74828fa6f63523 1-91
+frontend/lib/navigation.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-157
+frontend/pages/tag/[id].vue
+  s_9b7230078dc6c9::t_74828fa6f63523 4,18-19,47,51-56,63,66-68,70,80-97,250-256,258,261-263,265-266,269,273-280,342-352,354-383,389-390
+  s_9b7230078dc6c9::t_60a8819d2da40a 391
+frontend/pages/templates.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,44-51
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 59-71,250,256-257,262-263,272-273,277-278,283-337
+  s_9b7230078dc6c9::t_301b3e5be8ca99 338
+docs/src/content/docs/en/user-guide/label-templates.mdx
+  s_9b7230078dc6c9::t_74828fa6f63523 221
+.agents/skills/ui-usability-audit/scripts/capture.mjs
+  s_9b7230078dc6c9::t_74828fa6f63523 1-171
+frontend/lib/record-state.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-116
+frontend/components/Detail/ItemShell.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 14-15,98,122-123,153,182-196,218,230-237,241-244,254-257,268-271,276-278,284,325-331,1438-1440,1442,1446,1494-1535,1537-1558,1560-1590,1592-1610,1612-1613,1615-1628,1699
+frontend/components/App/ScannerModal.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 167,300,370,434
+frontend/pages/box-finder.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,13-31,54,56-57,59-61,98,101,109-125,131,140-141,155,310,313-315,318-319,322-341,358-359,362,365
+frontend/lib/oidc-return.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-35
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 84,244-249,257
+frontend/composables/use-label-templates.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 2-3,44,48,51,79,88,91-97
+frontend/pages/attachment-search.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 10,95-98
+frontend/plugins/connectivity.client.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 62,64
+frontend/pages/locations.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 4,7,14-15,27,159-166,173-229
+.agents/skills/ui-usability-audit/scripts/measure.mjs
+  s_9b7230078dc6c9::t_74828fa6f63523 1-146
+frontend/pages/collection/index/entity-types.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,340-347
+frontend/composables/use-box-camera.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 58,63-66,230
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 409-511,601
+frontend/test/e2e/navigation.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-1999
+  s_9b7230078dc6c9::t_394abce2a001d6 2000-2001
+docs/superpowers/plans/2026-12-29-navigation-and-page-headers.md
+  s_9b7230078dc6c9::t_74828fa6f63523 1-116
+frontend/pages/reports/label-generator.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,150-155
+frontend/lib/offline/monitor.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 16-19,32,38,43-45,69-70,72,92,100
+frontend/components/Maintenance/ItemPicker.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 1-71
+frontend/components/App/BackLink.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 1-41
+frontend/pages/insurance.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,64-66
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 108,418
+frontend/components/App/BottomTabBar.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 20,36-37,42-43,48-50,64-65,105-106
+frontend/pages/collection/index/members.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,25
+frontend/components/Detail/Status.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 2-3,5-10,12-23,27-34,37
+frontend/pages/collection/index/ai.vue
+  s_9b7230078dc6c9::t_be4e90d4b076d7 735
+  s_9b7230078dc6c9::t_74828fa6f63523 7,727-731,733-734,736-737
+frontend/components/ui/popover/index.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-4
+frontend/pages/location/[id]/index/edit.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 40-41,47,65,89-99,106,108,110-115,360-361,366-369
+frontend/lib/navigation.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-126
+frontend/pages/quick-add.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,57-58,60-72
+frontend/layouts/default.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 45-58,66,96-110,113,115,127-166,170,189,196,199,201,204-206,208-209,212-214,216-217,219-220,225,227-250,259,282,305-306,326,335,366-378,384,386,416,424-442,487-488,491-514,575-585,588-609,618-619
+frontend/pages/garage/index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 6-8,19,232-241,245,357
+frontend/error.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 18,37
+frontend/pages/item/[id]/index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,12-14
+frontend/pages/label-templates/queue.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,269-288
+frontend/assets/css/main.css
+  s_9b7230078dc6c9::t_74828fa6f63523 1091,1096-1103
+frontend/pages/diagnostics.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 2-5,13,19-24,29-30,71-77,79-80
+.agents/skills/ui-usability-audit/SKILL.md
+  s_9b7230078dc6c9::t_74828fa6f63523 1-140
+frontend/components/global/ListControls.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 31
+frontend/pages/value.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,192-194
+frontend/composables/use-record-state.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-77
+frontend/lib/camera/handoff.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 49-83
+frontend/composables/use-unavailable-offline.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-207
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 520-586,825,830-833
+frontend/pages/label-templates/batch.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,467-472
+frontend/pages/collection/index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 4,13,19,35-44,214-233,235-249,251-256
+frontend/components/App/NotFound.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 1-27
+frontend/pages/collection/index/notifiers.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,13,164,171-180,182
+.agents/skills/ui-usability-audit/scripts/serve.sh
+  s_9b7230078dc6c9::t_74828fa6f63523 1-83
+.github/AGENTS.md
+  s_9b7230078dc6c9::t_74828fa6f63523 18
+frontend/lib/camera/handoff.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 8,14,18-22,26-33,46-47,49,66,73
+frontend/components/Entity/CreateModal.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 329,361-367
+frontend/composables/use-connectivity.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-22
+frontend/pages/item/[id]/index/edit.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 72,86,137-140,142-143,149-155,161,163-164,166,168-176,201-202,1026-1031
+frontend/pages/location/[id]/index/index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 5-6,49,62,67-75,82,84-88,98,100-113,271-277,279,281-283,286-287,290,294-301,305,310,313,360-399,401-403,406-457,542
+frontend/composables/use-navigation-section.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-25
+frontend/pages/collection/index/attachment-categories.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 4,78
+frontend/components/ui/dialog-provider/utils.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 124-125
+frontend/pages/maintenance.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,5-8,13-14,16-25,38-45,47
+frontend/pages/label-templates/index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,6,114-118,121,127,131-136,138,143,146-147
+frontend/lib/search-filters.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 3-4,112-114
+frontend/test/e2e/bulk-selection-safety.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 63
+frontend/test/e2e/garage.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 275
+frontend/pages/search.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 21,270-284,287-288,290,292-295,1014-1021,1023-1032,1072,1075
+frontend/components/Maintenance/ListView.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 109
+frontend/pages/label-templates/[id]/edit.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 16-18,51,57,128-149,482,485,793-798
+.agents/skills/ui-usability-audit/scripts/seed.mjs
+  s_9b7230078dc6c9::t_74828fa6f63523 1-394
+frontend/lib/offline/monitor.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 56-119
+frontend/lib/mobile/refresh.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 35-37,41,43-44,57-63
+frontend/components/App/PageHeader.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 1-52
+frontend/test/e2e/asset-matches.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 179-180,182
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 187,221,244
+frontend/components/App/FeatureOff.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 1-50
+frontend/pages/reports/search-index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,87-91,93
+frontend/composables/use-connectivity.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 10-11,80,83,88,94-95,98-110,113,132-139
+  s_9b7230078dc6c9::t_1d272cf9be6a62 140-144
+frontend/components/App/ErrorReport.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 9-17,40-45
+frontend/components/QuickAdd/Capture.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 118,137,231
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 10,63
+frontend/pages/collection/index/invites.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,181-188
+frontend/pages/home/index.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,47
+frontend/pages/warranties.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,70
+.github/scripts/run-playwright-ci.sh
+  s_9b7230078dc6c9::t_74828fa6f63523 28
+frontend/pages/cables.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 5-7,178-221,224-227,235-237,243-250,731
+frontend/lib/mobile/refresh.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 124-150
+frontend/pages/template/[id].vue
+  s_9b7230078dc6c9::t_74828fa6f63523 15-16,28,30,43,47-91,94,96,99,105,107-111,126,138,206-207,210,240,242,244,248,420-425,427-438,440,442,534-535
+  s_9b7230078dc6c9::t_8a47d578a299a4 536
+frontend/composables/use-item-search.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 43,56-63,68,107
+frontend/lib/oidc-return.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 20,22
+frontend/locales/en.json
+  s_9b7230078dc6c9::t_74828fa6f63523 462-498,1935-1937,3813-3818
+frontend/pages/tags.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 4,6,12-13,29,171-178,185-222
+frontend/pages/collection/index/settings.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 4,208
+frontend/components/Maintenance/EditModal.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 3,10-17,64,81-82,217,234
+frontend/pages/collection/index/tools.vue
+  s_9b7230078dc6c9::t_be4e90d4b076d7 5
+  s_9b7230078dc6c9::t_74828fa6f63523 229
+frontend/pages/garage/[id].vue
+  s_9b7230078dc6c9::t_74828fa6f63523 2,12,16,21,24,40-42
+frontend/tailwind.config.js
+  s_9b7230078dc6c9::t_74828fa6f63523 163-169
+frontend/components/ui/sidebar/SidebarMenuButton.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 40
+frontend/composables/use-box-camera.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 108-124
+frontend/pages/profile.vue
+  s_9b7230078dc6c9::t_74828fa6f63523 26,540-543
+frontend/pages/[...slug].vue
+  s_9b7230078dc6c9::t_74828fa6f63523 1-20
+frontend/composables/use-label-templates.test.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 30-33,38,40-41,47
+frontend/composables/use-unavailable-offline.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 3-7,13-16,18,20,22,24-42,45,48-79,81-92
+frontend/lib/record-state.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 1-102
+docs/src/content/docs/en/user-guide/tips-tricks.mdx
+  s_9b7230078dc6c9::t_74828fa6f63523 70
+frontend/composables/use-page-refresh.ts
+  s_9b7230078dc6c9::t_74828fa6f63523 31-36,38-40
+.claude/skills/ui-usability-audit
+  s_9b7230078dc6c9::t_9ba6905ddd7cde 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54d4c4138a910fd215f311a2c520e27985543385",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
