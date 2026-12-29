@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { Button } from "@/components/ui/button";
+  import type { MoneyAmount } from "~~/lib/money";
   import { type ValueGroup, barWidth } from "~~/lib/value/model";
 
   const props = defineProps<{
@@ -10,14 +11,14 @@
     groups: ValueGroup[];
     canGoUp: boolean;
     upLabel: string;
-    money: (value: number) => string;
+    money: (value: MoneyAmount) => string;
   }>();
 
   const emit = defineEmits<{ select: [id: string]; up: [] }>();
 
   const { t } = useI18n();
 
-  const max = computed(() => props.groups.reduce((max, group) => Math.max(max, group.value), 0));
+  const max = computed(() => props.groups.reduce((max, group) => Math.max(max, group.value ?? 0), 0));
 
   const label = (group: ValueGroup) => {
     if (!group.id) return props.emptyLabel;

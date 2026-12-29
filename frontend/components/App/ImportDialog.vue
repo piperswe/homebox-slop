@@ -29,7 +29,9 @@
         <Input :key="filePickerGeneration" type="file" accept=".csv,.tsv" :disabled="importLoading" @change="setFile" />
 
         <DialogFooter>
-          <Button type="submit" :disabled="!importCsv || importLoading"> {{ $t("global.submit") }} </Button>
+          <Button type="submit" :disabled="!importCsv || importLoading">
+            {{ $t("tools.import_export_set.import_button") }}
+          </Button>
         </DialogFooter>
       </form>
     </DialogContent>

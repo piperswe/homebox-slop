@@ -44,7 +44,7 @@
       cable: "?tab=equipment#cable-profile",
       wheels: "?tab=equipment&section=wheels",
       equipment: "?tab=equipment",
-      ownership: "?tab=ownership",
+      ownership: "?tab=ownership&section=warranties",
       issues: "?tab=issues",
       plans: "?tab=maintenance&section=plans",
     }[choice];

@@ -36,8 +36,8 @@ test("item editor previews containment location and preserves an explicit child 
   const accessory = await create("Preview Accessory", false, { parentId: kit.id, locationId: basement.id });
   const cord = await create("Preview Cord", false, { parentId: basement.id });
 
-  const parent = page.getByRole("combobox", { name: "Parent Item" });
-  const location = page.getByRole("combobox", { name: "Parent Location" });
+  const parent = page.getByRole("combobox", { name: "Parent item" });
+  const location = page.getByRole("combobox", { name: "Parent location" });
   const edit = `/item/${cord.id}/edit`;
   const details = `/item/${cord.id}`;
   const getCord = async () => {
@@ -46,7 +46,7 @@ test("item editor previews containment location and preserves an explicit child 
     return response.json();
   };
   const save = async () => {
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page).toHaveURL(details);
   };
 
@@ -68,7 +68,7 @@ test("item editor previews containment location and preserves an explicit child 
   await page.goto(edit);
   await expect(location).toContainText(attic.name);
   await location.click();
-  await page.getByPlaceholder("Search Locations").fill(basement.name);
+  await page.getByPlaceholder("Search locations").fill(basement.name);
   await page.getByRole("option", { name: basement.name, exact: true }).click();
   await expect(location).toContainText(basement.name);
   await expect(page.getByText("Own location: stays here when the parent item moves.")).toBeVisible();

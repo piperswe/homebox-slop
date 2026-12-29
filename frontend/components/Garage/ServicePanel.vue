@@ -8,7 +8,7 @@
   import ServiceInvoiceForm from "~/components/Garage/ServiceInvoiceForm.vue";
   import { Button } from "~/components/ui/button";
   import { GarageLifecycle } from "~/lib/api/types/data-contracts";
-  import { FINISHED_SERVICE_HISTORY_CURSOR, formattedServiceAmount } from "~/lib/garage-service";
+  import { FINISHED_SERVICE_HISTORY_CURSOR } from "~/lib/garage-service";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import type {
     HistoricalService,
@@ -23,6 +23,7 @@
     ServiceRole,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
+  import { withReason } from "~/lib/request-error";
 
   const props = withDefaults(
     defineProps<{
@@ -472,7 +473,7 @@
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
     if (record.totalMinor == null || !record.currency) return "";
-    return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, getLocaleCode());
+    return fmtMinorMoney(record.totalMinor, record.currencyExponent, record.currency);
   }
 
   function openVisit(id: string, event?: Event) {
@@ -675,7 +676,7 @@
     if (reconcile.value !== source) {
       // The user went on to another record, which stays open. The lists still have to follow.
       if (!result.error) emit("changed");
-    } else if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+    } else if (result.error) error.value = withReason(t("service_log.save_error"), result.data);
     else await changed();
   }
 
@@ -1010,16 +1011,13 @@
             <p class="break-words font-medium">{{ record.title }}</p>
             <p v-if="record.source" class="text-sm text-muted-foreground">
               {{ t(`service_log.precisions.${record.source.precision}`) }} ·
-              {{ record.day || t("service_log.unknown") }}
-              <span v-if="record.source.dateTo && record.source.dateTo !== record.day">
-                – {{ record.source.dateTo }}</span
-              >
+              {{ fmtKnownDate(record.source) || t("service_log.unknown") }}
               · {{ t(`service_log.confidences.${record.source.confidence}`) }} ·
               {{ t(`service_log.payers.${record.source.payer}`) }}
               <span v-if="reportedAmount(record.source)"> · {{ reportedAmount(record.source) }}</span>
             </p>
             <p v-else class="text-sm text-muted-foreground">
-              {{ record.day }}
+              {{ fmtDate(record.day) }}
               <span v-if="record.visit?.providerName">· {{ record.visit.providerName }}</span>
             </p>
           </div>

@@ -136,8 +136,8 @@ test.describe("paste image from clipboard", () => {
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
 
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     // The upload button is aria-hidden - the file input stacked on top of it is the
     // real control - so anchor on the input itself.
     await expect(page.locator("input#photo-uploader")).toBeAttached();
@@ -149,15 +149,15 @@ test.describe("paste image from clipboard", () => {
     await expect(page.locator("img[src^='data:image/png']").first()).toBeVisible();
 
     const itemName = `Pasted Photo Item ${Date.now()}`;
-    await page.getByLabel(/^Item Name/).fill(itemName);
-    const location = page.getByRole("combobox", { name: /Parent Location/ });
+    await page.getByLabel(/^Item name/).fill(itemName);
+    const location = page.getByRole("combobox", { name: /Parent location/ });
     await expect(location).toContainText(fixture.locationName);
 
     const createdResponse = page.waitForResponse(
       response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
     );
     const upload = page.waitForResponse(r => /\/attachments$/.test(r.url()) && r.request().method() === "POST");
-    await page.getByRole("button", { name: "Create", exact: true }).last().click();
+    await page.getByRole("button", { name: "Add", exact: true }).last().click();
     expect((await createdResponse).request().postDataJSON()).toMatchObject({ parentId: fixture.locationId });
     await upload;
 
@@ -192,7 +192,7 @@ test.describe("paste image from clipboard", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
     await expect(page.getByText("Attachments").first()).toBeVisible();
-    await page.getByRole("button", { name: "Create Subitem" }).click();
+    await page.getByRole("button", { name: "Add subitem" }).click();
     await expect(page.locator("input#photo-uploader")).toBeAttached();
     const writes: string[] = [];
     page.on("request", r => {
@@ -211,17 +211,17 @@ test.describe("paste image from clipboard", () => {
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
     const openLocation = async () => {
-      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("button", { name: "Add", exact: true }).first().click();
       await page.getByRole("menuitem", { name: "Location", exact: true }).click();
-      await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+      await expect(page.getByLabel(/^Location name/)).toBeVisible();
     };
     await openLocation();
-    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText(fixture.locationName);
+    await expect(page.getByRole("combobox", { name: /Parent location/ })).toContainText(fixture.locationName);
     await page.keyboard.press("Escape");
     await page.getByRole("link", { name: "Home", exact: true }).first().click();
     await expect(page).toHaveURL(/\/home$/);
     await openLocation();
-    await expect(page.getByRole("combobox", { name: /Parent Location/ })).toContainText("Select a Location");
+    await expect(page.getByRole("combobox", { name: /Parent location/ })).toContainText("Select a location");
     await page.keyboard.press("Escape");
   });
 
@@ -241,9 +241,9 @@ test.describe("paste image from clipboard", () => {
       await expect(search).toBeFocused();
     };
     for (const [text, label, shortcut] of [
-      ["Item / Asset", /^Item Name/, "Shift+1"],
-      ["Location", /^Location Name/, "Shift+2"],
-      ["Tag", /^Tag Name/, "Shift+3"],
+      ["Item", /^Item name/, "Shift+1"],
+      ["Location", /^Location name/, "Shift+2"],
+      ["Tag", /^Tag name/, "Shift+3"],
     ] as const) {
       await openQuickMenu();
       const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
@@ -256,13 +256,13 @@ test.describe("paste image from clipboard", () => {
     }
     await openQuickMenu();
     await page.keyboard.press("Shift+2");
-    await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    await expect(page.getByLabel(/^Location name/)).toBeVisible();
     await page.keyboard.press("Escape");
 
     await openQuickMenu();
     await page.keyboard.press("1");
     await expect(search).toHaveValue("1");
-    await expect(page.getByLabel(/^Item Name/)).toHaveCount(0);
+    await expect(page.getByLabel(/^Item name/)).toHaveCount(0);
     await page.keyboard.press("Escape");
   });
 
@@ -374,8 +374,8 @@ test.describe("barcode product images", () => {
     });
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     await page.getByRole("dialog").locator('button[data-pos="end"]').click();
 
     const dialog = page.getByRole("dialog", { name: "Import product" });
@@ -396,10 +396,10 @@ test.describe("barcode product images", () => {
     const fixture = await seed(request);
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const createDialog = page.getByRole("dialog");
-    await createDialog.getByLabel(/ Name/).fill("Kept draft name");
+    await createDialog.getByLabel(/ name/).fill("Kept draft name");
     await createDialog.locator('button[data-pos="end"]').click();
 
     const dialog = page.getByRole("dialog", { name: "Import product" });
@@ -407,7 +407,7 @@ test.describe("barcode product images", () => {
     await dialog.getByRole("button", { name: "Use barcode only" }).click();
 
     await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue(barcode);
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue("Kept draft name");
+    await expect(createDialog.getByLabel(/ name/)).toHaveValue("Kept draft name");
   });
 
   test("a second import replaces the first one's barcode, and edits drop stale results", async ({ page, request }) => {
@@ -419,8 +419,8 @@ test.describe("barcode product images", () => {
     });
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const createDialog = page.getByRole("dialog");
     const openLookup = createDialog.locator('button[data-pos="end"]');
 
@@ -440,11 +440,11 @@ test.describe("barcode product images", () => {
     await lookup.getByRole("button", { name: "Search product" }).click();
     await select(lookup, "Second record").click();
     await lookup.getByRole("button", { name: "Import selected" }).click();
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue("Second record");
+    await expect(createDialog.getByLabel(/ name/)).toHaveValue("Second record");
     await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue(secondBarcode);
 
     // The next item starts clean: a barcode typed for it is the user's own.
-    await createDialog.getByRole("button", { name: "Create and Add Another" }).click();
+    await createDialog.getByRole("button", { name: "Add and start another" }).click();
     await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue("");
     await createDialog.getByLabel("Product barcode (optional)").fill(secondBarcode);
     await openLookup.click();
@@ -461,8 +461,8 @@ test.describe("barcode product images", () => {
     );
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const createDialog = page.getByRole("dialog");
     const openLookup = createDialog.locator('button[data-pos="end"]');
 
@@ -470,15 +470,15 @@ test.describe("barcode product images", () => {
     let lookup = await searchBarcode(page);
     await select(lookup, recordName).click();
     await lookup.getByRole("button", { name: "Import selected" }).click();
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue(recordName);
+    await expect(createDialog.getByLabel(/ name/)).toHaveValue(recordName);
 
     await openLookup.click();
     lookup = page.getByRole("dialog", { name: "Import product" });
     await lookup.getByLabel("Product's barcode").fill("036000291452");
     await lookup.getByRole("button", { name: "Use barcode only" }).click();
     await expect(createDialog.getByLabel("Product barcode (optional)")).toHaveValue("036000291452");
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue("");
-    await expect(createDialog.getByLabel(/ Description/)).toHaveValue("");
+    await expect(createDialog.getByLabel(/ name/)).toHaveValue("");
+    await expect(createDialog.getByLabel(/ description/)).toHaveValue("");
   });
 
   test("a template's barcode is shown and can be cleared", async ({ page, request }) => {
@@ -489,8 +489,8 @@ test.describe("barcode product images", () => {
     });
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const dialog = page.getByRole("dialog");
     // Let the form settle first: a re-render closes an early picker.
     await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
@@ -505,11 +505,11 @@ test.describe("barcode product images", () => {
     await expect(input).toHaveValue(barcode);
 
     await input.fill("");
-    await dialog.getByLabel(/ Name/).fill("No barcode here");
+    await dialog.getByLabel(/ name/).fill("No barcode here");
     const created = page.waitForResponse(
       response => response.request().method() === "POST" && response.url().endsWith("/create-item")
     );
-    await dialog.getByRole("button", { name: "Create", exact: true }).click();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
     const item = await (await created).json();
     expect(item.fields.filter((f: { textValue: string }) => f.textValue === barcode)).toEqual([]);
   });
@@ -535,11 +535,11 @@ test.describe("barcode product images", () => {
     try {
       await login(page, fixture);
       await page.goto(`/location/${fixture.locationId}`);
-      await page.getByRole("button", { name: "Create", exact: true }).first().click();
-      await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+      await page.getByRole("button", { name: "Add", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Item", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
-      const picker = dialog.getByRole("combobox", { name: "Entity Type" });
+      const picker = dialog.getByRole("combobox", { name: "Item type" });
       const input = dialog.getByLabel("Product barcode (optional)");
       // This type sorts before the built-in item type, so its defaults must be
       // visible even before the user explicitly changes the selection.
@@ -551,15 +551,15 @@ test.describe("barcode product images", () => {
       await picker.click();
       await page.getByRole("option", { name: kind.name }).click();
       await expect(input).toHaveValue(barcode);
-      await dialog.getByLabel(/ Name/).fill("First item with the default template");
+      await dialog.getByLabel(/ name/).fill("First item with the default template");
       const created = page.waitForResponse(
         response => response.request().method() === "POST" && response.url().includes(`/templates/${template.id}/`)
       );
-      await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+      await dialog.getByRole("button", { name: "Add and start another" }).click();
       const response = await created;
       expect(response.ok(), await response.text()).toBeTruthy();
       createdId = (await response.json()).id;
-      await expect(dialog.getByRole("button", { name: "Create and Add Another" })).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Add and start another" })).toBeEnabled();
       await expect(input).toHaveValue(barcode);
     } finally {
       if (createdId) await api(request, fixture.token, "delete", `/entities/${createdId}`);
@@ -584,15 +584,15 @@ test.describe("barcode product images", () => {
       );
       await login(page, fixture);
       await page.goto(`/item/${fixture.itemId}`);
-      await page.getByRole("button", { name: "Create Subitem" }).click();
+      await page.getByRole("button", { name: "Add subitem" }).click();
       const dialog = page.getByRole("dialog");
-      const parent = dialog.getByRole("combobox", { name: "Parent Item" });
+      const parent = dialog.getByRole("combobox", { name: "Parent item" });
       await expect(parent).toContainText("Paste Test Item");
       await parent.click();
       await page.getByPlaceholder("Type to search…").fill(chosen.name);
       await page.getByRole("option", { name: chosen.name, exact: true }).click();
       await expect(parent).toContainText(chosen.name);
-      await dialog.getByLabel(/ Name/).fill("Draft subitem");
+      await dialog.getByLabel(/ name/).fill("Draft subitem");
 
       await dialog.locator('button[data-pos="end"]').click();
       if (importing) {
@@ -610,7 +610,7 @@ test.describe("barcode product images", () => {
       const created = page.waitForResponse(
         response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
       );
-      await dialog.getByRole("button", { name: "Create", exact: true }).click();
+      await dialog.getByRole("button", { name: "Add", exact: true }).click();
       const response = await created;
       expect(response.status()).toBe(201);
       expect(response.request().postDataJSON()).toMatchObject({ parentId: chosen.id });
@@ -621,11 +621,11 @@ test.describe("barcode product images", () => {
     const fixture = await seed(request);
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Location", exact: true }).click();
 
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeVisible();
     await expect(dialog.locator('button[data-pos="end"]')).toHaveCount(0);
     await expect(dialog.getByLabel("Product barcode (optional)")).toHaveCount(0);
   });
@@ -645,7 +645,7 @@ test.describe("barcode product images", () => {
     );
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}`);
-    const openSubitem = page.getByRole("button", { name: "Create Subitem" });
+    const openSubitem = page.getByRole("button", { name: "Add subitem" });
     await expect(openSubitem).toBeVisible();
 
     const delayedPath = `/api/v1/entities/${fixture.itemId}`;
@@ -671,7 +671,7 @@ test.describe("barcode product images", () => {
       await select(lookup, recordName).click();
       await lookup.getByRole("button", { name: "Import selected" }).click();
       const createDialog = page.getByRole("dialog");
-      const name = createDialog.getByLabel(/ Name/);
+      const name = createDialog.getByLabel(/ name/);
       await expect(name).toHaveValue(recordName);
 
       const parentResponse = page.waitForResponse(response => new URL(response.url()).pathname === delayedPath);
@@ -681,16 +681,16 @@ test.describe("barcode product images", () => {
       await expect(name).toHaveValue(recordName);
 
       // The stale parent response must not disturb the location picked here.
-      const location = createDialog.getByRole("combobox", { name: /Parent Location/ });
+      const location = createDialog.getByRole("combobox", { name: /Parent location/ });
       await location.click();
-      await page.getByPlaceholder("Search Locations").fill(destination.locationName);
+      await page.getByPlaceholder("Search locations").fill(destination.locationName);
       await page.getByRole("option", { name: destination.locationName, exact: true }).click();
       await expect(location).toContainText(destination.locationName);
 
       const created = page.waitForResponse(
         response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/entities"
       );
-      await createDialog.getByRole("button", { name: "Create", exact: true }).click();
+      await createDialog.getByRole("button", { name: "Add", exact: true }).click();
       const response = await created;
       expect(response.status()).toBe(201);
       // The lookup interrupted loading the parent; it is still a subitem of it.
@@ -728,7 +728,7 @@ test.describe("barcode product images", () => {
 
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}`);
-    await page.getByRole("button", { name: "Create Subitem" }).click();
+    await page.getByRole("button", { name: "Add subitem" }).click();
     await page.getByRole("dialog").locator('button[data-pos="end"]').click();
 
     try {
@@ -765,8 +765,8 @@ test.describe("barcode product images", () => {
     );
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     await page.getByRole("dialog").locator('button[data-pos="end"]').click();
 
     const lookup = await searchBarcode(page);
@@ -781,13 +781,13 @@ test.describe("barcode product images", () => {
     await createDialog.getByRole("combobox", { name: "Apply a template" }).click();
     await page.getByRole("option", { name: templateName }).click();
     await expect(createDialog.getByText(`Using template: ${templateName}`)).toBeVisible();
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue(recordName);
+    await expect(createDialog.getByLabel(/ name/)).toHaveValue(recordName);
 
     const created = page.waitForResponse(response => {
       const url = new URL(response.url());
       return response.request().method() === "POST" && url.pathname === `/api/v1/templates/${template.id}/create-item`;
     });
-    await createDialog.getByRole("button", { name: "Create", exact: true }).click();
+    await createDialog.getByRole("button", { name: "Add", exact: true }).click();
     const response = await created;
     expect(response.status()).toBe(201);
     const item = await response.json();
@@ -829,10 +829,10 @@ test.describe("barcode product images", () => {
     await login(page, fixture);
     await page.goto(`/location/${fixture.locationId}`);
 
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const initialDialog = page.getByRole("dialog");
-    await initialDialog.getByRole("button", { name: "Clear Location Selection" }).click();
+    await initialDialog.getByRole("button", { name: "Clear location selection" }).click();
     await initialDialog.locator('button[data-pos="end"]').click();
 
     const lookup = page.waitForResponse(response => response.url().includes("/api/v1/products/search-from-barcode?"));
@@ -842,7 +842,7 @@ test.describe("barcode product images", () => {
     await barcodeDialog.getByRole("button", { name: "Import selected" }).click();
 
     const createDialog = page.getByRole("dialog");
-    await expect(createDialog.getByLabel(/ Name/)).toHaveValue("Record without a downloaded cover");
+    await expect(createDialog.getByLabel(/ name/)).toHaveValue("Record without a downloaded cover");
     await expect(createDialog.getByRole("combobox").filter({ hasText: "Paste Test Location" })).toBeVisible();
   });
 });
@@ -891,12 +891,12 @@ test.describe("subitem locations", () => {
 
       await login(page, fixture);
       await page.goto(`/item/${fixture.itemId}`);
-      await page.getByRole("button", { name: "Create Subitem" }).click();
+      await page.getByRole("button", { name: "Add subitem" }).click();
       const dialog = page.getByRole("dialog");
-      const create = dialog.getByRole("button", { name: "Create", exact: true });
-      const createAnother = dialog.getByRole("button", { name: "Create and Add Another" });
-      const location = dialog.getByRole("combobox", { name: "Parent Location" });
-      const parent = dialog.getByRole("combobox", { name: "Parent Item" });
+      const create = dialog.getByRole("button", { name: "Add", exact: true });
+      const createAnother = dialog.getByRole("button", { name: "Add and start another" });
+      const location = dialog.getByRole("combobox", { name: "Parent location" });
+      const parent = dialog.getByRole("combobox", { name: "Parent item" });
       await expect(location).toContainText("Paste Test Location");
       await expect(parent).toContainText("Paste Test Item");
       if (template) {
@@ -904,7 +904,7 @@ test.describe("subitem locations", () => {
         await page.getByRole("option", { name: template.name }).click();
         await expect(dialog.getByText(`Using template: ${template.name}`)).toBeVisible();
       }
-      await dialog.getByLabel(/ Name/).fill("Subitem with its own location");
+      await dialog.getByLabel(/ name/).fill("Subitem with its own location");
       await expect(create).toBeEnabled();
 
       const detailPath = `/api/v1/entities/${newParent.id}`;

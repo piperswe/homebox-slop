@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 import en from "../locales/en.json";
 import {
   describeBlocker,
@@ -8,11 +8,18 @@ import {
   describeProblem,
   draftState,
   factKind,
+  formatMicros,
   fromMicros,
   locate,
   toMicros,
 } from "./ai-settings";
 import type { AiAudit, AiChange, AiSettings } from "./api/types/data-contracts";
+
+beforeAll(() => {
+  vi.stubGlobal("useNuxtApp", () => ({ $i18nGlobal: { locale: { value: "en" } } }));
+  vi.stubGlobal("useViewPreferences", () => ({ value: {} }));
+  return () => vi.unstubAllGlobals();
+});
 
 // A small stand-in for vue-i18n that reads the real English messages.
 function lookup(key: string): unknown {
@@ -234,6 +241,13 @@ describe("money", () => {
     expect(fromMicros(150)).toBe("0.00015");
     for (const n of [0, 1, 150, 999_999, 1_000_000, 12_345_678]) expect(toMicros(fromMicros(n))).toBe(n);
   });
+});
+
+test("millionths show as money, with cents and no more zeros than that", () => {
+  expect(formatMicros(0)).toBe("$0.00");
+  expect(formatMicros(12_500_000)).toBe("$12.50");
+  expect(formatMicros(1_234_000_001)).toBe("$1,234.000001");
+  expect(formatMicros(150)).toBe("$0.00015");
 });
 
 describe("draftState", () => {

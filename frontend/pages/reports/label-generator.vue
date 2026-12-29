@@ -28,9 +28,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: computed(() => `HomeBox | ${t("reports.label_generator.title")}`),
-  });
+  usePageTitle(() => t("reports.label_generator.title"));
 
   const app = useNuxtApp();
   const auth = useAuthContext();

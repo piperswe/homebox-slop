@@ -47,12 +47,12 @@ you can go to that item, clear its Asset ID field and save. The item then has no
 auto-incrementing sequence, and the next item will receive the next available ID.
 
 Setting the ID to `0` also leaves the item out of the sequence for now, but `0` means "not assigned yet": the
-__Ensure Asset IDs__ action described below gives every item with an ID of `0` the next available ID. Use `0` for
+__Fill in asset IDs__ action described below gives every item with an ID of `0` the next available ID. Use `0` for
 items you may want to number later in one go, and an empty field for items that should never get an ID.
 
 > [!TIP]
-> If you're migrating from an older version, there is an action on the Tools page (__Inventory Actions__ →
-> __Ensure Asset IDs__) that assigns the next available ID to every item whose ID is `0`, in order of their creation.
+> If you're migrating from an older version, there is an action on the Tools page (__Inventory actions__ →
+> __Fill in asset IDs__) that assigns the next available ID to every item whose ID is `0`, in order of their creation.
 > Items with an empty ID field are left alone. You should __only do this once__ during the migration process, and be
 > aware that it also numbers any item you set to `0` using [option number 2](#2-auto-incrementing-ids-with-reset).
 
@@ -67,7 +67,7 @@ However, the API endpoint is available for generating QR codes on the fly for an
 
 <Icon name="fluent-emoji-flat:label" is:inline="true"/>  v0.8.0
 
-In version 0.8.0 We've added a custom label generation. Open **Label Templates → Label Generator** to generate labels based on Asset ID for your inventory. These are still in early development, so please provide feedback. There's also more information on the implementation on the label generator page.
+In version 0.8.0 We've added a custom label generation. Open **Label templates → Label generator** to generate labels based on Asset ID for your inventory. These are still in early development, so please provide feedback. There's also more information on the implementation on the label generator page.
 
 [Demo](https://demo.homebox.software/reports/label-generator)
 

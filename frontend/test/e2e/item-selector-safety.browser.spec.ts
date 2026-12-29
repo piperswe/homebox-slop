@@ -27,7 +27,7 @@ async function fixture(page: Page) {
   for (let i = 0; i < count; i++) parents.push(await create(itemName(i)));
   const child = await create("Synthetic selected child", parents[25]);
   await page.goto(`/item/${child}/edit`);
-  const parent = page.getByRole("combobox", { name: "Parent Item", exact: true });
+  const parent = page.getByRole("combobox", { name: "Parent item", exact: true });
   await expect(parent).toContainText(itemName(25));
   return { parent, child, parents };
 }
@@ -85,7 +85,7 @@ test("searching and reopening after a deep scroll cannot retain a stale virtual 
 test("manual scroll keeps a visible active option, and only a bounded window is mounted", async ({ page }) => {
   const { parent } = await fixture(page);
   await parent.click();
-  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const list = page.getByRole("listbox", { name: "Parent item" });
   const search = page.getByPlaceholder("Type to search…");
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toHaveAttribute("aria-selected", "true");
   expect(await list.getByRole("option").count()).toBeLessThan(25);
@@ -154,7 +154,7 @@ async function controlledDebounceFixture(page: Page) {
 }
 
 async function pauseBeforeSearch(page: Page) {
-  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const list = page.getByRole("listbox", { name: "Parent item" });
   await expect(list).toHaveAttribute("aria-busy", "false");
   await list.evaluate(async el => {
     const popover = el.closest('[data-state="open"]');
@@ -217,7 +217,7 @@ test("a legitimate pointer press spanning a debounced response keeps geometry an
   const { parent } = await controlledDebounceFixture(page);
   await parent.click();
   const search = page.getByPlaceholder("Type to search…");
-  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const list = page.getByRole("listbox", { name: "Parent item" });
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
   await pauseBeforeSearch(page);
   const held = await holdQuery(page, itemName(3));
@@ -250,7 +250,7 @@ test("a legitimate pointer press spanning a debounced response keeps geometry an
 test("pointer choice is retained by stable key when a response reorders the virtual rows", async ({ page }) => {
   const { parent, parents } = await controlledDebounceFixture(page);
   await parent.click();
-  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const list = page.getByRole("listbox", { name: "Parent item" });
   const search = page.getByPlaceholder("Type to search…");
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
   await pauseBeforeSearch(page);
@@ -295,7 +295,7 @@ for (const mode of ["empty", "excluded", "failed"] as const) {
   test(`a ${mode} response cannot commit a previously released pointer`, async ({ page }) => {
     const { parent, child } = await controlledDebounceFixture(page);
     await parent.click();
-    const list = page.getByRole("listbox", { name: "Parent Item" });
+    const list = page.getByRole("listbox", { name: "Parent item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
     await pauseBeforeSearch(page);
     // Same display text but the editor's explicitly excluded own item ID is
@@ -334,7 +334,7 @@ test("a pending-before-down pointer requires fresh matching success while keyboa
   const { parent } = await fixture(page);
   await parent.click();
   const search = page.getByPlaceholder("Type to search…");
-  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const list = page.getByRole("listbox", { name: "Parent item" });
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
   const held = await holdQuery(page, itemName(3));
   try {
@@ -358,7 +358,7 @@ for (const mode of ["empty", "excluded", "failed"] as const) {
   test(`a pending-before-down ${mode} response never commits a pointer`, async ({ page }) => {
     const { parent, child } = await fixture(page);
     await parent.click();
-    const list = page.getByRole("listbox", { name: "Parent Item" });
+    const list = page.getByRole("listbox", { name: "Parent item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
     const held = await holdQuery(
       page,
@@ -391,7 +391,7 @@ for (const mode of ["normal", "failed"] as const) {
     const { parent } = await fixture(page);
     await parent.click();
     const search = page.getByPlaceholder("Type to search…");
-    const list = page.getByRole("listbox", { name: "Parent Item" });
+    const list = page.getByRole("listbox", { name: "Parent item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
     const old = await holdQuery(page, "Parent fixture");
     const matching = await holdQuery(page, itemName(3), mode);
@@ -426,7 +426,7 @@ for (const boundary of ["query", "popover"] as const) {
     const { parent } = await controlledDebounceFixture(page);
     await parent.click();
     const search = page.getByPlaceholder("Type to search…");
-    const list = page.getByRole("listbox", { name: "Parent Item" });
+    const list = page.getByRole("listbox", { name: "Parent item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
     await pauseBeforeSearch(page);
     const held = await holdQuery(page, itemName(3));
@@ -472,7 +472,7 @@ for (const boundary of ["route", "collection"] as const) {
     });
     await parent.click();
     const search = page.getByPlaceholder("Type to search…");
-    const list = page.getByRole("listbox", { name: "Parent Item" });
+    const list = page.getByRole("listbox", { name: "Parent item" });
     await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
     const held = await holdQuery(page, itemName(3));
     try {
@@ -517,7 +517,7 @@ for (const boundary of ["route", "collection"] as const) {
 test("dragging from one visible option to another does not activate either", async ({ page }) => {
   const { parent } = await fixture(page);
   await parent.click();
-  const list = page.getByRole("listbox", { name: "Parent Item" });
+  const list = page.getByRole("listbox", { name: "Parent item" });
   await expect(page.getByRole("option", { name: itemName(25), exact: true })).toBeVisible();
   await page.getByPlaceholder("Type to search…").press("Home");
   await pressOption(page, itemName(0));

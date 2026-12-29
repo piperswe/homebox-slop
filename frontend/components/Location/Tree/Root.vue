@@ -36,10 +36,10 @@
           variant="outline"
           size="sm"
           type="button"
-          :aria-label="$t('global.create')"
+          :aria-label="$t('global.add')"
           @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'location' } })"
         >
-          {{ $t("global.create") }}
+          {{ $t("global.add") }}
         </Button>
       </template>
     </div>

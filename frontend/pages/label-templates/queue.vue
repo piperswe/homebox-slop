@@ -19,9 +19,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: computed(() => `HomeBox | ${t("pages.label_templates.queue.title")}`),
-  });
+  usePageTitle(() => t("pages.label_templates.queue.title"));
 
   const queue = useLabelQueue();
   const confirm = useConfirm();

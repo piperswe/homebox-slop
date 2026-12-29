@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { withReason } from "~/lib/request-error";
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -45,7 +46,7 @@
   const showFiles = ref(false);
   const busy = ref(false);
   const error = ref(false);
-  const errorDetail = ref("");
+  const refusal = shallowRef<unknown>();
   let request: AbortController | undefined;
   const filesRequest = new AbortController();
 
@@ -56,7 +57,7 @@
       preview.value = undefined;
       busy.value = false;
       error.value = false;
-      errorDetail.value = "";
+      refusal.value = undefined;
     },
     { flush: "sync" }
   );
@@ -112,12 +113,12 @@
     request = current;
     busy.value = true;
     error.value = false;
-    errorDetail.value = "";
+    refusal.value = undefined;
     try {
       const result = await api.garage.buyerPreview(groupId, itemId, snapshot(), current.signal);
       if (!scopeMatches() || current.signal.aborted) return;
       error.value = result.error;
-      if (result.error) errorDetail.value = (result.data as { error?: string })?.error ?? "";
+      if (result.error) refusal.value = result.data;
       preview.value = result.error ? undefined : result.data;
     } catch {
       if (!current.signal.aborted) error.value = true;
@@ -133,7 +134,7 @@
     request = current;
     busy.value = true;
     error.value = false;
-    errorDetail.value = "";
+    refusal.value = undefined;
     try {
       const body = { ...snapshot(), previewToken: preview.value.previewToken };
       const file = await api.garage.buyerDownload(groupId, itemId, body, current.signal);
@@ -204,7 +205,7 @@
       <Button type="submit" :disabled="busy">{{ t("ownership.buyer.preview") }}</Button>
     </form>
     <p v-if="error" role="alert" class="text-sm text-destructive">
-      {{ errorDetail || t("ownership.buyer.error") }}
+      {{ withReason(t("ownership.buyer.error"), refusal) }}
     </p>
     <article v-if="preview" class="space-y-3 rounded-lg border p-4" aria-live="polite">
       <h3 class="font-semibold">{{ t("ownership.buyer.preview_title") }}</h3>

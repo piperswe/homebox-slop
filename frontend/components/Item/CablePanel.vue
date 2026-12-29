@@ -4,6 +4,7 @@
   import { Button } from "~/components/ui/button";
   import { Checkbox } from "~/components/ui/checkbox";
   import { proposeProfile } from "~/lib/cable-transfer";
+  import { knownAmount } from "~/lib/money";
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
   import CableConnectorPicker from "./CableConnectorPicker.vue";
@@ -12,6 +13,7 @@
   import CableTests from "./CableTests.vue";
   import CableUnknownText from "./CableUnknownText.vue";
   import WireStock from "./WireStock.vue";
+  import { cableHistoryMessage } from "~/lib/request-error";
   import type { CableDetail, CablesCatalog, CablesProfile, EntityOut } from "~/lib/api/types/data-contracts";
   import {
     cableUUID,
@@ -33,6 +35,7 @@
     emit("refresh");
     void load();
   }
+  const money = useMoney();
   const props = defineProps<{
     item: EntityOut;
     embedded?: boolean;
@@ -209,7 +212,7 @@
         valueKind: "",
       });
       if (result.error) {
-        message.value = "Could not create connector. Only collection owners can add definitions.";
+        message.value = "Could not add the connector. Only an owner of the collection can add one.";
         return;
       }
       catalog.value = result.data;
@@ -239,8 +242,10 @@
         requestKey: key,
       });
       if (result.error) {
-        message.value =
-          result.status === 409
+        const history = cableHistoryMessage(result.data);
+        message.value = history
+          ? t(history)
+          : result.status === 409
             ? "Profile changed. Cancel and reload before editing."
             : "Could not save. Check lengths, unique labels, connections and components, then retry.";
         return;
@@ -310,7 +315,7 @@
               $t("cables.ui.item_summary", {
                 name: item.name,
                 count: item.quantity,
-                price: item.purchasePrice,
+                price: money(knownAmount(item.purchasePrice, item.purchasePriceKnown)),
               })
             }}
           </p>
@@ -489,7 +494,7 @@
               :disabled="!custom.name.trim()"
               @click="defineConnector"
             >
-              Create collection connector
+              Add connector
             </Button>
           </details>
           <fieldset v-for="c in draft.configurations" :key="c.id" class="min-w-0 space-y-3 rounded-md border p-3">

@@ -2,7 +2,6 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
   import { refreshGaragePages } from "~/lib/garage-refresh-pages";
-  import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import IssueEvidencePicker from "~/components/Garage/IssueEvidencePicker.vue";
@@ -22,11 +21,9 @@
     type ReadingView,
     type ServiceVisit,
   } from "~/lib/api/types/data-contracts";
-  import { usageDate } from "~/lib/garage-usage";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean }>();
   const emit = defineEmits<{ count: [count: number] }>();
-  const { locale } = useI18n();
   const api = useUserApi();
   const readMeters = useDetailMeters();
   const { run, busy: recordBusy, error } = useGarageRecordScope(props.groupId);
@@ -444,7 +441,7 @@
           >{{ $t(`garage.issues.state.${issue.state}`) }} · {{ $t(`garage.issues.severity.${issue.severity}`) }}</span
         >
         <span v-if="issue.nextFollowup" class="text-sm">{{
-          $t("garage.issues.due_on", { date: usageDate(issue.nextFollowup, locale) })
+          $t("garage.issues.due_on", { date: fmtDate(issue.nextFollowup) })
         }}</span>
       </li>
     </ul>
@@ -455,7 +452,7 @@
     <article v-if="detail" class="space-y-3 rounded-md border p-3">
       <h3 class="break-words font-semibold">{{ detail.title }}</h3>
       <p v-if="detail.firstDate" class="text-sm">
-        {{ $t("garage.issues.first_seen", { date: usageDate(detail.firstDate, locale) }) }}
+        {{ $t("garage.issues.first_seen", { date: fmtDate(detail.firstDate) }) }}
       </p>
       <p v-if="detail.symptoms" class="whitespace-pre-wrap break-words text-sm">{{ detail.symptoms }}</p>
       <div class="flex flex-wrap gap-2">
@@ -489,7 +486,7 @@
         <h4 class="font-semibold">{{ $t("garage.issues.customer_preview") }}</h4>
         <ul class="mt-2 space-y-1 text-sm">
           <li v-for="(event, i) in customer.events" :key="i">
-            {{ usageDate(event.date, locale) }} ·
+            {{ fmtDate(event.date) }} ·
             {{ event.state ? $t(`garage.issues.state.${event.state}`) : $t(`garage.issues.event.${event.kind}`) }}
           </li>
         </ul>
@@ -510,8 +507,8 @@
             <span>{{ entry.title }}</span>
             <span>{{
               entry.closedDate
-                ? $t("garage.issues.closed_on", { date: usageDate(entry.closedDate, locale) })
-                : $t("garage.issues.due_on", { date: usageDate(entry.dueDate, locale) })
+                ? $t("garage.issues.closed_on", { date: fmtDate(entry.closedDate) })
+                : $t("garage.issues.due_on", { date: fmtDate(entry.dueDate) })
             }}</span>
             <Button
               v-if="canWrite && !entry.closedDate"
@@ -547,7 +544,7 @@
       <ol class="space-y-2">
         <li v-for="event in detail.timeline" :key="event.id" class="space-y-1 border-l-2 pl-3 text-sm">
           <p class="font-medium">
-            {{ usageDate(event.date, locale) }} ·
+            {{ fmtDate(event.date) }} ·
             {{ event.state ? $t(`garage.issues.state.${event.state}`) : $t(`garage.issues.event.${event.kind}`) }}
           </p>
           <p v-if="event.title">
@@ -666,7 +663,7 @@
                 { value: undefined, label: $t('garage.issues.no_reading') },
                 ...readings.map(reading => ({
                   value: reading.id,
-                  label: `${usageDate(reading.at.date, locale)} · ${reading.rawValue} ${reading.unit}`,
+                  label: `${fmtDate(reading.at.date)} · ${reading.rawValue} ${reading.unit}`,
                 })),
               ]"
             />
@@ -698,7 +695,7 @@
             required
             :options="[
               { value: '', label: $t('garage.issues.select_visit'), disabled: true },
-              ...visits.map(visit => ({ value: visit.id, label: `${usageDate(visit.date, locale)} · ${visit.title}` })),
+              ...visits.map(visit => ({ value: visit.id, label: `${fmtDate(visit.date)} · ${visit.title}` })),
             ]"
           />
         </label>

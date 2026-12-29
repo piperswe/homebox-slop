@@ -1,6 +1,7 @@
 import { useDebounceFn } from "@vueuse/core";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { useI18n } from "vue-i18n";
+import { knownAmount } from "~~/lib/money";
 import type { UserClient } from "~~/lib/api/user";
 
 type StatCard = {
@@ -32,10 +33,12 @@ export function statCardData(api: UserClient) {
   onServerEvent(ServerEvent.ImportMutation, refreshOnEvent);
 
   return computed(() => {
+    const stats = statistics.value;
     return [
       {
         label: t("home.total_value"),
-        value: statistics.value?.totalItemPrice ?? null,
+        // Items without a single known value are not worth $0.00.
+        value: stats ? knownAmount(stats.totalItemPrice, !stats.totalItems || !!stats.valuedItems) : null,
         type: "currency",
         hint: t("home.total_value_hint"),
       },

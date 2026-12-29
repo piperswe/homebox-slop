@@ -139,7 +139,7 @@
           {{ $t("global.cancel") }}
         </Button>
         <Button v-write-guard type="submit" :disabled="isSubmitting">
-          {{ $t("global.create") }}
+          {{ $t("global.add") }}
         </Button>
       </div>
     </form>

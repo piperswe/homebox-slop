@@ -508,7 +508,7 @@
             :disabled="active?.id === draft.id"
             @click="readDraft(draft.id)"
           >
-            {{ t(`capture.${draft.task}`) }} · {{ new Date(draft.expiresAt).toLocaleDateString() }}
+            {{ t(`capture.${draft.task}`) }} · {{ fmtDate(draft.expiresAt) }}
           </Button>
         </div>
       </fieldset>

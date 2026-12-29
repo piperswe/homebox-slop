@@ -391,8 +391,8 @@
             >{{ row.hostId === itemId ? row.partName : row.hostName }}</NuxtLink
           >
           <p class="text-sm text-muted-foreground">
-            {{ row.roleName }} {{ row.observed ? t("garage_parts.first_seen") : "" }} {{ row.start.date
-            }}{{ row.end ? ` – ${row.end.date}` : "" }}
+            {{ row.roleName }} {{ row.observed ? t("garage_parts.first_seen") : "" }}
+            {{ fmtDateRange(row.start.date, row.end?.date) }}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-sm">

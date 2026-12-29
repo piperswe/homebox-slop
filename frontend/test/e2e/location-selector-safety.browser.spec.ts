@@ -37,13 +37,13 @@ test("template location picker honors its label, blank search, and selected opti
 }) => {
   await fixture(page);
   await page.goto("/templates");
-  await page.getByRole("button", { name: "Create Template", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Template" });
-  const trigger = dialog.getByRole("combobox", { name: "Default Location", exact: true });
-  await expect(trigger).toContainText("Select a Location");
-  await expect(dialog.getByRole("button", { name: "Clear Location Selection" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add template", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Add template", exact: true });
+  const trigger = dialog.getByRole("combobox", { name: "Default location", exact: true });
+  await expect(trigger).toContainText("Select a location");
+  await expect(dialog.getByRole("button", { name: "Clear location selection" })).toHaveCount(0);
   await trigger.click();
-  const search = page.getByPlaceholder("Search Locations");
+  const search = page.getByPlaceholder("Search locations");
   const alpha = page.getByRole("option", { name: "Alpha fixture", exact: true });
   const beta = page.getByRole("option", { name: "Beta fixture", exact: true });
   await expect(alpha).toBeVisible();
@@ -62,17 +62,17 @@ test("template location picker honors its label, blank search, and selected opti
   await search.press("Enter");
   await expect(trigger).toContainText("Beta fixture");
   await expect(search).toBeHidden();
-  await dialog.getByRole("button", { name: "Clear Location Selection" }).click();
-  await expect(trigger).toContainText("Select a Location");
-  await expect(dialog.getByRole("button", { name: "Clear Location Selection" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Clear location selection" }).click();
+  await expect(trigger).toContainText("Select a location");
+  await expect(dialog.getByRole("button", { name: "Clear location selection" })).toHaveCount(0);
 });
 
 test("location editor never offers itself or descendants as a parent", async ({ page }) => {
   const { beta } = await fixture(page);
   await page.goto(`/location/${beta}/edit`);
-  const trigger = page.getByRole("combobox", { name: "Parent Location", exact: true });
-  await expect(trigger).toContainText("Select a Location");
-  await expect(page.getByRole("button", { name: "Clear Location Selection" })).toHaveCount(0);
+  const trigger = page.getByRole("combobox", { name: "Parent location", exact: true });
+  await expect(trigger).toContainText("Select a location");
+  await expect(page.getByRole("button", { name: "Clear location selection" })).toHaveCount(0);
   await trigger.click();
   await expect(page.getByRole("option", { name: "Alpha fixture", exact: true })).toBeVisible();
   await expect(page.getByRole("option", { name: "Beta fixture", exact: true })).toHaveCount(0);

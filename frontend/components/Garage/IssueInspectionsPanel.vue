@@ -14,7 +14,7 @@
     ItemAttachment,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
-  import { inputUsageDecimal, usageDate } from "~/lib/garage-usage";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean }>();
   const emit = defineEmits<{ issue: [id: string] }>();
@@ -255,7 +255,7 @@
                 { value: undefined, label: $t('garage.issues.no_visit') },
                 ...visits.map(visit => ({
                   value: visit.id,
-                  label: `${usageDate(visit.date, locale)} · ${visit.title}`,
+                  label: `${fmtDate(visit.date)} · ${visit.title}`,
                 })),
               ]"
             />
@@ -333,7 +333,7 @@
     <h3 v-if="data?.inspections.length" class="font-semibold">{{ $t("garage.issues.inspection_results") }}</h3>
     <ul v-if="data?.inspections.length" class="space-y-2">
       <li v-for="report in data.inspections" :key="report.id" class="space-y-2 rounded-md border p-3">
-        <h4 class="font-medium">{{ report.name }} · {{ usageDate(report.date, locale) }}</h4>
+        <h4 class="font-medium">{{ report.name }} · {{ fmtDate(report.date) }}</h4>
         <p v-if="report.privateNotes" class="whitespace-pre-wrap break-words text-sm">{{ report.privateNotes }}</p>
         <ul v-if="report.evidence?.length" class="space-y-1">
           <li v-for="link in report.evidence" :key="link.attachmentId">

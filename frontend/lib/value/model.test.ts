@@ -119,6 +119,7 @@ describe("filterItems", () => {
   test("search covers name, location path, tags and ancestor tags", () => {
     expect(names({ q: "drIll" })).toEqual(["Drill"]);
     expect(names({ q: "home / office" })).toEqual(["Gift"]);
+    expect(names({ q: "home > office" })).toEqual(["Gift"]);
     expect(names({ q: "spares" })).toEqual(["Truck"]);
     expect(names({ q: "automotive" })).toEqual(["Truck", "Drill", "Jack"]);
   });
@@ -234,16 +235,24 @@ describe("summarize", () => {
   });
 });
 
+test("a total is unknown only when there are items and none has a value", () => {
+  expect(summarize([])).toMatchObject({ total: 0, vehicles: 0 });
+  expect(summarize([item("Lamp", undefined)])).toMatchObject({ total: null, household: null, vehicles: 0, valued: 0 });
+  expect(summarize([item("Lamp", undefined), item("Gift", 0)])).toMatchObject({ total: 0, valued: 1 });
+  expect(barWidth(null, 10)).toBe("0%");
+});
+
 describe("groupByLocation", () => {
   test("unfiltered groups are at depth two", () => {
     const groups = groupByLocation(index, report.items, "");
     expect(brief(groups)).toEqual([
       ["home", 100, 1, true, true],
       ["garage", 15, 2, false, true],
-      ["", 0, 1, false, false],
       ["office", 0, 1, false, true],
+      // None of its items has a known value, which is not the same as being worth nothing.
+      ["", null, 1, false, false],
     ]);
-    expect(groups[1]!.label).toBe("Home / Garage");
+    expect(groups[1]!.label).toBe("Home > Garage");
   });
 
   test("a root without places in it is a whole location", () => {

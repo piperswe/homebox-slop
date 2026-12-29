@@ -6,6 +6,7 @@
   import { Button } from "~/components/ui/button";
   import { searchServiceOperations } from "~/lib/garage-service";
   import type { ServiceOperation, ServicePackageStep, ServicePackageView } from "~/lib/api/types/data-contracts";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{ groupId: string; operations: ServiceOperation[] }>();
   const { t } = useI18n();
@@ -206,7 +207,7 @@
       });
       if (!active()) return;
       if (result.error) {
-        error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+        error.value = withReason(t("service_log.save_error"), result.data);
         return;
       }
       listRequest?.abort();

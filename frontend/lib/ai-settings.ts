@@ -1,3 +1,5 @@
+import { fmtMoney } from "~/composables/use-formatters";
+import { minorToDecimal } from "~~/lib/money";
 import type {
   AiAnnotation,
   AiAudit,
@@ -8,7 +10,7 @@ import type {
   AiSettings,
 } from "~/lib/api/types/data-contracts";
 
-/** vue-i18n's `t` and `te`, passed in so that this file stays free of Vue. */
+/** vue-i18n's `t` and `te`, passed in so that this file needs no component. */
 export type Translate = (key: string, named?: Record<string, unknown>) => string;
 export type Exists = (key: string) => boolean;
 
@@ -288,11 +290,9 @@ export function describeHistory(a: AiAudit, draft: AiSettings | undefined, t: Tr
   return { what: t("ai.rejected", { what, why }), rejected };
 }
 
-/** Millionths of a dollar as money, with up to six decimals for per-request prices. */
+/** Millionths of a dollar as money. Zeros beyond the cents are left out. */
 export function formatMicros(micros: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 6 }).format(
-    micros / 1_000_000
-  );
+  return fmtMoney(minorToDecimal(micros, 6).replace(/0+$/, ""), "USD");
 }
 
 /**

@@ -258,7 +258,7 @@ test("members see index progress without owner controls", async ({ page }) => {
     });
   });
   await page.goto("/collection/tools");
-  await expect(page.getByText("Vector embedding progress").first()).toBeVisible();
+  await expect(page.getByText("Search index progress").first()).toBeVisible();
   await expect(page.getByText("Open AI settings", { exact: true })).toHaveCount(0);
   await expect(page.locator("[data-ai-entry]")).toHaveCount(0);
   expect(adminReads).toBe(0);
@@ -385,6 +385,38 @@ test("a test shows what a request cost, who answered and why it failed", async (
       unknownCost: 1,
       unsettled: 1,
     },
+    {
+      day: "2026-12-28",
+      feature: "tags",
+      profile: "Tag check",
+      reserved: 1,
+      attempts: 1,
+      retries: 0,
+      errors: 0,
+      latencyMs: 300,
+      inputTokens: 100,
+      outputTokens: 4,
+      costMicros: 0,
+      estimatedMicros: 0,
+      unknownCost: 0,
+      unsettled: 1,
+    },
+    {
+      day: "2026-12-27",
+      feature: "tags",
+      profile: "Tag check",
+      reserved: 2,
+      attempts: 2,
+      retries: 0,
+      errors: 0,
+      latencyMs: 300,
+      inputTokens: 100,
+      outputTokens: 4,
+      costMicros: 0,
+      estimatedMicros: 0,
+      unknownCost: 0,
+      unsettled: 1,
+    },
   ];
   const line = await run({});
   await expect(line).toContainText("Passed");
@@ -417,6 +449,11 @@ test("a test shows what a request cost, who answered and why it failed", async (
   await expect(cost).toContainText("$0.000427");
   await expect(cost).toContainText("of which $0.0004 estimated");
   await expect(cost).toContainText("2 with unknown cost");
+  const costOf = (row: number) => table.getByRole("row").nth(row).locator("[data-ai-usage-cost]");
+  await expect(costOf(2)).toContainText("Cost unknown");
+  // One of these two was free, and only the other is not known.
+  await expect(costOf(3)).toContainText("$0.00");
+  await expect(costOf(3)).toContainText("1 with unknown cost");
   await page.setViewportSize({ width: 1600, height: 900 });
   await table.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("cost-usage.png") });
@@ -519,7 +556,7 @@ test("switching collections asks before discarding unsaved AI settings", async (
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const status = page.locator("[data-ai-actions] [role=status]");
   const dialog = page.getByRole("alertdialog");
-  const trigger = page.getByRole("combobox", { name: "Select Collection", exact: true });
+  const trigger = page.getByRole("combobox", { name: "Select collection", exact: true });
   const switchTo = async (name: string) => {
     await trigger.click();
     const search = page.getByPlaceholder(/Search collections/i);
@@ -544,10 +581,10 @@ test("switching collections asks before discarding unsaved AI settings", async (
   // A collection made from the picker would replace this one, so it asks as well.
   const made = `Third collection ${Date.now()}`;
   await trigger.click();
-  await page.getByText("Create New Collection", { exact: true }).click();
+  await page.getByText("Add collection", { exact: true }).click();
   const form = page.getByRole("dialog");
   await form.locator("input").first().fill(made);
-  await form.getByRole("button", { name: "Create", exact: true }).click();
+  await form.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog).toContainText("Your unsaved changes to the AI settings will be lost.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(trigger).not.toContainText(made);

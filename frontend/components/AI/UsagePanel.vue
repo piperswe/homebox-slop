@@ -40,6 +40,11 @@
     if (unknown) parts.push(t("ai.usage_table.cost_unknown", { n: unknown }));
     return parts.join(" · ");
   }
+  // A row where no request had a known cost is not free.
+  function cost({ costMicros, attempts, unknownCost, unsettled }: AiUsage) {
+    const unknown = unknownCost + unsettled;
+    return unknown && unknown >= attempts && !costMicros ? t("ai.test.no_price") : formatMicros(costMicros);
+  }
 </script>
 <template>
   <Card id="ai-usage" class="grid min-w-0 grid-cols-1 gap-3 p-5" data-ai-usage>
@@ -69,7 +74,7 @@
         </thead>
         <tbody>
           <tr v-for="(u, i) in rows" :key="i">
-            <td>{{ u.day }}</td>
+            <td>{{ fmtDate(u.day) }}</td>
             <td>{{ feature(u.feature) }}</td>
             <td>{{ source(u.profile) }}</td>
             <td class="min-w-28 !whitespace-normal">
@@ -78,7 +83,7 @@
             </td>
             <td>{{ t("ai.test.tokens", { input: u.inputTokens, output: u.outputTokens }) }}</td>
             <td class="min-w-40 !whitespace-normal" data-ai-usage-cost>
-              {{ formatMicros(u.costMicros) }}
+              {{ cost(u) }}
               <small v-if="costDetail(u)" class="block">{{ costDetail(u) }}</small>
             </td>
             <td>{{ formatDuration(u.latencyMs) }}</td>

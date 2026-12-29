@@ -2,8 +2,6 @@
   import { useI18n } from "vue-i18n";
   import OwnershipAmounts from "~/components/Garage/OwnershipAmounts.vue";
   import type { OwnershipReport } from "~/lib/api/types/data-contracts";
-  import { formattedServiceAmount } from "~/lib/garage-service";
-
   defineProps<{ report: OwnershipReport }>();
   const { t } = useI18n();
 </script>
@@ -29,14 +27,7 @@
           <div>
             <dt class="text-muted-foreground">{{ t("ownership.projects.budget") }}</dt>
             <dd v-if="project.budget">
-              {{
-                formattedServiceAmount(
-                  project.budget.amountMinor,
-                  project.budget.currencyExponent,
-                  project.budget.currency,
-                  getLocaleCode()
-                )
-              }}
+              {{ fmtMinorMoney(project.budget.amountMinor, project.budget.currencyExponent, project.budget.currency) }}
             </dd>
             <dd v-else>{{ t("ownership.missing_amount") }}</dd>
           </div>

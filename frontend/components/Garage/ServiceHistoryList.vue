@@ -11,7 +11,6 @@
   import CollectionAmount from "~/components/Garage/CollectionAmount.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import type { HistoricalService, MaintenanceEntryWithDetails } from "~/lib/api/types/data-contracts";
-  import { formattedServiceAmount } from "~/lib/garage-service";
   import type { ServiceHistoryRecord } from "~/lib/garage-service-history";
   import { usageDecimal } from "~/lib/garage-usage";
 
@@ -50,23 +49,7 @@
     }
   }
 
-  /** fmtDate has no text for a date before the year 1000. */
-  const dayText = (day: string) => fmtDate(day) || day;
-
-  /** The date as precisely as it is known, and no more. */
-  function evidenceDate({ precision, dateFrom, dateTo }: HistoricalService) {
-    if (!dateFrom || precision === "unknown") return t("service_log.precisions.unknown");
-    if (precision === "month" || precision === "year") {
-      return new Intl.DateTimeFormat(getLocaleCode(), {
-        year: "numeric",
-        month: precision === "month" ? "long" : undefined,
-        timeZone: "UTC",
-        // A Gregorian month is not one month of another calendar.
-        calendar: "gregory",
-      }).format(new Date(`${dateFrom}T00:00:00Z`));
-    }
-    return dateTo && dateTo !== dateFrom ? `${dayText(dateFrom)} – ${dayText(dateTo)}` : dayText(dateFrom);
-  }
+  const evidenceDate = (source: HistoricalService) => fmtKnownDate(source) || t("service_log.precisions.unknown");
 
   function reading(record: ServiceHistoryRecord) {
     const [value, unit] = record.evidence
@@ -84,9 +67,7 @@
     const source = record.visit ??
       record.evidence ?? { ...entry?.serviceCost, currencyExponent: entry?.currencyExponent };
     const known = source.totalMinor != null && source.currency;
-    const amount = known
-      ? formattedServiceAmount(source.totalMinor!, source.currencyExponent ?? 0, source.currency!, getLocaleCode())
-      : "";
+    const amount = known ? fmtMinorMoney(source.totalMinor!, source.currencyExponent ?? 0, source.currency!) : "";
     if (source.costKind === "actual")
       return known ? t("service_log.cost_text.paid", { amount }) : t("service_log.cost_text.paid_unknown");
     if (source.costKind === "estimate")
@@ -127,7 +108,7 @@
           </div>
           <p class="break-words text-sm text-muted-foreground">
             <span class="font-medium text-foreground">{{
-              record.evidence ? evidenceDate(record.evidence) : dayText(record.day)
+              record.evidence ? evidenceDate(record.evidence) : fmtDate(record.day)
             }}</span>
             <template v-for="fact in facts(record)" :key="fact"> · {{ fact }}</template>
           </p>

@@ -84,7 +84,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   });
   await panel.getByRole("button", { name: "Save original to item" }).click();
   await expect(panel.getByLabel("Original attachment")).not.toHaveAttribute("data-value", "");
-  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await panel.getByRole("button", { name: "Check the file" }).click();
   const review = panel.locator("form").filter({ has: page.getByRole("heading", { name: "Review draft" }) });
   await expect(review.getByText(/will be checked in observed order/).first()).toBeVisible();
   const inspection = await (await request.get(`${root}/meters/${meter.id}`, { headers })).json();
@@ -135,7 +135,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const service = await (await request.get(`${root}/service-history`, { headers })).json();
   expect(service.historical.map((event: { title: string }) => event.title)).toEqual(["Previous owner changed the oil"]);
   await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
   await page.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(meterValue).toHaveValue("8300");
@@ -469,7 +469,9 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
       file: {
         name: "previous-owner.csv",
         mimeType: "text/csv",
-        buffer: Buffer.from("kind,date,title\nhistory,2025-01-01,Original maintenance\n"),
+        buffer: Buffer.from(
+          "kind,date,title\nhistory,2025-01-01,Original maintenance\nhistory,03/04/2026,Oil change\n"
+        ),
       },
     },
   });
@@ -493,16 +495,18 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   await toggle.click();
   await choose(panel.getByLabel("Capture type"), "csv");
   await choose(panel.getByLabel("Original attachment"), { label: "Indexed maintenance.csv" });
-  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await panel.getByRole("button", { name: "Check the file" }).click();
   await expect(panel.getByRole("link", { name: "Open original" })).toHaveAttribute(
     "href",
     new RegExp(`/entities/${owner.id}/attachments/${original.id}.*garageEvidence=true`)
   );
+  await expect(panel.getByText("Jan 1, 2025 · Original maintenance", { exact: true })).toBeVisible();
+  await expect(panel.getByText("03/04/2026 · Oil change", { exact: true })).toBeVisible();
   await panel.getByRole("checkbox", { name: "Import CSV line 2" }).check();
   await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await panel.getByRole("button", { name: "Confirm selected records" }).click();
   await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   const service = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });
@@ -539,7 +543,10 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
       currency: "USD",
       total: "65.00",
       shop: "Original garage",
-    }).map(([kind, value]) => ({ kind, value, page: 1, uncertain: false })),
+      subtotal: "1260.5",
+    })
+      .map(([kind, value]) => ({ kind, value, page: 1, uncertain: false }))
+      .concat({ kind: "date", value: "03/04/2026", page: 1, uncertain: true }),
     headers: [],
     warnings: [],
     csvRows: [],
@@ -581,7 +588,13 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
   await page.getByRole("button", { name: /Invoice or service evidence/ }).click();
   const matches = page.getByRole("region", { name: "Possible duplicate invoices" });
   await expect(matches.getByRole("article")).toHaveCount(2);
-  await expect(matches.getByRole("article").last()).toContainText("59.99");
+  await expect(matches.getByRole("article").last()).toContainText("$59.99");
+  await expect(matches.getByRole("article").last()).toContainText("$65.00");
+  await expect(matches.getByRole("article").last()).toContainText("Jun 15, 2026");
+  const found = page.locator("dl", { has: page.getByText("$1,260.50", { exact: true }) });
+  await expect(found).toContainText("Jun 15, 2026");
+  // Which day this is depends on the reader, so it stays as it was read.
+  await expect(found).toContainText("03/04/2026");
   await expect(matches.getByRole("article").last()).toContainText("Check difference");
   const reuse = matches.getByRole("button", { name: "Use existing invoice" }).first();
   await expect(reuse).toBeDisabled();

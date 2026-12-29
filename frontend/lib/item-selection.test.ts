@@ -134,8 +134,8 @@ describe("bulkActionTitleKey", () => {
   const location = item("l", false, true);
 
   it.each([
-    ["one item", [item("a")], "Delete Item"],
-    ["several items", [item("a"), item("b")], "Delete Selected Items"],
+    ["one item", [item("a")], "Delete item"],
+    ["several items", [item("a"), item("b")], "Delete selected items"],
     ["one location", [location], "Delete location"],
     ["several locations", [location, location], "Delete selected entries"],
     ["a mixed selection", [item("a"), location], "Delete selected entries"],

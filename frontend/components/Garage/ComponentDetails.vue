@@ -293,7 +293,9 @@
         <p>
           {{ t("garage_parts.mounted_usage") }} ·
           {{ usage.known != null ? `${usage.known} ${usage.unit}` : t("garage_parts.origin_unknown") }}
-          <span class="text-muted-foreground">{{ t("garage_parts.usage_through", { date: usage.through.date }) }}</span>
+          <span class="text-muted-foreground">{{
+            t("garage_parts.usage_through", { date: fmtDate(usage.through.date) })
+          }}</span>
         </p>
         <p>
           {{ t("garage_parts.prior_usage") }} ·
@@ -301,17 +303,17 @@
         </p>
         <ul v-if="usage.storedPeriods?.length" class="list-inside list-disc text-muted-foreground">
           <li v-for="(period, index) in usage.storedPeriods" :key="index">
-            {{ t("garage_parts.usage_stored", { start: period.start.date, end: period.end.date }) }}
+            {{ t("garage_parts.usage_stored", { start: fmtDate(period.start.date), end: fmtDate(period.end.date) }) }}
           </li>
         </ul>
         <ul v-if="usage.gapPeriods?.length" class="list-inside list-disc text-muted-foreground">
           <li v-for="(period, index) in usage.gapPeriods" :key="index">
             {{ t(`garage_parts.${period.reason}`) }}
-            <span v-if="period.start && period.start.date !== period.end.date"
-              >{{ period.start.date }} – {{ period.end.date }}</span
-            >
-            <span v-else-if="period.start">{{ period.end.date }}</span>
-            <span v-else>{{ t("garage_parts.usage_through", { date: period.end.date }) }}</span>
+            <span v-if="period.start && period.start.date !== period.end.date">{{
+              fmtDateRange(period.start.date, period.end.date)
+            }}</span>
+            <span v-else-if="period.start">{{ fmtDate(period.end.date) }}</span>
+            <span v-else>{{ t("garage_parts.usage_through", { date: fmtDate(period.end.date) }) }}</span>
           </li>
         </ul>
         <ul v-else-if="usage.gaps.length" class="list-inside list-disc text-muted-foreground">
@@ -329,7 +331,7 @@
       <ul class="divide-y text-sm">
         <li v-for="row in work" :key="row.id" class="flex flex-wrap justify-between gap-1 py-2">
           <NuxtLink :to="baseRoute(`/item/${row.hostId}/maintenance`)" class="underline">{{ row.title }}</NuxtLink>
-          <span>{{ row.dateFrom }}{{ row.dateTo !== row.dateFrom ? ` – ${row.dateTo}` : "" }}</span>
+          <span>{{ fmtDateRange(row.dateFrom, row.dateTo) }}</span>
         </li>
       </ul>
       <Button v-if="nextWork" type="button" size="sm" variant="outline" @click="readWork(nextWork)">{{

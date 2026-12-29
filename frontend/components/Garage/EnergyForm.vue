@@ -11,7 +11,8 @@
     type EnergySources,
     type EnergyUpdate,
   } from "~/lib/api/types/data-contracts";
-  import { energyInstants, formatEnergyAmount } from "~/lib/garage-energy";
+  import { energyInstants } from "~/lib/garage-energy";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     page: EnergyPage;
@@ -138,7 +139,7 @@
   });
 
   function priceText(value?: string | null, code?: string) {
-    return value == null || !code ? t("garage.energy.unknown_price") : formatEnergyAmount(value, code, locale.value);
+    return value == null || !code ? t("garage.energy.unknown_price") : fmtMoney(value, code);
   }
 
   async function save() {
@@ -182,7 +183,7 @@
       );
       if (!result || !canWrite.value) return;
       if (result.error) {
-        error.value = (result.data as { error?: string })?.error || t("garage.energy.save_error");
+        error.value = withReason(t("garage.energy.save_error"), result.data);
         return;
       }
       emit("saved");
@@ -211,7 +212,10 @@
           required
           :options="[
             { value: '', label: $t('global.select') },
-            ...instants.map(instant => ({ value: instant, label: instant })),
+            ...instants.map(instant => ({
+              value: instant,
+              label: `${fmtDate(instant, 'human', 'datetime', 'UTC')} UTC`,
+            })),
           ]"
         />
       </label>

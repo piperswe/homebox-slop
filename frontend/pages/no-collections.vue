@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import { Button } from "@/components/ui/button";
   import BaseContainer from "@/components/Base/Container.vue";
   import BaseCard from "@/components/Base/Card.vue";
@@ -9,6 +10,8 @@
     middleware: ["auth"],
   });
 
+  const { t } = useI18n();
+  usePageTitle(() => t("collection.no_collections.title"));
   const { openDialog } = useDialog();
   const { collections, refreshing, load } = useCollections();
   let navigating = false;

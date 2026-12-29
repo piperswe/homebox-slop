@@ -12,9 +12,7 @@
 
   const { t } = useI18n();
 
-  useHead({
-    title: "HomeBox | " + t("index.reset_password_title"),
-  });
+  usePageTitle(() => t("index.reset_password_title"));
 
   definePageMeta({
     layout: "empty",

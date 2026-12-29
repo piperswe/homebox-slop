@@ -141,12 +141,12 @@ test("the Value page shows sub-item totals and follows the vehicle checkbox", as
   await page.getByPlaceholder("Search items").fill("Old Dinghy");
   await expect(page.getByRole("row", { name: /Outboard motor|Propeller/ })).toHaveCount(0);
   await expect(includingSubItems).toContainText("4,551");
-  await expect(page.getByText(/Filtered value:.*4,321.*1 record/)).toBeVisible();
+  await expect(page.getByText(/Filtered value:.*4,321.*1 item/)).toBeVisible();
 
   await page.goto(`/tag/${tagId}`);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("checkbox", { name: "Counts as a vehicle" }).click();
-  await page.getByRole("button", { name: "Update", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 
   await page.goto("/value");
@@ -193,7 +193,7 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   await expect(toolbox.getByRole("cell").nth(3)).toHaveText("3");
   await expect(toolbox).toContainText("Jan 15, 2026");
   await expect(toolbox).not.toContainText(/Item only|Including sub-items/);
-  await expect(page.getByText(/Filtered value:.*1,490.*25 records/)).toBeVisible();
+  await expect(page.getByText(/Filtered value:.*1,490.*25 items/)).toBeVisible();
 
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();

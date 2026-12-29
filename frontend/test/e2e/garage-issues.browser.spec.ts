@@ -83,7 +83,7 @@ test("confirms a failed measured check and retains the linked visit on reopening
     severity: "low",
   });
   await panel.getByRole("button", { name: "Inspections", exact: true }).press("Enter");
-  await panel.getByRole("button", { name: "New checklist" }).click();
+  await panel.getByRole("button", { name: "Add checklist" }).click();
   await panel.getByLabel("Checklist name").fill("Road test");
   await panel.getByLabel("Check name", { exact: true }).fill("Wheel runout");
   await panel.getByLabel("Measurement unit (optional)").fill("mm");
@@ -108,7 +108,7 @@ test("confirms a failed measured check and retains the linked visit on reopening
     { times: 1 }
   );
   await panel.getByRole("button", { name: "View confirmed issue" }).click();
-  await expect(panel.getByRole("alert")).toHaveText("Issue temporarily unavailable");
+  await expect(panel.getByRole("alert")).toContainText("Issue temporarily unavailable");
   await panel.getByRole("button", { name: "Inspections", exact: true }).click();
   await panel.getByRole("button", { name: "View confirmed issue" }).click();
   await expect(panel.getByRole("heading", { name: "Wheel runout" })).toBeVisible();
@@ -206,7 +206,7 @@ test("keeps partial restoration work and its storage label without adding a repa
   await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await panel.getByRole("button", { name: "Restoration", exact: true }).click();
-  await panel.getByRole("button", { name: "New restoration project" }).click();
+  await panel.getByRole("button", { name: "Add restoration project" }).click();
   await panel.getByLabel("Project name").fill("Preserve factory trim");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByRole("heading", { name: "Preserve factory trim" })).toBeVisible();
@@ -236,7 +236,7 @@ test("uses registered restoration currency precision and keeps list refresh fail
   await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await panel.getByRole("button", { name: "Restoration", exact: true }).click();
-  await panel.getByRole("button", { name: "New restoration project" }).click();
+  await panel.getByRole("button", { name: "Add restoration project" }).click();
 
   const name = panel.getByLabel("Project name");
   const save = panel.getByRole("button", { name: "Save", exact: true });
@@ -405,7 +405,7 @@ test("requires explicit deletion of items with only issue, inspection or restora
     await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     expect(await (await readHistory()).json()).toEqual(before);
-    await (await openDelete()).getByRole("button", { name: "Delete Item", exact: true }).click();
+    await (await openDelete()).getByRole("button", { name: "Delete item", exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
     expect((await readHistory()).status()).toBe(404);
   }
@@ -445,9 +445,9 @@ test("reuses an indexed document across an issue and a restoration project", asy
   await page.goto(`/garage/${item.id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   const linkDocument = async () => {
-    await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();
-    await choose(panel.getByRole("combobox", { name: "Indexed document", exact: true }), doc.id);
-    await panel.getByRole("button", { name: "Link indexed document", exact: true }).click();
+    await panel.getByRole("button", { name: "Link labeled document", exact: true }).click();
+    await choose(panel.getByRole("combobox", { name: "Labeled document", exact: true }), doc.id);
+    await panel.getByRole("button", { name: "Link labeled document", exact: true }).click();
     const original = panel.getByRole("link", { name: "Workshop measurements", exact: true });
     await expect(original).toBeVisible();
     return original.getAttribute("href");
@@ -511,7 +511,7 @@ async function verifyRepair(page: Page, request: APIRequestContext, vehicle: boo
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   const count = async () => (await (await request.get(root + "/issues", { headers })).json()).openCount;
   await panel.getByRole("button", { name: "Inspections", exact: true }).click();
-  await panel.getByRole("button", { name: "New checklist" }).click();
+  await panel.getByRole("button", { name: "Add checklist" }).click();
   await panel.getByLabel("Checklist name").fill("Winter check");
   await panel.getByLabel("Check name", { exact: true }).fill(check);
   await panel.getByRole("button", { name: "Save", exact: true }).click();

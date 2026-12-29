@@ -4,9 +4,7 @@
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
   import { vehicleLog } from "~/lib/vehicle-log";
-  import { usageDate, usageDecimal } from "~/lib/garage-usage";
-  import { formatEnergyAmount } from "~/lib/garage-energy";
-
+  import { usageDecimal } from "~/lib/garage-usage";
   const props = defineProps<{ itemId: string; vehicleUnit: string; propulsion: string }>();
   const emit = defineEmits<{ reading: [id: string]; energy: [] }>();
   const meter = ref<InstanceType<typeof MeterPanel>>();
@@ -71,7 +69,7 @@
       </Button>
     </div>
     <p v-if="section !== 'readings' && (period?.from || period?.through)" class="text-sm">
-      {{ $t("detail_tabs.energy_period") }} {{ period.from }} – {{ period.through }}
+      {{ $t("detail_tabs.energy_period") }} {{ fmtDateRange(period.from, period.through) }}
     </p>
     <section v-if="section === 'all'" class="rounded-lg border bg-card p-4 sm:p-5" :aria-label="$t('detail_tabs.log')">
       <h2 class="text-lg font-semibold">{{ $t("detail_tabs.log") }}</h2>
@@ -81,7 +79,7 @@
       <p v-else-if="!log.length && !more" class="text-sm text-muted-foreground">{{ $t("detail_tabs.no_events") }}</p>
       <ol class="divide-y">
         <li v-for="row in log" :key="row.id" class="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
-          <time :datetime="row.day" class="text-muted-foreground">{{ usageDate(row.day, locale) }} {{ row.time }}</time>
+          <time :datetime="row.day" class="text-muted-foreground">{{ fmtDayTime(row.day, row.time) }}</time>
           <div class="flex flex-wrap gap-x-4 gap-y-1">
             <button v-if="row.reading" class="font-medium underline underline-offset-4" @click="select('readings')">
               {{ usageDecimal(row.reading.rawValue, locale) }} {{ $t("garage.usage.units." + row.reading.unit) }}
@@ -95,7 +93,7 @@
               {{ $t("garage.energy." + event.stream) }} · {{ usageDecimal(event.quantity, locale) }}
               {{ $t("garage.energy.units." + event.unit) }}
               <span v-if="event.expense.amount != null">
-                · {{ formatEnergyAmount(event.expense.amount, event.expense.currency, locale) }}</span
+                · {{ fmtMoney(event.expense.amount, event.expense.currency) }}</span
               >
             </button>
           </div>

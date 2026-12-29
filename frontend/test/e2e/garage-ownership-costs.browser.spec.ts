@@ -461,7 +461,7 @@ test("records, corrects and clears a vehicle disposition without inventing dates
   await edit.getByText("I’ve reviewed pending work and retained parts.").click();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("tab", { name: "More", exact: true }).click();
-  await expect(activity.getByText("2025-02", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Feb 2025", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   const corrected = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(corrected.disposition).toMatchObject({
@@ -507,7 +507,7 @@ test("reviews a partial disposition CSV before making the vehicle former", async
   });
   await panel.getByRole("button", { name: "Save original to item" }).click();
   await expect(panel.getByLabel("Original attachment")).not.toHaveAttribute("data-value", "");
-  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await panel.getByRole("button", { name: "Check the file" }).click();
   await expect(panel.getByText("Only the year is recorded")).toBeVisible();
   const before = await (await request.get(`${path}/vehicle`, { headers })).json();
   expect(before.lifecycle).toBe("active");

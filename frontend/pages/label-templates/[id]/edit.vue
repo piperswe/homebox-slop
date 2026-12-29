@@ -50,11 +50,8 @@
   const route = useRoute();
   const templateId = computed(() => canonicalRecordId(route.params.id as string));
 
-  useHead({
-    title: computed(() => `HomeBox | ${t("components.label_template.editor.title")}`),
-  });
-
   const { template, pending, error: loadError, refresh, scopeKey } = useLabelTemplate(templateId);
+  usePageTitle(() => template.value?.name);
   const savedTemplate = shallowRef<LabelTemplateOut | null>(null);
   const confirm = useConfirm();
   const { readOnly } = useConnectivity();

@@ -75,7 +75,7 @@ async function setup(page: Page, request: APIRequestContext, options: { garage?:
 }
 
 const tabs = (page: Page) => page.getByRole("tablist").first().getByRole("tab");
-const save = (page: Page) => page.getByRole("button", { name: "Save changes" }).click();
+const save = (page: Page) => page.getByRole("button", { name: "Save", exact: true }).click();
 const edited = (page: Page, id: string) => expect(page).toHaveURL(new RegExp(`/(item|garage)/${id}(\\?[^#]*)?$`));
 
 test("an ordinary item shows only its own tabs and turns into a vehicle or cable from one menu entry", async ({
@@ -121,6 +121,8 @@ test("a lot splits into cables from the same menu with Garage off", async ({ pag
   await panel.getByText("Batch creation and lot conversion").click();
   await panel.getByText("Prepare units").click();
   await panel.getByText("Preview batch").click();
+  // Nobody recorded a price, so no unit costs $0.00.
+  await expect(panel.getByText(/purchase — · market value — · sold for —/)).toHaveCount(3);
   await panel.getByText("Confirm batch").click();
   await expect(panel.getByText("Edit cable profile")).toBeVisible();
   expect(await data.read(id)).toMatchObject({ quantity: 1 });
@@ -191,8 +193,8 @@ test("empty rows are named instead of listed and each opens its field", async ({
   await data.update(id, { modelNumber: "D-20" });
   await page.goto(`/item/${id}`);
   const rows = page.locator("dl").first();
-  await expect(rows.getByText("Model Number", { exact: true })).toBeVisible();
-  await expect(rows.getByText("Serial Number", { exact: true })).toHaveCount(0);
+  await expect(rows.getByText("Model number", { exact: true })).toBeVisible();
+  await expect(rows.getByText("Serial number", { exact: true })).toHaveCount(0);
 
   // A label and its value share a baseline, with or without a copy button.
   const offsets = await rows.locator(":scope > div").evaluateAll(all =>
@@ -212,31 +214,31 @@ test("empty rows are named instead of listed and each opens its field", async ({
   expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
 
   const missing = page.getByTestId("missing-fields");
-  await missing.getByRole("link", { name: "Serial Number" }).click();
+  await missing.getByRole("link", { name: "Serial number" }).click();
   await expect(page).toHaveURL(`/item/${id}/edit#edit-serialNumber`);
-  await expect(page.getByLabel("Serial Number")).toBeFocused();
-  await page.getByLabel("Serial Number").fill("SN-1");
+  await expect(page.getByLabel("Serial number")).toBeFocused();
+  await page.getByLabel("Serial number").fill("SN-1");
   await save(page);
   await edited(page, id);
   await expect(rows.getByText("SN-1")).toBeVisible();
-  await expect(missing.getByRole("link", { name: "Serial Number" })).toHaveCount(0);
+  await expect(missing.getByRole("link", { name: "Serial number" })).toHaveCount(0);
 
   // Sections of the form that hold nothing are named too, and open at the right place.
-  await missing.getByRole("link", { name: "Warranty Details" }).click();
-  await expect(page.locator("#warranty").getByRole("button", { name: /Warranty Details/ })).toHaveAttribute(
+  await missing.getByRole("link", { name: "Warranty details" }).click();
+  await expect(page.locator("#warranty").getByRole("button", { name: /Warranty details/ })).toHaveAttribute(
     "aria-expanded",
     "true"
   );
-  await expect(page.locator("#purchase").getByRole("button", { name: /Purchase Details/ })).toHaveAttribute(
+  await expect(page.locator("#purchase").getByRole("button", { name: /Purchase details/ })).toHaveAttribute(
     "aria-expanded",
     "false"
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
-  await page.getByRole("switch", { name: "Show Empty" }).click();
+  await page.getByRole("switch", { name: "Show empty" }).click();
   await expect(rows.getByText("Manufacturer", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("switch", { name: "Show Empty" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Show empty" })).toBeChecked();
 });
 
 test("attachments lead with one button and offer filters only once there are files", async ({ page, request }) => {
@@ -360,39 +362,39 @@ test("the edit form names its closed sections, opens the linked one and remember
   await page.goto(`/item/${id}/edit`);
   const section = (name: string) => page.getByRole("group", { name }).getByRole("button", { expanded: false });
   for (const [name, state] of [
-    ["Custom Fields", "Not filled in"],
-    ["Purchase Details", "Filled in"],
-    ["Estimated Market Value Details", "Not filled in"],
-    ["Warranty Details", "Not filled in"],
-    ["Sold Details", "Not filled in"],
+    ["Custom fields", "Not filled in"],
+    ["Purchase details", "Filled in"],
+    ["Estimated market value details", "Not filled in"],
+    ["Warranty details", "Not filled in"],
+    ["Sold details", "Not filled in"],
   ] as const)
     await expect(section(name)).toContainText(state);
-  await expect(page.getByLabel("Purchased From")).toBeHidden();
+  await expect(page.getByLabel("Purchased from")).toBeHidden();
 
   // Closing a section keeps what was typed in it, and it is still saved.
-  await section("Purchase Details").click();
-  await page.getByLabel("Purchased From").fill("Second-hand shop");
-  await page.getByRole("group", { name: "Purchase Details" }).getByRole("button", { expanded: true }).click();
-  await expect(page.getByLabel("Purchased From")).toBeHidden();
+  await section("Purchase details").click();
+  await page.getByLabel("Purchased from").fill("Second-hand shop");
+  await page.getByRole("group", { name: "Purchase details" }).getByRole("button", { expanded: true }).click();
+  await expect(page.getByLabel("Purchased from")).toBeHidden();
   await save(page);
   await edited(page, id);
   expect(await data.read(id)).toMatchObject({ purchaseFrom: "Second-hand shop", purchasePrice: 120 });
 
   await page.goto(`/item/${id}/edit#sale`);
-  await expect(page.getByLabel("Sold To")).toBeInViewport();
+  await expect(page.getByLabel("Sold to")).toBeInViewport();
   await page.getByRole("button", { name: "Open all sections" }).click();
   await expect(page.locator("#edit-warrantyExpires")).toBeVisible();
   await page.goto(`/item/${id}/edit`);
-  await expect(page.getByLabel("Purchased From")).toBeVisible();
+  await expect(page.getByLabel("Purchased from")).toBeVisible();
   await page.getByRole("button", { name: "Close all sections" }).click();
-  await expect(page.getByLabel("Purchased From")).toBeHidden();
+  await expect(page.getByLabel("Purchased from")).toBeHidden();
 });
 
 test("files saved while editing stay apart from the form and leave it saveable", async ({ page, request }) => {
   const data = await setup(page, request);
   const id = await data.vehicle("Van", { warrantyExpires: "2031-01-01" });
   await page.goto(`/item/${id}/edit`);
-  const form = page.getByRole("region", { name: "Edit Details" });
+  const form = page.getByRole("region", { name: "Edit details" });
   const files = page.getByRole("region", { name: "Attachments" });
   await expect(files).toContainText("Files are saved right away");
   await expect(form.getByTestId("attach-file-input")).toHaveCount(0);
@@ -575,11 +577,11 @@ test("a vehicle's missing sale facts lead to Ownership, where they are entered",
   await page.goto(`/item/${id}?tab=ownership&section=financial`);
   const sold = page.locator("#sold-details");
   await expect(sold.getByRole("link", { name: "Record the sale in Ownership" })).toBeVisible();
-  await expect(sold.getByRole("link", { name: "Sold Notes" })).toHaveAttribute(
+  await expect(sold.getByRole("link", { name: "Sold notes" })).toHaveAttribute(
     "href",
     `/item/${id}/edit#edit-soldNotes`
   );
-  await sold.getByRole("link", { name: "Sold Price" }).click();
+  await sold.getByRole("link", { name: "Sold price" }).click();
   await expect(page).toHaveURL(`/item/${id}?tab=ownership&section=costs`);
   await expect(page.getByRole("button", { name: "Record sale or other disposal" })).toBeEnabled();
 
@@ -587,13 +589,13 @@ test("a vehicle's missing sale facts lead to Ownership, where they are entered",
   const costs = page.getByRole("region", { name: "Ownership costs" });
   await costs.getByRole("button", { name: "Hide costs" }).click();
   await expect(page).toHaveURL(`/item/${id}?tab=ownership`);
-  await sold.getByRole("link", { name: "Sold Price" }).click();
+  await sold.getByRole("link", { name: "Sold price" }).click();
   await expect(costs.getByRole("button", { name: "Record sale or other disposal" })).toBeInViewport();
 
   // Without Garage these facts are the item's own again.
   await data.configure(false);
   await page.goto(`/item/${id}?tab=ownership&section=financial`);
-  await expect(sold.getByRole("link", { name: "Sold Price" })).toHaveAttribute(
+  await expect(sold.getByRole("link", { name: "Sold price" })).toHaveAttribute(
     "href",
     `/item/${id}/edit#edit-soldPrice`
   );
@@ -624,7 +626,7 @@ test("the buyer belongs to the item and the sale to Ownership, and neither loses
   await page.goto(`/item/${id}/edit#sale`);
   await expect(page.locator("#edit-soldDate")).toHaveCount(0);
   await expect(page.getByTestId("garage-sale")).toContainText("Sold");
-  await page.getByLabel("Sold To").fill("Corrected buyer");
+  await page.getByLabel("Sold to").fill("Corrected buyer");
   await save(page);
   await edited(page, id);
   expect(await data.read(id)).toMatchObject({ soldTo: "Corrected buyer", soldPrice: 4000, soldNotes: "Paid in cash" });
@@ -684,7 +686,7 @@ test("undoing an inventory sale keeps its price, buyer and notes", async ({ page
   expect(await data.read(id)).toMatchObject({ soldTo: "Neighbor", soldPrice: 350, soldNotes: "With helmet" });
   // With no sale recorded the leftover price is an ordinary field again.
   await page.goto(`/item/${id}/edit#sale`);
-  await expect(page.getByLabel("Sold Price")).toHaveValue("350");
+  await expect(page.getByLabel("Sold price")).toHaveValue("350");
   await expect(page.getByRole("link", { name: "Record the sale in Ownership" })).toBeVisible();
 });
 
@@ -695,7 +697,7 @@ test("with Garage off the sale date returns to the edit form", async ({ page, re
   await page.goto(`/item/${id}/edit#sale`);
   await expect(page.getByTestId("garage-sale")).toHaveCount(0);
   await expect(page.locator("#edit-soldDate")).toBeVisible();
-  await expect(page.getByLabel("Sold Price")).toHaveValue("80");
+  await expect(page.getByLabel("Sold price")).toHaveValue("80");
 });
 
 test("ownership follows a purchase edited on the item without a refresh", async ({ page, request }) => {
@@ -705,7 +707,7 @@ test("ownership follows a purchase edited on the item without a refresh", async 
   const costs = page.getByRole("region", { name: "Ownership costs" });
   await expect(costs.getByText("$5,000.00").first()).toBeVisible();
   await costs.getByRole("link", { name: "Edit purchase" }).click();
-  await page.getByLabel("Purchase Price").fill("5500.5");
+  await page.getByLabel("Purchase price").fill("5500.5");
   // Hold the re-read of the item: until it settles the old revision must not be acted on.
   let release = () => {};
   const held = new Promise<void>(resolve => (release = resolve));
@@ -755,7 +757,7 @@ test("a report asked for before an edit does not leave ownership waiting", async
   await costs.getByRole("button", { name: "Apply" }).click();
   await expect.poll(() => reports).toBe(1);
   await costs.getByRole("link", { name: "Edit purchase" }).click();
-  await page.getByLabel("Purchase Price").fill("6000");
+  await page.getByLabel("Purchase price").fill("6000");
   await save(page);
   await edited(page, id);
   release();
@@ -808,20 +810,20 @@ test("creating an item never picks a location on its own", async ({ page, reques
   const garage = await data.location("Garage shelf");
   const parent = await data.create("Toolbox", { parentId: garage });
   const dialog = page.getByRole("dialog");
-  const location = dialog.getByRole("combobox", { name: "Parent Location" });
+  const location = dialog.getByRole("combobox", { name: "Parent location" });
   const open = async () => {
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: /^Item/ }).first().click();
   };
 
   await page.goto("/items");
   await open();
-  await expect(location).toHaveText("Select a Location");
-  await dialog.getByLabel("Item Name").fill("Lamp");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(location).toHaveText("Select a location");
+  await dialog.getByLabel("Item name").fill("Lamp");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(location).toHaveAttribute("aria-invalid", "true");
   await expect(location).toBeFocused();
-  await expect(dialog.getByLabel("Item Name")).toHaveValue("Lamp");
+  await expect(dialog.getByLabel("Item name")).toHaveValue("Lamp");
   // The menu that opened the dialog hands focus back late, which can close the list again.
   const loft = page.getByRole("option", { name: /Loft/ });
   await expect(async () => {
@@ -830,8 +832,8 @@ test("creating an item never picks a location on its own", async ({ page, reques
   }).toPass();
   await expect(location).not.toHaveAttribute("aria-invalid", "true");
   // The chosen location stays for the next one, because that is what "another" means.
-  await dialog.getByRole("button", { name: "Create and Add Another" }).click();
-  await expect(dialog.getByLabel("Item Name")).toHaveValue("");
+  await dialog.getByRole("button", { name: "Add and start another" }).click();
+  await expect(dialog.getByLabel("Item name")).toHaveValue("");
   await expect(location).toHaveText("Loft");
 
   await page.goto(`/location/${garage}`);
@@ -839,15 +841,15 @@ test("creating an item never picks a location on its own", async ({ page, reques
   await expect(location).toHaveText("Garage shelf");
 
   await page.goto(`/item/${parent}`);
-  await page.getByRole("button", { name: "Create Subitem" }).click();
+  await page.getByRole("button", { name: "Add subitem" }).click();
   await expect(location).toHaveText("Garage shelf");
 
   // A parent without a place gives its subitem none, so one has to be chosen.
   const unplaced = await data.create("Loose kit");
   await page.goto(`/item/${unplaced}`);
-  await page.getByRole("button", { name: "Create Subitem" }).click();
-  await dialog.getByLabel("Item Name").fill("Loose part");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Add subitem" }).click();
+  await dialog.getByLabel("Item name").fill("Loose part");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(location).toHaveAttribute("aria-invalid", "true");
 });
 
@@ -875,13 +877,13 @@ test("default locations wait for the list and belong to the parent that is chose
     await route.continue();
   });
   const dialog = page.getByRole("dialog");
-  const location = dialog.getByRole("combobox", { name: "Parent Location" });
+  const location = dialog.getByRole("combobox", { name: "Parent location" });
 
   // Another parent chosen before the list arrives brings its own location.
   hold();
   await page.goto(`/item/${parent}`);
-  await page.getByRole("button", { name: "Create Subitem" }).click();
-  const picker = dialog.getByRole("combobox", { name: "Parent Item" });
+  await page.getByRole("button", { name: "Add subitem" }).click();
+  const picker = dialog.getByRole("combobox", { name: "Parent item" });
   await expect(picker).toHaveText("Toolbox");
   await picker.click();
   await page.getByPlaceholder("Search").last().fill("Tool chest");
@@ -893,10 +895,10 @@ test("default locations wait for the list and belong to the parent that is chose
   await page.evaluate(id => localStorage.setItem("homebox:lastUsedTemplate", id), template.id);
   hold();
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: /^Item/ }).first().click();
   await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   release();
   await expect(location).toHaveText("Cellar");
 
@@ -915,7 +917,7 @@ test("default locations wait for the list and belong to the parent that is chose
   });
   await page.goto(`/location/${loft}`);
   const asked = page.waitForRequest(`**/api/v1/templates/${template.id}`);
-  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: /^Item/ }).first().click();
   await asked;
   const jar = page.getByRole("option", { name: /Jar/ });
