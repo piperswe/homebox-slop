@@ -1,0 +1,231 @@
+backend/internal/data/repo/repo_time_stats_regression_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 31-32,149
+backend/internal/data/repo/pgtest_test.go
+  s_feac075a1dfd5f::t_3bdab474411188 65-67
+  s_feac075a1dfd5f::t_bfe567433f3dae 1-64,68-131,133-141
+  s_feac075a1dfd5f::t_d838e06e64e31b 132
+backend/internal/core/services/service_wheel_conditions_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 67,180
+backend/internal/core/services/service_garage_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 243,245,329,776,778,878
+backend/internal/data/repo/repo_group_seed.go
+  s_feac075a1dfd5f::t_3f7ac33bd02401 1-39,41-77,79-121
+  s_feac075a1dfd5f::t_d838e06e64e31b 40,78
+backend/app/api/garage_foundation_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 278,280,300,309
+backend/app/api/duplicate_policy_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 91,93
+backend/internal/data/repo/repo_attachment_details.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 242
+backend/internal/data/repo/repo_attachment_organization_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 241,342
+backend/internal/core/services/service_entities.go
+  s_feac075a1dfd5f::t_12f1cd7408726b 121-157
+backend/internal/core/services/service_entity_value_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 39,59,61,66,69,72,74,77,82,108,110,124
+backend/internal/data/repo/repo_maintenance_entry.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 222,299,375,418
+backend/internal/core/services/service_garage_document_immutable_test.go
+  s_feac075a1dfd5f::t_d838e06e64e31b 9
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 27,29,31,33
+  s_feac075a1dfd5f::t_0d1458bbca07a7 10
+backend/internal/data/repo/repo_entity_location_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 423,429,768,797-798
+backend/internal/data/repo/repo_schedule_rules.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 159
+backend/internal/data/repo/repo_entity_templates.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 314,382
+backend/internal/core/services/service_attachment_cleanup_paths_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 46
+backend/internal/data/repo/repo_garage.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 90
+backend/internal/data/repo/repo_attachment_storage.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 49,65,207,299,319,337
+backend/app/api/main.go
+  s_feac075a1dfd5f::t_12f1cd7408726b 442-443,445,447,449-450
+backend/internal/core/services/service_garage_release_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 503
+backend/internal/core/services/service_user_defaults.go
+  s_feac075a1dfd5f::t_3f7ac33bd02401 7-9,11
+backend/internal/data/repo/repo_item_attachments_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 707,777
+backend/internal/data/repo/repo_attachment_upload.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 161
+backend/internal/core/services/service_exports_history_test.go
+  s_feac075a1dfd5f::t_3833597394ac84 57-58,62-63
+backend/internal/core/services/service_issues_test.go
+  s_feac075a1dfd5f::t_3833597394ac84 211
+backend/internal/data/repo/repo_usage_meters.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 279,282
+backend/internal/data/repo/repo_wheel_views.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 274
+backend/internal/data/repo/repo_demo_seed.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 20
+backend/internal/core/services/service_vehicles_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 48,214,216,219
+backend/internal/core/services/service_maintenance_garage_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 481
+backend/internal/core/services/service_ent_bulk_hooks_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 166,170
+backend/internal/data/repo/repo_item_history_test.go
+  s_feac075a1dfd5f::t_bf345db4ca3545 28-39,61,83,113,126,142,163
+backend/internal/data/repo/repo_inventory_csv.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 26
+backend/internal/data/repo/repo_garage_reminder_store.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 35,260
+backend/internal/data/repo/repo_cable_definitions.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 33
+backend/internal/core/services/service_cable_search_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 77,86,157
+backend/internal/core/services/service_stats_timezone_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 80-81
+backend/internal/core/services/service_search_fold_test.go
+  s_feac075a1dfd5f::t_d838e06e64e31b 9
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 32,34,37,81,109,118
+  s_feac075a1dfd5f::t_b3b9e8598d1716 10
+backend/internal/data/repo/repo_garage_capture.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 173,360
+backend/internal/data/repo/repo_wheel_additive_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 104
+backend/internal/core/services/service_item_detail_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 34
+backend/app/api/totals_agree_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 34,36,40,43,45-46,89,143,145,176
+backend/internal/data/repo/repo_group.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 341,423,534,709,751,880
+backend/internal/data/repo/repo_cable_stock.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 74
+backend/internal/core/services/service_exports_value_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 84
+backend/internal/core/services/service_exports.go
+  s_feac075a1dfd5f::t_3f7ac33bd02401 465-467,469-470
+backend/internal/data/repo/repo_tags.go
+  s_feac075a1dfd5f::t_bf345db4ca3545 549-551,553-562,571-579,591-593
+backend/internal/data/repo/repo_entities_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 1340
+backend/internal/data/repo/history_fields.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 1-290
+backend/internal/data/repo/repo_cable_batch.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 134
+backend/internal/core/services/service_cable_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 710,824,967,981-984
+backend/internal/data/repo/repo_cable_tests.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 21
+backend/internal/data/repo/item_history_actor.go
+  s_feac075a1dfd5f::t_94f83ce4c66b43 95-101
+backend/internal/data/repo/repo_attachment_catalog.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 37,135
+backend/internal/data/repo/repo_service_appointment_completion.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 30
+backend/internal/data/repo/repo_entities_ai_fields.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 58
+backend/internal/core/services/service_garage_constraint_parity_test.go
+  s_feac075a1dfd5f::t_844808f629103a 13
+  s_feac075a1dfd5f::t_d838e06e64e31b 12
+  s_feac075a1dfd5f::t_3833597394ac84 70,72
+backend/app/api/mcp_valuation_location_test.go
+  s_feac075a1dfd5f::t_d838e06e64e31b 8
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 60,108
+  s_feac075a1dfd5f::t_6bac5a4e91ffaf 9
+backend/internal/data/repo/repo_entities.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 1608,1715,1935,2179,2258,2360,2927,3126,3227,3274,3305,3770,3876
+backend/internal/core/services/service_catalog_fixed_early_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 52
+backend/internal/core/services/service_demo_seed.go
+  s_feac075a1dfd5f::t_3f7ac33bd02401 28-29
+backend/internal/data/repo/repo_item_edit.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 271
+backend/internal/core/services/service_ownership_costs_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 316,554,1039,1167
+backend/app/api/asset_ids_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 25
+backend/internal/core/services/service_history_startup_test.go
+  s_feac075a1dfd5f::t_1db41d8f748703 1-135
+backend/internal/data/repo/repo_cable_cut.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 80
+backend/internal/data/repo/repo_item_attachments.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 499,674,747,844,925
+backend/internal/data/repo/repo_garage_connectors.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 183,238,285
+backend/internal/data/repo/item_history_hooks_test.go
+  s_feac075a1dfd5f::t_dd89e62a963fcf 441
+  s_feac075a1dfd5f::t_1db41d8f748703 572-683
+  s_feac075a1dfd5f::t_3bdab474411188 97-98,104,140-142,506-509,511
+  s_feac075a1dfd5f::t_a3cda615a96609 1-96,99-103,105-139,143-239,241-314,316-392,394-435,437-440,442-479,481-505,512-571
+  s_feac075a1dfd5f::t_d838e06e64e31b 240,315,393,436,480,510
+backend/internal/core/services/service_attachment_claims_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 387,389
+backend/app/api/mcp_merge_regression_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 164-165
+backend/internal/core/services/service_parts_catalog_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 61
+backend/internal/data/repo/repos_all.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 40
+backend/internal/core/services/service_parts_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 410,413,485,497
+backend/internal/core/services/service_demo_seed_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 48,66
+backend/app/api/mcp_atomic_mutations_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 23
+backend/internal/data/repo/repo_installation_views.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 160
+backend/internal/data/repo/repo_value.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 367
+backend/internal/data/repo/repo_value_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 50,79,81,83,104,131,134,139,145,150,152,154,156,185-187,204,207,284-285
+backend/internal/data/repo/repo_owned_items_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 148,244,256-257,262,265-266,323,325,364,394,427
+  s_feac075a1dfd5f::t_bf345db4ca3545 123
+backend/internal/data/repo/repo_service_visit.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 429
+backend/internal/data/repo/repo_entity_merge.go
+  s_feac075a1dfd5f::t_3f7ac33bd02401 85-87
+  s_feac075a1dfd5f::t_87b2aa09a32e55 71
+backend/internal/core/services/service_exports_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 77,105,1121,1123,1125
+  s_feac075a1dfd5f::t_3833597394ac84 132-133,735,1113
+backend/internal/data/repo/repo_entity_types.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 126,173
+backend/internal/data/repo/repo_garage_connector_ingest.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 60,144,331
+backend/internal/data/repo/repo_cable_connections.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 113
+backend/internal/data/repo/repo_coverage_test.go
+  s_feac075a1dfd5f::t_e468be9fccbb0d 34,36,38,52,72,87
+backend/app/api/demo_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 71,102
+backend/internal/data/repo/repo_catalog_adoption.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 113
+backend/internal/data/repo/repo_users.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 264,342,459,500,533,623
+  s_feac075a1dfd5f::t_3f7ac33bd02401 364-366,369,375
+backend/internal/data/repo/repo_csv_refs.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 14
+backend/internal/data/repo/repo_cable_access.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 98
+backend/internal/core/services/service_archive_attachments_test.go
+  s_feac075a1dfd5f::t_3833597394ac84 70
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 56,58
+backend/internal/data/repo/item_history_hooks.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 1-726
+backend/internal/core/services/service_catalog_test.go
+  s_feac075a1dfd5f::t_ec8cb8fcd2f9db 76,193,336,565,674,755
+backend/internal/data/repo/repo_cables.go
+  s_feac075a1dfd5f::t_87b2aa09a32e55 241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3d7cbf3bd68e6890717178797b678132fcf32ee",
+  "prompts": {},
+  "sessions": {
+    "s_feac075a1dfd5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edfe20ed-28d2-478a-9d39-49cb2c51780f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
