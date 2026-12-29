@@ -1,0 +1,55 @@
+backend/internal/ai/policy.go
+  s_26426733550e2a::t_03242c789b538e 1-20,22-31,38-183,185,187-211,213,215-243
+  s_26426733550e2a::t_2e0c2fd8633e2f 21,32-37,184,186,212,214
+backend/internal/ai/extensions.go
+  s_26426733550e2a::t_48c5b1c0187e90 4-7,12-14,24-26,29-52,55-88,91-101
+  s_26426733550e2a::t_f603ed3239c4ea 15
+  s_26426733550e2a::t_5cc57a34aa432e 16-23
+  s_26426733550e2a::t_1b0a225bc9ac82 1-3,8-11,27-28,53-54,89-90,102
+backend/internal/data/migrations/ai_settings_test.go
+  s_26426733550e2a::t_a8728c0f46f8d0 3-5,7-11,14-62
+  s_26426733550e2a::t_9c23e55849e88a 1-2,6,12-13,63
+backend/internal/ai/policy_test.go
+  s_26426733550e2a::t_b549be1a38e0e1 1-3,8,11-12,58
+  s_26426733550e2a::t_96d8e22473dacd 4-7,9-10,13-57
+backend/internal/ai/settings.go
+  s_26426733550e2a::t_2e0c2fd8633e2f 4-9,14-18,23-32,37-62,67-70,73,75-77,79-129,131-159
+  s_26426733550e2a::t_5851a10b627ebc 1-3,10-13,19-22,33-36,63-66,71-72,74,78,130,160
+backend/internal/ai/store_test.go
+  s_26426733550e2a::t_5cc57a34aa432e 4-12,14-22,25-55,58-63,66-67,70-73,76-114,117-143
+  s_26426733550e2a::t_a84e012669eaf3 1-3,13,23-24,56-57,64-65,68-69,74-75,115-116,144
+backend/internal/ai/requirements.go
+  s_26426733550e2a::t_48c5b1c0187e90 4-5,7,11-16,20-30,33-39,42-66,69-87,90-126,129-137,140-179
+  s_26426733550e2a::t_875072593298f0 1-3,6,8-10,17-19,31-32,40-41,67-68,88-89,127-128,138-139,180
+backend/internal/ai/providers.go
+  s_26426733550e2a::t_f603ed3239c4ea 123-125
+backend/internal/ai/extensions_test.go
+  s_26426733550e2a::t_4a0201a1fa2cf5 1-3,5,7-8,28
+  s_26426733550e2a::t_5cc57a34aa432e 4,6,9-27
+backend/internal/ai/secrets.go
+  s_26426733550e2a::t_656aafdc9c36ce 1-3,12,14-15,25-26,29-32,62-63,90
+  s_26426733550e2a::t_48c5b1c0187e90 4-11,13,16-24,27-28,33-61,64-89
+backend/internal/data/migrations/postgres/20261231000041_ai_settings.sql
+  s_26426733550e2a::t_a66df712d6ca76 1-129
+backend/internal/data/migrations/sqlite3/20261231000041_ai_settings.sql
+  s_26426733550e2a::t_be409696d7e037 1-129
+backend/internal/ai/store.go
+  s_26426733550e2a::t_48c5b1c0187e90 4-9,11,17-19,23-24,28-30,35-45,48-49,52-64,67-85,89-107,110,114-154,157-168,172-185,188-208,212-228
+  s_26426733550e2a::t_25c867ec6f4cc5 1-3,10,12-16,20-22,25-27,31-34,46-47,50-51,65-66,86-88,108-109,111-113,155-156,169-171,186-187,209-211,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "32d2805234849c239ba9101e7986493a6e34e612",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
