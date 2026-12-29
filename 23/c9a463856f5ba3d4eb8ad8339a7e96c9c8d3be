@@ -1,0 +1,49 @@
+backend/internal/ai/testdata/providers.json
+  s_6629e73bcbd412::t_9c8bbd5c8ae64a 200-204
+backend/internal/ai/sdk.go
+  s_6629e73bcbd412::t_dc58854c1b6285 63-64
+backend/internal/ai/images_test.go
+  s_6629e73bcbd412::t_0bdb32c02c367d 249-252
+backend/internal/ai/providers.go
+  s_6629e73bcbd412::t_dc58854c1b6285 56-57,81-83,121-132,136,172-177,246
+backend/internal/ai/requirements.go
+  s_6629e73bcbd412::t_dc58854c1b6285 77-83,85
+backend/internal/ai/transport.go
+  s_6629e73bcbd412::t_36cd5fee9f0656 375-389,391-407,410,420-421,423
+  s_6629e73bcbd412::t_dc58854c1b6285 331,367,390,408-409,411-419,422,424
+  s_6629e73bcbd412::t_2d257789f10828 425
+backend/internal/ai/probe.go
+  s_6629e73bcbd412::t_dc58854c1b6285 36-38,62-71,146-147
+  s_6629e73bcbd412::t_36cd5fee9f0656 148
+  s_6629e73bcbd412::t_cdfe71d8144423 149
+backend/internal/ai/adapters.go
+  s_6629e73bcbd412::t_dc58854c1b6285 43-65,67,82,134-139,147-149,154-155,160,198,210-212,223-224,230
+backend/internal/ai/providers_test.go
+  s_6629e73bcbd412::t_7e51d4e86aa140 6
+  s_6629e73bcbd412::t_dc58854c1b6285 48-49,51-59
+backend/internal/ai/settings.go
+  s_6629e73bcbd412::t_dc58854c1b6285 75-76
+backend/internal/ai/native_test.go
+  s_6629e73bcbd412::t_36cd5fee9f0656 89-91,151-155,157
+  s_6629e73bcbd412::t_9c8bbd5c8ae64a 115-116,118-120,122-126,141-142
+  s_6629e73bcbd412::t_7e51d4e86aa140 7,15-49,51-53,58,60-61,71-74,76-81,83-88,93-114,121,127-135,137-140,143-150,156,158-166,168-189,191-202,204-208,210-220
+  s_6629e73bcbd412::t_bfb8e9098775ba 337
+  s_6629e73bcbd412::t_0bdb32c02c367d 321-336,338-365
+  s_6629e73bcbd412::t_6bb217c22ed86c 50,64,66-69,82,92,117,136,167,190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "23c9a463856f5ba3d4eb8ad8339a7e96c9c8d3be",
+  "prompts": {},
+  "sessions": {
+    "s_6629e73bcbd412": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d975e8a6-b207-4201-b957-04d3992e92a0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
