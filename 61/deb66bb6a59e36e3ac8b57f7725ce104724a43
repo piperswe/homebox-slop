@@ -1,0 +1,90 @@
+backend/internal/data/search/rerank.go
+  s_26426733550e2a::t_174fc00c844d0d 16
+  s_26426733550e2a::t_af08150841a45d 17,27,114-116,156-166
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_26426733550e2a::t_174fc00c844d0d 369-381,386-395
+  s_26426733550e2a::t_d156cf7f125145 366-368,382-385,396
+backend/internal/data/search/generation.go
+  s_26426733550e2a::t_174fc00c844d0d 11-12
+  s_26426733550e2a::t_f75e45c7d9aacd 1-10,13-302
+backend/internal/data/search/generation_test.go
+  s_26426733550e2a::t_40c2b993e33dea 4-13,15-19,22-121
+  s_26426733550e2a::t_8a6356a6a94142 1-3,14,20-21,122
+backend/app/api/middleware.go
+  s_26426733550e2a::t_174fc00c844d0d 13
+  s_26426733550e2a::t_e63c90b8c84151 14,479
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_26426733550e2a::t_b2e97400be689a 171,790
+backend/app/api/main.go
+  s_26426733550e2a::t_364c8bc7a8105e 191
+backend/app/api/routes.go
+  s_26426733550e2a::t_7bd877829749ea 214-215
+backend/app/api/static/docs/docs.go
+  s_26426733550e2a::t_b773ff8a536b01 11858-11917,15765-15801,33629-33631
+backend/app/api/static/docs/openapi-3.json
+  s_26426733550e2a::t_a7381d1479a762 12722-12780,17157-17193,35021-35023
+backend/app/api/static/docs/openapi-3.yaml
+  s_26426733550e2a::t_c75a65b22cb7d6 7679-7712,10388-10411,22680-22681
+backend/app/api/static/docs/swagger.json
+  s_26426733550e2a::t_4392cc855d6c5e 11855-11914,15762-15798,33626-33628
+backend/app/api/static/docs/swagger.yaml
+  s_26426733550e2a::t_ed75d1976270d5 352-375,12606-12607,21399-21434
+backend/internal/ai/jobs.go
+  s_26426733550e2a::t_ef61aa2180e24b 1-335
+backend/internal/ai/resolver.go
+  s_26426733550e2a::t_67cde825d75452 268-270
+backend/internal/data/migrations/ai_settings_test.go
+  s_26426733550e2a::t_308afd99db99e0 37,61
+backend/internal/data/migrations/postgres/20261231000042_ai_generations.sql
+  s_26426733550e2a::t_2fd10de0750fed 1-159
+backend/internal/data/migrations/sqlite3/20261231000042_ai_generations.sql
+  s_26426733550e2a::t_45a0bc594ba041 1-189
+backend/internal/data/repo/repo_cable_search.go
+  s_26426733550e2a::t_e739cae6a5bd5b 205
+backend/internal/data/repo/repo_entities.go
+  s_26426733550e2a::t_e692e958c080bb 1126-1128
+backend/internal/data/repo/repo_grounded_search.go
+  s_26426733550e2a::t_8a5aff448e2ab3 76
+backend/internal/data/repo/repo_image_search.go
+  s_26426733550e2a::t_522bae335561b8 25-41,50,66,74,100
+backend/internal/data/repo/repo_robust_search.go
+  s_26426733550e2a::t_18818766959d7d 22
+backend/internal/data/search/embed/provider.go
+  s_26426733550e2a::t_b0135727de00ac 214-218
+backend/internal/data/search/embedding.go
+  s_26426733550e2a::t_bd982dfa47c8d3 65,298-307,388,391-394,447-451,680,1020-1023,1048-1051,1206,1213-1215,1241-1243,1316,1323-1325
+backend/internal/data/search/experimental.go
+  s_26426733550e2a::t_35ce64830d3eb2 456,620-625,654-656,716-718,875-878
+backend/internal/data/search/grounded.go
+  s_26426733550e2a::t_66ee65b4c6365a 56-59,101-103,227
+backend/internal/data/search/image_budget.go
+  s_26426733550e2a::t_f2d7ce170a71f9 115-117,121-123
+backend/internal/data/search/progress.go
+  s_26426733550e2a::t_52241351102fa0 6-7,20-24,47-54,74-83,110-112,128-130,141,145-147,217-219
+backend/internal/sys/config/conf.go
+  s_26426733550e2a::t_b560ed1952408f 75
+docs/public/api/openapi-3.0.json
+  s_26426733550e2a::t_69a88d62d0137d 12722-12780,17157-17193,35021-35023
+docs/public/api/openapi-3.0.yaml
+  s_26426733550e2a::t_69baaa25d42614 7679-7712,10388-10411,22680-22681
+docs/public/api/swagger-2.0.json
+  s_26426733550e2a::t_e2fdd056e06198 11855-11914,15762-15798,33626-33628
+docs/public/api/swagger-2.0.yaml
+  s_26426733550e2a::t_49e11e2ec0fd39 352-375,12606-12607,21399-21434
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61deb66bb6a59e36e3ac8b57f7725ce104724a43",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
