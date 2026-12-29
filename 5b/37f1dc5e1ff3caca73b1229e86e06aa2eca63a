@@ -84,6 +84,10 @@ frontend/lib/cable-connectors.test.ts
   s_a22b5dc46efad1::t_48fa873b00ee57 1-18
 frontend/lib/form-select.test.ts
   s_a22b5dc46efad1::t_89f57bc70c831f 1-53
+frontend/locales/en.json
+  s_a22b5dc46efad1::t_ac7309108ac9b2 1891-1897,2002-2005
+frontend/locales/nb-NO.json
+  s_a22b5dc46efad1::t_ac7309108ac9b2 1424-1430,1535-1538
 ---
 {
   "schema_version": "authorship/3.0.0",
