@@ -152,26 +152,25 @@ func Test_EntityTemplateCreate_RejectsForeignDefaultLocation(t *testing.T) {
 func Test_EntityTemplate_RejectsForeignDefaultTags(t *testing.T) {
 	ctx := context.Background()
 	_, foreignTagID, _ := makeForeignGroup(t)
+	targetGroupID, ownTagID, _ := makeForeignGroup(t)
 	foreignTags := []uuid.UUID{foreignTagID}
 
-	_, err := tRepos.EntityTemplates.Create(ctx, tGroup.ID, EntityTemplateCreate{
+	_, err := tRepos.EntityTemplates.Create(ctx, targetGroupID, EntityTemplateCreate{
 		Name:          "victim-template",
 		DefaultTagIDs: &foreignTags,
 	})
 	require.Error(t, err)
 	assert.True(t, ent.IsNotFound(err), "expected NotFound for cross-group tag on create, got %T: %v", err, err)
 
-	ownTag, err := tRepos.Tags.Create(ctx, tGroup.ID, TagCreate{Name: "own-tag-" + uuid.NewString()})
-	require.NoError(t, err)
-	ownTags := []uuid.UUID{ownTag.ID}
-	tmpl, err := tRepos.EntityTemplates.Create(ctx, tGroup.ID, EntityTemplateCreate{
+	ownTags := []uuid.UUID{ownTagID}
+	tmpl, err := tRepos.EntityTemplates.Create(ctx, targetGroupID, EntityTemplateCreate{
 		Name:          "own-template",
 		DefaultTagIDs: &ownTags,
 	})
 	require.NoError(t, err)
 	require.Len(t, tmpl.DefaultTags, 1)
 
-	_, err = tRepos.EntityTemplates.Update(ctx, tGroup.ID, EntityTemplateUpdate{
+	_, err = tRepos.EntityTemplates.Update(ctx, targetGroupID, EntityTemplateUpdate{
 		ID:            tmpl.ID,
 		Name:          "own-template",
 		DefaultTagIDs: &foreignTags,
@@ -182,7 +181,7 @@ func Test_EntityTemplate_RejectsForeignDefaultTags(t *testing.T) {
 	// IDs stored before the check existed, or restored from an archive, must not
 	// resolve to another group's tag either.
 	require.NoError(t, tClient.EntityTemplate.UpdateOneID(tmpl.ID).SetDefaultTagIds(foreignTags).Exec(ctx))
-	got, err := tRepos.EntityTemplates.GetOne(ctx, tGroup.ID, tmpl.ID)
+	got, err := tRepos.EntityTemplates.GetOne(ctx, targetGroupID, tmpl.ID)
 	require.NoError(t, err)
 	assert.Empty(t, got.DefaultTags, "a foreign tag must not be disclosed on read")
 }

@@ -62,7 +62,6 @@ func getLoginForm(r *http.Request) (LoginForm, error) {
 		return loginForm, errors.New("invalid content type")
 	}
 
-
 	if loginForm.Username == "" || loginForm.Password == "" {
 		return loginForm, validate.NewFieldErrors(
 			validate.FieldError{

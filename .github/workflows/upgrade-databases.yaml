@@ -24,6 +24,6 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      - uses: sysadminsmedia/homebox-test-databases@v0.0.1
+      - uses: sysadminsmedia/homebox-test-databases@374b3027c9dc538e9c1c1e3adc81a13c1ce32d97 # v0.0.1
         with:
           databases: latest

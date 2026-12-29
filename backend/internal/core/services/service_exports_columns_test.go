@@ -64,7 +64,7 @@ func TestImportRejectsCaseVariantColumns(t *testing.T) {
 				}
 			})
 			require.Positive(t, tampered)
-			impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size)
+			impRow, err := tRepos.Exports.CreateImport(ctx, dst.ID, importKey, size, "")
 			require.NoError(t, err)
 
 			err = tSvc.Exports.runImport(ctx, dst.ID, tUser.ID, impRow.ID, importKey)
