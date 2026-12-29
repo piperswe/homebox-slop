@@ -1,0 +1,41 @@
+frontend/composables/use-resize-frame.ts
+  s_3e2abfad6667e3::t_bc5edad9bc691a 1-19
+frontend/components/Value/ItemTags.vue
+  s_3e2abfad6667e3::t_e2c9b07b88fc15 1-29
+frontend/pages/home/index.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 51,96
+frontend/components/global/FitText.vue
+  s_3e2abfad6667e3::t_63ff58ce8646b6 2,36
+  s_3e2abfad6667e3::t_72013fa3d0dba6 1,3-35,37-43
+frontend/pages/location/[id]/index/index.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 462
+frontend/components/ui/table/Table.vue
+  s_3e2abfad6667e3::t_fccd4219ae692a 4,18
+frontend/components/global/StatCard/StatCard.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 6-12,21
+frontend/components/Value/ItemTable.vue
+  s_3e2abfad6667e3::t_84d935106be009 32-35,47,59,103,105-108
+  s_3e2abfad6667e3::t_1bf226b29b7122 60,77-90,99
+  s_3e2abfad6667e3::t_e2c9b07b88fc15 4,15,18-22,36-37,44,48-52,54,58,61,63,68,93-98,100-101,121-122
+  s_3e2abfad6667e3::t_44fb81a46435da 5,23-31,43,53,71-72,76,104
+frontend/pages/value.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 9,138-140,202,210,239,250
+frontend/components/Location/Card.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a140709e2bbb4bef35d1ad89af92d174600adbd0",
+  "prompts": {},
+  "sessions": {
+    "s_3e2abfad6667e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98816209-80f3-41e0-ad97-5c50579f0a76",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
