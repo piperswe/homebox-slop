@@ -1,0 +1,61 @@
+frontend/components/global/DetailsSection/types.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 10-13,51
+frontend/components/Item/AttachmentCategoryPicker.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 17-19,176-216,218-221
+frontend/components/Detail/VehiclePanels.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 28-30,181,185-188
+frontend/composables/use-preferences.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 35-36,80
+frontend/components/Detail/SetupDialog.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 1-78
+frontend/lib/attachments/upload.test.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 3,119-158
+  s_f1993089f0ad46::t_f68ff6565f3e5e 159
+frontend/pages/garage/index.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 73
+frontend/components/Detail/ItemShell.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 2-11,17-19,49,251,322-323,326,478-505,507-513,546-562,573,577,583,589,595,609,650,672,681,689,702,707,714,724,739,743,748,755,764,778,783,790,797,806-855,976-1040,1046,1049-1050,1058,1152-1164,1176,1179,1369,1518-1525,1565-1585,1588,1606,1617-1618,1713-1788,1790-1792,1795-1819,1821,1842,1844,1847,1854-1857,1868,1870,1873,1888,1896,1904-1905,1908,1910,1914,1916,1920,1923
+frontend/lib/item-detail.test.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 2,126-152
+  s_f1993089f0ad46::t_891389b7ad6582 153
+frontend/components/Item/CablePanel.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 263-268
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 7,62
+frontend/components/Detail/ItemPhoto.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 1-43
+frontend/components/Detail/MissingFields.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 1-27
+frontend/lib/attachments/upload.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 1,32-50
+  s_f1993089f0ad46::t_709db5253ce3f7 51
+frontend/components/ui/dialog-provider/utils.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 40
+frontend/components/Item/AttachmentUploadControls.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 2-3,31,56-61,65,81,96-97,109,114,120-121,128-129,139,145-146,158,160-162,167-257
+frontend/lib/item-detail.ts
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 47,130-151
+  s_f1993089f0ad46::t_699ba5ffaca9f1 152-153
+frontend/locales/en.json
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 131-132,219,769-773,781,2111,2118-2120,2128-2130,2176-2177,3394-3430,3433-3438,3457-3458,3497-3502,4782,4785,4794,4796-4798
+frontend/components/Item/AttachmentFilters.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 109-110
+frontend/pages/item/[id]/index/maintenance.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 10,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "77bdbf2abadf63b4953e6790d8bb3052690e551a",
+  "prompts": {},
+  "sessions": {
+    "s_f1993089f0ad46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31cd2d7e-ee8a-4e2b-b32f-751b49c0c25f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+frontend/components/Location/Selector.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 12,17-25,74,92-93,102-103
+frontend/pages/location/[id]/index/edit.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 5,230,262,273
+frontend/pages/location/[id]/index/index.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 237
+frontend/components/Entity/CreateModal.vue
+  s_f1993089f0ad46::t_c0aad6e3cb6db2 71-76,518-519,534-539,757-758,884-888,953-958
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10002bd7af74df7ca0931589c510b98b7fae61f6",
+  "prompts": {},
+  "sessions": {
+    "s_f1993089f0ad46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31cd2d7e-ee8a-4e2b-b32f-751b49c0c25f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
