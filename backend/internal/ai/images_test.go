@@ -21,6 +21,9 @@ import (
 	"golang.org/x/time/rate"
 )
 
+// embeddingsPath is where the fixtures serve embeddings.
+const embeddingsPath = "/v1/" + opEmbed
+
 // fakeVector is a stable direction for one input. Different seeds differ.
 func fakeVector(seed string, n int) []any {
 	sum := sha256.Sum256([]byte(seed))
@@ -192,7 +195,7 @@ func TestManagedGemini(t *testing.T) {
 	requests := mock.seen()
 	require.Len(t, requests, 7)
 	for _, r := range requests {
-		require.Equal(t, "/v1/embeddings", r.Path)
+		require.Equal(t, embeddingsPath, r.Path)
 		require.Equal(t, "Bearer image-key", r.Key)
 		require.Equal(t, model, r.Body["model"])
 		require.Equal(t, map[string]any{"data_collection": "deny", "zdr": true}, r.Body["provider"])
@@ -322,7 +325,7 @@ func TestOneRouterConnection(t *testing.T) {
 		count, _ := paths.LoadOrStore(r.URL.Path, new(atomic.Int32))
 		count.(*atomic.Int32).Add(1)
 		switch r.URL.Path {
-		case "/v1/embeddings":
+		case embeddingsPath:
 			mock.ServeHTTP(w, r)
 		case "/v1/decisions":
 			var body map[string]any
@@ -422,12 +425,12 @@ func TestOneRouterConnection(t *testing.T) {
 	_, err = rt.Apply(ctx, scope, Approval{Version: v, Digest: plan.Digest, Approve: []string{fresh[0].Digest}, Clear: true}, false)
 	require.NoError(t, err)
 	activate()
-	for _, path := range []string{"/v1/embeddings", "/v1/decisions", "/v1/chat/completions"} {
+	for _, path := range []string{embeddingsPath, "/v1/decisions", "/v1/chat/completions"} {
 		_, ok := paths.Load(path)
 		require.True(t, ok, path)
 	}
 	paths.Range(func(path, _ any) bool {
-		require.Contains(t, []string{"/v1/embeddings", "/v1/decisions", "/v1/chat/completions"}, path)
+		require.Contains(t, []string{embeddingsPath, "/v1/decisions", "/v1/chat/completions"}, path)
 		return true
 	})
 

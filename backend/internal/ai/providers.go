@@ -89,6 +89,9 @@ type contract struct {
 	dialects map[string]string
 	// requires lists data categories an operation cannot work without.
 	requires map[string][]string
+	// cost marks a provider whose replies state what the request cost, in
+	// US dollars under usage.cost. No other provider's figure is believed.
+	cost bool
 	// models lists what a documented model can do. A model listed here is
 	// refused for any other operation. An unlisted model is a manual ID,
 	// which only a passing probe can make usable.
@@ -155,7 +158,7 @@ var contracts = map[string]contract{
 		sdk:        []string{opList, opEmbed, opRerank, opChat, opResponses},
 	},
 	providerRouter: {
-		label: "OpenRouter", protocol: protocolOpenAI, origin: "https://openrouter.ai/api/v1",
+		label: "OpenRouter", protocol: protocolOpenAI, origin: "https://openrouter.ai/api/v1", cost: true,
 		operations: []string{opList, opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint},
 		sdk:        []string{opList, opEmbed, opRerank, opChat},
 		extra:      map[string]any{"provider": map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}},
@@ -186,7 +189,7 @@ var contracts = map[string]contract{
 		},
 	},
 	providerGemini: {
-		label: "Gemini via OpenRouter", protocol: providerGemini, origin: "https://openrouter.ai/api/v1",
+		label: "Gemini via OpenRouter", protocol: providerGemini, origin: "https://openrouter.ai/api/v1", cost: true,
 		operations: []string{opImage, opCrossModal, opJoint},
 		routes:     map[string]string{opImage: "/" + opEmbed},
 		dialects:   map[string]string{opImage: dialectRouter},

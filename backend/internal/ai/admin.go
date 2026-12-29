@@ -55,9 +55,16 @@ type Administration struct {
 	Blocked    []string                         `json:"blocked"`
 	Evidence   []Evidence                       `json:"evidence"`
 	Facts      map[string]map[string]Annotation `json:"facts"`
-	Spend      int64                            `json:"spendMicros"`
-	Warning    bool                             `json:"warning"`
-	History    []Audit                          `json:"history"`
+	// Spend is counted against the monthly limit and includes reservations.
+	Spend int64 `json:"spendMicros"`
+	// Cost is what settled requests of this month are known to have cost.
+	// Estimated is the part of it that no provider stated. UnknownCost
+	// counts the requests Cost leaves out.
+	Cost        int64   `json:"costMicros"`
+	Estimated   int64   `json:"estimatedMicros"`
+	UnknownCost int64   `json:"unknownCostRequests"`
+	Warning     bool    `json:"warning"`
+	History     []Audit `json:"history"`
 }
 
 // Audit records administrative changes without request or response bodies.
@@ -96,6 +103,10 @@ func (rt *Runtime) Administration(ctx context.Context, scope Scope) (Administrat
 		return Administration{}, err
 	}
 	out.Warning = st.Active.WarningMicros > 0 && out.Spend >= st.Active.WarningMicros
+	out.Cost, out.Estimated, out.UnknownCost, err = rt.MonthUsage(ctx, scope.Group)
+	if err != nil {
+		return Administration{}, err
+	}
 	rows, err := rt.db.QueryContext(ctx, "SELECT actor,action,occurred_at,revision,changes,result FROM ai_audit WHERE group_id=$1 ORDER BY occurred_at DESC,revision DESC LIMIT 50", scope.Group)
 	if err != nil {
 		return Administration{}, err

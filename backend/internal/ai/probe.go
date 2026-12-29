@@ -33,6 +33,11 @@ type Evidence struct {
 	Output     int64    `json:"outputTokens"`
 	Cost       int64    `json:"costMicros"`
 	Unknown    bool     `json:"unknownCost"`
+	// Reported is true when the provider stated every cost counted here.
+	// Otherwise the cost is an estimate from a price.
+	Reported bool `json:"reportedCost"`
+	// Served is the model that answered when it is not the one requested.
+	Served string `json:"servedModel,omitempty"`
 	// HTTPStatus and Detail describe the last attempt when it failed.
 	HTTPStatus int    `json:"httpStatus,omitempty"`
 	Detail     string `json:"detail,omitempty"`
@@ -40,23 +45,39 @@ type Evidence struct {
 type meter struct {
 	mu    sync.Mutex
 	value Evidence
+	// estimated is set once any counted cost did not come from the provider.
+	estimated bool
 }
 
-func (m *meter) record(price Price, in, out int64) {
+func (m *meter) record(paid bill, used measured, requested string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.value.Attempts++
-	if in > 0 && in <= 1<<30 {
-		m.value.Input += in
+	if used.input > 0 && used.input <= 1<<30 {
+		m.value.Input += used.input
 	}
-	if out > 0 && out <= 1<<30 {
-		m.value.Output += out
+	if used.output > 0 && used.output <= 1<<30 {
+		m.value.Output += used.output
 	}
-	if cost, ok := price.cost(in, out); ok {
-		m.value.Cost += cost
+	if paid.known {
+		m.value.Cost += paid.cost
+		m.estimated = m.estimated || paid.source != costProvider
 	} else {
 		m.value.Unknown = true
 	}
+	m.value.Served = ""
+	if used.model != requested {
+		m.value.Served = used.model
+	}
+}
+
+// evidence is what the attempts so far add up to.
+func (m *meter) evidence() Evidence {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	e := m.value
+	e.Reported = !m.estimated && (e.Cost > 0 || e.Attempts > 0 && !e.Unknown)
+	return e
 }
 
 // outcome keeps the reason of the last attempt only.
@@ -132,9 +153,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	start := time.Now()
 	b.meter = &meter{}
 	signals, err := b.test(ctx)
-	b.meter.mu.Lock()
-	e := b.meter.value
-	b.meter.mu.Unlock()
+	e := b.meter.evidence()
 	e.Revision = version
 	e.Feature, e.Profile, e.TestedAt, e.Latency = feature, id, rt.now().Unix(), time.Since(start).Milliseconds()
 	e.Status = supportedStatus

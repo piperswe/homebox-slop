@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math/big"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -325,14 +327,15 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		go r.watch(sendCtx, cancelSend)
 		result = perform(client, request.WithContext(sendCtx), req.limit)
 		cancelSend()
-		input, output := tokens(result.body)
+		m := measure(result.body, contracts[r.target.Provider].cost)
+		paid := r.bill(m)
 		if r.meter != nil {
-			r.meter.record(r.allowance().Price, input, output)
+			r.meter.record(paid, m, r.profile.Model)
 			r.meter.outcome(result)
 		}
 		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		if err := res.Finish(settle, time.Since(start), result.err != nil, input, output); err != nil {
+		if err := res.Finish(settle, time.Since(start), result.err != nil, m.input, m.output, paid); err != nil {
 			return ErrQuota
 		}
 		return result.err
@@ -423,17 +426,37 @@ func diagnose(status int, raw []byte) string {
 	return detailOther
 }
 
-func tokens(body []byte) (int64, int64) {
+// measured is what one reply says about its own size and price. A count
+// that is absent is -1.
+type measured struct {
+	input, output int64
+	// total and units are read only where a provider bills by them.
+	total, units int64
+	// cost is in millionths of a US dollar. It is set only with hasCost.
+	cost    int64
+	hasCost bool
+	// model is the model that answered, which may be what an alias names.
+	model string
+}
+
+func measure(body []byte, reported bool) measured {
+	m := measured{input: -1, output: -1, total: -1, units: -1}
 	var response struct {
+		Model json.RawMessage
 		Usage struct {
-			Input      *int64 `json:"input_tokens"`
-			Output     *int64 `json:"output_tokens"`
-			Prompt     *int64 `json:"prompt_tokens"`
-			Completion *int64 `json:"completion_tokens"`
+			Input      *int64          `json:"input_tokens"`
+			Output     *int64          `json:"output_tokens"`
+			Prompt     *int64          `json:"prompt_tokens"`
+			Completion *int64          `json:"completion_tokens"`
+			Total      json.RawMessage `json:"total_tokens"`
+			Units      json.RawMessage `json:"search_units"`
+			Cost       json.RawMessage
+			BYOK       json.RawMessage `json:"is_byok"`
+			Details    json.RawMessage `json:"cost_details"`
 		}
 	}
 	if json.Unmarshal(body, &response) != nil {
-		return -1, -1
+		return m
 	}
 	u := response.Usage
 	if u.Input == nil {
@@ -442,14 +465,95 @@ func tokens(body []byte) (int64, int64) {
 	if u.Output == nil {
 		u.Output = u.Completion
 	}
-	in, out := int64(-1), int64(-1)
 	if u.Input != nil {
-		in = *u.Input
+		m.input = *u.Input
 	}
 	if u.Output != nil {
-		out = *u.Output
+		m.output = *u.Output
 	}
-	return in, out
+	for raw, count := range map[*json.RawMessage]*int64{&u.Total: &m.total, &u.Units: &m.units} {
+		if n, ok := decimal(*raw, 1); ok {
+			*count = n
+		}
+	}
+	var model string
+	if json.Unmarshal(response.Model, &model) == nil && len(model) <= 256 && validName(model) {
+		m.model = model
+	}
+	if !reported {
+		return m
+	}
+	cost, ok := decimal(u.Cost, 1000000)
+	if !ok {
+		return m
+	}
+	// With the owner's own provider key, cost is only the router's fee. The
+	// provider's charge is separate, and without it the total is not known.
+	if string(u.BYOK) != "" && string(u.BYOK) != "false" {
+		var details struct {
+			Upstream json.RawMessage `json:"upstream_inference_cost"`
+		}
+		upstream, known := int64(0), false
+		if json.Unmarshal(u.Details, &details) == nil {
+			upstream, known = decimal(details.Upstream, 1000000)
+		}
+		if !known {
+			return m
+		}
+		cost += upstream
+	}
+	m.cost, m.hasCost = cost, true
+	return m
+}
+
+// decimal reads a JSON number exactly and scales it, rounding up. Anything
+// that is not a plain number from zero to a thousand units is refused.
+func decimal(raw json.RawMessage, scale int64) (int64, bool) {
+	text := string(raw)
+	if len(text) == 0 || len(text) > 64 || !plainNumber.MatchString(text) {
+		return 0, false
+	}
+	value, ok := new(big.Rat).SetString(text)
+	if !ok || value.Sign() < 0 {
+		return 0, false
+	}
+	value.Mul(value, big.NewRat(scale, 1))
+	whole := new(big.Int).Quo(value.Num(), value.Denom())
+	if !value.IsInt() {
+		whole.Add(whole, big.NewInt(1))
+	}
+	if !whole.IsInt64() || whole.Int64() > 1000000000 {
+		return 0, false
+	}
+	return whole.Int64(), true
+}
+
+// A small exponent keeps the exact conversion cheap.
+var plainNumber = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]{1,2})?$`)
+
+// Where a recorded cost came from. Only a provider's own figure is actual.
+const (
+	costProvider   = "provider"
+	costManual     = "manual"
+	costDiscovered = "discovered"
+)
+
+// bill is the cost of one attempt, if it can be established.
+type bill struct {
+	cost   int64
+	known  bool
+	source string
+}
+
+// bill prefers what the provider charged to the owner's price.
+func (r route) bill(m measured) bill {
+	if m.hasCost {
+		return bill{m.cost, true, costProvider}
+	}
+	if cost, ok := r.target.Prices[r.profile.Model].cost(m.input, m.output); ok {
+		return bill{cost, true, costManual}
+	}
+	return bill{}
 }
 
 // Bound the lifetime of in-flight calls after a revocation on another replica.
