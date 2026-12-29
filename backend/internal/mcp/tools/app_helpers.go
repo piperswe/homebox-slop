@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 	"gocloud.dev/blob"
 )
 
@@ -46,8 +47,9 @@ func appHelperTools(env *Env) []ToolDef {
 				if webURL == "" {
 					webURL = strings.TrimRight(originFrom(ctx), "/")
 				}
+				scopes, delegated := oauth.GrantScopesFromContext(ctx)
 				return map[string]any{
-					"readonly":    env.Config.Readonly,
+					"readonly":    env.Config.Readonly || (delegated && !oauth.ScopeAllows(scopes, oauth.ScopeInventoryWrite)),
 					"webUrl":      webURL,
 					"appBase":     env.Config.AppBase,
 					"tenantId":    sc.GID.String(),

@@ -75,6 +75,7 @@ func (s *GarageService) Vehicle(ctx Context, id uuid.UUID, identifiers, requireP
 	return s.vehicleDetail(ctx, group, item, identifiers, requireProfile)
 }
 
+// ItemDetail assembles the scoped item page and its optional Garage data.
 func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailContext, error) {
 	group, err := s.repos.Groups.GroupByID(ctx, ctx.GID)
 	if err != nil {
@@ -140,6 +141,9 @@ func (s *GarageService) vehicleDetail(ctx Context, group repo.Group, item repo.E
 }
 
 func normalizeVehicle(update *repo.VehicleUpdate, definitions garage.VehicleDefinitions) error {
+	if len(update.RequestKey) > 255 {
+		return errors.Join(ErrVehicleInput, errors.New("requestKey must be at most 255 bytes"))
+	}
 	fields := []*string{&update.Kind, &update.RequestKey, &update.VIN, &update.FrameNumber,
 		&update.Market, &update.Generation, &update.Trim, &update.Powertrain, &update.Drivetrain, &update.PaintCode}
 	for _, field := range fields {

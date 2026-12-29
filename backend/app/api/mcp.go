@@ -125,9 +125,9 @@ func (a *app) verifyMCPToken(ctx context.Context, rawToken string) (*mcp.AuthRes
 
 func (a *app) mcpBaseURL(r *http.Request) string {
 	if raw := strings.TrimSpace(a.conf.MCP.PublicURL); raw != "" {
-		return strings.TrimRight(raw, "/")
+		return raw
 	}
-	return strings.TrimRight(v1.SecureBaseURL(r, &a.conf.Options), "/")
+	return httputil.ConfiguredOriginURL(r, a.conf.Options.Hostname, a.conf.Options.TrustProxy)
 }
 
 func (a *app) mcpIsSecure(r *http.Request) bool {

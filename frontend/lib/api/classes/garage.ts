@@ -533,12 +533,21 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  wheelItem(tenant: string, id: string, signal?: AbortSignal) {
-    return this.http.get<WheelItemView | null>({
+  wheelPositionsAt(tenant: string, id: string, date: string, order: number, signal: AbortSignal) {
+    return this.http.get<TireSetsPage>({
+      url: route(`/entities/${id}/tire-sets`, { positionDate: date, positionOrder: order }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  async wheelItem(tenant: string, id: string, signal?: AbortSignal) {
+    const result = await this.http.get<WheelItemView | null>({
       url: route(`/entities/${id}/wheel-item`),
       headers: { "X-Tenant": tenant },
       signal,
     });
+    return !result.error && !result.data?.kind ? { ...result, data: null } : result;
   }
 
   saveWheelItem(tenant: string, id: string, body: WheelItemInput) {
@@ -557,12 +566,23 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  saveWheelMeasurement(tenant: string, id: string, body: WheelMeasurementInput, recordId?: string) {
+  saveWheelMeasurement(
+    tenant: string,
+    id: string,
+    body: WheelMeasurementInput,
+    recordId?: string,
+    signal?: AbortSignal
+  ) {
     const path = `/entities/${id}/wheel-measurements`;
     const headers = { "X-Tenant": tenant };
     return recordId
-      ? this.http.put<WheelMeasurementInput, WheelMeasurementView>({ url: route(`${path}/${recordId}`), headers, body })
-      : this.http.post<WheelMeasurementInput, WheelMeasurementView>({ url: route(path), headers, body });
+      ? this.http.put<WheelMeasurementInput, WheelMeasurementView>({
+          url: route(`${path}/${recordId}`),
+          headers,
+          body,
+          signal,
+        })
+      : this.http.post<WheelMeasurementInput, WheelMeasurementView>({ url: route(path), headers, body, signal });
   }
 
   changeWheelFitment(tenant: string, body: WheelFitmentInput, preview: boolean, signal?: AbortSignal) {
@@ -958,6 +978,25 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
+  async allMeters(tenant: string, id: string, signal: AbortSignal) {
+    const meters: MeterSummary[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const result = await this.meters(tenant, id, cursor, signal);
+      if (
+        signal.aborted ||
+        result.error ||
+        result.fromCache ||
+        result.data.groupId !== tenant ||
+        result.data.entityId !== id
+      )
+        return;
+      meters.push(...result.data.meters);
+      cursor = result.data.nextCursor;
+    } while (cursor);
+    return meters;
+  }
+
   energy(tenant: string, id: string, params: Record<string, QueryValue>, signal?: AbortSignal) {
     return this.http.get<EnergyPage>({
       url: route(`/entities/${id}/energy`, params),
@@ -1297,7 +1336,14 @@ export class GarageAPI extends BaseAPI {
         });
   }
 
-  serviceAnswerSuggestion(tenant: string, itemId: string, operation: string, revision: number, roleId?: string) {
+  serviceAnswerSuggestion(
+    tenant: string,
+    itemId: string,
+    operation: string,
+    revision: number,
+    roleId?: string,
+    signal?: AbortSignal
+  ) {
     return this.http.get<ServiceAnswerSuggestion>({
       url: route(`/entities/${itemId}/service-operations/answers`, {
         operation,
@@ -1305,6 +1351,7 @@ export class GarageAPI extends BaseAPI {
         ...(roleId ? { roleId } : {}),
       }),
       headers: { "X-Tenant": tenant },
+      signal,
     });
   }
 

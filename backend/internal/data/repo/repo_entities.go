@@ -113,7 +113,9 @@ type (
 	}
 
 	EntityFieldData struct {
-		ID           uuid.UUID  `json:"id,omitempty"`
+		ID uuid.UUID `json:"id,omitempty"`
+		// ClientRef correlates new fields with server-assigned IDs in an update response.
+		ClientRef    *uuid.UUID `json:"clientRef,omitempty" extensions:"x-nullable,x-omitempty"`
 		Type         string     `json:"type"                validate:"entity_field_type"`
 		Name         string     `json:"name"                validate:"required,max_bytes=255"`
 		TextValue    string     `json:"textValue"           validate:"max_bytes=500"`
@@ -270,24 +272,28 @@ type (
 		NotifyWarrantyExpiration bool       `json:"notifyWarrantyExpiration"`
 
 		// Purchase
-		PurchaseDate types.Date `json:"purchaseDate"`
-		PurchaseFrom string     `json:"purchaseFrom"`
+		PurchaseDate       types.Date `json:"purchaseDate"`
+		PurchaseFrom       string     `json:"purchaseFrom"`
+		PurchasePriceKnown bool       `json:"purchasePriceKnown"`
 
 		// Estimated Used-Market Value
 		EstimatedMarketValueDate          types.Date `json:"estimatedMarketValueDate"`
 		EstimatedMarketValueJustification string     `json:"estimatedMarketValueJustification"`
 
 		// Sold
-		SoldDate  types.Date `json:"soldDate"`
-		SoldTo    string     `json:"soldTo"`
-		SoldPrice float64    `json:"soldPrice"`
-		SoldNotes string     `json:"soldNotes"`
+		SoldDate       types.Date `json:"soldDate"`
+		SoldTo         string     `json:"soldTo"`
+		SoldPrice      float64    `json:"soldPrice"`
+		SoldNotes      string     `json:"soldNotes"`
+		SoldPriceKnown bool       `json:"soldPriceKnown"`
 
 		// Extras
 		Notes string `json:"notes"`
 
 		Attachments []ItemAttachment  `json:"attachments"`
 		Fields      []EntityFieldData `json:"fields"`
+		// CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+		CreatedFieldIDs map[string]uuid.UUID `json:"createdFieldIds,omitempty" extensions:"x-nullable,x-omitempty"`
 
 		// Child locations (for entities whose entity_type.is_location = true).
 		Children []EntitySummary `json:"children,omitempty"`
@@ -526,18 +532,20 @@ func mapEntityOut(e *ent.Entity) EntityOut {
 		Manufacturer: e.Manufacturer,
 
 		// Purchase
-		PurchaseDate: types.DateFromDBTime(e.PurchaseDate),
-		PurchaseFrom: e.PurchaseFrom,
+		PurchaseDate:       types.DateFromDBTime(e.PurchaseDate),
+		PurchaseFrom:       e.PurchaseFrom,
+		PurchasePriceKnown: e.GaragePurchasePriceKnown,
 
 		// Estimated Used-Market Value
 		EstimatedMarketValueDate:          types.DateFromDBTime(e.EstimatedMarketValueDate),
 		EstimatedMarketValueJustification: e.EstimatedMarketValueJustification,
 
 		// Sold
-		SoldDate:  types.DateFromDBTime(e.SoldDate),
-		SoldTo:    e.SoldTo,
-		SoldPrice: e.SoldPrice,
-		SoldNotes: e.SoldNotes,
+		SoldDate:       types.DateFromDBTime(e.SoldDate),
+		SoldTo:         e.SoldTo,
+		SoldPrice:      e.SoldPrice,
+		SoldNotes:      e.SoldNotes,
+		SoldPriceKnown: e.GarageSalePriceKnown,
 
 		// Extras
 		Notes:       e.Notes,
@@ -1711,7 +1719,7 @@ func (r *EntityRepository) CreateWithOptions(ctx context.Context, gid uuid.UUID,
 		if err := options.Extend(out, &update); err != nil {
 			return EntityOut{}, false, err
 		}
-		if err := updateEntityByGroup(ctx, tx, gid, update); err != nil {
+		if err := updateEntityByGroup(ctx, tx, gid, update, nil); err != nil {
 			return EntityOut{}, false, err
 		}
 		out, err = r.getOneTx(ctx, tx, where...)
@@ -2276,17 +2284,24 @@ func (existing EntityOut) AsUpdate() (EntityUpdate, error) {
 }
 
 func (r *EntityRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate) (EntityOut, error) {
-	return r.updateByGroup(ctx, gid, data, nil)
+	return r.updateByGroup(ctx, gid, data, nil, false)
 }
 
 // UpdateByGroupVersioned commits a read-modify-write only if the exact version
 // read by the caller is still current. The precondition and mutation share a
 // transaction, so validation failures never consume the version.
 func (r *EntityRepository) UpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) (EntityOut, error) {
-	return r.updateByGroup(ctx, gid, data, &expected)
+	return r.updateByGroup(ctx, gid, data, &expected, false)
 }
 
-func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time) (EntityOut, error) {
+// PreviewUpdateByGroupVersioned validates the same transaction as a committed
+// update, rolling back all changes and publishing no mutation event.
+func (r *EntityRepository) PreviewUpdateByGroupVersioned(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected time.Time) error {
+	_, err := r.updateByGroup(ctx, gid, data, &expected, true)
+	return err
+}
+
+func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time, preview bool) (EntityOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
@@ -2297,7 +2312,8 @@ func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, dat
 			return EntityOut{}, err
 		}
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, data); err != nil {
+	createdFieldIDs := make(map[string]uuid.UUID)
+	if err := updateEntityByGroup(ctx, tx, gid, data, createdFieldIDs); err != nil {
 		return EntityOut{}, err
 	}
 	if expected != nil {
@@ -2305,14 +2321,32 @@ func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, dat
 			return EntityOut{}, err
 		}
 	}
+	if preview {
+		return EntityOut{}, tx.Rollback()
+	}
 	if err := tx.Commit(); err != nil {
 		return EntityOut{}, err
 	}
 	r.publishMutationEvent(gid)
-	return r.GetOneByGroup(ctx, gid, data.ID)
+	out, err := r.GetOneByGroup(ctx, gid, data.ID)
+	if err == nil {
+		out.CreatedFieldIDs = createdFieldIDs
+	}
+	return out, err
 }
 
-func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
+// ErrInvalidEntityUpdateReference identifies a missing or out-of-group field
+// reference during an update. It is paired with the underlying not-found error.
+var ErrInvalidEntityUpdateReference = errors.New("item update contains an invalid collection reference")
+
+func entityUpdateReferenceError(err error) error {
+	if ent.IsNotFound(err) {
+		return errors.Join(ErrInvalidEntityUpdateReference, err)
+	}
+	return err
+}
+
+func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityUpdate, createdFieldIDs map[string]uuid.UUID) error { //nolint:gocyclo // updates all entity fields, edges, and custom fields
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.UpdateByGroup",
 		trace.WithAttributes(
 			attribute.String("group.id", gid.String()),
@@ -2359,15 +2393,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	// mutates the row.
 	if err := assertEntityInGroup(ctx, db.Entity, gid, data.ParentID); err != nil {
 		recordSpanError(span, err)
-		return err
+		return entityUpdateReferenceError(err)
 	}
 	if err := assertEntityTypeInGroup(ctx, db.EntityType, gid, data.EntityTypeID); err != nil {
 		recordSpanError(span, err)
-		return err
+		return entityUpdateReferenceError(err)
 	}
 	if err := assertTagsInGroup(ctx, db.Tag, gid, data.TagIDs); err != nil {
 		recordSpanError(span, err)
-		return err
+		return entityUpdateReferenceError(err)
 	}
 
 	if err := validateGarageShape(ctx, db, gid, data.ID, &data.Quantity, data.EntityTypeID); err != nil {
@@ -2587,12 +2621,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 			} else if entityfield.Type(f.Type) == entityfield.TypeTime {
 				create.SetTimeValue(time.Time{})
 			}
-			_, err = create.Save(fieldsCtx)
+			saved, err := create.Save(fieldsCtx)
 			if err != nil {
 				recordSpanError(fieldsSpan, err)
 				fieldsSpan.End()
 				recordSpanError(span, err)
 				return err
+			}
+			if createdFieldIDs != nil && f.ClientRef != nil {
+				createdFieldIDs[f.ClientRef.String()] = saved.ID
 			}
 			createdFields++
 			continue
@@ -3215,10 +3252,10 @@ func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, sour
 	if err := configure(created, &newUpdate); err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, newUpdate); err != nil {
+	if err := updateEntityByGroup(ctx, tx, gid, newUpdate, nil); err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, source); err != nil {
+	if err := updateEntityByGroup(ctx, tx, gid, source, nil); err != nil {
 		return EntityOut{}, EntityOut{}, err
 	}
 	if err := advanceEntityVersion(ctx, tx, gid, source.ID, expected); err != nil {
@@ -3463,6 +3500,9 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 					SetName(entry.Name).
 					SetDescription(entry.Description).
 					SetCost(entry.Cost).
+					SetNillableEstimatedCost(entry.EstimatedCost).
+					SetNillableActualCost(entry.ActualCost).
+					SetLegacyCostStatus(entry.LegacyCostStatus).
 					Save(maintCtx)
 				if err != nil {
 					recordSpanError(maintSpan, err)

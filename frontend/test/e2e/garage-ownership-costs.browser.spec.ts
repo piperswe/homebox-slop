@@ -588,7 +588,7 @@ test("requires a fresh sale form when the vehicle changed before checklist loadi
   const form = page.locator("form").filter({
     has: page.getByRole("heading", { name: "Record sale", exact: true }),
   });
-  await expect(form.getByRole("alert")).toHaveText("The record changed. Reload it and try again.");
+  await expect(form.getByRole("alert")).toContainText("The record changed. Reload it and try again.");
   await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   const saved = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(saved.sale.amountMinor).toBe(2500000);

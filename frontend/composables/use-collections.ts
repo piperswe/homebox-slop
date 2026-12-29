@@ -12,20 +12,28 @@ const collections = ref<CollectionSummary[]>([]);
 const selectedId = ref<string | null>(null);
 const refreshing = ref(false);
 let generation = 0;
-let validatedOwner: string | null = null;
+const validatedOwner = ref<string | null>(null);
+const liveMemberships = ref(false);
+const selectionRevision = ref(0);
 
 /** Has the current user's membership list actually validated this tab's selection? */
 export function hasValidatedCollectionSelection(owner: string, selection: string | null) {
   return (
-    validatedOwner === owner &&
+    validatedOwner.value === owner &&
     selectedId.value === selection &&
     (selection === null ? collections.value.length === 0 : collections.value.some(c => c.id === selection))
   );
 }
 
+export function hasLiveCollectionSelection(owner: string, selection: string | null) {
+  return liveMemberships.value && hasValidatedCollectionSelection(owner, selection);
+}
+
 export function resetCollections() {
   generation++;
-  validatedOwner = null;
+  validatedOwner.value = null;
+  liveMemberships.value = false;
+  selectionRevision.value++;
   collections.value = [];
   selectedId.value = null;
   refreshing.value = false;
@@ -43,6 +51,7 @@ export const useCollections = () => {
       return;
     }
     refreshing.value = true;
+    liveMemberships.value = false;
     const requestGeneration = generation;
     console.debug("[useCollections] Starting load");
 
@@ -50,14 +59,15 @@ export const useCollections = () => {
       // Account endpoints must still work if our previous tenant was removed.
       const api = useUserApi(null);
       const prefs = useViewPreferences();
+      const requestPreference = prefs.value.collectionId ?? null;
 
       console.debug("[useCollections] Fetching current user");
-      const { data: userResp, error: userError } = await api.user.self();
+      const { data: userResp, error: userError, fromCache: cachedUser } = await api.user.self();
       const user = userResp?.item;
       console.debug("[useCollections] User loaded", { userId: user?.id, defaultGroupId: user?.defaultGroupId });
 
       console.debug("[useCollections] Fetching all groups");
-      const { data: allGroups, error: groupsError } = await api.group.getAll();
+      const { data: allGroups, error: groupsError, fromCache: cachedGroups } = await api.group.getAll();
 
       // A failed load says nothing about which collections exist. Acting on it
       // would drop the selected one.
@@ -88,6 +98,7 @@ export const useCollections = () => {
       }
 
       const prefId = prefs.value.collectionId ?? null;
+      if (prefId !== requestPreference) selectionRevision.value++;
       console.debug("[useCollections] Selection preference:", { prefId });
 
       if (prefId && collections.value.find(c => c.id === prefId)) {
@@ -109,7 +120,8 @@ export const useCollections = () => {
         prefs.value.collectionId = null;
         console.warn("[useCollections] No collection selected - empty list");
       }
-      validatedOwner = user.id;
+      validatedOwner.value = user.id;
+      liveMemberships.value = !cachedUser && !cachedGroups && Array.isArray(allGroups);
     } catch (e) {
       console.error("[useCollections] Error loading collections:", e);
     } finally {
@@ -119,6 +131,7 @@ export const useCollections = () => {
   };
 
   const set = (id: string | null) => {
+    selectionRevision.value++;
     selectedId.value = id;
     try {
       const prefs = useViewPreferences();
@@ -139,6 +152,7 @@ export const useCollections = () => {
     selectedId,
     selectedCollection,
     refreshing,
+    selectionRevision,
     load,
     set,
     clear,

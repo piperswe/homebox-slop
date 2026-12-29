@@ -100,3 +100,29 @@ func TestBMWThrottledRequestAndRetrySpendBudget(t *testing.T) {
 	require.True(t, bmwRetryAt("", stamp).Equal(stamp.Add(24*time.Hour)))
 	require.True(t, bmwRetryAt(strings.TrimSpace(stamp.Add(time.Hour).Format(http.TimeFormat)), stamp).Equal(stamp.Add(time.Hour)))
 }
+
+func TestBMWRejectsMalformedConsentWithoutSpendingBudget(t *testing.T) {
+	ctx := t.Context()
+	stamp := time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
+	var sent atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		sent.Add(1)
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+	budget, err := openBMWBudget(ctx, t.TempDir())
+	require.NoError(t, err)
+	defer func() { _ = budget.Close() }()
+	adapter := NewBMW(budget)
+	adapter.origin = server.URL
+	adapter.now = func() time.Time { return stamp }
+	for _, token := range []string{"", "fixture-token\n", "fixture\r-token", "fixture token", "token\t", "fixture-é"} {
+		_, err := adapter.Read(ctx, BMWConsent{VIN: "XXXXXXXXXXXX00001", ContainerID: "fixture", AccessToken: token})
+		require.ErrorIs(t, err, ErrConsent)
+	}
+	require.Zero(t, sent.Load())
+	for range bmwRequestLimit {
+		require.NoError(t, budget.reserve(ctx, stamp))
+	}
+	require.Error(t, budget.reserve(ctx, stamp))
+}

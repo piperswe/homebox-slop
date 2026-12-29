@@ -29,7 +29,7 @@ describe("changePreset", () => {
   it("restores a saved non-tape preset after a detour through tape", () => {
     const die = { preset: "brother_dk2205", width: 62, height: 40, dpi: 300, autoLength: false };
     expect(changePreset("brother_dk2205", die, presets)).toEqual({
-      settings: { height: 40, dpi: 300 },
+      settings: { width: 62, height: 40, dpi: 300 },
       autoLength: false,
       dropSheetLayout: false,
     });
@@ -37,7 +37,7 @@ describe("changePreset", () => {
 
   it("turns auto length off for other presets", () => {
     expect(changePreset("brother_dk2205", saved, presets)).toEqual({
-      settings: {},
+      settings: { dpi: 300 },
       autoLength: false,
       dropSheetLayout: true,
     });

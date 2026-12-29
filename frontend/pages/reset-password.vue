@@ -23,6 +23,8 @@
   const route = useRoute();
   const router = useRouter();
   const api = usePublicApi();
+  const auth = useAuthContext();
+  const redirectTo = useState<string | null>("authRedirect");
 
   const token = computed(() => {
     const t = route.query.token;
@@ -32,6 +34,11 @@
   const password = ref("");
   const passwordValid = ref(false);
   const loading = ref(false);
+  const consumedToken = ref("");
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+  });
 
   onMounted(() => {
     if (!token.value) {
@@ -40,21 +47,45 @@
   });
 
   async function submit() {
-    if (!token.value || !passwordValid.value) return;
+    const currentToken = token.value;
+    const currentPath = router.currentRoute.value.fullPath;
+    if (!currentToken || !passwordValid.value || loading.value || consumedToken.value === currentToken) return;
 
     loading.value = true;
-    const { error } = await api.resetPassword(token.value, password.value);
-    loading.value = false;
+    const session = auth.sessionVersion;
+    const isCurrentPage = () => !disposed && token.value === currentToken;
+    try {
+      const result = await api.resetPassword(currentToken, password.value);
+      if (result.error) {
+        if (!isCurrentPage() || auth.sessionVersion !== session) return;
+        const message =
+          result.status === 400 && !result.networkError
+            ? "index.reset_password_invalid"
+            : result.status === 403
+              ? "index.reset_password_unavailable"
+              : "index.reset_password_retry";
+        toast.error(t(message));
+        return;
+      }
 
-    if (error) {
-      // 400 means the token is invalid/expired/used; anything else is also
-      // unactionable for the user. Show one message either way.
-      toast.error(t("index.reset_password_invalid"));
-      return;
+      consumedToken.value = currentToken;
+      if (!isCurrentPage() || auth.sessionVersion !== session) return;
+      redirectTo.value = null;
+      const clearing = auth.invalidateSession();
+      const clearedSession = auth.sessionVersion;
+      await clearing;
+      // Invalidation remounts the page under the new session. A route or
+      // another session change still takes priority over this completion.
+      if (router.currentRoute.value.fullPath !== currentPath || auth.sessionVersion !== clearedSession) return;
+      toast.success(t("index.reset_password_success"));
+      await router.replace("/");
+    } catch {
+      if (isCurrentPage() && consumedToken.value !== currentToken && auth.sessionVersion === session) {
+        toast.error(t("index.reset_password_retry"));
+      }
+    } finally {
+      loading.value = false;
     }
-
-    toast.success(t("index.reset_password_success"));
-    router.replace("/");
   }
 </script>
 
@@ -92,7 +123,12 @@
       </CardContent>
 
       <CardFooter class="flex flex-col gap-2">
-        <Button form="reset-password-form" type="submit" class="w-full" :disabled="loading || !passwordValid || !token">
+        <Button
+          form="reset-password-form"
+          type="submit"
+          class="w-full"
+          :disabled="loading || !passwordValid || !token || consumedToken === token"
+        >
           {{ $t("index.reset_password_set") }}
         </Button>
         <NuxtLink to="/" class="text-sm text-muted-foreground hover:underline">

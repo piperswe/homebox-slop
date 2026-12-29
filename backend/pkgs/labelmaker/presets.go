@@ -39,6 +39,15 @@ type SheetLayout struct {
 	MarginLeft float64 `json:"marginLeft" validate:"gte=0,lte=500"` // Left margin in mm
 	GutterH    float64 `json:"gutterH"    validate:"gte=0,lte=500"` // Horizontal gap between labels in mm
 	GutterV    float64 `json:"gutterV"    validate:"gte=0,lte=500"` // Vertical gap between labels in mm
+
+	stockWidth  float64
+	stockHeight float64
+}
+
+// WithStockSize identifies the physical cell size without modifying a shared preset.
+func (layout SheetLayout) WithStockSize(width, height float64) SheetLayout {
+	layout.stockWidth, layout.stockHeight = width, height
+	return layout
 }
 
 // LabelPresets contains all supported label size presets

@@ -9,6 +9,7 @@ import {
   pruneCaches,
   refreshCachedData,
   RETENTION_KEY,
+  saveRetention,
   storeRetention,
 } from "./cache";
 import { jsonOnly, noteStart, smallImagesOnly } from "./sw-plugins";
@@ -62,6 +63,74 @@ describe("cached data", () => {
     await put(API_CACHE, "/api/v1/new", 1);
     expect(await pruneCaches(7, storage)).toBe(1);
     expect(await getCacheStats(storage)).toEqual({ api: 1, images: 0 });
+  });
+
+  test("persists the last retention choice after an earlier worker write finishes", async () => {
+    const { storage, put } = memoryStorage();
+    await put(API_CACHE, "/api/v1/older", 10);
+    const config = await storage.open(CONFIG_CACHE);
+    const release = Promise.withResolvers<void>();
+    const entered = Promise.withResolvers<void>();
+    const open = storage.open.bind(storage);
+    const writes: string[] = [];
+    vi.spyOn(storage, "open").mockImplementation(async name => {
+      if (name !== CONFIG_CACHE) return open(name);
+      return {
+        ...config,
+        put: async (key: Request | string, response: Response) => {
+          const selected = await response.clone().text();
+          writes.push(selected);
+          if (selected === "1") {
+            entered.resolve();
+            await release.promise;
+          }
+          await config.put(key, response);
+        },
+      } as Cache;
+    });
+    const old = saveRetention(1, storage);
+    let latest: Promise<void> | undefined;
+    try {
+      await entered.promise;
+      latest = saveRetention(30, storage);
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      expect(storage.open).toHaveBeenCalledTimes(1);
+      expect(writes).toEqual(["1"]);
+    } finally {
+      release.resolve();
+      await old;
+      await latest;
+    }
+    expect(writes).toEqual(["1", "30"]);
+    expect(await (await config.match(RETENTION_KEY))?.text()).toBe("30");
+    expect(await pruneCaches(30, storage)).toBe(0);
+    expect(await getCacheStats(storage)).toEqual({ api: 1, images: 0 });
+  });
+
+  test("checks if retention changed before deleting a cache entry", async () => {
+    const { storage, put } = memoryStorage();
+    await put(API_CACHE, "/api/v1/older", 10);
+    const api = await storage.open(API_CACHE);
+    const release = Promise.withResolvers<void>();
+    const entered = Promise.withResolvers<void>();
+    let current = true;
+    vi.spyOn(storage, "open").mockResolvedValue({
+      ...api,
+      match: async (key: Request | string) => {
+        entered.resolve();
+        await release.promise;
+        return api.match(key);
+      },
+    } as Cache);
+    const prune = pruneCaches(1, storage, Date.now(), () => current);
+    try {
+      await entered.promise;
+      current = false;
+    } finally {
+      release.resolve();
+    }
+    expect(await prune).toBe(0);
+    expect(await api.keys()).toHaveLength(1);
   });
 
   test("refreshes what is cached, under its own collection, and drops what is gone", async () => {

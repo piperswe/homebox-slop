@@ -4,6 +4,7 @@
   import { Label } from "@/components/ui/label";
   import { Switch } from "@/components/ui/switch";
   import LabelTemplateMeasurementInput from "@/components/LabelTemplate/MeasurementInput.vue";
+  import { sheetArtworkOverflows, sheetCountLimits, validSheetGeometry } from "~/lib/label-template-validation";
   import type { LabelmakerLabelPreset, LabelmakerSheetLayout } from "~/lib/api/types/data-contracts";
 
   // Page layout for printing several labels per sheet, plus the print offset
@@ -40,8 +41,8 @@
     return {
       pageWidth,
       pageHeight,
-      columns: fit(pageWidth, props.labelWidth),
-      rows: fit(pageHeight, props.labelHeight),
+      columns: Math.min(sheetCountLimits.columns, fit(pageWidth, props.labelWidth)),
+      rows: Math.min(sheetCountLimits.rows, fit(pageHeight, props.labelHeight)),
       marginTop: margin,
       marginLeft: margin,
       gutterH: 0,
@@ -55,26 +56,35 @@
   }
 
   function setCount(key: "columns" | "rows", value: string | number) {
-    const n = Math.round(Number(value));
-    if (Number.isFinite(n) && n >= 1) setField(key, n);
+    const n = Number(value);
+    setField(key, Number.isFinite(n) ? n : 0);
   }
 
   function resetToPreset() {
     sheetLayout.value = null;
   }
 
-  // Labels that run past the page edge won't print
-  const overflow = computed(() => {
-    const l = layout.value;
-    if (!l) return false;
-    const usedWidth = l.marginLeft + l.columns * props.labelWidth + (l.columns - 1) * l.gutterH;
-    const usedHeight = l.marginTop + l.rows * props.labelHeight + (l.rows - 1) * l.gutterV;
-    return usedWidth > l.pageWidth + 0.01 || usedHeight > l.pageHeight + 0.01;
-  });
+  const invalid = computed(() => !validSheetGeometry(layout.value, offsetX.value, offsetY.value));
+  const overflow = computed(
+    () =>
+      !invalid.value &&
+      layout.value &&
+      sheetArtworkOverflows(
+        layout.value,
+        props.labelWidth,
+        props.labelHeight,
+        offsetX.value,
+        offsetY.value,
+        !isCustom.value && presetLayout.value ? props.preset : null
+      )
+  );
 </script>
 
 <template>
   <div class="space-y-4">
+    <p v-if="invalid" role="alert" class="text-xs text-destructive">
+      {{ $t("components.label_template.editor.sheet.invalid") }}
+    </p>
     <div class="flex items-center justify-between gap-2">
       <h3 class="font-medium">{{ $t("components.label_template.editor.sheet.title") }}</h3>
       <Switch
@@ -107,7 +117,8 @@
           <LabelTemplateMeasurementInput
             id="lt-page-width"
             :model-value="layout.pageWidth"
-            :min="1"
+            :min="0"
+            :max="1000"
             @update:model-value="v => setField('pageWidth', v)"
           />
         </div>
@@ -118,7 +129,8 @@
           <LabelTemplateMeasurementInput
             id="lt-page-height"
             :model-value="layout.pageHeight"
-            :min="1"
+            :min="0"
+            :max="1000"
             @update:model-value="v => setField('pageHeight', v)"
           />
         </div>
@@ -129,6 +141,7 @@
             :model-value="layout.columns"
             type="number"
             min="1"
+            :max="sheetCountLimits.columns"
             step="1"
             @update:model-value="v => setCount('columns', v)"
           />
@@ -140,6 +153,7 @@
             :model-value="layout.rows"
             type="number"
             min="1"
+            :max="sheetCountLimits.rows"
             step="1"
             @update:model-value="v => setCount('rows', v)"
           />
@@ -152,6 +166,7 @@
             id="lt-margin-top"
             :model-value="layout.marginTop"
             :min="0"
+            :max="500"
             @update:model-value="v => setField('marginTop', v)"
           />
         </div>
@@ -163,6 +178,7 @@
             id="lt-margin-left"
             :model-value="layout.marginLeft"
             :min="0"
+            :max="500"
             @update:model-value="v => setField('marginLeft', v)"
           />
         </div>
@@ -174,6 +190,7 @@
             id="lt-gap-across"
             :model-value="layout.gutterH"
             :min="0"
+            :max="500"
             @update:model-value="v => setField('gutterH', v)"
           />
         </div>
@@ -183,6 +200,7 @@
             id="lt-gap-down"
             :model-value="layout.gutterV"
             :min="0"
+            :max="500"
             @update:model-value="v => setField('gutterV', v)"
           />
         </div>
@@ -203,11 +221,11 @@
       <div class="grid grid-cols-2 gap-3">
         <div class="space-y-1">
           <Label class="text-xs" for="lt-offset-x">{{ $t("components.label_template.editor.sheet.offset_x") }}</Label>
-          <LabelTemplateMeasurementInput id="lt-offset-x" v-model="offsetX" />
+          <LabelTemplateMeasurementInput id="lt-offset-x" v-model="offsetX" :min="-50" :max="50" />
         </div>
         <div class="space-y-1">
           <Label class="text-xs" for="lt-offset-y">{{ $t("components.label_template.editor.sheet.offset_y") }}</Label>
-          <LabelTemplateMeasurementInput id="lt-offset-y" v-model="offsetY" />
+          <LabelTemplateMeasurementInput id="lt-offset-y" v-model="offsetY" :min="-50" :max="50" />
         </div>
       </div>
     </div>

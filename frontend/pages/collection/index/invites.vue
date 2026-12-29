@@ -11,113 +11,163 @@
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import CopyText from "@/components/global/CopyText.vue";
   import type { GroupInvitation, RepoGroupInvitation } from "~~/lib/api/types/data-contracts";
+  import { collectionRequestError } from "~/composables/use-collection-members";
 
   definePageMeta({
     middleware: ["auth"],
   });
 
   type Invitation = GroupInvitation | (RepoGroupInvitation & { token?: never });
-  type InvitationResult = GroupInvitation;
 
   const { t } = useI18n();
 
   useHead({ title: `HomeBox | ${t("collection.tabs.invites")}` });
 
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
   const { openDialog } = useDialog();
   const confirm = useConfirm();
-  const localInvites = ref<Invitation[]>([]);
-  const baseUrl = new URL(useAppBase(), `${window.location.protocol}//${window.location.host}`).toString();
+  const { selectedId } = useCollections();
+  const auth = useAuthContext();
+  const localInvites = ref<GroupInvitation[]>([]);
+  const baseUrl = new URL(useAppBase(), window.location.origin).toString();
   const loading = ref(true);
-  const invites = ref<Invitation[]>([]);
+  const invites = ref<RepoGroupInvitation[]>([]);
   const error = ref<string | null>(null);
-  const removing = ref<Record<string, boolean>>({});
+  const removing = ref<string | null>(null);
+  const deleted = new Set<string>();
+  const now = ref(Date.now());
+  let scopeRevision = 0;
+  let request: AbortController | undefined;
+
+  function expiry(invite: Invitation) {
+    return invite.expiresAt ? new Date(invite.expiresAt).getTime() : Number.POSITIVE_INFINITY;
+  }
 
   const allInvites = computed<Invitation[]>(() => {
-    const now = Date.now();
-
-    const isActive = (inv: Invitation) => {
-      if (!inv.expiresAt) return true;
-
-      const expiresAtTime = new Date(inv.expiresAt).getTime();
-      return Number.isFinite(expiresAtTime) && expiresAtTime > now;
-    };
-
-    return [...localInvites.value.filter(isActive), ...invites.value.filter(isActive)];
+    const merged = new Map<string, Invitation>(localInvites.value.map(invite => [invite.id, invite]));
+    for (const invite of invites.value) {
+      const local = merged.get(invite.id);
+      merged.set(invite.id, local?.token ? { ...invite, token: local.token } : invite);
+    }
+    return [...merged.values()].filter(invite => invite.uses > 0 && expiry(invite) > now.value);
   });
 
-  const loadInvites = async () => {
-    loading.value = true;
+  const showTokenWarning = computed(() => allInvites.value.some(invite => Boolean(invite.token)));
+  const updateClock = () => (now.value = Date.now());
+  watch(
+    allInvites,
+    (active, _, onCleanup) => {
+      const soonest = Math.min(...active.map(expiry));
+      if (!Number.isFinite(soonest)) return;
+      const timer = window.setTimeout(updateClock, Math.min(2_147_483_647, Math.max(1, soonest - Date.now())));
+      onCleanup(() => window.clearTimeout(timer));
+    },
+    { immediate: true }
+  );
+  useEventListener(window, "focus", () => {
+    updateClock();
+    if (!loading.value && selectedId.value) void loadInvites();
+  });
+
+  function requestError(res: { data: unknown; status: number }) {
+    return collectionRequestError(res, t("errors.api_failure"));
+  }
+
+  async function loadInvites() {
+    request?.abort();
+    const id = selectedId.value;
+    const revision = scopeRevision;
+    loading.value = !!id;
     error.value = null;
-
+    if (!id) return;
+    const controller = new AbortController();
+    request = controller;
+    const localBeforeRequest = new Set(localInvites.value.map(invite => invite.id));
+    const current = () => revision === scopeRevision && !controller.signal.aborted;
     try {
-      const res = await api.group.getInvitations();
-
-      if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        error.value = msg;
-        invites.value = [];
-        toast.error(msg);
-      } else {
-        invites.value = res.data || [];
-        console.log("Loaded invites:", invites.value);
+      const res = await nuxt.runWithContext(() => useUserApi(id).group.getInvitations(controller.signal));
+      if (!current() || res.refused) return;
+      if (res.error || !Array.isArray(res.data)) {
+        error.value = requestError(res);
+        return;
       }
+      const localIds = new Set(localInvites.value.map(invite => invite.id));
+      invites.value = res.data.filter(invite => !deleted.has(invite.id) && !(res.fromCache && localIds.has(invite.id)));
+      if (!res.fromCache) {
+        const listed = new Set(invites.value.map(invite => invite.id));
+        localInvites.value = localInvites.value.filter(
+          invite => !localBeforeRequest.has(invite.id) || listed.has(invite.id)
+        );
+        invites.value.forEach(invite => {
+          const local = localInvites.value.find(candidate => candidate.id === invite.id);
+          if (!local) return;
+          local.uses = invite.uses;
+          local.expiresAt = invite.expiresAt;
+        });
+      }
+      updateClock();
     } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      error.value = msg;
-      invites.value = [];
-      toast.error(msg);
+      if (current()) error.value = e instanceof Error ? e.message : String(e);
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
-  };
+  }
 
-  const handleOpenCreate = () => {
+  function handleOpenCreate() {
+    const collectionId = selectedId.value;
+    if (!collectionId || loading.value) return;
+    const revision = scopeRevision;
     openDialog(DialogID.CreateGroupInvite, {
-      onClose: (result?: InvitationResult) => {
-        if (!result) return;
-
-        console.log("Created invite:", result);
-
-        const localInvite: Invitation = {
-          ...(result as InvitationResult),
-        };
-
-        localInvites.value = [localInvite, ...localInvites.value];
+      params: { collectionId, sessionVersion: auth.sessionVersion },
+      onClose: result => {
+        if (!result || revision !== scopeRevision) return;
+        localInvites.value = [result, ...localInvites.value.filter(invite => invite.id !== result.id)];
+        updateClock();
       },
     });
-  };
+  }
 
-  const handleDelete = async (inv: Invitation) => {
-    if (!inv?.id) return;
-
-    const result = await confirm.open(t("collection.invites_delete_confirm"));
-    if (result.isCanceled) {
-      return;
-    }
-
-    removing.value = { ...removing.value, [inv.id]: true };
-
+  async function handleDelete(invite: Invitation) {
+    const id = selectedId.value;
+    const revision = scopeRevision;
+    if (!invite.id || !id || removing.value) return;
+    const current = () => revision === scopeRevision;
+    removing.value = invite.id;
     try {
-      const res = await api.group.deleteInvitation(inv.id);
+      const answer = await confirm.open(t("collection.invites_delete_confirm"));
+      if (answer.isCanceled || !current() || !allInvites.value.some(row => row.id === invite.id)) return;
 
+      const res = await nuxt.runWithContext(() => useUserApi(id).group.deleteInvitation(invite.id));
+      if (!current() || res.refused) return;
       if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        toast.error(msg);
-      } else {
-        invites.value = invites.value.filter(i => i.id !== inv.id);
-        localInvites.value = localInvites.value.filter(i => i.id !== inv.id && i.token !== inv.token);
+        toast.error(requestError(res));
+        return;
       }
+      deleted.add(invite.id);
+      invites.value = invites.value.filter(row => row.id !== invite.id);
+      localInvites.value = localInvites.value.filter(row => row.id !== invite.id);
     } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      toast.error(msg);
+      if (current()) toast.error(e instanceof Error ? e.message : String(e));
     } finally {
-      removing.value = { ...removing.value, [inv.id]: false };
+      if (current()) removing.value = null;
     }
-  };
+  }
 
-  onMounted(() => {
-    loadInvites();
+  watch(
+    [selectedId, () => auth.sessionVersion],
+    () => {
+      scopeRevision++;
+      localInvites.value = [];
+      invites.value = [];
+      removing.value = null;
+      deleted.clear();
+      void loadInvites();
+    },
+    { immediate: true, flush: "sync" }
+  );
+  onBeforeUnmount(() => {
+    scopeRevision++;
+    request?.abort();
   });
 </script>
 
@@ -133,7 +183,7 @@
               variant="outline"
               size="icon"
               :aria-label="$t('collection.create_invite')"
-              :disabled="loading"
+              :disabled="loading || !selectedId"
               @click="handleOpenCreate"
             >
               <MdiPlus class="size-4" />
@@ -151,15 +201,20 @@
     </div>
 
     <div v-else class="space-y-3">
-      <div v-if="localInvites.length" class="rounded-md bg-secondary p-3 text-xs font-bold text-secondary-foreground">
+      <div v-if="showTokenWarning" class="rounded-md bg-secondary p-3 text-xs font-bold text-secondary-foreground">
         {{ $t("collection.invite_token_warning") }}
       </div>
 
-      <div v-if="!allInvites.length" class="rounded-md border bg-card p-4 text-sm text-muted-foreground">
+      <div v-if="error" class="space-y-2 rounded-md border bg-card p-4 text-sm">
+        <p role="alert">{{ error }}</p>
+        <Button variant="outline" size="sm" @click="loadInvites">{{ $t("global.retry") }}</Button>
+      </div>
+
+      <div v-if="!error && !allInvites.length" class="rounded-md border bg-card p-4 text-sm text-muted-foreground">
         {{ $t("collection.no_invites") }}
       </div>
 
-      <div v-else class="scroll-bg overflow-x-auto rounded-md border bg-card">
+      <div v-else-if="allInvites.length" class="scroll-bg overflow-x-auto rounded-md border bg-card">
         <Table class="min-w-[640px]">
           <TableHeader>
             <TableRow>
@@ -203,7 +258,7 @@
                           variant="destructive"
                           size="icon"
                           :aria-label="$t('global.delete')"
-                          :disabled="removing[inv.id]"
+                          :disabled="removing !== null"
                           @click="handleDelete(inv)"
                         >
                           <MdiDelete class="size-4" />

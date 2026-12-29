@@ -60,6 +60,7 @@ func (r *GarageRepository) AdoptGarageWheelWarranty(ctx context.Context, tx *ent
 		return uuid.Nil, fmt.Errorf("%w: select a saved wheel warranty", garage.ErrOwnershipInput)
 	}
 	in.Name, in.Provider = strings.TrimSpace(in.Name), strings.TrimSpace(in.Provider)
+	normalizeCoverageFlags(&in.GarageCoverageFields)
 	dimension, err := validateGarageCoverage(in.GarageCoverageFields, false)
 	if err != nil {
 		return uuid.Nil, err

@@ -48,7 +48,7 @@
   });
   defineExpose({
     refresh: (includeReadings = false) =>
-      Promise.all([energy.value?.refresh(), includeReadings ? meter.value?.refresh() : undefined]),
+      Promise.all([energy.value?.refresh(), includeReadings ? meter.value?.refreshSnapshots() : undefined]),
   });
 </script>
 <template>

@@ -95,6 +95,7 @@
     const id = uploader.itemId.value;
     let uploaded = 0;
     let reused = 0;
+    let needsRefresh = false;
     // Remove only files confirmed by the upload response.
     for (const row of files) {
       if (ticket !== reviewOperation) return;
@@ -107,10 +108,11 @@
       if (result && result !== "busy") {
         uploaded += result.uploaded;
         reused += result.reused ?? 0;
+        needsRefresh ||= result.needsRefresh;
         if (result.failures.length === 0) pending.value = pending.value.filter(item => item !== row);
       }
     }
-    if (ticket === reviewOperation) uploader.finishBatch(id, uploaded, reused, props.form);
+    if (ticket === reviewOperation) uploader.finishBatch(id, uploaded, reused, props.form, needsRefresh);
   }
   const fileInput = ref<HTMLInputElement>();
 

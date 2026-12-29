@@ -184,7 +184,7 @@ func TestAtomicDetailFaults(t *testing.T) {
 			require.NoError(t, f.repos.Entities.RecoverDetailEdits(sc, now))
 			require.False(t, f.client.ItemEditReceipt.Query().OnlyX(sc).Pending)
 			db := f.client.Sql()
-			require.NoError(t, goose.DownTo(db, driver, 20261231000032))
+			require.NoError(t, goose.DownTo(db, driver, 20261231000038))
 			require.Equal(t, fields.Name, f.client.Entity.GetX(sc, item.ID).Name)
 			require.NoError(t, goose.Up(db, driver))
 			require.Zero(t, f.client.ItemEditReceipt.Query().CountX(sc))

@@ -39,15 +39,20 @@ func (svc *GroupService) requireOwner(ctx Context) error {
 }
 
 func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.Group, error) {
+	return svc.PatchGroupSettings(ctx, data.AsPatch())
+}
+
+// PatchGroupSettings updates supplied fields for an authorized collection owner.
+func (svc *GroupService) PatchGroupSettings(ctx Context, data repo.GroupSettingsPatch) (repo.Group, error) {
 	if err := svc.requireOwner(ctx); err != nil {
 		return repo.Group{}, err
 	}
 
-	if strings.TrimSpace(data.Name) == "" {
+	if data.Name != nil && strings.TrimSpace(*data.Name) == "" {
 		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
 	}
 
-	if data.Currency == "" {
+	if data.Currency != nil && *data.Currency == "" {
 		return repo.Group{}, validate.NewRequestError(errors.New("currency cannot be empty"), http.StatusBadRequest)
 	}
 
@@ -61,7 +66,7 @@ func (svc *GroupService) UpdateGroup(ctx Context, data repo.GroupUpdate) (repo.G
 			return repo.Group{}, validate.NewRequestError(err, http.StatusBadRequest)
 		}
 	}
-	g, err := svc.repos.Groups.GroupUpdate(ctx.Context, ctx.GID, data)
+	g, err := svc.repos.Groups.PatchGroupSettings(ctx.Context, ctx.GID, data)
 	if errors.Is(err, repo.ErrGarageCurrencyLocked) {
 		return repo.Group{}, validate.NewRequestError(repo.ErrGarageCurrencyLocked, http.StatusConflict)
 	}
@@ -112,6 +117,9 @@ func (svc *GroupService) NewInvitation(ctx Context, uses int, expiresAt time.Tim
 
 	if err := svc.repos.Groups.CableAccess(ctx, ctx.GID, true); err != nil {
 		return repo.GroupInvitation{}, "", validate.NewRequestError(err, http.StatusForbidden)
+	}
+	if !expiresAt.After(time.Now()) {
+		return repo.GroupInvitation{}, "", validate.NewRequestError(errors.New("invitation expiration must be in the future"), http.StatusBadRequest)
 	}
 	token := hasher.GenerateToken()
 

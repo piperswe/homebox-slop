@@ -11,7 +11,7 @@
     selected: string;
     canWrite: boolean;
   }>();
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: []; editing: [active: boolean] }>();
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const { t, locale } = useI18n();
@@ -27,6 +27,24 @@
     draft.value?.kind === "pressure" ? ["psi", "kPa", "bar"] : ["mm", "in_32", "in"]
   );
   let controller: AbortController | undefined;
+  let saveRequest: AbortController | undefined;
+  let previousWrite: { fingerprint: string; requestKey: string } | undefined;
+
+  function cancelSave() {
+    saveRequest?.abort();
+    saveRequest = undefined;
+    previousWrite = undefined;
+    busy.value = false;
+  }
+
+  watch(
+    draft,
+    value => {
+      cancelSave();
+      emit("editing", !!value);
+    },
+    { flush: "sync" }
+  );
 
   function current(group: string, user: string, item: string) {
     return group === tenant.value && user === session.value && item === props.itemId && !readOnly.value;
@@ -59,6 +77,7 @@
       rows.value = [];
       cursor.value = undefined;
       draft.value = undefined;
+      cancelSave();
       error.value = "";
       loading.value = false;
       busy.value = false;
@@ -66,7 +85,10 @@
     },
     { immediate: true, flush: "sync" }
   );
-  onScopeDispose(() => controller?.abort());
+  onScopeDispose(() => {
+    controller?.abort();
+    cancelSave();
+  });
   onPageRefresh(async () => {
     await load();
     if (error.value) throw new Error(error.value);
@@ -82,7 +104,7 @@
       let cursor: string | null | undefined;
       do {
         const result = await garageRequest(
-          api.garage.serviceHistory(group, item, { cursor }, request.signal),
+          api.garage.serviceHistory(group, item, cursor ? { cursor } : {}, request.signal),
           request.signal
         );
         if (!result || result.error || request.signal.aborted || !current(group, user, item)) return;
@@ -119,7 +141,7 @@
       tireId: row?.tireId,
       lineId: row?.lineId,
       reason: "",
-      requestKey: crypto.randomUUID(),
+      requestKey: "",
       expectedRevision: row?.revision ?? 0,
     };
   }
@@ -134,21 +156,39 @@
   async function save() {
     const [group, user, item] = [tenant.value, session.value, props.itemId];
     if (!group || !user || !draft.value || !props.canWrite || readOnly.value || busy.value) return;
+    const record = recordId.value;
+    const request = new AbortController();
+    saveRequest = request;
+    const isCurrent = () => saveRequest === request && !request.signal.aborted && current(group, user, item);
+    const payload = {
+      ...draft.value,
+      at: { ...draft.value.at },
+      value: inputUsageDecimal(draft.value.value, locale.value),
+    };
+    const fingerprint = JSON.stringify([record, payload]);
+    if (fingerprint !== previousWrite?.fingerprint) {
+      previousWrite = { fingerprint, requestKey: crypto.randomUUID() };
+    }
+    payload.requestKey = previousWrite.requestKey;
     busy.value = true;
     error.value = "";
-    const result = await api.garage.saveWheelMeasurement(
-      group,
-      item,
-      { ...draft.value, value: inputUsageDecimal(draft.value.value, locale.value) },
-      recordId.value
-    );
-    if (!current(group, user, item)) return;
-    busy.value = false;
-    if (result.error) error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
-    else {
-      draft.value = undefined;
-      emit("changed");
-      await load();
+    try {
+      const result = await garageRequest(
+        api.garage.saveWheelMeasurement(group, item, payload, record, request.signal),
+        request.signal
+      );
+      if (!result || !isCurrent()) return;
+      if (result.error) {
+        error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
+      } else {
+        draft.value = undefined;
+        emit("changed");
+        await load();
+      }
+    } catch {
+      if (isCurrent()) error.value = t("garage_wheels.save_error");
+    } finally {
+      if (isCurrent()) busy.value = false;
     }
   }
 

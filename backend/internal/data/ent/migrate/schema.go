@@ -316,7 +316,7 @@ var (
 	AuthRolesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "user", "attachments"}, Default: "user"},
-		{Name: "auth_tokens_roles", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "auth_tokens_roles", Type: field.TypeUUID, Nullable: true},
 	}
 	// AuthRolesTable holds the schema information for the "auth_roles" table.
 	AuthRolesTable = &schema.Table{
@@ -329,6 +329,13 @@ var (
 				Columns:    []*schema.Column{AuthRolesColumns[2]},
 				RefColumns: []*schema.Column{AuthTokensColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "auth_roles_token_role_key",
+				Unique:  true,
+				Columns: []*schema.Column{AuthRolesColumns[2], AuthRolesColumns[1]},
 			},
 		},
 	}
@@ -447,6 +454,11 @@ var (
 				Name:    "cableassertion_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CableAssertionsColumns[14]},
+			},
+			{
+				Name:    "cable_assertions_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableAssertionsColumns[14], CableAssertionsColumns[0]},
 			},
 			{
 				Name:    "cableassertion_profile_id_observed_at",
@@ -568,6 +580,11 @@ var (
 				Name:    "cableconfiguration_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CableConfigurationsColumns[5]},
+			},
+			{
+				Name:    "cable_configurations_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableConfigurationsColumns[5], CableConfigurationsColumns[0]},
 			},
 			{
 				Name:    "cableconfiguration_profile_id",
@@ -716,6 +733,11 @@ var (
 				Name:    "cableendpoint_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CableEndpointsColumns[10]},
+			},
+			{
+				Name:    "cable_endpoints_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CableEndpointsColumns[10], CableEndpointsColumns[0]},
 			},
 			{
 				Name:    "cableendpoint_profile_id_ordinal",
@@ -1042,6 +1064,11 @@ var (
 				Name:    "cableport_group_id",
 				Unique:  false,
 				Columns: []*schema.Column{CablePortsColumns[9]},
+			},
+			{
+				Name:    "cable_ports_collection_id",
+				Unique:  true,
+				Columns: []*schema.Column{CablePortsColumns[9], CablePortsColumns[0]},
 			},
 			{
 				Name:    "cableport_entity_id",
@@ -1676,6 +1703,14 @@ var (
 	// EntitiesColumns holds the columns for the "entities" table.
 	EntitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "search_fold_name", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_description", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_serial_number", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_model_number", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_manufacturer", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_notes", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_purchase_from", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 255},
@@ -1724,25 +1759,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_entities_children",
-				Columns:    []*schema.Column{EntitiesColumns[36]},
+				Columns:    []*schema.Column{EntitiesColumns[44]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entities_location_entities",
-				Columns:    []*schema.Column{EntitiesColumns[37]},
+				Columns:    []*schema.Column{EntitiesColumns[45]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "entities_entity_types_entities",
-				Columns:    []*schema.Column{EntitiesColumns[38]},
+				Columns:    []*schema.Column{EntitiesColumns[46]},
 				RefColumns: []*schema.Column{EntityTypesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "entities_groups_entities",
-				Columns:    []*schema.Column{EntitiesColumns[39]},
+				Columns:    []*schema.Column{EntitiesColumns[47]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1751,38 +1786,40 @@ var (
 			{
 				Name:    "entity_name",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[3]},
+				Columns: []*schema.Column{EntitiesColumns[11]},
 			},
 			{
 				Name:    "entity_manufacturer",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[14]},
+				Columns: []*schema.Column{EntitiesColumns[22]},
 			},
 			{
 				Name:    "entity_model_number",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[13]},
+				Columns: []*schema.Column{EntitiesColumns[21]},
 			},
 			{
 				Name:    "entity_serial_number",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[12]},
+				Columns: []*schema.Column{EntitiesColumns[20]},
 			},
 			{
 				Name:    "entity_archived",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[9]},
+				Columns: []*schema.Column{EntitiesColumns[17]},
 			},
 			{
 				Name:    "entity_asset_id",
 				Unique:  false,
-				Columns: []*schema.Column{EntitiesColumns[10]},
+				Columns: []*schema.Column{EntitiesColumns[18]},
 			},
 		},
 	}
 	// EntityFieldsColumns holds the columns for the "entity_fields" table.
 	EntityFieldsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "search_fold_text_value", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 255},
@@ -1802,7 +1839,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entity_fields_entities_fields",
-				Columns:    []*schema.Column{EntityFieldsColumns[10]},
+				Columns:    []*schema.Column{EntityFieldsColumns[12]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -3113,6 +3150,7 @@ var (
 		{Name: "kind", Type: field.TypeString, Size: 24},
 		{Name: "actor_label", Type: field.TypeString, Size: 255},
 		{Name: "reason", Type: field.TypeString, Size: 1000, Default: ""},
+		{Name: "wheel_warnings", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "group_id", Type: field.TypeUUID},
 		{Name: "undo_of_id", Type: field.TypeUUID, Unique: true, Nullable: true},
 	}
@@ -3124,13 +3162,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "garage_installation_actions_groups_group",
-				Columns:    []*schema.Column{GarageInstallationActionsColumns[6]},
+				Columns:    []*schema.Column{GarageInstallationActionsColumns[7]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "garage_installation_actions_garage_installation_actions_undone_by",
-				Columns:    []*schema.Column{GarageInstallationActionsColumns[7]},
+				Columns:    []*schema.Column{GarageInstallationActionsColumns[8]},
 				RefColumns: []*schema.Column{GarageInstallationActionsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -3139,7 +3177,7 @@ var (
 			{
 				Name:    "garageinstallationaction_group_id_id",
 				Unique:  false,
-				Columns: []*schema.Column{GarageInstallationActionsColumns[6], GarageInstallationActionsColumns[0]},
+				Columns: []*schema.Column{GarageInstallationActionsColumns[7], GarageInstallationActionsColumns[0]},
 			},
 		},
 	}
@@ -4483,6 +4521,9 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 255},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2500},
 		{Name: "cost", Type: field.TypeFloat64, Default: 0},
+		{Name: "estimated_cost", Type: field.TypeFloat64, Nullable: true},
+		{Name: "actual_cost", Type: field.TypeFloat64, Nullable: true},
+		{Name: "legacy_cost_status", Type: field.TypeString, Default: "unclassified"},
 		{Name: "entity_id", Type: field.TypeUUID},
 	}
 	// MaintenanceEntriesTable holds the schema information for the "maintenance_entries" table.
@@ -4493,7 +4534,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "maintenance_entries_entities_maintenance_entries",
-				Columns:    []*schema.Column{MaintenanceEntriesColumns[8]},
+				Columns:    []*schema.Column{MaintenanceEntriesColumns[11]},
 				RefColumns: []*schema.Column{EntitiesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -5670,6 +5711,8 @@ var (
 	// TagsColumns holds the columns for the "tags" table.
 	TagsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "search_fold_name", Type: field.TypeBytes, Nullable: true},
+		{Name: "search_fold_write", Type: field.TypeString, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 255},
@@ -5688,13 +5731,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "tags_groups_tags",
-				Columns:    []*schema.Column{TagsColumns[8]},
+				Columns:    []*schema.Column{TagsColumns[10]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "tags_tags_children",
-				Columns:    []*schema.Column{TagsColumns[9]},
+				Columns:    []*schema.Column{TagsColumns[11]},
 				RefColumns: []*schema.Column{TagsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},

@@ -12,9 +12,11 @@ const testCombustion = "combustion"
 
 const testPowertrainSelector = "powertrain"
 
+const testAutomobileKind = "automobile"
+
 func TestBundledCatalogExactApplicability(t *testing.T) {
 	index := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026, Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
+	vehicle := Vehicle{Kind: testAutomobileKind, Make: "BMW", Model: "M3", Market: "US", Year: 2026, Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
 	matches := index.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
 	if len(matches) != 3 {
 		t.Fatalf("expected three distinct M3 running-in rules, got %d", len(matches))
@@ -76,7 +78,7 @@ func TestBundleValidationRejectsUnknownFieldsAndNamespaces(t *testing.T) {
 
 func TestVolvoApplicabilityUsesConfirmedPowertrainGroup(t *testing.T) {
 	index := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "Volvo", Model: "XC40", Market: "US", Year: 2023, Profile: map[string]string{propulsionSelector: testCombustion}}
+	vehicle := Vehicle{Kind: testAutomobileKind, Make: "Volvo", Model: "XC40", Market: "US", Year: 2023, Profile: map[string]string{propulsionSelector: testCombustion}}
 	match := index.Match(vehicle, nil, Normal)
 	if len(match) == 0 || !containsLabel(match[0].Missing, testPowertrainSelector) {
 		t.Fatalf("ambiguous XC40 matched: %+v", match)
@@ -114,7 +116,7 @@ func TestReleaseMatchesIndependentReview(t *testing.T) {
 
 func TestCatalogRuleSnapshotsAreIndependent(t *testing.T) {
 	base := BuiltIn()
-	vehicle := Vehicle{Kind: "automobile", Make: "BMW", Model: "M3", Market: "US", Year: 2026,
+	vehicle := Vehicle{Kind: testAutomobileKind, Make: "BMW", Model: "M3", Market: "US", Year: 2026,
 		Profile: map[string]string{"trim": "base", testPowertrainSelector: "gasoline", "drivetrain": "RWD", propulsionSelector: testCombustion}}
 	found := base.Match(vehicle, map[string]string{"transmission": "manual"}, Normal)
 	if len(found) == 0 {
@@ -137,7 +139,7 @@ func TestCatalogRuleSnapshotsAreIndependent(t *testing.T) {
 }
 
 func TestCatalogOverlapUsesComponentAndPowertrainSelectors(t *testing.T) {
-	base := Scope{Kind: "automobile", Make: "Example", Model: "Model", Market: "US",
+	base := Scope{Kind: testAutomobileKind, Make: "Example", Model: "Model", Market: "US",
 		Powertrains: []Powertrain{{Propulsion: "hybrid", Label: "Hybrid 2"}},
 		Component:   &Component{Make: "Example", Model: "Unit", Assembly: "motor", Positions: []string{"front"}}}
 	same := cloneRule(Rule{Applies: base}).Applies
@@ -181,5 +183,37 @@ func TestHoldProjectionMatchesRuntimeLabelNormalization(t *testing.T) {
 	vehicle := Vehicle{Kind: scope.Kind, Make: "fixture make", Model: "SYNTHETIC   model", Market: "U.S.", Year: 2025}
 	if missing, compatible := scope.Match(vehicle, map[string]string{"modelCode": "  FIXTURE\t abc  "}, Normal); !compatible || len(missing) != 0 {
 		t.Fatalf("runtime did not match normalized fixture: %v %t", missing, compatible)
+	}
+}
+
+func TestProjectedIdentityDeduplicatesBeforePagination(t *testing.T) {
+	source := Identity{Kind: testAutomobileKind, Make: "AM", Model: "DB12 V8", Year: 2024, Market: "US", Basis: "regulator", SourceURL: bundledRegulatorSource}
+	resolved := source
+	resolved.Make = "Aston Martin"
+	local := resolved
+	local.SourceURL = "https://local.example/catalog"
+	data := Bundle{Namespace: BuiltinNamespace, Identities: []Identity{source, resolved}}
+	index := newCatalog(data)
+	index.projectBundledIdentities()
+	index.add(Bundle{Namespace: LocalNamespace, Identities: []Identity{local}})
+
+	legacy := index.Search(testAutomobileKind, "AM DB12", 0, MaxPage)
+	if len(legacy.Identities) != 1 || legacy.Identities[0] != resolved {
+		t.Fatalf("legacy query returned unexpected identities: %+v", legacy.Identities)
+	}
+	canonical := index.Search(testAutomobileKind, "Aston Martin DB12", 0, MaxPage)
+	if len(canonical.Identities) != 2 {
+		t.Fatalf("consumer query did not keep distinct provenance: %+v", canonical.Identities)
+	}
+	page := index.Search(testAutomobileKind, "DB12", 0, 1)
+	if page.NextOffset != 1 {
+		t.Fatalf("expected local source on the next page: %+v", page)
+	}
+	next := index.Search(testAutomobileKind, "DB12", page.NextOffset, 1)
+	if len(next.Identities) != 1 || next.Identities[0] == page.Identities[0] || next.NextOffset != 0 {
+		t.Fatalf("duplicate or missing independent provenance: %+v", next)
+	}
+	if index.digest != Digest(data) {
+		t.Fatal("display projection changed the original digest")
 	}
 }

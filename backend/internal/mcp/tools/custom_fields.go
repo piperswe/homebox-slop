@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -52,7 +53,7 @@ func toCustomFieldView(f repo.EntityFieldData) customFieldView {
 	case "time":
 		if f.TimeValue != nil && !f.TimeValue.IsZero() {
 			t := f.TimeValue.UTC()
-			v.Value = t.Format(time.RFC3339)
+			v.Value = t.Format(time.RFC3339Nano)
 			v.TimeValue = &t
 			v.IsEmpty = false
 		} else {
@@ -259,7 +260,7 @@ func fieldAsString(f repo.EntityFieldData) string {
 		return strconv.FormatBool(f.BooleanValue)
 	case "time":
 		if f.TimeValue != nil && !f.TimeValue.IsZero() {
-			return f.TimeValue.UTC().Format(time.RFC3339)
+			return f.TimeValue.UTC().Format(time.RFC3339Nano)
 		}
 		return ""
 	default:
@@ -316,7 +317,7 @@ func fieldEquals(f repo.EntityFieldData, spec fieldFilterSpec) bool {
 	switch {
 	case f.Type == fieldTypeBoolean || spec.Type == fieldTypeBoolean:
 		bv, ok := spec.Value.(bool)
-		return ok && f.BooleanValue == bv
+		return ok && f.Type == fieldTypeBoolean && f.BooleanValue == bv
 	case f.Type == fieldTypeNumber || spec.Type == fieldTypeNumber:
 		fv, ok1 := fieldAsFloat(f)
 		tv, ok2 := anyAsFloat(spec.Value)
@@ -347,6 +348,11 @@ func matchesFieldFilter(e repo.EntityOut, spec fieldFilterSpec) bool { //nolint:
 		return len(matching) == 0
 	case "present":
 		return len(matching) > 0
+	case "eq", "neq":
+		equal := slices.ContainsFunc(matching, func(f repo.EntityFieldData) bool {
+			return fieldEquals(f, spec)
+		})
+		return equal == (spec.Op == "eq")
 	case "empty":
 		if len(matching) == 0 {
 			return true
@@ -359,20 +365,8 @@ func matchesFieldFilter(e repo.EntityOut, spec fieldFilterSpec) bool { //nolint:
 		return false
 	}
 
-	if len(matching) == 0 {
-		return spec.Op == "neq"
-	}
-
 	for _, f := range matching {
 		switch spec.Op {
-		case "eq":
-			if fieldEquals(f, spec) {
-				return true
-			}
-		case "neq":
-			if !fieldEquals(f, spec) {
-				return true
-			}
 		case "contains":
 			needle := strings.ToLower(fmt.Sprint(spec.Value))
 			if strings.Contains(strings.ToLower(fieldAsString(f)), needle) {
@@ -441,9 +435,21 @@ func matchesFieldFilter(e repo.EntityOut, spec fieldFilterSpec) bool { //nolint:
 	return false
 }
 
+// foldFieldName uses the same Unicode simple-fold equivalence as strings.EqualFold.
+func foldFieldName(name string) string {
+	return strings.Map(func(r rune) rune {
+		key := r
+		for next := unicode.SimpleFold(r); next != r; next = unicode.SimpleFold(next) {
+			key = min(key, next)
+		}
+		return key
+	}, name)
+}
+
 func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
 	fieldOpSchema := map[string]any{
-		"type": schemaTypeObject,
+		"type":                        schemaTypeObject,
+		schemaKeyAdditionalProperties: false,
 		schemaKeyProperties: map[string]any{
 			"id":           propSafeID("Existing custom field UUID (optional; required if name is ambiguous)"),
 			"name":         propStr("Custom field name (required when creating a new field)"),
@@ -471,7 +477,7 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err != nil {
 					return nil, err
 				}
-				if _, hasItem := getString(args, keyItemID); hasItem {
+				if _, hasItem := args[keyItemID]; hasItem {
 					itemID, err := requireUUID(args, keyItemID)
 					if err != nil {
 						return nil, NewStructuredError(errCodeValidation, err.Error())
@@ -509,7 +515,8 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				aggs := map[string]*defAgg{}
 				for _, e := range entities {
 					for _, f := range e.Fields {
-						a, ok := aggs[f.Name]
+						key := foldFieldName(f.Name)
+						a, ok := aggs[key]
 						if !ok {
 							a = &defAgg{
 								Name:    f.Name,
@@ -517,7 +524,9 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 								valSet:  map[string]bool{},
 								itemSet: map[uuid.UUID]bool{},
 							}
-							aggs[f.Name] = a
+							aggs[key] = a
+						} else if f.Name < a.Name {
+							a.Name = f.Name
 						}
 						a.UsageCount++
 						a.typeSet[f.Type] = true
@@ -645,7 +654,10 @@ func customFieldTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				names := getStringSlice(args, "names")
+				names, err := getStringSlice(args, "names")
+				if err != nil {
+					return nil, err
+				}
 				if len(fieldIDs) == 0 && len(names) == 0 {
 					return nil, NewStructuredError(errCodeValidation, "provide at least one entry in fieldIds or names")
 				}

@@ -21,6 +21,9 @@ import (
 // browser holding cookies, applying cookie changes made along the way.
 func (h *oidcLinkHarness) loginWithIntent(t *testing.T, startURL string, cookies map[string]string) string {
 	t.Helper()
+	if cookies == nil {
+		cookies = map[string]string{}
+	}
 	jar := func(req *http.Request) *http.Request {
 		for name, value := range cookies {
 			req.AddCookie(&http.Cookie{Name: name, Value: value})
@@ -78,11 +81,14 @@ func TestOIDCLogin_McpIntent(t *testing.T) {
 	assert.Equal(t, "/mcp/oauth/oidc/complete?request="+url.QueryEscape(handle), loc)
 
 	// A leftover intent cookie does not hijack an ordinary login.
-	assert.Equal(t, "/home", h.loginWithIntent(t, "http://homebox.test/api/v1/users/login/oidc", copyOf()))
+	assert.Equal(t, "/home?oidc_return=1", h.loginWithIntent(t, "http://homebox.test/api/v1/users/login/oidc", copyOf()))
 
 	// Nor is it honoured when MCP is disabled.
 	h.ctrl.config.MCP.Enabled = false
-	assert.Equal(t, "/home", h.loginWithIntent(t, "http://homebox.test"+mcpStart, copyOf()))
+	assert.Equal(t, "/home?oidc_return=1", h.loginWithIntent(t, "http://homebox.test"+mcpStart, copyOf()))
+
+	h.ctrl.config.Web.AppBase = "/inventory/"
+	assert.Equal(t, "/inventory/home?oidc_return=1", h.loginWithIntent(t, "http://homebox.test/inventory/api/v1/users/login/oidc", nil))
 }
 
 func TestOIDCLogin_StaleCallbackPreservesNewerTransactionAndRoutesMCPError(t *testing.T) {

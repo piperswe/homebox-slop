@@ -56,17 +56,22 @@ Optionally, you can also add the following environment variable to the Homebox s
 - `HBOX_DATABASE_SSL_CERT=path/to/server.crt` (path to the server certificate file)
 - `HBOX_DATABASE_SSL_KEY=path/to/server.key` (path to the server key file)
 
-## Accent-insensitive search on PostgreSQL
+## PostgreSQL search
 
-Search is case-insensitive on both databases. To make it accent-insensitive on
-PostgreSQL as well (e.g. so `cafe` matches `café`), Homebox uses the standard
-[`unaccent`](https://www.postgresql.org/docs/current/unaccent.html) extension.
-Homebox tries to enable it automatically on startup; if the database user
-lacks the privilege to create extensions, enable it once as a superuser:
+UTF-8 PostgreSQL databases use Homebox's Unicode folding for case- and
+accent-insensitive search. No extension is required.
+
+The upgrade that introduces folded search values needs a brief pause in
+PostgreSQL writes. Pause new imports and exports and allow active jobs to
+finish. Stop all old Homebox instances, then start one upgraded instance.
+Wait until it finishes database migrations, rebuilds the search values, and
+starts serving requests before starting the remaining upgraded instances.
+SQLite deployments use the standard upgrade procedure.
+
+For databases using other encodings, Homebox uses PostgreSQL case-insensitive
+matching and the [`unaccent`](https://www.postgresql.org/docs/current/unaccent.html)
+extension when available. The extension can be enabled by an administrator:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS unaccent;
 ```
-
-Without the extension, search still works but treats accented characters as
-distinct. SQLite needs no setup — accent-insensitive search is built in.

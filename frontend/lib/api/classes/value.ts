@@ -2,8 +2,8 @@ import { BaseAPI, route } from "../base";
 import type { ValueReport, ValueSnapshotImport } from "../types/data-contracts";
 
 export class ValueAPI extends BaseAPI {
-  get() {
-    return this.http.get<ValueReport>({ url: route("/value") });
+  get(signal?: AbortSignal) {
+    return this.http.get<ValueReport>({ url: route("/value"), signal });
   }
 
   importSnapshot(snapshot: ValueSnapshotImport) {

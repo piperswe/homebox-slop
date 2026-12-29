@@ -6,6 +6,8 @@
       "attachmentVendor": "Attachment vendor", "attachmentPlatform": "Attachment platform", "attachmentOS": "Attachment OS",
       "attachmentOSVersion": "Attachment OS version", "attachmentArchitecture": "Attachment architecture"
     },
+    "load_failed": "Could not load attachment details.",
+    "refresh_after_save_failed": "Changes were saved, but the attachment list could not be refreshed.",
     "no_matches": "No attachments match these filters.",
     "groups": {
       "general": "General",
@@ -344,6 +346,7 @@
         "invites": "Invites",
         "invites_delete_confirm": "Are you sure you want to delete this invite?",
         "leave_collection": "Leave Collection",
+        "action_unavailable": "Collection action unavailable",
         "leave_confirm": "Are you sure you want to leave this collection?",
         "left_collection": "You have left the collection.",
         "manage_collection": "Manage Collection",
@@ -549,6 +552,7 @@
             },
             "toasts": {
                 "create_failed": "Failed to create entity type",
+                "refresh_failed": "Could not refresh entity types.",
                 "create_success": "Entity type created",
                 "delete_confirm_failed": "Failed to delete entity type. Make sure no entities are using it.",
                 "delete_success": "Entity type deleted",
@@ -567,6 +571,10 @@
         },
         "form": {
             "min_length": "min {min}",
+            "too_short_bytes": "Use at least {min} bytes.",
+            "too_long_bytes": "Use at most {max} bytes.",
+            "too_short_characters": "Use at least {min} characters.",
+            "too_long_characters": "Use at most {max} characters.",
             "password": {
                 "toggle_show": "Toggle Password Show"
             }
@@ -933,6 +941,7 @@
             "selector": {
                 "clear": "Clear",
                 "no_tags_found": "No tags found",
+                "name_too_long": "Tag name must be 255 UTF-8 bytes or fewer.",
                 "select_tags": "Select Tags"
             }
         },
@@ -984,6 +993,7 @@
             "show_defaults": "Show defaults",
             "toast": {
                 "applied": "Template \"{name}\" applied",
+                "invalid_values": "Enter a template name, a valid quantity, and field values within their limits.",
                 "create_failed": "Failed to create template",
                 "created": "Template created",
                 "delete_failed": "Failed to delete template",
@@ -1044,6 +1054,7 @@
                 "sheet_labels": "Sheet Labels",
                 "continuous_labels": "Continuous Rolls",
                 "die_cut_labels": "Die-Cut Labels",
+                "tape_hint": "Tape height and resolution are fixed. Set the minimum label length.",
                 "continuous_hint": "Width is fixed by media. Set your desired label length.",
                 "die_cut_hint": "Dimensions are fixed by the selected label size.",
                 "two_color": "Black/Red",
@@ -1064,6 +1075,7 @@
                 "auto_length_description": "The label grows to fit its text. The width is the minimum length."
             },
             "validation": {
+                "invalid_settings": "Check the template name, description, dimensions, resolution, and output format.",
                 "name_required": "Template name is required"
             },
             "toast": {
@@ -1089,6 +1101,7 @@
                 "import_failed": "Failed to import label template"
             },
             "editor": {
+                "confirm_discard": "Discard the unsaved changes to this label template?",
                 "title": "Edit Label Template",
                 "toolbar": {
                     "add_text": "Add Text",
@@ -1125,6 +1138,8 @@
                     "content": "Content Source"
                 },
                 "barcode_sources": {
+                    "location_name": "Location name",
+                    "page_url": "Entity page URL",
                     "item_url": "Item URL",
                     "location_url": "Location URL",
                     "asset_url": "Asset URL",
@@ -1234,6 +1249,7 @@
                 "design": "Design",
                 "inspector": "Inspector",
                 "sheet": {
+                    "invalid": "Check the sheet dimensions, row and column counts, margins, gaps, and print offsets.",
                     "columns": "Columns",
                     "custom_hint": "Custom layout for this template. Reset to go back to the preset's measurements.",
                     "disabled_hint": "Turn on to print several labels per page in PDFs, using your sheet's measurements.",
@@ -2496,6 +2512,10 @@
             },
             "estimate": "Estimate",
             "commitment": "Commitment",
+            "attachments_unavailable": "Could not load this item's attachments.",
+            "currency_unavailable": "Currency precision for {currency} is unavailable.",
+            "task_limit": "A restoration project can contain up to {count} tasks.",
+            "text_byte_limit": "{field} must be at most {count} bytes.",
             "invalid_amount": "Enter a valid amount for the displayed currency.",
             "inventory_part": "Inventory part",
             "open_location": "View storage location",
@@ -2707,6 +2727,8 @@
         "unknown_fixed_adoption_slot": "Confirm the first fixed milestone",
         "uncertain_measurement_chronology": "Observation chronology needs review",
         "unmeasured_condition": "No confirmed measurement after service",
+        "missing_condition_measurement": "Measurement needs review",
+        "condition_not_due": "Indicator does not report service due",
         "condition_reported_due": "The indicator reports service due",
         "incompatible_condition_measurement": "The observation uses a different unit",
         "condition_threshold_exceeded": "The measured condition exceeded the threshold",
@@ -2741,7 +2763,7 @@
         "create_item": "Create an item",
         "delete": {
             "bulk_preview": "Items with Garage history in this selection: {count}. Archive them to keep their history.",
-            "preview": "Permanently delete this item? This also removes {vehicleProfiles} vehicle profiles, {garageCorrections} Garage corrections, {usageMeters} meters, {usageReadings} readings, {energyEvents} fuel stops or charge sessions, {maintenanceEntries} maintenance entries, {schedulePlans} service plans, {scheduleContexts} events or storage records, {scheduleConditions} condition reports, {garageDocuments} indexed documents, {garageProvenance} provenance records, {garageCoverageTerms} warranties, {garageRenewalTerms} statutory terms, {garagePlatePeriods} plate records, {issues} issues, {inspectionChecklists} inspection checklists, {inspections} inspection results, {restorationProjects} restoration projects, and {attachments} attachments. Archive the item to keep its history."
+            "preview": "Permanently delete this item? This also removes {vehicleProfiles} vehicle profiles, {garageCorrections} Garage corrections, {usageMeters} meters, {usageReadings} readings, {energyEvents} fuel stops or charge sessions, {maintenanceEntries} maintenance entries, {serviceAppointments} service appointments, {schedulePlans} service plans, {scheduleContexts} events or storage records, {scheduleConditions} condition reports, {garageDocuments} indexed documents, {garageProvenance} provenance records, {garageCoverageTerms} warranties, {garageRenewalTerms} statutory terms, {garagePlatePeriods} plate records, {issues} issues, {inspectionChecklists} inspection checklists, {inspections} inspection results, {restorationProjects} restoration projects, and {attachments} attachments. Archive the item to keep its history."
         },
         "usage": {
             "title": "Usage",
@@ -3123,10 +3145,12 @@
         "remember_me": "Remember Me",
         "reset_password_invalid": "This reset link is invalid or has expired. Request a new one.",
         "reset_password_missing_token": "Missing reset token. Open the link from your email again, or request a new one.",
+        "reset_password_retry": "Could not reset your password. Try again.",
         "reset_password_set": "Set new password",
         "reset_password_subtitle": "Choose a new password for your account.",
         "reset_password_success": "Your password has been reset. Sign in with the new password.",
         "reset_password_title": "Reset your password",
+        "reset_password_unavailable": "Password reset is unavailable on this server.",
         "set_email": "What's your email?",
         "set_name": "What's your name?",
         "set_password": "Set your password",
@@ -3496,6 +3520,7 @@
     "languages.en@pirate": "English (Pirate)",
     "languages.sr-RS": "Serbian (Serbia)",
     "locations": {
+        "list_value": "Listed inventory value",
         "child_locations": "Child Locations",
         "collapse_tree": "Collapse Tree",
         "expand_tree": "Expand Tree",
@@ -3534,16 +3559,21 @@
             "new": "New"
         },
         "modal": {
+            "estimated_cost": "Estimated cost",
+            "actual_cost": "Actual cost",
+            "legacy_cost": "Legacy cost",
             "completed_date": "Completed Date",
             "cost": "Cost",
             "delete_confirmation": "Are you sure you want to delete this entry?",
             "edit_action": "Update",
             "edit_title": "Edit Entry",
             "entry_name": "Entry Name",
+            "invalid_cost": "Enter a valid decimal cost.",
             "new_action": "Create",
             "new_title": "New Entry",
             "notes": "Notes",
-            "scheduled_date": "Scheduled Date"
+            "scheduled_date": "Scheduled Date",
+            "unknown_outcome": "Could not confirm whether {count} maintenance changes were saved. Check the maintenance list before trying again."
         },
         "monthly_average": "Monthly Average",
         "toast": {
@@ -3611,6 +3641,7 @@
             "refresh": "Refresh cached data",
             "refreshed": "Cached data refreshed.",
             "refresh_partial": "{failed} of {total} could not be refreshed.",
+            "refresh_failed": "Couldn't refresh the cached data.",
             "clear": "Clear cached inventory data",
             "clear_confirm": "Remove all cached inventory data from this device? You stay signed in and keep your preferences.",
             "cleared": "Cached inventory data cleared.",
@@ -3742,7 +3773,9 @@
                 "sheet_count_one": "1 sheet",
                 "sheet_count_many": "{count} sheets",
                 "action_download_pdf_one": "Download PDF, 1 sheet",
-                "action_download_pdf_many": "Download PDF, {count} sheets"
+                "action_download_pdf_many": "Download PDF, {count} sheets",
+                "action_download_pdf_labels": "Download PDF, {count} labels",
+                "request_limit": "Select up to {max} labels per download or print request."
             },
             "subtitle": "{count} total · {shared} shared with the collection",
             "new_template": "New template",
@@ -3853,6 +3886,7 @@
             "delete_confirm": "Are you sure you want to remove this passkey?",
             "disabled_local_login": "Local sign-in is disabled by your administrator. You can remove existing passkeys, but adding new ones is disabled.",
             "last_used": "Last used",
+            "invalid_name": "Enter a passkey name of no more than 255 UTF-8 bytes without NUL characters.",
             "name": "Name",
             "name_placeholder": "e.g. MacBook Touch ID",
             "none": "No passkeys registered",
@@ -3876,6 +3910,8 @@
             "client_id": "Credential ID",
             "condition_claim": "Claim",
             "condition_value": "Value",
+            "duplicate_condition": "Enter each claim key only once.",
+            "invalid_length": "One or more credential fields exceed their length limit.",
             "conditions": "Claim conditions",
             "conditions_help": "Optional. Every claim listed must be present in the token with exactly this value, e.g. environment = production.",
             "create": "Add federated credential",
@@ -3905,6 +3941,8 @@
             "account_deleted": "Your account has been deleted.",
             "api_key_created": "API key created.",
             "api_key_deleted": "API key revoked.",
+            "failed_api_key_load": "Could not load API keys.",
+            "api_key_invalid_expiry": "Select a valid expiration date.",
             "failed_api_key_create": "Failed to create API key.",
             "failed_api_key_delete": "Failed to revoke API key.",
             "failed_change_password": "Failed to change password.",
@@ -3912,6 +3950,7 @@
             "failed_delete_account": "Failed to delete your account.",
             "failed_delete_notifier": "Failed to delete notifier.",
             "failed_get_currencies": "Failed to get currencies",
+            "failed_logout": "Could not sign out. Try again.",
             "failed_logout_all": "Failed to sign out of all devices.",
             "failed_test_notifier": "Failed to test notifier.",
             "failed_update_group": "Failed to update group",
@@ -3974,7 +4013,9 @@
             "download_pdf": "Download PDF",
             "errors": {
                 "end_before_start": "Asset end must be a whole number no lower than asset start",
-                "skip_invalid": "Skip must be zero or a positive whole number",
+                "skip_invalid": "Skipped labels must be a whole number between 0 and {max}.",
+                "templates_load_failed": "Could not load label templates.",
+                "presets_load_failed": "Could not load the selected template’s preset.",
                 "start_invalid": "Asset start must be a whole number of 1 or more",
                 "too_many": "At most {max} labels can be generated at once"
             },
@@ -4050,6 +4091,8 @@
         "unsupported": "AR scanning is not supported in this browser"
     },
     "tags": {
+        "name_required": "Enter a tag name.",
+        "ancestors": "Parent tags",
         "no_results": "No Tags Found",
         "tag_delete_confirm": "Are you sure you want to delete this tag? This action cannot be undone.",
         "toast": {
@@ -4297,6 +4340,8 @@
         "window_days": "{days} days"
     },
     "garage_wheels": {
+        "marking_length": "Keep wheel markings within 80 bytes.",
+        "invalid_manufactured_date": "Enter a manufacture date between 1800 and today.",
         "title": "Wheels & tires",
         "item_kind": "Inventory kind",
         "edit_specs": "Edit specifications",
@@ -4415,6 +4460,10 @@
         }
     },
     "garage_parts": {
+        "no_host_roles": "This item has no available equipment roles.",
+      "inventory_load_failed": "Could not load inventory items.",
+      "history_load_failed": "Could not load installation history.",
+      "choose_valid_part": "Choose an eligible part for every installation change.",
       "title": "Components",
       "parts_and_supplies": "Parts and supplies",
       "find_inventory": "Search inventory",
@@ -4636,6 +4685,7 @@
             "historical": "Historical record"
         },
         "warnings": {
+            "annual_date_exclusions": "Costs with dates spanning multiple years are included in the period total. The annual breakdown excludes them.",
             "partial_period": "Choose a date range ending today or earlier for a bounded period.",
             "ownership_period_gap": "The selected period extends beyond known ownership dates.",
             "usage_gap": "Comparable confirmed usage at both period boundaries is unavailable.",
@@ -4727,6 +4777,11 @@
         }
     },
     "service_log": {
+      "invalid_no_charge_prices": "A no-charge visit cannot include a nonzero line price.",
+      "invalid_operation_fields": "Keep up to 25 fields and enter at least one choice for each choice field.",
+      "invalid_package_steps": "Choose compatible operations and enter 1 to 25 units per step, up to 100 units in total.",
+      "invalid_reading_order": "Enter a reading order between 1 and 1,000,000.",
+      "invalid_history_date": "Enter a valid historical date or an increasing date range.",
         "field_labels": {
             "window_film": {
                 "install": {
@@ -5415,6 +5470,12 @@
                 "bleed": "Bleed hydraulic brakes",
                 "inspect": "Inspect brake system"
             },
+            "cabin_recirculation_filter": {
+                "replace": "Replace cabin recirculation air filter"
+            },
+            "chassis_mounts_and_bellows": {
+                "inspect": "Inspect chassis and assembly rubber mounts and bellows"
+            },
             "cabin_air_filter": {
                 "replace": "Replace cabin air filter"
             },
@@ -5816,6 +5877,7 @@
         "new_package": "New service package",
         "save_package": "Save service package",
         "add_package": "Add proposed operations",
+        "package_vehicle_unavailable": "Packages for a specific vehicle type are unavailable because the vehicle could not be loaded.",
         "package_line_limit": "This package would exceed the 100-line limit. Remove some lines first.",
         "package_vehicle_kinds": "Limit to vehicle types",
         "package_kind": {"automobile": "Automobile", "motorcycle": "Motorcycle", "bicycle": "Bicycle"},

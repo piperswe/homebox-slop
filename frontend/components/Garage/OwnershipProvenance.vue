@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { historicalBounds } from "~/lib/garage-service";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import ItemSelector from "~/components/Item/Selector.vue";
@@ -12,6 +14,7 @@
   const props = defineProps<{ tenant: string; itemId: string; ownership: GarageOwnershipSnapshot }>();
   const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
+  const { t } = useI18n();
   const itemSearch = useItemSearch(api, { immediate: false });
   const options = {
     kind: {
@@ -31,18 +34,26 @@
   const part = ref<{ id: string; name: string } | null>(null);
   const recordId = ref<string>();
   const approximate = ref("");
+  let lastDatedPrecision = "";
   const { pending, error, save } = useGarageOwnershipWrite(
     () => props.ownership.canWrite,
     () => {
-      draft.value = undefined;
+      closeDraft();
       emit("changed");
     }
   );
 
+  function closeDraft() {
+    draft.value = undefined;
+    error.value = "";
+  }
+
   function begin(row?: GarageProvenanceView) {
+    if (draft.value || pending.value || !props.ownership.canWrite) return;
     recordId.value = row?.id;
     part.value = row?.partId ? { id: row.partId, name: row.partName } : null;
     approximate.value = row?.dateFrom?.slice(0, row.precision === "year" ? 4 : 7) ?? "";
+    lastDatedPrecision = row?.precision === "unknown" ? "" : (row?.precision ?? "");
     error.value = "";
     draft.value = {
       kind: row?.kind ?? "originality",
@@ -59,26 +70,34 @@
     };
   }
 
-  function submit() {
-    if (!draft.value) return;
-    const body = { ...draft.value, partId: part.value?.id };
-    switch (body.precision) {
-      case "unknown":
-        body.dateFrom = body.dateTo = "";
-        break;
-      case "day":
-        body.dateTo = body.dateFrom;
-        break;
-      case "year":
-        body.dateFrom = `${approximate.value}-01-01`;
-        body.dateTo = `${approximate.value}-12-31`;
-        break;
-      case "month": {
-        const [year, month] = approximate.value.split("-").map(Number);
-        body.dateFrom = `${approximate.value}-01`;
-        body.dateTo = new Date(Date.UTC(year!, month!, 0)).toISOString().slice(0, 10);
-        break;
+  watch(
+    () => draft.value?.precision,
+    (next, previous) => {
+      const form = draft.value;
+      if (!form || !previous || !next || next === "unknown") return;
+      const before = previous === "unknown" ? lastDatedPrecision : previous;
+      const previousWasApproximate = before === "month" || before === "year";
+      if (next === "month" || next === "year") {
+        const current = previousWasApproximate ? approximate.value : form.dateFrom;
+        approximate.value = current.slice(0, next === "year" ? 4 : 7);
+      } else if (previousWasApproximate && !form.dateFrom.startsWith(approximate.value)) {
+        form.dateFrom = "";
       }
+      lastDatedPrecision = next;
+    }
+  );
+
+  function submit() {
+    if (!draft.value || pending.value) return;
+    const body = { ...draft.value, partId: part.value?.id };
+    const date = body.precision === "year" || body.precision === "month" ? approximate.value : body.dateFrom;
+    try {
+      const bounds = historicalBounds(body.precision, date, body.dateTo);
+      body.dateFrom = bounds.dateFrom ?? "";
+      body.dateTo = bounds.dateTo ?? "";
+    } catch {
+      error.value = t("service_log.invalid_history_date");
+      return;
     }
     void save(signal =>
       api.garage.saveOwnership(props.tenant, props.itemId, "provenance", recordId.value, body, signal)
@@ -88,7 +107,9 @@
 
 <template>
   <div class="space-y-4">
-    <Button v-if="ownership.canWrite" type="button" @click="begin()">{{ $t("garage.ownership.add_claim") }}</Button>
+    <Button v-if="ownership.canWrite" type="button" :disabled="!!draft || pending" @click="begin()">{{
+      $t("garage.ownership.add_claim")
+    }}</Button>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
     <form v-if="draft" class="space-y-3 rounded-md border p-3" @submit.prevent="submit">
       <p class="text-sm text-muted-foreground">{{ $t("garage.ownership.claims_help") }}</p>
@@ -119,7 +140,7 @@
         </label>
         <label v-if="draft.precision === 'year'" class="grid gap-1 text-sm">
           {{ $t("garage.ownership.precision_values.year")
-          }}<Input v-model="approximate" pattern="[1-9][0-9]{3}" inputmode="numeric" required />
+          }}<Input v-model="approximate" pattern="[0-9]{4}" inputmode="numeric" required />
         </label>
         <ItemSelector
           v-model="part"
@@ -131,6 +152,7 @@
             )
           "
           item-text="name"
+          item-value="id"
           :is-loading="itemSearch.isLoading.value"
           :search-outcome="itemSearch.searchOutcome.value"
           :trigger-search="itemSearch.triggerSearch"
@@ -142,7 +164,9 @@
       </fieldset>
       <div class="flex gap-2">
         <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
-        <Button type="button" variant="outline" @click="draft = undefined">{{ $t("global.cancel") }}</Button>
+        <Button type="button" variant="outline" :disabled="pending" @click="closeDraft">{{
+          $t("global.cancel")
+        }}</Button>
       </div>
     </form>
     <p v-if="!ownership.provenance.length" class="text-sm text-muted-foreground">
@@ -168,9 +192,15 @@
         <template v-else>{{ row.partName }}</template>
       </p>
       <p v-if="row.description" class="whitespace-pre-wrap break-words text-sm">{{ row.description }}</p>
-      <Button v-if="ownership.canWrite" type="button" variant="outline" size="sm" @click="begin(row)">{{
-        $t("global.edit")
-      }}</Button>
+      <Button
+        v-if="ownership.canWrite"
+        type="button"
+        variant="outline"
+        size="sm"
+        :disabled="!!draft || pending"
+        @click="begin(row)"
+        >{{ $t("global.edit") }}</Button
+      >
     </article>
   </div>
 </template>

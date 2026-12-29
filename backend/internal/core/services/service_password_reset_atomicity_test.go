@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -189,6 +190,72 @@ func TestPasswordResetTwoLinksRace(t *testing.T) {
 				_, err := f.repos.PasswordResetTokens.GetValidByHash(ctx, hasher.HashToken(raw))
 				require.True(t, ent.IsNotFound(err))
 			}
+		})
+	}
+}
+
+func TestResetPasswordAtomicClaimRejectsLoserAfterBothReadToken(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := resetAtomicityFixture(t, driver)
+			f.client.Sql().SetMaxOpenConns(4)
+			ctx := t.Context()
+			account := resetAtomicityUser(t, f)
+			_, err := f.svc.User.createSessionToken(ctx, account.ID, false)
+			require.NoError(t, err)
+			_, raw := resetAtomicityToken(t, f, account.ID)
+			recorder := recordCredentialSpans(t)
+			var reads atomic.Int32
+			release := make(chan struct{})
+			type resetRaceKey struct{}
+			f.client.PasswordResetTokens.Intercept(ent.InterceptFunc(func(next ent.Querier) ent.Querier {
+				return ent.QuerierFunc(func(ctx context.Context, query ent.Query) (ent.Value, error) {
+					out, err := next.Query(ctx, query)
+					nodes, ok := out.([]*ent.PasswordResetTokens)
+					if ctx.Value(resetRaceKey{}) != true || err != nil || !ok || len(nodes) != 1 {
+						return out, err
+					}
+					if reads.Add(1) == 2 {
+						close(release)
+					}
+					select {
+					case <-release:
+						return out, nil
+					case <-ctx.Done():
+						return nil, ctx.Err()
+					}
+				})
+			}))
+			passwords := [2]string{"claim-winner-candidate-a", "claim-winner-candidate-b"}
+			reset := func(password string) func(context.Context) error {
+				return func(ctx context.Context) error {
+					return f.svc.User.ResetPassword(context.WithValue(ctx, resetRaceKey{}, true), raw, password)
+				}
+			}
+			outcomes := raceResetOperations(t, reset(passwords[0]), reset(passwords[1]))
+			require.EqualValues(t, 2, reads.Load())
+			winner := 0
+			if outcomes[0] != nil {
+				winner = 1
+			}
+			require.NoError(t, outcomes[winner])
+			require.ErrorIs(t, outcomes[1-winner], ErrorPasswordResetInvalid)
+			claimsLost := 0
+			for _, span := range recorder.Ended() {
+				for _, attr := range span.Attributes() {
+					if attr.Key == "reset.outcome" && attr.Value.AsString() == "claim_race_lost" {
+						claimsLost++
+					}
+				}
+			}
+			require.Equal(t, 1, claimsLost)
+			require.Zero(t, resetAtomicitySessions(t, f, account.ID))
+			_, err = f.repos.PasswordResetTokens.GetValidByHash(ctx, hasher.HashToken(raw))
+			require.True(t, ent.IsNotFound(err))
+			_, err = f.svc.User.Login(ctx, account.Email, passwords[winner], false)
+			require.NoError(t, err)
+			_, err = f.svc.User.Login(ctx, account.Email, passwords[1-winner], false)
+			require.ErrorIs(t, err, ErrorInvalidLogin)
 		})
 	}
 }

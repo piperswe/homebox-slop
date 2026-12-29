@@ -1,11 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
-import { fileURLToPath } from "node:url";
 
 const mode = process.env.E2E_DETAIL_MODE;
 const project = (browser: string) => (mode ? browser + "-" + mode : browser);
 
 export default defineConfig({
   testDir: "./e2e",
+  testMatch: "**/*.browser.spec.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
@@ -29,5 +29,4 @@ export default defineConfig({
       use: { ...devices["Desktop Safari"] },
     },
   ],
-  globalTeardown: fileURLToPath(new URL("./playwright.teardown.ts", import.meta.url)),
 });

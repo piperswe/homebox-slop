@@ -37,10 +37,11 @@ type InstallationChangeInput struct {
 }
 
 type InstallationCommandInput struct {
-	RequestKey string                    `json:"requestKey"`
-	Changes    []InstallationChangeInput `json:"changes,omitempty"  extensions:"x-nullable,x-omitempty"`
-	UndoOfID   *uuid.UUID                `json:"undoOfId,omitempty" extensions:"x-nullable,x-omitempty"`
-	Reason     string                    `json:"reason"`
+	wheelWarnings *string
+	RequestKey    string                    `json:"requestKey"`
+	Changes       []InstallationChangeInput `json:"changes,omitempty"  extensions:"x-nullable,x-omitempty"`
+	UndoOfID      *uuid.UUID                `json:"undoOfId,omitempty" extensions:"x-nullable,x-omitempty"`
+	Reason        string                    `json:"reason"`
 }
 
 type installationState struct {
@@ -283,15 +284,16 @@ func (r *GarageRepository) ApplyInstallation(ctx context.Context, tx *ent.Tx, gi
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return writeInstallationBatch(ctx, tx, gid, actor, in.Reason, batch, now)
+	return writeInstallationBatch(ctx, tx, gid, actor, in, batch, now)
 }
 
-func writeInstallationBatch(ctx context.Context, tx *ent.Tx, gid uuid.UUID, actor, reason string, batch installationBatch, now time.Time) (uuid.UUID, error) {
+func writeInstallationBatch(ctx context.Context, tx *ent.Tx, gid uuid.UUID, actor string, in InstallationCommandInput, batch installationBatch, now time.Time) (uuid.UUID, error) {
 	kind := "change"
 	if batch.undoOf != nil {
 		kind = "undo"
 	}
-	action, err := tx.GarageInstallationAction.Create().SetGroupID(gid).SetActorLabel(actor).SetReason(reason).
+	action, err := tx.GarageInstallationAction.Create().SetGroupID(gid).SetActorLabel(actor).SetReason(in.Reason).
+		SetNillableWheelWarnings(in.wheelWarnings).
 		SetKind(kind).SetNillableUndoOfID(batch.undoOf).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 	if err != nil {
 		return uuid.Nil, err

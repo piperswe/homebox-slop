@@ -43,6 +43,8 @@ type CableSave struct {
 	ExpectedRevision int64          `json:"expectedRevision"`
 	Profile          cables.Profile `json:"profile"`
 }
+
+// CableOverview summarizes a cable profile for the item page.
 type CableOverview struct {
 	Current     []CableResult `json:"current"`
 	Installed   []string      `json:"installed"`

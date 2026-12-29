@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
 
 // allowSlowResponse clears the server's write deadline for the current
@@ -93,15 +94,15 @@ func videoContentType(mimeType, title string) string {
 // 4. Fallback URL (ctrl.url)
 func GetHBURL(r *http.Request, options *config.Options, fallback string) string {
 	// 1. Use configured hostname if set
-	if options.Hostname != "" {
-		return ensureScheme(options.Hostname, r, options.TrustProxy)
+	if hostname := strings.TrimSpace(options.Hostname); hostname != "" {
+		return ensureScheme(hostname, r, options.TrustProxy)
 	}
 
 	// 2. Use X-Forwarded headers if TrustProxy is enabled
 	if options.TrustProxy {
-		if xfHost := r.Header.Get("X-Forwarded-Host"); xfHost != "" {
-			scheme := getScheme(r, options.TrustProxy)
-			return scheme + "://" + xfHost
+		host := firstHeaderValue(r.Header.Get("X-Forwarded-Host"))
+		if origin := httputil.OriginFromHost(getScheme(r, options.TrustProxy), host); origin != "" {
+			return origin
 		}
 	}
 
@@ -129,7 +130,8 @@ func (ctrl *V1Controller) appURL(r *http.Request) string {
 // ensureScheme ensures the hostname has a proper URL scheme
 func ensureScheme(hostname string, r *http.Request, trustProxy bool) string {
 	// If hostname already has a scheme, use it as-is
-	if strings.HasPrefix(hostname, "http://") || strings.HasPrefix(hostname, "https://") {
+	lowercase := strings.ToLower(hostname)
+	if strings.HasPrefix(lowercase, "http://") || strings.HasPrefix(lowercase, "https://") {
 		return strings.TrimSuffix(hostname, "/")
 	}
 
@@ -181,10 +183,10 @@ func firstHeaderValue(v string) string {
 // Returns "" when no canonical hostname is configured; security-sensitive
 // callers must refuse the operation or use their own configured public URL.
 func SecureBaseURL(r *http.Request, options *config.Options) string {
-	if options.Hostname == "" {
+	if strings.TrimSpace(options.Hostname) == "" {
 		return ""
 	}
-	return ensureScheme(options.Hostname, r, options.TrustProxy)
+	return httputil.CanonicalRequestOrigin(r, options.Hostname, options.TrustProxy)
 }
 
 // stripPathFromURL removes the path from a URL.

@@ -4,8 +4,10 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecompatibilityevidence"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationaction"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationrevision"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
@@ -75,4 +77,24 @@ func remapPartsArchiveRow(table string, row map[string]any, ids archiveRowIDs, d
 	}
 	row["source_line_id"] = deleted[old]
 	return nil
+}
+
+// Wheel warnings are encoded as an archive scalar so old rows can omit the column.
+func validateWheelArchiveAction(version int, row map[string]any) error {
+	value, exists := row[garageinstallationaction.FieldWheelWarnings]
+	if !exists {
+		return nil
+	}
+	if version < wheelWarningsArchiveVersion {
+		return fmt.Errorf("wheel warnings require archive version %d", wheelWarningsArchiveVersion)
+	}
+	if value == nil {
+		return nil
+	}
+	encoded, ok := value.(string)
+	if !ok || row[garageinstallationaction.FieldKind] != "change" {
+		return fmt.Errorf("invalid wheel warning metadata on installation action")
+	}
+	_, err := garage.ParseWheelWarnings(encoded)
+	return err
 }

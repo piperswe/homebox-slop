@@ -71,22 +71,15 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 				if err != nil {
 					return nil, err
 				}
-				existing, err := env.Repos.Groups.GroupByID(ctx, sc.GID)
-				if err != nil {
-					return nil, err
-				}
-				upd := repo.GroupUpdate{
-					Name:     existing.Name,
-					Currency: existing.Currency,
-				}
+				upd := repo.GroupSettingsPatch{}
 				if n, ok := getString(args, "name"); ok {
-					upd.Name = n
+					upd.Name = &n
 				}
 				if c, ok := getString(args, currencyField); ok {
 					if !env.Services.Currencies.IsSupported(c) {
 						return nil, fmt.Errorf("currency %q is not supported", c)
 					}
-					upd.Currency = c
+					upd.Currency = &c
 				}
 				if v, ok := getBool(args, "cablesEnabled"); ok {
 					upd.CablesEnabled = &v
@@ -105,7 +98,7 @@ func groupTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regis
 					upd.Garage = garage
 				}
 
-				return env.Services.Group.UpdateGroup(sc, upd)
+				return env.Services.Group.PatchGroupSettings(sc, upd)
 			},
 		},
 		{

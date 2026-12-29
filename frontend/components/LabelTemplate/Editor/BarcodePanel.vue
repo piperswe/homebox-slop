@@ -51,7 +51,9 @@
 
   const contentSource = computed(() => String(data.value.contentSource ?? ""));
   const isFixed = computed(() => isFixedValueSource(contentSource.value));
-  // Legacy names such as location_name select their merged equivalent
+  const fixedDraft = ref(contentSource.value);
+  watch([() => props.selectedObject, contentSource], ([, source]) => (fixedDraft.value = source));
+  // Equivalent legacy keys display under their current label.
   const currentSource = computed(() => findSource(contentSource.value));
   const selectValue = computed(() =>
     isFixed.value ? FIXED_VALUE_SOURCE : (currentSource.value?.value ?? contentSource.value)
@@ -97,6 +99,7 @@
 
   function handleValueChange(value: string) {
     const cleaned = numeric.value ? value.replace(/\D+/g, "") : value.trim();
+    fixedDraft.value = cleaned;
     setSource(cleaned);
   }
 </script>
@@ -161,7 +164,7 @@
       </Label>
       <Input
         id="barcode-fixed-value"
-        :model-value="contentSource"
+        v-model="fixedDraft"
         :inputmode="numeric ? 'numeric' : 'text'"
         :pattern="numeric ? '[0-9]*' : undefined"
         class="h-8"

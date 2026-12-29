@@ -184,6 +184,7 @@
                 class="flex justify-center group-data-[collapsible=icon]:justify-start group-data-[collapsible=icon]:bg-destructive group-data-[collapsible=icon]:text-destructive-foreground group-data-[collapsible=icon]:shadow-sm group-data-[collapsible=icon]:hover:bg-destructive/90"
                 :tooltip="$t('global.sign_out')"
                 data-testid="logout-button"
+                :disabled="signingOut"
                 @click="logout"
               >
                 <MdiLogout />
@@ -331,7 +332,8 @@
   import ModalConfirm from "~/components/ModalConfirm.vue";
   import OutdatedModal from "~/components/App/OutdatedModal.vue";
   import OfflineBanner from "~/components/App/OfflineBanner.vue";
-  import { onReconnect, useConnectivity } from "~~/composables/use-connectivity";
+  import { toast } from "@/components/ui/sonner";
+  import { onReconnect, onVerifiedReachability, useConnectivity } from "~~/composables/use-connectivity";
   import EntityCreateModal from "~/components/Entity/CreateModal.vue";
   import MaintenanceEditModal from "~/components/Maintenance/EditModal.vue";
   import WipeInventoryDialog from "~/components/WipeInventoryDialog.vue";
@@ -358,6 +360,7 @@
     main?.scrollIntoView();
   }
   const { t, locale } = useI18n();
+  const authCtx = useAuthContext();
   const username = computed(() => authCtx.user?.name || "User");
 
   const { openDialog } = useDialog();
@@ -617,37 +620,61 @@
   const { tenant: garageTenant, session: garageSession } = useGarageContext();
   const garageNavigation = useGarageNavigation();
   const cableNavigation = useCableNavigation();
-  const garageSettingsAPI = useUserApi().group;
   const presentation = useDetailPresentation();
+  const app = useNuxtApp();
   watch(
-    [garageTenant, garageSession, readOnly, presentation.attempt],
-    async ([tenant, session, offline], _, onCleanup) => {
+    [garageTenant, garageSession, () => authCtx.sessionVersion, readOnly, presentation.attempt],
+    ([tenant, session], _, onCleanup) => {
       const prior = presentation.result.value;
       if (prior?.tenant !== tenant || prior?.session !== session || prior?.mode === "failed")
         presentation.result.value = null;
       if (!tenant || !session) return;
-      const controller = new AbortController();
-      onCleanup(() => controller.abort());
-      const response = await garageSettingsAPI.get(tenant, false, controller.signal).catch(() => null);
-      if (controller.signal.aborted) return;
-      if (!response || response.error || response.data.id !== tenant) {
-        if (!presentation.result.value && !offline) presentation.result.value = { tenant, session, mode: "failed" };
-        return;
+
+      const request = new AbortController();
+      const { signal } = request;
+      let pending = false;
+      let retried = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let stopRecovery: (() => void) | undefined;
+
+      async function load() {
+        if (pending || signal.aborted) return;
+        pending = true;
+        try {
+          const client = await app.runWithContext(() => useUserApi(tenant));
+          if (signal.aborted || !tenant || !session) return;
+          const response = await client.group.get(tenant, false, signal);
+          if (signal.aborted) return;
+          if (!response.error && response.data?.id === tenant) {
+            presentation.result.value =
+              response.fromCache || readOnly.value
+                ? { tenant, session, mode: "legacy", cached: true }
+                : { tenant, session, mode: response.data.adaptiveItemDetail ? "adaptive" : "legacy" };
+            stopRecovery?.();
+            stopRecovery = undefined;
+            garageNavigation.setEnabled(tenant, response.data.garage.enabled);
+            cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
+          } else if (response.networkError) {
+            stopRecovery ??= onVerifiedReachability(() => void load());
+          } else if (response.status && response.status >= 500 && !retried) {
+            retried = true;
+            timer = setTimeout(() => void load(), 250);
+          }
+        } catch (err) {
+          if (!signal.aborted) console.error("Collection feature lookup failed", err);
+        } finally {
+          if (!signal.aborted && !presentation.result.value && !readOnly.value && tenant && session)
+            presentation.result.value = { tenant, session, mode: "failed" };
+          pending = false;
+        }
       }
-      garageNavigation.setEnabled(tenant, response.data.garage.enabled);
-      cableNavigation.setEnabled(tenant, response.data.cablesEnabled);
-      // The cached flags restore navigation only. Rollout mode requires a live response.
-      if (response.fromCache || offline) {
-        // A cached response cannot re-enable live profile requests after a
-        // transient online signal. Mounted forms keep their own presentation.
-        presentation.result.value = { tenant, session, mode: "legacy", cached: true };
-        return;
-      }
-      presentation.result.value = {
-        tenant,
-        session,
-        mode: response.data.adaptiveItemDetail === true ? "adaptive" : "legacy",
-      };
+
+      onCleanup(() => {
+        request.abort();
+        clearTimeout(timer);
+        stopRecovery?.();
+      });
+      void load();
     },
     { immediate: true, flush: "sync" }
   );
@@ -731,11 +758,25 @@
     void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
   });
 
-  const authCtx = useAuthContext();
-  const api = useUserApi();
+  const signingOut = ref(false);
 
   async function logout() {
-    await authCtx.logout(api);
-    navigateTo("/");
+    if (signingOut.value) return;
+    signingOut.value = true;
+    const session = authCtx.sessionVersion;
+    try {
+      const client = await app.runWithContext(() => useUserApi());
+      if (authCtx.sessionVersion !== session) return;
+      const result = await authCtx.logout(client);
+      if (result.error) {
+        if (authCtx.sessionVersion === session) toast.error(t("profile.toast.failed_logout"));
+        return;
+      }
+      if (!authCtx.isAuthorized()) await navigateTo("/");
+    } catch {
+      if (authCtx.sessionVersion === session) toast.error(t("profile.toast.failed_logout"));
+    } finally {
+      signingOut.value = false;
+    }
   }
 </script>

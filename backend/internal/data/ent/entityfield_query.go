@@ -28,7 +28,7 @@ type EntityFieldQuery struct {
 	withFKs    bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the EntityFieldQuery builder.
@@ -65,7 +65,7 @@ func (_q *EntityFieldQuery) Order(o ...entityfield.OrderOption) *EntityFieldQuer
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *EntityFieldQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *EntityFieldQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -80,7 +80,7 @@ func (_q *EntityFieldQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -100,7 +100,7 @@ func (_q *EntityFieldQuery) First(ctx context.Context) (*EntityField, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *EntityFieldQuery) FirstX(ctx context.Context) *EntityField {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -123,7 +123,7 @@ func (_q *EntityFieldQuery) FirstID(ctx context.Context) (id uuid.UUID, err erro
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *EntityFieldQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -205,7 +205,7 @@ func (_q *EntityFieldQuery) AllX(ctx context.Context) []*EntityField {
 
 // IDs executes the query and returns a list of EntityField IDs.
 func (_q *EntityFieldQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -279,7 +279,7 @@ func (_q *EntityFieldQuery) Clone() *EntityFieldQuery {
 		withEntity: _q.withEntity.Clone(),
 		// clone intermediate query.
 		sql:     _q.sql.Clone(),
-		path:    _q.path,
+		path:    _q.path.clone(),
 		withFKs: _q.withFKs,
 	}
 }
@@ -301,12 +301,12 @@ func (_q *EntityFieldQuery) WithEntity(opts ...func(*EntityQuery)) *EntityFieldQ
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldTextValue []byte `json:"-"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.EntityField.Query().
-//		GroupBy(entityfield.FieldCreatedAt).
+//		GroupBy(entityfield.FieldSearchFoldTextValue).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *EntityFieldQuery) GroupBy(field string, fields ...string) *EntityFieldGroupBy {
@@ -324,11 +324,11 @@ func (_q *EntityFieldQuery) GroupBy(field string, fields ...string) *EntityField
 // Example:
 //
 //	var v []struct {
-//		CreatedAt time.Time `json:"created_at,omitempty"`
+//		SearchFoldTextValue []byte `json:"-"`
 //	}
 //
 //	client.EntityField.Query().
-//		Select(entityfield.FieldCreatedAt).
+//		Select(entityfield.FieldSearchFoldTextValue).
 //		Scan(ctx, &v)
 func (_q *EntityFieldQuery) Select(fields ...string) *EntityFieldSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -359,8 +359,8 @@ func (_q *EntityFieldQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -458,7 +458,7 @@ func (_q *EntityFieldQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

@@ -12,14 +12,14 @@ import (
 )
 
 func TestGarageExpandedOperationCatalog(t *testing.T) {
-	require.Len(t, Operations(), 423)
+	require.Len(t, Operations(), 425)
 	require.Len(t, ReceiptDetails(), 46)
 	var raw struct {
 		Operations []map[string]any
 		Fields     []map[string]any
 	}
 	require.NoError(t, json.Unmarshal(serviceVocabulary, &raw))
-	require.Len(t, raw.Operations, 423)
+	require.Len(t, raw.Operations, 425)
 	originalKeys := strings.Fields(`ac_desiccant.replace
 ac_refrigerant.replace
 awd_clutch_fluid.replace

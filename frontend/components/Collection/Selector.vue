@@ -31,37 +31,7 @@
     <PopoverContent
       :class="[sidebar.state.value === 'collapsed' ? 'min-w-48 p-0' : 'w-[--reka-popper-anchor-width] p-0']"
     >
-      <Command :ignore-filter="true">
-        <CommandGroup>
-          <CommandItem
-            value="create-collection"
-            @select="
-              () => {
-                open = false;
-                openDialog(DialogID.CreateCollection);
-              }
-            "
-          >
-            <Plus class="mr-2 size-4" /> {{ t("components.collection.selector.create_collection") }}
-          </CommandItem>
-          <CommandItem
-            value="join-collection"
-            @select="
-              () => {
-                open = false;
-                openDialog(DialogID.JoinCollection);
-              }
-            "
-          >
-            <UserPlus class="mr-2 size-4" /> {{ t("components.collection.selector.join_collection") }}
-          </CommandItem>
-          <CommandItem as-child value="collection-settings">
-            <NuxtLink to="/collection/members" class="flex w-full items-center" @click="open = false">
-              <Settings class="mr-2 size-4" />
-              {{ t("components.collection.selector.collection_options") }}
-            </NuxtLink>
-          </CommandItem>
-        </CommandGroup>
+      <Command :model-value="selectedCollection?.id ?? ''" :ignore-filter="true">
         <CommandInput
           v-model="search"
           :placeholder="t('components.collection.selector.search_collections')"
@@ -69,7 +39,10 @@
         />
         <CommandEmpty>{{ t("components.collection.selector.no_collection_found") }}</CommandEmpty>
         <CommandList>
-          <CommandGroup :heading="t('components.collection.selector.your_collections')">
+          <CommandGroup
+            v-if="filteredCollections.length > 0"
+            :heading="t('components.collection.selector.your_collections')"
+          >
             <CommandItem
               v-for="collection in filteredCollections"
               :key="collection.id"
@@ -86,6 +59,30 @@
             </CommandItem>
           </CommandGroup>
         </CommandList>
+        <div class="grid border-t p-1">
+          <Button
+            variant="ghost"
+            type="button"
+            class="justify-start"
+            @click="openCollectionDialog(DialogID.CreateCollection)"
+          >
+            <Plus class="mr-2 size-4" /> {{ t("components.collection.selector.create_collection") }}
+          </Button>
+          <Button
+            variant="ghost"
+            type="button"
+            class="justify-start"
+            @click="openCollectionDialog(DialogID.JoinCollection)"
+          >
+            <UserPlus class="mr-2 size-4" /> {{ t("components.collection.selector.join_collection") }}
+          </Button>
+          <Button as-child variant="ghost" class="justify-start">
+            <NuxtLink to="/collection/members" @click="open = false">
+              <Settings class="mr-2 size-4" />
+              {{ t("components.collection.selector.collection_options") }}
+            </NuxtLink>
+          </Button>
+        </div>
       </Command>
     </PopoverContent>
   </Popover>
@@ -115,6 +112,11 @@
   const { collections, selectedCollection, load, set } = useCollections();
   const collectionsList = computed(() => collections.value);
 
+  function openCollectionDialog(id: DialogID.CreateCollection | DialogID.JoinCollection) {
+    open.value = false;
+    openDialog(id);
+  }
+
   function selectCollection(collection: CollectionSummary) {
     if (selectedCollection.value?.id !== collection.id) {
       set(collection.id);
@@ -126,7 +128,9 @@
   const sidebar = useSidebar();
 
   const filteredCollections = computed(() => {
-    const filtered = fuzzysort.go(search.value, collectionsList.value, { key: "name", all: true }).map(i => i.obj);
+    const filtered = fuzzysort
+      .go(search.value.trim(), collectionsList.value, { key: "name", all: true })
+      .map(i => i.obj);
     return filtered;
   });
 

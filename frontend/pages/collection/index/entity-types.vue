@@ -32,12 +32,59 @@
 
   useHead({ title: `HomeBox | ${t("collection.tabs.entity_types")}` });
 
-  const api = useUserApi();
+  const app = useNuxtApp();
+  const preferences = useViewPreferences();
+  const auth = useAuthContext();
   const confirm = useConfirm();
-  const { openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
   const entityTypeStore = useEntityTypeStore();
 
   const entityTypes = computed(() => entityTypeStore.allTypes);
+  const reloadFailed = ref(false);
+  const reloading = ref(false);
+  let active = true;
+  onScopeDispose(() => (active = false));
+
+  function operationScope() {
+    const tenant = preferences.value.collectionId;
+    const session = auth.sessionVersion;
+    return {
+      isCurrent: () => active && tenant === preferences.value.collectionId && session === auth.sessionVersion,
+      client: () => app.runWithContext(() => useUserApi(tenant)),
+    };
+  }
+
+  async function reloadTypes(isCurrent = operationScope().isCurrent) {
+    if (!isCurrent()) return;
+    const attempt = ++refreshVersion;
+    reloading.value = true;
+    try {
+      await entityTypeStore.refresh();
+      if (isCurrent() && attempt === refreshVersion) reloadFailed.value = false;
+    } catch {
+      if (isCurrent() && attempt === refreshVersion) reloadFailed.value = true;
+    } finally {
+      if (isCurrent() && attempt === refreshVersion) reloading.value = false;
+    }
+  }
+
+  let refreshVersion = 0;
+  const edits = reactive(new Map<string, symbol>());
+  const deletions = reactive(new Map<string, symbol>());
+  watch(
+    [() => preferences.value.collectionId, () => auth.sessionVersion],
+    () => {
+      refreshVersion++;
+      reloadFailed.value = false;
+      reloading.value = false;
+      pendingCreate.value = null;
+      edits.clear();
+      deletions.clear();
+      closeDialog(DialogID.CreateEntityType);
+      closeDialog(DialogID.UpdateEntityType);
+    },
+    { flush: "sync" }
+  );
 
   // Create form
   const createForm = reactive({
@@ -47,8 +94,11 @@
     isLocation: false,
   });
   const createTemplate = ref<EntityTemplateSummary | null>(null);
+  const createVersion = ref(0);
+  const pendingCreate = ref<number | null>(null);
 
   function resetCreateForm() {
+    createVersion.value++;
     createForm.name = "";
     createForm.icon = "";
     createForm.color = "";
@@ -62,6 +112,8 @@
   });
 
   async function create() {
+    const attempt = createVersion.value;
+    if (pendingCreate.value === attempt) return;
     if (!createForm.name.trim()) {
       toast.error(t("components.entityTypes.toasts.name_required"));
       return;
@@ -72,19 +124,31 @@
       icon: createForm.icon,
       color: createForm.color,
       isLocation: createForm.isLocation,
-      ...(createTemplate.value?.id ? { defaultTemplateId: createTemplate.value.id } : {}),
+      ...(!createForm.isLocation && createTemplate.value?.id ? { defaultTemplateId: createTemplate.value.id } : {}),
     } as EntityTypeCreate;
 
-    const { error } = await api.entityTypes.create(payload);
-    if (error) {
-      toast.error(t("components.entityTypes.toasts.create_failed"));
-      return;
+    const scope = operationScope();
+    pendingCreate.value = attempt;
+    try {
+      const client = await scope.client();
+      if (!scope.isCurrent() || createVersion.value !== attempt || activeDialog.value !== DialogID.CreateEntityType)
+        return;
+      const { error } = await client.entityTypes.create(payload);
+      if (!scope.isCurrent()) return;
+      if (error) {
+        toast.error(t("components.entityTypes.toasts.create_failed"));
+        return;
+      }
+      toast.success(t("components.entityTypes.toasts.create_success"));
+      if (createVersion.value === attempt && activeDialog.value === DialogID.CreateEntityType) {
+        closeDialog(DialogID.CreateEntityType);
+      }
+      await reloadTypes(scope.isCurrent);
+    } catch {
+      if (scope.isCurrent()) toast.error(t("components.entityTypes.toasts.create_failed"));
+    } finally {
+      if (pendingCreate.value === attempt) pendingCreate.value = null;
     }
-
-    toast.success(t("components.entityTypes.toasts.create_success"));
-    resetCreateForm();
-    closeDialog(DialogID.CreateEntityType);
-    entityTypeStore.refresh();
   }
 
   // Update form
@@ -97,69 +161,97 @@
     originalIsItem: false,
   });
   const updateTemplate = ref<EntityTemplateSummary | null>(null);
+  let editVersion = 0;
 
   function openEdit(et: EntityTypeSummary) {
+    editVersion++;
     updateForm.id = et.id;
     updateForm.name = et.name;
     updateForm.icon = et.icon ?? "";
     updateForm.color = et.color ?? "";
     updateForm.isLocation = et.isLocation;
     updateForm.originalIsItem = !et.isLocation;
-    updateTemplate.value = et.defaultTemplate
-      ? ({
-          id: et.defaultTemplate.id,
-          name: et.defaultTemplate.name,
-          description: et.defaultTemplate.description,
-        } as EntityTemplateSummary)
-      : null;
+    updateTemplate.value =
+      !et.isLocation && et.defaultTemplate
+        ? ({
+            id: et.defaultTemplate.id,
+            name: et.defaultTemplate.name,
+            description: et.defaultTemplate.description,
+          } as EntityTemplateSummary)
+        : null;
     openDialog(DialogID.UpdateEntityType);
   }
 
   async function update() {
+    const id = updateForm.id;
+    if (edits.has(id)) return;
     if (!updateForm.name.trim()) {
       toast.error(t("components.entityTypes.toasts.name_required"));
       return;
     }
 
     const payload = {
-      id: updateForm.id,
+      id,
       name: updateForm.name,
       icon: updateForm.icon,
       color: updateForm.color,
       isLocation: updateForm.isLocation,
-      ...(updateTemplate.value?.id ? { defaultTemplateId: updateTemplate.value.id } : {}),
+      ...(!updateForm.isLocation && updateTemplate.value?.id ? { defaultTemplateId: updateTemplate.value.id } : {}),
     } as EntityTypeUpdate;
 
-    if (updateForm.originalIsItem && updateForm.isLocation) {
-      const { isCanceled } = await confirm.open(t("components.entityTypes.confirm.convert_item_to_location"));
-      if (isCanceled) return;
+    const version = editVersion;
+    const attempt = Symbol();
+    const scope = operationScope();
+    const isOpen = () => editVersion === version && activeDialog.value === DialogID.UpdateEntityType;
+    edits.set(id, attempt);
+    try {
+      if (updateForm.originalIsItem && payload.isLocation) {
+        const { isCanceled } = await confirm.open(t("components.entityTypes.confirm.convert_item_to_location"));
+        if (isCanceled || !scope.isCurrent() || !isOpen()) return;
+      }
+      const client = await scope.client();
+      if (!scope.isCurrent() || !isOpen()) return;
+      const { error } = await client.entityTypes.update(id, payload);
+      if (!scope.isCurrent()) return;
+      if (error) {
+        toast.error(t("components.entityTypes.toasts.update_failed"));
+        return;
+      }
+      toast.success(t("components.entityTypes.toasts.update_success"));
+      if (isOpen()) closeDialog(DialogID.UpdateEntityType);
+      await reloadTypes(scope.isCurrent);
+    } catch {
+      if (scope.isCurrent()) toast.error(t("components.entityTypes.toasts.update_failed"));
+    } finally {
+      if (edits.get(id) === attempt) edits.delete(id);
     }
-
-    const { error } = await api.entityTypes.update(updateForm.id, payload);
-    if (error) {
-      toast.error(t("components.entityTypes.toasts.update_failed"));
-      return;
-    }
-
-    toast.success(t("components.entityTypes.toasts.update_success"));
-    closeDialog(DialogID.UpdateEntityType);
-    entityTypeStore.refresh();
   }
 
   async function deleteEntityType(et: EntityTypeSummary) {
-    const { isCanceled } = await confirm.open(
-      t("components.entityTypes.confirm.delete_entity_type", { name: et.name })
-    );
-    if (isCanceled) return;
+    const { id, name } = et;
+    if (deletions.has(id)) return;
+    const scope = operationScope();
+    const attempt = Symbol();
+    deletions.set(id, attempt);
+    try {
+      const { isCanceled } = await confirm.open(t("components.entityTypes.confirm.delete_entity_type", { name }));
+      if (isCanceled || !scope.isCurrent()) return;
 
-    const { error } = await api.entityTypes.delete(et.id);
-    if (error) {
-      toast.error(t("components.entityTypes.toasts.delete_confirm_failed"));
-      return;
+      const client = await scope.client();
+      if (!scope.isCurrent()) return;
+      const { error } = await client.entityTypes.delete(id);
+      if (!scope.isCurrent()) return;
+      if (error) {
+        toast.error(t("components.entityTypes.toasts.delete_confirm_failed"));
+        return;
+      }
+      toast.success(t("components.entityTypes.toasts.delete_success"));
+      await reloadTypes(scope.isCurrent);
+    } catch {
+      if (scope.isCurrent()) toast.error(t("components.entityTypes.toasts.delete_confirm_failed"));
+    } finally {
+      if (deletions.get(id) === attempt) deletions.delete(id);
     }
-
-    toast.success(t("components.entityTypes.toasts.delete_success"));
-    entityTypeStore.refresh();
   }
 </script>
 
@@ -192,7 +284,9 @@
           <TemplateSelector v-if="!createForm.isLocation" v-model="createTemplate" />
 
           <DialogFooter>
-            <Button v-write-guard type="submit">{{ t("components.entityTypes.create_dialog.button") }}</Button>
+            <Button v-write-guard type="submit" :disabled="pendingCreate === createVersion">
+              {{ t("components.entityTypes.create_dialog.button") }}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -225,7 +319,9 @@
           <TemplateSelector v-if="!updateForm.isLocation" v-model="updateTemplate" />
 
           <DialogFooter>
-            <Button v-write-guard type="submit">{{ t("components.entityTypes.update_dialog.button") }}</Button>
+            <Button v-write-guard type="submit" :disabled="edits.has(updateForm.id)">
+              {{ t("components.entityTypes.update_dialog.button") }}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -238,6 +334,11 @@
         <MdiPlus class="mr-1 size-4" />
         {{ t("components.entityTypes.page.create") }}
       </Button>
+    </div>
+
+    <div v-if="reloadFailed" class="mb-3 flex items-center justify-between gap-2" role="alert">
+      <p>{{ t("components.entityTypes.toasts.refresh_failed") }}</p>
+      <Button variant="outline" :disabled="reloading" @click="reloadTypes()">{{ t("global.retry") }}</Button>
     </div>
 
     <div v-if="entityTypes && entityTypes.length > 0" class="flex flex-col gap-2">
@@ -292,6 +393,7 @@
                     size="icon"
                     class="size-8 text-destructive"
                     :aria-label="$t('global.delete')"
+                    :disabled="deletions.has(et.id)"
                     @click="deleteEntityType(et)"
                   >
                     <MdiDelete class="size-4" />

@@ -35,6 +35,12 @@ type MaintenanceEntry struct {
 	Description string `json:"description,omitempty"`
 	// Cost holds the value of the "cost" field.
 	Cost float64 `json:"cost,omitempty"`
+	// EstimatedCost holds the value of the "estimated_cost" field.
+	EstimatedCost *float64 `json:"estimated_cost,omitempty"`
+	// ActualCost holds the value of the "actual_cost" field.
+	ActualCost *float64 `json:"actual_cost,omitempty"`
+	// LegacyCostStatus holds the value of the "legacy_cost_status" field.
+	LegacyCostStatus string `json:"legacy_cost_status,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MaintenanceEntryQuery when eager-loading is set.
 	Edges        MaintenanceEntryEdges `json:"edges"`
@@ -66,9 +72,9 @@ func (*MaintenanceEntry) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case maintenanceentry.FieldCost:
+		case maintenanceentry.FieldCost, maintenanceentry.FieldEstimatedCost, maintenanceentry.FieldActualCost:
 			values[i] = new(sql.NullFloat64)
-		case maintenanceentry.FieldName, maintenanceentry.FieldDescription:
+		case maintenanceentry.FieldName, maintenanceentry.FieldDescription, maintenanceentry.FieldLegacyCostStatus:
 			values[i] = new(sql.NullString)
 		case maintenanceentry.FieldCreatedAt, maintenanceentry.FieldUpdatedAt, maintenanceentry.FieldDate, maintenanceentry.FieldScheduledDate:
 			values[i] = new(sql.NullTime)
@@ -143,6 +149,26 @@ func (_m *MaintenanceEntry) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Cost = value.Float64
 			}
+		case maintenanceentry.FieldEstimatedCost:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field estimated_cost", values[i])
+			} else if value.Valid {
+				_m.EstimatedCost = new(float64)
+				*_m.EstimatedCost = value.Float64
+			}
+		case maintenanceentry.FieldActualCost:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field actual_cost", values[i])
+			} else if value.Valid {
+				_m.ActualCost = new(float64)
+				*_m.ActualCost = value.Float64
+			}
+		case maintenanceentry.FieldLegacyCostStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field legacy_cost_status", values[i])
+			} else if value.Valid {
+				_m.LegacyCostStatus = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -207,6 +233,19 @@ func (_m *MaintenanceEntry) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cost=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Cost))
+	builder.WriteString(", ")
+	if v := _m.EstimatedCost; v != nil {
+		builder.WriteString("estimated_cost=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ActualCost; v != nil {
+		builder.WriteString("actual_cost=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("legacy_cost_status=")
+	builder.WriteString(_m.LegacyCostStatus)
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -1,5 +1,5 @@
 import { adaptiveDetail, vehicleTab, setupGarage } from "./garage-fixture";
-import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { allowLocaleFallback, expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { GarageLifecycle, type VehicleListEntry } from "../../lib/api/types/data-contracts";
 
@@ -1089,4 +1089,62 @@ test.describe("connector lifecycle", () => {
     await pullConnectorRefresh(page);
     await expect(panel.getByRole("alert")).toHaveCount(0);
   });
+});
+
+test("component prior usage accepts French decimals and preserves the stored unit", async ({ page, request }) => {
+  allowLocaleFallback("fr");
+  const { session, headers } = await setupGarage(request);
+  const identity = await request.get("/api/v1/users/self", { headers });
+  expect(identity.ok()).toBeTruthy();
+  const { item: user } = await identity.json();
+  const settings = await request.put("/api/v1/users/self/settings", { headers, data: { language: "fr" } });
+  expect(settings.ok()).toBeTruthy();
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Fixture brake component", quantity: 1, tagIds: [] },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const componentPath = `/api/v1/entities/${id}/components`;
+  await setSessionCookies(page, session);
+  await page.addInitScript(owner => {
+    localStorage.setItem("homebox/preferences/location", JSON.stringify({ language: "fr" }));
+    localStorage.setItem("homebox/preferences/owner", owner);
+  }, user.id);
+  await page.goto(`/item/${id}`);
+  await page.getByRole("tab", { name: "Equipment" }).click();
+  await page.getByRole("button", { name: "Register this item as a component" }).click();
+  await page.getByRole("button", { name: "Record prior usage" }).click();
+  await page.getByLabel("Meter name", { exact: true }).fill("Distance before fitting");
+  const prior = page.getByRole("textbox", { name: "Prior usage", exact: true });
+  await prior.fill(" 1,500 ");
+  const form = prior.locator("xpath=ancestor::form");
+  const save = form.locator("button[type=submit]");
+  const nextSave = () =>
+    page.waitForResponse(response => response.url().endsWith(componentPath) && response.request().method() === "PUT");
+  const first = nextSave();
+  await save.click();
+  const saved = await first;
+  expect(saved.ok()).toBeTruthy();
+  const expected = [expect.objectContaining({ value: "1.500", unit: "mi" })];
+  expect(saved.request().postDataJSON().priorUsage).toEqual(expected);
+  const read = async () => {
+    const response = await request.get(componentPath, { headers });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).components[0].priorUsage;
+  };
+  expect(await read()).toEqual(expected);
+  await page.getByRole("button", { name: "Edit component details" }).click();
+  await expect(prior).toHaveValue("1.500");
+  const second = nextSave();
+  await save.click();
+  expect((await second).ok()).toBeTruthy();
+  expect(await read()).toEqual(expected);
+  await page.getByRole("button", { name: "Edit component details" }).click();
+  await prior.fill("1,50,0");
+  const rejected = nextSave();
+  await save.click();
+  expect((await rejected).ok()).toBeFalsy();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not record the installation change." })).toBeVisible();
+  expect(await read()).toEqual(expected);
 });

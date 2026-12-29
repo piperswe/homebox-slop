@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduledecision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulerulelimit"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/serviceline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -651,6 +652,99 @@ func TestCatalogUpdateRequiresConsentAndPreservesOverride(t *testing.T) {
 		for _, kind := range []garage.ServiceDecisionKind{garage.ServiceSkip, garage.ServiceSnooze} {
 			t.Run(dialect+"/"+string(kind), func(t *testing.T) { testCatalogUpdateCarriesDecision(t, dialect, kind) })
 		}
+	}
+}
+
+func TestCatalogUpdatePreservesExactLifetime(t *testing.T) {
+	const fixtureMake = "Fixture workshop"
+	const operation = "drivetrain.inspect"
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			for _, tc := range []struct {
+				dimension             garage.Dimension
+				oldUnit, newUnit      string
+				oldInput, echo, exact string
+			}{
+				{garage.Distance, "mi", "km", "1000", "1609.344", "201168/125"},
+				{garage.Duration, "min", "h", "1", "0.016667", "1/60"},
+			} {
+				t.Run(string(tc.dimension), func(t *testing.T) {
+					sc, item := usageFixture(t, f)
+					_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer(fixtureMake).SetModelNumber("Road").Save(sc)
+					require.NoError(t, err)
+					_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "lifetime-profile",
+						VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
+					require.NoError(t, err)
+					meter, err := f.svc.Garage.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{RequestKey: "lifetime-meter", MeterSettings: repo.MeterSettings{
+						Name: "Lifetime", Dimension: tc.dimension, DisplayUnit: tc.oldUnit, Mode: garage.Counter, PriorKnown: true}}, usageTestNow)
+					require.NoError(t, err)
+					makeService := func(revision int, unit string) *GarageService {
+						index := loadTestCatalog(t, catalog.Bundle{Schema: 1, Version: unit, Namespace: catalog.LocalNamespace, Identities: []catalog.Identity{}, Rules: []catalog.Rule{{
+							Key: "local.lifetime", Revision: revision, Operation: operation, OperationRevision: 1, Effect: catalogInspectionEffect, Mode: string(garage.ServiceRolling),
+							Applies: catalog.Scope{Kind: catalogBicycle, Make: fixtureMake, Model: "Road", Market: "US", Years: []int{2024}, Duty: catalog.Normal},
+							Limits:  []catalog.Limit{{Variant: catalogRepeat, Dimension: tc.dimension, Usage: []catalog.Value{{Amount: "2000", Unit: unit}}}},
+							Sources: []catalog.FactSource{{Publisher: "Fixture Shop", Document: "Local inspection", Edition: unit, URL: testCatalogSourceURL, Locator: "Lifetime"}},
+						}}})
+						return New(f.repos, WithScheduleCatalog(index)).Garage
+					}
+					old, updated := makeService(1, tc.oldUnit), makeService(2, tc.newUnit)
+					match := repo.CatalogMatchInput{Duty: catalog.Normal}
+					matches, err := old.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+					require.NoError(t, err)
+					in := repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: matches.CatalogHash, NewPlanName: "Lifetime service", RequestKey: "lifetime-adopt",
+						Selections: []repo.CatalogSelection{{Key: "local.lifetime", Baseline: garage.ServiceDateRange{Earliest: catalogBaselineDay, Latest: catalogBaselineDay},
+							Limits: []repo.CatalogLimitChoice{{Variant: catalogRepeat, MeterID: &meter.ID, BaselineLifetime: tc.oldInput}}}}}
+					preview, err := old.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.NoError(t, err)
+					in.PreviewToken = preview.Token
+					saved, err := old.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.NoError(t, err)
+					later, err := updated.CatalogMatches(sc, item.ID, uuid.Nil, match, usageTestNow)
+					require.NoError(t, err)
+					current, err := old.ServiceSchedules(sc, item.ID, usageTestNow)
+					require.NoError(t, err)
+					plan := current.Plans[0]
+					rule := plan.Rules[0]
+					in = repo.CatalogAdoptionInput{CatalogMatchInput: match, CatalogHash: later.CatalogHash, PlanID: &saved.ID, ExpectedPlanRevision: plan.Revision,
+						RequestKey: "lifetime-update", Selections: []repo.CatalogSelection{{Key: "local.lifetime", RuleID: &rule.ID, ExpectedRevision: rule.Revision,
+							Limits: []repo.CatalogLimitChoice{{Variant: catalogRepeat}}}}}
+					preview, err = updated.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.NoError(t, err)
+					require.Equal(t, tc.echo, preview.Changes[0].New.Limits[0].BaselineTotal)
+					in.PreviewToken = preview.Token
+					in.Selections[0].Limits[0].BaselineLifetime = tc.echo
+					_, err = updated.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.ErrorIs(t, err, repo.ErrServiceRevision)
+					echoPreview, err := updated.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.NoError(t, err)
+					change := "1609.345"
+					if tc.dimension == garage.Duration {
+						change = "0.02"
+					}
+					in.Selections[0].Limits[0].BaselineLifetime = change
+					_, err = updated.PreviewCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.ErrorIs(t, err, catalog.ErrInput)
+					in.Selections[0].Limits[0].BaselineLifetime, in.PreviewToken = tc.echo, echoPreview.Token
+					saved, err = updated.AdoptCatalog(sc, item.ID, uuid.Nil, in, usageTestNow)
+					require.NoError(t, err)
+					assertBaseline := func(ctx Context, got repo.ScheduleRuleView) {
+						t.Helper()
+						stored, err := f.client.ScheduleRuleLimit.Query().Where(schedulerulelimit.ScheduleRevisionID(got.RevisionID)).Only(ctx)
+						require.NoError(t, err)
+						require.Equal(t, tc.exact, stored.BaselineLifetime)
+						require.Equal(t, tc.echo, got.Limits[0].BaselineTotal)
+					}
+					revisions, err := updated.ScheduleRuleRevisions(sc, item.ID, saved.ID, rule.ID, 0, 10)
+					require.NoError(t, err)
+					assertBaseline(sc, revisions.Rules[0])
+					dest, restoredItem := restoreCatalogArchive(t, f, sc, item, ExportSchemaVersion)
+					restored, err := updated.ServiceSchedules(dest, restoredItem.ID, usageTestNow)
+					require.NoError(t, err)
+					assertBaseline(dest, restored.Plans[0].Rules[0])
+				})
+			}
+		})
 	}
 }
 

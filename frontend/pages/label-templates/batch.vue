@@ -31,6 +31,7 @@
     printLabelInBrowser,
   } from "~/lib/label-printing";
 
+  const MAX_LABELS_PER_REQUEST = 500;
   const { t } = useI18n();
   const measurement = useMeasurement();
 
@@ -211,17 +212,23 @@
   // ---------------------------------------------------------------------------
   const { templates, pending: templatesPending } = useLabelTemplates();
   const { find: findPreset, title: presetTitle } = useLabelPresetLookup();
-  const selectedTemplateId = ref<string>("");
-  watch(
-    templates,
-    list => {
-      if (!list || selectedTemplateId.value) return;
-      selectedTemplateId.value =
-        list.find(tpl => tpl.id === preferences.value.defaultTemplateId)?.id ?? list[0]?.id ?? "";
-    },
-    { immediate: true }
-  );
-  const selectedTemplate = computed(() => templates.value?.find(tpl => tpl.id === selectedTemplateId.value) ?? null);
+  const explicitTemplateId = ref("");
+  const selectedTemplate = computed(() => {
+    const list = templates.value;
+    return (
+      list?.find(tpl => tpl.id === explicitTemplateId.value) ??
+      list?.find(tpl => tpl.id === preferences.value.defaultTemplateId) ??
+      list?.[0] ??
+      null
+    );
+  });
+  const selectedTemplateId = computed({
+    get: () => selectedTemplate.value?.id ?? "",
+    set: id => (explicitTemplateId.value = id),
+  });
+  watch(templates, list => {
+    if (list && !list.some(template => template.id === explicitTemplateId.value)) explicitTemplateId.value = "";
+  });
   const preset = computed(() => findPreset(selectedTemplate.value?.preset));
   const sheetInfo = computed(() => labelSheetInfo(selectedTemplate.value, preset.value));
   const isSheet = computed(() => sheetInfo.value.isSheet);
@@ -321,7 +328,7 @@
       preview.clear();
       return;
     }
-    const slots = Math.max(1, perSheet.value - safeSkipLabels.value);
+    const slots = Math.min(MAX_LABELS_PER_REQUEST, Math.max(1, perSheet.value - safeSkipLabels.value));
     const ids = isSheet.value ? expandedIds.value.slice(0, slots) : selectedIds.value.slice(0, 1);
     if (ids.length === 0) {
       preview.clear();
@@ -346,12 +353,15 @@
   // ---------------------------------------------------------------------------
   const isWorking = ref(false);
   const isBusy = computed(() => isWorking.value);
-  const canGo = computed(() => !!selectedTemplateId.value && selectedIds.value.length > 0 && !isBusy.value);
+  const ready = computed(() => !!selectedTemplateId.value && selectedIds.value.length > 0 && !isBusy.value);
+  const overRequestLimit = computed(() => totalLabels.value > MAX_LABELS_PER_REQUEST);
+  const canGo = computed(() => ready.value && !overRequestLimit.value);
 
   const queueLabels = useQueueLabels();
   const canQueue = computed(() => !isSheet.value && !!preset.value?.tapeMm && usbSupported());
 
   function addToQueue() {
+    if (!ready.value || !canQueue.value) return;
     queueLabels(
       selectedIds.value.map(id => ({
         templateId: selectedTemplateId.value,
@@ -376,10 +386,12 @@
 
   const actionLabel = computed(() => {
     if (destination.value === DOWNLOAD) {
-      return isSheet.value || totalLabels.value > 1
-        ? t(`pages.label_templates.batch.action_download_pdf_${(sheetCount.value || 1) === 1 ? "one" : "many"}`, {
-            count: sheetCount.value || 1,
-          })
+      if (isSheet.value) {
+        const count = Math.max(1, sheetCount.value);
+        return t(`pages.label_templates.batch.action_download_pdf_${count === 1 ? "one" : "many"}`, { count });
+      }
+      return totalLabels.value > 1
+        ? t("pages.label_templates.batch.action_download_pdf_labels", { count: totalLabels.value })
         : t("pages.label_templates.batch.action_download_png");
     }
     if (destination.value === BROWSER)
@@ -693,15 +705,18 @@
     <div
       class="sticky bottom-0 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm"
     >
-      <span class="text-sm text-muted-foreground">
-        <template v-if="selectedIds.length">{{ summary }}</template>
-        <template v-else>{{ $t("pages.label_templates.batch.nothing_selected") }}</template>
-      </span>
+      <div class="text-sm text-muted-foreground">
+        <span v-if="selectedIds.length">{{ summary }}</span>
+        <span v-else>{{ $t("pages.label_templates.batch.nothing_selected") }}</span>
+        <p v-if="overRequestLimit" class="text-destructive" role="status">
+          {{ $t("pages.label_templates.batch.request_limit", { max: MAX_LABELS_PER_REQUEST }) }}
+        </p>
+      </div>
       <div class="flex gap-2">
         <Button variant="outline" :disabled="selectedIds.length === 0" @click="selectedIds = []">
           {{ $t("pages.label_templates.batch.clear_selection") }}
         </Button>
-        <Button v-if="canQueue" variant="outline" :disabled="!canGo" @click="addToQueue">
+        <Button v-if="canQueue" variant="outline" :disabled="!ready" @click="addToQueue">
           <MdiPlaylistPlus class="mr-2 size-4" />
           {{ $t("components.label_template.queue.add") }}
         </Button>

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -187,28 +188,21 @@ func readAttachmentBlob(ctx context.Context, env *Env, gid uuid.UUID, att *ent.A
 
 func decodeBase64Payload(raw string) ([]byte, error) {
 	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return nil, NewStructuredError(errCodeValidation, "contentBase64 is required")
-	}
 	if strings.HasPrefix(trimmed, "data:") {
 		idx := strings.Index(trimmed, ",")
 		if idx < 0 {
 			return nil, NewStructuredError(errCodeValidation, "invalid data URI in contentBase64")
 		}
-		trimmed = trimmed[idx+1:]
+		trimmed = strings.TrimSpace(trimmed[idx+1:])
+	}
+	if trimmed == "" {
+		return nil, NewStructuredError(errCodeValidation, "contentBase64 is required")
 	}
 	// Try standard base64 first, then raw (unpadded), then URL-safe.
-	if b, err := base64.StdEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
-	}
-	if b, err := base64.RawStdEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
-	}
-	if b, err := base64.URLEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
-	}
-	if b, err := base64.RawURLEncoding.DecodeString(trimmed); err == nil {
-		return b, nil
+	for _, encoding := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+		if data, err := encoding.DecodeString(trimmed); err == nil && len(data) > 0 {
+			return data, nil
+		}
 	}
 	return nil, NewStructuredError(errCodeValidation, "contentBase64 is not valid base64")
 }
@@ -251,6 +245,10 @@ func parseAttachmentType(raw string) (attachment.Type, error) {
 	return attachment.Type(t), nil
 }
 
+func attachmentNotFoundError(id uuid.UUID) error {
+	return NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", id))
+}
+
 func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
 	editSchema := func(extra map[string]any, required ...string) map[string]any {
 		properties := attachmentEditProperties()
@@ -277,7 +275,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				entOut, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, itemID)
+				originals, err := env.Repos.Attachments.ListOriginals(ctx, sc.GID, itemID)
 				if err != nil {
 					return nil, err
 				}
@@ -288,12 +286,22 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					defer func() { _ = bucket.Close() }()
 				}
 
-				list := make([]attachmentInfo, 0, len(entOut.Attachments))
-				for _, a := range entOut.Attachments {
-					if !includeThumbs && a.Type == attachment.TypeThumbnail.String() {
-						continue
+				list := make([]attachmentInfo, 0, len(originals))
+				seen := make(map[uuid.UUID]bool)
+				for _, original := range originals {
+					info := buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, original)
+					info.ThumbnailID = ""
+					thumb, thumbnailErr := repo.AttachmentThumbnail(sc.GID, original)
+					if thumbnailErr == nil {
+						info.ThumbnailID = thumb.ID.String()
 					}
-					list = append(list, buildAttachmentInfo(ctx, env, bucket, sc.GID, itemID, a))
+					list = append(list, info)
+					if includeThumbs && thumb != nil && !seen[thumb.ID] {
+						shown := buildAttachmentInfoFromEnt(ctx, env, bucket, sc.GID, itemID, thumb)
+						shown.ThumbnailID = ""
+						list = append(list, shown)
+						seen[thumb.ID] = true
+					}
 				}
 				return map[string]any{
 					keyItemID:     itemID.String(),
@@ -322,18 +330,20 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 				if err != nil {
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
-				var checkItemID uuid.UUID
-				if _, has := getString(args, keyItemID); has {
-					checkItemID, err = requireUUID(args, keyItemID)
+				var entityID uuid.UUID
+				var att *ent.Attachment
+				if _, has := args[keyItemID]; has {
+					entityID, err = requireUUID(args, keyItemID)
 					if err != nil {
-						return nil, NewStructuredError(errCodeValidation, err.Error())
+						return nil, err
 					}
+					att, err = env.Repos.Attachments.GetForEntity(ctx, sc.GID, entityID, attID)
+				} else {
+					att, err = env.Repos.Attachments.Get(ctx, sc.GID, attID)
 				}
-				att, err := env.Repos.Attachments.GetForEntity(ctx, sc.GID, checkItemID, attID)
 				if err != nil {
 					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", attID))
 				}
-				entityID := checkItemID
 				if att.Edges.Entity != nil {
 					entityID = att.Edges.Entity.ID
 				}
@@ -423,7 +433,7 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 		},
 		{
 			Name:        "attachments_upload",
-			Description: "Upload a photo, receipt, manual, or other document via base64. Deduplicates by content hash per item so retries never create duplicate records.",
+			Description: "Upload a photo, receipt, manual, or other document via base64. Reuses identical content on an item by default and reports metadata differences without overwriting the existing attachment.",
 			Write:       true,
 			Annotations: &ToolAnnotations{Idempotent: true},
 			InputSchema: editSchema(map[string]any{
@@ -687,14 +697,17 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					return nil, NewStructuredError(errCodeValidation, err.Error())
 				}
 				att, err := env.Services.Entities.AttachmentPath(ctx, sc.GID, attID)
+				if ent.IsNotFound(err) || errors.Is(err, repo.ErrInvalidAttachmentReference) {
+					return nil, attachmentNotFoundError(attID)
+				}
 				if err != nil {
-					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("attachment %s not found", attID))
+					return nil, err
 				}
-				var entityID uuid.UUID
-				if att.Edges.Entity != nil {
-					entityID = att.Edges.Entity.ID
+				if att.Type == attachment.TypeThumbnail || att.Edges.Entity == nil {
+					return nil, attachmentNotFoundError(attID)
 				}
-				if _, has := getString(args, keyItemID); has {
+				entityID := att.Edges.Entity.ID
+				if _, has := args[keyItemID]; has {
 					checkItemID, err := requireUUID(args, keyItemID)
 					if err != nil {
 						return nil, NewStructuredError(errCodeValidation, err.Error())
@@ -704,6 +717,9 @@ func attachmentTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool 
 					}
 				}
 				if err := env.Services.Entities.AttachmentDeleteForEntity(ctx, sc.GID, entityID, attID); err != nil {
+					if ent.IsNotFound(err) {
+						return nil, attachmentNotFoundError(attID)
+					}
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": attID.String(), keyItemID: entityID.String()}, nil

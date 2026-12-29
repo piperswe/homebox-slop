@@ -47,12 +47,16 @@
   const search = ref("");
   const loading = ref(false);
   const listFailed = ref(false);
+  const attachmentFailed = ref(false);
   const error = ref("");
   const pending = ref(false);
   const draft = ref<GarageDocumentUpdate>();
   const documentId = ref<string>();
   const originalItem = ref<{ id: string; name: string } | null>(null);
   const attachments = shallowRef<ItemAttachment[]>([]);
+  const attachmentOwner = computed(() =>
+    draft.value && !documentId.value ? (originalItem.value?.id ?? props.itemId) : undefined
+  );
   const linker = ref<string>();
   const linkedTitle = ref("");
   const linkForm = ref<HTMLFormElement>();
@@ -65,6 +69,9 @@
   const moreEvents = computed(() => !!(eventPage.value?.nextVisit || eventPage.value?.nextHistorical));
   const itemSearch = useItemSearch(api, { immediate: false });
   let page: AbortController | undefined;
+  let attachmentRequest: AbortController | undefined;
+  const filter = computed(() => JSON.stringify([category.value, search.value]));
+  let pendingPage: { filter: string; controller: AbortController; result: Promise<boolean | undefined> } | undefined;
   let eventRequest: AbortController | undefined;
   let current = true;
 
@@ -96,7 +103,22 @@
     );
   }
 
-  async function load(append = false) {
+  function load(append = false) {
+    const key = filter.value;
+    if (!append) preview.value = undefined;
+    if (!append && pendingPage?.controller === page && pendingPage?.filter === key) return pendingPage.result;
+    const result = fetchPage(append, key);
+    const controller = page;
+    if (!append && controller) {
+      pendingPage = { filter: key, controller, result };
+      void result.finally(() => {
+        if (pendingPage?.result === result) pendingPage = undefined;
+      });
+    }
+    return result;
+  }
+
+  async function fetchPage(append: boolean, key: string) {
     const group = props.tenant;
     const item = props.itemId;
     const user = session.value;
@@ -106,6 +128,16 @@
     page = ctl;
     loading.value = true;
     listFailed.value = false;
+    const isCurrent = () =>
+      current &&
+      ctl === page &&
+      !ctl.signal.aborted &&
+      key === filter.value &&
+      group === activeTenant.value &&
+      group === props.tenant &&
+      item === props.itemId &&
+      user === session.value &&
+      !readOnly.value;
     try {
       const res = await garageRequest(
         api.garage.documents(
@@ -120,15 +152,7 @@
         ),
         ctl.signal
       );
-      if (
-        !res ||
-        group !== activeTenant.value ||
-        group !== props.tenant ||
-        item !== props.itemId ||
-        user !== session.value ||
-        readOnly.value
-      )
-        return;
+      if (!res || !isCurrent()) return;
       if (res.error || res.data.groupId !== group || res.data.itemId !== item) {
         listFailed.value = true;
         return false;
@@ -137,33 +161,47 @@
       cursor.value = res.data.nextCursor ?? undefined;
       return true;
     } catch {
-      if (!ctl.signal.aborted) {
+      if (isCurrent()) {
         listFailed.value = true;
         return false;
       }
     } finally {
-      if (!ctl.signal.aborted) loading.value = false;
+      if (isCurrent()) loading.value = false;
     }
   }
 
-  async function loadAttachments(id: string) {
+  async function loadAttachments(id = attachmentOwner.value) {
+    attachmentRequest?.abort();
     attachments.value = [];
+    attachmentFailed.value = false;
     const editing = draft.value;
+    const group = props.tenant;
+    const user = session.value;
+    if (!id || !editing || !current || !user || group !== activeTenant.value || readOnly.value) return;
+    const ctl = new AbortController();
+    attachmentRequest = ctl;
+    const isCurrent = () =>
+      current &&
+      ctl === attachmentRequest &&
+      !ctl.signal.aborted &&
+      group === props.tenant &&
+      group === activeTenant.value &&
+      user === session.value &&
+      !readOnly.value &&
+      draft.value === editing &&
+      attachmentOwner.value === id;
     try {
-      const res = await api.items.garageInventory(id, props.tenant);
-      if (!current || draft.value !== editing || (originalItem.value?.id ?? props.itemId) !== id) return;
-      if (res.error) {
-        error.value = t("garage.ownership.load_failed");
-      } else {
-        attachments.value = (res.data.attachments ?? []).filter(row => row.type !== "thumbnail");
-      }
+      const res = await api.items.garageInventory(id, group, ctl.signal);
+      if (!isCurrent()) return;
+      if (res.error || res.data.id !== id) attachmentFailed.value = true;
+      else attachments.value = (res.data.attachments ?? []).filter(row => row.type !== "thumbnail");
     } catch {
-      if (current && draft.value === editing) error.value = t("garage.ownership.load_failed");
+      if (isCurrent()) attachmentFailed.value = true;
     }
   }
 
   function begin(row?: GarageDocumentView) {
-    if (pending.value) return;
+    if (pending.value || draft.value) return;
     error.value = "";
     closeLinks();
     originalItem.value = null;
@@ -177,17 +215,18 @@
       expectedRevision: row?.revision ?? 0,
       requestKey: crypto.randomUUID(),
     };
-    if (!row) void loadAttachments(props.itemId);
   }
 
-  watch(originalItem, item => {
-    if (draft.value && !documentId.value) {
-      draft.value.attachmentId = "";
-      void loadAttachments(item?.id ?? props.itemId);
-    }
-  });
+  watch(
+    [attachmentOwner, draft],
+    ([id, form], [previousId, previousForm]) => {
+      if (id && form && previousId !== id && previousForm === form) form.attachmentId = "";
+      void loadAttachments(id);
+    },
+    { flush: "sync" }
+  );
 
-  async function change(run: () => Promise<{ error: boolean }>) {
+  async function change(run: () => Promise<{ error: boolean }>, afterSave?: () => void) {
     if (!props.ownership.canWrite || pending.value) return;
     error.value = "";
     pending.value = true;
@@ -198,8 +237,10 @@
         error.value = t("garage.ownership.write_failed");
         return;
       }
-      draft.value = undefined;
-      closeLinks();
+      page?.abort();
+      pendingPage = undefined;
+      loading.value = false;
+      afterSave?.();
       emit("changed");
     } catch {
       if (current) error.value = t("garage.ownership.write_failed");
@@ -211,17 +252,29 @@
   function save() {
     if (!draft.value) return;
     const input = { ...draft.value };
-    void change(() => api.garage.saveOwnership(props.tenant, props.itemId, "documents", documentId.value, input));
+    const editing = draft.value;
+    const id = documentId.value;
+    void change(
+      () => api.garage.saveOwnership(props.tenant, props.itemId, "documents", id, input),
+      () => {
+        if (draft.value === editing) draft.value = undefined;
+      }
+    );
   }
 
   async function remove(row: GarageDocumentView) {
     const answer = await confirm.open({ message: t("garage.ownership.confirm_remove_document") });
     if (answer.isCanceled || !current) return;
-    void change(() =>
-      api.garage.removeDocument(props.tenant, props.itemId, row.id, {
-        expectedRevision: row.revision,
-        requestKey: crypto.randomUUID(),
-      })
+    void change(
+      () =>
+        api.garage.removeDocument(props.tenant, props.itemId, row.id, {
+          expectedRevision: row.revision,
+          requestKey: crypto.randomUUID(),
+        }),
+      () => {
+        if (documentId.value === row.id) draft.value = undefined;
+        if (linker.value === row.id) closeLinks();
+      }
     );
   }
 
@@ -240,10 +293,9 @@
   }
 
   async function openLinks(row: GarageDocumentView) {
-    if (pending.value) return;
+    if (pending.value || draft.value) return;
     closeLinks();
     error.value = "";
-    draft.value = undefined;
     linker.value = row.id;
     linkedTitle.value = row.title;
     eventTargets.value = [];
@@ -340,11 +392,15 @@
     const id = linker.value;
     const choice = choices.value.find(row => targetKey(row.target.kind, row.target.id) === target.value);
     if (!choice || !id) return;
-    void change(() =>
-      api.garage.linkDocument(props.tenant, props.itemId, id, {
-        target: choice.target,
-        requestKey: crypto.randomUUID(),
-      })
+    void change(
+      () =>
+        api.garage.linkDocument(props.tenant, props.itemId, id, {
+          target: choice.target,
+          requestKey: crypto.randomUUID(),
+        }),
+      () => {
+        if (linker.value === id) closeLinks();
+      }
     );
   }
 
@@ -363,12 +419,25 @@
     },
     { flush: "sync" }
   );
+  watch(
+    filter,
+    () => {
+      page?.abort();
+      cursor.value = undefined;
+      rows.value = [];
+      preview.value = undefined;
+      listFailed.value = false;
+      loading.value = false;
+    },
+    { flush: "sync" }
+  );
   watch(category, () => load());
   watchDebounced(search, () => load(), { debounce: 250 });
   onMounted(() => load());
   onBeforeUnmount(() => {
     current = false;
     page?.abort();
+    attachmentRequest?.abort();
     closeLinks();
   });
   defineExpose({ refresh: () => load() });
@@ -403,6 +472,12 @@
     <form v-if="draft" class="grid gap-3 rounded-md border p-3" @submit.prevent="save">
       <fieldset class="grid gap-3 md:grid-cols-2" :disabled="pending || !ownership.canWrite">
         <template v-if="!documentId">
+          <p v-if="attachmentFailed" class="text-sm text-destructive md:col-span-2" role="alert">
+            {{ $t("garage.ownership.load_failed") }}
+            <Button type="button" variant="ghost" size="sm" @click="loadAttachments()">{{
+              $t("components.overview.retry")
+            }}</Button>
+          </p>
           <ItemSelector
             v-model="originalItem"
             v-model:search="itemSearch.query.value"
@@ -447,7 +522,16 @@
       </fieldset>
       <div class="flex gap-2">
         <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
-        <Button type="button" variant="outline" @click="draft = undefined">{{ $t("global.cancel") }}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="pending"
+          @click="
+            draft = undefined;
+            error = '';
+          "
+          >{{ $t("global.cancel") }}</Button
+        >
       </div>
     </form>
     <form
@@ -521,7 +605,10 @@
       <ul v-if="row.links.length" class="space-y-1 text-sm">
         <li v-for="link in row.links" :key="link.id" class="flex flex-wrap items-center gap-2">
           {{ $t(`garage.ownership.link_kinds.${link.kind}`) }}
-          {{ choices.find(option => option.target.id === link.targetId && option.target.kind === link.kind)?.label }}
+          {{
+            link.label ||
+            choices.find(option => option.target.id === link.targetId && option.target.kind === link.kind)?.label
+          }}
           <Button
             v-if="
               ownership.canWrite && ['coverage', 'renewal', 'provenance', 'component_observation'].includes(link.kind)
@@ -552,7 +639,7 @@
         </Button>
         <template v-if="ownership.canWrite">
           <Button type="button" variant="outline" size="sm" @click="begin(row)">{{ $t("global.edit") }}</Button>
-          <Button type="button" variant="outline" size="sm" @click="openLinks(row)">{{
+          <Button type="button" variant="outline" size="sm" :disabled="pending || !!draft" @click="openLinks(row)">{{
             $t("garage.ownership.link_document")
           }}</Button>
           <Button type="button" variant="ghost" size="sm" :disabled="pending" @click="remove(row)">{{

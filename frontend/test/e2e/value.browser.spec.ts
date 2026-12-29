@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, WebSocketRoute } from "@playwright/test";
 import { expect, test } from "../playwright";
 import type { ValueReport } from "../../lib/api/types/data-contracts";
 
@@ -144,6 +144,14 @@ test("the Value page shows sub-item totals and follows the vehicle checkbox", as
 
 test("inventory rows are ranked before pagination", async ({ page }) => {
   await login(page, "demo@example.com", process.env.E2E_PASSWORD || "demodemo");
+  const socket = Promise.withResolvers<WebSocketRoute>();
+  await page.routeWebSocket(
+    url => url.pathname === "/api/v1/ws/events",
+    connection => {
+      connection.connectToServer();
+      socket.resolve(connection);
+    }
+  );
   const report: ValueReport = {
     history: [],
     locations: [],
@@ -169,7 +177,8 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
       })),
     ],
   };
-  await page.route("**/api/v1/value", route => route.fulfill({ json: report }));
+  let items = report.items;
+  await page.route("**/api/v1/value", route => route.fulfill({ json: { ...report, items } }));
   await page.goto("/value");
 
   const own = page.getByRole("row", { name: /Carry case.*Item only/ });
@@ -192,9 +201,79 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   await expect(own.locator("..").getByRole("row")).toHaveCount(1);
   await expect(hint).toBeVisible();
 
+  const events = await socket.promise;
+  items = report.items.slice(1, 2);
+  events.send(JSON.stringify({ event: "entity.mutation" }));
+  await expect(inclusive).toHaveCount(0);
+  await expect(own).toHaveCount(0, { timeout: 10_000 });
+  await expect(toolbox).toBeVisible();
+  items = report.items;
+  events.send(JSON.stringify({ event: "entity.mutation" }));
+  await expect(page.getByText("Page 1 of 2")).toBeVisible({ timeout: 10_000 });
+  await expect(inclusive).toBeVisible();
+
   await page.getByPlaceholder("Search items").fill("Toolbox");
   await expect(toolbox).toBeVisible();
   await expect(hint).toBeHidden();
+
+  const started = page.waitForRequest(request => new URL(request.url()).pathname === "/api/v1/value");
+  let aborted = false;
+  page.on("requestfailed", request => {
+    if (new URL(request.url()).pathname === "/api/v1/value") aborted = true;
+  });
+  await page.route("**/api/v1/value", () => {
+    // Keep the live reload pending until navigation cancels it.
+  });
+  events.send(JSON.stringify({ event: "entity.mutation" }));
+  await started;
+  const received = page.waitForEvent("console", {
+    predicate: async message => {
+      const [label, payload] = message.args();
+      return (
+        !!payload &&
+        (await label?.jsonValue()) === "received event" &&
+        (await payload.jsonValue())?.event === "tag.mutation"
+      );
+    },
+  });
+  events.send(JSON.stringify({ event: "tag.mutation" }));
+  await received;
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL("/search");
+  await expect.poll(() => aborted).toBe(true);
+});
+
+test("inventory tag chips stay compact and filter from the keyboard", async ({ page }) => {
+  await login(page, "demo@example.com", process.env.E2E_PASSWORD || "demodemo");
+  const names = ["Gaming", "Computing and Peripherals with a deliberately very long tag name"];
+  const report: ValueReport = {
+    history: [],
+    locations: [],
+    tags: names.map((name, i) => ({ id: String(i), name, icon: "mdi-camera", color: "#23395b", isVehicle: false })),
+    items: [
+      { id: "tagged", name: "Tagged item", value: 60, asOf: "", tagIds: ["0", "1"], quantity: 1 },
+      { id: "other", name: "Other item", value: 50, asOf: "", tagIds: [], quantity: 1 },
+    ],
+  };
+  await page.route("**/api/v1/value", route => route.fulfill({ json: report }));
+  await page.goto("/value");
+  const short = page.getByRole("button", { name: names[0], exact: true });
+  const long = page.getByRole("button", { name: names[1], exact: true });
+  for (const [width, colorScheme] of [
+    [1200, "light"],
+    [390, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ colorScheme });
+    await expect(long).toBeVisible();
+    await expect(long).toHaveCSS("white-space", "nowrap");
+    await expect(long.locator("span.truncate")).toHaveCSS("text-overflow", "ellipsis");
+    expect((await long.boundingBox())?.height).toBe((await short.boundingBox())?.height);
+  }
+  await long.focus();
+  await long.press("Enter");
+  await expect(page.getByRole("row", { name: /Other item/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Tagged item/ })).toHaveCount(1);
 });
 
 // Read-only, so it shares the demo account.

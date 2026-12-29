@@ -89,3 +89,21 @@ func TestPublicContact_RateLimited(t *testing.T) {
 	assert.Equal(t, http.StatusOK, o.publicContact("").Code)
 	assert.Equal(t, http.StatusTooManyRequests, o.publicContact("").Code)
 }
+
+func TestPublicContactRejectsConflictingTargets(t *testing.T) {
+	o := newContactOwner(t)
+	o.setContact("Return this item", "")
+	id := o.item("Contact fixture", uuid.Nil)
+	asset := o.entity(id).AssetID
+	require.Positive(t, int64(asset))
+	other := o.item("Other contact fixture", uuid.Nil)
+	conflict := o.entity(other).AssetID
+	require.NotEqual(t, asset, conflict)
+
+	rec := o.publicContact("?entity=" + id.String() + "&assetId=" + asset.String())
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.JSONEq(t, `{"message":"Return this item","details":""}`, rec.Body.String())
+	rec = o.publicContact("?entity=" + id.String() + "&assetId=" + conflict.String())
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.JSONEq(t, `{"message":"","details":""}`, rec.Body.String())
+}

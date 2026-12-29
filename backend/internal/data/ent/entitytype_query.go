@@ -33,7 +33,7 @@ type EntityTypeQuery struct {
 	withFKs             bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the EntityTypeQuery builder.
@@ -70,7 +70,7 @@ func (_q *EntityTypeQuery) Order(o ...entitytype.OrderOption) *EntityTypeQuery {
 // QueryGroup chains the current query on the "group" edge.
 func (_q *EntityTypeQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *EntityTypeQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -85,14 +85,14 @@ func (_q *EntityTypeQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEntities chains the current query on the "entities" edge.
 func (_q *EntityTypeQuery) QueryEntities() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *EntityTypeQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -107,14 +107,14 @@ func (_q *EntityTypeQuery) QueryEntities() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryDefaultTemplate chains the current query on the "default_template" edge.
 func (_q *EntityTypeQuery) QueryDefaultTemplate() *EntityTemplateQuery {
 	query := (&EntityTemplateClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *EntityTypeQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -129,7 +129,7 @@ func (_q *EntityTypeQuery) QueryDefaultTemplate() *EntityTemplateQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -149,7 +149,7 @@ func (_q *EntityTypeQuery) First(ctx context.Context) (*EntityType, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *EntityTypeQuery) FirstX(ctx context.Context) *EntityType {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -172,7 +172,7 @@ func (_q *EntityTypeQuery) FirstID(ctx context.Context) (id uuid.UUID, err error
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *EntityTypeQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -254,7 +254,7 @@ func (_q *EntityTypeQuery) AllX(ctx context.Context) []*EntityType {
 
 // IDs executes the query and returns a list of EntityType IDs.
 func (_q *EntityTypeQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -330,7 +330,7 @@ func (_q *EntityTypeQuery) Clone() *EntityTypeQuery {
 		withDefaultTemplate: _q.withDefaultTemplate.Clone(),
 		// clone intermediate query.
 		sql:     _q.sql.Clone(),
-		path:    _q.path,
+		path:    _q.path.clone(),
 		withFKs: _q.withFKs,
 	}
 }
@@ -432,8 +432,8 @@ func (_q *EntityTypeQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -609,7 +609,7 @@ func (_q *EntityTypeQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

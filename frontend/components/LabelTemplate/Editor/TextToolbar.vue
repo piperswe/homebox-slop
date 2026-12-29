@@ -109,14 +109,14 @@
 
     return {
       fontSize: obj.fontSize || 16,
-      fontWeight: String(obj.fontWeight || "normal"),
+      fontWeight: obj.fontWeight === "bold" || Number(obj.fontWeight) >= 700 ? "bold" : "normal",
       fill: obj.fill?.toString() || "#000000",
       textAlign: obj.textAlign || "left",
       // Textbox-specific
       textboxWidth: Math.round(obj.width || 150),
       autofit: data.autofit || false,
       wrap: data.wrap === true,
-      fixedWidth: data.fixedWidth || Math.round(obj.width || 150),
+      fixedWidth: data.fixedWidth ?? null,
       fixedHeight: data.fixedHeight || null,
       maxFontSize: data.maxFontSize || obj.fontSize || 16,
     };
@@ -125,7 +125,10 @@
   function handleFontSizeChange(value: string) {
     const numValue = parseInt(value, 10);
     if (!isNaN(numValue) && numValue > 0) {
-      emit("updateObject", { fontSize: numValue });
+      emit("updateObject", {
+        fontSize: numValue,
+        data: { ...(props.selectedObject?.data || {}), maxFontSize: numValue },
+      });
     }
   }
 
@@ -164,9 +167,12 @@
       data: {
         ...currentData,
         autofit: target.checked,
-        maxFontSize: currentData.maxFontSize || props.selectedObject?.fontSize || 16,
+        maxFontSize: currentData.maxFontSize ?? props.selectedObject?.fontSize ?? 16,
         // Autofit needs a bound to fit into; start from the box as it is.
-        fixedHeight: currentData.fixedHeight || Math.round(props.selectedObject?.height || 30),
+        fixedHeight:
+          currentData.fixedHeight === undefined
+            ? Math.round(props.selectedObject?.height || 30)
+            : currentData.fixedHeight,
       },
     });
   }
@@ -198,13 +204,10 @@
   function handleFixedWidthChange(value: string) {
     const numValue = parseInt(value, 10);
     const currentData = props.selectedObject?.data || {};
-    const newWidth = isNaN(numValue) || numValue <= 0 ? 150 : numValue;
+    const width = Number.isFinite(numValue) && numValue > 0 ? numValue : null;
     emit("updateObject", {
-      width: newWidth,
-      data: {
-        ...currentData,
-        fixedWidth: newWidth,
-      },
+      ...(width === null ? {} : { width }),
+      data: { ...currentData, fixedWidth: width },
     });
   }
 

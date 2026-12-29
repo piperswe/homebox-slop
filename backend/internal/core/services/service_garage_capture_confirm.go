@@ -389,11 +389,14 @@ func (s *GarageService) applyCaptureDecision(ctx Context, tx *ent.Tx, draft *ent
 	return s.repos.Garage.ApplyServiceVisit(ctx, tx, ctx.GID, draft.EntityID, uuid.Nil, update, exponent, settings, now)
 }
 
+// InvoiceSearch describes the invoice identity supplied by the capture reviewer.
 type InvoiceSearch struct {
 	Number   string `json:"number"`
 	Provider string `json:"provider"`
 	Offset   int    `json:"offset"`
 }
+
+// InvoiceReuse identifies the existing visit selected for the captured evidence.
 type InvoiceReuse struct {
 	VisitID      uuid.UUID `json:"visitId"`
 	Revision     int       `json:"revision"`
@@ -401,6 +404,7 @@ type InvoiceReuse struct {
 	AttachmentID uuid.UUID `json:"attachmentId"`
 }
 
+// CaptureMatches finds prior visits for a capture in the active collection.
 func (s *GarageService) CaptureMatches(ctx Context, itemID, draftID uuid.UUID, in InvoiceSearch, now time.Time) (repo.InvoiceCandidates, error) {
 	if err := s.captureEnabled(ctx); err != nil {
 		return repo.InvoiceCandidates{}, err

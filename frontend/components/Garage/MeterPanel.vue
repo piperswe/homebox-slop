@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import MeterForm from "~/components/Garage/MeterForm.vue";
@@ -37,6 +38,10 @@
   let listRequest: AbortController | undefined;
   let historyRequest: AbortController | undefined;
   let auditRequest: AbortController | undefined;
+  let selectionVersion = 0;
+  let listRetry: { cursor?: string | null; select?: string; preserve: boolean; selectionVersion: number } | undefined;
+  let historyRetry: { cursor?: string | null; preserve: boolean } | undefined;
+  let auditRetry: { id: string; cursor?: string | null } | undefined;
 
   function compatible(group: string, item: string, user: string, request: AbortController) {
     return (
@@ -54,6 +59,7 @@
     audit.value = undefined;
     auditError.value = false;
     auditLoading.value = false;
+    auditRetry = undefined;
   }
 
   function resetDetails() {
@@ -61,12 +67,13 @@
     history.value = undefined;
     historyError.value = false;
     historyLoading.value = false;
+    historyRetry = undefined;
     recordReading.value = false;
     reading.value = undefined;
     cancelAudit();
   }
 
-  async function loadList(cursor?: string | null, select?: string) {
+  async function loadList(cursor?: string | null, select?: string, preserve = false) {
     listRequest?.abort();
     const group = tenant.value;
     const user = session.value;
@@ -76,21 +83,37 @@
     listRequest = request;
     listLoading.value = true;
     listError.value = false;
+    listRetry = { cursor, select, preserve, selectionVersion };
+    const selectionAtStart = selectionVersion;
     try {
-      const result = await readMeters(group, item, cursor, request.signal);
-      if (!compatible(group, item, user, request)) return;
-      if (result.error || result.data.groupId !== group || result.data.entityId !== item) {
-        listError.value = true;
-        return;
-      }
-      const page = result.data;
+      const load = async (next?: string | null) => {
+        const result = await readMeters(group, item, next, request.signal);
+        if (!compatible(group, item, user, request)) return;
+        if (result.error || result.fromCache || result.data.groupId !== group || result.data.entityId !== item) {
+          listError.value = true;
+          return;
+        }
+        return result.data;
+      };
+      const page =
+        preserve && !cursor
+          ? await refreshGaragePages(
+              load,
+              result => result.nextCursor,
+              result => result.meters.length,
+              (previous, next) => ({ ...next, meters: [...previous.meters, ...next.meters] }),
+              list.value?.meters.length ?? 0
+            )
+          : await load(cursor);
+      if (!page || !compatible(group, item, user, request)) return;
       list.value = cursor && list.value ? { ...page, meters: [...list.value.meters, ...page.meters] } : page;
-      if (!cursor) {
-        meter.value = select ?? page.meters.find(entry => entry.primary)?.id ?? page.meters[0]?.id ?? "";
-        const status = await loadHistory();
-        if (status === 404 && select && select === meter.value && compatible(group, item, user, request)) {
+      if (!cursor && selectionAtStart === selectionVersion) {
+        const wanted = select || meter.value || undefined;
+        meter.value = wanted ?? page.meters.find(entry => entry.primary)?.id ?? page.meters[0]?.id ?? "";
+        const status = await loadHistory(undefined, preserve);
+        if (status === 404 && wanted && wanted === meter.value && compatible(group, item, user, request)) {
           meter.value = page.meters.find(entry => entry.primary)?.id ?? page.meters[0]?.id ?? "";
-          await loadHistory();
+          await loadHistory(undefined, preserve);
         }
       }
     } catch {
@@ -100,9 +123,9 @@
     }
   }
 
-  async function loadHistory(cursor?: string | null) {
+  async function loadHistory(cursor?: string | null, preserve = false) {
     historyRequest?.abort();
-    if (!cursor) resetDetails();
+    if (!cursor && !preserve) resetDetails();
     const group = tenant.value;
     const user = session.value;
     const id = meter.value;
@@ -112,19 +135,37 @@
     historyRequest = request;
     historyLoading.value = true;
     historyError.value = false;
+    historyRetry = { cursor, preserve };
     try {
-      const result = await api.garage.meterHistory(group, item, id, cursor, request.signal);
-      if (!compatible(group, item, user, request) || id !== meter.value) return;
-      if (
-        result.error ||
-        result.data.groupId !== group ||
-        result.data.entityId !== item ||
-        result.data.meter.id !== id
-      ) {
-        historyError.value = true;
-        return result.status;
-      }
-      const page = result.data;
+      let failedStatus: number | undefined;
+      const load = async (next?: string | null) => {
+        const result = await api.garage.meterHistory(group, item, id, next, request.signal);
+        if (!compatible(group, item, user, request) || id !== meter.value) return;
+        if (
+          result.error ||
+          result.fromCache ||
+          result.data.groupId !== group ||
+          result.data.entityId !== item ||
+          result.data.meter.id !== id
+        ) {
+          historyError.value = true;
+          failedStatus = result.status;
+          return;
+        }
+        return result.data;
+      };
+      const depth = history.value?.meter.id === id ? history.value.readings.length : 0;
+      const page =
+        preserve && !cursor
+          ? await refreshGaragePages(
+              load,
+              result => result.nextCursor,
+              result => result.readings.length,
+              (previous, next) => ({ ...next, readings: [...previous.readings, ...next.readings] }),
+              depth
+            )
+          : await load(cursor);
+      if (!page || !compatible(group, item, user, request) || id !== meter.value) return failedStatus;
       history.value =
         cursor && history.value ? { ...page, readings: [...history.value.readings, ...page.readings] } : page;
     } catch {
@@ -147,6 +188,7 @@
     auditId.value = id;
     auditLoading.value = true;
     auditError.value = false;
+    auditRetry = { id, cursor };
     try {
       const result = await api.garage.readingCorrections(group, item, meterId, id, cursor, request.signal);
       if (!compatible(group, item, user, request) || meter.value !== meterId || auditId.value !== id) return;
@@ -164,7 +206,22 @@
     }
   }
 
+  function retryList() {
+    if (!listRetry) return;
+    const { cursor, select, preserve } = listRetry;
+    void loadList(cursor, listRetry.selectionVersion === selectionVersion ? select : undefined, preserve);
+  }
+
+  function retryHistory() {
+    if (historyRetry) void loadHistory(historyRetry.cursor, historyRetry.preserve);
+  }
+
+  function retryAudit() {
+    if (auditRetry) void loadAudit(auditRetry.id, auditRetry.cursor);
+  }
+
   function selectMeter() {
+    selectionVersion++;
     editMeter.value = undefined;
     void loadHistory();
   }
@@ -173,7 +230,7 @@
     editMeter.value = undefined;
     if (list.value && !list.value.meters.some(entry => entry.id === saved.id)) list.value.meters.push(saved);
     emit("changed", props.itemId);
-    void loadList(undefined, saved.id);
+    void loadList(undefined, saved.id, true);
   }
 
   function readingSaved() {
@@ -187,7 +244,10 @@
     recordReading.value = true;
   }
 
+  let deferredRefresh = false;
+
   function refresh() {
+    deferredRefresh = false;
     listRequest?.abort();
     resetDetails();
     list.value = undefined;
@@ -195,17 +255,24 @@
     editMeter.value = undefined;
     listLoading.value = false;
     listError.value = false;
+    listRetry = undefined;
     void loadList();
   }
 
   watch([tenant, session, readOnly, () => props.itemId], refresh, { immediate: true, flush: "sync" });
-  async function refreshSelection() {
-    if (editMeter.value || recordReading.value) return;
-    await loadList(undefined, meter.value || undefined);
+  async function refreshSnapshots() {
+    if (editMeter.value || recordReading.value) {
+      deferredRefresh = true;
+      return;
+    }
+    deferredRefresh = false;
+    await loadList(undefined, meter.value || undefined, true);
   }
+  watch([editMeter, recordReading], () => {
+    if (deferredRefresh && !editMeter.value && !recordReading.value) void refreshSnapshots();
+  });
   onPageRefresh(async () => {
-    if (editMeter.value || recordReading.value) return;
-    await loadList(undefined, meter.value || undefined);
+    await refreshSnapshots();
     if (listError.value || historyError.value) throw new Error(t("garage.usage.load_failed"));
   });
   onScopeDispose(() => {
@@ -231,7 +298,7 @@
   }
   defineExpose({
     panelVisible: show,
-    refresh: refreshSelection,
+    refreshSnapshots,
     history,
     loading: computed(() => listLoading.value || historyLoading.value),
     failed: computed(() => listError.value || historyError.value),
@@ -255,11 +322,11 @@
       </Button>
     </div>
     <p v-if="readOnly" role="status">{{ $t("garage.usage.offline") }}</p>
-    <div v-else-if="listError" role="alert" class="flex flex-wrap items-center gap-2">
+    <div v-if="!readOnly && listError" role="alert" class="flex flex-wrap items-center gap-2">
       <span>{{ $t("garage.usage.load_failed") }}</span>
-      <Button variant="outline" @click="loadList()">{{ $t("garage.retry") }}</Button>
+      <Button variant="outline" :disabled="listLoading" @click="retryList">{{ $t("garage.retry") }}</Button>
     </div>
-    <template v-else-if="list">
+    <template v-if="!readOnly && list">
       <p v-if="!list.canWrite && list.meters.length" class="text-sm text-muted-foreground">
         {{ $t("garage.usage.read_only") }}
       </p>
@@ -296,7 +363,7 @@
       <p v-if="historyLoading && !history" role="status">{{ $t("global.loading") }}</p>
       <div v-if="historyError" role="alert" class="flex flex-wrap items-center gap-2">
         <span>{{ $t("garage.usage.load_failed") }}</span>
-        <Button variant="outline" @click="loadHistory()">{{ $t("garage.retry") }}</Button>
+        <Button variant="outline" :disabled="historyLoading" @click="retryHistory">{{ $t("garage.retry") }}</Button>
       </div>
       <template v-if="history">
         <div v-if="list.canWrite && !editMeter && !recordReading" class="flex flex-wrap gap-2">
@@ -413,7 +480,9 @@
                 <p v-if="auditLoading" role="status">{{ $t("global.loading") }}</p>
                 <div v-if="auditError" role="alert" class="flex flex-wrap gap-2">
                   <span>{{ $t("garage.usage.load_failed") }}</span>
-                  <Button variant="outline" size="sm" @click="loadAudit(entry.id)">{{ $t("garage.retry") }}</Button>
+                  <Button variant="outline" size="sm" :disabled="auditLoading" @click="retryAudit">{{
+                    $t("garage.retry")
+                  }}</Button>
                 </div>
                 <ul v-if="audit" class="space-y-2">
                   <li v-for="correction in audit.corrections" :key="correction.id" class="break-words text-sm">

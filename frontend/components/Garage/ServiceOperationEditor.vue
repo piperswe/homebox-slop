@@ -46,9 +46,7 @@
   const packageId = ref("");
   const selectedPackage = computed(() => packages.value.find(item => item.id === packageId.value));
   const availablePackages = computed(() =>
-    packages.value.filter(
-      item => !item.retired && (!vehicleKind.value || !item.kinds?.length || item.kinds.includes(vehicleKind.value))
-    )
+    packages.value.filter(item => !item.retired && (!item.kinds?.length || item.kinds.includes(vehicleKind.value)))
   );
   const packageSteps = computed(() =>
     (selectedPackage.value?.steps ?? []).map(step => ({
@@ -74,39 +72,67 @@
   );
   const loading = ref(false);
   const loadError = ref(false);
+  const vehicleLookupFailed = ref(false);
+  const answerError = ref<string>();
+  const answerRequests = new Map<string, AbortController>();
+  let scope = 0;
+  function clearAnswerRequests() {
+    for (const controller of answerRequests.values()) controller.abort();
+    answerRequests.clear();
+    answerError.value = undefined;
+  }
+  onBeforeUnmount(clearAnswerRequests);
 
   watch(
-    [() => props.itemId, current],
-    async ([item, allowed], _, onCleanup) => {
+    [() => props.itemId, () => props.groupId, tenant, session, readOnly],
+    async ([item, group], _, onCleanup) => {
+      const generation = ++scope;
+      clearAnswerRequests();
       loadedOperations.value = [];
       loadedRoles.value = [];
       loadError.value = false;
+      vehicleLookupFailed.value = false;
       loading.value = false;
       packages.value = [];
       receipts.value = [];
       packageId.value = "";
       vehicleKind.value = "";
-      if (!item || !allowed) return;
+      if (!item || !current.value) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       loading.value = true;
-      const [catalogResult, rolesResult, receiptResult, packageResult, vehicleResult] = await Promise.all([
-        props.operations ? undefined : api.garage.serviceOperations(props.groupId, item, controller.signal),
-        props.roles ? undefined : api.garage.equipmentRoles(props.groupId, item, controller.signal),
-        api.garage.serviceReceiptDetails(props.groupId, controller.signal),
-        api.garage.servicePackages(props.groupId, controller.signal),
-        api.garage.get(props.groupId, item, false, controller.signal),
-      ]);
-      if (controller.signal.aborted || props.itemId !== item || !current.value) return;
-      loading.value = false;
-      loadError.value = Boolean(
-        catalogResult?.error || rolesResult?.error || receiptResult.error || packageResult.error
-      );
-      if (catalogResult && !catalogResult.error) loadedOperations.value = catalogResult.data;
-      if (rolesResult && !rolesResult.error) loadedRoles.value = rolesResult.data;
-      if (!receiptResult.error) receipts.value = receiptResult.data;
-      if (!packageResult.error) packages.value = packageResult.data;
-      if (!vehicleResult.error) vehicleKind.value = vehicleResult.data.kind ?? "";
+      const active = () =>
+        generation === scope &&
+        !controller.signal.aborted &&
+        current.value &&
+        props.itemId === item &&
+        props.groupId === group;
+      try {
+        const [catalogResult, rolesResult, receiptResult, packageResult, vehicleResult] = await Promise.all([
+          props.operations ? undefined : api.garage.serviceOperations(group, item, controller.signal),
+          props.roles ? undefined : api.garage.equipmentRoles(group, item, controller.signal),
+          api.garage.serviceReceiptDetails(group, controller.signal),
+          api.garage.servicePackages(group, controller.signal),
+          api.garage.get(group, item, false, controller.signal).catch(() => undefined),
+        ]);
+        if (!active()) return;
+        loadError.value = Boolean(
+          catalogResult?.error || rolesResult?.error || receiptResult.error || packageResult.error
+        );
+        if (catalogResult && !catalogResult.error) loadedOperations.value = catalogResult.data;
+        if (rolesResult && !rolesResult.error) loadedRoles.value = rolesResult.data;
+        if (!receiptResult.error) receipts.value = receiptResult.data;
+        if (!packageResult.error) packages.value = packageResult.data;
+        if (vehicleResult && !vehicleResult.error && !vehicleResult.fromCache) {
+          vehicleKind.value = vehicleResult.data.kind ?? "";
+        } else {
+          vehicleLookupFailed.value = true;
+        }
+      } catch {
+        if (active()) loadError.value = true;
+      } finally {
+        if (active()) loading.value = false;
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -154,9 +180,8 @@
   function addPackage() {
     const additions = packageSteps.value.flatMap(({ step, operation }) => {
       if (!operation) return [];
-      const matchingRoles = roles.value.filter(
-        role => !role.retired && role.component === operation.component && role.position === step.position
-      );
+      const line = newServiceLineDraft(operation);
+      const matchingRoles = roleOptions(line).filter(role => role.position === step.position);
       const role = step.position && matchingRoles.length === 1 ? matchingRoles[0]?.id : "";
       return Array.from({ length: step.quantity }, (_, index) => ({
         ...newServiceLineDraft(operation, index === 0 ? role : ""),
@@ -176,35 +201,73 @@
   }
 
   function selectOperation(line: ServiceLineDraft, key: string) {
+    clearAnswerRequest(line);
     changeServiceLineOperation(
       line,
       operations.value.find(op => op.key === key)
     );
   }
 
+  function clearAnswerRequest(line: ServiceLineDraft) {
+    answerRequests.get(line.id)?.abort();
+    answerRequests.delete(line.id);
+    if (answerError.value === line.id) answerError.value = undefined;
+    line.suggested = undefined;
+  }
+
+  function roleOptions(line: ServiceLineDraft) {
+    const definition = line.definition;
+    if (!definition) return [];
+    return roles.value.filter(
+      role =>
+        role.component === definition.component &&
+        (!role.position || !definition.positions?.length || definition.positions.includes(role.position)) &&
+        (!role.retired || (!!line.savedId && role.id === line.roleId))
+    );
+  }
+
+  function useAnswers(line: ServiceLineDraft) {
+    const present = Object.entries(line.answers).filter(([, answer]) => String(answer.value).trim() !== "");
+    line.answers = { ...line.suggested, ...Object.fromEntries(present) };
+  }
+
   async function suggestAnswers(line: ServiceLineDraft) {
     const op = line.definition;
     if (!op || !current.value) return;
+    clearAnswerRequest(line);
+    const { groupId, itemId } = props;
     const role = line.roleId;
-    const item = props.itemId;
-    const result = await api.garage.serviceAnswerSuggestion(
-      props.groupId,
-      props.itemId,
-      op.key,
-      op.revision,
-      role || undefined
-    );
-    if (
-      !current.value ||
-      props.itemId !== item ||
-      result.error ||
-      line.definition?.key !== op.key ||
-      line.definition.revision !== op.revision ||
-      line.roleId !== role ||
-      !lines.value.includes(line)
-    )
-      return;
-    line.suggested = result.data.answers;
+    const generation = scope;
+    const ctl = new AbortController();
+    answerRequests.set(line.id, ctl);
+    const active = () =>
+      generation === scope &&
+      current.value &&
+      !ctl.signal.aborted &&
+      answerRequests.get(line.id) === ctl &&
+      props.groupId === groupId &&
+      props.itemId === itemId &&
+      lines.value.includes(line) &&
+      line.definition?.key === op.key &&
+      line.definition.revision === op.revision &&
+      line.roleId === role;
+    try {
+      const result = await api.garage.serviceAnswerSuggestion(
+        groupId,
+        itemId,
+        op.key,
+        op.revision,
+        role || undefined,
+        ctl.signal
+      );
+      if (!active()) return;
+      if (result.error) answerError.value = line.id;
+      else line.suggested = result.data.answers;
+    } catch {
+      if (active()) answerError.value = line.id;
+    } finally {
+      if (answerRequests.get(line.id) === ctl) answerRequests.delete(line.id);
+    }
   }
   function setAnswer(line: ServiceLineDraft, id: string, value: string, unit?: string) {
     line.answers[id] = { value, unit };
@@ -266,6 +329,13 @@
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">
       {{ t("service_log.loading") }}
     </p>
+    <p
+      v-if="vehicleLookupFailed && packages.some(item => !item.retired && item.kinds?.length)"
+      role="status"
+      class="text-sm text-muted-foreground"
+    >
+      {{ t("service_log.package_vehicle_unavailable") }}
+    </p>
     <p v-if="loadError" role="alert" class="text-sm text-destructive">
       {{ t("service_log.load_error") }}
     </p>
@@ -316,17 +386,11 @@
             @change="
               line.savedId = undefined;
               line.physicalTarget = undefined;
-              line.suggested = undefined;
+              clearAnswerRequest(line);
             "
           >
             <option value="">{{ t("service_log.whole_item") }}</option>
-            <option
-              v-for="role in roles.filter(
-                r => r.component === line.definition?.component && (!r.retired || r.id === line.roleId)
-              )"
-              :key="role.id"
-              :value="role.id"
-            >
+            <option v-for="role in roleOptions(line)" :key="role.id" :value="role.id">
               {{ role.name }}
             </option>
           </select>
@@ -421,7 +485,10 @@
         <Button type="button" size="sm" variant="outline" @click="suggestAnswers(line)">{{
           t("service_log.suggest_answers")
         }}</Button>
-        <p v-if="line.suggested && !Object.keys(line.suggested).length" class="text-sm">
+        <p v-if="answerError === line.id" role="alert" class="text-sm text-destructive">
+          {{ t("service_log.load_error") }}
+        </p>
+        <p v-else-if="line.suggested && !Object.keys(line.suggested).length" class="text-sm">
           {{ t("service_log.no_answers") }}
         </p>
         <ul v-else-if="line.suggested" class="space-y-1 text-sm">
@@ -440,7 +507,7 @@
           type="button"
           size="sm"
           variant="outline"
-          @click="line.answers = { ...line.suggested, ...line.answers }"
+          @click="useAnswers(line)"
           >{{ t("service_log.use_answers") }}</Button
         >
       </div>
@@ -509,9 +576,13 @@
         }}</Button>
       </div>
     </fieldset>
-    <Button type="button" variant="outline" :disabled="loading || !!loadError" @click="addLine">{{
-      t("service_log.add_line")
-    }}</Button>
+    <Button
+      type="button"
+      variant="outline"
+      :disabled="loading || !!loadError || lines.length >= 100"
+      @click="addLine"
+      >{{ t("service_log.add_line") }}</Button
+    >
 
     <Button v-if="receipts.length" type="button" variant="outline" :disabled="lines.length >= 100" @click="addReceipt">
       {{ t("service_log.add_receipt_detail") }}

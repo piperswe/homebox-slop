@@ -44,17 +44,23 @@ func (l *KeyedLimiter) pruned(key string, now time.Time) []time.Time {
 func (l *KeyedLimiter) evict(now time.Time) {
 	cutoff := now.Add(-l.window)
 	oldestKey, oldest := "", now
+	found := false
 	for key, events := range l.events {
+		if len(events) == 0 {
+			delete(l.events, key)
+			continue
+		}
 		last := events[len(events)-1]
 		if !last.After(cutoff) {
 			delete(l.events, key)
 			continue
 		}
-		if oldestKey == "" || last.Before(oldest) {
+		if !found || last.Before(oldest) {
 			oldestKey, oldest = key, last
+			found = true
 		}
 	}
-	if len(l.events) >= l.maxKeys {
+	if found && len(l.events) >= l.maxKeys {
 		delete(l.events, oldestKey)
 	}
 }
@@ -65,6 +71,9 @@ func (l *KeyedLimiter) evict(now time.Time) {
 func (l *KeyedLimiter) Allow(key string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.max <= 0 || l.maxKeys <= 0 {
+		return false
+	}
 	now := time.Now()
 	events := l.pruned(key, now)
 	if len(events) >= l.max {

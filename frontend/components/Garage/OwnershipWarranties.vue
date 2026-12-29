@@ -9,6 +9,7 @@
     GarageCoverageView,
     GarageOwnershipSnapshot,
     MeterList,
+    MeterSummary,
     ReadingView,
   } from "~~/lib/api/types/data-contracts";
 
@@ -18,6 +19,7 @@
   const api = useUserApi();
   const readMeters = useDetailMeters();
   const confirm = useConfirm();
+  const { tenant: activeTenant, session, readOnly } = useGarageContext();
   const draft = ref<GarageCoverageUpdate>();
   const recordId = ref<string>();
   const sourceId = ref<string>();
@@ -26,6 +28,11 @@
   const metersFailed = ref(false);
   const readings = shallowRef<ReadingView[]>([]);
   const readingCursor = ref<string>();
+  const readingsLoading = ref(false);
+  const readingsFailed = ref(false);
+  const readingMeter = shallowRef<MeterSummary>();
+  let retryReadingPage = false;
+  const enrolling = ref(false);
   const kinds = ["factory", "powertrain", "tire", "extended", "aftermarket", "other"];
   const textFields = [
     { key: "provider", max: 255 },
@@ -33,11 +40,16 @@
     { key: "claim_contact", field: "claimContact", max: 500 },
   ] as const;
   const linkedRenewal = computed(() => draft.value?.kind === "legacy");
-  const selectedMeter = computed(() => meters.value?.meters.find(row => row.id === draft.value?.meterId));
+  const listedMeter = computed(() => meters.value?.meters.find(row => row.id === draft.value?.meterId));
+  const selectedMeter = computed(
+    () => listedMeter.value ?? (readingMeter.value?.id === draft.value?.meterId ? readingMeter.value : undefined)
+  );
   const units = computed(() => {
     const available = meters.value?.units ?? [];
     if (draft.value?.usageSource === "mounted") return available.filter(row => row.dimension === "distance");
-    return selectedMeter.value ? available.filter(row => row.dimension === selectedMeter.value?.dimension) : available;
+    return draft.value?.usageSource === "meter"
+      ? available.filter(row => row.dimension === selectedMeter.value?.dimension)
+      : available;
   });
   const renewed = computed(() => new Set(props.ownership.warranties.map(row => row.previousId)));
   const { pending, error, save } = useGarageOwnershipWrite(
@@ -49,18 +61,34 @@
   );
   let meterRead: AbortController | undefined;
   let baselineRead: AbortController | undefined;
-  onBeforeUnmount(closeEditor);
-  watch([() => props.tenant, () => props.itemId], closeEditor);
+  let scopeRevision = 0;
+  function clearScope() {
+    scopeRevision++;
+    enrolling.value = false;
+    closeEditor();
+  }
+  onBeforeUnmount(clearScope);
+  watch(
+    [activeTenant, session, readOnly, () => props.tenant, () => props.itemId, () => props.ownership.canWrite],
+    clearScope,
+    { flush: "sync" }
+  );
+
+  const editorLocked = computed(() => !!draft.value || pending.value || enrolling.value);
 
   function closeEditor() {
     meterRead?.abort();
     baselineRead?.abort();
     draft.value = undefined;
+    error.value = "";
     meters.value = undefined;
     metersLoading.value = false;
     metersFailed.value = false;
     readings.value = [];
     readingCursor.value = undefined;
+    readingsLoading.value = false;
+    readingsFailed.value = false;
+    readingMeter.value = undefined;
   }
 
   async function loadMeters() {
@@ -97,32 +125,52 @@
   async function loadReadings(append = false) {
     baselineRead?.abort();
     const { tenant, itemId } = props;
-    const meterId = draft.value?.meterId;
+    const form = draft.value;
+    const meterId = form?.meterId;
     if (!append) {
       readings.value = [];
       readingCursor.value = undefined;
+      readingMeter.value = undefined;
     }
-    if (!meterId || draft.value?.usageMode !== "relative") return;
+    readingsLoading.value = false;
+    readingsFailed.value = false;
+    retryReadingPage = append;
+    if (!form || !meterId || !form.usageMode || form.usageSource !== "meter") return;
+    if (form.usageMode === "absolute" && selectedMeter.value) return;
+    const scope = scopeRevision;
+    const mode = form.usageMode;
     const ctl = new AbortController();
     baselineRead = ctl;
+    const current = () =>
+      ctl === baselineRead &&
+      !ctl.signal.aborted &&
+      scope === scopeRevision &&
+      draft.value === form &&
+      form.meterId === meterId &&
+      form.usageMode === mode;
+    readingsLoading.value = true;
     try {
-      const res = await garageRequest(
-        api.garage.meterHistory(tenant, itemId, meterId, readingCursor.value, ctl.signal),
-        ctl.signal
-      );
-      if (!res || tenant !== props.tenant || itemId !== props.itemId) return;
+      const cursor = readingCursor.value;
+      const res = await garageRequest(api.garage.meterHistory(tenant, itemId, meterId, cursor, ctl.signal), ctl.signal);
+      if (!res || !current()) return;
       if (res.error || res.data.groupId !== tenant || res.data.entityId !== itemId || res.data.meter.id !== meterId) {
-        error.value = t("garage.ownership.load_failed");
+        readingsFailed.value = true;
       } else {
-        readings.value = append ? [...readings.value, ...res.data.readings] : res.data.readings;
-        readingCursor.value = res.data.nextCursor ?? undefined;
+        readingMeter.value = res.data.meter;
+        if (mode === "relative") {
+          readings.value = append ? [...readings.value, ...res.data.readings] : res.data.readings;
+          readingCursor.value = res.data.nextCursor && res.data.nextCursor !== cursor ? res.data.nextCursor : undefined;
+        }
       }
     } catch {
-      if (!ctl.signal.aborted) error.value = t("garage.ownership.load_failed");
+      if (current()) readingsFailed.value = true;
+    } finally {
+      if (current()) readingsLoading.value = false;
     }
   }
 
   function begin(row?: GarageCoverageView, renew = false) {
+    if (editorLocked.value || !props.ownership.canWrite) return;
     closeEditor();
     error.value = "";
     recordId.value = renew ? undefined : row?.id;
@@ -159,7 +207,7 @@
 
   function beginWheelAdoption() {
     const source = props.ownership.wheelWarrantySource;
-    if (!source) return;
+    if (!source || editorLocked.value || !props.ownership.canWrite) return;
     begin();
     if (!draft.value) return;
     sourceId.value = source.id;
@@ -199,6 +247,7 @@
     if (body.lifetime) {
       body.expiresOn = body.usageSource = "";
       body.durationMonths = body.durationDays = 0;
+      body.remind = false;
     }
     if (!body.usageSource) {
       body.usageMode = body.usageUnit = body.usageLimit = "";
@@ -206,6 +255,7 @@
     } else if (body.usageMode === "absolute") {
       body.baselineReadingId = null;
     }
+    if (!body.usageLimit) body.usageInclusive = false;
     const source = sourceId.value;
     void save(signal =>
       source
@@ -215,31 +265,51 @@
   }
 
   async function enroll() {
+    const eligible = () =>
+      props.ownership.canWrite && props.ownership.legacy.available && props.ownership.lifecycle === "active";
+    if (editorLocked.value || !eligible()) return;
+    const scope = scopeRevision;
     const { reviewKey, quiet } = props.ownership.legacy;
-    const answer = await confirm.open({
-      message: t(quiet ? "garage.ownership.legacy_quiet" : "garage.ownership.legacy_explainer"),
-    });
-    if (answer.isCanceled || reviewKey !== props.ownership.legacy.reviewKey) return;
-    void save(signal =>
-      api.garage.enrollLegacyWarranty(
-        props.tenant,
-        props.itemId,
-        { reviewKey, requestKey: crypto.randomUUID() },
-        signal
+    enrolling.value = true;
+    try {
+      const answer = await confirm.open({
+        message: t(quiet ? "garage.ownership.legacy_quiet" : "garage.ownership.legacy_explainer"),
+      });
+      if (
+        answer.isCanceled ||
+        scope !== scopeRevision ||
+        !eligible() ||
+        draft.value ||
+        pending.value ||
+        reviewKey !== props.ownership.legacy.reviewKey
       )
-    );
+        return;
+      void save(signal =>
+        api.garage.enrollLegacyWarranty(
+          props.tenant,
+          props.itemId,
+          {
+            reviewKey,
+            requestKey: crypto.randomUUID(),
+          },
+          signal
+        )
+      );
+    } finally {
+      if (scope === scopeRevision) enrolling.value = false;
+    }
   }
 </script>
 
 <template>
   <div class="space-y-4">
     <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
-      <Button type="button" @click="begin()">{{ $t("garage.ownership.add_warranty") }}</Button>
+      <Button type="button" :disabled="editorLocked" @click="begin()">{{ $t("garage.ownership.add_warranty") }}</Button>
       <Button
         v-if="ownership.legacy.available && ownership.lifecycle === 'active'"
         type="button"
         variant="outline"
-        :disabled="pending"
+        :disabled="editorLocked"
         @click="enroll"
       >
         {{ $t("garage.ownership.link_legacy") }}
@@ -256,7 +326,13 @@
       <p v-if="ownership.wheelWarrantySource.notes" class="whitespace-pre-wrap break-words text-sm">
         {{ ownership.wheelWarrantySource.notes }}
       </p>
-      <Button v-if="ownership.canWrite" type="button" variant="outline" :disabled="pending" @click="beginWheelAdoption">
+      <Button
+        v-if="ownership.canWrite"
+        type="button"
+        variant="outline"
+        :disabled="editorLocked"
+        @click="beginWheelAdoption"
+      >
         {{ $t("garage.ownership.review_wheel_warranty") }}
       </Button>
     </div>
@@ -316,7 +392,7 @@
                   {{ $t("garage.ownership.meter") }}
                   <select v-model="draft.meterId" class="rounded-md border bg-background p-2" @change="changeMeter">
                     <option :value="null">{{ $t("garage.missing") }}</option>
-                    <option v-if="draft.meterId && !selectedMeter" :value="draft.meterId">
+                    <option v-if="draft.meterId && !listedMeter" :value="draft.meterId">
                       {{ $t("garage.ownership.current_meter") }}
                     </option>
                     <option v-for="meter in meters?.meters ?? []" :key="meter.id" :value="meter.id">
@@ -375,10 +451,23 @@
                     {{ reading.at.date }} · {{ reading.rawValue }} {{ reading.unit }}
                   </option>
                 </select>
-                <Button v-if="readingCursor" type="button" size="sm" variant="outline" @click="loadReadings(true)">{{
-                  $t("garage.ownership.more")
-                }}</Button>
+                <Button
+                  v-if="readingCursor"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  :disabled="readingsLoading"
+                  @click="loadReadings(true)"
+                  >{{ $t("garage.ownership.more") }}</Button
+                >
               </label>
+              <p v-if="readingsLoading" class="text-sm" role="status">{{ $t("global.loading") }}</p>
+              <p v-if="readingsFailed" role="alert" class="text-sm text-destructive">
+                {{ $t("garage.ownership.load_failed") }}
+                <Button type="button" size="sm" variant="ghost" @click="loadReadings(retryReadingPage)">
+                  {{ $t("components.overview.retry") }}
+                </Button>
+              </p>
               <label class="flex items-center gap-2 text-sm"
                 ><input v-model="draft.usageInclusive" type="checkbox" />{{
                   $t("garage.ownership.usage_inclusive")
@@ -409,7 +498,9 @@
       </fieldset>
       <div class="flex gap-2">
         <Button type="submit" :disabled="pending || !ownership.canWrite">{{ $t("global.save") }}</Button>
-        <Button type="button" variant="outline" @click="closeEditor">{{ $t("global.cancel") }}</Button>
+        <Button type="button" variant="outline" :disabled="pending" @click="closeEditor">{{
+          $t("global.cancel")
+        }}</Button>
       </div>
     </form>
     <p v-if="!ownership.warranties.length" class="text-sm text-muted-foreground">
@@ -442,23 +533,31 @@
       <p v-else-if="row.reminderDelivered" class="text-sm text-muted-foreground">
         {{ $t("garage.ownership.reminder_delivered") }}
       </p>
-      <p
-        v-for="value in [row.provider, row.reference, row.claimContact, row.exclusions, row.notes].filter(Boolean)"
-        :key="value"
-        class="whitespace-pre-wrap break-words text-sm"
-      >
-        {{ value }}
-      </p>
+      <template v-for="key in ['provider', 'reference', 'claimContact', 'exclusions', 'notes'] as const" :key="key">
+        <p v-if="row[key]" class="whitespace-pre-wrap break-words text-sm">{{ row[key] }}</p>
+      </template>
       <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
         <Button v-if="row.legacyLinked" as-child variant="outline" size="sm">
           <NuxtLink :to="`/item/${itemId}/edit`">{{ $t("garage.ownership.legacy_edit") }}</NuxtLink>
         </Button>
-        <Button v-else-if="row.kind !== 'legacy'" type="button" variant="outline" size="sm" @click="begin(row)">{{
-          $t("global.edit")
-        }}</Button>
-        <Button v-if="!renewed.has(row.id)" type="button" variant="outline" size="sm" @click="begin(row, true)">{{
-          $t("garage.ownership.renew")
-        }}</Button>
+        <Button
+          v-else-if="row.kind !== 'legacy'"
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="editorLocked"
+          @click="begin(row)"
+          >{{ $t("global.edit") }}</Button
+        >
+        <Button
+          v-if="!renewed.has(row.id)"
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="editorLocked"
+          @click="begin(row, true)"
+          >{{ $t("garage.ownership.renew") }}</Button
+        >
       </div>
     </article>
   </div>

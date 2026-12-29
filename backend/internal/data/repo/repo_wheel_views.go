@@ -43,7 +43,8 @@ type TireSetsPage struct {
 	NextCursor  *uuid.UUID          `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
-func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.UUID, limit int, now time.Time, emergencyStop bool) (TireSetsPage, error) {
+// TireSets lists available sets and mounted wheel positions at the given event or today.
+func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.UUID, limit int, now time.Time, emergencyStop bool, point *garage.UsagePoint) (TireSetsPage, error) {
 	page := TireSetsPage{GroupID: gid, Positions: []WheelPositionView{}, TireSets: []TireSetView{}, MountedSets: []TireSetView{}}
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
@@ -62,6 +63,13 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 	page.Today, err = serviceDay(settings.GarageTimeZone, now)
 	if err != nil {
 		return page, err
+	}
+	at := garage.UsagePoint{Date: page.Today, Order: 1_000_000}
+	if point != nil {
+		if err := point.Validate(page.Today); err != nil {
+			return page, err
+		}
+		at = *point
 	}
 	page.CanWrite = settings.GarageEnabled && !emergencyStop && itemLifecycle(host) == garage.Active
 	states, err := readInstallationTimeline(ctx, db, gid)
@@ -82,7 +90,6 @@ func (r *GarageRepository) TireSets(ctx context.Context, gid, item, cursor uuid.
 		page.Layout = profile.WheelLayout
 		positions = garage.FindWheelLayout(page.Layout).Positions
 	}
-	at := garage.UsagePoint{Date: page.Today, Order: 1_000_000}
 	visible := make(map[string][]installationState)
 	covered := make(map[string]uuid.UUID)
 	var mountedSetIDs []uuid.UUID
@@ -242,19 +249,22 @@ func buildTireSetViews(ctx context.Context, db *ent.Client, timeline wheelTimeli
 	return sets, nil
 }
 
-func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID) (WheelFitmentView, error) {
-	return readWheelFitment(ctx, r.db, gid, id)
-}
-
-func readWheelFitment(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (WheelFitmentView, error) {
+// WheelFitment loads a wheel-specific action and allows older actions only on verified replay.
+func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID, verifiedReplay bool) (WheelFitmentView, error) {
+	db := r.db
 	out := WheelFitmentView{Warnings: []string{}}
 	action, err := db.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(gid), garageinstallationaction.ID(id)).Only(ctx)
 	if err != nil {
 		return out, err
 	}
-	if reviewed, ok := strings.CutPrefix(action.Reason, wheelWarningPrefix); ok {
-		codes, _, _ := strings.Cut(reviewed, "\n")
-		out.Warnings = strings.Split(codes, ",")
+	if action.Kind != "change" || (action.WheelWarnings == nil && !verifiedReplay) {
+		return out, &ent.NotFoundError{}
+	}
+	if action.WheelWarnings != nil {
+		out.Warnings, err = garage.ParseWheelWarnings(*action.WheelWarnings)
+		if err != nil {
+			return out, err
+		}
 	}
 	out.InstallationActionView, err = installationActionView(ctx, db, gid, id)
 	return out, err

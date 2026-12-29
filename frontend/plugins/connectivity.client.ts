@@ -14,6 +14,7 @@ import {
 import {
   cacheOwner,
   connectMonitor,
+  manualRefreshActive,
   offlineSession,
   onReconnect,
   publishStatus,
@@ -98,6 +99,7 @@ export default defineNuxtPlugin({
         clearCaches: () => clearInventoryCaches(),
         session: offlineSession,
         adopted: () => void nuxtApp.runWithContext(download),
+        manualRefresh: manualRefreshActive,
         networkOnly: () => networkOnlyUntil > Date.now(),
         notify(kind) {
           if (kind === "stale") {

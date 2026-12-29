@@ -147,10 +147,11 @@ export function serializeAuthenticationCredential(cred: PublicKeyCredential): Se
 }
 
 export async function createPasskeyCredential(
-  publicKeyOptions: Record<string, unknown>
+  publicKeyOptions: Record<string, unknown>,
+  signal?: AbortSignal
 ): Promise<SerializedRegistrationCredential> {
   const publicKey = parseCreationOptions(publicKeyOptions);
-  const credential = await navigator.credentials.create({ publicKey });
+  const credential = await navigator.credentials.create({ publicKey, signal });
   if (!credential || !(credential instanceof PublicKeyCredential)) {
     throw new Error("Passkey registration did not return a credential");
   }

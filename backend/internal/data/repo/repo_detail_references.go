@@ -31,14 +31,18 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
 
+// ErrReferenceCursor indicates an invalid reference page boundary.
 var ErrReferenceCursor = errors.New("invalid evidence cursor")
 
+// DetailReference identifies a use of an attachment.
 type DetailReference struct {
 	ID       uuid.UUID `json:"id"`
 	Kind     string    `json:"kind"`
 	RecordID uuid.UUID `json:"recordId"`
 	ItemID   uuid.UUID `json:"itemId"`
 }
+
+// DetailReferences contains a page of uses of the original file.
 type DetailReferences struct {
 	GroupID      uuid.UUID         `json:"groupId"`
 	OwnerID      uuid.UUID         `json:"ownerId"`
@@ -47,6 +51,7 @@ type DetailReferences struct {
 	NextCursor   string            `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
+// DetailReferences finds linked uses within the caller's collection.
 // Every page starts at the original, even if the caller came from a linked
 // document on another item. The cursor only selects a source and row position.
 func (r *EntityRepository) DetailReferences(ctx context.Context, g Group, owner, file uuid.UUID, cursor string, limit int) (DetailReferences, error) {

@@ -33,9 +33,10 @@
   // Import: the file is the payload written by a card's "Export JSON", which matches the create request.
   const importInput = ref<HTMLInputElement | null>(null);
   const importing = ref(false);
-  // An export is a few KB of JSON plus any embedded images (the editor caps each at 512 KB),
-  // so anything beyond this is not a template and must not be read into memory.
-  const MAX_IMPORT_BYTES = 4 * 1024 * 1024;
+  // The export includes base64 image data. Leave room for several
+  // editor-sized images while bounding the amount read into memory.
+  const MAX_IMPORT_MIB = 8;
+  const MAX_IMPORT_BYTES = MAX_IMPORT_MIB * 1024 * 1024;
 
   function parseTemplateExport(raw: unknown): LabelTemplateCreate | null {
     if (!raw || typeof raw !== "object") return null;
@@ -46,7 +47,7 @@
     const dpi = num(o.dpi);
     if (typeof o.name !== "string" || !o.name.trim()) return null;
     if (!(width > 0 && width <= 1000) || !(height > 0 && height <= 1000)) return null;
-    if (!(dpi >= 72 && dpi <= 1200)) return null;
+    if (!Number.isInteger(dpi) || dpi < 72 || dpi > 1200) return null;
     if (!o.canvasData || typeof o.canvasData !== "object" || Array.isArray(o.canvasData)) return null;
     return {
       name: o.name.trim().slice(0, 255),
@@ -75,7 +76,7 @@
     input.value = "";
     if (!file) return;
     if (file.size > MAX_IMPORT_BYTES) {
-      toast.error(t("components.label_template.toast.import_too_large", { max: "4 MB" }));
+      toast.error(t("components.label_template.toast.import_too_large", { max: `${MAX_IMPORT_MIB} MiB` }));
       return;
     }
     importing.value = true;

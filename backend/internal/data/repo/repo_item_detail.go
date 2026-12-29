@@ -20,6 +20,7 @@ type DetailInventory struct {
 	SerialNumber *string `json:"serialNumber,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
+// ItemDetailContext combines inventory with permitted profile and navigation details.
 type ItemDetailContext struct {
 	ActivityUnavailable bool            `json:"activityUnavailable"`
 	Latest              *ReadingView    `json:"latest,omitempty"        extensions:"x-nullable,x-omitempty"`
@@ -60,6 +61,7 @@ func (r *EntityRepository) detailCableAccess(ctx context.Context, g Group) (stri
 	return CableWrite, err
 }
 
+// ItemDetail reads the inventory projection and profile eligibility for one collection.
 func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityOut, vehicle VehicleDetail) (ItemDetailContext, error) {
 	access, err := r.detailCableAccess(ctx, g)
 	if err != nil {
@@ -101,6 +103,7 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 	return result, nil
 }
 
+// DetailWork summarizes upcoming work and whether the projection succeeded.
 // A failed projection must not turn into a false "nothing due" message, or
 // prevent a member from seeing independent inventory data.
 type DetailWork struct {
@@ -112,6 +115,7 @@ type DetailWork struct {
 	Unit      string               `json:"unit"`
 }
 
+// DetailReading loads the vehicle reading for the item header.
 func (r *GarageRepository) DetailReading(ctx context.Context, gid, id uuid.UUID, now time.Time) (*ReadingView, bool, error) {
 	// Select directly so a primary distance meter beyond page one still wins.
 	meters, err := usageMetersForItem(r.db, gid, id).Order(ent.Desc(usagemeter.FieldIsPrimary), ent.Asc(usagemeter.FieldID)).Limit(1).IDs(ctx)
@@ -122,6 +126,7 @@ func (r *GarageRepository) DetailReading(ctx context.Context, gid, id uuid.UUID,
 	return history.Latest, history.Stale, err
 }
 
+// SetUpcoming updates the header with the next scheduled work.
 func (out *ItemDetailContext) SetUpcoming(snapshot ServiceScheduleSnapshot) {
 	out.WorkLimited = snapshot.ProjectionLimited
 	if out.WorkLimited || len(snapshot.Upcoming) == 0 {

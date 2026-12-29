@@ -3,10 +3,12 @@ package v1
 import (
 	"crypto/tls"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
@@ -42,7 +44,7 @@ func TestSetCookies_SecureFollowsRequestScheme(t *testing.T) {
 			}
 			w := httptest.NewRecorder()
 
-			ctrl.setCookies(w, r, "homebox.example", "token", time.Now().Add(time.Hour), true, "att")
+			ctrl.setCookies(w, r, "token", time.Now().Add(time.Hour), true, "att")
 
 			cookies := w.Result().Cookies()
 			if len(cookies) == 0 {
@@ -55,4 +57,49 @@ func TestSetCookies_SecureFollowsRequestScheme(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSessionCookieDomainUsesCanonicalOrigin(t *testing.T) {
+	for _, tc := range []struct{ host, configured, domain string }{
+		{"[2001:db8::1]:7745", "", ""},
+		{"127.0.0.1:7745", "", ""},
+		{"localhost:7745", "", ""},
+		{"dev.localhost.:7745", "", ""},
+		{"homebox:7745", "", ""},
+		{"homebox:7745", "https://Public.Example", "public.example"},
+		{"internal.example:7745", "https://", ""},
+		{"direct.example:7745", "", "direct.example"},
+	} {
+		t.Run(tc.host+"_"+tc.configured, func(t *testing.T) {
+			ctrl := &V1Controller{config: &config.Config{Options: config.Options{Hostname: tc.configured}, Web: config.WebConfig{AppBase: "/box/"}}}
+			r := httptest.NewRequest(http.MethodPost, "http://"+tc.host+"/box/api/v1/users/login", nil)
+			for _, set := range []bool{true, false} {
+				w := httptest.NewRecorder()
+				if set {
+					ctrl.setCookies(w, r, "token", time.Now().Add(time.Hour), true, "att")
+				} else {
+					ctrl.unsetCookies(w, r)
+				}
+				cookies := w.Result().Cookies()
+				require.NotEmpty(t, cookies)
+				for _, cookie := range cookies {
+					require.Equal(t, tc.domain, cookie.Domain)
+					require.Equal(t, "/box/", cookie.Path)
+				}
+			}
+		})
+	}
+}
+
+func TestLocalhostCookieClearAlsoRemovesLegacyDomainCookie(t *testing.T) {
+	ctrl := &V1Controller{config: &config.Config{Web: config.WebConfig{AppBase: "/"}}}
+	req := httptest.NewRequest(http.MethodPost, "http://localhost:7745/api/v1/users/logout", nil)
+	jar, err := cookiejar.New(nil)
+	require.NoError(t, err)
+	jar.SetCookies(req.URL, []*http.Cookie{{Name: cookieNameToken, Value: "old", Domain: "localhost", Path: "/"}})
+	require.Len(t, jar.Cookies(req.URL), 1)
+	w := httptest.NewRecorder()
+	ctrl.unsetCookies(w, req)
+	jar.SetCookies(req.URL, w.Result().Cookies())
+	require.Empty(t, jar.Cookies(req.URL))
 }

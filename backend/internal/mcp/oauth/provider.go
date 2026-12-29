@@ -7,8 +7,10 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +19,9 @@ import (
 )
 
 const (
+	grantAuthorizationCode = "authorization_code"
+	grantRefreshToken      = "refresh_token"
+
 	codeTTL              = 5 * time.Minute
 	signInTTLSeconds     = int64(10 * 60)
 	pendingTTL           = 10 * time.Minute
@@ -87,10 +92,12 @@ func (req PendingRequest) clone() PendingRequest {
 }
 
 type pendingEntry struct {
-	req           PendingRequest
-	expiresAt     time.Time
-	consentNonce  string
-	consentUserID uuid.UUID
+	req            PendingRequest
+	expiresAt      time.Time
+	consentNonce   string
+	consentUserID  uuid.UUID
+	consentSession string
+	approving      bool
 }
 
 // ClientMetadata describes a dynamically registered OAuth client.
@@ -203,6 +210,26 @@ func (p *Provider) buildClientInfo(clientID string, redirectURIs []string, clien
 	return info
 }
 
+func validRedirectCharacters(uri string) bool {
+	_, suffix, _ := strings.Cut(uri, "://")
+	pathStart := strings.IndexAny(suffix, "/?")
+	authorityEnd := len(uri)
+	if pathStart >= 0 {
+		authorityEnd = len(uri) - len(suffix) + pathStart
+	}
+	for i := range len(uri) {
+		ch := uri[i]
+		if ('a' <= ch && ch <= 'z') || ('A' <= ch && ch <= 'Z') || ('0' <= ch && ch <= '9') ||
+			strings.ContainsRune("-._~:/?@!$&'()*+,;=%", rune(ch)) {
+			continue
+		}
+		if i >= authorityEnd || (ch != '[' && ch != ']') {
+			return false
+		}
+	}
+	return true
+}
+
 // validateRedirectURI strictly validates an OAuth redirect URI per RFC 6749
 // §3.1.2 and RFC 9700. Called at BOTH /register and /authorize so previously
 // issued stateless client_id tokens cannot bypass hardened rules.
@@ -227,6 +254,27 @@ func validateRedirectURI(uri string) error {
 			Code:        errCodeInvalidClientMetadata,
 			Description: "redirect_uri must be a valid URL with host",
 			Status:      400,
+		}
+	}
+	if !validRedirectCharacters(uri) || strings.HasSuffix(u.Host, ":") {
+		return invalidClientMetadata("redirect_uri contains invalid characters")
+	}
+	if strings.ContainsAny(u.Host, "[]:") {
+		// A colon in the hostname is only valid inside an IPv6 literal.
+		host := u.Hostname()
+		if strings.HasPrefix(u.Host, "[") {
+			ip, parseErr := netip.ParseAddr(host)
+			if parseErr != nil || !ip.Is6() {
+				return invalidClientMetadata("redirect_uri has an invalid IP literal")
+			}
+		} else if strings.ContainsAny(host, "[]:") {
+			return invalidClientMetadata("redirect_uri has an invalid host")
+		}
+	}
+	if port := u.Port(); port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || number == 0 {
+			return invalidClientMetadata("redirect_uri has an invalid port")
 		}
 	}
 	if u.User != nil {
@@ -274,6 +322,22 @@ func validateRedirectURI(uri string) error {
 	return nil
 }
 
+func invalidClientMetadata(message string) *OAuthError {
+	return &OAuthError{Code: errCodeInvalidClientMetadata, Description: message, Status: 400}
+}
+
+func validMetadataList(values []string, supported ...string) bool {
+	if len(values) > len(supported) {
+		return false
+	}
+	for i, value := range values {
+		if !slices.Contains(supported, value) || slices.Contains(values[:i], value) {
+			return false
+		}
+	}
+	return true
+}
+
 func validateClientMetadata(meta ClientMetadata) error {
 	if len(meta.RedirectURIs) < 1 || len(meta.RedirectURIs) > maxRedirectURIs {
 		return &OAuthError{
@@ -282,7 +346,10 @@ func validateClientMetadata(meta ClientMetadata) error {
 			Status:      400,
 		}
 	}
-	for _, uri := range meta.RedirectURIs {
+	for i, uri := range meta.RedirectURIs {
+		if slices.Contains(meta.RedirectURIs[:i], uri) {
+			return invalidClientMetadata("redirect_uris must not contain duplicates")
+		}
 		if err := validateRedirectURI(uri); err != nil {
 			return err
 		}
@@ -293,6 +360,17 @@ func validateClientMetadata(meta ClientMetadata) error {
 			Description: fmt.Sprintf("client_name must be at most %d characters", maxClientNameLength),
 			Status:      400,
 		}
+	}
+	switch meta.TokenEndpointAuthMethod {
+	case "", "client_secret_post", "none":
+	default:
+		return invalidClientMetadata("unsupported token_endpoint_auth_method")
+	}
+	if !validMetadataList(meta.GrantTypes, grantAuthorizationCode, grantRefreshToken) {
+		return invalidClientMetadata("grant_types must list supported grant types without duplicates")
+	}
+	if !validMetadataList(meta.ResponseTypes, "code") {
+		return invalidClientMetadata("response_types must list supported response types without duplicates")
 	}
 	return nil
 }
@@ -313,11 +391,35 @@ func (p *Provider) RegisterClient(meta ClientMetadata) (*ClientInfo, error) {
 	if meta.ClientName != "" {
 		data["client_name"] = meta.ClientName
 	}
+	if len(meta.GrantTypes) != 0 {
+		data["grant_types"] = meta.GrantTypes
+	}
+	if len(meta.ResponseTypes) != 0 {
+		data["response_types"] = meta.ResponseTypes
+	}
 	clientID := Sign(TokenClient, data, p.Key, nil)
 	info := p.buildClientInfo(clientID, meta.RedirectURIs, meta.ClientName, authMethod)
-	info.GrantTypes = meta.GrantTypes
-	info.ResponseTypes = meta.ResponseTypes
+	info.GrantTypes = registrationDefaults(meta.GrantTypes, grantAuthorizationCode, grantRefreshToken)
+	info.ResponseTypes = registrationDefaults(meta.ResponseTypes, "code")
 	return info, nil
+}
+
+func registrationDefaults(values []string, defaults ...string) []string {
+	if len(values) == 0 {
+		return defaults
+	}
+	return slices.Clone(values)
+}
+
+func registrationStrings(value any) []string {
+	raw, _ := value.([]any)
+	values := make([]string, 0, len(raw))
+	for _, entry := range raw {
+		if str, ok := entry.(string); ok {
+			values = append(values, str)
+		}
+	}
+	return values
 }
 
 // GetClient verifies a stateless client_id and reconstructs its ClientInfo.
@@ -326,16 +428,14 @@ func (p *Provider) GetClient(clientID string) (*ClientInfo, bool) {
 	if !ok {
 		return nil, false
 	}
-	rawURIs, _ := data["redirect_uris"].([]any)
-	uris := make([]string, 0, len(rawURIs))
-	for _, u := range rawURIs {
-		if s, ok := u.(string); ok {
-			uris = append(uris, s)
-		}
-	}
+	uris := registrationStrings(data["redirect_uris"])
 	clientName, _ := data["client_name"].(string)
 	authMethod, _ := data["token_endpoint_auth_method"].(string)
-	return p.buildClientInfo(clientID, uris, clientName, authMethod), true
+	info := p.buildClientInfo(clientID, uris, clientName, authMethod)
+	// Older registrations did not store these arrays and could use both grants.
+	info.GrantTypes = registrationDefaults(registrationStrings(data["grant_types"]), grantAuthorizationCode, grantRefreshToken)
+	info.ResponseTypes = registrationDefaults(registrationStrings(data["response_types"]), "code")
+	return info, true
 }
 
 func randomHandle(n int) string {
@@ -418,10 +518,10 @@ func (p *Provider) PeekPendingRequest(handle string) (PendingRequest, time.Time,
 	return entry.req.clone(), entry.expiresAt, true
 }
 
-// BindConsentNonce binds a fresh opaque nonce to (handle, userID) so consent
-// approval can only authorize the exact account displayed to the user.
-func (p *Provider) BindConsentNonce(handle string, userID uuid.UUID) (string, bool) {
-	if handle == "" || userID == uuid.Nil {
+// bindConsentNonce gives repeated reads in the same authenticated session
+// the same consent nonce for the lifetime of a pending request.
+func (p *Provider) bindConsentNonce(handle string, userID uuid.UUID, session string) (string, bool) {
+	if handle == "" || userID == uuid.Nil || session == "" {
 		return "", false
 	}
 	p.pendingMu.Lock()
@@ -431,36 +531,58 @@ func (p *Provider) BindConsentNonce(handle string, userID uuid.UUID) (string, bo
 		if ok {
 			delete(p.pendingRequests, handle)
 		}
+		return "", false
+	}
+	if entry.consentNonce != "" && entry.consentUserID == userID && entry.consentSession == session {
+		return entry.consentNonce, true
+	}
+	if entry.approving {
 		return "", false
 	}
 	nonce := randomHandle(24)
 	entry.consentNonce = nonce
 	entry.consentUserID = userID
+	entry.consentSession = session
 	p.pendingRequests[handle] = entry
 	return nonce, true
 }
 
-// ConsumePendingWithConsent atomically verifies the account-bound consent nonce
-// and consumes the pending request. If the nonce or userID does not match, the
-// pending request is NOT consumed so the user can review and re-approve.
-func (p *Provider) ConsumePendingWithConsent(handle, nonce string, userID uuid.UUID) (PendingRequest, bool, bool) {
-	if handle == "" || nonce == "" || userID == uuid.Nil {
-		return PendingRequest{}, false, false
+// approvePending reserves the authorized request until the grant is persisted.
+// A persistence failure releases the reservation without extending its expiry.
+func (p *Provider) approvePending(handle, nonce string, userID uuid.UUID, session string, persist func() error) (PendingRequest, bool, bool, error) {
+	if handle == "" || nonce == "" || userID == uuid.Nil || session == "" {
+		return PendingRequest{}, false, false, nil
 	}
 	p.pendingMu.Lock()
-	defer p.pendingMu.Unlock()
 	entry, ok := p.pendingRequests[handle]
-	if !ok || !entry.expiresAt.After(time.Now()) {
-		if ok {
+	if !ok || !entry.expiresAt.After(time.Now()) || entry.approving {
+		p.pendingMu.Unlock()
+		return PendingRequest{}, false, false, nil
+	}
+	if entry.consentNonce == "" || !SafeEqual(entry.consentNonce, nonce) || entry.consentUserID != userID || entry.consentSession != session {
+		p.pendingMu.Unlock()
+		return PendingRequest{}, true, false, nil
+	}
+	entry.approving = true
+	p.pendingRequests[handle] = entry
+	p.pendingMu.Unlock()
+
+	var retry bool
+	defer func() {
+		p.pendingMu.Lock()
+		defer p.pendingMu.Unlock()
+		if !retry || !entry.expiresAt.After(time.Now()) {
 			delete(p.pendingRequests, handle)
+		} else {
+			entry.approving = false
+			p.pendingRequests[handle] = entry
 		}
-		return PendingRequest{}, false, false
-	}
-	if entry.consentNonce == "" || !SafeEqual(entry.consentNonce, nonce) || entry.consentUserID != userID {
-		return PendingRequest{}, true, false
-	}
-	delete(p.pendingRequests, handle)
-	return entry.req, true, true
+	}()
+	// A panic leaves the grant write indeterminate. Discard that approval
+	// rather than issuing a second grant for an uncertain result.
+	err := persist()
+	retry = err != nil
+	return entry.req, true, true, err
 }
 
 // ConsumePendingRequest atomically removes and returns the pending request.
@@ -471,10 +593,7 @@ func (p *Provider) ConsumePendingRequest(handle string) (PendingRequest, bool) {
 	p.pendingMu.Lock()
 	defer p.pendingMu.Unlock()
 	entry, ok := p.pendingRequests[handle]
-	if !ok || !entry.expiresAt.After(time.Now()) {
-		if ok {
-			delete(p.pendingRequests, handle)
-		}
+	if !ok || !entry.expiresAt.After(time.Now()) || entry.approving {
 		return PendingRequest{}, false
 	}
 	delete(p.pendingRequests, handle)
@@ -575,7 +694,8 @@ func (p *Provider) ExchangeAuthorizationCode(client *ClientInfo, code, codeVerif
 		p.mu.Unlock()
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "redirect_uri does not match the authorization request", Status: 400}
 	}
-	if requestedResource != "" && requestedResource != entry.Resource {
+	resource := canonicalResource(entry.Resource)
+	if resource == "" || (requestedResource != "" && canonicalResource(requestedResource) != resource) {
 		p.mu.Unlock()
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "Unknown resource", Status: 400}
 	}
@@ -586,7 +706,7 @@ func (p *Provider) ExchangeAuthorizationCode(client *ClientInfo, code, codeVerif
 	delete(p.codes, code)
 	p.mu.Unlock()
 
-	resp := p.issueTokens(p.clientHash(client.ClientID), entry.Resource, entry.hbToken, entry.Scopes)
+	resp := p.issueTokens(p.clientHash(client.ClientID), resource, entry.hbToken, entry.Scopes)
 	return &resp, nil
 }
 
@@ -602,13 +722,14 @@ func (p *Provider) openRefreshToken(client *ClientInfo, refreshToken, requestedR
 	}
 	gc, _ := grant["client"].(string)
 	gr, _ := grant["resource"].(string)
+	gr = canonicalResource(gr)
 	hb, _ := grant["hb"].(string)
 	rawScope, _ := grant["scope"].(string)
 	scopes, validScopes := parseTokenScopes(rawScope)
 	if gc != p.clientHash(client.ClientID) || hb == "" || gr == "" || !validScopes {
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "Invalid or expired refresh token", Status: 400}
 	}
-	if requestedResource != "" && requestedResource != gr {
+	if requestedResource != "" && canonicalResource(requestedResource) != gr {
 		return nil, &OAuthError{Code: errCodeInvalidGrant, Description: "Unknown resource", Status: 400}
 	}
 	return &refreshGrant{clientHash: gc, resource: gr, hbToken: hb, scopes: scopes}, nil
@@ -635,7 +756,7 @@ func (p *Provider) ExchangeRefreshToken(client *ClientInfo, refreshToken, reques
 }
 
 // VerifyAccessToken decrypts and validates a bearer OAuth access token.
-// If expectedResource is non-empty, the token's resource claim must match it.
+// The token's resource claim must match a valid expected resource.
 func (p *Provider) VerifyAccessToken(token, expectedResource string) (*AuthInfo, error) {
 	grant, ok := Open(TokenAccess, token, p.Key)
 	if !ok {
@@ -648,7 +769,7 @@ func (p *Provider) VerifyAccessToken(token, expectedResource string) (*AuthInfo,
 	if hb == "" || gr == "" || !validScopes {
 		return nil, &OAuthError{Code: "invalid_token", Description: "Invalid or expired access token", Status: 401}
 	}
-	if expectedResource != "" && gr != expectedResource {
+	if expected := canonicalResource(expectedResource); expected == "" || canonicalResource(gr) != expected {
 		return nil, &OAuthError{Code: "invalid_token", Description: "Invalid or expired access token", Status: 401}
 	}
 	cid, _ := grant["client"].(string)

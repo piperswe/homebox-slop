@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { effectScope, ref } from "vue";
 
 import { useQuickAdd } from "./use-quick-add";
 
@@ -76,13 +76,23 @@ beforeEach(() => {
   vi.stubGlobal("useViewPreferences", () => preferences);
   vi.stubGlobal("useUserApi", () => api);
 });
-afterEach(() => vi.unstubAllGlobals());
+const scopes: ReturnType<typeof effectScope>[] = [];
+function scoped<T>(run: () => T): T {
+  const scope = effectScope();
+  scopes.push(scope);
+  return scope.run(run)!;
+}
+
+afterEach(() => {
+  for (const scope of scopes.splice(0)) scope.stop();
+  vi.unstubAllGlobals();
+});
 
 const file = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 const stored = (collection = "home") => JSON.parse(data.get(`homebox/quick-add/v1/u${run}/${collection}`)!);
 
 async function session(patch = {}) {
-  const quickAdd = useQuickAdd()!;
+  const quickAdd = scoped(useQuickAdd)!;
   await quickAdd.configure({
     baseName: "Holiday Box",
     locationId: "loc",
@@ -101,6 +111,22 @@ describe("useQuickAdd", () => {
     expect(useQuickAdd()).toBeNull();
     expect(data.size).toBe(0);
     expect(api.items.create).not.toHaveBeenCalled();
+  });
+
+  it("keeps the draft if upload claim storage is unavailable", async () => {
+    vi.stubGlobal("navigator", {});
+    const quickAdd = await session();
+    const write = localStorage.setItem;
+    vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
+      if (key.includes("/upload/") && key.endsWith("/claim")) {
+        throw new DOMException("Upload claim unavailable", "QuotaExceededError");
+      }
+      write(key, value);
+    });
+    expect(await quickAdd.save()).toEqual({ kind: "busy" });
+    expect(api.items.create).not.toHaveBeenCalled();
+    expect(quickAdd.state.photos).toHaveLength(1);
+    expect(quickAdd.interrupted.value).toEqual([]);
   });
 
   it("counts up after each save, clears the photos and keeps the defaults", async () => {
@@ -129,7 +155,7 @@ describe("useQuickAdd", () => {
   });
 
   it("needs a photo", async () => {
-    const quickAdd = useQuickAdd()!;
+    const quickAdd = scoped(useQuickAdd)!;
     quickAdd.configure({ baseName: "Box", locationId: "loc" });
     expect((await quickAdd.save()).kind).toBe("ignored");
     expect(api.items.create).not.toHaveBeenCalled();
@@ -205,7 +231,7 @@ describe("useQuickAdd", () => {
     });
   });
 
-  it("asks to check a create that was under way when the page was lost", () => {
+  it("asks to check a create that was under way when the page was lost", async () => {
     data.set(
       `homebox/quick-add/v1/u${run}/home`,
       JSON.stringify({
@@ -215,9 +241,9 @@ describe("useQuickAdd", () => {
         },
       })
     );
-    const quickAdd = useQuickAdd()!;
+    const quickAdd = scoped(useQuickAdd)!;
     expect(quickAdd.unresolved.value).toMatchObject([{ name: "Box 4" }]);
-    expect(quickAdd.interrupted.value).toMatchObject([{ itemId: "three" }]);
+    await vi.waitFor(() => expect(quickAdd.interrupted.value).toMatchObject([{ itemId: "three" }]));
   });
 
   it("keeps an ambiguous 200 HTML upload in the manual follow-up report", async () => {
@@ -244,7 +270,7 @@ describe("useQuickAdd", () => {
     expect(report).toMatchObject({ itemId: "item-1", failedNames: ["a"] });
     expect(quickAdd.state.failedPhotos[report!.saveId]).toHaveLength(1);
 
-    quickAdd.dismiss(report!.saveId);
+    quickAdd.dismissReport(report!.saveId);
     expect(quickAdd.reports.value).toEqual([]);
     expect(quickAdd.state.failedPhotos).toEqual({});
   });
@@ -302,7 +328,7 @@ describe("useQuickAdd", () => {
   });
 
   it("holds at most five photos with one primary, however they arrive", async () => {
-    const quickAdd = useQuickAdd()!;
+    const quickAdd = scoped(useQuickAdd)!;
     const [first, second] = await Promise.all([
       quickAdd.addFiles([file("a"), file("b"), file("c")]),
       quickAdd.addFiles([file("d"), file("e"), file("f")]),
@@ -349,11 +375,11 @@ describe("useQuickAdd", () => {
         removeItem: (key: string) => void data.delete(key),
       });
       vi.resetModules();
-      const first = (await import("./use-quick-add")).useQuickAdd()!;
+      const first = scoped((await import("./use-quick-add")).useQuickAdd)!;
       await first.configure({ baseName: "Holiday Box", locationId: "loc" });
       await first.addFiles([file("a")]);
       vi.resetModules();
-      const other = (await import("./use-quick-add")).useQuickAdd()!;
+      const other = scoped((await import("./use-quick-add")).useQuickAdd)!;
       await other.addFiles([file("b")]);
       return [first, other] as const;
     }
@@ -451,12 +477,12 @@ describe("useQuickAdd", () => {
 
         await vi.waitFor(() => expect(other.reports.value).toHaveLength(1));
         const { saveId } = other.reports.value[0]!;
-        await other.dismiss(saveId);
+        await other.dismissReport(saveId);
         expect(other.reports.value).toEqual([]);
         expect(first.reports.value).toMatchObject([{ saveId, failedNames: ["a"] }]);
         expect(first.state.failedPhotos[saveId]).toHaveLength(1);
 
-        first.dismiss(saveId);
+        first.dismissReport(saveId);
         expect(first.reports.value).toEqual([]);
         expect(first.state.failedPhotos).toEqual({});
       }

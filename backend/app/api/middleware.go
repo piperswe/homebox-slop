@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
+	"github.com/sysadminsmedia/homebox/backend/internal/mcp/oauth"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
@@ -144,23 +144,9 @@ func (a *app) mwRoles(rm RoleMode, required ...string) errchain.Middleware {
 
 type KeyFunc func(r *http.Request) (string, error)
 
-func getBearer(r *http.Request) (string, error) {
-	auth := r.Header.Get("Authorization")
-	if auth == "" {
-		return "", errors.New("authorization header is required")
-	}
-
-	return auth, nil
-}
-
 func getQuery(r *http.Request) (string, error) {
 	token := r.URL.Query().Get("access_token")
 	if token == "" {
-		return "", errors.New("access_token query is required")
-	}
-
-	token, err := url.QueryUnescape(token)
-	if err != nil {
 		return "", errors.New("access_token query is required")
 	}
 
@@ -207,7 +193,17 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 		var requestToken string
 		tokenSource := "none"
 
-		{
+		headers := r.Header.Values("Authorization")
+		if len(headers) != 0 {
+			if len(headers) == 1 {
+				requestToken = oauth.ExtractBearerToken(headers[0])
+			}
+			if requestToken == "" {
+				span.SetAttributes(attribute.String("auth.outcome", "invalid_header"))
+				return validate.NewRequestError(errors.New("valid authorization token is required"), http.StatusUnauthorized)
+			}
+			tokenSource = "bearer"
+		} else {
 			cookies, _ := v1.GetCookies(r)
 			if cookies != nil {
 				requestToken = cookies.Token
@@ -220,7 +216,6 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 				name string
 				fn   KeyFunc
 			}{
-				{"bearer", getBearer},
 				{"ws_protocol", getWebSocketProtocolToken},
 				{"query", getQuery},
 			}
@@ -245,13 +240,8 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 			return validate.NewRequestError(errors.New("authorization header or query is required"), http.StatusUnauthorized)
 		}
 
-		parts := strings.Fields(requestToken)
-		hadBearerPrefix := len(parts) == 2 && strings.EqualFold(parts[0], "Bearer")
-		if hadBearerPrefix {
-			requestToken = parts[1]
-		}
 		span.SetAttributes(
-			attribute.Bool("auth.token.had_bearer_prefix", hadBearerPrefix),
+			attribute.Bool("auth.token.had_bearer_prefix", tokenSource == "bearer"),
 			attribute.Int("auth.token.length", len(requestToken)),
 		)
 

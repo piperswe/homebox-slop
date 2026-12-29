@@ -4,7 +4,7 @@
   import MdiRefresh from "~icons/mdi/refresh";
   import { classifyPull, isRefreshableRoute, PULL_THRESHOLD } from "~~/lib/mobile/pull";
   import { useTagStore } from "~/stores/tags";
-  import { useConnectivity } from "~~/composables/use-connectivity";
+  import { useConnectivity, withManualRefresh } from "~~/composables/use-connectivity";
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
@@ -97,7 +97,7 @@
     try {
       // Cut off, the reloads would be answered from the cache and pass for new.
       const reachable = !readOnly.value || (await retry()) === "online";
-      if (!reachable || !(await runPageRefresh())) {
+      if (!reachable || !(await withManualRefresh(runPageRefresh))) {
         toast.error(t("components.app.pull_to_refresh.failed"));
       }
     } finally {
@@ -114,9 +114,9 @@
   });
   useEventListener("touchcancel", reset);
 
-  // Where we handle the pull, keep the browser from reloading the page as well.
+  // Protect mobile drafts on routes where the app does not handle a pull.
   watchEffect(() => {
-    document.documentElement.classList.toggle("pull-refresh-route", enabled.value);
+    document.documentElement.classList.toggle("pull-refresh-route", isMobile.value);
   });
   onUnmounted(() => document.documentElement.classList.remove("pull-refresh-route"));
 </script>

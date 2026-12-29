@@ -192,6 +192,11 @@ func (p *OIDCProvider) AuthenticateWithBaseURL(baseURL, expectedNonce, pkceVerif
 // nonce, enforces the email-verification and group policies, and returns the
 // identity the provider vouched for.
 func (p *OIDCProvider) verifyCallback(baseURL, expectedNonce, pkceVerifier string, r *http.Request) (services.OIDCIdentity, error) {
+	if origin, ok := httputil.NormalizeOrigin(baseURL); ok {
+		baseURL = origin
+	} else {
+		return services.OIDCIdentity{}, fmt.Errorf("OIDC request origin is unavailable")
+	}
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		return services.OIDCIdentity{}, fmt.Errorf("missing authorization code")
@@ -521,10 +526,10 @@ func (p *OIDCProvider) startFlow(w http.ResponseWriter, r *http.Request, linkUID
 
 	// Get base URL from request
 	baseURL := p.getBaseURL(r)
-	domain, err := oidcCookieDomain(baseURL, r.Host)
-	if err != nil {
-		return "", err
+	if baseURL == "" {
+		return "", fmt.Errorf("OIDC request origin is unavailable")
 	}
+	domain := httputil.CookieDomain(baseURL)
 
 	// Store state in session cookie for validation
 	http.SetCookie(w, &http.Cookie{
@@ -613,10 +618,10 @@ func (p *OIDCProvider) HandleLinkCallback(w http.ResponseWriter, r *http.Request
 func (p *OIDCProvider) checkCallback(w http.ResponseWriter, r *http.Request, link bool) (baseURL, nonce, pkceVerifier, validatedState string, err error) {
 	// Helper to clear state cookie using computed domain
 	baseURL = p.getBaseURL(r)
-	domain, err := oidcCookieDomain(baseURL, r.Host)
-	if err != nil {
-		return "", "", "", "", err
+	if baseURL == "" {
+		return "", "", "", "", fmt.Errorf("OIDC request origin is unavailable")
 	}
+	domain := httputil.CookieDomain(baseURL)
 	clearCookies := func() {
 		http.SetCookie(w, &http.Cookie{
 			Name:     "oidc_state",
@@ -749,21 +754,6 @@ func generatePKCEVerifier() (string, error) {
 func generatePKCEChallenge(verifier string) string {
 	hash := sha256.Sum256([]byte(verifier))
 	return base64.RawURLEncoding.EncodeToString(hash[:])
-}
-
-func noPort(host string) string {
-	return strings.Split(host, ":")[0]
-}
-
-func oidcCookieDomain(baseURL, host string) (string, error) {
-	parsed, err := url.Parse(baseURL)
-	if err != nil {
-		return "", fmt.Errorf("invalid OIDC callback origin: %w", err)
-	}
-	if domain := parsed.Hostname(); domain != "" {
-		return domain, nil
-	}
-	return noPort(host), nil
 }
 
 func (p *OIDCProvider) getBaseURL(r *http.Request) string {

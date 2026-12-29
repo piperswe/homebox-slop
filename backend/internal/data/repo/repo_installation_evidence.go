@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/google/uuid"
@@ -18,8 +19,12 @@ import (
 )
 
 func validateInstallationChanges(ctx context.Context, db *ent.Client, gid uuid.UUID, states map[uuid.UUID]installationState, changes []installationState, today string) error {
+	previous := make(map[uuid.UUID]installationState, len(changes))
 	for _, change := range changes {
 		old := states[change.ID]
+		if _, seen := previous[change.ID]; !seen {
+			previous[change.ID] = old
+		}
 		if !change.Voided {
 			if err := validateFitmentIdentity(ctx, db, gid, old, change); err != nil {
 				return err
@@ -39,7 +44,7 @@ func validateInstallationChanges(ctx context.Context, db *ent.Client, gid uuid.U
 	if err := checkComponentInstallations(ctx, db, gid, states); err != nil {
 		return err
 	}
-	return validateInstallationEvidence(ctx, db, gid, states)
+	return validateInstallationEvidence(ctx, db, gid, states, previous)
 }
 
 // Equipment roles can have different display names for the same component and
@@ -115,7 +120,7 @@ func validateFitmentIdentity(ctx context.Context, db *ent.Client, gid uuid.UUID,
 	return nil
 }
 
-func validateInstallationEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, states map[uuid.UUID]installationState) error {
+func validateInstallationEvidence(ctx context.Context, db *ent.Client, gid uuid.UUID, states, previous map[uuid.UUID]installationState) error {
 	byPart := make(map[uuid.UUID][]garage.Installation)
 	var readingIDs []uuid.UUID
 	var lineIDs []uuid.UUID
@@ -151,11 +156,15 @@ func validateInstallationEvidence(ctx context.Context, db *ent.Client, gid uuid.
 		if state.Voided {
 			continue
 		}
-		if err := checkMountBoundary(state, state.Start, true, state.StartReadings, state.FitLineID, gid, byPart, readings, lines, timeline); err != nil {
+		old, changed := previous[state.ID]
+		unchanged := old.ID == state.ID && !old.Voided && old.PartID == state.PartID && old.HostID == state.HostID && sameRole(old.RoleID, state.RoleID)
+		legacyFit := !changed || (unchanged && old.Start == state.Start && sameRole(old.FitLineID, state.FitLineID) && maps.Equal(old.StartReadings, state.StartReadings))
+		if err := checkMountBoundary(state, state.Start, true, state.StartReadings, state.FitLineID, gid, byPart, readings, lines, timeline, legacyFit); err != nil {
 			return err
 		}
 		if state.End != nil {
-			if err := checkMountBoundary(state, *state.End, false, state.EndReadings, state.RemovalLineID, gid, byPart, readings, lines, timeline); err != nil {
+			legacyRemoval := !changed || (unchanged && old.End != nil && *old.End == *state.End && sameRole(old.RemovalLineID, state.RemovalLineID) && maps.Equal(old.EndReadings, state.EndReadings))
+			if err := checkMountBoundary(state, *state.End, false, state.EndReadings, state.RemovalLineID, gid, byPart, readings, lines, timeline, legacyRemoval); err != nil {
 				return err
 			}
 		} else if state.RemovalLineID != nil {
@@ -191,7 +200,7 @@ func loadInstallationEvidenceLines(ctx context.Context, db *ent.Client, ids []uu
 }
 
 func checkMountBoundary(state installationState, at garage.UsagePoint, opening bool, links map[uuid.UUID]uuid.UUID, lineID *uuid.UUID,
-	gid uuid.UUID, byPart map[uuid.UUID][]garage.Installation, readings map[uuid.UUID]*ent.UsageReading, lines map[uuid.UUID]*ent.ServiceLine, timeline wheelTimeline) error {
+	gid uuid.UUID, byPart map[uuid.UUID][]garage.Installation, readings map[uuid.UUID]*ent.UsageReading, lines map[uuid.UUID]*ent.ServiceLine, timeline wheelTimeline, legacyCoverage bool) error {
 	for meterID, readingID := range links {
 		reading := readings[readingID]
 		if reading == nil || reading.MeterID != meterID || !installationAncestorAt(state.HostID, reading.Edges.Meter.EntityID, at, opening, byPart) {
@@ -216,12 +225,12 @@ func checkMountBoundary(state installationState, at garage.UsagePoint, opening b
 		return fmt.Errorf("%w: choose a performed service operation as installation evidence", garage.ErrInstallationConflict)
 	}
 	if visit := line.Edges.Visit; visit != nil && visit.GroupID == gid &&
-		(visit.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(visit.EntityID, state.PartID, at, opening, line)) {
+		(visit.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(visit.EntityID, state.PartID, at, opening, line, legacyCoverage)) {
 		if types.DateFromDBTime(visit.Edges.Entry.Date).String() == at.Date {
 			return nil
 		}
 	} else if history := line.Edges.HistoricalEvent; history != nil && history.GroupID == gid &&
-		(history.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(history.EntityID, state.PartID, at, opening, line)) {
+		(history.EntityID == state.HostID && sameRole(line.RoleID, state.RoleID) || timeline.supportsWheelBoundary(history.EntityID, state.PartID, at, opening, line, legacyCoverage)) {
 		if history.DateFrom == "" || (history.DateFrom <= at.Date && history.DateTo >= at.Date) {
 			return nil
 		}

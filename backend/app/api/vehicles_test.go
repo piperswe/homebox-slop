@@ -53,6 +53,13 @@ func TestGarageVehicleRESTAndMCPParity(t *testing.T) {
 		return res
 	}
 
+	setup := do(http.MethodGet, "/api/v1/entities/"+other.String()+"/vehicle", nil, o.gid)
+	require.Equal(t, http.StatusOK, setup.Code)
+	require.JSONEq(t, setup.Body.String(), o.ok("vehicles_get", map[string]any{"id": other}))
+	for _, cursor := range []string{uuid.Nil.String(), "", "invalid"} {
+		o.fails("vehicles_list", map[string]any{"cursor": cursor}, "validation_error")
+	}
+
 	put := do(http.MethodPut, path, repo.VehicleUpdate{Kind: testGarageAutomobile, VIN: vin, RequestKey: "rest-enable"}, o.gid)
 	require.Equal(t, http.StatusOK, put.Code, put.Body.String())
 	require.NotContains(t, put.Body.String(), vin)

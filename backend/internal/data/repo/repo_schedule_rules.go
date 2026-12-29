@@ -45,6 +45,7 @@ type ScheduleLimitSettings struct {
 	SourceDays      int              `json:"sourceDays,omitempty"`
 	SourceAmount    string           `json:"sourceAmount,omitempty"`
 	SourceUnit      string           `json:"sourceUnit,omitempty"`
+	catalogBaseline string
 }
 
 type ScheduleRuleDefinition struct {
@@ -347,7 +348,7 @@ func optionalScheduleID(value *uuid.UUID) uuid.UUID {
 
 func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, baseline garage.ServiceDateRange, limit *ScheduleLimitSettings) (string, error) {
 	if limit.MeterID == nil {
-		if limit.Amount != "" || limit.Unit != "" || limit.LeadUsage != "" || limit.BaselineReading != nil || limit.BaselineTotal != "" || limit.SourceAmount != "" || limit.SourceUnit != "" {
+		if limit.Amount != "" || limit.Unit != "" || limit.LeadUsage != "" || limit.BaselineReading != nil || limit.BaselineTotal != "" || limit.catalogBaseline != "" || limit.SourceAmount != "" || limit.SourceUnit != "" {
 			return "", fmt.Errorf("%w: usage thresholds and baselines require a meter", garage.ErrServiceInterval)
 		}
 		return "", nil
@@ -371,7 +372,12 @@ func resolveScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 		}
 		readingDay = reading.ObservedDate
 	}
-	if limit.BaselineTotal != "" {
+	if limit.catalogBaseline != "" {
+		if limit.BaselineReading != nil || !validRestoredScheduleQuantity(limit.catalogBaseline) {
+			return "", garage.ErrServiceInterval
+		}
+		limit.BaselineTotal = limit.catalogBaseline
+	} else if limit.BaselineTotal != "" {
 		value, err := garage.NormalizeQuantity(limit.BaselineTotal, limit.Unit, limit.Dimension)
 		if err != nil {
 			return "", err

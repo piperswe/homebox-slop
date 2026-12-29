@@ -37,7 +37,7 @@ type ScheduleDecisionQuery struct {
 	withUntilMeter       *UsageMeterQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the ScheduleDecisionQuery builder.
@@ -74,7 +74,7 @@ func (_q *ScheduleDecisionQuery) Order(o ...scheduledecision.OrderOption) *Sched
 // QueryScheduleRevision chains the current query on the "schedule_revision" edge.
 func (_q *ScheduleDecisionQuery) QueryScheduleRevision() *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleDecisionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -89,14 +89,14 @@ func (_q *ScheduleDecisionQuery) QueryScheduleRevision() *ScheduleRuleRevisionQu
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryBaselineLine chains the current query on the "baseline_line" edge.
 func (_q *ScheduleDecisionQuery) QueryBaselineLine() *ServiceLineQuery {
 	query := (&ServiceLineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleDecisionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -111,14 +111,14 @@ func (_q *ScheduleDecisionQuery) QueryBaselineLine() *ServiceLineQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryContext chains the current query on the "context" edge.
 func (_q *ScheduleDecisionQuery) QueryContext() *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleDecisionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -133,14 +133,14 @@ func (_q *ScheduleDecisionQuery) QueryContext() *ScheduleContextQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryConditionReport chains the current query on the "condition_report" edge.
 func (_q *ScheduleDecisionQuery) QueryConditionReport() *ScheduleConditionReportQuery {
 	query := (&ScheduleConditionReportClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleDecisionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -155,14 +155,14 @@ func (_q *ScheduleDecisionQuery) QueryConditionReport() *ScheduleConditionReport
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryWheelMeasurement chains the current query on the "wheel_measurement" edge.
 func (_q *ScheduleDecisionQuery) QueryWheelMeasurement() *GarageWheelMeasurementQuery {
 	query := (&GarageWheelMeasurementClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleDecisionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -177,14 +177,14 @@ func (_q *ScheduleDecisionQuery) QueryWheelMeasurement() *GarageWheelMeasurement
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryUntilMeter chains the current query on the "until_meter" edge.
 func (_q *ScheduleDecisionQuery) QueryUntilMeter() *UsageMeterQuery {
 	query := (&UsageMeterClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *ScheduleDecisionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -199,7 +199,7 @@ func (_q *ScheduleDecisionQuery) QueryUntilMeter() *UsageMeterQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -219,7 +219,7 @@ func (_q *ScheduleDecisionQuery) First(ctx context.Context) (*ScheduleDecision, 
 // FirstX is like First, but panics if an error occurs.
 func (_q *ScheduleDecisionQuery) FirstX(ctx context.Context) *ScheduleDecision {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -242,7 +242,7 @@ func (_q *ScheduleDecisionQuery) FirstID(ctx context.Context) (id uuid.UUID, err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *ScheduleDecisionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -324,7 +324,7 @@ func (_q *ScheduleDecisionQuery) AllX(ctx context.Context) []*ScheduleDecision {
 
 // IDs executes the query and returns a list of ScheduleDecision IDs.
 func (_q *ScheduleDecisionQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -403,7 +403,7 @@ func (_q *ScheduleDecisionQuery) Clone() *ScheduleDecisionQuery {
 		withUntilMeter:       _q.withUntilMeter.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -537,8 +537,8 @@ func (_q *ScheduleDecisionQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -821,7 +821,7 @@ func (_q *ScheduleDecisionQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

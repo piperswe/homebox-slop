@@ -28,7 +28,7 @@ type UserGroupQuery struct {
 	withGroup  *GroupQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the UserGroupQuery builder.
@@ -65,7 +65,7 @@ func (_q *UserGroupQuery) Order(o ...usergroup.OrderOption) *UserGroupQuery {
 // QueryUser chains the current query on the "user" edge.
 func (_q *UserGroupQuery) QueryUser() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserGroupQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -80,14 +80,14 @@ func (_q *UserGroupQuery) QueryUser() *UserQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryGroup chains the current query on the "group" edge.
 func (_q *UserGroupQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *UserGroupQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -102,7 +102,7 @@ func (_q *UserGroupQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -122,7 +122,7 @@ func (_q *UserGroupQuery) First(ctx context.Context) (*UserGroup, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *UserGroupQuery) FirstX(ctx context.Context) *UserGroup {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -230,7 +230,7 @@ func (_q *UserGroupQuery) Clone() *UserGroupQuery {
 		withGroup:  _q.withGroup.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -320,8 +320,8 @@ func (_q *UserGroupQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -443,7 +443,7 @@ func (_q *UserGroupQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

@@ -2,7 +2,13 @@
   import { TabsList, TabsTrigger } from "reka-ui";
   import type { DetailTab } from "~/composables/use-detail-tabs";
 
-  const props = defineProps<{ tabs: DetailTab[]; selected: string; label: string; linkBase?: string }>();
+  const props = defineProps<{
+    tabs: DetailTab[];
+    selected: string;
+    label: string;
+    linkBase?: string;
+    currentLink?: string;
+  }>();
   const emit = defineEmits<{ select: [tab: string] }>();
   const tabClass =
     "inline-flex min-h-10 items-center justify-center rounded-md px-3 py-2 text-center text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm";
@@ -37,6 +43,7 @@
         v-for="tab in tabs"
         :key="tab.id"
         data-section-link
+        :aria-current="currentLink === tab.id ? 'page' : undefined"
         :to="{ path: linkBase, query: tab.id === 'overview' ? {} : { tab: tab.id } }"
         :class="tabClass"
       >

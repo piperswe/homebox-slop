@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/servicevisit"
 )
 
+// InvoiceCandidate describes a possible existing charge and its evidence state.
 type InvoiceCandidate struct {
 	ID       uuid.UUID `json:"id"`
 	Revision int       `json:"revision"`
@@ -30,6 +31,8 @@ type InvoiceCandidate struct {
 	Amount   *int64    `json:"amount,omitempty" extensions:"x-nullable,x-omitempty"`
 	Linked   bool      `json:"linked"`
 }
+
+// InvoiceCandidates contains one page of possible invoice matches.
 type InvoiceCandidates struct {
 	Total      int                `json:"total"`
 	Candidates []InvoiceCandidate `json:"candidates"`
@@ -42,6 +45,8 @@ func invoiceVisits(db *ent.Client, gid, item uuid.UUID, number string) *ent.Serv
 		}))
 	})
 }
+
+// InvoiceCandidates searches visits belonging to the captured item and collection.
 func (r *GarageRepository) InvoiceCandidates(ctx context.Context, draft *ent.CaptureDraft, number, shop string, offset int) (InvoiceCandidates, error) {
 	out := InvoiceCandidates{Candidates: []InvoiceCandidate{}}
 	if strings.TrimSpace(number) == "" {
@@ -109,6 +114,7 @@ func (r *GarageRepository) InvoiceCandidates(ctx context.Context, draft *ent.Cap
 	return out, nil
 }
 
+// ReuseCaptureInvoice attaches the source to a matching visit without recording a second charge.
 // The same scoped predicates run under the capture writer lock. The visit
 // revision guards changes to cost, provider, date and existing evidence.
 func ReuseCaptureInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraft, source CaptureAttachment, id uuid.UUID, revision int, number, key, location string, now time.Time) error {
@@ -137,13 +143,16 @@ func ReuseCaptureInvoice(ctx context.Context, tx *ent.Tx, draft *ent.CaptureDraf
 	return SaveCaptureSource(ctx, tx, draft, doc, CaptureFact{Kind: captureVisitFact, ID: id, SourceKey: key, Location: location}, now)
 }
 
+// ErrInvoiceMatchesChanged indicates that a reviewed set of charges needs another decision.
 var ErrInvoiceMatchesChanged = errors.New("invoice matches changed")
 
+// InvoiceRejection records the version of a visit dismissed by the reviewer.
 type InvoiceRejection struct {
 	ID       uuid.UUID `json:"id"`
 	Revision int       `json:"revision"`
 }
 
+// CheckNewInvoice checks the review against current visits before recording a charge.
 // Check every page the reviewer dismissed against the locked state. A scan
 // already used as evidence cannot create another charge even if its number
 // is edited or cleared. Each independent scan also retains its content-based source key.

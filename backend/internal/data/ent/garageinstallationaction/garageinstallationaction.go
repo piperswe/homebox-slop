@@ -29,6 +29,8 @@ const (
 	FieldActorLabel = "actor_label"
 	// FieldReason holds the string denoting the reason field in the database.
 	FieldReason = "reason"
+	// FieldWheelWarnings holds the string denoting the wheel_warnings field in the database.
+	FieldWheelWarnings = "wheel_warnings"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
 	EdgeGroup = "group"
 	// EdgeUndoOf holds the string denoting the undo_of edge name in mutations.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldKind,
 	FieldActorLabel,
 	FieldReason,
+	FieldWheelWarnings,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -145,6 +148,11 @@ func ByActorLabel(opts ...sql.OrderTermOption) OrderOption {
 // ByReason orders the results by the reason field.
 func ByReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReason, opts...).ToFunc()
+}
+
+// ByWheelWarnings orders the results by the wheel_warnings field.
+func ByWheelWarnings(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWheelWarnings, opts...).ToFunc()
 }
 
 // ByGroupField orders the results by group field.

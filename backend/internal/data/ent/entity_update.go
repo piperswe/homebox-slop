@@ -39,6 +39,110 @@ func (_u *EntityUpdate) Where(ps ...predicate.Entity) *EntityUpdate {
 	return _u
 }
 
+// SetSearchFoldName sets the "search_fold_name" field.
+func (_u *EntityUpdate) SetSearchFoldName(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldName(v)
+	return _u
+}
+
+// ClearSearchFoldName clears the value of the "search_fold_name" field.
+func (_u *EntityUpdate) ClearSearchFoldName() *EntityUpdate {
+	_u.mutation.ClearSearchFoldName()
+	return _u
+}
+
+// SetSearchFoldDescription sets the "search_fold_description" field.
+func (_u *EntityUpdate) SetSearchFoldDescription(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldDescription(v)
+	return _u
+}
+
+// ClearSearchFoldDescription clears the value of the "search_fold_description" field.
+func (_u *EntityUpdate) ClearSearchFoldDescription() *EntityUpdate {
+	_u.mutation.ClearSearchFoldDescription()
+	return _u
+}
+
+// SetSearchFoldSerialNumber sets the "search_fold_serial_number" field.
+func (_u *EntityUpdate) SetSearchFoldSerialNumber(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldSerialNumber(v)
+	return _u
+}
+
+// ClearSearchFoldSerialNumber clears the value of the "search_fold_serial_number" field.
+func (_u *EntityUpdate) ClearSearchFoldSerialNumber() *EntityUpdate {
+	_u.mutation.ClearSearchFoldSerialNumber()
+	return _u
+}
+
+// SetSearchFoldModelNumber sets the "search_fold_model_number" field.
+func (_u *EntityUpdate) SetSearchFoldModelNumber(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldModelNumber(v)
+	return _u
+}
+
+// ClearSearchFoldModelNumber clears the value of the "search_fold_model_number" field.
+func (_u *EntityUpdate) ClearSearchFoldModelNumber() *EntityUpdate {
+	_u.mutation.ClearSearchFoldModelNumber()
+	return _u
+}
+
+// SetSearchFoldManufacturer sets the "search_fold_manufacturer" field.
+func (_u *EntityUpdate) SetSearchFoldManufacturer(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldManufacturer(v)
+	return _u
+}
+
+// ClearSearchFoldManufacturer clears the value of the "search_fold_manufacturer" field.
+func (_u *EntityUpdate) ClearSearchFoldManufacturer() *EntityUpdate {
+	_u.mutation.ClearSearchFoldManufacturer()
+	return _u
+}
+
+// SetSearchFoldNotes sets the "search_fold_notes" field.
+func (_u *EntityUpdate) SetSearchFoldNotes(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldNotes(v)
+	return _u
+}
+
+// ClearSearchFoldNotes clears the value of the "search_fold_notes" field.
+func (_u *EntityUpdate) ClearSearchFoldNotes() *EntityUpdate {
+	_u.mutation.ClearSearchFoldNotes()
+	return _u
+}
+
+// SetSearchFoldPurchaseFrom sets the "search_fold_purchase_from" field.
+func (_u *EntityUpdate) SetSearchFoldPurchaseFrom(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldPurchaseFrom(v)
+	return _u
+}
+
+// ClearSearchFoldPurchaseFrom clears the value of the "search_fold_purchase_from" field.
+func (_u *EntityUpdate) ClearSearchFoldPurchaseFrom() *EntityUpdate {
+	_u.mutation.ClearSearchFoldPurchaseFrom()
+	return _u
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_u *EntityUpdate) SetSearchFoldWrite(v string) *EntityUpdate {
+	_u.mutation.SetSearchFoldWrite(v)
+	return _u
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableSearchFoldWrite(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetSearchFoldWrite(*v)
+	}
+	return _u
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (_u *EntityUpdate) ClearSearchFoldWrite() *EntityUpdate {
+	_u.mutation.ClearSearchFoldWrite()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *EntityUpdate) SetUpdatedAt(v time.Time) *EntityUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -1067,7 +1171,9 @@ func (_u *EntityUpdate) RemoveAttachments(v ...*Attachment) *EntityUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *EntityUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -1094,11 +1200,15 @@ func (_u *EntityUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EntityUpdate) defaults() {
+func (_u *EntityUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if entity.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entity.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := entity.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -1193,6 +1303,54 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.SearchFoldName(); ok {
+		_spec.SetField(entity.FieldSearchFoldName, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldNameCleared() {
+		_spec.ClearField(entity.FieldSearchFoldName, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldDescription(); ok {
+		_spec.SetField(entity.FieldSearchFoldDescription, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldDescriptionCleared() {
+		_spec.ClearField(entity.FieldSearchFoldDescription, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldSerialNumber(); ok {
+		_spec.SetField(entity.FieldSearchFoldSerialNumber, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldSerialNumberCleared() {
+		_spec.ClearField(entity.FieldSearchFoldSerialNumber, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldModelNumber(); ok {
+		_spec.SetField(entity.FieldSearchFoldModelNumber, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldModelNumberCleared() {
+		_spec.ClearField(entity.FieldSearchFoldModelNumber, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldManufacturer(); ok {
+		_spec.SetField(entity.FieldSearchFoldManufacturer, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldManufacturerCleared() {
+		_spec.ClearField(entity.FieldSearchFoldManufacturer, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldNotes(); ok {
+		_spec.SetField(entity.FieldSearchFoldNotes, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldNotesCleared() {
+		_spec.ClearField(entity.FieldSearchFoldNotes, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldPurchaseFrom(); ok {
+		_spec.SetField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldPurchaseFromCleared() {
+		_spec.ClearField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(entity.FieldSearchFoldWrite, field.TypeString, value)
+	}
+	if _u.mutation.SearchFoldWriteCleared() {
+		_spec.ClearField(entity.FieldSearchFoldWrite, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(entity.FieldUpdatedAt, field.TypeTime, value)
@@ -1911,6 +2069,110 @@ type EntityUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *EntityMutation
+}
+
+// SetSearchFoldName sets the "search_fold_name" field.
+func (_u *EntityUpdateOne) SetSearchFoldName(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldName(v)
+	return _u
+}
+
+// ClearSearchFoldName clears the value of the "search_fold_name" field.
+func (_u *EntityUpdateOne) ClearSearchFoldName() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldName()
+	return _u
+}
+
+// SetSearchFoldDescription sets the "search_fold_description" field.
+func (_u *EntityUpdateOne) SetSearchFoldDescription(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldDescription(v)
+	return _u
+}
+
+// ClearSearchFoldDescription clears the value of the "search_fold_description" field.
+func (_u *EntityUpdateOne) ClearSearchFoldDescription() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldDescription()
+	return _u
+}
+
+// SetSearchFoldSerialNumber sets the "search_fold_serial_number" field.
+func (_u *EntityUpdateOne) SetSearchFoldSerialNumber(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldSerialNumber(v)
+	return _u
+}
+
+// ClearSearchFoldSerialNumber clears the value of the "search_fold_serial_number" field.
+func (_u *EntityUpdateOne) ClearSearchFoldSerialNumber() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldSerialNumber()
+	return _u
+}
+
+// SetSearchFoldModelNumber sets the "search_fold_model_number" field.
+func (_u *EntityUpdateOne) SetSearchFoldModelNumber(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldModelNumber(v)
+	return _u
+}
+
+// ClearSearchFoldModelNumber clears the value of the "search_fold_model_number" field.
+func (_u *EntityUpdateOne) ClearSearchFoldModelNumber() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldModelNumber()
+	return _u
+}
+
+// SetSearchFoldManufacturer sets the "search_fold_manufacturer" field.
+func (_u *EntityUpdateOne) SetSearchFoldManufacturer(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldManufacturer(v)
+	return _u
+}
+
+// ClearSearchFoldManufacturer clears the value of the "search_fold_manufacturer" field.
+func (_u *EntityUpdateOne) ClearSearchFoldManufacturer() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldManufacturer()
+	return _u
+}
+
+// SetSearchFoldNotes sets the "search_fold_notes" field.
+func (_u *EntityUpdateOne) SetSearchFoldNotes(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldNotes(v)
+	return _u
+}
+
+// ClearSearchFoldNotes clears the value of the "search_fold_notes" field.
+func (_u *EntityUpdateOne) ClearSearchFoldNotes() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldNotes()
+	return _u
+}
+
+// SetSearchFoldPurchaseFrom sets the "search_fold_purchase_from" field.
+func (_u *EntityUpdateOne) SetSearchFoldPurchaseFrom(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldPurchaseFrom(v)
+	return _u
+}
+
+// ClearSearchFoldPurchaseFrom clears the value of the "search_fold_purchase_from" field.
+func (_u *EntityUpdateOne) ClearSearchFoldPurchaseFrom() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldPurchaseFrom()
+	return _u
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_u *EntityUpdateOne) SetSearchFoldWrite(v string) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldWrite(v)
+	return _u
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableSearchFoldWrite(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetSearchFoldWrite(*v)
+	}
+	return _u
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (_u *EntityUpdateOne) ClearSearchFoldWrite() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldWrite()
+	return _u
 }
 
 // SetUpdatedAt sets the "updated_at" field.
@@ -2954,7 +3216,9 @@ func (_u *EntityUpdateOne) Select(field string, fields ...string) *EntityUpdateO
 
 // Save executes the query and returns the updated Entity entity.
 func (_u *EntityUpdateOne) Save(ctx context.Context) (*Entity, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -2981,11 +3245,15 @@ func (_u *EntityUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EntityUpdateOne) defaults() {
+func (_u *EntityUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if entity.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entity.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := entity.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -3097,6 +3365,54 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.SearchFoldName(); ok {
+		_spec.SetField(entity.FieldSearchFoldName, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldNameCleared() {
+		_spec.ClearField(entity.FieldSearchFoldName, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldDescription(); ok {
+		_spec.SetField(entity.FieldSearchFoldDescription, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldDescriptionCleared() {
+		_spec.ClearField(entity.FieldSearchFoldDescription, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldSerialNumber(); ok {
+		_spec.SetField(entity.FieldSearchFoldSerialNumber, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldSerialNumberCleared() {
+		_spec.ClearField(entity.FieldSearchFoldSerialNumber, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldModelNumber(); ok {
+		_spec.SetField(entity.FieldSearchFoldModelNumber, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldModelNumberCleared() {
+		_spec.ClearField(entity.FieldSearchFoldModelNumber, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldManufacturer(); ok {
+		_spec.SetField(entity.FieldSearchFoldManufacturer, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldManufacturerCleared() {
+		_spec.ClearField(entity.FieldSearchFoldManufacturer, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldNotes(); ok {
+		_spec.SetField(entity.FieldSearchFoldNotes, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldNotesCleared() {
+		_spec.ClearField(entity.FieldSearchFoldNotes, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldPurchaseFrom(); ok {
+		_spec.SetField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldPurchaseFromCleared() {
+		_spec.ClearField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(entity.FieldSearchFoldWrite, field.TypeString, value)
+	}
+	if _u.mutation.SearchFoldWriteCleared() {
+		_spec.ClearField(entity.FieldSearchFoldWrite, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(entity.FieldUpdatedAt, field.TypeTime, value)

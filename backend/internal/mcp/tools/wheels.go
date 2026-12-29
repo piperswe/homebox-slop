@@ -38,13 +38,11 @@ func wheelTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				for i := range page.TireSets {
-					redactWheelWarranty(&page.TireSets[i].WheelItemView)
-				}
-				for i := range page.MountedSets {
-					redactWheelWarranty(&page.MountedSets[i].WheelItemView)
-				}
-				return page, nil
+				return mcpTireSetsPage{
+					TireSetsPage: page,
+					TireSets:     publicTireSets(page.TireSets),
+					MountedSets:  publicTireSets(page.MountedSets),
+				}, nil
 			},
 		},
 		{
@@ -56,8 +54,7 @@ func wheelTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				view, err := env.Services.Garage.WheelItem(auth, item)
-				redactWheelWarranty(view)
-				return view, err
+				return publicWheel(view), err
 			},
 		},
 		{
@@ -73,8 +70,7 @@ func wheelTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				view, err := env.Services.Garage.SaveWheelItem(auth, item, in, time.Now())
-				redactWheelWarranty(view)
-				return view, err
+				return publicWheel(view), err
 			},
 		},
 		{
@@ -111,7 +107,7 @@ func wheelTools(env *Env) []ToolDef {
 		},
 		{
 			Name: "vehicles_change_wheel_fitment", Write: true, Description: "Preview or record wheel and tire changes in one installation batch. Review fitment warnings with the owner before confirming.",
-			InputSchema: schemaObj(map[string]any{"command": wheelFitmentSchema(), "preview": propBool("Validate without saving")}, "command"),
+			InputSchema: garagePreviewWriteSchema(map[string]any{"command": wheelFitmentSchema(), garagePreviewKey: propBool("Validate without saving")}, "command", "command"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, err := authContext(ctx)
 				if err != nil {
@@ -128,15 +124,54 @@ func wheelTools(env *Env) []ToolDef {
 	}
 }
 
-func redactWheelWarranty(view *repo.WheelItemView) {
-	if view != nil {
-		view.WarrantyDistance, view.WarrantyUnit, view.WarrantyMonths, view.WarrantyNotes = "", "", 0, ""
+// The shallow JSON fields suppress private terms promoted by WheelSpec.
+type mcpWheelItem struct {
+	repo.WheelItemView
+	WarrantyDistance *string `json:"warrantyDistance,omitempty"`
+	WarrantyUnit     *string `json:"warrantyUnit,omitempty"`
+	WarrantyMonths   *int    `json:"warrantyMonths,omitempty"`
+	WarrantyNotes    *string `json:"warrantyNotes,omitempty"`
+}
+
+func publicWheel(view *repo.WheelItemView) *mcpWheelItem {
+	if view == nil {
+		return nil
 	}
+	return &mcpWheelItem{WheelItemView: *view}
+}
+
+type mcpTireSet struct {
+	mcpWheelItem
+	Mount *repo.InstallationView `json:"mount,omitempty"`
+}
+
+type mcpTireSetsPage struct {
+	repo.TireSetsPage
+	TireSets    []mcpTireSet `json:"tireSets"`
+	MountedSets []mcpTireSet `json:"mountedSets"`
+}
+
+func publicTireSets(sets []repo.TireSetView) []mcpTireSet {
+	if sets == nil {
+		return nil
+	}
+	out := make([]mcpTireSet, len(sets))
+	for i, set := range sets {
+		out[i] = mcpTireSet{mcpWheelItem: mcpWheelItem{WheelItemView: set.WheelItemView}, Mount: set.Mount}
+	}
+	return out
 }
 
 func wheelItemSchema() map[string]any {
 	return schemaObj(map[string]any{
 		serviceRequestKey: propStr("Unique retry key"), serviceExpectedRevision: propInt("Current revision, or zero when registering", intPtr(0), nil),
+		"itemId":              propSafeID("Read-only inventory item UUID"),
+		"name":                propStr("Read-only inventory name"),
+		attachmentRevisionKey: propInt("Read-only revision of this view. Use expectedRevision for edits", intPtr(0), nil),
+		"lifecycle":           propStr("Read-only inventory lifecycle"),
+		"storage": nullableSchema(schemaObj(map[string]any{
+			"id": propSafeID("Read-only storage location UUID"), "name": propStr("Read-only storage location name"),
+		}, "id", "name")),
 		"kind":      propEnum("Physical inventory kind", garage.WheelSetKind, garage.WheelKind, garage.TireKind, garage.InnerTubeKind),
 		"layout":    propStr("Vehicle layout key for a set"),
 		"positions": map[string]any{"type": schemaTypeArray, keyItems: propStr("Covered position key"), keyMaxItems: 4},
@@ -145,13 +180,13 @@ func wheelItemSchema() map[string]any {
 		"manufactureCode": propStr("Manufacturing code"), "manufacturedOn": propStr("Manufacturing date, if known"),
 		"direction":       propEnum("Direction markings", "", "directional", "non_directional"),
 		"breakInDistance": propStr("Recorded break-in limit"), "breakInUnit": propStr("mi or km"),
-		"startingDistance": schemaObj(map[string]any{wheelMeasurementValue: propStr("Exact use before the tracked fitments"),
-			"unit": propStr("mi or km"), "complete": propBool("Whether prior use is complete")}, wheelMeasurementValue, "unit"),
+		"startingDistance": nullableSchema(schemaObj(map[string]any{wheelMeasurementValue: propStr("Exact use before the tracked fitments"),
+			"unit": propStr("mi or km"), "complete": propBool("Whether prior use is complete")}, wheelMeasurementValue, "unit")),
 	}, "kind", serviceRequestKey, serviceExpectedRevision)
 }
 
 func wheelDayPointSchema() map[string]any {
-	return schemaObj(map[string]any{"date": propStr("YYYY-MM-DD"), "time": propStr("Optional local time in HH:MM"),
+	return schemaObj(map[string]any{"date": propStr("YYYY-MM-DD"), "time": propNullableStr("Optional local time in HH:MM"),
 		wheelPointOrder: propInt("Same-day order", intPtr(1), intPtr(1000000))}, "date", wheelPointOrder)
 }
 
@@ -161,32 +196,32 @@ func wheelMeasurementSchema() map[string]any {
 		"at": wheelDayPointSchema(), "kind": propEnum("Measurement kind", garage.WheelPressure, garage.WheelTread),
 		wheelMeasurementValue: propStr("Exact observed decimal"), "unit": propEnum("Observed unit", "kPa", "kpa", "psi", "bar", "mm", "in", "in_32"),
 		"basis": propEnum("Pressure basis", "", "cold", "hot", "unknown"), wheelLocation: propStr("Tread measurement location"),
-		"position": propStr("Wheel position at measurement"), "tireId": propSafeID("Physical tire UUID when known"),
+		"position": propStr("Wheel position at measurement"), "tireId": propNullableID("Physical tire UUID when known"),
 		"positionOnly": propBool("Record the position without claiming the physical tire identity"),
-		"lineId":       propSafeID("Related measurement or inspection service line"), "reason": propStr("Correction reason"),
+		"lineId":       propNullableID("Related measurement or inspection service line"), "reason": propStr("Correction reason"),
 	}, serviceRequestKey, serviceExpectedRevision, "at", "kind", wheelMeasurementValue, "unit")
 }
 
 func wheelFitmentSchema() map[string]any {
 	boundary := schemaObj(map[string]any{wheelMeterID: propSafeID("Host meter UUID"), keyReadingID: propSafeID("Confirmed reading UUID")}, wheelMeterID, keyReadingID)
-	readings := map[string]any{"type": schemaTypeArray, keyItems: boundary, keyMaxItems: 25}
+	readings := nullableSchema(map[string]any{"type": schemaTypeArray, keyItems: boundary, keyMaxItems: 25})
 	change := schemaObj(map[string]any{
 		"kind": propEnum("Fitment change", "fit", "remove", "transfer"), keyPartID: propSafeID("Registered wheel item UUID"),
-		"installationId": propSafeID("Current installation of the part"), serviceExpectedRevision: propInt("Current installation revision", intPtr(0), nil),
-		"hostId": propSafeID("Destination inventory item UUID"), "position": propStr("Position on the destination, empty for a whole set"),
+		"installationId": propNullableID("Current installation of the part"), serviceExpectedRevision: propInt("Current installation revision", intPtr(0), nil),
+		"hostId": propNullableID("Destination inventory item UUID"), "position": propStr("Position on the destination, empty for a whole set"),
 		"at": wheelDayPointSchema(), "observed": propBool("First observed mounted, with original fit date unknown"),
-		"adapterId": propSafeID("Adapter item UUID"), "fitLineId": propSafeID("Fitting service line UUID"), "removalLineId": propSafeID("Removal service line UUID"),
-		"fitReadings": readings, "removalReadings": readings, "fitOdometerHost": propSafeID("Host of an odometer supplied in this command"),
-		"removalOdometerHost": propSafeID("Host of an odometer supplied in this command"),
+		"adapterId": propNullableID("Adapter item UUID"), "fitLineId": propNullableID("Fitting service line UUID"), "removalLineId": propNullableID("Removal service line UUID"),
+		"fitReadings": readings, "removalReadings": readings, "fitOdometerHost": propNullableID("Host of an odometer supplied in this command"),
+		"removalOdometerHost": propNullableID("Host of an odometer supplied in this command"),
 	}, "kind", keyPartID, "at")
-	odometer := schemaObj(map[string]any{"hostId": propSafeID("Host item UUID"), keyReadingID: propSafeID("Existing reading UUID"),
-		wheelMeterID: propSafeID("Distance counter UUID"), "confirmSameDay": propBool("Confirm a new reading on the same day"),
-		"observation": schemaObj(map[string]any{"at": wheelDayPointSchema(), "rawValue": propStr("Exact odometer value"), "unit": propEnum("Distance unit", "mi", "km")},
-			"at", "rawValue", "unit"),
+	odometer := schemaObj(map[string]any{"hostId": propSafeID("Host item UUID"), keyReadingID: propNullableID("Existing reading UUID"),
+		wheelMeterID: propNullableID("Distance counter UUID"), "confirmSameDay": propBool("Confirm a new reading on the same day"),
+		"observation": nullableSchema(schemaObj(map[string]any{"at": wheelDayPointSchema(), "rawValue": propStr("Exact odometer value"), "unit": propEnum("Distance unit", "mi", "km")},
+			"at", "rawValue", "unit")),
 	}, "hostId")
 	return schemaObj(map[string]any{serviceRequestKey: propStr("Unique retry key"), "reason": propStr("Explain this fitment"),
 		"rotate": propBool("Exchange positions within one vehicle or wheel set"), "confirmWarnings": propBool("The owner reviewed and confirmed the fitment warnings"),
 		"changes":   map[string]any{"type": schemaTypeArray, keyItems: change, keyMaxItems: 25},
-		"odometers": map[string]any{"type": schemaTypeArray, keyItems: odometer, keyMaxItems: 25},
-	}, serviceRequestKey, "changes")
+		"odometers": nullableSchema(map[string]any{"type": schemaTypeArray, keyItems: odometer, keyMaxItems: 25}),
+	}, "changes")
 }

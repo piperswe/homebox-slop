@@ -26,7 +26,8 @@
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { itemWrites } from "~~/lib/serial-queue";
-  import type { EntityOut, ItemDetailContext } from "~~/lib/api/types/data-contracts";
+  import { truncateUtf8, getContrastTextColor } from "~/lib/utils";
+  import type { EntityOut, EntityTemplateCreate, ItemDetailContext } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -83,7 +84,6 @@
   import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
-  import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
 
   const { t } = useI18n();
@@ -136,10 +136,12 @@
   const api = useUserApi();
 
   const itemId = computed<string>(() => route.params.id as string);
+  const pageContext = useItemDetailContext(itemId);
+  const { scopeCurrent } = pageContext;
   const meterRevision = ref(0);
   provide(itemMeterRevision, readonly(meterRevision));
   function meterChanged(changedItem: string) {
-    if (changedItem === itemId.value) meterRevision.value++;
+    if (scopeCurrent.value && changedItem === itemId.value) meterRevision.value++;
   }
   const preferences = useViewPreferences();
 
@@ -164,7 +166,7 @@
   async function keepingUploads<R extends { error: boolean; data: EntityOut }>(request: () => Promise<R>): Promise<R> {
     const seq = uploader.stored.value?.seq ?? 0;
     const response = await request();
-    if (!response.error) {
+    if (!response.error && response.data) {
       const missed = uploader.storedSince(seq, response.data.id);
       response.data = {
         ...response.data,
@@ -174,7 +176,7 @@
     return response;
   }
 
-  const unavailable = useUnavailableOffline(() => refresh());
+  const unavailable = useUnavailableOffline(() => reload());
   async function readItem(id: string) {
     if (!props.adaptive) return api.items.get(id);
     const group = tenant.value;
@@ -201,7 +203,9 @@
     return { ...response, data: { ...response.data.item, serialNumber: response.data.item.serialNumber ?? "" } };
   }
 
-  const key = props.adaptive ? ["adaptive", tenant.value, itemId.value, useId()].join("/") : itemId.value;
+  const key = props.adaptive
+    ? ["adaptive", tenant.value, itemId.value, useId()].join("/")
+    : `item-detail:${pageContext.scopeKey}:${itemId.value}`;
   const {
     data: item,
     refresh,
@@ -209,10 +213,13 @@
   } = useAsyncData(
     key,
     async () => {
-      const result = await keepingUploads(() => readItem(itemId.value));
+      const target = pageContext.capture(itemId.value);
+      if (!target.current()) return;
+      const result = await keepingUploads(() => readItem(target.id));
+      if (!target.current()) return;
       if (unavailable(result)) return;
       const { data, error } = result;
-      if (error) {
+      if (error || data?.id !== target.id) {
         toast.error(t("items.toast.failed_load_item"));
         navigateTo("/home");
         return;
@@ -222,10 +229,14 @@
     { immediate: !props.adaptive }
   );
   // Changes and reloads each replace the whole item, so they must not overlap.
-  const reload = () =>
-    props.adaptive && item.value && context.value
-      ? reloadItemDetail().catch(() => undefined)
-      : itemWrites.run(() => refresh());
+  function reload(): Promise<void> {
+    if (props.adaptive && item.value && context.value) return reloadItemDetail().catch(() => undefined);
+    const target = pageContext.capture(itemId.value);
+    return itemWrites.run(async () => {
+      // A disposed shell must not recreate its shared async-data entry.
+      if (target.current()) await refresh();
+    });
+  }
   // A bulk operation may still be writing when the user opens a result.
   // Let them navigate immediately. The editor waits for itemWrites.idle()
   // before reading the authoritative draft, and mutations remain serialized.
@@ -243,6 +254,12 @@
   } else {
     onMounted(reload);
   }
+  watch(scopeCurrent, current => {
+    if (!current) {
+      item.value = undefined;
+      context.value = undefined;
+    }
+  });
 
   // By route record: the URL may carry a trailing slash or a query.
   const isEditing = computed(() => route.matched.some(record => record.path.endsWith("/edit")));
@@ -253,12 +270,17 @@
   });
   // queued like the other reloads, so it cannot undo a change that is being saved
   function reloadItemDetail() {
-    const id = itemId.value;
+    const target = pageContext.capture(itemId.value);
     return itemWrites.run(async () => {
-      const data = unwrap(await keepingUploads(() => readItem(id)));
-      // The serialized refresh owns inventory fields. Concurrent uploads replace
-      // the object too, and keepingUploads has already reconciled their rows.
-      if (!scope.signal.aborted && itemId.value === id && item.value?.id === id) {
+      if (!target.current()) return;
+      const response = await keepingUploads(() => readItem(target.id)).catch(error => {
+        if (target.current()) throw error;
+      });
+      if (!target.current() || !response) return;
+      const data = unwrap(response);
+      if (data?.id === target.id) {
+        // Upload and removal changes are already reconciled by keepingUploads;
+        // a different item object alone is not evidence of a stale response.
         item.value = data;
       }
     });
@@ -266,11 +288,23 @@
   onPageRefresh(reloadItemDetail);
 
   watch(uploader.stored, upload => {
-    if (upload && item.value?.id === upload.itemId) {
+    if (scopeCurrent.value && upload && item.value?.id === upload.itemId) {
       item.value = {
         ...item.value,
-        attachments: withAdded(item.value.attachments, [upload.attachment]),
+        attachments: uploader.withoutRemoved(withAdded(item.value.attachments, [upload.attachment])),
       };
+    }
+  });
+
+  watch(uploader.removed, () => {
+    if (!scopeCurrent.value || !item.value) return;
+    const attachments = uploader.withoutRemoved(item.value.attachments);
+    if (attachments.length !== item.value.attachments.length) item.value = { ...item.value, attachments };
+  });
+
+  watch(uploader.finished, batch => {
+    if (scopeCurrent.value && batch?.needsRefresh && batch.itemId === itemId.value && !isEditing.value) {
+      void reloadItemDetail().catch(() => toast.error(t("items.toast.failed_load_item")));
     }
   });
 
@@ -284,8 +318,8 @@
   }
 
   async function patchQuantity(id: string, amount: number) {
-    if (tenant.value !== groupAtMount || session.value !== sessionAtMount) return;
-    let current = !scope.signal.aborted && item.value?.id === id ? item.value : undefined;
+    if (!pageContext.sameScope()) return;
+    let current = item.value?.id === id ? item.value : undefined;
     if (!current) {
       const resp = await (
         props.adaptive && groupAtMount
@@ -307,6 +341,7 @@
     }
 
     // A dropped connection rejects rather than returning an error.
+    if (!pageContext.sameScope()) return;
     const resp = await keepingUploads(() =>
       api.items.patch(
         id,
@@ -321,7 +356,7 @@
       return;
     }
 
-    if (resp.data && item.value?.id === id) {
+    if (pageContext.sameScope() && resp.data?.id === id && item.value?.id === id) {
       await acceptPatch(id, resp.data);
     }
   }
@@ -352,7 +387,7 @@
   }
 
   async function patchArchived(id: string, archived: boolean) {
-    if (tenant.value !== groupAtMount || session.value !== sessionAtMount) return;
+    if (!pageContext.sameScope()) return;
     // A dropped connection rejects rather than returning an error.
     const patch = (confirmed = false) =>
       keepingUploads(() =>
@@ -364,13 +399,14 @@
         )
       ).catch(() => null);
     let resp = await patch();
-    if (!archived && (await confirmGarageResume(id, resp))) resp = await patch(true);
+    if (!archived && pageContext.sameScope() && (await confirmGarageResume(id, resp)) && pageContext.sameScope())
+      resp = await patch(true);
     if (!resp || resp.error) {
       toast.error(t(archived ? "items.toast.failed_archive_item" : "items.toast.failed_restore_item"));
       return;
     }
 
-    if (item.value?.id === id) {
+    if (pageContext.sameScope() && item.value?.id === id && resp.data?.id === id) {
       await acceptPatch(id, resp.data);
     }
     toast.success(t(archived ? "items.toast.item_archived" : "items.toast.item_restored"));
@@ -502,6 +538,7 @@
         const url = maybeUrl(field.textValue);
         if (url.isUrl) {
           return {
+            id: field.id,
             type: "link",
             name: field.name,
             literalName: true,
@@ -511,6 +548,7 @@
         }
 
         return {
+          id: field.id,
           name: field.name,
           literalName: true,
           text: field.textValue,
@@ -544,7 +582,9 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return item.value?.lifetimeWarranty || validDate(item.value?.warrantyExpires);
+    return (
+      item.value?.lifetimeWarranty || validDate(item.value?.warrantyExpires) || !!item.value?.warrantyDetails?.trim()
+    );
   });
 
   const warrantyDetails = computed(() => {
@@ -586,7 +626,12 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return item.value?.purchaseFrom || item.value?.purchasePrice !== 0 || validDate(item.value?.purchaseDate);
+    return !!(
+      item.value?.purchaseFrom?.trim() ||
+      item.value?.purchasePrice ||
+      item.value?.purchasePriceKnown ||
+      validDate(item.value?.purchaseDate)
+    );
   });
 
   const purchaseDetails = computed<Details>(() => {
@@ -597,8 +642,9 @@
       },
       {
         name: "items.purchase_price",
-        text: String(item.value?.purchasePrice) || "",
+        text: String(item.value?.purchasePrice ?? 0),
         type: "currency",
+        showZero: item.value?.purchasePriceKnown,
       },
       {
         name: "items.purchase_date",
@@ -662,8 +708,12 @@
     if (preferences.value.showEmpty) {
       return true;
     }
-    return (
-      item.value?.soldTo || item.value?.soldPrice !== 0 || validDate(item.value?.soldDate) || item.value?.soldNotes
+    return !!(
+      item.value?.soldTo?.trim() ||
+      item.value?.soldPrice ||
+      item.value?.soldPriceKnown ||
+      validDate(item.value?.soldDate) ||
+      item.value?.soldNotes?.trim()
     );
   });
 
@@ -675,8 +725,9 @@
       },
       {
         name: "items.sold_price",
-        text: String(item.value?.soldPrice) || "",
+        text: String(item.value?.soldPrice ?? 0),
         type: "currency",
+        showZero: item.value?.soldPriceKnown,
       },
       {
         name: "items.sold_at",
@@ -698,19 +749,9 @@
     return v;
   });
 
-  // A new object, not an edit in place: a reload still on its way sees the change
-  // and does not bring the attachment back.
-  function removeAttachment(attachmentId: string) {
-    item.value = {
-      ...item.value!,
-      attachments: item.value!.attachments.filter(a => a.id !== attachmentId),
-    };
-  }
-
   onViewerAttachmentDeleted(target => {
-    if (itemId.value !== target.itemId) return;
+    if (!scopeCurrent.value || itemId.value !== target.itemId) return;
     uploader.remove(target.attachmentId);
-    if (item.value?.id === target.itemId) removeAttachment(target.attachmentId);
   });
 
   function openImageDialog(img: Photo, itemId: string) {
@@ -1021,8 +1062,13 @@
   const confirm = useConfirm();
 
   async function deleteItem() {
-    const preview = await api.items.deletionPreview(itemId.value);
-    if (preview.error || !preview.data) {
+    const id = item.value?.id;
+    if (!id) return;
+    const target = pageContext.capture(id);
+    if (!target.current()) return;
+    const preview = await api.items.deletionPreview(id).catch(() => null);
+    if (!target.current()) return;
+    if (!preview || preview.error || !preview.data) {
       toast.error(t("items.toast.failed_delete_item"));
       return;
     }
@@ -1046,68 +1092,76 @@
       connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message
     );
 
-    if (!confirmed.data) {
-      return;
-    }
+    if (confirmed.isCanceled || !confirmed.data || !target.current()) return;
 
-    const { error } = await api.items.delete(itemId.value, garageHistory, cables?.confirmation);
-    if (error) {
-      toast.error(t("items.toast.failed_delete_item"));
-      return;
-    }
-    toast.success(t("items.toast.item_deleted"));
-    navigateTo("/home");
+    await itemWrites.run(async () => {
+      if (!target.current()) return;
+      const response = await api.items.delete(id, garageHistory, cables?.confirmation).catch(() => null);
+      // A submitted request may finish after the user navigated elsewhere.
+      // Never navigate away from or repaint the new page in that case.
+      if (!target.current()) return;
+      if (!response || response.error || response.status !== 204) {
+        toast.error(t("items.toast.failed_delete_item"));
+        return;
+      }
+      toast.success(t("items.toast.item_deleted"));
+      navigateTo("/home");
+    });
   }
 
   async function saveAsTemplate() {
-    if (!item.value) {
-      return;
-    }
+    const source = item.value;
+    if (!source) return;
+    const target = pageContext.capture(source.id);
+    if (!target.current()) return;
 
-    const NIL_UUID = "00000000-0000-0000-0000-000000000000";
-
-    // Create template from item data
-    const templateData = {
-      name: `Template: ${item.value.name}`,
+    const templateData: EntityTemplateCreate = {
+      name: truncateUtf8(`Template: ${source.name}`, 255),
       description: "",
       notes: "",
-      defaultName: item.value.name,
-      defaultDescription: item.value.description || "",
-      defaultQuantity: item.value.quantity,
-      defaultInsured: item.value.insured,
-      defaultManufacturer: item.value.manufacturer || "",
-      defaultModelNumber: item.value.modelNumber || "",
-      defaultLifetimeWarranty: item.value.lifetimeWarranty,
-      defaultWarrantyDetails: item.value.warrantyDetails || "",
-      defaultLocationId: item.value.location?.id || item.value.parent?.id || "",
-      defaultTagIds: item.value.tags?.map(l => l.id) || [],
+      defaultName: source.name,
+      defaultDescription: source.description || "",
+      defaultQuantity: source.quantity,
+      defaultInsured: source.insured,
+      defaultManufacturer: source.manufacturer || "",
+      defaultModelNumber: source.modelNumber || "",
+      defaultLifetimeWarranty: source.lifetimeWarranty,
+      defaultWarrantyDetails: source.warrantyDetails || "",
+      defaultLocationId: source.location?.id ?? (source.parent?.entityType?.isLocation ? source.parent.id : undefined),
+      defaultTagIds: source.tags?.map(tag => tag.id) || [],
       includeWarrantyFields: !!(
-        item.value.warrantyDetails ||
-        item.value.lifetimeWarranty ||
-        item.value.warrantyExpires
+        source.warrantyDetails?.trim() ||
+        source.lifetimeWarranty ||
+        validDate(source.warrantyExpires)
       ),
-      includePurchaseFields: !!(item.value.purchaseFrom || item.value.purchasePrice || item.value.purchaseDate),
-      includeSoldFields: !!(item.value.soldTo || item.value.soldPrice || item.value.soldDate),
-      fields: item.value.fields.map(field => ({
-        id: NIL_UUID,
-        name: field.name,
-        type: "text",
-        textValue: field.textValue || "",
+      includePurchaseFields: !!(
+        source.purchaseFrom?.trim() ||
+        source.purchasePrice ||
+        source.purchasePriceKnown ||
+        validDate(source.purchaseDate)
+      ),
+      includeSoldFields: !!(
+        source.soldTo?.trim() ||
+        source.soldPrice ||
+        source.soldPriceKnown ||
+        validDate(source.soldDate) ||
+        source.soldNotes?.trim()
+      ),
+      fields: source.fields.map(field => ({
+        ...field,
+        id: "00000000-0000-0000-0000-000000000000",
       })),
     };
 
-    const { data, error } = await api.templates.create(templateData);
-    if (error) {
+    const response = await api.templates.create(templateData).catch(() => null);
+    if (!target.current()) return;
+    if (!response || response.error) {
       toast.error(t("components.template.toast.create_failed"));
       return;
     }
 
-    toast.success(
-      t("components.template.toast.saved_as_template", {
-        name: templateData.name,
-      })
-    );
-    navigateTo(`/template/${data.id}`);
+    toast.success(t("components.template.toast.saved_as_template", { name: templateData.name }));
+    navigateTo(`/template/${response.data.id}`);
   }
 
   async function createSubitem() {
@@ -1126,7 +1180,7 @@
     <h1>{{ item.name }}</h1>
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
-  <BaseContainer v-else-if="item">
+  <BaseContainer v-else-if="scopeCurrent && item?.id === itemId">
     <DetailStatus v-if="adaptive && failed" failed @retry="reload" />
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
@@ -1190,7 +1244,7 @@
             >
               <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
             </div>
-            <div>
+            <div class="min-w-0 max-w-full">
               <Breadcrumb v-if="fullpath && fullpath.length > 0">
                 <BreadcrumbList>
                   <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
@@ -1384,6 +1438,7 @@
       @update:model-value="selectTab"
     >
       <DetailTabList
+        :current-link="adaptive && hasNested && !isEditing ? selectedTab : undefined"
         :link-base="hasNested ? `/item/${itemId}` : undefined"
         :tabs="detailTabs"
         :selected="selectedTab"
@@ -1692,6 +1747,7 @@
           class="mt-6"
           :item-id="itemId"
           :show-empty="garageNavigation.enabled.value"
+          @changed="meterChanged"
         />
         <WheelsPanel
           v-if="item?.quantity === 1 && !item.entityType?.isLocation"
@@ -1700,6 +1756,7 @@
           class="mt-6"
           :item-id="itemId"
           :can-register="garageNavigation.enabled.value"
+          @changed="meterChanged"
         />
       </TabsContent>
       <TabsContent v-if="!vehicle" value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">

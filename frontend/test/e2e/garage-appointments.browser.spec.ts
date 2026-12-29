@@ -224,21 +224,21 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     .locator("..")
     .locator("..")
     .getByRole("button", { name: "Load more", exact: true });
-  await expect(moreHistory).toBeVisible();
+  if (adaptiveDetail) {
+    // Vehicle Service starts on Both. Scheduled must hide historical pagination.
+    await expect(moreHistory).toBeVisible();
+    await page.getByRole("button", { name: "Scheduled", exact: true }).click();
+  }
+  await expect(moreHistory).toHaveCount(0);
   await page.route(appointmentRecord, route => route.fulfill({ status: 503, json: { error: "Test unavailable" } }));
   await complete.click();
   const appointmentError = page.getByRole("alert").filter({ hasText: "Could not load service appointments." });
   await expect(appointmentError).toBeVisible();
   await page.getByRole("button", { name: "Log service visit", exact: true }).click();
   const paginatedDraft = visitEditor.getByLabel("Title", { exact: true });
-  await paginatedDraft.fill("Service draft before pagination");
-  const nextPage = page.waitForResponse(
-    response => new URL(response.url()).searchParams.get("historicalCursor") === nextHistorical
-  );
-  await moreHistory.click();
-  expect((await nextPage).ok()).toBeTruthy();
+  await paginatedDraft.fill("Service draft with hidden history");
   await expect(moreHistory).toHaveCount(0);
-  await expect(paginatedDraft).toHaveValue("Service draft before pagination");
+  await expect(paginatedDraft).toHaveValue("Service draft with hidden history");
   await visitEditor.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(
     url => url.search === (adaptiveDetail ? "?source=garage&tab=service" : "?source=garage")

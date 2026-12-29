@@ -31,7 +31,7 @@ type AuthTokensQuery struct {
 	withFKs    bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the AuthTokensQuery builder.
@@ -68,7 +68,7 @@ func (_q *AuthTokensQuery) Order(o ...authtokens.OrderOption) *AuthTokensQuery {
 // QueryUser chains the current query on the "user" edge.
 func (_q *AuthTokensQuery) QueryUser() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *AuthTokensQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -83,14 +83,14 @@ func (_q *AuthTokensQuery) QueryUser() *UserQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryRoles chains the current query on the "roles" edge.
 func (_q *AuthTokensQuery) QueryRoles() *AuthRolesQuery {
 	query := (&AuthRolesClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *AuthTokensQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -101,11 +101,11 @@ func (_q *AuthTokensQuery) QueryRoles() *AuthRolesQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authtokens.Table, authtokens.FieldID, selector),
 			sqlgraph.To(authroles.Table, authroles.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, authtokens.RolesTable, authtokens.RolesColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, authtokens.RolesTable, authtokens.RolesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -125,7 +125,7 @@ func (_q *AuthTokensQuery) First(ctx context.Context) (*AuthTokens, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *AuthTokensQuery) FirstX(ctx context.Context) *AuthTokens {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -148,7 +148,7 @@ func (_q *AuthTokensQuery) FirstID(ctx context.Context) (id uuid.UUID, err error
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *AuthTokensQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -230,7 +230,7 @@ func (_q *AuthTokensQuery) AllX(ctx context.Context) []*AuthTokens {
 
 // IDs executes the query and returns a list of AuthTokens IDs.
 func (_q *AuthTokensQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -305,7 +305,7 @@ func (_q *AuthTokensQuery) Clone() *AuthTokensQuery {
 		withRoles:  _q.withRoles.Clone(),
 		// clone intermediate query.
 		sql:     _q.sql.Clone(),
-		path:    _q.path,
+		path:    _q.path.clone(),
 		withFKs: _q.withFKs,
 	}
 }
@@ -396,8 +396,8 @@ func (_q *AuthTokensQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -447,8 +447,9 @@ func (_q *AuthTokensQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 		}
 	}
 	if query := _q.withRoles; query != nil {
-		if err := _q.loadRoles(ctx, query, nodes, nil,
-			func(n *AuthTokens, e *AuthRoles) { n.Edges.Roles = e }); err != nil {
+		if err := _q.loadRoles(ctx, query, nodes,
+			func(n *AuthTokens) { n.Edges.Roles = []*AuthRoles{} },
+			func(n *AuthTokens, e *AuthRoles) { n.Edges.Roles = append(n.Edges.Roles, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -493,8 +494,13 @@ func (_q *AuthTokensQuery) loadRoles(ctx context.Context, query *AuthRolesQuery,
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(authroles.FieldAuthTokensRoles)
+	}
 	query.Where(predicate.AuthRoles(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(authtokens.RolesColumn), fks...))
 	}))
@@ -503,7 +509,7 @@ func (_q *AuthTokensQuery) loadRoles(ctx context.Context, query *AuthRolesQuery,
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.auth_tokens_roles
+		fk := n.AuthTokensRoles
 		if fk == nil {
 			return fmt.Errorf(`foreign-key "auth_tokens_roles" is nil for node %v`, n.ID)
 		}
@@ -530,7 +536,7 @@ func (_q *AuthTokensQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

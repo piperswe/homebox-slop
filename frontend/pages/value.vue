@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import { useDebounceFn } from "@vueuse/core";
+  import { useTimeoutFn } from "@vueuse/core";
   import BaseContainer from "@/components/Base/Container.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@
     summarize,
     toCsv,
     treeOptions,
+    valueParent,
   } from "~~/lib/value/model";
 
   const { t } = useI18n();
@@ -42,18 +43,25 @@
   const money = shallowRef<(value: number) => string>(value => String(value));
 
   let latest = 0;
+  let request: AbortController | undefined;
 
   /** Says how this attempt went; "superseded" when a newer one took over. */
   async function load(): Promise<"ok" | "failed" | "superseded"> {
+    stopReload();
     const attempt = ++latest;
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
     // Not awaited: a failure to format must not stop the report. It is asked for
     // on every load so that a retry picks up the currency too.
     useFormatCurrency().then(
-      format => (money.value = format),
+      format => {
+        if (attempt === latest) money.value = format;
+      },
       () => {}
     );
     try {
-      const { data, error } = await api.value.get();
+      const { data, error } = await api.value.get(controller.signal);
       // A slow earlier load must not overwrite a newer one.
       if (attempt !== latest) return "superseded";
       failed.value = !!error;
@@ -64,6 +72,8 @@
       if (attempt !== latest) return "superseded";
       failed.value = true;
       return "failed";
+    } finally {
+      if (request === controller) request = undefined;
     }
   }
 
@@ -73,9 +83,14 @@
   });
 
   // A bulk revaluation sends many events; one reload after them is enough.
-  const reload = useDebounceFn(load, 5000);
+  const { start: reload, stop: stopReload } = useTimeoutFn(() => void load(), 5000, { immediate: false });
   onServerEvent(ServerEvent.EntityMutation, reload);
   onServerEvent(ServerEvent.TagMutation, reload);
+  onScopeDispose(() => {
+    stopReload();
+    latest++;
+    request?.abort();
+  });
 
   const defaults: Filters = { q: "", scope: "all", locationId: "", tagId: "", sort: "desc" };
   const filters = reactive<Filters>({ ...defaults });
@@ -92,6 +107,7 @@
   const current = computed(() => Math.min(page.value, pages.value));
   const rows = computed(() => rankedRows.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE));
   watch(filters, () => (page.value = 1));
+  watch(pages, limit => (page.value = Math.min(page.value, limit)));
 
   // Drop a filter whose location or tag has since been deleted.
   watch(index, value => {
@@ -116,8 +132,8 @@
   );
   const tagGroups = computed(() => (index.value ? groupByTag(index.value, shown.value, filters.tagId) : []));
 
-  const locationUp = () => (filters.locationId = index.value?.locations.get(filters.locationId)?.parentId ?? "");
-  const tagUp = () => (filters.tagId = index.value?.tags.get(filters.tagId)?.parentId ?? "");
+  const locationUp = () => (filters.locationId = valueParent(index.value?.locations, filters.locationId));
+  const tagUp = () => (filters.tagId = valueParent(index.value?.tags, filters.tagId));
 
   const cards = computed(() => {
     const totals = all.value;

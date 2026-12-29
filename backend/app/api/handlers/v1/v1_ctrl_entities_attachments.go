@@ -55,6 +55,7 @@ import (
 //	@Param		details				formData	string	false	"JSON attachment metadata"
 //	@Success	200					{object}	services.AttachmentUploadResponse
 //	@Success	201					{object}	services.AttachmentUploadResponse
+//	@Header		201					{string}	X-Homebox-Attachment-ID	"UUID of the newly created attachment"
 //	@Failure	409					{object}	repo.AttachmentUploadOutcome
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityAttachmentCreate() errchain.HandlerFunc {
@@ -255,6 +256,9 @@ func (ctrl *V1Controller) handleAttachmentFileMutation(replace bool) errchain.Ha
 			return server.JSON(w, http.StatusConflict, item.AttachmentUploadOutcome)
 		}
 		status := http.StatusCreated
+		if !item.Deduplicated {
+			w.Header().Set("X-Homebox-Attachment-ID", item.AttachmentID.String())
+		}
 		if item.Deduplicated {
 			status = http.StatusOK
 		}

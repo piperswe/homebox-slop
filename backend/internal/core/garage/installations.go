@@ -55,7 +55,7 @@ func ValidateInstallations(installations []Installation, today string) error {
 	boundaries := make([]installationBoundary, 0, len(installations)*2)
 	ids := make(map[uuid.UUID]struct{}, len(installations))
 	for _, installed := range installations {
-		if err := validateInstallation(installed, today); err != nil {
+		if err := installed.Validate(today); err != nil {
 			return err
 		}
 		if _, exists := ids[installed.ID]; exists {
@@ -102,7 +102,8 @@ func ValidateInstallations(installations []Installation, today string) error {
 	return clock.validate()
 }
 
-func validateInstallation(installed Installation, today string) error {
+// Validate checks one recorded installation snapshot, including its interval and reading references.
+func (installed Installation) Validate(today string) error {
 	if installed.ID == uuid.Nil || installed.PartID == uuid.Nil || installed.HostID == uuid.Nil || installed.Revision < 1 {
 		return fmt.Errorf("%w: an installation requires a part, host, identity and revision", ErrInstallationInput)
 	}
@@ -261,7 +262,7 @@ func PlanInstallationUndo(timeline []Installation, original []InstallationRevisi
 	changes := make([]InstallationRevision, 0, len(original))
 	for _, change := range original {
 		current, ok := findInstallation(timeline, change.After.ID)
-		if !ok || !sameInstallationState(current, change.After) || current.Voided {
+		if !ok || !current.SameState(change.After) || current.Voided {
 			return nil, fmt.Errorf("%w: the action was already corrected or has dependent changes", ErrInstallationConflict)
 		}
 		reversed := current
@@ -276,11 +277,11 @@ func PlanInstallationUndo(timeline []Installation, original []InstallationRevisi
 	return validateInstallationChanges(timeline, changes, today)
 }
 
-// Compare the recorded relationship and evidence across revisions.
-func sameInstallationState(a, b Installation) bool {
-	return a.ID == b.ID && a.PartID == b.PartID && a.HostID == b.HostID && a.PositionID == b.PositionID &&
-		a.Start == b.Start && (a.End == nil && b.End == nil || a.End != nil && b.End != nil && *a.End == *b.End) &&
-		a.Observed == b.Observed && a.Voided == b.Voided && maps.Equal(a.StartReadings, b.StartReadings) && maps.Equal(a.EndReadings, b.EndReadings)
+// SameState compares the recorded relationship and evidence independently of the revision number.
+func (installed Installation) SameState(b Installation) bool {
+	return installed.ID == b.ID && installed.PartID == b.PartID && installed.HostID == b.HostID && installed.PositionID == b.PositionID &&
+		installed.Start == b.Start && (installed.End == nil && b.End == nil || installed.End != nil && b.End != nil && *installed.End == *b.End) &&
+		installed.Observed == b.Observed && installed.Voided == b.Voided && maps.Equal(installed.StartReadings, b.StartReadings) && maps.Equal(installed.EndReadings, b.EndReadings)
 }
 
 func findInstallation(timeline []Installation, id uuid.UUID) (Installation, bool) {

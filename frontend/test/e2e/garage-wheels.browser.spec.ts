@@ -169,11 +169,30 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
 
   await panel.getByRole("button", { name: "Record measurement" }).click();
   await expect(panel.getByRole("combobox", { name: "Position", exact: true })).toHaveValue("front_right");
-  await panel.getByLabel("Observed value", { exact: true }).fill("35.25");
-  await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  const measurementKeys: string[] = [];
+  const measureURL = `**/api/v1/entities/${car}/wheel-measurements`;
+  await page.route(measureURL, async route => {
+    if (route.request().method() !== "POST") return route.continue();
+    measurementKeys.push(route.request().postDataJSON().requestKey);
+    if (measurementKeys.length < 3) return route.fulfill({ status: 503, json: { error: "Fixture unavailable" } });
+    await route.continue();
+  });
+  const observed = panel.getByLabel("Observed value", { exact: true });
+  const saveMeasurement = panel.getByRole("button", { name: "Save", exact: true });
+  await observed.fill("34.25");
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    await saveMeasurement.press("Enter");
+    await expect.poll(() => measurementKeys.length).toBe(attempt);
+    await expect(saveMeasurement).toBeEnabled();
+  }
+  await observed.fill("35.25");
+  await saveMeasurement.press("Enter");
   await expect(
     panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/35\.25 psi/)
   ).toBeVisible();
+  expect(measurementKeys[0]).toBe(measurementKeys[1]);
+  expect(measurementKeys[2]).not.toBe(measurementKeys[1]);
+  await page.unroute(measureURL);
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(page.getByTestId("service-schedules").getByText(/35\.25 psi cold/)).toBeVisible();
 
@@ -238,7 +257,13 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await panel.getByRole("button", { name: "Preview fitment" }).click();
   await expect(panel.getByRole("heading", { name: "Review wheel fitment" })).toBeVisible();
   await panel.getByRole("checkbox", { name: "I reviewed the fitment and recorded changes." }).check();
+  const installations = page.waitForResponse(
+    response =>
+      new URL(response.url()).pathname === `/api/v1/entities/${car}/installations` &&
+      response.request().method() === "GET"
+  );
   await panel.getByRole("button", { name: "Save", exact: true }).click();
+  expect((await installations).ok()).toBeTruthy();
   await expect(nextSet.getByText("Mounted on Wheel browser car")).toBeVisible();
   await expect(winterDistance.getByText(`600 ${distanceUnit}`, { exact: true })).toBeVisible();
   const rearPair = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser rear pair" }) });

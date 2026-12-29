@@ -40,7 +40,7 @@ type GarageExpenseQuery struct {
 	withProject      *GarageRestorationProjectQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageExpenseQuery builder.
@@ -77,7 +77,7 @@ func (_q *GarageExpenseQuery) Order(o ...garageexpense.OrderOption) *GarageExpen
 // QueryGroup chains the current query on the "group" edge.
 func (_q *GarageExpenseQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -92,14 +92,14 @@ func (_q *GarageExpenseQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *GarageExpenseQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -114,14 +114,14 @@ func (_q *GarageExpenseQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAttachment chains the current query on the "attachment" edge.
 func (_q *GarageExpenseQuery) QueryAttachment() *AttachmentQuery {
 	query := (&AttachmentClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -136,14 +136,14 @@ func (_q *GarageExpenseQuery) QueryAttachment() *AttachmentQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCreditVisit chains the current query on the "credit_visit" edge.
 func (_q *GarageExpenseQuery) QueryCreditVisit() *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -158,14 +158,14 @@ func (_q *GarageExpenseQuery) QueryCreditVisit() *ServiceVisitQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryPurchaseItem chains the current query on the "purchase_item" edge.
 func (_q *GarageExpenseQuery) QueryPurchaseItem() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -180,14 +180,14 @@ func (_q *GarageExpenseQuery) QueryPurchaseItem() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryRenewalTerm chains the current query on the "renewal_term" edge.
 func (_q *GarageExpenseQuery) QueryRenewalTerm() *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -202,14 +202,14 @@ func (_q *GarageExpenseQuery) QueryRenewalTerm() *GarageRenewalTermQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCoverageTerm chains the current query on the "coverage_term" edge.
 func (_q *GarageExpenseQuery) QueryCoverageTerm() *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -224,14 +224,14 @@ func (_q *GarageExpenseQuery) QueryCoverageTerm() *GarageCoverageTermQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryProject chains the current query on the "project" edge.
 func (_q *GarageExpenseQuery) QueryProject() *GarageRestorationProjectQuery {
 	query := (&GarageRestorationProjectClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageExpenseQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -246,7 +246,7 @@ func (_q *GarageExpenseQuery) QueryProject() *GarageRestorationProjectQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -266,7 +266,7 @@ func (_q *GarageExpenseQuery) First(ctx context.Context) (*GarageExpense, error)
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageExpenseQuery) FirstX(ctx context.Context) *GarageExpense {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -289,7 +289,7 @@ func (_q *GarageExpenseQuery) FirstID(ctx context.Context) (id uuid.UUID, err er
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageExpenseQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -371,7 +371,7 @@ func (_q *GarageExpenseQuery) AllX(ctx context.Context) []*GarageExpense {
 
 // IDs executes the query and returns a list of GarageExpense IDs.
 func (_q *GarageExpenseQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -452,7 +452,7 @@ func (_q *GarageExpenseQuery) Clone() *GarageExpenseQuery {
 		withProject:      _q.withProject.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -608,8 +608,8 @@ func (_q *GarageExpenseQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -967,7 +967,7 @@ func (_q *GarageExpenseQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

@@ -27,6 +27,7 @@
   const loading = ref(true);
   const saving = ref(false);
   const error = ref<string | null>(null);
+  const fieldErrors = ref<string[]>([]);
 
   const group = ref<Group | null>(null);
   const currencies = ref<CurrenciesCurrency[]>([]);
@@ -35,10 +36,40 @@
   const currencyExample = ref("$1,000.00");
   const cablesEnabled = ref(false);
   const garageEnabled = ref(false);
-  const garageTimeZone = ref("UTC");
+  const garageTimeZone = ref("");
+  let zoneBaseline = "";
   const garageRemindersPaused = ref(true);
   const contactMessage = ref("");
   const contactDetails = ref("");
+
+  function draft() {
+    return {
+      name: name.value,
+      currency: currencyCode.value,
+      cables: cablesEnabled.value,
+      garage: garageEnabled.value,
+      zone: garageTimeZone.value,
+      reminders: garageRemindersPaused.value,
+      message: contactMessage.value,
+      details: contactDetails.value,
+    };
+  }
+
+  function hydrate(saved: Group, submitted = draft()) {
+    group.value = saved;
+    const enabled = saved.garage?.enabled ?? false;
+    const zone = saved.garage?.timeZone ?? "";
+    zoneBaseline = !enabled && zone === "UTC" ? "" : zone;
+    if (name.value === submitted.name) name.value = saved.name;
+    if (currencyCode.value === submitted.currency) currencyCode.value = saved.currency;
+    if (cablesEnabled.value === submitted.cables) cablesEnabled.value = saved.cablesEnabled ?? false;
+    if (garageEnabled.value === submitted.garage) garageEnabled.value = enabled;
+    if (garageTimeZone.value === submitted.zone) garageTimeZone.value = zoneBaseline;
+    if (garageRemindersPaused.value === submitted.reminders)
+      garageRemindersPaused.value = saved.garage?.remindersPaused ?? true;
+    if (contactMessage.value === submitted.message) contactMessage.value = saved.contactMessage;
+    if (contactDetails.value === submitted.details) contactDetails.value = saved.contactDetails;
+  }
 
   let collectionScope = new AbortController();
   onScopeDispose(() => collectionScope.abort());
@@ -64,16 +95,7 @@
         return;
       }
 
-      group.value = res.data;
-      name.value = res.data.name;
-      currencyCode.value = res.data.currency;
-      cablesEnabled.value = res.data.cablesEnabled ?? false;
-      garageEnabled.value = res.data.garage?.enabled ?? false;
-      garageTimeZone.value =
-        !garageEnabled.value && res.data.garage?.timeZone === "UTC" ? "" : (res.data.garage?.timeZone ?? "");
-      garageRemindersPaused.value = res.data.garage?.remindersPaused ?? true;
-      contactMessage.value = res.data.contactMessage;
-      contactDetails.value = res.data.contactDetails;
+      hydrate(res.data);
     } catch (e) {
       if (signal.aborted) return;
       const msg = (e as Error).message ?? String(e);
@@ -92,6 +114,7 @@
       group.value = null;
       saving.value = false;
       error.value = null;
+      fieldErrors.value = [];
       loading.value = !!collectionId;
       if (collectionId) void loadSettings(collectionId, collectionScope.signal);
     },
@@ -118,25 +141,28 @@
 
   const save = async () => {
     const collectionId = group.value?.id;
-    if (!collectionId || prefs.value.collectionId !== collectionId) return;
+    if (saving.value || !collectionId || prefs.value.collectionId !== collectionId) return;
 
     const { signal } = collectionScope;
+    const submitted = draft();
+    const zone = submitted.zone.trim();
     saving.value = true;
     error.value = null;
+    fieldErrors.value = [];
 
     try {
       const res = await api.group.update(
         {
-          name: name.value,
-          currency: currencyCode.value,
-          cablesEnabled: cablesEnabled.value,
+          name: submitted.name,
+          currency: submitted.currency,
+          cablesEnabled: submitted.cables,
           garage: {
-            enabled: garageEnabled.value,
-            timeZone: garageTimeZone.value.trim() || undefined,
-            remindersPaused: garageRemindersPaused.value,
+            enabled: submitted.garage,
+            timeZone: zone || (zoneBaseline ? "" : undefined),
+            remindersPaused: submitted.reminders,
           },
-          contactMessage: contactMessage.value,
-          contactDetails: contactDetails.value,
+          contactMessage: submitted.message,
+          contactDetails: submitted.details,
         },
         collectionId,
         signal
@@ -144,17 +170,20 @@
 
       if (signal.aborted) return;
       if (res.error || !res.data) {
-        const body = res.data;
-        const serverError = body && typeof body === "object" && "error" in body ? body.error : undefined;
-        const msg =
-          typeof serverError === "string" && serverError ? serverError : t("profile.toast.failed_update_group");
-        error.value = msg;
-        toast.error(msg);
+        const body = res.data as { error?: unknown; fields?: unknown } | undefined;
+        if (body?.fields && typeof body.fields === "object") {
+          fieldErrors.value = Object.values(body.fields).filter(
+            (reason): reason is string => typeof reason === "string" && !!reason.trim()
+          );
+        }
+        const summary =
+          typeof body?.error === "string" && body.error ? body.error : t("profile.toast.failed_update_group");
+        error.value = summary;
+        toast.error(fieldErrors.value[0] ?? summary);
         return;
       }
 
-      group.value = res.data;
-      garageTimeZone.value = res.data.garage.timeZone;
+      hydrate(res.data, submitted);
       setCurrency(res.data.currency);
       garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
       cableNavigation.setEnabled(collectionId, res.data.cablesEnabled);
@@ -244,6 +273,13 @@
             :placeholder="$t('collection.contact.details_placeholder')"
             :max-length="500"
           />
+        </div>
+
+        <div v-if="error" role="alert" class="text-sm text-destructive">
+          <ul v-if="fieldErrors.length" class="list-disc pl-5">
+            <li v-for="(reason, index) in fieldErrors" :key="index">{{ reason }}</li>
+          </ul>
+          <p v-else>{{ error }}</p>
         </div>
 
         <div class="mt-4">

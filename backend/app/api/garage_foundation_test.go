@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -43,6 +44,12 @@ func TestGarageOwnerCurrencyProtection(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "USD", g.Currency)
 	require.NotEqual(t, "Renamed", g.Name)
+
+	o.ok("group_update", map[string]any{"name": "MCP name only"})
+	g, err = o.a.repos.Groups.GroupByID(ctx, o.gid)
+	require.NoError(t, err)
+	require.Equal(t, "MCP name only", g.Name)
+	require.Equal(t, "USD", g.Currency)
 }
 
 func garageRequest(o *mcpOwner, token, method, path, contentType string, body io.Reader) *httptest.ResponseRecorder {
@@ -272,7 +279,7 @@ func TestGarageSelectedAttachmentDownload(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
 
-	mode := map[string]any{"id": original.ID, "itemId": item, "mode": "thumbnail", "encoding": "base64"}
+	mode := map[string]any{"id": original.ID, "itemId": item, "mode": testAttachmentThumbnail, "encoding": "base64"}
 	require.Contains(t, o.ok("attachments_get", mode), "c3ludGhldGljIHRodW1ibmFpbA==")
 	download := func(owner, id uuid.UUID) *httptest.ResponseRecorder {
 		return garageRequest(o, o.token, http.MethodGet, "/entities/"+owner.String()+"/attachments/"+id.String(), "", nil)
@@ -321,4 +328,46 @@ func TestGarageInvalidVehicleAndWheelHTTPStatus(t *testing.T) {
 		rec := garageRequest(o, o.token, http.MethodPut, path+tc.path, "application/json", strings.NewReader(tc.body))
 		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 	}
+}
+
+func TestCollectionZoneResetAndValidationContract(t *testing.T) {
+	t.Setenv("TZ", "Europe/Oslo")
+	o := newContactOwner(t)
+	put := func(garage json.RawMessage, contact string, status int) []byte {
+		t.Helper()
+		body, err := json.Marshal(struct {
+			Name           string          `json:"name"`
+			Currency       string          `json:"currency"`
+			Garage         json.RawMessage `json:"garage"`
+			ContactMessage string          `json:"contactMessage"`
+		}{Name: "Zone test", Currency: "USD", Garage: garage, ContactMessage: contact})
+		require.NoError(t, err)
+		rec := garageRequest(o, o.token, http.MethodPut, "/groups", "application/json", bytes.NewReader(body))
+		require.Equal(t, status, rec.Code, rec.Body.String())
+		return rec.Body.Bytes()
+	}
+	zone := func(raw json.RawMessage, expected string) {
+		t.Helper()
+		var out repo.Group
+		require.NoError(t, json.Unmarshal(put(raw, " Trimmed ", http.StatusOK), &out))
+		require.Equal(t, expected, out.Garage.TimeZone)
+		require.Equal(t, "Trimmed", out.ContactMessage)
+	}
+	zone(json.RawMessage(`{"timeZone":"America/Chicago"}`), "America/Chicago")
+	zone(json.RawMessage(`{}`), "America/Chicago")
+	zone(json.RawMessage(`{"timeZone":null}`), "America/Chicago")
+	put(json.RawMessage(`{"timeZone":"Invalid/Zone"}`), "", http.StatusBadRequest)
+	o.fails("group_update", map[string]any{"garageTimeZone": ""}, "IANA time zone")
+	o.ok("group_update", map[string]any{"garageTimeZone": nil})
+	o.ok("group_update", map[string]any{"name": "MCP preserved its zone"})
+	stored, err := o.a.repos.Groups.GroupByID(t.Context(), o.gid)
+	require.NoError(t, err)
+	require.Equal(t, "America/Chicago", stored.Garage.TimeZone)
+
+	zone(json.RawMessage(`{"enabled":true,"timeZone":""}`), "Europe/Oslo")
+	var invalid struct {
+		Fields map[string]string
+	}
+	require.NoError(t, json.Unmarshal(put(json.RawMessage(`{}`), strings.Repeat("a", 1001), http.StatusUnprocessableEntity), &invalid))
+	require.NotEmpty(t, invalid.Fields["ContactMessage"])
 }

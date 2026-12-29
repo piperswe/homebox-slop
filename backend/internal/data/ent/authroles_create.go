@@ -21,6 +21,20 @@ type AuthRolesCreate struct {
 	hooks    []Hook
 }
 
+// SetAuthTokensRoles sets the "auth_tokens_roles" field.
+func (_c *AuthRolesCreate) SetAuthTokensRoles(v uuid.UUID) *AuthRolesCreate {
+	_c.mutation.SetAuthTokensRoles(v)
+	return _c
+}
+
+// SetNillableAuthTokensRoles sets the "auth_tokens_roles" field if the given value is not nil.
+func (_c *AuthRolesCreate) SetNillableAuthTokensRoles(v *uuid.UUID) *AuthRolesCreate {
+	if v != nil {
+		_c.SetAuthTokensRoles(*v)
+	}
+	return _c
+}
+
 // SetRole sets the "role" field.
 func (_c *AuthRolesCreate) SetRole(v authroles.Role) *AuthRolesCreate {
 	_c.mutation.SetRole(v)
@@ -137,7 +151,7 @@ func (_c *AuthRolesCreate) createSpec() (*AuthRoles, *sqlgraph.CreateSpec) {
 	}
 	if nodes := _c.mutation.TokenIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.M2O,
 			Inverse: true,
 			Table:   authroles.TokenTable,
 			Columns: []string{authroles.TokenColumn},
@@ -149,7 +163,7 @@ func (_c *AuthRolesCreate) createSpec() (*AuthRoles, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.auth_tokens_roles = &nodes[0]
+		_node.AuthTokensRoles = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

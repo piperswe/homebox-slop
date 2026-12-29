@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -64,6 +65,8 @@
   const requestKey = ref("");
   const openOnly = ref(true);
   let issueRead = 0;
+  let listRead = 0;
+  let deferredRefresh = false;
   let customerRead = 0;
   const activeStates = [
     GarageIssueState.IssueInvestigating,
@@ -86,11 +89,24 @@
     metersScope.error.value = "";
   }
 
-  async function load(cursor?: string | null) {
-    const page = await listScope.run(signal =>
-      api.garage.issues(group, item, { cursor: cursor ?? undefined, open: openOnly.value }, signal)
-    );
-    if (!page) return;
+  async function load(cursor?: string | null, preserve = false) {
+    const revision = ++listRead;
+    const open = openOnly.value;
+    const readPage = async (next?: string | null) => {
+      if (listRead !== revision || openOnly.value !== open) return;
+      return listScope.run(signal => api.garage.issues(group, item, { cursor: next ?? undefined, open }, signal));
+    };
+    const page =
+      preserve && !cursor
+        ? await refreshGaragePages(
+            readPage,
+            result => result.nextCursor,
+            result => result.issues.length,
+            (previous, next) => ({ ...next, issues: [...previous.issues, ...next.issues] }),
+            data.value?.issues.length ?? 0
+          )
+        : await readPage(cursor);
+    if (!page || listRead !== revision || openOnly.value !== open) return;
     const previous = cursor ? (data.value?.issues ?? []) : [];
     data.value = { ...page, issues: [...previous, ...page.issues] };
     emit("count", page.openCount);
@@ -138,6 +154,74 @@
     };
   }
 
+  async function refreshIssue() {
+    const id = selection.value;
+    if (!id) return;
+    const revision = ++issueRead;
+    const current = () => selection.value === id && issueRead === revision;
+    const loadRecord = async (timeline?: IssueTimelineCursor, followup?: string) => {
+      if (!current()) return;
+      return run(signal =>
+        api.garage.issueDetail(
+          group,
+          item,
+          id,
+          {
+            cursor: timeline?.id,
+            beforeDate: timeline?.date ? String(timeline.date) : undefined,
+            followupCursor: followup,
+          },
+          signal
+        )
+      );
+    };
+    const first = await loadRecord();
+    if (!first || !current()) return;
+    const timeline = await refreshGaragePages<IssueDetail, IssueTimelineCursor>(
+      cursor => (cursor ? loadRecord(cursor) : Promise.resolve(first)),
+      result => result.nextTimeline,
+      result => result.timeline.length,
+      (previous, next) => ({
+        ...previous,
+        timeline: [...previous.timeline, ...next.timeline],
+        nextTimeline: next.nextTimeline,
+      }),
+      detail.value?.timeline.length ?? 0,
+      cursor => cursor.id
+    );
+    if (!timeline || !current()) return;
+    const followups = await refreshGaragePages<IssueDetail, string>(
+      cursor => (cursor ? loadRecord(undefined, cursor) : Promise.resolve(first)),
+      result => result.nextFollowupId,
+      result => result.followups.length,
+      (previous, next) => ({
+        ...previous,
+        followups: [...previous.followups, ...next.followups],
+        nextFollowupId: next.nextFollowupId,
+      }),
+      detail.value?.followups.length ?? 0
+    );
+    if (!followups || !current()) return;
+    timelineLoadFailed.value = false;
+    detail.value = { ...timeline, followups: followups.followups, nextFollowupId: followups.nextFollowupId };
+  }
+
+  async function refreshSnapshots() {
+    if (action.value) {
+      deferredRefresh = true;
+      return;
+    }
+    deferredRefresh = false;
+    await Promise.all([load(undefined, true), refreshIssue()]);
+  }
+  watch(action, () => {
+    if (deferredRefresh && !action.value) void refreshSnapshots();
+  });
+  onPageRefresh(async () => {
+    await refreshSnapshots();
+    if (errors.value.length) throw new Error(errors.value[0]);
+  });
+
   defineExpose({
     openIssue: async (id: string) => {
       if (selection.value !== id || !detail.value) await Promise.all([select(id), load()]);
@@ -145,6 +229,7 @@
     refreshObservation: async (issueId: string) => {
       if (selection.value === issueId) await readIssue(issueId);
     },
+    refreshSnapshots,
   });
 
   async function select(id: string) {

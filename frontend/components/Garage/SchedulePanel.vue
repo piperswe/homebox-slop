@@ -28,6 +28,8 @@
     type ServiceScheduleSnapshot,
   } from "~/lib/api/types/data-contracts";
   import {
+    initialScheduleLimit,
+    validScheduleInteger,
     scheduleConditionDraft,
     scheduleContextDraft,
     schedulePlanDraft,
@@ -486,6 +488,28 @@
     const draft = ruleDraft.value;
     if (!draft) return;
     const isInterval = ["rolling", "fixed", "once"].includes(draft.mode);
+    const limits = isInterval
+      ? draft.limits.filter(limit => draft.mode !== "once" || !initialScheduleLimit(limit.variant))
+      : [];
+    if (
+      !validScheduleInteger(draft.fixedEarlyDays, 0, 36600) ||
+      !validScheduleInteger(draft.taskDays, 0, 36600) ||
+      (isInterval &&
+        !limits.some(
+          limit => limit.days > 0 || limit.months > 0 || Number(inputUsageDecimal(limit.amount, locale.value)) > 0
+        )) ||
+      limits.some(
+        limit =>
+          !validScheduleInteger(limit.months, 0, 1200) ||
+          !validScheduleInteger(limit.days, 0, 36600) ||
+          !validScheduleInteger(limit.leadDays, 0, 36600) ||
+          !validScheduleInteger(limit.sourceMonths, 0, 1200) ||
+          !validScheduleInteger(limit.sourceDays, 0, 36600)
+      )
+    ) {
+      error.value = t("garage.schedules.save_error");
+      return;
+    }
     const baseline = {
       earliest: draft.baseline.earliest || draft.baseline.latest,
       latest: draft.baseline.latest || draft.baseline.earliest,
@@ -493,16 +517,14 @@
     return {
       ...draft,
       baseline,
-      limits: isInterval
-        ? draft.limits.map(limit => ({
-            ...limit,
-            amount: inputUsageDecimal(limit.amount, locale.value),
-            leadUsage: inputUsageDecimal(limit.leadUsage, locale.value),
-            baselineLifetime: inputUsageDecimal(limit.baselineLifetime, locale.value),
-            sourceAmount: inputUsageDecimal(limit.sourceAmount, locale.value),
-            baselineReadingId: limit.baselineReadingId || undefined,
-          }))
-        : [],
+      limits: limits.map(limit => ({
+        ...limit,
+        amount: inputUsageDecimal(limit.amount, locale.value),
+        leadUsage: inputUsageDecimal(limit.leadUsage, locale.value),
+        baselineLifetime: inputUsageDecimal(limit.baselineLifetime, locale.value),
+        sourceAmount: inputUsageDecimal(limit.sourceAmount, locale.value),
+        baselineReadingId: limit.baselineReadingId || undefined,
+      })),
       conditionUnit: draft.conditionComparison === "reported_due" ? "" : draft.conditionUnit,
       conditionThreshold:
         draft.conditionComparison === "reported_due" ? "" : inputUsageDecimal(draft.conditionThreshold, locale.value),
@@ -609,20 +631,44 @@
 
   function saveContext() {
     const draft = contextDraft.value;
-    if (draft)
-      return saved((id, item, signal) =>
-        api.garage.saveScheduleContext(
-          id,
-          item,
-          contextEditId.value,
-          {
-            ...draft,
-            distance: inputUsageDecimal(draft.distance, locale.value),
-            duration: inputUsageDecimal(draft.duration, locale.value),
-          },
-          signal
-        )
-      );
+    if (!draft) return;
+    const generated = !!draft.seriesId && !draft.expectedRevision;
+    const name = draft.name.trim();
+    if (
+      (generated && !validScheduleInteger(draft.occurrence, 2, Number.MAX_SAFE_INTEGER)) ||
+      (!generated &&
+        (!name ||
+          !validScheduleInteger(draft.repeatMonths, 0, 1200) ||
+          !validScheduleInteger(draft.repeatDays, 0, 36600) ||
+          !validScheduleInteger(draft.sessionCount, 0, draft.kind === "ride" ? 1 : 100) ||
+          !validScheduleInteger(draft.sessionsOpened, 0, draft.sessionCount) ||
+          !validScheduleInteger(draft.sessionsClosed, 0, draft.sessionsOpened)))
+    ) {
+      error.value = t("garage.schedules.save_error");
+      return;
+    }
+    const payload = {
+      ...draft,
+      name,
+      distance: inputUsageDecimal(draft.distance, locale.value),
+      duration: inputUsageDecimal(draft.duration, locale.value),
+    };
+    if (generated) {
+      Object.assign(payload, {
+        finishDate: "",
+        repeatMonths: 0,
+        repeatDays: 0,
+        seriesDate: "",
+        sessionCount: 0,
+        sessionsOpened: 0,
+        sessionsClosed: 0,
+        distance: "",
+        distanceUnit: "",
+        duration: "",
+        durationUnit: "",
+      });
+    }
+    return saved((id, item, signal) => api.garage.saveScheduleContext(id, item, contextEditId.value, payload, signal));
   }
 
   function editCondition(report?: ScheduleConditionView) {
@@ -640,7 +686,11 @@
           id,
           item,
           conditionEditId.value,
-          { ...draft, value: inputUsageDecimal(draft.value, locale.value) },
+          {
+            ...draft,
+            afterService: !!draft.visitId && draft.afterService,
+            value: inputUsageDecimal(draft.value, locale.value),
+          },
           signal
         )
       );

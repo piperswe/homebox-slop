@@ -29,6 +29,7 @@ type stubAuth struct {
 	altEmail     string
 	altToken     string
 	altUID       uuid.UUID
+	createGrant  func(string) (string, error)
 }
 
 func (s stubAuth) SessionFromRequest(_ context.Context, cookieToken string) (*SessionUser, bool) {
@@ -50,6 +51,9 @@ func (s stubAuth) SessionFromRequest(_ context.Context, cookieToken string) (*Se
 }
 
 func (s stubAuth) NewGrantSession(_ context.Context, cookieToken string) (string, error) {
+	if s.createGrant != nil {
+		return s.createGrant(cookieToken)
+	}
 	return "grant-" + cookieToken, nil
 }
 
@@ -280,6 +284,7 @@ func TestRouterDiscoveryAndOIDCIntent(t *testing.T) {
 func TestRouterConsentScopeSelection(t *testing.T) {
 	p := NewProvider("test-pepper-at-least-32-bytes-long-123456")
 	r := chi.NewMux()
+	grantRequests := 0
 	MountRoutes(r, RouterOptions{
 		AppBase:         "/",
 		ResourceName:    "Homebox",
@@ -293,7 +298,16 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 			}
 			return c.Value
 		},
-		Auth: stubAuth{sessionEmail: "alice@example.com", sessionToken: "hb-tok"},
+		Auth: stubAuth{
+			sessionEmail: "alice@example.com", sessionToken: "hb-tok",
+			createGrant: func(cookie string) (string, error) {
+				grantRequests++
+				if grantRequests == 1 {
+					return "", errors.New("fixture grant persistence failure")
+				}
+				return "grant-" + cookie, nil
+			},
+		},
 	})
 
 	client, err := p.RegisterClient(ClientMetadata{
@@ -312,6 +326,17 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	require.Len(t, meta.Scopes, 1)
 	require.Equal(t, ScopeInventoryRead, meta.Scopes[0].Name)
 	require.Len(t, meta.AvailableScopes, len(SupportedScopes()))
+	reloaded := serve(r, http.MethodGet, "/mcp/oauth/request?request="+url.QueryEscape(handle), nil, binding, session)
+	require.Equal(t, http.StatusOK, reloaded.Code)
+	var repeated oauthRequestMeta
+	require.NoError(t, json.Unmarshal(reloaded.Body.Bytes(), &repeated))
+	require.NotEmpty(t, meta.ConsentNonce)
+	require.Equal(t, meta.ConsentNonce, repeated.ConsentNonce)
+
+	tokenPath := "/mcp/oauth/token"
+	oversized := serve(r, http.MethodPost, tokenPath, url.Values{"description": {strings.Repeat("a", 64*1024)}})
+	require.Equal(t, http.StatusRequestEntityTooLarge, oversized.Code)
+	require.Contains(t, oversized.Body.String(), `"invalid_request"`)
 
 	// Empty scopes array is rejected without consuming the pending request.
 	rec = serveJSON(r, http.MethodPost, "/mcp/oauth/consent", map[string]any{
@@ -339,12 +364,17 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	}, "https://hb.example", binding)
 	require.Equal(t, http.StatusUnauthorized, rec.Code)
 
-	// Valid expanded selection succeeds and persists through token exchange + refresh.
-	rec = serveJSON(r, http.MethodPost, "/mcp/oauth/consent", map[string]any{
+	// Retrying the same approval after a failed write preserves the user's consent.
+	approval := map[string]any{
 		string(TokenRequest): handle,
 		testConsentKey:       meta.ConsentNonce,
 		"scopes":             []string{ScopeNotifiersDelete, ScopeInventoryDelete, ScopeAccountWrite, ScopeGroupsDelete},
-	}, "https://hb.example", binding, session)
+	}
+	consentPath := "/mcp/oauth/consent"
+	rec = serveJSON(r, http.MethodPost, consentPath, approval, "https://hb.example", binding, session)
+	require.Equal(t, http.StatusInternalServerError, rec.Code)
+	rec = serveJSON(r, http.MethodPost, consentPath, approval, "https://hb.example", binding, session)
+	require.Equal(t, 2, grantRequests)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var out oauthRedirectResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
@@ -363,6 +393,8 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	require.Equal(t, http.StatusOK, tokRec.Code, tokRec.Body.String())
 	var tok TokenResponse
 	require.NoError(t, json.Unmarshal(tokRec.Body.Bytes(), &tok))
+	require.Contains(t, tokRec.Body.String(), `"refresh_token":`)
+	require.NotEmpty(t, tok.RefreshToken)
 	expected := strings.Join([]string{ScopeInventoryDelete, ScopeAccountWrite, ScopeGroupsDelete, ScopeNotifiersDelete}, " ")
 	require.Equal(t, expected, tok.Scope)
 
@@ -374,5 +406,7 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	require.Equal(t, http.StatusOK, refRec.Code, refRec.Body.String())
 	var refTok TokenResponse
 	require.NoError(t, json.Unmarshal(refRec.Body.Bytes(), &refTok))
+	require.Contains(t, refRec.Body.String(), `"refresh_token":`)
+	require.NotEmpty(t, refTok.RefreshToken)
 	require.Equal(t, expected, refTok.Scope)
 }

@@ -74,9 +74,11 @@ func parseArguments(tool tools.ToolDef, raw json.RawMessage) (map[string]any, er
 	if err != nil {
 		return nil, fmt.Errorf("unusable input schema: %w", err)
 	}
-	for name, value := range args {
-		if value == nil && !schema.nullable[name] {
-			delete(args, name)
+	if !tool.StrictNulls {
+		for name, value := range args {
+			if nullable, declared := schema.nullable[name]; value == nil && declared && !nullable {
+				delete(args, name)
+			}
 		}
 	}
 	if err := schema.resolved.Validate(args); err != nil {

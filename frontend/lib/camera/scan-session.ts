@@ -26,6 +26,7 @@ export function createScanSession(
   let decoder: BarcodeDecoder | null = null;
   let stream: MediaStream | null = null;
   let attachedVideo: HTMLVideoElement | null = null;
+  const pendingCameras = new Set<Promise<MediaStream | null>>();
 
   function stop() {
     session++;
@@ -39,6 +40,7 @@ export function createScanSession(
       attachedVideo.srcObject = null;
       attachedVideo = null;
     }
+    if (pendingCameras.size) return Promise.allSettled([...pendingCameras]).then(() => {});
   }
 
   async function runLoop(
@@ -108,7 +110,13 @@ export function createScanSession(
 
     let acquired: MediaStream | null = null;
     try {
-      acquired = await acquireStream(constraints, isCurrent, options.media);
+      const acquisition = acquireStream(constraints, isCurrent, options.media);
+      pendingCameras.add(acquisition);
+      try {
+        acquired = await acquisition;
+      } finally {
+        pendingCameras.delete(acquisition);
+      }
       if (!acquired || !isCurrent()) {
         acquired?.getTracks().forEach(track => track.stop());
         nextDecoder.dispose();

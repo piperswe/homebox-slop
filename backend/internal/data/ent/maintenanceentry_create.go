@@ -118,6 +118,48 @@ func (_c *MaintenanceEntryCreate) SetNillableCost(v *float64) *MaintenanceEntryC
 	return _c
 }
 
+// SetEstimatedCost sets the "estimated_cost" field.
+func (_c *MaintenanceEntryCreate) SetEstimatedCost(v float64) *MaintenanceEntryCreate {
+	_c.mutation.SetEstimatedCost(v)
+	return _c
+}
+
+// SetNillableEstimatedCost sets the "estimated_cost" field if the given value is not nil.
+func (_c *MaintenanceEntryCreate) SetNillableEstimatedCost(v *float64) *MaintenanceEntryCreate {
+	if v != nil {
+		_c.SetEstimatedCost(*v)
+	}
+	return _c
+}
+
+// SetActualCost sets the "actual_cost" field.
+func (_c *MaintenanceEntryCreate) SetActualCost(v float64) *MaintenanceEntryCreate {
+	_c.mutation.SetActualCost(v)
+	return _c
+}
+
+// SetNillableActualCost sets the "actual_cost" field if the given value is not nil.
+func (_c *MaintenanceEntryCreate) SetNillableActualCost(v *float64) *MaintenanceEntryCreate {
+	if v != nil {
+		_c.SetActualCost(*v)
+	}
+	return _c
+}
+
+// SetLegacyCostStatus sets the "legacy_cost_status" field.
+func (_c *MaintenanceEntryCreate) SetLegacyCostStatus(v string) *MaintenanceEntryCreate {
+	_c.mutation.SetLegacyCostStatus(v)
+	return _c
+}
+
+// SetNillableLegacyCostStatus sets the "legacy_cost_status" field if the given value is not nil.
+func (_c *MaintenanceEntryCreate) SetNillableLegacyCostStatus(v *string) *MaintenanceEntryCreate {
+	if v != nil {
+		_c.SetLegacyCostStatus(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MaintenanceEntryCreate) SetID(v uuid.UUID) *MaintenanceEntryCreate {
 	_c.mutation.SetID(v)
@@ -184,6 +226,10 @@ func (_c *MaintenanceEntryCreate) defaults() {
 		v := maintenanceentry.DefaultCost
 		_c.mutation.SetCost(v)
 	}
+	if _, ok := _c.mutation.LegacyCostStatus(); !ok {
+		v := maintenanceentry.DefaultLegacyCostStatus
+		_c.mutation.SetLegacyCostStatus(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := maintenanceentry.DefaultID()
 		_c.mutation.SetID(v)
@@ -216,6 +262,9 @@ func (_c *MaintenanceEntryCreate) check() error {
 	}
 	if _, ok := _c.mutation.Cost(); !ok {
 		return &ValidationError{Name: "cost", err: errors.New(`ent: missing required field "MaintenanceEntry.cost"`)}
+	}
+	if _, ok := _c.mutation.LegacyCostStatus(); !ok {
+		return &ValidationError{Name: "legacy_cost_status", err: errors.New(`ent: missing required field "MaintenanceEntry.legacy_cost_status"`)}
 	}
 	if len(_c.mutation.EntityIDs()) == 0 {
 		return &ValidationError{Name: "entity", err: errors.New(`ent: missing required edge "MaintenanceEntry.entity"`)}
@@ -282,6 +331,18 @@ func (_c *MaintenanceEntryCreate) createSpec() (*MaintenanceEntry, *sqlgraph.Cre
 	if value, ok := _c.mutation.Cost(); ok {
 		_spec.SetField(maintenanceentry.FieldCost, field.TypeFloat64, value)
 		_node.Cost = value
+	}
+	if value, ok := _c.mutation.EstimatedCost(); ok {
+		_spec.SetField(maintenanceentry.FieldEstimatedCost, field.TypeFloat64, value)
+		_node.EstimatedCost = &value
+	}
+	if value, ok := _c.mutation.ActualCost(); ok {
+		_spec.SetField(maintenanceentry.FieldActualCost, field.TypeFloat64, value)
+		_node.ActualCost = &value
+	}
+	if value, ok := _c.mutation.LegacyCostStatus(); ok {
+		_spec.SetField(maintenanceentry.FieldLegacyCostStatus, field.TypeString, value)
+		_node.LegacyCostStatus = value
 	}
 	if nodes := _c.mutation.EntityIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

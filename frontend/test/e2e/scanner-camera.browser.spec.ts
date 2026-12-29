@@ -651,12 +651,50 @@ test.describe("scanner camera", () => {
     await expect.poll(async () => (await stubState(page)).busyRejections).toBe(0);
   });
 
+  for (const redirect of [false, true]) {
+    test(`scanner stays paused during a guarded navigation (${redirect ? "redirect" : "success"})`, async ({
+      page,
+    }) => {
+      await page.evaluate(shouldRedirect => {
+        const root = document.querySelector("#__nuxt") as HTMLElement & {
+          __vue_app__: { config: { globalProperties: { $router: import("vue-router").Router } } };
+        };
+        const router = root.__vue_app__.config.globalProperties.$router;
+        const guard = Promise.withResolvers<void>();
+        router.beforeEach(async to => {
+          if (to.path !== "/locations") return;
+          document.body.dataset.scannerNavigationWaiting = "true";
+          await guard.promise;
+          if (shouldRedirect) return "/profile";
+        });
+        document.body.addEventListener("release-scanner-navigation", () => guard.resolve(), { once: true });
+      }, redirect);
+
+      const target = `${new URL(page.url()).origin}/locations`;
+      await page.evaluate(b => window.__hbCameraStub?.setBarcode(b), await renderBarcode(target));
+      const scanner = page.getByRole("button", { name: "Scanner", exact: true });
+      await scanner.click();
+      await expect(page.locator("body")).toHaveAttribute("data-scanner-navigation-waiting", "true");
+      await expect(scannerDialog(page)).toBeHidden();
+      await page.evaluate(() => window.__hbCameraStub?.clearBarcode());
+      const idle = await stubState(page);
+      await scanner.click();
+      await expect(scannerDialog(page)).toBeHidden();
+      expect((await stubState(page)).acquisitions).toEqual(idle.acquisitions);
+      await page.evaluate(() => document.body.dispatchEvent(new Event("release-scanner-navigation")));
+      await expect.poll(() => new URL(page.url()).pathname).toBe(redirect ? "/profile" : "/locations");
+      await scanner.click();
+      await expect(scannerDialog(page)).toBeVisible();
+      await expectSingleLivePreview(page);
+    });
+  }
+
   test.describe("live barcode feedback", () => {
     const payload = "/item/a6de2c36-b2e3-452f-afa3-5acddd149135";
 
     async function showDamagedCode(page: Page) {
-      const barcode = await renderBarcode(payload);
-      // Erase data modules in the centre while leaving the finder patterns intact.
+      const barcode = await renderBarcode(payload, "QRCode", { scale: 1, addQuietZones: false });
+      // The camera stub supplies the white margin. Erase only the symbol data modules in the centre while leaving the finder patterns intact.
       const x0 = Math.floor(barcode.width * 0.275);
       const y0 = Math.floor(barcode.height * 0.275);
       for (let y = y0; y < barcode.height - y0; y++) {

@@ -91,6 +91,11 @@ func Reason(v string) predicate.GarageInstallationAction {
 	return predicate.GarageInstallationAction(sql.FieldEQ(FieldReason, v))
 }
 
+// WheelWarnings applies equality check predicate on the "wheel_warnings" field. It's identical to WheelWarningsEQ.
+func WheelWarnings(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldEQ(FieldWheelWarnings, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.GarageInstallationAction {
 	return predicate.GarageInstallationAction(sql.FieldEQ(FieldCreatedAt, v))
@@ -414,6 +419,81 @@ func ReasonEqualFold(v string) predicate.GarageInstallationAction {
 // ReasonContainsFold applies the ContainsFold predicate on the "reason" field.
 func ReasonContainsFold(v string) predicate.GarageInstallationAction {
 	return predicate.GarageInstallationAction(sql.FieldContainsFold(FieldReason, v))
+}
+
+// WheelWarningsEQ applies the EQ predicate on the "wheel_warnings" field.
+func WheelWarningsEQ(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldEQ(FieldWheelWarnings, v))
+}
+
+// WheelWarningsNEQ applies the NEQ predicate on the "wheel_warnings" field.
+func WheelWarningsNEQ(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldNEQ(FieldWheelWarnings, v))
+}
+
+// WheelWarningsIn applies the In predicate on the "wheel_warnings" field.
+func WheelWarningsIn(vs ...string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldIn(FieldWheelWarnings, vs...))
+}
+
+// WheelWarningsNotIn applies the NotIn predicate on the "wheel_warnings" field.
+func WheelWarningsNotIn(vs ...string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldNotIn(FieldWheelWarnings, vs...))
+}
+
+// WheelWarningsGT applies the GT predicate on the "wheel_warnings" field.
+func WheelWarningsGT(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldGT(FieldWheelWarnings, v))
+}
+
+// WheelWarningsGTE applies the GTE predicate on the "wheel_warnings" field.
+func WheelWarningsGTE(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldGTE(FieldWheelWarnings, v))
+}
+
+// WheelWarningsLT applies the LT predicate on the "wheel_warnings" field.
+func WheelWarningsLT(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldLT(FieldWheelWarnings, v))
+}
+
+// WheelWarningsLTE applies the LTE predicate on the "wheel_warnings" field.
+func WheelWarningsLTE(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldLTE(FieldWheelWarnings, v))
+}
+
+// WheelWarningsContains applies the Contains predicate on the "wheel_warnings" field.
+func WheelWarningsContains(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldContains(FieldWheelWarnings, v))
+}
+
+// WheelWarningsHasPrefix applies the HasPrefix predicate on the "wheel_warnings" field.
+func WheelWarningsHasPrefix(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldHasPrefix(FieldWheelWarnings, v))
+}
+
+// WheelWarningsHasSuffix applies the HasSuffix predicate on the "wheel_warnings" field.
+func WheelWarningsHasSuffix(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldHasSuffix(FieldWheelWarnings, v))
+}
+
+// WheelWarningsIsNil applies the IsNil predicate on the "wheel_warnings" field.
+func WheelWarningsIsNil() predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldIsNull(FieldWheelWarnings))
+}
+
+// WheelWarningsNotNil applies the NotNil predicate on the "wheel_warnings" field.
+func WheelWarningsNotNil() predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldNotNull(FieldWheelWarnings))
+}
+
+// WheelWarningsEqualFold applies the EqualFold predicate on the "wheel_warnings" field.
+func WheelWarningsEqualFold(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldEqualFold(FieldWheelWarnings, v))
+}
+
+// WheelWarningsContainsFold applies the ContainsFold predicate on the "wheel_warnings" field.
+func WheelWarningsContainsFold(v string) predicate.GarageInstallationAction {
+	return predicate.GarageInstallationAction(sql.FieldContainsFold(FieldWheelWarnings, v))
 }
 
 // HasGroup applies the HasEdge predicate on the "group" edge.

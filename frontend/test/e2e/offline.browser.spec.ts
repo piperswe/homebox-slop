@@ -90,6 +90,47 @@ async function throughWorker(page: Page, url: string) {
   await page.waitForLoadState("networkidle");
 }
 
+test("offline data follows the worker controller and recovers from a failed refresh", async ({ page, request }) => {
+  const session = await signUp(request);
+  await setSessionCookies(page, session);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.serviceWorker, "controller", { configurable: true, value: null });
+    navigator.serviceWorker.addEventListener("controllerchange", event => {
+      if (event.isTrusted) event.stopImmediatePropagation();
+    });
+  });
+  await page.goto("/profile");
+  const panel = page.getByTestId("offline-data");
+  const refresh = panel.getByRole("button", { name: "Refresh cached data" });
+  await expect(panel.getByText("Starts after the next reload")).toBeVisible();
+  await expect(refresh).toBeDisabled();
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    Reflect.deleteProperty(navigator.serviceWorker, "controller");
+  });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event("controllerchange")));
+  await expect(panel.getByText("Active", { exact: true })).toBeVisible();
+  await expect(refresh).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+
+  await page.evaluate(() => {
+    const open = CacheStorage.prototype.open;
+    let reject = true;
+    CacheStorage.prototype.open = function (name) {
+      if (reject && name === "hb-api-v1") {
+        reject = false;
+        return Promise.reject(new Error("fixture cache failure"));
+      }
+      return open.call(this, name);
+    };
+  });
+  await refresh.click();
+  await expect(page.getByText("Couldn't refresh the cached data.")).toBeVisible();
+  await expect(refresh).toBeEnabled();
+});
+
 test("first sign-in downloads core data under the selected tenant", async ({ page, request, baseURL }) => {
   const session = await signUp(request);
   const self = await request.get("/api/v1/users/self", { headers: { Authorization: session.token } });

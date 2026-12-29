@@ -9,6 +9,8 @@
     VehicleUpdate,
   } from "~/lib/api/types/data-contracts";
   import { vehicleKindName } from "~/lib/garage";
+  import { usageRequestKey } from "~/lib/garage-usage";
+  import { utf8Length } from "~/lib/utils";
 
   const props = defineProps<{
     detail: VehicleDetail;
@@ -19,7 +21,7 @@
   const emit = defineEmits<{ saved: [detail: VehicleDetail]; cancel: [] }>();
   const { t, te } = useI18n();
   const api = useUserApi().garage;
-  const { tenant, readOnly } = useGarageContext();
+  const { tenant, session, readOnly } = useGarageContext();
 
   const profile = props.detail.profile;
   const kind = profile?.kind || props.definitions.kinds[0]?.key || "";
@@ -46,11 +48,11 @@
   async function editIdentifiers() {
     if (busy.value || readOnly.value || props.detail.groupId !== tenant.value) return;
     busy.value = true;
-    const response = await api
-      .get(props.detail.groupId, props.detail.entityId, true, controller.signal)
-      .catch(() => null);
+    const request = new AbortController();
+    controller = request;
+    const response = await api.get(props.detail.groupId, props.detail.entityId, true, request.signal).catch(() => null);
+    if (controller !== request || request.signal.aborted) return;
     busy.value = false;
-    if (controller.signal.aborted) return;
     if (
       !response ||
       response.error ||
@@ -109,9 +111,27 @@
   let lastRequest = "";
   let requestKey = "";
   let sentKey = "";
-  const controller = new AbortController();
+  let controller: AbortController | undefined;
 
-  onScopeDispose(() => controller.abort());
+  function resetRequest() {
+    controller?.abort();
+    controller = undefined;
+    busy.value = false;
+    failure.value = "";
+    warnings.value = [];
+    lastRequest = "";
+    requestKey = "";
+    sentKey = "";
+  }
+
+  watch([tenant, session, readOnly, () => props.detail.entityId, () => props.detail.canWrite], resetRequest, {
+    flush: "sync",
+  });
+  onScopeDispose(resetRequest);
+
+  const invalidDescriptions = computed(() => descriptionFields.filter(field => utf8Length(form[field].trim()) > 64));
+  const invalidVIN = computed(() => utf8Length(form.vin.trim()) > 255);
+  const invalidFrame = computed(() => utf8Length(form.frameNumber.trim()) > 255);
   watch(form, () => {
     warnings.value = [];
     failure.value = "";
@@ -130,27 +150,46 @@
   }
 
   async function submit() {
-    const groupId = props.detail.groupId;
-    if (groupId !== tenant.value || readOnly.value || busy.value) return;
+    const { groupId, entityId } = props.detail;
+    const owner = session.value;
+    if (groupId !== tenant.value || !owner || !props.detail.canWrite || readOnly.value || busy.value) return;
+    if (invalidDescriptions.value.length || invalidVIN.value || invalidFrame.value) {
+      failure.value = t("garage.save_error");
+      return;
+    }
+
+    const request = new AbortController();
+    controller = request;
+    const current = () =>
+      controller === request &&
+      !request.signal.aborted &&
+      session.value === owner &&
+      tenant.value === groupId &&
+      props.detail.entityId === entityId &&
+      props.detail.canWrite &&
+      !readOnly.value;
     const reviewed = warnings.value.length > 0;
-    const payload = { ...form, modelYear: Number(form.modelYear) || null, reviewIdentifiers: reviewed };
+    const payload = {
+      ...form,
+      modelYear: Number(form.modelYear) || null,
+      reviewIdentifiers: reviewed,
+      vin: form.vin.trim(),
+      frameNumber: form.frameNumber.trim(),
+    };
+    for (const field of descriptionFields) payload[field] = form[field].trim();
     const key = JSON.stringify(payload);
     if (key !== lastRequest) {
       lastRequest = key;
-      requestKey = Array.from(crypto.getRandomValues(new Uint32Array(4)), value =>
-        value.toString(16).padStart(8, "0")
-      ).join("");
+      requestKey = usageRequestKey();
+      sentKey = "";
     }
     payload.requestKey = requestKey;
     busy.value = true;
     failure.value = "";
     try {
       if (!reviewed && sentKey !== requestKey) {
-        const preview = await garageRequest(
-          api.preview(groupId, props.detail.entityId, payload, controller.signal),
-          controller.signal
-        );
-        if (!preview) return;
+        const preview = await garageRequest(api.preview(groupId, entityId, payload, request.signal), request.signal);
+        if (!preview || !current()) return;
         if (preview.error) {
           failure.value = t(preview.status === 409 ? "garage.conflict" : "garage.save_error");
           return;
@@ -161,18 +200,21 @@
         }
       }
       sentKey = requestKey;
-      const result = await garageRequest(
-        api.save(groupId, props.detail.entityId, payload, controller.signal),
-        controller.signal
-      );
-      if (!result || groupId !== tenant.value) return;
+      const result = await garageRequest(api.save(groupId, entityId, payload, request.signal), request.signal);
+      if (!result || !current()) return;
       if (result.error) {
+        if (result.status >= 400 && result.status < 500 && result.status !== 408) {
+          sentKey = "";
+          warnings.value = [];
+        }
         failure.value = t(result.status === 409 ? "garage.conflict" : "garage.save_error");
         return;
       }
       emit("saved", result.data);
+    } catch {
+      if (current()) failure.value = t("garage.save_error");
     } finally {
-      busy.value = false;
+      if (current()) busy.value = false;
     }
   }
 </script>
@@ -213,7 +255,10 @@
         </label>
         <label v-for="field in descriptionFields" :key="field" class="block space-y-1 text-sm font-medium">
           <span>{{ $t(`garage.fields.${field}`) }}</span>
-          <Input v-model="form[field]" maxlength="64" />
+          <Input v-model="form[field]" :aria-invalid="invalidDescriptions.includes(field)" />
+          <span v-if="invalidDescriptions.includes(field)" class="block text-xs text-destructive">
+            {{ $t("components.form.too_long_bytes", { max: 64 }) }}
+          </span>
         </label>
       </div>
       <details v-if="form.capabilities" class="rounded-md border p-3">
@@ -253,11 +298,17 @@
       <div v-else-if="showVIN || showFrame" class="space-y-2">
         <label v-if="showVIN" class="block space-y-1 text-sm font-medium">
           <span>{{ $t("garage.fields.vin") }}</span>
-          <Input v-model="form.vin" maxlength="255" autocomplete="off" spellcheck="false" />
+          <Input v-model="form.vin" :aria-invalid="invalidVIN" autocomplete="off" spellcheck="false" />
+          <span v-if="invalidVIN" class="block text-xs text-destructive">
+            {{ $t("components.form.too_long_bytes", { max: 255 }) }}
+          </span>
         </label>
         <label v-if="showFrame" class="block space-y-1 text-sm font-medium">
           <span>{{ $t("garage.fields.frameNumber") }}</span>
-          <Input v-model="form.frameNumber" maxlength="255" autocomplete="off" spellcheck="false" />
+          <Input v-model="form.frameNumber" :aria-invalid="invalidFrame" autocomplete="off" spellcheck="false" />
+          <span v-if="invalidFrame" class="block text-xs text-destructive">
+            {{ $t("components.form.too_long_bytes", { max: 255 }) }}
+          </span>
         </label>
         <Button v-if="serial" type="button" variant="outline" @click="copySerial">{{
           $t("garage.copy_serial", { serial })

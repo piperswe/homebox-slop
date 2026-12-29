@@ -143,12 +143,12 @@ export function useLabelTemplateActions() {
     if (current.value?.key !== scope.key) throw new Error("Label template session changed");
   }
 
-  async function invalidate(scope: LabelScope, id?: string) {
+  async function invalidate(scope: LabelScope, id?: string, keepMounted = false) {
     const keys = [listKey(scope), ...(id ? [detailKey(scope, id)] : [])];
     // Inactive keyed data must be cleared too. Refresh mounted consumers, but
     // a failed refresh must not turn a committed mutation into a failed write.
     await app.runWithContext(async () => {
-      clearNuxtData(keys);
+      if (!keepMounted || current.value?.key !== scope.key) clearNuxtData(keys);
       if (current.value?.key === scope.key) {
         await Promise.allSettled([refreshNuxtData(keys)]);
       }
@@ -168,7 +168,7 @@ export function useLabelTemplateActions() {
     const scope = activeScope();
     const { data, error } = await client(scope).update(id, body);
     if (error) throw new Error("Failed to update label template");
-    await invalidate(scope, id);
+    await invalidate(scope, id, true);
     requireCurrent(scope);
     return data;
   }

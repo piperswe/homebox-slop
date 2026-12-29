@@ -79,6 +79,30 @@ func (r *TokenRepository) GetUserFromSessionToken(ctx context.Context, token []b
 	).QueryUser().WithGroups().Only(ctx))
 }
 
+// GetSessionToken returns the owner and lifetime of a live full-session token.
+func (r *TokenRepository) GetSessionToken(ctx context.Context, hash []byte) (UserAuthToken, error) {
+	token, err := r.db.AuthTokens.Query().Where(
+		authtokens.Token(hash),
+		authtokens.ExpiresAtGTE(time.Now()),
+		authtokens.HasRolesWith(authroles.RoleEQ(authroles.RoleUser)),
+	).WithUser(func(q *ent.UserQuery) { q.Select(user.FieldID) }).Only(ctx)
+	if err != nil {
+		return UserAuthToken{}, err
+	}
+	owner, err := token.Edges.UserOrErr()
+	if err != nil {
+		return UserAuthToken{}, err
+	}
+	return UserAuthToken{
+		UserAuthTokenCreate: UserAuthTokenCreate{
+			TokenHash: token.Token,
+			UserID:    owner.ID,
+			ExpiresAt: token.ExpiresAt,
+		},
+		CreatedAt: token.CreatedAt,
+	}, nil
+}
+
 // GetUserFromAttachmentToken requires a live user-role session for the same
 // user as the attachment credential. This remains true even if a session
 // is removed directly rather than through the paired logout path.
@@ -107,6 +131,7 @@ func (r *TokenRepository) GetRoles(ctx context.Context, token string) (*set.Set[
 		Query().
 		Where(authroles.HasTokenWith(
 			authtokens.Token(tokenHash),
+			authtokens.ExpiresAtGTE(time.Now()),
 		)).
 		All(ctx)
 	if err != nil {
@@ -148,7 +173,7 @@ func createTokenTx(ctx context.Context, tx *ent.Tx, createToken UserAuthTokenCre
 	if err != nil {
 		return UserAuthToken{}, err
 	}
-	for _, role := range roles {
+	for _, role := range lo.Uniq(roles) {
 		if err := tx.AuthRoles.Create().SetRole(role).SetToken(dbToken).Exec(ctx); err != nil {
 			return UserAuthToken{}, err
 		}

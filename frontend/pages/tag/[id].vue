@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import { initialTagParent } from "~~/lib/hierarchy-ui";
+  import { initialTagParent, tagParentId } from "~~/lib/hierarchy-ui";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
@@ -14,7 +14,7 @@
   import { Label } from "@/components/ui/label";
   import ColorSelector from "@/components/Form/ColorSelector.vue";
   import IconSelector from "@/components/Form/IconSelector.vue";
-  import { getContrastTextColor } from "~/lib/utils";
+  import { getContrastTextColor, utf8Length } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import FormTextField from "~/components/Form/TextField.vue";
@@ -36,7 +36,7 @@
 
   const { t } = useI18n();
 
-  const { openDialog, closeDialog } = useDialog();
+  const { activeDialog, openDialog, closeDialog } = useDialog();
 
   const tagStore = useTagStore();
 
@@ -44,29 +44,34 @@
   const api = useUserApi();
 
   const tagId = computed<string>(() => route.params.id as string);
+  const context = useItemDetailContext(tagId);
+  const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 
   const unavailable = useUnavailableOffline(() => refreshTag());
   const {
     data: tag,
     pending,
     refresh: refreshTag,
-  } = useAsyncData(tagId.value, async () => {
-    const result = await api.tags.get(tagId.value);
-    if (unavailable(result)) return;
-    const { data, error } = result;
-    if (error) {
-      toast.error(t("tags.toast.failed_load_tag"));
-      navigateTo("/home");
-      return;
+  } = useAsyncData(
+    () => `tag-detail:${pageKey.value}`,
+    async () => {
+      const target = context.capture(tagId.value);
+      if (!target.current()) return;
+      const result = await api.tags.get(target.id).catch(() => null);
+      if (!target.current() || (result && unavailable(result))) return;
+      if (!result || result.error || result.data?.id !== target.id) {
+        toast.error(t("tags.toast.failed_load_tag"));
+        return;
+      }
+      return result.data;
     }
-    return data;
-  });
+  );
 
   onDataRefresh(
     tag,
     pending,
     async () => unwrap(await api.tags.get(tagId.value)),
-    () => tagId.value
+    () => pageKey.value
   );
 
   const confirm = useConfirm();
@@ -89,165 +94,156 @@
   }
 
   const updating = ref(false);
+  let dialogGeneration = 0;
+  watch(activeDialog, () => dialogGeneration++, { flush: "sync" });
+  watch(pageKey, () => closeDialog(DialogID.UpdateTag), { flush: "sync" });
+
   const updateData = reactive({
     name: "",
     description: "",
     color: "",
     icon: "",
-    parentTag: null as TagOut | null,
     parentId: null as string | null,
     isVehicle: false,
   });
 
-  function wouldCreateCircular(potentialParent: TagOut, currentTagId: string): boolean {
-    let current: TagOut | undefined = potentialParent;
-    const visited = new Set<string>();
+  const tagsById = computed(() => new Map(tagStore.tags.map(candidate => [candidate.id, candidate])));
+  const selectedParent = computed(
+    () =>
+      tagsById.value.get(updateData.parentId ?? "") ??
+      (tag.value?.parent?.id === updateData.parentId ? initialTagParent(tag.value, []).parentTag : null)
+  );
 
-    while (current) {
-      if (current.id === currentTagId) {
-        return true;
-      }
-      if (visited.has(current.id)) {
-        break;
-      }
-      visited.add(current.id);
-
-      if (current.parentId) {
-        current = tagStore.tags.find(t => t.id === current?.parentId);
-      } else {
-        break;
-      }
-    }
-    return false;
-  }
-
-  const availableParentTags = computed(() => {
-    return tagStore.tags.filter(t => {
-      if (t.id === tagId.value) {
-        return false;
-      }
-      if (wouldCreateCircular(t, tagId.value)) {
-        return false;
-      }
-      return true;
-    });
-  });
-
-  const tagIcon = computed(() => {
-    return getIconComponent(tag.value?.icon);
-  });
-
-  onMounted(async () => {
-    await tagStore.ensureAllTagsFetched();
-  });
-
-  function getBreadcrumbPath() {
-    if (!tag.value || !tag.value.parentId) {
-      return [];
-    }
-
+  function ancestorPath(from: string | null, excluded: string): TagOut[] | null {
     const path: TagOut[] = [];
-    let currentId: string | null = tag.value.parentId;
-    const maxDepth = 5;
-    let depth = 0;
-
-    while (currentId && depth < maxDepth) {
-      const current = tagStore.tags.find(t => t.id === currentId);
-      if (current) {
-        path.unshift(current);
-        currentId = current.parentId || null;
-      } else {
-        break;
-      }
-      depth++;
+    const seen = new Set([excluded]);
+    for (let id = from; id;) {
+      if (seen.has(id)) return null;
+      seen.add(id);
+      const ancestor = tagsById.value.get(id);
+      if (!ancestor) return null;
+      path.unshift(ancestor);
+      id = tagParentId(ancestor.parentId);
     }
-
     return path;
   }
 
-  function openUpdate() {
-    updateData.name = tag.value?.name || "";
-    updateData.description = tag.value?.description || "";
-    updateData.color = "";
-    updateData.icon = tag.value?.icon || "";
-    updateData.isVehicle = tag.value?.isVehicle ?? false;
-    // Preserve the authoritative ID even if the store is not loaded yet.
-    Object.assign(updateData, initialTagParent(tag.value, tagStore.tags));
+  const breadcrumbPath = computed(() => {
+    const current = tag.value;
+    const parentId = tagParentId(current?.parentId);
+    if (!current || !parentId || parentId === current.id) return [];
+    const path = ancestorPath(parentId, current.id);
+    return path ?? (current.parent?.id === parentId ? [current.parent] : []);
+  });
 
+  const availableParentTags = computed(() => {
+    if (!tagStore.allTags || !tagsById.value.has(tagId.value)) return [];
+    const children = new Map<string, string[]>();
+    for (const candidate of tagStore.tags) {
+      const parent = tagParentId(candidate.parentId);
+      if (parent) children.set(parent, [...(children.get(parent) ?? []), candidate.id]);
+    }
+    const descendants = new Set<string>();
+    const pending = [{ id: tagId.value, height: 1 }];
+    let subtreeHeight = 1;
+    while (pending.length) {
+      const node = pending.pop()!;
+      if (descendants.has(node.id)) return [];
+      descendants.add(node.id);
+      subtreeHeight = Math.max(subtreeHeight, node.height);
+      pending.push(...(children.get(node.id) ?? []).map(id => ({ id, height: node.height + 1 })));
+    }
+
+    return tagStore.tags.filter(candidate => {
+      if (descendants.has(candidate.id)) return false;
+      const path = ancestorPath(candidate.id, tagId.value);
+      return path !== null && path.length + subtreeHeight <= 5;
+    });
+  });
+
+  const tagIcon = computed(() => getIconComponent(tag.value?.icon));
+
+  onMounted(() => {
+    void tagStore.ensureAllTagsFetched().catch(() => undefined);
+  });
+
+  function openUpdate() {
+    if (!context.scopeCurrent.value || tag.value?.id !== tagId.value) return;
+    updateData.name = tag.value.name;
+    updateData.description = tag.value.description ?? "";
+    updateData.color = tag.value.color ?? "";
+    updateData.icon = tag.value.icon ?? "";
+    updateData.isVehicle = tag.value.isVehicle ?? false;
+    updateData.parentId = tagParentId(tag.value.parentId);
+    dialogGeneration++;
     openDialog(DialogID.UpdateTag);
   }
 
   function changeParentTag(parent: TagOut | null) {
-    updateData.parentTag = parent;
     updateData.parentId = parent?.id ?? null;
   }
 
   async function update() {
-    if (!updateData.name || updateData.name.trim().length === 0) {
-      toast.error(t("components.tag.create_modal.toast.tag_name_too_long"));
+    if (updating.value || activeDialog.value !== DialogID.UpdateTag) return;
+    const target = context.capture(tagId.value);
+    if (!target.current() || tag.value?.id !== target.id) return;
+    const dialog = dialogGeneration;
+    const sameDialog = () =>
+      target.current() && activeDialog.value === DialogID.UpdateTag && dialog === dialogGeneration;
+    const name = updateData.name.trim();
+    if (!name || utf8Length(name) > 255) {
+      toast.error(t(name ? "components.tag.selector.name_too_long" : "tags.name_required"));
       return;
     }
 
     updating.value = true;
-    const { error, data } = await api.tags.update(tagId.value, {
-      name: updateData.name,
-      description: updateData.description,
-      color: updateData.color,
-      icon: updateData.icon,
-      isVehicle: updateData.isVehicle,
-      parentId: updateData.parentId,
-    });
+    try {
+      const result = await api.tags.update(target.id, { ...updateData, name });
+      if (!target.current()) return;
+      if (result.error || result.data?.id !== target.id) {
+        if (sameDialog()) toast.error(t("tags.toast.failed_update_tag"));
+        return;
+      }
 
-    if (error) {
+      tag.value = result.data;
+      if (sameDialog()) {
+        toast.success(t("tags.toast.tag_updated"));
+        closeDialog(DialogID.UpdateTag);
+      }
+      // The response has committed. A refresh failure retains the previous list.
+      void Promise.allSettled([refreshItemList(), tagStore.refresh(true)]);
+    } catch {
+      if (sameDialog()) toast.error(t("tags.toast.failed_update_tag"));
+    } finally {
       updating.value = false;
-      toast.error(t("tags.toast.failed_update_tag"));
-      return;
     }
-
-    toast.success(t("tags.toast.tag_updated"));
-    tag.value = data;
-
-    closeDialog(DialogID.UpdateTag);
-    updating.value = false;
   }
 
-  const {
-    data: items,
-    pending: itemsPending,
-    refresh: refreshItemList,
-  } = useAsyncData(
-    () => tagId.value + "_item_list",
+  const { data: items, pending: itemsPending } = useAsyncData(
+    () => `tag-items:${pageKey.value}`,
     async () => {
-      if (!tagId.value) {
-        return {
-          items: [],
-          totalPrice: null,
-        };
-      }
-
-      const resp = await api.items.getAll({
-        tags: [tagId.value],
-      });
-
-      if (resp.error) {
+      const target = context.capture(tagId.value);
+      if (!target.current()) return;
+      const result = await api.items.getAll({ tags: [target.id] }).catch(() => null);
+      if (!target.current()) return;
+      if (!result || result.error) {
         toast.error(t("items.toast.failed_load_items"));
-        return {
-          items: [],
-          totalPrice: null,
-        };
+        return;
       }
-
-      return resp.data;
-    },
-    {
-      watch: [tagId],
+      return result.data;
     }
   );
-  onDataRefresh(
+  const refreshItemList = onDataRefresh(
     items,
     itemsPending,
-    async () => unwrap(await api.items.getAll({ tags: [tagId.value] })),
-    () => tagId.value
+    async () => {
+      const target = context.capture(tagId.value);
+      const result = await api.items.getAll({ tags: [target.id], live: 1 });
+      if (!target.current() || result.fromCache)
+        throw new Error("Tag list refresh did not reach the current collection");
+      return unwrap(result);
+    },
+    () => pageKey.value
   );
 </script>
 
@@ -273,7 +269,7 @@
           :max-length="1000"
         />
         <TagSingleSelector
-          :model-value="updateData.parentTag"
+          :model-value="selectedParent"
           :tags="availableParentTags"
           :name="$t('components.tag.create_modal.tag_parent')"
           @update:model-value="changeParentTag"
@@ -282,7 +278,6 @@
           v-model="updateData.color"
           :label="$t('components.tag.create_modal.tag_color')"
           :show-hex="true"
-          :starting-color="tag.color"
         />
         <IconSelector v-model="updateData.icon" :label="$t('components.tag.create_modal.tag_icon')" />
         <div class="flex items-start gap-2 py-1">
@@ -293,7 +288,9 @@
           </div>
         </div>
         <DialogFooter>
-          <Button v-write-guard type="submit" :loading="updating"> {{ $t("global.update") }} </Button>
+          <Button v-write-guard type="submit" :loading="updating" :disabled="updating">
+            {{ $t("global.update") }}
+          </Button>
         </DialogFooter>
       </form>
     </DialogContent>
@@ -316,14 +313,14 @@
           >
             <component :is="tagIcon" class="size-7" />
           </div>
-          <div>
-            <div v-if="tag?.parentId" class="flex flex-wrap items-center gap-2">
-              <template v-for="parent in getBreadcrumbPath()" :key="parent.id">
-                <TagChip :tag="parent" size="sm" />
-                <span class="text-foreground/40">/</span>
-              </template>
-              <TagChip :tag="tag" size="sm" hide-icon />
-            </div>
+          <div class="min-w-0 max-w-full">
+            <nav
+              v-if="tagParentId(tag.parentId) && breadcrumbPath.length"
+              :aria-label="$t('tags.ancestors')"
+              class="flex flex-wrap items-center gap-2"
+            >
+              <TagChip v-for="parent in breadcrumbPath" :key="parent.id" :tag="parent" size="sm" />
+            </nav>
             <h1 class="flex items-center gap-3 pb-1 text-2xl">
               {{ tag ? tag.name : "" }}
               <Badge v-if="items && items.totalPrice" variant="secondary" class="ml-2">

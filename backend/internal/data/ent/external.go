@@ -53,3 +53,23 @@ func (c *Client) Dialect() string {
 func (tx *Tx) Exec(ctx context.Context, query string, args ...any) error {
 	return tx.config.driver.Exec(ctx, query, args, nil)
 }
+
+// queryPath retains a live source for traversals until a caller clones one.
+type queryPath struct {
+	resolve  func(context.Context) (*entsql.Selector, error)
+	snapshot func() queryPath
+}
+
+func (path queryPath) clone() queryPath {
+	if path.snapshot != nil {
+		return path.snapshot()
+	}
+	return path
+}
+
+func bindQueryPath[Q interface{ Clone() Q }](source Q, resolve func(Q, context.Context) (*entsql.Selector, error)) queryPath {
+	return queryPath{
+		resolve:  func(ctx context.Context) (*entsql.Selector, error) { return resolve(source, ctx) },
+		snapshot: func() queryPath { return bindQueryPath(source.Clone(), resolve) },
+	}
+}

@@ -104,6 +104,12 @@ function dateInput(day: Date | string | undefined): string {
   return day instanceof Date ? day.toISOString().slice(0, 10) : (day ?? "").slice(0, 10);
 }
 
+export function validScheduleInteger(value: number, minimum: number, maximum: number): boolean {
+  return Number.isSafeInteger(value) && value >= minimum && value <= maximum;
+}
+
+export const initialScheduleLimit = (variant: string) => variant === "initial" || variant === "severe_initial";
+
 export type ScheduleContextDraft = Omit<ScheduleContextUpdate, "date"> & { date: string };
 export type ScheduleConditionDraft = Omit<ScheduleConditionUpdate, "date"> & { date: string };
 

@@ -551,6 +551,42 @@ func TestMCPAppsResourcesMetadataAndHelpers(t *testing.T) {
 	require.NotContains(t, rec.Body.String(), "ui://homebox/")
 }
 
+func TestMCPAppConfigUsesEffectiveInventoryScopeAndOrigin(t *testing.T) {
+	type appConfig struct {
+		Readonly bool
+		WebURL   string
+	}
+	call := func(r http.Handler, token string) appConfig {
+		t.Helper()
+		rec := mcpPost(r, token, map[string]any{
+			mcpJSONRPCKey: "2.0",
+			"id":          1,
+			mcpMethodKey:  mcpToolsCall,
+			mcpParamsKey:  map[string]any{"name": "app_config_get", mcpArgumentsKey: map[string]any{}},
+		})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var out struct {
+			Result struct{ StructuredContent *appConfig }
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
+		require.NotNil(t, out.Result.StructuredContent)
+		return *out.Result.StructuredContent
+	}
+	_, fallback, _, apiKey := newMCPTestRouter(t, func(c *config.Config) { c.Options.Hostname = "" })
+	require.Equal(t, appConfig{WebURL: "http://example.com"}, call(fallback, apiKey))
+
+	for _, readonly := range []bool{false, true} {
+		_, router, session, _ := newMCPTestRouter(t, func(c *config.Config) { c.MCP.Readonly = readonly })
+		read := newMCPBrowser(t, router)
+		readGrant := read.tokens(read.consent(session))
+		require.True(t, call(router, readGrant.AccessToken).Readonly)
+
+		write := newMCPBrowser(t, router)
+		writeGrant := write.tokens(write.consent(session, oauth.ScopeInventoryWrite))
+		require.Equal(t, readonly, call(router, writeGrant.AccessToken).Readonly)
+	}
+}
+
 func TestMCPRegressionFixes(t *testing.T) {
 	a, r, sessionTok, apiKeyTok := newMCPTestRouter(t)
 	usr, err := a.services.User.GetSelf(context.Background(), sessionTok)

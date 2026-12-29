@@ -11,6 +11,7 @@ import (
 	"chainguard.dev/go-oidctest/pkg/oidctest"
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -97,4 +98,26 @@ func TestOIDCProvider_BaseURLAndSecureMultiHopProxy(t *testing.T) {
 	}
 	assert.Equal(t, "https://internal:7745", p2.getBaseURL(req))
 	assert.True(t, p2.isSecure(req))
+}
+
+func TestOIDCRejectsUnavailableConfiguredOrigin(t *testing.T) {
+	p := &OIDCProvider{
+		config:    &config.OIDCConf{ClientID: "test", StateExpiry: time.Minute},
+		options:   &config.Options{Hostname: "https://"},
+		webConfig: &config.WebConfig{AppBase: "/"},
+	}
+	req := httptest.NewRequest("GET", "https://request.example/login?code=fake", nil)
+	start := httptest.NewRecorder()
+	link, err := p.startFlow(start, req, uuid.Nil, nil)
+	require.Error(t, err)
+	require.Empty(t, link)
+	require.Empty(t, start.Result().Cookies())
+	callback := httptest.NewRecorder()
+	baseURL, nonce, verifier, state, err := p.checkCallback(callback, req, false)
+	require.Error(t, err)
+	require.Equal(t, [4]string{}, [4]string{baseURL, nonce, verifier, state})
+	require.Empty(t, callback.Result().Cookies())
+	identity, err := p.verifyCallback("https://", "nonce", "verifier", req)
+	require.ErrorContains(t, err, "origin is unavailable")
+	require.Empty(t, identity)
 }

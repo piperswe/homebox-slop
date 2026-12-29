@@ -36,43 +36,75 @@
         data.value.provenance.length)
   );
 
-  async function load(reset = false) {
-    if (!current) return;
+  let latest: { scope: number; result: Promise<boolean> } | undefined;
+  let scope = 0;
+
+  function load(reset = false) {
     controller?.abort();
-    if (reset) data.value = undefined;
+    if (reset) {
+      scope++;
+      data.value = undefined;
+    }
     failed.value = false;
     busy.value = false;
     const group = tenant.value;
     const who = session.value;
     const item = props.itemId;
-    if (!group || !who || !item || readOnly.value) return;
+    if (!current || !group || !who || !item || readOnly.value) return;
 
     const ctl = new AbortController();
     controller = ctl;
+    const isCurrent = () =>
+      current &&
+      controller === ctl &&
+      !ctl.signal.aborted &&
+      group === tenant.value &&
+      who === session.value &&
+      item === props.itemId &&
+      !readOnly.value;
     busy.value = true;
-    try {
-      const res = await garageRequest(api.garage.ownership(group, item, ctl.signal), ctl.signal);
-      if (!res || group !== tenant.value || who !== session.value || item !== props.itemId || readOnly.value) return;
-      if (res.error || res.data.groupId !== group || res.data.itemId !== item) {
-        failed.value = true;
-      } else {
+    const result = (async () => {
+      try {
+        const res = await garageRequest(api.garage.ownership(group, item, ctl.signal), ctl.signal);
+        if (!res || !isCurrent()) return false;
+        if (res.error || res.data.groupId !== group || res.data.itemId !== item) {
+          failed.value = true;
+          return false;
+        }
         data.value = res.data;
-        return await documentsPanel.value?.refresh();
+        await nextTick();
+        if (!isCurrent()) return false;
+        const documents = documentsPanel.value;
+        if (!documents) return true;
+        const refreshed = await documents.refresh();
+        return isCurrent() && (documentsPanel.value !== documents || refreshed === true);
+      } catch {
+        if (isCurrent()) failed.value = true;
+        return false;
+      } finally {
+        if (isCurrent()) busy.value = false;
       }
-    } catch {
-      if (!ctl.signal.aborted) failed.value = true;
-    } finally {
-      if (!ctl.signal.aborted) busy.value = false;
-    }
+    })();
+    latest = { scope, result };
+    return latest;
   }
 
   const refreshAfterChange = useDebounceFn(() => load(), 350);
   onServerEvent(ServerEvent.EntityMutation, refreshAfterChange);
   onPageRefresh(async () => {
-    const refreshed = await load();
-    if (failed.value || refreshed === false) throw new Error("Could not refresh ownership records.");
+    let refresh = load();
+    while (refresh) {
+      const refreshed = await refresh.result;
+      if (refresh.scope !== scope || !current) return;
+      if (latest === refresh) {
+        if (refreshed) return;
+        break;
+      }
+      refresh = latest;
+    }
+    throw new Error("Could not refresh ownership records.");
   });
-  watch([tenant, session, readOnly, () => props.itemId], () => load(true), { immediate: true });
+  watch([tenant, session, readOnly, () => props.itemId], () => load(true), { immediate: true, flush: "sync" });
   watch(
     () => route.hash,
     hash => {

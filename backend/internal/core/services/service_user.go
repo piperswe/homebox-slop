@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -64,6 +65,11 @@ type OIDCIdentity struct {
 // already documented by the password reset handler's OpenAPI spec.
 const PasswordMinLength = 6
 
+// PasswordMeetsMinimumLength checks the minimum in Unicode code points.
+func PasswordMeetsMinimumLength(password string) bool {
+	return utf8.RuneCountInString(password) >= PasswordMinLength
+}
+
 type UserService struct {
 	repos  *repo.AllRepos
 	mailer *mailer.Mailer
@@ -80,6 +86,7 @@ type (
 		Raw             string    `json:"raw"`
 		AttachmentToken string    `json:"attachmentToken"`
 		ExpiresAt       time.Time `json:"expiresAt"`
+		Remembered      bool      `json:"-"`
 	}
 	LoginForm struct {
 		Username string `json:"username"`
@@ -87,28 +94,17 @@ type (
 	}
 )
 
-// RegisterOption customizes RegisterUser behavior.
-type RegisterOption func(*registerOptions)
-
-type registerOptions struct {
-	skipPasswordValidation bool
+// RegisterUser creates a user and bootstraps their personal collection when no invitation is supplied.
+func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration) (repo.UserOut, error) {
+	return svc.registerUser(ctx, data, false)
 }
 
-// SkipPasswordValidation bypasses the PasswordMinLength floor for this
-// registration. Reserved for demo seeding, where the operator-supplied
-// HBOX_DEMO_PASSWORD must be accepted as-is regardless of length.
-func SkipPasswordValidation() RegisterOption {
-	return func(o *registerOptions) { o.skipPasswordValidation = true }
+// RegisterDemoUser creates the demo account with a durable seed destination.
+func (svc *UserService) RegisterDemoUser(ctx context.Context, email, password string) (repo.UserOut, error) {
+	return svc.registerUser(ctx, UserRegistration{Name: "Demo", Email: email, Password: password}, true)
 }
 
-// RegisterUser creates a new user and group in the data with the provided data. It also bootstraps the user's group
-// with default Tags and Locations.
-func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration, opts ...RegisterOption) (repo.UserOut, error) {
-	options := registerOptions{}
-	for _, o := range opts {
-		o(&options)
-	}
-
+func (svc *UserService) registerUser(ctx context.Context, data UserRegistration, demo bool) (repo.UserOut, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.RegisterUser",
 		trace.WithAttributes(
 			attribute.Int("user.name.length", len(data.Name)),
@@ -120,7 +116,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	// Reject too-short (and empty) passwords before any DB work. The reset and
 	// change-password flows enforce the same floor; registration was the gap.
-	if !options.skipPasswordValidation && len(data.Password) < PasswordMinLength {
+	if !demo && !PasswordMeetsMinimumLength(data.Password) {
 		span.SetAttributes(attribute.String("registration.outcome", "password_too_short"))
 		return repo.UserOut{}, ErrorPasswordTooShort
 	}
@@ -143,7 +139,7 @@ func (svc *UserService) RegisterUser(ctx context.Context, data UserRegistration,
 
 	if data.GroupToken == "" {
 		usr, err := svc.repos.Users.CreatePersonal(ctx, usrCreate, repo.PersonalCollectionSeed{
-			Name: repo.PersonalCollectionName(data.Name), Tags: defaultTags(), Locations: defaultLocations(),
+			Name: repo.PersonalCollectionName(data.Name), Tags: defaultTags(), Locations: defaultLocations(), DemoInventory: demo,
 		})
 		if err != nil {
 			recordServiceSpanError(span, err)
@@ -225,11 +221,16 @@ func (svc *UserService) GetFullSessionUser(ctx context.Context, rawToken string)
 }
 
 func (svc *UserService) UpdateSelf(ctx context.Context, id uuid.UUID, data repo.UserUpdate) (repo.UserOut, error) {
+	return svc.PatchSelf(ctx, id, repo.UserPatch{Name: &data.Name, Email: &data.Email})
+}
+
+// PatchSelf applies only the caller's supplied account fields.
+func (svc *UserService) PatchSelf(ctx context.Context, id uuid.UUID, data repo.UserPatch) (repo.UserOut, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.UserService.UpdateSelf",
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
-	err := svc.repos.Users.Update(ctx, id, data)
+	err := svc.repos.Users.Patch(ctx, id, data)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return repo.UserOut{}, err
@@ -286,7 +287,7 @@ func (svc *UserService) createSessionPair(ctx context.Context, userID uuid.UUID,
 		return UserAuthTokenDetail{}, err
 	}
 
-	return UserAuthTokenDetail{Raw: userToken.Raw, AttachmentToken: attachmentToken.Raw, ExpiresAt: expiresAt}, nil
+	return UserAuthTokenDetail{Raw: userToken.Raw, AttachmentToken: attachmentToken.Raw, ExpiresAt: expiresAt, Remembered: extendedSession}, nil
 }
 
 // Login is the main local-credential login path. The span and its sub-spans capture
@@ -310,9 +311,9 @@ func (svc *UserService) Login(ctx context.Context, username, password string, ex
 		// Run a real argon2id comparison against a valid dummy hash so response
 		// timing matches the "user found" path. Without this the absence of hashing
 		// work would reveal that the account does not exist.
-		_, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
+		dummyCtx, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
 			trace.WithAttributes(attribute.String("reason", "user_not_found")))
-		hasher.CheckDummyPasswordHashCtx(ctx)
+		hasher.CheckDummyPasswordHashCtx(dummyCtx)
 		dummySpan.End()
 		return UserAuthTokenDetail{}, ErrorInvalidLogin
 	}
@@ -327,9 +328,9 @@ func (svc *UserService) Login(ctx context.Context, username, password string, ex
 	if usr.PasswordHash == "" {
 		log.Warn().Str("email", username).Msg("Login attempt blocked for user with null password (likely OIDC user)")
 		span.SetAttributes(attribute.String("login.outcome", "blocked_no_password_hash"))
-		_, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
+		dummyCtx, dummySpan := entityServiceTracer().Start(ctx, "service.UserService.Login.timingDummy",
 			trace.WithAttributes(attribute.String("reason", "no_password_hash")))
-		hasher.CheckDummyPasswordHashCtx(ctx)
+		hasher.CheckDummyPasswordHashCtx(dummyCtx)
 		dummySpan.End()
 		return UserAuthTokenDetail{}, ErrorInvalidLogin
 	}
@@ -458,7 +459,7 @@ func (svc *UserService) resolveUnlinkedOIDCLogin(ctx context.Context, issuer, su
 	if err == nil {
 		return usr, nil
 	}
-	if !ent.IsConstraintError(err) {
+	if !ent.IsConstraintError(err) && !errors.Is(err, repo.ErrUserEmailConflict) {
 		log.Err(err).Str("issuer", issuer).Str("subject", subject).Msg("failed to create OIDC user")
 		return repo.UserOut{}, err
 	}
@@ -689,7 +690,7 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 
 	hash := hasher.HashToken(token)
 
-	dbToken, err := svc.repos.AuthTokens.GetUserFromToken(ctx, hash)
+	dbToken, err := svc.repos.AuthTokens.GetSessionToken(ctx, hash)
 	if err != nil {
 		span.SetAttributes(
 			attribute.Bool("user.found", false),
@@ -702,10 +703,14 @@ func (svc *UserService) RenewToken(ctx context.Context, token string) (UserAuthT
 	}
 	span.SetAttributes(
 		attribute.Bool("user.found", true),
-		attribute.String("user.id", dbToken.ID.String()),
+		attribute.String("user.id", dbToken.UserID.String()),
 	)
 
-	out, err := svc.createSessionPair(ctx, dbToken.ID, false, token, nil)
+	// Locally issued sessions last one or four weeks, including rows created
+	// before attachment credentials were paired. Delegated grants last longer.
+	ttl := dbToken.ExpiresAt.Sub(dbToken.CreatedAt)
+	remembered := ttl >= 27*24*time.Hour && ttl <= 29*24*time.Hour
+	out, err := svc.createSessionPair(ctx, dbToken.UserID, remembered, token, nil)
 	if err != nil {
 		recordServiceSpanError(span, err)
 		return out, err
@@ -742,7 +747,7 @@ func (svc *UserService) ChangePasswordChecked(ctx Context, current string, new s
 	defer span.End()
 	ctx.Context = spanCtx
 
-	if len(new) < PasswordMinLength {
+	if !PasswordMeetsMinimumLength(new) {
 		span.SetAttributes(attribute.String("change_password.outcome", "password_too_short"))
 		return ErrorPasswordTooShort
 	}

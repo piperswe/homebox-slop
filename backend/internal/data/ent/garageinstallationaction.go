@@ -33,6 +33,8 @@ type GarageInstallationAction struct {
 	ActorLabel string `json:"actor_label,omitempty"`
 	// Reason holds the value of the "reason" field.
 	Reason string `json:"reason,omitempty"`
+	// WheelWarnings holds the value of the "wheel_warnings" field.
+	WheelWarnings *string `json:"wheel_warnings,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the GarageInstallationActionQuery when eager-loading is set.
 	Edges        GarageInstallationActionEdges `json:"edges"`
@@ -103,7 +105,7 @@ func (*GarageInstallationAction) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case garageinstallationaction.FieldUndoOfID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case garageinstallationaction.FieldKind, garageinstallationaction.FieldActorLabel, garageinstallationaction.FieldReason:
+		case garageinstallationaction.FieldKind, garageinstallationaction.FieldActorLabel, garageinstallationaction.FieldReason, garageinstallationaction.FieldWheelWarnings:
 			values[i] = new(sql.NullString)
 		case garageinstallationaction.FieldCreatedAt, garageinstallationaction.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -172,6 +174,13 @@ func (_m *GarageInstallationAction) assignValues(columns []string, values []any)
 				return fmt.Errorf("unexpected type %T for field reason", values[i])
 			} else if value.Valid {
 				_m.Reason = value.String
+			}
+		case garageinstallationaction.FieldWheelWarnings:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field wheel_warnings", values[i])
+			} else if value.Valid {
+				_m.WheelWarnings = new(string)
+				*_m.WheelWarnings = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -251,6 +260,11 @@ func (_m *GarageInstallationAction) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("reason=")
 	builder.WriteString(_m.Reason)
+	builder.WriteString(", ")
+	if v := _m.WheelWarnings; v != nil {
+		builder.WriteString("wheel_warnings=")
+		builder.WriteString(*v)
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

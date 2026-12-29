@@ -14,6 +14,7 @@ type Tag struct {
 
 func (Tag) Mixin() []ent.Mixin {
 	return []ent.Mixin{
+		searchFoldMixin{table: "tags"},
 		mixins.BaseMixin{},
 		mixins.DetailsMixin{},
 		GroupMixin{ref: "tags"},

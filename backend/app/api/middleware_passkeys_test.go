@@ -19,11 +19,39 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
+
+func TestPasskeyLoginBeginFailurePreservesExistingChallengeBinding(t *testing.T) {
+	a, router, _, _ := newFullPasskeyTestRouter(t, nil)
+	const path = "/api/v1/users/login/passkey/begin"
+	const bindCookieName = "hb.auth.passkey_bind"
+	begin := httptest.NewRecorder()
+	router.ServeHTTP(begin, httptest.NewRequest(http.MethodPost, path, nil))
+	require.Equal(t, http.StatusOK, begin.Code, begin.Body.String())
+	cookies := begin.Result().Cookies()
+	require.Len(t, cookies, 1)
+	require.Equal(t, bindCookieName, cookies[0].Name)
+	var challenge struct{ ChallengeID string }
+	require.NoError(t, json.Unmarshal(begin.Body.Bytes(), &challenge))
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	retry := httptest.NewRequestWithContext(ctx, http.MethodPost, path, nil)
+	retry.AddCookie(cookies[0])
+	failed := httptest.NewRecorder()
+	router.ServeHTTP(failed, retry)
+	require.Equal(t, http.StatusInternalServerError, failed.Code)
+	require.Empty(t, failed.Result().Cookies())
+
+	_, binding, err := a.repos.Passkeys.ClaimChallenge(t.Context(), hasher.HashToken(challenge.ChallengeID), passkeychallenge.PurposeLogin, nil, time.Now())
+	require.NoError(t, err)
+	require.Equal(t, hasher.HashToken(cookies[0].Value), binding)
+}
 
 func newFullPasskeyTestRouter(t *testing.T, tune func(*config.Config)) (*app, *chi.Mux, services.UserAuthTokenDetail, string) {
 	t.Helper()
@@ -232,7 +260,7 @@ func TestLogin_RememberCookieMatchesStayLoggedInAndCSRF(t *testing.T) {
 	require.Equal(t, http.StatusOK, recFalse.Code)
 	var rememberFalse []string
 	for _, c := range recFalse.Result().Cookies() {
-		if c.Name == "hb.auth.remember" {
+		if c.Name == testRememberCookie {
 			rememberFalse = append(rememberFalse, c.Value)
 		}
 	}
@@ -246,7 +274,7 @@ func TestLogin_RememberCookieMatchesStayLoggedInAndCSRF(t *testing.T) {
 	require.Equal(t, http.StatusOK, recTrue.Code)
 	var rememberTrue []string
 	for _, c := range recTrue.Result().Cookies() {
-		if c.Name == "hb.auth.remember" {
+		if c.Name == testRememberCookie {
 			rememberTrue = append(rememberTrue, c.Value)
 		}
 	}

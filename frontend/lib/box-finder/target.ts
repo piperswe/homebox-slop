@@ -24,10 +24,24 @@ export function assetIdFromLabel(value: string): string | null {
   return /^#/.test(text) || /^\d{3}-\d{3,}$/.test(text) ? normalizeAssetId(text) : null;
 }
 
+const maxAssetId = "9223372036854775807";
+
+function inAssetRange(digits: string | null): string | null {
+  if (!digits || digits.length > maxAssetId.length || (digits.length === maxAssetId.length && digits > maxAssetId)) {
+    return null;
+  }
+  return digits;
+}
+
 /** Typed input may also be the six digits without the dash. */
 export function assetIdFromInput(value: string): string | null {
   const text = value.trim();
-  return /^\d{6,}$/.test(text) ? normalizeAssetId(text) : assetIdFromLabel(text);
+  return inAssetRange(/^\d{6,}$/.test(text) ? normalizeAssetId(text) : assetIdFromLabel(text));
+}
+
+/** The picker writes canonical decimal digits, including short asset IDs. */
+export function assetIdFromQuery(value: string): string | null {
+  return /^[1-9]\d*$/.test(value) ? inAssetRange(value) : assetIdFromInput(value);
 }
 
 export type ScannedUrl = {

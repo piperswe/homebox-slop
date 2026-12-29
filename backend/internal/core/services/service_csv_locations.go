@@ -51,7 +51,7 @@ func (idx *csvLocationIndex) children(parentID uuid.UUID, name string) []uuid.UU
 }
 
 func csvHasLocation(sheet *reporting.IOSheet) bool {
-	return sheet.Has("HB.location|HB.location_import_ref")
+	return sheet.Has("HB.location|HB.location_import_ref|" + reporting.CSVLocationPathJSON)
 }
 
 // Match a location row only after its parent has been resolved. A referenced

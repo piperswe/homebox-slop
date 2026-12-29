@@ -46,13 +46,12 @@
                 planNames?.[status.planId] || status.planName,
                 roleNames?.[status.target.roleId],
                 contextNames?.[status.occurrence.contextId],
+                status.occurrence.session &&
+                  t("garage.schedules.session_number", { number: status.occurrence.session }),
               ]
                 .filter(Boolean)
                 .join(" · ")
             }}
-            <span v-if="status.occurrence.session">{{
-              t("garage.schedules.session_number", { number: status.occurrence.session })
-            }}</span>
           </p>
         </div>
         <p class="text-sm font-semibold" :class="status.state === 'overdue' ? 'text-destructive' : ''">
@@ -118,18 +117,36 @@
           <dt v-if="status.usage.projectedDueDate">{{ t("garage.schedules.projected") }}</dt>
           <dd v-if="status.usage.projectedDueDate">{{ status.usage.projectedDueDate }}</dd>
         </template>
+        <template v-if="status.conditionThreshold">
+          <dt>{{ t("garage.schedules.threshold") }}</dt>
+          <dd>{{ status.conditionThreshold }} {{ status.conditionUnit || status.condition?.unit }}</dd>
+        </template>
         <template v-if="status.condition">
           <dt>{{ t("garage.schedules.measurement") }}</dt>
           <dd>
             {{
-              [status.condition.value, status.condition.unit, status.condition.method].filter(Boolean).join(" ") ||
-              (status.condition.indicatedDue ? t("garage.schedules.state.due") : t("garage.schedules.state.upcoming"))
+              [
+                status.conditionThreshold || status.condition.value || status.condition.unit
+                  ? status.condition.value
+                    ? [status.condition.value, status.condition.unit, status.condition.method].filter(Boolean).join(" ")
+                    : [t("garage.schedules.reason.missing_condition_measurement"), status.condition.method]
+                        .filter(Boolean)
+                        .join(" · ")
+                  : [
+                      t(
+                        status.condition.indicatedDue
+                          ? "garage.schedules.reason.condition_reported_due"
+                          : "garage.schedules.reason.condition_not_due"
+                      ),
+                      status.condition.method,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                serviceDateRange(status.condition.at.dates),
+              ]
+                .filter(Boolean)
+                .join(" · ")
             }}
-            · {{ serviceDateRange(status.condition.at.dates) }}
-          </dd>
-          <dt v-if="status.conditionThreshold">{{ t("garage.schedules.threshold") }}</dt>
-          <dd v-if="status.conditionThreshold">
-            {{ status.conditionThreshold }} {{ status.conditionUnit ?? status.condition.unit }}
           </dd>
         </template>
       </dl>

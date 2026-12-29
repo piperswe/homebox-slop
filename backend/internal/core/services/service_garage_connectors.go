@@ -1,9 +1,6 @@
 package services
 
 import (
-	"crypto/rand"
-	"encoding/base64"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,8 +8,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
-
-const connectorSecretPrefix = "hbg_"
 
 func (s *GarageService) Connectors(ctx Context, itemID uuid.UUID, now time.Time) (repo.ConnectorView, error) {
 	return s.repos.Garage.Connectors(ctx, ctx.GID, itemID, now)
@@ -22,11 +17,10 @@ func (s *GarageService) IssueConnectorGrant(ctx Context, itemID, rotateID uuid.U
 	if s.emergencyStop {
 		return repo.ConnectorGrantIssued{}, repo.ErrGarageEmergencyStop
 	}
-	var random [32]byte
-	if _, err := rand.Read(random[:]); err != nil {
+	secret, err := garage.NewConnectorSecret()
+	if err != nil {
 		return repo.ConnectorGrantIssued{}, err
 	}
-	secret := connectorSecretPrefix + base64.RawURLEncoding.EncodeToString(random[:])
 	grant, err := s.repos.Garage.IssueConnectorGrant(ctx, ctx.GID, itemID, rotateID, input, hasher.HashAPIKey(secret), now)
 	if err != nil {
 		return repo.ConnectorGrantIssued{}, err
@@ -49,11 +43,7 @@ func (s *GarageService) DismissConnectorDraft(ctx Context, itemID, id uuid.UUID,
 }
 
 func (s *GarageService) AuthorizeConnectorRequest(ctx Context, secret string, now time.Time) ([]byte, error) {
-	encoded, valid := strings.CutPrefix(secret, connectorSecretPrefix)
-	if !valid || len(encoded) != base64.RawURLEncoding.EncodedLen(32) {
-		return nil, repo.ErrConnectorUnauthorized
-	}
-	if _, err := base64.RawURLEncoding.Strict().DecodeString(encoded); err != nil {
+	if !garage.ValidConnectorSecret(secret) {
 		return nil, repo.ErrConnectorUnauthorized
 	}
 	if s.emergencyStop {

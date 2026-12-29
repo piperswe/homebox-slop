@@ -944,7 +944,7 @@ func (svc *EntityService) applyCSVRow(ctx context.Context, gid uuid.UUID, sheet 
 	if err != nil {
 		return err
 	}
-	if sheet.Has("HB.tags|HB.labels") {
+	if sheet.Has("HB.tags|HB.labels|" + reporting.CSVTagsJSON) {
 		update.TagIDs = tags
 	}
 	// With no parent column, keep an item parent. The final pass compares

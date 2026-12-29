@@ -57,6 +57,7 @@ type GarageDocumentLink struct {
 	ID       uuid.UUID `json:"id"`
 	Kind     string    `json:"kind"`
 	TargetID uuid.UUID `json:"targetId"`
+	Label    string    `json:"label,omitempty" extensions:"x-omitempty"`
 }
 
 type GarageDocumentLinkUpdate struct {
@@ -281,23 +282,39 @@ func documentServiceLinks(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	if err != nil {
 		return nil, err
 	}
+	historyScope := historicalevent.And(historicalevent.GroupID(gid), historicalevent.EntityID(itemID))
 	rows, err := db.ServiceEvidence.Query().Where(serviceevidence.AttachmentIDIn(files...), serviceevidence.Or(
 		serviceevidence.HasVisitWith(visitScope),
-		serviceevidence.HasHistoricalEventWith(historicalevent.GroupID(gid), historicalevent.EntityID(itemID)),
+		serviceevidence.HasHistoricalEventWith(historyScope),
 		serviceevidence.InvoiceIDIn(invoices...),
-	)).Order(ent.Asc(serviceevidence.FieldID)).All(ctx)
+	)).WithVisit(func(query *ent.ServiceVisitQuery) {
+		query.Where(visitScope).WithEntry()
+	}).WithHistoricalEvent(func(query *ent.HistoricalEventQuery) {
+		query.Where(historyScope)
+	}).WithInvoice(func(query *ent.ServiceInvoiceQuery) {
+		query.Where(serviceinvoice.GroupID(gid), serviceinvoice.IDIn(invoices...))
+	}).Order(ent.Asc(serviceevidence.FieldID)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
 		link := GarageDocumentLink{ID: row.ID}
 		switch {
-		case row.VisitID != nil:
-			link.Kind, link.TargetID = garageVisitKind, *row.VisitID
-		case row.HistoricalEventID != nil:
-			link.Kind, link.TargetID = "historical_event", *row.HistoricalEventID
-		case row.InvoiceID != nil:
-			link.Kind, link.TargetID = garageInvoiceKind, *row.InvoiceID
+		case row.Edges.Visit != nil:
+			link.Kind, link.TargetID = garageVisitKind, row.Edges.Visit.ID
+			if entry := row.Edges.Visit.Edges.Entry; entry != nil {
+				link.Label = entry.Name
+			}
+		case row.Edges.HistoricalEvent != nil:
+			link.Kind, link.TargetID, link.Label = "historical_event", row.Edges.HistoricalEvent.ID, row.Edges.HistoricalEvent.Title
+		case row.Edges.Invoice != nil:
+			invoice := row.Edges.Invoice
+			link.Kind, link.TargetID, link.Label = garageInvoiceKind, invoice.ID, invoice.Number
+			if link.Label == "" {
+				link.Label = invoice.ProviderName
+			}
+		default:
+			continue
 		}
 		links[row.AttachmentID] = append(links[row.AttachmentID], link)
 	}

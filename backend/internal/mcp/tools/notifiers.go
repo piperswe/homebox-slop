@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/rs/zerolog/log"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
@@ -71,16 +71,7 @@ func notifierTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				notifiers, err := env.Repos.Notifiers.GetByUser(ctx, sc.UID, sc.GID)
-				if err != nil {
-					return nil, err
-				}
-				i := slices.IndexFunc(notifiers, func(n repo.NotifierOut) bool { return n.ID == id })
-				if i < 0 {
-					return nil, fmt.Errorf("notifier %s not found", id)
-				}
-				// A nil URL leaves the stored one unchanged.
-				upd := repo.NotifierUpdate{Name: notifiers[i].Name, IsActive: notifiers[i].IsActive}
+				var upd repo.NotifierPatch
 				if err := decodeValid(args, &upd); err != nil {
 					return nil, err
 				}
@@ -89,7 +80,11 @@ func notifierTools(env *Env) []ToolDef {
 						return nil, err
 					}
 				}
-				return env.Repos.Notifiers.Update(ctx, sc.UID, id, upd)
+				out, err := env.Repos.Notifiers.Patch(ctx, sc.UID, id, upd)
+				if ent.IsNotFound(err) {
+					return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("notifier %s not found", id))
+				}
+				return out, err
 			},
 		},
 		{

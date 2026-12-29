@@ -128,6 +128,7 @@ func TestGarageAttachmentStorageClaims(t *testing.T) {
 			t.Run("storage error preserves replacement target", func(t *testing.T) { checkFailedReplacement(t, f) })
 			t.Run("abandoned upload expires", func(t *testing.T) { checkCanceledAttachmentStorage(t, f) })
 			t.Run("merge evidence lookup outside writer", func(t *testing.T) { checkMergeEvidenceLookup(t, f) })
+			t.Run("merge preview checks attachment evidence", func(t *testing.T) { checkMergePreviewEvidence(t, f) })
 			t.Run("replacement target deleted during upload", func(t *testing.T) { checkStaleAttachmentTarget(t, f, false) })
 			t.Run("original deleted during thumbnail upload", func(t *testing.T) { checkStaleAttachmentTarget(t, f, true) })
 		})
@@ -372,6 +373,56 @@ func checkMergeEvidenceLookup(t *testing.T, f garageFixture) {
 	require.Zero(t, n)
 	_, err = f.client.Attachment.Get(ctx, added.ID)
 	require.NoError(t, err)
+}
+
+func checkMergePreviewEvidence(t *testing.T, f garageFixture) {
+	t.Helper()
+	ctx := t.Context()
+	gid, source := claimTestItems(t, ctx, f)
+	target, err := f.repos.Entities.Create(ctx, gid, repo.EntityCreate{Name: "Preview target", Quantity: 1})
+	require.NoError(t, err)
+	original, err := f.repos.Attachments.Create(ctx, source, uploadDocument("source", "data"), attachment.TypeManual, false)
+	require.NoError(t, err)
+	thumb, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetTitle("Preview thumbnail").
+		SetPath(gid.String() + "/documents/" + uuid.NewString() + ".png").SetMimeType("image/png").Save(ctx)
+	require.NoError(t, err)
+	require.NoError(t, f.client.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
+	bucket, err := blob.OpenBucket(ctx, f.repos.Attachments.GetConnString())
+	require.NoError(t, err)
+	defer func() { _ = bucket.Close() }()
+	originalKey, thumbKey := f.repos.Attachments.GetFullPath(original.Path), f.repos.Attachments.GetFullPath(thumb.Path)
+	jobs := f.client.AttachmentCleanupJob.Query().CountX(ctx)
+	for _, mode := range []string{"copy", "move"} {
+		input := repo.EntityMerge{SourceID: source, TargetID: target.ID, AttachmentMode: mode,
+			SourceDisposition: "keep", FieldMode: "keep", DryRun: true, MaxAttachmentBytes: 6}
+		require.NoError(t, bucket.WriteAll(ctx, originalKey, []byte("data"), nil))
+		_, err = f.repos.Entities.Merge(ctx, gid, input)
+		require.ErrorContains(t, err, "read attachment")
+		require.NoError(t, bucket.WriteAll(ctx, thumbKey, []byte("long thumbnail"), nil))
+		_, err = f.repos.Entities.Merge(ctx, gid, input)
+		require.ErrorContains(t, err, "exceeds the merge upload limit")
+		require.NoError(t, bucket.WriteAll(ctx, thumbKey, []byte("thumb"), nil))
+		require.NoError(t, bucket.Delete(ctx, originalKey))
+		_, err = f.repos.Entities.Merge(ctx, gid, input)
+		require.ErrorContains(t, err, "read attachment")
+		require.NoError(t, bucket.WriteAll(ctx, originalKey, []byte("long original"), nil))
+		_, err = f.repos.Entities.Merge(ctx, gid, input)
+		require.ErrorContains(t, err, "exceeds the merge upload limit")
+		require.NoError(t, bucket.WriteAll(ctx, originalKey, []byte("data"), nil))
+		preview, err := f.repos.Entities.Merge(ctx, gid, input)
+		require.NoError(t, err)
+		require.True(t, preview.Preview.DryRun)
+		require.Equal(t, 1, f.client.Entity.GetX(ctx, source).QueryAttachments().CountX(ctx))
+		require.Zero(t, f.client.Entity.GetX(ctx, target.ID).QueryAttachments().CountX(ctx))
+		require.Equal(t, jobs, f.client.AttachmentCleanupJob.Query().CountX(ctx))
+		got, err := bucket.ReadAll(ctx, originalKey)
+		require.NoError(t, err)
+		require.Equal(t, "data", string(got))
+		got, err = bucket.ReadAll(ctx, thumbKey)
+		require.NoError(t, err)
+		require.Equal(t, "thumb", string(got))
+		require.NoError(t, bucket.Delete(ctx, thumbKey))
+	}
 }
 
 func checkFailedReplacement(t *testing.T, f garageFixture) {

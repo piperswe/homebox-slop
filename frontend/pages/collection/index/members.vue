@@ -4,8 +4,7 @@
   import { Button } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import MdiDelete from "~icons/mdi/delete";
-  import { toast } from "@/components/ui/sonner";
-  import type { UserSummary } from "~~/lib/api/types/data-contracts";
+  import { collectionMembersKey } from "~/composables/use-collection-members";
 
   definePageMeta({
     middleware: ["auth"],
@@ -15,93 +14,20 @@
 
   useHead({ title: `HomeBox | ${t("collection.tabs.members")}` });
 
-  const api = useUserApi();
-  const auth = useAuthContext();
-  const confirm = useConfirm();
-  const { selectedId, clear: clearCollection, load: reloadCollections } = useCollections();
-
-  const loading = ref(true);
-  const members = ref<UserSummary[]>([]);
-  const error = ref<string | null>(null);
-  const removing = ref<Record<string, boolean>>({});
-
-  const currentUserId = computed(() => auth.user?.id ?? "");
-
-  const isLastMember = computed(() => members.value.length <= 1);
-
-  const loadMembers = async () => {
-    loading.value = true;
-    error.value = null;
-
-    try {
-      const res = await api.group.getMembers();
-      if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        error.value = msg;
-        members.value = [];
-        toast.error(msg);
-      } else {
-        members.value = res.data ?? [];
-      }
-    } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      error.value = msg;
-      members.value = [];
-      toast.error(msg);
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const handleRemove = async (user: UserSummary) => {
-    if (!user?.id || !selectedId.value) return;
-    const collectionId = selectedId.value;
-
-    if (isLastMember.value && user.id === currentUserId.value) {
-      toast.error(t("collection.members.cannot_remove_last"));
-      return;
-    }
-
-    const result = await confirm.open(t("collection.members.remove_confirm"));
-    if (result.isCanceled) {
-      return;
-    }
-
-    removing.value = { ...removing.value, [user.id]: true };
-
-    try {
-      const res = await api.group.removeMember(user.id, collectionId);
-      if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        toast.error(msg);
-      } else {
-        members.value = members.value.filter(m => m.id !== user.id);
-        if (user.id === currentUserId.value) {
-          toast.success(t("collection.left_collection"));
-          if (selectedId.value === collectionId) clearCollection();
-          await reloadCollections();
-          window.location.reload();
-        } else {
-          toast.success(t("collection.members.removed"));
-        }
-      }
-    } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      toast.error(msg);
-    } finally {
-      removing.value = { ...removing.value, [user.id]: false };
-    }
-  };
-
-  onMounted(() => {
-    loadMembers();
-  });
+  const state = inject(collectionMembersKey);
+  if (!state) throw new Error("Collection member state is unavailable");
+  const { members, loading, error, load, canRemove, remove } = state;
 </script>
 
 <template>
   <div class="space-y-4">
     <div v-if="loading" class="rounded-md border bg-card p-4 text-sm text-muted-foreground">
       {{ $t("global.loading") }}
+    </div>
+
+    <div v-else-if="error" class="space-y-2 rounded-md border bg-card p-4 text-sm">
+      <p role="alert">{{ error }}</p>
+      <Button variant="outline" size="sm" @click="load">{{ $t("global.retry") }}</Button>
     </div>
 
     <div v-else>
@@ -134,8 +60,8 @@
                           variant="destructive"
                           size="icon"
                           :aria-label="$t('global.delete')"
-                          :disabled="removing[user.id] || (isLastMember && user.id === currentUserId)"
-                          @click="handleRemove(user)"
+                          :disabled="!canRemove(user.id)"
+                          @click="remove(user.id)"
                         >
                           <MdiDelete class="size-4" />
                         </Button>

@@ -59,6 +59,8 @@ test("editing a tag while its list is loading preserves the parent until explici
   }
 
   await expect(page.getByRole("dialog")).toBeHidden();
+  const breadcrumb = page.getByRole("navigation", { name: "Parent tags" });
+  await expect(breadcrumb.getByRole("link", { name: parent.name })).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const parentSelector = dialog.getByRole("combobox", { name: "Parent Tag" });
@@ -75,6 +77,8 @@ test("editing a tag while its list is loading preserves the parent until explici
   expect(detached.parent ?? null).toBeNull();
   expect([null, "00000000-0000-0000-0000-000000000000"]).toContain(detached.parentId ?? null);
 
+  await expect(breadcrumb).toHaveCount(0);
+
   // A later explicit parent selection still works after reopening the root
   // tag returned by the API as an empty UUID.
   await expect(dialog).toBeHidden();
@@ -90,6 +94,8 @@ test("editing a tag while its list is loading preserves the parent until explici
   expect(attached.ok()).toBe(true);
   expect(attached.request().postDataJSON().parentId).toBe(parent.id);
   expect((await attached.json()).parentId).toBe(parent.id);
+  await expect(breadcrumb.getByRole("link", { name: parent.name })).toBeVisible();
+  await expect(breadcrumb.getByRole("link", { name: "Renamed hierarchy child" })).toHaveCount(0);
 });
 
 test("expanded table rows link item and location parents to their matching routes", async ({ page }) => {

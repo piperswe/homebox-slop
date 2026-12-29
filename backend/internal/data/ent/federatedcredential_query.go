@@ -30,7 +30,7 @@ type FederatedCredentialQuery struct {
 	withTokens *FederatedTokenQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the FederatedCredentialQuery builder.
@@ -67,7 +67,7 @@ func (_q *FederatedCredentialQuery) Order(o ...federatedcredential.OrderOption) 
 // QueryUser chains the current query on the "user" edge.
 func (_q *FederatedCredentialQuery) QueryUser() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *FederatedCredentialQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -82,14 +82,14 @@ func (_q *FederatedCredentialQuery) QueryUser() *UserQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryTokens chains the current query on the "tokens" edge.
 func (_q *FederatedCredentialQuery) QueryTokens() *FederatedTokenQuery {
 	query := (&FederatedTokenClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *FederatedCredentialQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -104,7 +104,7 @@ func (_q *FederatedCredentialQuery) QueryTokens() *FederatedTokenQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -124,7 +124,7 @@ func (_q *FederatedCredentialQuery) First(ctx context.Context) (*FederatedCreden
 // FirstX is like First, but panics if an error occurs.
 func (_q *FederatedCredentialQuery) FirstX(ctx context.Context) *FederatedCredential {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -147,7 +147,7 @@ func (_q *FederatedCredentialQuery) FirstID(ctx context.Context) (id uuid.UUID, 
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *FederatedCredentialQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -231,7 +231,7 @@ func (_q *FederatedCredentialQuery) AllX(ctx context.Context) []*FederatedCreden
 func (_q *FederatedCredentialQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	_q = _q.Clone()
 	_q.ctx.Fields = nil
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -306,7 +306,7 @@ func (_q *FederatedCredentialQuery) Clone() *FederatedCredentialQuery {
 		withTokens: _q.withTokens.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -396,8 +396,8 @@ func (_q *FederatedCredentialQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -540,7 +540,7 @@ func (_q *FederatedCredentialQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
@@ -593,7 +593,7 @@ func (_q *FederatedCredentialQuery) sqlQuery(ctx context.Context) *sql.Selector 
 	if _q.ctx.Unique != nil && *_q.ctx.Unique {
 		selector.Distinct()
 	}
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		selector.Distinct()
 	}
 	for _, p := range _q.predicates {

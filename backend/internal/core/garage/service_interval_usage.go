@@ -3,6 +3,7 @@ package garage
 import (
 	"fmt"
 	"math/big"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -87,6 +88,43 @@ func (h ServiceMeterHistory) asOf(today string) []UsageSample {
 		samples = samples[:len(samples)-1]
 	}
 	return samples
+}
+
+// HistoricalCounterLifetime converts a normalized display reading using the
+// lifetime offset of the single counter segment covering the service dates.
+// A transition on any possible service day leaves the segment ambiguous.
+func (h UsageHistory) HistoricalCounterLifetime(dates ServiceDateRange, reading string) string {
+	samples := h.Samples
+	if h.Mode != Counter || len(samples) == 0 || dates.Earliest == "" || dates.validate() != nil {
+		return ""
+	}
+	first := sort.Search(len(samples), func(i int) bool { return samples[i].Date >= dates.Earliest })
+	after := sort.Search(len(samples), func(i int) bool { return samples[i].Date > dates.Latest })
+	reference := samples[max(0, first-1)]
+	if !reference.Lifetime || reference.Segment != samples[max(0, after-1)].Segment {
+		return ""
+	}
+	raw, err := exactIntervalQuantity(reading)
+	if err != nil {
+		return ""
+	}
+	if first > 0 {
+		prior, err := exactIntervalQuantity(reference.Normalized)
+		if err != nil || raw.Cmp(prior) < 0 {
+			return ""
+		}
+	}
+	if after < len(samples) && samples[after].Segment == reference.Segment {
+		following, err := exactIntervalQuantity(samples[after].Normalized)
+		if err != nil || raw.Cmp(following) > 0 {
+			return ""
+		}
+	}
+	base, ok := new(big.Rat).SetString(reference.SegmentBase)
+	if !ok || raw.Add(raw, base).Sign() < 0 {
+		return ""
+	}
+	return raw.RatString()
 }
 
 func serviceLifetimeAt(point ServicePoint, reading ServiceUsageAnchor, history ServiceMeterHistory, today string) (*big.Rat, error) {

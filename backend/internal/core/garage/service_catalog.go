@@ -24,6 +24,14 @@ var (
 
 const MaxMinorUnits int64 = 1_000_000_000_000
 
+// Limits shared by the service catalog validator and its request adapters.
+const (
+	MaxServiceFieldUnits         = 20
+	MaxServiceFieldChoices       = 40
+	MaxServiceOperationPositions = 25
+	MaxServiceOperationFields    = 25
+)
+
 type ServiceField struct {
 	ID       string   `json:"id"`
 	Label    string   `json:"label"`
@@ -119,7 +127,7 @@ func (d OperationDefinition) Validate() error {
 	if !serviceKey.MatchString(d.Key) || !serviceKey.MatchString(d.Component) ||
 		!serviceKey.MatchString(d.Category) || !serviceKey.MatchString(d.Action) ||
 		!serviceKey.MatchString(d.Effect) || d.Revision < 1 || !ServiceText(d.Label, 200, true) ||
-		len(d.Fields) > 25 || len(d.Kinds) > 3 || len(d.Positions) > 25 {
+		len(d.Fields) > MaxServiceOperationFields || len(d.Kinds) > 3 || len(d.Positions) > MaxServiceOperationPositions {
 		return fmt.Errorf("%w: invalid operation definition %q", ErrServiceInput, d.Key)
 	}
 	for _, kind := range d.Kinds {
@@ -152,7 +160,7 @@ func uniqueServiceTokens(values []string) bool {
 }
 
 func (f ServiceField) valid() bool {
-	if len(f.Units) > 20 || len(f.Choices) > 40 {
+	if len(f.Units) > MaxServiceFieldUnits || len(f.Choices) > MaxServiceFieldChoices {
 		return false
 	}
 	for _, values := range [][]string{f.Units, f.Choices} {

@@ -7,6 +7,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
@@ -131,4 +134,32 @@ func TestAuthTokenRepo_PurgeExpiredTokens(t *testing.T) {
 	require.NoError(t, tRepos.Users.Delete(ctx, userOut.ID))
 	_, err = tRepos.AuthTokens.DeleteAll(ctx)
 	require.NoError(t, err)
+}
+
+func TestAuthTokenRepo_MultipleRoles(t *testing.T) {
+	ctx := t.Context()
+	user, err := tRepos.Users.Create(ctx, userFactory())
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, tRepos.Users.Delete(context.Background(), user.ID)) })
+	generated := hasher.GenerateToken()
+	request := UserAuthTokenCreate{TokenHash: generated.Hash, UserID: user.ID, ExpiresAt: time.Now().Add(time.Hour)}
+	_, err = tRepos.AuthTokens.CreateToken(ctx, request, authroles.RoleUser, authroles.RoleAdmin, authroles.RoleUser)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tRepos.AuthTokens.DeleteToken(context.Background(), generated.Hash) })
+	roles, err := tRepos.AuthTokens.GetRoles(ctx, generated.Raw)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{"user", "admin"}, roles.Slice())
+	token, err := tRepos.AuthTokens.db.AuthTokens.Query().Where(authtokens.Token(generated.Hash)).WithRoles().Only(ctx)
+	require.NoError(t, err)
+	require.Len(t, token.Edges.Roles, 2)
+	session, err := tRepos.AuthTokens.GetUserFromSessionToken(ctx, generated.Hash)
+	require.NoError(t, err)
+	require.Equal(t, user.ID, session.ID)
+
+	invalid := hasher.GenerateToken()
+	request.TokenHash = invalid.Hash
+	_, err = tRepos.AuthTokens.CreateToken(ctx, request, authroles.RoleUser, "invalid")
+	require.Error(t, err)
+	_, err = tRepos.AuthTokens.GetSessionToken(ctx, invalid.Hash)
+	require.True(t, ent.IsNotFound(err), "invalid roles roll back token issuance: %v", err)
 }

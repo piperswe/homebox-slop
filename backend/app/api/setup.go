@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"net/url"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/migrations"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/searchfold"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/otel"
 )
@@ -65,6 +67,16 @@ func setupDatabase(cfg *config.Config, otelProvider *otel.Provider) (*ent.Client
 	if err := runMigrations(c, driver); err != nil {
 		_ = c.Close()
 		return nil, "", err
+	}
+	if driver == config.DriverPostgres {
+		count, err := searchfold.RepairPostgres(context.Background(), c.Sql())
+		if err != nil {
+			_ = c.Close()
+			return nil, "", fmt.Errorf("prepare PostgreSQL Unicode search: %w", err)
+		}
+		if count > 0 {
+			log.Info().Int("rows", count).Msg("Rebuilt PostgreSQL Unicode search values")
+		}
 	}
 	return c, dialectName, nil
 }

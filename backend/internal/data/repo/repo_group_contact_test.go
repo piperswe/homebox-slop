@@ -69,7 +69,7 @@ func Test_Group_PublicContact(t *testing.T) {
 
 	a, itemA := contactFixture(t, "contact-a", onlyA)
 	b, itemB := contactFixture(t, "contact-b", onlyB)
-	_, _ = contactFixture(t, "contact-c", shared)
+	c, itemC := contactFixture(t, "contact-c", shared)
 	_, _ = contactFixture(t, "contact-d", shared)
 
 	want := func(g Group) PublicContact {
@@ -86,6 +86,8 @@ func Test_Group_PublicContact(t *testing.T) {
 		{name: "other entity id", entityID: itemB.ID, want: want(b)},
 		{name: "unique asset id", assetID: onlyA, want: want(a)},
 		{name: "asset id in two collections", assetID: shared},
+		{name: "pair split across collections", entityID: itemA.ID, assetID: onlyB},
+		{name: "exact pair with shared asset id", entityID: itemC.ID, assetID: shared, want: want(c)},
 		{name: "unknown entity", entityID: uuid.New()},
 		{name: "unknown asset id", assetID: 999999},
 		{name: "no target with several collections"},
@@ -127,5 +129,9 @@ func Test_Group_PublicContact_SingleCollection(t *testing.T) {
 
 	got, err = repo.PublicContact(ctx, uuid.New(), 12)
 	require.NoError(t, err)
-	assert.Equal(t, PublicContact{Details: "call me"}, got)
+	assert.Equal(t, PublicContact{}, got, "a pair must identify the same entity")
+
+	got, err = repo.PublicContact(ctx, uuid.New(), 0)
+	require.NoError(t, err)
+	assert.Equal(t, PublicContact{Details: "call me"}, got, "the single-collection fallback still handles a lone ID")
 }

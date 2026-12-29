@@ -205,3 +205,48 @@ func TestLegacyMaintenanceUsesSuppliedBrowserDay(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, rows)
 }
+
+func TestLegacyMaintenanceCostUsesCollectionDay(t *testing.T) {
+	ctx := t.Context()
+	g := useEmptyTestGroup(t)
+	_, err := tRepos.Groups.GroupUpdate(ctx, g.ID, GroupUpdate{
+		Name: g.Name, Currency: g.Currency,
+		Garage: &GarageSettingsUpdate{Enabled: new(true), TimeZone: new("Australia/Sydney")},
+	})
+	require.NoError(t, err)
+	item, err := tRepos.Entities.Create(ctx, g.ID, EntityCreate{Name: "Local maintenance costs", Quantity: 1})
+	require.NoError(t, err)
+	now := time.Date(2026, time.December, 25, 21, 0, 0, 0, time.UTC)
+	today := types.DateFromString("2026-12-26")
+	repository := tRepos.MaintEntry
+	created, err := repository.create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+		Name: "Recorded locally", CompletedDate: today, Cost: 125,
+	}, now)
+	require.NoError(t, err)
+	require.True(t, created.LegacyCostEligible)
+	scheduled, err := repository.create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+		Name: "Completed locally", ScheduledDate: today,
+	}, now)
+	require.NoError(t, err)
+	updated, err := repository.patch(ctx, g.ID, scheduled.ID, MaintenanceEntryPatch{
+		CompletedDate: &today, Cost: new(float64(75)),
+	}, now)
+	require.NoError(t, err)
+	require.True(t, updated.LegacyCostEligible)
+	future, err := repository.create(ctx, g.ID, item.ID, MaintenanceEntryCreate{
+		Name: "Future cost", CompletedDate: types.DateFromString("2026-12-27"), Cost: 25,
+	}, now)
+	require.NoError(t, err)
+	require.False(t, future.LegacyCostEligible)
+	rows, err := repository.listMaintenance(ctx, g.ID, &item.ID, MaintenanceFilters{Status: MaintenanceFilterStatusCompleted}, now)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	amounts := make(map[uuid.UUID]*float64)
+	for _, row := range rows {
+		require.True(t, row.CountsAsSpend)
+		amounts[row.ID] = row.SpendAmount
+	}
+	require.Equal(t, map[uuid.UUID]*float64{
+		created.ID: new(float64(125)), updated.ID: new(float64(75)),
+	}, amounts)
+}

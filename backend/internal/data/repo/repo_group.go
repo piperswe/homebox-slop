@@ -20,6 +20,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
@@ -400,7 +401,55 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 	return r.groupMapper.Map(g), nil
 }
 
+// GroupSettingsPatch preserves settings whose fields are nil.
+type GroupSettingsPatch struct {
+	Name, Currency                 *string
+	ContactMessage, ContactDetails *string
+	CablesEnabled                  *bool
+	Garage                         *GarageSettingsUpdate
+}
+
+// AsPatch carries all required REST replacement fields into the shared write.
+func (data GroupUpdate) AsPatch() GroupSettingsPatch {
+	return GroupSettingsPatch{
+		Name: &data.Name, Currency: &data.Currency, ContactMessage: data.ContactMessage,
+		ContactDetails: data.ContactDetails, CablesEnabled: data.CablesEnabled, Garage: data.Garage,
+	}
+}
+
 func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data GroupUpdate) (Group, error) {
+	return r.PatchGroupSettings(ctx, id, data.AsPatch())
+}
+
+// Item-backed transactions and maintenance entries do not have the currency
+// foreign key used by other priced records. Check under the storage write lock.
+func checkCollectionCurrencyChange(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	priced, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(id)), entity.HasVehicleProfile(),
+		entity.Or(entity.PurchasePriceGT(0), entity.GaragePurchasePriceKnown(true),
+			entity.And(vehicleDispositionPredicate(),
+				entity.Or(entity.SoldPriceGT(0), entity.GarageSalePriceKnown(true))))).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if priced {
+		return ErrGarageCurrencyLocked
+	}
+	maintenancePriced, err := tx.MaintenanceEntry.Query().Where(
+		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(id))),
+		maintenanceentry.Or(maintenanceentry.EstimatedCostNotNil(), maintenanceentry.ActualCostNotNil(),
+			maintenanceentry.CostNEQ(0)),
+	).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if maintenancePriced {
+		return ErrGarageCurrencyLocked
+	}
+	return nil
+}
+
+// PatchGroupSettings validates and writes changes under the collection storage lock.
+func (r *GroupRepository) PatchGroupSettings(ctx context.Context, id uuid.UUID, data GroupSettingsPatch) (Group, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
@@ -415,21 +464,14 @@ func (r *GroupRepository) GroupUpdate(ctx context.Context, id uuid.UUID, data Gr
 	if err != nil {
 		return Group{}, err
 	}
-	currency := strings.ToLower(data.Currency)
-	q := tx.Group.UpdateOneID(id).SetName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
+	currency := current.Currency
+	if data.Currency != nil {
+		currency = strings.ToLower(*data.Currency)
+	}
+	q := tx.Group.UpdateOneID(id).SetNillableName(data.Name).SetNillableCablesEnabled(data.CablesEnabled)
 	if currency != current.Currency {
-		// Item-backed Garage transactions do not have the currency foreign key
-		// used by other priced records. Check under the same storage lock as
-		// ownership writes so their amounts cannot be silently relabeled.
-		priced, err := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(id)), entity.HasVehicleProfile(),
-			entity.Or(entity.PurchasePriceGT(0), entity.GaragePurchasePriceKnown(true),
-				entity.And(vehicleDispositionPredicate(),
-					entity.Or(entity.SoldPriceGT(0), entity.GarageSalePriceKnown(true))))).Exist(ctx)
-		if err != nil {
+		if err := checkCollectionCurrencyChange(ctx, tx, id); err != nil {
 			return Group{}, err
-		}
-		if priced {
-			return Group{}, ErrGarageCurrencyLocked
 		}
 		q.SetCurrency(currency)
 	}
@@ -491,12 +533,13 @@ func garageZoneOnSettingsUpdate(ctx context.Context, tx *ent.Tx, current *ent.Gr
 		return nil, err
 	}
 	if *in.Enabled && in.TimeZone == nil {
-		return new(initialGarageTimeZone()), nil
+		return new(InitialGarageTimeZone()), nil
 	}
 	return in.TimeZone, nil
 }
 
-func initialGarageTimeZone() string {
+// InitialGarageTimeZone resolves the server's configured IANA zone, falling back to UTC.
+func InitialGarageTimeZone() string {
 	localtime, _ := os.Readlink("/etc/localtime")
 	timezoneFile, _ := os.ReadFile("/etc/timezone")
 	for _, zone := range []string{strings.TrimPrefix(os.Getenv("TZ"), ":"), time.Local.String(), localtime, strings.TrimSpace(string(timezoneFile))} {
@@ -641,6 +684,35 @@ func (r *GroupRepository) IsOwnerOf(ctx context.Context, userID, groupID uuid.UU
 			usergroup.RoleEQ(usergroup.RoleOwner),
 		).
 		Exist(ctx)
+}
+
+// GroupMemberSummary includes a user's role in the collection being listed.
+type GroupMemberSummary struct {
+	UserSummary
+	Role usergroup.Role `json:"role"`
+}
+
+// Members returns identities and roles from one collection snapshot.
+func (r *GroupRepository) Members(ctx context.Context, gid uuid.UUID) ([]GroupMemberSummary, error) {
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	memberships, err := tx.UserGroup.Query().Where(usergroup.GroupID(gid)).
+		WithUser(func(q *ent.UserQuery) { q.Select(user.FieldID, user.FieldName, user.FieldEmail) }).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	members := make([]GroupMemberSummary, 0, len(memberships))
+	for _, membership := range memberships {
+		if membership.Edges.User == nil {
+			return nil, errors.New("collection membership has no assigned user")
+		}
+		members = append(members, GroupMemberSummary{UserSummary: mapUserSummary(membership.Edges.User), Role: membership.Role})
+	}
+	return members, tx.Commit()
 }
 
 // RemoveMember removes userID from groupID and, in the same transaction, moves

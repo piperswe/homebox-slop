@@ -2,7 +2,8 @@
   import { onMounted, onBeforeUnmount, watch, nextTick } from "vue";
   import { ActiveSelection, Canvas, IText, Textbox, Rect, Line, Group, FabricImage, FabricObject } from "fabric";
   import type { AlignTarget } from "./ToolRail.vue";
-  import LabelTemplateEditorRuler, { RULER_SIZE, type RulerUnit } from "./Ruler.vue";
+  import LabelTemplateEditorRuler from "./Ruler.vue";
+  import { RULER_SIZE, type RulerUnit } from "./ruler-ticks";
   import { MM_TO_PX, type LabelBorder } from "./label-border";
   import {
     applyTextFrame,
@@ -203,12 +204,13 @@
       onInitialLoad();
     }
 
-    // Listen for changes
     fabricCanvas.on("object:modified", e => {
-      if (e.target) clampToCanvas(e.target);
+      if (e.target) {
+        if (e.target instanceof Textbox) applyAutofit(e.target as FrameTextbox);
+        clampToCanvas(e.target);
+      }
       saveCanvas();
-      // Typing into a text box changes its size; let the inspector re-read it.
-      if (e.target) emit("selectionChanged", e.target);
+      selectionChanged();
     });
     fabricCanvas.on("object:added", () => {
       saveCanvas();
@@ -219,19 +221,9 @@
       nextTick(() => drawGrid());
     });
 
-    // Listen for selection changes
-    fabricCanvas.on("selection:created", e => {
-      selectionCount.value = fabricCanvas?.getActiveObjects().length ?? 0;
-      emit("selectionChanged", e.selected?.[0] || null);
-    });
-    fabricCanvas.on("selection:updated", e => {
-      selectionCount.value = fabricCanvas?.getActiveObjects().length ?? 0;
-      emit("selectionChanged", e.selected?.[0] || null);
-    });
-    fabricCanvas.on("selection:cleared", () => {
-      selectionCount.value = 0;
-      emit("selectionChanged", null);
-    });
+    fabricCanvas.on("selection:created", selectionChanged);
+    fabricCanvas.on("selection:updated", selectionChanged);
+    fabricCanvas.on("selection:cleared", selectionChanged);
 
     // Snap to grid on object moving, then keep the object on the label
     fabricCanvas.on("object:moving", e => {
@@ -275,16 +267,19 @@
       }
     });
 
-    // Autofit text handler - adjust font to fit within bounds
     fabricCanvas.on("text:changed", e => {
       if (!fabricCanvas) return;
-
-      const textObj = e.target as Textbox & { data?: TextBoxData };
-      if (!textObj?.data?.autofit) return;
-
-      applyAutofit(textObj);
-      fabricCanvas.renderAll();
+      if (e.target instanceof Textbox) applyAutofit(e.target as FrameTextbox);
+      fabricCanvas.requestRenderAll();
+      saveCanvas(false);
+      selectionChanged();
     });
+  }
+
+  function selectionChanged() {
+    const selected = fabricCanvas?.getActiveObjects() ?? [];
+    selectionCount.value = selected.length;
+    emit("selectionChanged", selected.length === 1 ? selected[0]! : null);
   }
 
   // Move an object so its bounding box stays on the label. Objects larger than
@@ -339,46 +334,32 @@
     }
   }
 
-  // Apply autofit to a textbox - adjust font size to fit within fixed bounds
-  function applyAutofit(textObj: Textbox & { data?: TextBoxData }) {
-    if (!textObj?.data?.autofit) return;
-
-    const maxWidth = textObj.data.fixedWidth || textObj.width || 150;
-    const maxHeight = textObj.data.fixedHeight || 100;
-    const maxFontSize = textObj.data.maxFontSize || 72;
-    const minFontSize = 6;
-
-    textObj.set({ width: maxWidth });
-
-    const textOverflows = () => {
-      // A frame reports its fixed height, so measure the wrapped text itself
-      if (naturalTextHeight(textObj) > maxHeight) return true;
-
-      const textLines = textObj.textLines || [];
-      const ctx = textObj.canvas?.getContext();
-      if (ctx && textLines.length > 0) {
-        ctx.font = `${textObj.fontSize}px ${textObj.fontFamily}`;
-        for (const line of textLines) {
-          const lineWidth = ctx.measureText(line).width;
-          if (lineWidth > maxWidth * 0.98) {
-            return true;
-          }
-        }
-      }
-      return false;
-    };
-
-    while (textOverflows() && (textObj.fontSize || 16) > minFontSize) {
-      textObj.set("fontSize", (textObj.fontSize || 16) - 1);
+  // Measure in the local text frame, before the object's canvas transform.
+  function applyAutofit(textObj: FrameTextbox) {
+    if (!textObj.data?.autofit) return;
+    const maxWidth = textObj.data.fixedWidth || textObj.width;
+    const maxHeight = textObj.data.fixedHeight ?? 0;
+    const maxFontSize = Math.max(1, Math.min(2048, textObj.data.maxFontSize || textObj.fontSize || 16));
+    if (maxWidth <= 0 || maxHeight <= 0) {
+      textObj.set("fontSize", maxFontSize);
+      return;
     }
 
-    while ((textObj.fontSize || 16) < maxFontSize) {
-      textObj.set("fontSize", (textObj.fontSize || 16) + 1);
-      if (textOverflows()) {
-        textObj.set("fontSize", (textObj.fontSize || 16) - 1);
-        break;
+    const minFontSize = Math.min(6, maxFontSize);
+    let best = minFontSize;
+    let low = minFontSize;
+    let high = Math.floor(maxFontSize);
+    while (low <= high) {
+      const size = Math.floor((low + high) / 2);
+      textObj.set("fontSize", size);
+      if (textObj.calcTextWidth() <= maxWidth && naturalTextHeight(textObj) <= maxHeight) {
+        best = size;
+        low = size + 1;
+      } else {
+        high = size - 1;
       }
     }
+    textObj.set("fontSize", best);
   }
 
   // Draw grid on the grid canvas (also serves as background)
@@ -426,20 +407,22 @@
   function drawLabelBorder(ctx: CanvasRenderingContext2D, width: number, height: number, zoom: number) {
     const border = props.labelBorder;
     if (!border?.enabled) return;
-    const lineWidth = Math.max(0.5, border.width * MM_TO_PX * zoom);
-    const inset = Math.max(0, border.inset * MM_TO_PX * zoom);
+    const lineWidth = Math.min(width, height, Math.max(0.5, border.width * MM_TO_PX * zoom));
+    const maxInset = Math.max(0, (Math.min(width, height) - lineWidth) / 2);
+    const inset = Math.min(Math.max(0, border.inset * MM_TO_PX * zoom), maxInset);
     const w = width - inset * 2 - lineWidth;
     const h = height - inset * 2 - lineWidth;
-    if (w <= 0 || h <= 0) return;
+    if (w < 0 || h < 0) return;
     ctx.strokeStyle = border.color || "#000000";
     ctx.lineWidth = lineWidth;
     ctx.strokeRect(inset + lineWidth / 2, inset + lineWidth / 2, w, h);
   }
 
-  function saveCanvas() {
-    if (!fabricCanvas || isLoadingData.value) return;
+  let batchingRemoval = false;
+  function saveCanvas(recordHistory = true) {
+    if (!fabricCanvas || isLoadingData.value || batchingRemoval) return;
     const json = fabricCanvas.toObject(["data"]) as Record<string, unknown>;
-    pushHistory(json);
+    if (recordHistory) pushHistory(json);
     emit("update:canvasData", json);
   }
 
@@ -511,6 +494,10 @@
       data: Record<string, unknown>;
     });
 
+    const bounds = group.getBoundingRect();
+    const fit = Math.min(1, displayWidth.value / bounds.width, displayHeight.value / bounds.height);
+    group.scale(fit);
+    clampToCanvas(group);
     fabricCanvas.add(group);
     fabricCanvas.setActiveObject(group);
     fabricCanvas.renderAll();
@@ -544,6 +531,7 @@
       });
     }
 
+    clampToCanvas(shape);
     fabricCanvas.add(shape);
     fabricCanvas.setActiveObject(shape);
     fabricCanvas.renderAll();
@@ -585,10 +573,13 @@
 
     const active = fabricCanvas.getActiveObjects();
     if (active.length === 0) return;
-    for (const obj of active) {
-      fabricCanvas.remove(obj);
-    }
     fabricCanvas.discardActiveObject();
+    batchingRemoval = true;
+    try {
+      fabricCanvas.remove(...active);
+    } finally {
+      batchingRemoval = false;
+    }
     fabricCanvas.renderAll();
     saveCanvas();
   }
@@ -643,9 +634,10 @@
       width: displayWidth.value,
       height: displayHeight.value,
     });
+    clampToCanvas(obj);
     fabricCanvas.renderAll();
     saveCanvas();
-    emit("selectionChanged", obj);
+    selectionChanged();
   }
 
   // Align every object of a multi-selection against the selection's own bounds,
@@ -663,12 +655,13 @@
     fabricCanvas.discardActiveObject();
     for (const obj of objects) {
       alignObjectTo(obj, target, bounds);
+      clampToCanvas(obj);
     }
     const reselected = new ActiveSelection(objects, { canvas: fabricCanvas });
     fabricCanvas.setActiveObject(reselected);
     fabricCanvas.requestRenderAll();
     saveCanvas();
-    emit("selectionChanged", objects[0] ?? null);
+    selectionChanged();
   }
 
   function nudgeSelected(dx: number, dy: number) {
@@ -676,17 +669,17 @@
     const obj = fabricCanvas.getActiveObject();
     if (!obj) return;
     obj.set({ left: (obj.left || 0) + dx, top: (obj.top || 0) + dy });
-    obj.setCoords();
+    clampToCanvas(obj);
     fabricCanvas.renderAll();
     saveCanvas();
-    emit("selectionChanged", obj);
+    selectionChanged();
   }
 
   function updateSelectedObject(updates: Record<string, unknown>) {
     if (!fabricCanvas || isLoadingData.value) return;
 
-    const activeObject = fabricCanvas.getActiveObject();
-    if (activeObject) {
+    const [activeObject, ...others] = fabricCanvas.getActiveObjects();
+    if (activeObject && !others.length) {
       if ("data" in updates) {
         (activeObject as FabricObject & { data?: Record<string, unknown> }).data = updates.data as Record<
           string,
@@ -699,12 +692,42 @@
       } else {
         activeObject.set(updates as Partial<FabricObject>);
       }
-      if (activeObject instanceof Textbox) applyTextFrame(activeObject as FrameTextbox);
-      activeObject.setCoords();
+      if (activeObject instanceof Textbox) {
+        applyTextFrame(activeObject as FrameTextbox);
+        applyAutofit(activeObject as FrameTextbox);
+      }
+      clampToCanvas(activeObject);
       fabricCanvas.renderAll();
       saveCanvas();
-      emit("selectionChanged", activeObject);
+      selectionChanged();
     }
+  }
+
+  function insertField(field: string) {
+    const active = fabricCanvas?.getActiveObject();
+    if (!(active instanceof Textbox) || isLoadingData.value) return;
+    const placeholder = `{{${field}}}`;
+    const start = active.isEditing ? active.selectionStart : active.graphemeSplit(active.text).length;
+    const end = active.isEditing ? active.selectionEnd : start;
+    active.insertChars(placeholder, undefined, start, end);
+    if (active.isEditing && active.hiddenTextarea) {
+      const cursor = start + active.graphemeSplit(placeholder).length;
+      active.hiddenTextarea.value = active.text;
+      active.setSelectionStart(cursor);
+      active.setSelectionEnd(cursor);
+      active.hiddenTextarea.focus();
+      applyAutofit(active as FrameTextbox);
+      fabricCanvas?.requestRenderAll();
+      saveCanvas(false);
+      selectionChanged();
+    } else {
+      updateSelectedObject({});
+    }
+  }
+
+  function commitTextEditing() {
+    const active = fabricCanvas?.getActiveObject();
+    if (active instanceof Textbox && active.isEditing) active.exitEditing();
   }
 
   function getCanvas() {
@@ -808,6 +831,8 @@
     alignWithinSelection,
     selectionCount,
     updateSelectedObject,
+    insertField,
+    commitTextEditing,
     getCanvas,
     getLayers,
     selectLayerByIndex,

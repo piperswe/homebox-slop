@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -44,8 +46,6 @@ type WheelFitmentView struct {
 	Warnings []string `json:"warnings"`
 }
 
-const wheelWarningPrefix = "Wheel fitment reviewed: "
-
 func (r *GarageRepository) ApplyWheelFitment(ctx context.Context, tx *ent.Tx, gid uuid.UUID, actor string, in WheelFitmentInput, now time.Time) (uuid.UUID, error) {
 	command, warnings, err := r.prepareWheelFitmentCommand(ctx, tx, gid, in, now)
 	if err != nil {
@@ -54,6 +54,12 @@ func (r *GarageRepository) ApplyWheelFitment(ctx context.Context, tx *ent.Tx, gi
 	if len(warnings) > 0 && !in.ConfirmWarnings {
 		return uuid.Nil, fmt.Errorf("%w: review the wheel fitment warnings before recording it", garage.ErrInstallationConflict)
 	}
+	encoded, err := json.Marshal(warnings)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	metadata := string(encoded)
+	command.wheelWarnings = &metadata
 	return r.ApplyInstallation(ctx, tx, gid, actor, command, now)
 }
 
@@ -90,7 +96,7 @@ func (r *GarageRepository) prepareWheelFitmentCommand(ctx context.Context, tx *e
 		return InstallationCommandInput{}, nil, err
 	}
 	warnings = append(warnings, evidence...)
-	command.Reason = wheelFitmentReason(in.Reason, warnings)
+	command.Reason = in.Reason
 	return command, warnings, nil
 }
 
@@ -139,20 +145,13 @@ func wheelCompatibilityWarnings(ctx context.Context, db *ent.Client, gid uuid.UU
 	var warnings []string
 	for _, entry := range rows {
 		if entry.State == garagecompatibilityevidence.StateIncompatible {
-			warnings = append(warnings, "recorded_incompatibility")
+			warnings = append(warnings, garage.WheelWarningIncompatible)
 		} else {
-			warnings = append(warnings, "recorded_fit_conditions")
+			warnings = append(warnings, garage.WheelWarningConditional)
 		}
 	}
 	slices.Sort(warnings)
 	return slices.Compact(warnings), nil
-}
-
-func wheelFitmentReason(reason string, warnings []string) string {
-	if len(warnings) == 0 {
-		return reason
-	}
-	return wheelWarningPrefix + strings.Join(warnings, ",") + "\n" + reason
 }
 
 func wheelFitmentWarnings(in WheelFitmentInput, timeline wheelTimeline, states map[uuid.UUID]installationState) ([]string, error) {
@@ -160,7 +159,7 @@ func wheelFitmentWarnings(in WheelFitmentInput, timeline wheelTimeline, states m
 	if !in.Rotate {
 		for _, change := range in.Changes {
 			if change.Kind == garage.FitPart || change.Kind == garage.TransferPart {
-				return []string{"fitment_unverified"}, nil
+				return []string{garage.WheelWarningUnverified}, nil
 			}
 		}
 		return warnings, nil
@@ -169,21 +168,21 @@ func wheelFitmentWarnings(in WheelFitmentInput, timeline wheelTimeline, states m
 		return nil, err
 	}
 	if !standardWheelRotation(in.Changes, timeline, states) {
-		warnings = append(warnings, "custom_rotation")
+		warnings = append(warnings, garage.WheelWarningCustomRotation)
 	}
-	return append(warnings, "fitment_unverified"), nil
+	return append(warnings, garage.WheelWarningUnverified), nil
 }
 
 func validateWheelRotation(changes []WheelFitmentChange, timeline wheelTimeline, states map[uuid.UUID]installationState) error {
-	first := changes[0]
-	if len(changes) < 2 || len(changes) > 4 || first.HostID == nil {
+	if len(changes) < 2 || len(changes) > 4 || changes[0].HostID == nil {
 		return fmt.Errorf("%w: rotate from two to four installed wheels or tires together", garage.ErrInstallationInput)
 	}
+	first := changes[0]
 	oldPositions, newPositions := make([]string, 0, len(changes)), make([]string, 0, len(changes))
 	for _, change := range changes {
 		state := states[optionalID(change.InstallationID)]
 		role := timeline.role(state)
-		if change.Kind != garage.TransferPart || role == nil || !isWheelCornerRole(role) ||
+		if change.Kind != garage.TransferPart || state.End != nil || state.Voided || role == nil || !isWheelCornerRole(role) ||
 			state.HostID != *first.HostID || optionalID(change.HostID) != *first.HostID || change.At != first.At {
 			return fmt.Errorf("%w: choose one event and move each part within the same set or vehicle", garage.ErrInstallationInput)
 		}
@@ -317,24 +316,72 @@ func (r *GarageRepository) wheelOdometers(ctx context.Context, tx *ent.Tx, gid u
 		}
 	}
 	result := make(map[uuid.UUID]InstallationReadingInput, len(in.Odometers))
+	plans := make([]visitReadingPlan, 0, len(in.Odometers))
 	for _, odometer := range in.Odometers {
 		date, exists := used[odometer.HostID]
-		if !exists || result[odometer.HostID].ReadingID != uuid.Nil {
+		_, duplicate := result[odometer.HostID]
+		if !exists || duplicate {
 			return nil, fmt.Errorf("%w: an odometer must be used once per boundary host", garage.ErrInstallationInput)
 		}
 		if _, err := serviceItem(ctx, tx.Client(), gid, odometer.HostID); err != nil {
 			return nil, err
 		}
-		id, err := visitReading(ctx, r, tx, gid, odometer.HostID, date, &odometer.VisitReading, now)
+		meterID, err := wheelOdometerMeter(ctx, tx.Client(), gid, odometer, date)
 		if err != nil {
 			return nil, err
 		}
-		row, err := tx.UsageReading.Query().Where(usagereading.ID(*id),
-			usagereading.HasMeterWith(usagemeter.DimensionEQ(usagemeter.DimensionDistance))).Only(ctx)
+		plan, err := planVisitReading(ctx, tx.Client(), gid, odometer.HostID, date, &odometer.VisitReading, now)
+		if err != nil {
+			if errors.Is(err, garage.ErrUsageInput) || errors.Is(err, garage.ErrServiceInput) {
+				return nil, fmt.Errorf("%w: %w", garage.ErrInstallationInput, err)
+			}
+			return nil, err
+		}
+		plans = append(plans, plan)
+		result[odometer.HostID] = InstallationReadingInput{MeterID: meterID}
+	}
+	for i, odometer := range in.Odometers {
+		id, err := plans[i].record(ctx, tx, now)
 		if err != nil {
 			return nil, err
 		}
-		result[odometer.HostID] = InstallationReadingInput{MeterID: row.MeterID, ReadingID: row.ID}
+		reading := result[odometer.HostID]
+		reading.ReadingID = id
+		result[odometer.HostID] = reading
 	}
 	return result, nil
+}
+
+func wheelOdometerMeter(ctx context.Context, db *ent.Client, gid uuid.UUID, odometer WheelOdometer, date string) (uuid.UUID, error) {
+	meters := usageMetersForItem(db, gid, odometer.HostID).Where(
+		usagemeter.ModeEQ(usagemeter.ModeCounter), usagemeter.DimensionEQ(usagemeter.DimensionDistance))
+	invalid := fmt.Errorf("%w: select a distance counter reading or enter an observation for this host and event date", garage.ErrInstallationInput)
+	if odometer.ReadingID != nil {
+		if odometer.MeterID != nil || odometer.Observation != nil {
+			return uuid.Nil, invalid
+		}
+		row, err := meters.QueryReadings().Where(usagereading.ID(*odometer.ReadingID), usagereading.ObservedDate(date)).Only(ctx)
+		if ent.IsNotFound(err) {
+			return uuid.Nil, invalid
+		}
+		if err != nil {
+			return uuid.Nil, err
+		}
+		return row.MeterID, nil
+	}
+	observation := odometer.Observation
+	if odometer.MeterID == nil || observation == nil || observation.At.Date != date || observation.TripStart != nil || observation.Transition != nil {
+		return uuid.Nil, invalid
+	}
+	id, err := meters.Where(usagemeter.ID(*odometer.MeterID)).OnlyID(ctx)
+	if ent.IsNotFound(err) {
+		return uuid.Nil, invalid
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if _, err := garage.NormalizeQuantity(observation.RawValue, observation.Unit, garage.Distance); err != nil {
+		return uuid.Nil, fmt.Errorf("%w: %w", garage.ErrInstallationInput, err)
+	}
+	return id, nil
 }

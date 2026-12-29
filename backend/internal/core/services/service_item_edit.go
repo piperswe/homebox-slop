@@ -17,6 +17,7 @@ func (s *GarageService) editPrincipal(ctx Context, key []byte) repo.EditPrincipa
 	return repo.EditPrincipal{GroupID: ctx.GID, UserID: ctx.UID, Caller: caller, Key: key, Paused: s.emergencyStop, AutoAsset: s.autoIncrementAssetID}
 }
 
+// DetailDraft loads the editable inventory and profile for the current principal.
 func (s *GarageService) DetailDraft(ctx Context, id uuid.UUID, key []byte) (repo.DetailDraft, error) {
 	out, err := s.repos.Entities.EditDraft(ctx, s.editPrincipal(ctx, key), id)
 	if IsWorkloadIdentityAuth(ctx) {
@@ -25,6 +26,7 @@ func (s *GarageService) DetailDraft(ctx Context, id uuid.UUID, key []byte) (repo
 	return out, err
 }
 
+// SaveDetail commits one authorized inventory and profile change.
 func (s *GarageService) SaveDetail(ctx Context, id uuid.UUID, in repo.DetailEdit, key []byte, now time.Time) (repo.DetailResult, error) {
 	if in.Vehicle != nil || in.ChangeSerial {
 		if err := RequireGaragePrivateAccess(ctx); err != nil {

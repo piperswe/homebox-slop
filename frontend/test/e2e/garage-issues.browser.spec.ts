@@ -3,7 +3,7 @@ import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
 
-async function issueCollection(request: APIRequestContext) {
+async function issueCollection(request: APIRequestContext, currency?: string) {
   const email = `issues-${crypto.randomUUID()}@example.com`;
   const password = "Garage issue fixture password";
   expect(
@@ -16,7 +16,7 @@ async function issueCollection(request: APIRequestContext) {
   const group = await (await request.get("/api/v1/groups", { headers })).json();
   const settings = await request.put("/api/v1/groups", {
     headers,
-    data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+    data: { name: group.name, currency: currency ?? group.currency, garage: { enabled: true } },
   });
   expect(settings.ok(), await settings.text()).toBeTruthy();
   return { session, headers, group };
@@ -224,6 +224,45 @@ test("keeps partial restoration work and its storage label without adding a repa
   expect(history.visits[0].totalMinor).toBe(10000);
 });
 
+test("uses registered restoration currency precision and keeps list refresh failures visible", async ({
+  page,
+  request,
+}) => {
+  const { session, headers } = await issueCollection(request, "iqd");
+  const item = await createIssueItem(request, headers, "IQD restoration item");
+  const root = `/api/v1/entities/${item.id}`;
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}?tab=issues`);
+  const panel = page.getByRole("region", { name: "Issues and restoration" });
+  await panel.getByRole("button", { name: "Restoration", exact: true }).click();
+  await panel.getByRole("button", { name: "New restoration project" }).click();
+
+  const name = panel.getByLabel("Project name");
+  const save = panel.getByRole("button", { name: "Save", exact: true });
+  await name.fill("é".repeat(101));
+  await save.click();
+  await expect(panel.getByRole("alert").filter({ hasText: "must be at most 200 bytes" })).toBeVisible();
+  await name.fill("Factory interior budget");
+  await panel.getByRole("textbox", { name: /Budget.*IQD/i }).fill("12.345");
+  await page.route(`**${root}/restoration-projects`, route => {
+    if (route.request().method() !== "GET") return route.continue();
+    return route.fulfill({ status: 503, json: { error: "Project list temporarily unavailable" } });
+  });
+
+  const saved = page.waitForResponse(
+    response => response.url().endsWith(root + "/restoration-projects") && response.request().method() === "POST"
+  );
+  await save.click();
+  expect((await saved).request().postDataJSON().budgetMinor).toBe(12345);
+  await expect(panel.getByRole("heading", { name: "Factory interior budget" })).toBeVisible();
+  await expect(panel.getByText(/12[.]345/)).toBeVisible();
+  await expect(panel.getByRole("alert").filter({ hasText: "Project list temporarily unavailable" })).toBeVisible();
+
+  await page.unroute(`**${root}/restoration-projects`);
+  await panel.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Factory interior budget" })).toBeVisible();
+});
+
 test("shows issue, inspection and restoration history for former vehicles without a profile", async ({
   page,
   request,
@@ -427,8 +466,24 @@ test("reuses an indexed document across an issue and a restoration project", asy
   const original = await request.get(projectURL, { headers });
   expect(await original.text()).toBe("Workshop original");
   expect(original.headers()["cache-control"]).toBe("private, no-store");
+  await panel.getByRole("button", { name: "Add task", exact: true }).click();
+  const taskDraft = panel.getByLabel("Task name");
+  await taskDraft.fill("Unsaved workshop task");
+  const unlinks: string[] = [];
+  await page.route(`**${root}/restoration-projects/*/documents/*/unlink`, async route => {
+    unlinks.push(route.request().postDataJSON().requestKey);
+    if (unlinks.length === 1) return route.fulfill({ status: 503, json: { error: "Fixture failure" } });
+    await route.continue();
+  });
+  const unlinkAction = panel.getByRole("button", { name: "Unlink document", exact: true });
+  await unlinkAction.click();
+  await expect.poll(() => unlinks.length).toBe(1);
+  await expect(unlinkAction).toBeEnabled();
   await panel.getByRole("button", { name: "Unlink document", exact: true }).click();
   await expect(panel.getByRole("link", { name: "Workshop measurements", exact: true })).toHaveCount(0);
+  await expect(taskDraft).toHaveValue("Unsaved workshop task");
+  expect(unlinks).toHaveLength(2);
+  expect(unlinks[0]).toBe(unlinks[1]);
   await panel.getByRole("button", { name: "Issues", exact: true }).click();
   await panel.getByRole("button", { name: /Issue with document/ }).click();
   await expect(panel.getByRole("link", { name: "Workshop measurements", exact: true })).toHaveAttribute(

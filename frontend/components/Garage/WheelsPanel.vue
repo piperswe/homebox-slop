@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import WheelSpecForm from "~/components/Garage/WheelSpecForm.vue";
@@ -14,6 +15,7 @@
     type WheelFitmentChange,
     type WheelItemView,
     type WheelPositionItemView,
+    type WheelPositionView,
   } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -23,7 +25,7 @@
     canRegister?: boolean;
     layouts?: GarageWheelLayout[];
   }>();
-  const emit = defineEmits<{ changed: [] }>();
+  const emit = defineEmits<{ changed: [itemId: string] }>();
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
@@ -35,11 +37,13 @@
   const loadingMore = ref(false);
   const selected = ref("");
   const editing = ref(false);
+  const measuring = ref(false);
   const fitting = ref<{
     initial?: WheelFitmentChange[];
     rotate?: boolean;
     externalSource?: boolean;
     movingKind?: string;
+    originalSlot?: { hostId: string; position: string };
   }>();
   const formRevision = ref(0);
   const distanceRevision = ref(0);
@@ -57,7 +61,10 @@
   );
   const isVisible = computed(
     () =>
-      !!props.vehicleKind || !!physical.value || (!!props.canRegister && !!page.value?.canWrite && !page.value.layout)
+      !!props.vehicleKind ||
+      !!physical.value ||
+      (!!props.canRegister &&
+        (readOnly.value || initialLoading.value || !!error.value || (!!page.value?.canWrite && !page.value.layout)))
   );
   let controller: AbortController | undefined;
 
@@ -65,7 +72,8 @@
     return group === tenant.value && user === session.value && item === props.itemId && !readOnly.value;
   }
 
-  async function load(appending = false) {
+  async function load(appending = false, preserve = false) {
+    if (appending && (initialLoading.value || loadingMore.value || !page.value?.nextCursor)) return;
     controller?.abort();
     const control = new AbortController();
     controller = control;
@@ -77,38 +85,79 @@
       initialLoading.value = true;
       distanceRevision.value++;
     }
-    const [data, spec, definitions] =
-      (await garageRequest(
-        Promise.all([
-          api.garage.tireSets(group, item, appending ? page.value?.nextCursor : undefined, control.signal),
-          !appending && !props.vehicleKind ? api.garage.wheelItem(group, item, control.signal) : null,
-          !appending && !props.layouts ? api.garage.definitions(group, control.signal) : null,
-        ]),
-        control.signal
-      )) ?? [];
-    if (!data || control.signal.aborted || !current(group, user, item)) return;
-    initialLoading.value = false;
-    loadingMore.value = false;
-    if (data.error || data.data.groupId !== group || spec?.error || definitions?.error) {
-      error.value = t("garage_wheels.load_error");
+    const readPage = async (cursor?: string | null) => {
+      const result = await api.garage.tireSets(group, item, cursor, control.signal);
+      if (
+        control.signal.aborted ||
+        !current(group, user, item) ||
+        result.error ||
+        result.fromCache ||
+        result.data.groupId !== group
+      )
+        return;
+      return result.data;
+    };
+    const depth = page.value?.tireSets.length ?? 0;
+    try {
+      const [data, spec, definitions] =
+        (await garageRequest(
+          Promise.all([
+            preserve && !appending
+              ? refreshGaragePages(
+                  readPage,
+                  result => result.nextCursor,
+                  result => result.tireSets.length,
+                  (previous, next) => ({ ...next, tireSets: [...previous.tireSets, ...next.tireSets] }),
+                  depth
+                )
+              : readPage(appending ? page.value?.nextCursor : undefined),
+            !appending && !props.vehicleKind ? api.garage.wheelItem(group, item, control.signal) : null,
+            !appending && !props.layouts ? api.garage.definitions(group, control.signal) : null,
+          ]),
+          control.signal
+        )) ?? [];
+      if (control.signal.aborted || !current(group, user, item)) return;
+      if (!data || spec?.error || definitions?.error) {
+        error.value = t("garage_wheels.load_error");
+        return;
+      }
+      page.value = appending && page.value ? { ...data, tireSets: [...page.value.tireSets, ...data.tireSets] } : data;
+      if (spec) physical.value = spec.data;
+      if (definitions) loadedLayouts.value = definitions.data.options.wheelLayouts;
+      if (!page.value.positions.some(row => row.position === selected.value))
+        selected.value = page.value.positions[0]?.position ?? "";
+      return true;
+    } catch {
+      if (!control.signal.aborted && current(group, user, item)) error.value = t("garage_wheels.load_error");
+    } finally {
+      if (controller === control) {
+        initialLoading.value = false;
+        loadingMore.value = false;
+      }
+    }
+  }
+
+  let pendingRefresh = false;
+  async function refreshSnapshots() {
+    if (editing.value || fitting.value || measuring.value) {
+      pendingRefresh = true;
       return;
     }
-    page.value =
-      appending && page.value ? { ...data.data, tireSets: [...page.value.tireSets, ...data.data.tireSets] } : data.data;
-    if (spec) physical.value = spec.data;
-    if (definitions) loadedLayouts.value = definitions.data.options.wheelLayouts;
-    if (!page.value.positions.some(row => row.position === selected.value))
-      selected.value = page.value.positions[0]?.position ?? "";
+    pendingRefresh = false;
+    if (readOnly.value || !tenant.value || !session.value) return false;
+    return await load(false, true);
   }
 
   watch(
     [tenant, session, readOnly, () => props.itemId],
     () => {
+      pendingRefresh = false;
       page.value = undefined;
       physical.value = undefined;
       error.value = "";
       selected.value = "";
       editing.value = false;
+      measuring.value = false;
       fitting.value = undefined;
       initialLoading.value = false;
       loadingMore.value = false;
@@ -117,9 +166,16 @@
     { immediate: true, flush: "sync" }
   );
   onScopeDispose(() => controller?.abort());
-  onPageRefresh(load);
+  watch([editing, fitting, measuring], () => {
+    if (pendingRefresh && !editing.value && !fitting.value && !measuring.value) void refreshSnapshots();
+  });
+  onPageRefresh(async () => {
+    const refreshed = await refreshSnapshots();
+    if (refreshed !== true) throw new Error(error.value || t("garage_wheels.load_error"));
+  });
 
   function begin(input: typeof fitting.value) {
+    if (editing.value || fitting.value || measuring.value) return;
     fitting.value = input;
     formRevision.value++;
   }
@@ -144,13 +200,25 @@
   }
 
   function changeover(set: TireSetView) {
-    const occupied =
-      page.value?.mountedSets.filter(
-        other =>
-          other.mount?.hostId === props.itemId &&
-          other.itemId !== set.itemId &&
-          other.positions.some(position => set.positions.includes(position))
-      ) ?? [];
+    const removals = new Map<string, WheelFitmentChange>();
+    for (const other of page.value?.mountedSets ?? []) {
+      const mount = other.mount;
+      if (
+        mount?.hostId === props.itemId &&
+        other.itemId !== set.itemId &&
+        other.positions.some(position => set.positions.includes(position))
+      ) {
+        removals.set(mount.id, change(Change.RemovePart, mount));
+      }
+    }
+    for (const corner of page.value?.positions ?? []) {
+      if (!set.positions.includes(corner.position)) continue;
+      for (const mount of corner.mounted) {
+        if (mount.hostId === props.itemId && (mount.kind === "wheel" || mount.kind === "tire")) {
+          removals.set(mount.id, change(Change.RemovePart, mount));
+        }
+      }
+    }
     const incoming = change(
       set.mount ? Change.TransferPart : Change.FitPart,
       set.mount ?? undefined,
@@ -158,13 +226,18 @@
       props.itemId
     );
     begin({
-      initial: [...occupied.map(other => change(Change.RemovePart, other.mount ?? undefined)), incoming],
+      initial: [...removals.values(), incoming],
       externalSource: !!set.mount,
     });
   }
 
-  function beginPositionChange(row: WheelPositionItemView, kind: Change) {
-    begin({ initial: [change(kind, row)], movingKind: row.kind });
+  function beginPositionChange(part: WheelPositionItemView, corner: WheelPositionView, kind: Change) {
+    const direct = part.hostId === props.itemId || part.hostId === corner.setId;
+    begin({
+      initial: [change(kind, part)],
+      movingKind: part.kind,
+      originalSlot: { hostId: part.hostId, position: direct ? corner.position : "mounted" },
+    });
   }
 
   const rotation = computed(() => {
@@ -203,17 +276,17 @@
   async function saved() {
     fitting.value = undefined;
     editing.value = false;
-    emit("changed");
+    emit("changed", props.itemId);
     await load();
   }
-  defineExpose({ panelVisible: isVisible, refresh: () => load(), refreshDistance: () => distanceRevision.value++ });
+  defineExpose({ panelVisible: isVisible, refreshSnapshots });
 </script>
 
 <template>
   <section v-if="isVisible" :aria-labelledby="heading" class="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 :id="heading" class="text-lg font-semibold">{{ t("garage_wheels.title") }}</h2>
-      <div v-if="page?.canWrite && !fitting && !editing" class="flex flex-wrap gap-2">
+      <div v-if="page?.canWrite && !fitting && !editing && !measuring" class="flex flex-wrap gap-2">
         <Button v-if="!vehicleKind" variant="outline" @click="editing = true">{{
           t(physical ? "garage_wheels.edit_specs" : "garage_wheels.register")
         }}</Button>
@@ -242,6 +315,8 @@
         :item="physical"
         :layouts="availableLayouts"
         :default-layout="page.layout"
+        :today="page.today"
+        :distance-unit="unit"
         @saved="saved"
         @cancel="editing = false"
       />
@@ -251,6 +326,7 @@
         :tenant="tenant"
         :host-id="itemId"
         :today="page.today"
+        :distance-unit="unit"
         :layout="page.layout"
         :layouts="availableLayouts"
         :positions="page.positions"
@@ -260,10 +336,11 @@
         :rotate="fitting.rotate"
         :external-source="fitting.externalSource"
         :moving-kind="fitting.movingKind"
+        :original-slot="fitting.originalSlot"
         @saved="saved"
         @cancel="fitting = undefined"
       />
-      <div v-if="physical && !editing" class="space-y-2 rounded border p-3 text-sm">
+      <div v-if="physical && !editing && !measuring" class="space-y-2 rounded border p-3 text-sm">
         <p class="font-medium">
           {{ t(`garage_wheels.kinds.${physical.kind}`) }}<span v-if="physical.size"> · {{ physical.size }}</span
           ><span v-if="physical.rearSize"> / {{ physical.rearSize }}</span>
@@ -331,6 +408,7 @@
               :class="{ 'col-span-2': ['front', 'rear'].includes(row.position) }"
               :aria-pressed="selected === row.position"
               :aria-controls="tableId"
+              :disabled="!!fitting || editing || measuring"
               @click="selected = row.position"
             >
               {{ t(`garage_wheels.position.${row.position}`) }}
@@ -375,15 +453,15 @@
                         :unit="unit"
                         :refresh-version="distanceRevision"
                       />
-                      <div v-if="page.canWrite && !fitting" class="flex flex-wrap gap-1">
-                        <Button size="sm" variant="ghost" @click="beginPositionChange(part, Change.RemovePart)">{{
+                      <div v-if="page.canWrite && !fitting && !editing && !measuring" class="flex flex-wrap gap-1">
+                        <Button size="sm" variant="ghost" @click="beginPositionChange(part, row, Change.RemovePart)">{{
                           t("garage_wheels.dismount")
                         }}</Button>
                         <Button
                           v-if="!physical"
                           size="sm"
                           variant="ghost"
-                          @click="beginPositionChange(part, Change.TransferPart)"
+                          @click="beginPositionChange(part, row, Change.TransferPart)"
                           >{{ t("garage_wheels.transfer") }}</Button
                         >
                       </div>
@@ -408,7 +486,7 @@
             </p>
             <p v-else class="text-muted-foreground">{{ t("garage_wheels.no_storage") }}</p>
             <WheelDistance :item-id="set.itemId" :unit="unit" :refresh-version="distanceRevision" />
-            <div v-if="page.canWrite && !fitting" class="flex flex-wrap gap-2">
+            <div v-if="page.canWrite && !fitting && !editing && !measuring" class="flex flex-wrap gap-2">
               <template v-if="set.mount?.hostId === itemId">
                 <Button
                   size="sm"
@@ -433,9 +511,13 @@
             </div>
           </li>
         </ul>
-        <Button v-if="page.nextCursor" variant="outline" :disabled="loadingMore" @click="load(true)">{{
-          t("garage.load_more")
-        }}</Button>
+        <Button
+          v-if="page.nextCursor"
+          variant="outline"
+          :disabled="initialLoading || loadingMore"
+          @click="load(true)"
+          >{{ t("garage.load_more") }}</Button
+        >
       </section>
       <WheelMeasurements
         v-if="page.positions.length || (physical && ['wheel', 'tire'].includes(physical.kind))"
@@ -444,7 +526,8 @@
         :positions="measurementPositions"
         :selected="selected"
         :can-write="page.canWrite"
-        @changed="emit('changed')"
+        @changed="emit('changed', itemId)"
+        @editing="measuring = $event"
       />
     </template>
   </section>

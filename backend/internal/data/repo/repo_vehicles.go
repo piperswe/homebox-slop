@@ -8,12 +8,14 @@ import (
 	"strings"
 	"time"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytype"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagestockmovement"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
@@ -153,6 +155,18 @@ func vehicleCandidateQuery(db *ent.Client, gid uuid.UUID) *ent.EntityQuery {
 	return db.Entity.Query().Where(
 		entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(false)),
 		entity.QuantityEQ(1), vehicleActivePredicate(), entity.Not(entity.HasVehicleProfile()), entity.Not(entity.HasCableProfile()),
+		func(sel *entsql.Selector) {
+			itemID := sel.C(entity.FieldID)
+			wheels := entsql.Table(garagewheelitem.Table)
+			sel.Where(entsql.NotExists(entsql.Select(wheels.C(garagewheelitem.FieldID)).From(wheels).
+				Where(entsql.ColumnsEQ(wheels.C(garagewheelitem.FieldItemID), itemID))))
+			stock := entsql.Table(garagestockmovement.Table)
+			sel.Where(entsql.NotExists(entsql.Select(stock.C(garagestockmovement.FieldID)).From(stock).
+				Where(entsql.And(entsql.EQ(stock.C(garagestockmovement.FieldGroupID), gid), entsql.Or(
+					entsql.ColumnsEQ(stock.C(garagestockmovement.FieldItemID), itemID),
+					entsql.ColumnsEQ(stock.C(garagestockmovement.FieldPurchaseItemID), itemID),
+				)))))
+		},
 	)
 }
 
@@ -242,12 +256,16 @@ func eligibleVehicle(item *ent.Entity) bool {
 		itemLifecycle(item) == garage.Active
 }
 
+func hasWheelMetadata(ctx context.Context, db *ent.Client, gid, id uuid.UUID) (bool, error) {
+	return wheelItems(db, gid).Where(garagewheelitem.ItemID(id)).Exist(ctx)
+}
+
 func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, itemDetails EntityOut, definitions garage.VehicleDefinitions, identifiers bool) (VehicleDetail, error) {
 	item, err := vehicleItem(ctx, r.db, gid, id)
 	if err != nil {
 		return VehicleDetail{}, err
 	}
-	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item),
+	out := VehicleDetail{VehicleSummary: summarizeVehicle(item), GroupID: gid, CanEnable: eligibleVehicle(item) && item.Edges.VehicleProfile == nil,
 		PhotoID: itemDetails.ImageID, PurchasePrice: item.PurchasePrice, EstimatedMarketValue: item.EstimatedMarketValue,
 		Activity: []VehicleActivity{}, Disposition: dispositionFields(item)}
 	if out.CanEnable {
@@ -259,7 +277,15 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 		if err != nil {
 			return VehicleDetail{}, err
 		}
-		out.CanEnable = !stock && !cable
+		if stock || cable {
+			out.CanEnable = false
+		} else {
+			wheel, err := hasWheelMetadata(ctx, r.db, gid, id)
+			if err != nil {
+				return VehicleDetail{}, err
+			}
+			out.CanEnable = !wheel
+		}
 	}
 	records, err := countIssueInventory(ctx, r.db, gid, id)
 	if err != nil {
@@ -273,7 +299,6 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 		out.ItemSerial = &item.SerialNumber
 	}
 	if p := item.Edges.VehicleProfile; p != nil {
-		out.CanEnable = false
 		out.Profile = profileData(p, definitions)
 		if identifiers {
 			out.Profile.Identifiers = &VehicleIdentifiers{VIN: p.Vin, FrameNumber: p.FrameNumber, ItemSerial: item.SerialNumber}
@@ -363,6 +388,15 @@ func reviewVehicle(ctx context.Context, db *ent.Client, gid uuid.UUID, item *ent
 	if err := requirePhysicalItem(ctx, db, gid, item.ID); err != nil {
 		return VehicleReview{}, err
 	}
+	if existing == nil {
+		tracked, err := hasWheelMetadata(ctx, db, gid, item.ID)
+		if err != nil {
+			return VehicleReview{}, err
+		}
+		if tracked {
+			return VehicleReview{}, ErrVehicleIneligible
+		}
+	}
 	if existing != nil && !profileData(existing, definitions).Editable {
 		return VehicleReview{}, ErrVehicleKind
 	}
@@ -422,13 +456,6 @@ func (r *GarageRepository) SaveVehicle(ctx context.Context, tx *ent.Tx, gid, id 
 		}
 	}
 	if p == nil {
-		tracked, err := wheelItems(tx.Client(), gid).Where(garagewheelitem.ItemID(id)).Exist(ctx)
-		if err != nil {
-			return "", err
-		}
-		if tracked {
-			return "", ErrVehicleIneligible
-		}
 		return id.String(), tx.VehicleProfile.Create().SetEntityID(id).SetCreatedAt(now).SetUpdatedAt(now).
 			SetRevision(1).SetKind(kind.Key).SetDefinitionVersion(kind.Version).
 			SetNillableModelYear(update.ModelYear).SetMarket(update.Market).SetGeneration(update.Generation).

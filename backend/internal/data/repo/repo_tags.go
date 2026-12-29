@@ -140,27 +140,26 @@ func (r *TagRepository) publishMutationEvent(gid uuid.UUID) {
 	}
 }
 
-func (r *TagRepository) getOne(ctx context.Context, where ...predicate.Tag) (TagOut, error) {
+// GetOne retrieves a tag within the collection, including its immediate hierarchy.
+func (r *TagRepository) GetOne(ctx context.Context, gid, id uuid.UUID) (TagOut, error) {
+	scoped := tag.HasGroupWith(group.ID(gid))
 	return mapTagOutErr(r.db.Tag.Query().
-		Where(where...).
+		Where(tag.ID(id), scoped).
 		WithGroup().
-		WithParent().
+		WithParent(func(parent *ent.TagQuery) {
+			parent.Where(scoped).WithParent(func(grandparent *ent.TagQuery) {
+				grandparent.Where(scoped).Select(tag.FieldID)
+			})
+		}).
 		WithChildren().
 		Only(ctx),
 	)
 }
 
-// GetOne retrieves a single tag by ID, ensuring it belongs to the specified group.
-// Returns the tag with its parent and children relationships fully populated.
-// Returns an error if the tag doesn't exist or doesn't belong to the group.
-func (r *TagRepository) GetOne(ctx context.Context, gid uuid.UUID, id uuid.UUID) (TagOut, error) {
-	return r.getOne(ctx, tag.ID(id), tag.HasGroupWith(group.ID(gid)))
-}
-
 // GetOneByGroup retrieves a single tag by ID with group validation.
 // This is an alias for GetOne, maintained for API consistency with other repositories.
 func (r *TagRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID) (TagOut, error) {
-	return r.getOne(ctx, tag.ID(id), tag.HasGroupWith(group.ID(gid)))
+	return r.GetOne(ctx, gid, id)
 }
 
 // GetAll retrieves all tags belonging to the specified group, ordered by name.
@@ -435,7 +434,7 @@ func (r *TagRepository) Create(ctx context.Context, groupID uuid.UUID, data TagC
 	}
 
 	// Re-fetch the tag to get fully populated edges (Parent, Children)
-	freshTag, err := r.getOne(ctx, tag.ID(createdTag.ID), tag.HasGroupWith(group.ID(groupID)))
+	freshTag, err := r.GetOne(ctx, groupID, createdTag.ID)
 	if err != nil {
 		return TagOut{}, err
 	}
@@ -553,13 +552,17 @@ func (r *TagRepository) delete(ctx context.Context, id uuid.UUID) error {
 // if their parent is deleted (depending on database cascade settings).
 // Publishes a tag mutation event on successful deletion.
 func (r *TagRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID) error {
-	_, err := r.db.Tag.Delete().
+	deleted, err := r.db.Tag.Delete().
 		Where(
 			tag.ID(id),
 			tag.HasGroupWith(group.ID(gid)),
 		).Exec(ctx)
 	if err != nil {
 		return err
+	}
+
+	if deleted == 0 {
+		return ErrTagNotFound
 	}
 
 	r.publishMutationEvent(gid)

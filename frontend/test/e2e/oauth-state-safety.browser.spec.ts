@@ -4,6 +4,7 @@ import { setSessionCookies } from "./session";
 test.use({ serviceWorkers: "block" });
 
 async function spaNavigate(page: Page, path: string) {
+  await expect.poll(() => page.locator("#__nuxt").evaluate(root => "__vue_app__" in root)).toBe(true);
   await page.evaluate(async target => {
     const root = document.querySelector("#__nuxt") as Element & {
       __vue_app__: {
@@ -128,6 +129,46 @@ test("signed-in metadata missing a consent nonce cannot offer a dead approval bu
   await page.goto("/?oauth_request=missing-nonce");
   await expect(page.getByRole("heading", { name: "Authorization link invalid" })).toBeVisible();
   await expect(page.getByTestId("oauth-allow-button")).toHaveCount(0);
+});
+
+test("retrying a failed grant save keeps the selected consent scopes", async ({ page, request }) => {
+  await signedIn(page, request);
+  const initial = meta("Consent retry fixture");
+  let reads = 0;
+  await page.route("**/mcp/oauth/request?*", route => {
+    reads++;
+    return route.fulfill({
+      json: {
+        ...initial,
+        availableScopes: [...initial.availableScopes, { name: "inventory:write", description: "Write inventory" }],
+      },
+    });
+  });
+  const submitted: string[][] = [];
+  await page.route("**/mcp/oauth/consent", route => {
+    submitted.push(route.request().postDataJSON().scopes);
+    return submitted.length === 1
+      ? route.fulfill({ status: 500, json: { error: "server_error" } })
+      : route.fulfill({ json: { redirectUrl: "http://127.0.0.1:19876/consent-retry" } });
+  });
+  await page.route("http://127.0.0.1:19876/consent-retry", route => route.fulfill({ body: "Consent saved" }));
+  await page.goto("/?oauth_request=retry-fixture");
+  await expect.poll(() => page.locator("#__nuxt").evaluate(root => "__vue_app__" in root)).toBe(true);
+  const write = page.getByTestId("oauth-scope-checkbox-inventory:write");
+  const allow = page.getByTestId("oauth-allow-button");
+  await write.click();
+  await expect(write).toHaveAttribute("aria-checked", "true");
+  await allow.click();
+  await expect.poll(() => submitted.length).toBe(1);
+  await expect(allow).toBeEnabled();
+  await expect(write).toHaveAttribute("aria-checked", "true");
+  await allow.click();
+  await expect(page.getByText("Consent saved")).toBeVisible();
+  expect(reads).toBe(1);
+  expect(submitted).toEqual([
+    ["inventory:read", "inventory:write"],
+    ["inventory:read", "inventory:write"],
+  ]);
 });
 
 test("a stale approval redirect cannot navigate away from a newer request", async ({ page, request }) => {
@@ -382,4 +423,116 @@ test("failed logout keeps consent and remembers switch-account intent across rel
   await expect(page.getByRole("button", { name: "Fixture OIDC" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(redirects).toBe(0);
+});
+
+for (const failure of [400, 403, 500, "network"] as const) {
+  test(`password reset reports ${failure} once and stays on the reset page`, async ({ page }) => {
+    let calls = 0;
+    await page.route("**/api/v1/users/reset-password", route => {
+      calls++;
+      return failure === "network"
+        ? route.abort("failed")
+        : route.fulfill({ status: failure, json: { error: "fixture" } });
+    });
+    await page.goto("/reset-password?token=synthetic-reset-token");
+    await page.locator("#reset-password-new").fill("Rose-Mirror_7!Sparrow");
+    const submit = page.getByRole("button", { name: "Set new password" });
+    await submit.click();
+    const expected =
+      failure === 400
+        ? "This reset link is invalid or has expired. Request a new one."
+        : failure === 403
+          ? "Password reset is unavailable on this server."
+          : "Could not reset your password. Try again.";
+    await expect(page.getByText(expected, { exact: true })).toHaveCount(1);
+    await expect(page).toHaveURL(/\/reset-password\?token=synthetic-reset-token$/);
+    await expect(submit).toBeEnabled();
+    expect(calls).toBe(1);
+  });
+}
+
+test("successful password reset is single-flight and navigates to sign-in with the old session cleared", async ({
+  page,
+  request,
+}) => {
+  await signedIn(page, request);
+  const hold = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  let calls = 0;
+  await page.route("**/api/v1/users/reset-password", async route => {
+    calls++;
+    started.resolve();
+    await hold.promise;
+    await route.fulfill({ status: 204 });
+  });
+  try {
+    await page.goto("/reset-password?token=synthetic-reset-token");
+    await page.locator("#reset-password-new").fill("Rose-Mirror_7!Sparrow");
+    const submit = page.getByRole("button", { name: "Set new password" });
+    await submit.click();
+    await started.promise;
+    await expect(submit).toBeDisabled();
+    await page
+      .locator("#reset-password-form")
+      .evaluate(form => form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true })));
+    expect(calls).toBe(1);
+    hold.resolve();
+    await expect(page.locator("#login-form")).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    expect(calls).toBe(1);
+  } finally {
+    hold.resolve();
+  }
+});
+
+test("ordinary OIDC restores the protected link once after a full-page return", async ({ page, request }) => {
+  const target = "/locations?fixture=oidc-deep-link#return-here";
+  const statusResponse = await request.get("/api/v1/status");
+  expect(statusResponse.ok()).toBeTruthy();
+  const status = await statusResponse.json();
+  await page.route("**/api/v1/status", route =>
+    route.fulfill({
+      json: {
+        ...status,
+        oidc: { enabled: true, initialized: true, autoRedirect: false, allowLocal: true, buttonText: "Fixture OIDC" },
+      },
+    })
+  );
+  let attempts = 0;
+  await page.route("**/api/v1/users/login/oidc", async route => {
+    attempts++;
+    await signedIn(page, request);
+    await route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><meta http-equiv="refresh" content="0;url=/home?oidc_return=1">',
+    });
+  });
+  await page.goto(target);
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("button", { name: "Fixture OIDC", exact: true }).click();
+  await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === target);
+  await page.reload();
+  await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === target);
+  await spaNavigate(page, "/home?oidc_return=1");
+  await expect(page).toHaveURL(/\/home$/);
+  expect(attempts).toBe(1);
+});
+
+test("an expired OIDC return is ignored and an OIDC error clears the pending target", async ({ page, request }) => {
+  await signedIn(page, request);
+  await page.goto("/home");
+  const pending = "homebox/oidc-return:/";
+  const store = (expires: number) =>
+    page.evaluate(
+      ([key, deadline]) => sessionStorage.setItem(key, JSON.stringify({ path: "/locations", expires: deadline })),
+      [pending, expires] as const
+    );
+  await expect(page).toHaveURL(/\/home$/);
+  await store(Date.now() - 1);
+  await spaNavigate(page, "/home?oidc_return=1");
+  await expect(page).toHaveURL(/\/home$/);
+  await store(Date.now() + 60_000);
+  await spaNavigate(page, "/?oidc_error=oidc_auth_failed");
+  await expect(page).toHaveURL(/\/home$/);
+  await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), pending)).toBeNull();
 });

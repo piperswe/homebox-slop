@@ -175,7 +175,7 @@ test("new account and route id cannot expose a previous private template while l
   expect(detail.template.value?.name).toBe("owner B private");
 });
 
-test("writes invalidate only the matching tenant/session list and changed detail keys", async () => {
+test("writes refresh matching data and keep mounted editor snapshots during updates", async () => {
   const list = scope.run(useLabelTemplates)!;
   const detail = scope.run(() => useLabelTemplate("one"))!;
   const actions = scope.run(useLabelTemplateActions)!;
@@ -187,7 +187,7 @@ test("writes invalidate only the matching tenant/session list and changed detail
   const [listKey, detailKey] = keys;
 
   await actions.update("one", {} as Parameters<typeof actions.update>[1]);
-  expect(cleared.at(-1)).toEqual([listKey, detailKey]);
+  expect(cleared).toEqual([]);
   expect(refreshed.at(-1)).toEqual([listKey, detailKey]);
   await actions.remove("one");
   expect(cleared.at(-1)).toContain(listKey);

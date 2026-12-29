@@ -20,6 +20,10 @@ type IdP struct {
 	signer jose.Signer
 	// DiscoveryHits counts requests for the discovery document.
 	DiscoveryHits atomic.Int64
+	// JWKSHits counts key-set requests, including temporary outages.
+	JWKSHits atomic.Int64
+	// JWKSUnavailable makes the key endpoint return a temporary service failure.
+	JWKSUnavailable atomic.Bool
 }
 
 // New starts an issuer that is shut down when the test ends.
@@ -34,6 +38,11 @@ func New(t testing.TB) *IdP {
 	idp := &IdP{}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {
+		idp.JWKSHits.Add(1)
+		if idp.JWKSUnavailable.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
 		_ = json.NewEncoder(w).Encode(jwks)
 	})
 	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {

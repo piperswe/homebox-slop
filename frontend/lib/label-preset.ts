@@ -23,12 +23,13 @@ export function changePreset(key: string, saved: Saved, presets: Preset[]) {
     // Picking another preset may have changed these; put the saved ones back.
     const restored = { height: saved.height, dpi: saved.dpi, ...tape };
     return {
-      settings: tape ? { width: saved.width, ...restored } : restored,
+      settings: { width: saved.width, ...restored },
       autoLength: saved.autoLength,
       dropSheetLayout: false,
     };
   }
-  return { settings: tape ?? {}, autoLength: !!tape, dropSheetLayout: true };
+  const savedIsTape = presets.some(p => p.key === saved.preset && p.tapeMm);
+  return { settings: tape ?? { dpi: savedIsTape ? 300 : saved.dpi }, autoLength: !!tape, dropSheetLayout: true };
 }
 
 // A newly picked preset starts at its own default size. Continuous paper

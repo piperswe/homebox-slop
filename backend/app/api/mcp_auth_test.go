@@ -67,21 +67,22 @@ func mcpJSON(r http.Handler, method, target string, payload any, origin string, 
 // sessionCookies are the two cookies v1.GetCookies requires.
 func sessionCookies(token string) []*http.Cookie {
 	return []*http.Cookie{
-		{Name: "hb.auth.token", Value: token},
-		{Name: "hb.auth.remember", Value: "true"},
+		{Name: testSessionCookie, Value: token},
+		{Name: testRememberCookie, Value: "true"},
 	}
 }
 
 type mcpBrowser struct {
-	t       *testing.T
-	r       *chi.Mux
-	origin  string
-	client  oauth.ClientInfo
-	handle  string
-	cookies []*http.Cookie
+	t        *testing.T
+	r        *chi.Mux
+	origin   string
+	resource string
+	client   oauth.ClientInfo
+	handle   string
+	cookies  []*http.Cookie
 }
 
-func newMCPBrowser(t *testing.T, r *chi.Mux) *mcpBrowser {
+func newMCPBrowser(t *testing.T, r *chi.Mux, resource ...string) *mcpBrowser {
 	t.Helper()
 	reg := httptest.NewRecorder()
 	r.ServeHTTP(reg, httptest.NewRequest(http.MethodPost, "/mcp/oauth/register",
@@ -94,6 +95,10 @@ func newMCPBrowser(t *testing.T, r *chi.Mux) *mcpBrowser {
 	q := url.Values{
 		"response_type": {"code"}, keyClientID: {b.client.ClientID}, keyRedirectURI: {mcpTestRedirect},
 		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"},
+	}
+	if len(resource) != 0 {
+		b.resource = resource[0]
+		q.Set("resource", b.resource)
 	}
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/mcp/oauth/authorize?"+q.Encode(), nil))
@@ -143,11 +148,15 @@ func (b *mcpBrowser) tokens(rec *httptest.ResponseRecorder) oauth.TokenResponse 
 	require.NoError(b.t, json.Unmarshal(rec.Body.Bytes(), &redir))
 	u, err := url.Parse(redir.RedirectURL)
 	require.NoError(b.t, err)
-	res := mcpForm(b.r, "/mcp/oauth/token", url.Values{
+	form := url.Values{
 		"grant_type": {"authorization_code"}, "code": {u.Query().Get("code")},
 		"code_verifier": {mcpTestVerifier}, keyClientID: {b.client.ClientID},
 		keyRedirectURI: {mcpTestRedirect},
-	})
+	}
+	if b.resource != "" {
+		form.Set("resource", b.resource)
+	}
+	res := mcpForm(b.r, "/mcp/oauth/token", form)
 	require.Equal(b.t, http.StatusOK, res.Code, res.Body.String())
 	var out oauth.TokenResponse
 	require.NoError(b.t, json.Unmarshal(res.Body.Bytes(), &out))
@@ -245,7 +254,9 @@ func TestMCPRefreshRenewsTheSession(t *testing.T) {
 	tok := b.tokens(b.consent(sessionTok))
 
 	provider := oauth.NewProvider(a.conf.Auth.APIKeyPepper)
-	info, err := provider.VerifyAccessToken(tok.AccessToken, "")
+	_, err := provider.VerifyAccessToken(tok.AccessToken, "")
+	require.Error(t, err)
+	info, err := provider.VerifyAccessToken(tok.AccessToken, "https://hb.example/mcp")
 	require.NoError(t, err)
 	require.NotEqual(t, sessionTok, info.HomeboxToken)
 	hash := hasher.HashToken(info.HomeboxToken)
@@ -294,4 +305,80 @@ func TestMCPOriginBehindProxy(t *testing.T) {
 	b.origin = "https://example.com"
 	tok := b.tokens(b.consent(sessionTok))
 	assert.Equal(t, http.StatusOK, mcpPost(mux, tok.AccessToken, mcpListTools).Code)
+}
+
+func TestMCPResourceCanonicalOriginAcrossGrantFlow(t *testing.T) {
+	_, router, session, _ := newMCPTestRouter(t, func(c *config.Config) {
+		c.Options.Hostname = " "
+		c.Options.TrustProxy = true
+	})
+	mux := chi.NewMux()
+	mux.Handle("/*", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("X-Forwarded-Proto", "https")
+		if r.URL.Path == "/mcp" {
+			r.Host = "HB.EXAMPLE:0443"
+		} else {
+			r.Host = "hb.example"
+		}
+		router.ServeHTTP(w, r)
+	}))
+	const resource = "HTTPS://HB.Example:0443/mcp"
+	b := newMCPBrowser(t, mux, resource)
+	tok := b.tokens(b.consent(session))
+	require.Equal(t, http.StatusOK, mcpPost(mux, tok.AccessToken, mcpListTools).Code)
+	form := url.Values{
+		paramGrantType: {"refresh_token"}, "refresh_token": {tok.RefreshToken}, keyClientID: {b.client.ClientID},
+		"resource": {resource},
+	}
+	rec := mcpForm(mux, "/mcp/oauth/token", form)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var refreshed oauth.TokenResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &refreshed))
+	require.Equal(t, http.StatusOK, mcpPost(mux, refreshed.AccessToken, mcpListTools).Code)
+	for _, invalid := range []string{"/mcp", "https://hb.example/other", "https://other.example/mcp", "https://hb.example/mcp?", "https://hb.example/mcp#"} {
+		form.Set("resource", invalid)
+		require.Equal(t, http.StatusBadRequest, mcpForm(mux, "/mcp/oauth/token", form).Code, invalid)
+	}
+}
+
+func TestMCPUnavailableOriginRejectsKnownEndpoints(t *testing.T) {
+	_, router, session, key := newMCPTestRouter(t, func(c *config.Config) {
+		c.Options.Hostname = "https://"
+	})
+	for _, endpoint := range []struct{ method, path string }{
+		{http.MethodGet, "/.well-known/oauth-protected-resource"},
+		{http.MethodGet, "/.well-known/oauth-protected-resource/mcp"},
+		{http.MethodGet, "/.well-known/oauth-authorization-server"},
+		{http.MethodPost, "/mcp/oauth/register"},
+		{http.MethodGet, "/mcp/oauth/authorize"},
+		{http.MethodGet, "/mcp/oauth/request"},
+		{http.MethodPost, "/mcp/oauth/consent"},
+		{http.MethodPost, "/mcp/oauth/deny"},
+		{http.MethodGet, "/mcp/oauth/oidc"},
+		{http.MethodGet, "/mcp/oauth/oidc/complete"},
+		{http.MethodPost, "/mcp/oauth/token"},
+		{http.MethodPost, "/mcp"},
+	} {
+		for _, token := range []string{session, key} {
+			req := httptest.NewRequest(endpoint.method, endpoint.path, nil)
+			req.Header.Set("Authorization", "Bearer "+token)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			require.Equal(t, http.StatusBadRequest, rec.Code, endpoint.path)
+			require.Contains(t, rec.Body.String(), "invalid_request")
+			require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+			require.Empty(t, rec.Header().Get("WWW-Authenticate"))
+		}
+	}
+	for _, endpoint := range []struct {
+		path   string
+		status int
+	}{
+		{"/mcp/oauth/unknown", http.StatusNotFound},
+		{"/mcp/oauth/token", http.StatusMethodNotAllowed},
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, endpoint.path, nil))
+		require.Equal(t, endpoint.status, rec.Code)
+	}
 }

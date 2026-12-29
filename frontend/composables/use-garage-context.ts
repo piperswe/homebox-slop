@@ -79,25 +79,30 @@ export function useConfirmGarageSale() {
   const api = useUserApi();
   const confirm = useConfirm();
 
-  return async (id: string, day: string, response: { status: number; data: unknown } | null | undefined) => {
+  return async (
+    id: string,
+    day: string,
+    response: { status: number; data: unknown } | null | undefined,
+    scopeIsCurrent: () => boolean,
+    signal?: AbortSignal
+  ) => {
     const groupId = tenant.value;
     const user = session.value;
     if (
-      !groupId ||
-      !user ||
-      !day ||
       response?.status !== 409 ||
       (response.data as { error?: string } | undefined)?.error !==
         "review fitted and retained components before recording the sale"
     )
-      return;
+      return { status: "unneeded" } as const;
+    const current = () => scopeIsCurrent() && tenant.value === groupId && session.value === user && !signal?.aborted;
+    if (!groupId || !user || !day || !current()) return { status: "stale" } as const;
 
     async function fitted(itemId: string) {
       const rows: InstallationView[] = [];
       let cursor: string | undefined;
       do {
-        const result = await api.garage.installations(groupId!, itemId, cursor);
-        if (result.error || tenant.value !== groupId || session.value !== user) return;
+        const result = await api.garage.installations(groupId!, itemId, cursor, signal);
+        if (result.error || !current()) return;
         rows.push(
           ...result.data.installations.filter(
             row => !row.voided && row.start.date <= day && (!row.end || row.end.date > day)
@@ -108,47 +113,56 @@ export function useConfirmGarageSale() {
       return rows;
     }
 
-    const retained = await fitted(id);
-    if (!retained || retained.some(row => row.partId === id)) return;
-    const included = [...retained];
-    const mounted = new Set([id, ...retained.map(row => row.partId)]);
-    // A sold assembly carries every component fitted inside it on the sale
-    // date. Only the direct installation revisions are submitted to the
-    // server, but descendants must not appear in the independently kept set.
-    for (let index = 0; index < included.length; index++) {
-      const children = await fitted(included[index]!.partId);
-      if (!children) return;
-      for (const child of children) {
-        if (child.hostId !== included[index]!.partId || mounted.has(child.partId)) continue;
-        mounted.add(child.partId);
-        included.push(child);
+    const unavailable = () => ({ status: current() ? "unavailable" : "stale" }) as const;
+    try {
+      const retained = await fitted(id);
+      if (!retained || retained.some(row => row.partId === id)) return unavailable();
+      const included = [...retained];
+      const mounted = new Set([id, ...retained.map(row => row.partId)]);
+      // A sold assembly carries every component fitted inside it on the sale
+      // date. Only the direct installation revisions are submitted to the
+      // server, but descendants must not appear in the independently kept set.
+      for (let index = 0; index < included.length; index++) {
+        const children = await fitted(included[index]!.partId);
+        if (!children) return unavailable();
+        for (const child of children) {
+          if (child.hostId !== included[index]!.partId || mounted.has(child.partId)) continue;
+          mounted.add(child.partId);
+          included.push(child);
+        }
       }
-    }
-    let cursor: string | null | undefined;
-    const kept: ComponentView[] = [];
-    do {
-      const result = await api.garage.components(groupId, id, cursor ?? undefined);
-      if (result.error || tenant.value !== groupId || session.value !== user) return;
-      kept.push(...result.data.components.filter(part => part.partId !== id && !mounted.has(part.partId)));
-      cursor = result.data.nextCursor;
-    } while (cursor);
+      let cursor: string | null | undefined;
+      const kept: ComponentView[] = [];
+      do {
+        const result = await api.garage.components(groupId, id, cursor ?? undefined, signal);
+        if (result.error || !current()) return unavailable();
+        kept.push(...result.data.components.filter(part => part.partId !== id && !mounted.has(part.partId)));
+        cursor = result.data.nextCursor;
+      } while (cursor);
 
-    if (!retained.length && !kept.length) return;
-    const message = [
-      included.length ? t("garage_parts.sale_confirm", { names: included.map(row => row.partName).join(", ") }) : "",
-      kept.length ? t("garage_parts.sale_keep", { names: kept.map(row => row.name).join(", ") }) : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    const { isCanceled } = await confirm.open({
-      message,
-      href: baseRoute(`/garage/${id}`),
-    });
-    if (isCanceled || tenant.value !== groupId || session.value !== user) return;
-    return {
-      garageSaleIncludes: retained.map(row => ({ id: row.id, revision: row.revision })),
-      garageSaleKeeps: kept.map(row => ({ partId: row.partId, revision: row.revision })),
-    };
+      if (!retained.length && !kept.length) return unavailable();
+      const message = [
+        included.length ? t("garage_parts.sale_confirm", { names: included.map(row => row.partName).join(", ") }) : "",
+        kept.length ? t("garage_parts.sale_keep", { names: kept.map(row => row.name).join(", ") }) : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const { isCanceled } = await confirm.open({
+        message,
+        href: baseRoute(`/garage/${id}`),
+      });
+      if (!current()) return { status: "stale" } as const;
+      if (isCanceled) return { status: "canceled" } as const;
+      return {
+        status: "confirmed",
+        parts: {
+          garageSaleIncludes: retained.map(row => ({ id: row.id, revision: row.revision })),
+          garageSaleKeeps: kept.map(row => ({ partId: row.partId, revision: row.revision })),
+        },
+      } as const;
+    } catch {
+      return unavailable();
+    }
   };
 }
 

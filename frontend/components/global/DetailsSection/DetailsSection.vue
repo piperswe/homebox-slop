@@ -1,12 +1,16 @@
 <template>
   <div class="border-t px-4 py-5 sm:p-0">
     <dl class="sm:divide-y">
-      <div v-for="detail in details" :key="detail.name" class="group py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+      <div
+        v-for="{ detail, key, url, rawText } in rows"
+        :key="key"
+        class="group py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6"
+      >
         <dt class="text-sm font-medium">
           {{ detail.literalName ? detail.name : $t(detail.name) }}
         </dt>
         <dd class="text-start text-sm sm:col-span-2">
-          <slot :name="detail.slot || detail.name" v-bind="{ detail }">
+          <slot :name="detail.slot ?? ''" v-bind="{ detail }">
             <DateTime
               v-if="detail.type == 'date'"
               :date="detail.text"
@@ -43,22 +47,21 @@
               </ClientOnly>
             </template>
             <template v-else>
-              <!-- Fixed version with improved overflow handling -->
               <span class="flex w-full items-center break-words">
                 <a
-                  v-if="maybeUrl(detail.text.toString()).isUrl"
-                  :href="maybeUrl(detail.text.toString()).url"
+                  v-if="url?.isUrl"
+                  :href="url.url"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="overflow-hidden break-all text-primary underline hover:text-primary/80"
-                  >{{ detail.text }}</a
+                  >{{ url.text || url.url }}</a
                 >
                 <span v-else class="overflow-hidden break-all">{{ detail.text }}</span>
                 <span
                   v-if="detail.copyable"
                   class="my-0 ml-4 shrink-0 opacity-0 transition-opacity duration-75 group-hover:opacity-100"
                 >
-                  <CopyText v-if="detail.text.toString()" :text="detail.text.toString()" :icon-size="16" />
+                  <CopyText v-if="rawText" :text="rawText" :icon-size="16" />
                 </span>
               </span>
             </template>
@@ -70,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-  import type { AnyDetail, Detail } from "./types";
+  import type { Details } from "./types";
   import MdiOpenInNew from "~icons/mdi/open-in-new";
   import { badgeVariants } from "~/components/ui/badge";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -79,70 +82,58 @@
   import Markdown from "@/components/global/Markdown.vue";
   import CopyText from "@/components/global/CopyText.vue";
 
-  defineProps({
-    details: {
-      type: Object as () => (Detail | AnyDetail)[],
-      required: true,
-    },
+  const props = defineProps<{ details: Details }>();
+  const rows = computed(() => {
+    const ids = new Set<string>();
+    return props.details.map((detail, index) => {
+      const key = detail.id && !ids.has(detail.id) ? `id:${detail.id}` : `row:${index}:${detail.name}`;
+      if (detail.id) ids.add(detail.id);
+      const rawText = String(detail.text ?? "");
+      const url = detail.type === undefined || detail.type === "text" ? maybeUrl(rawText) : undefined;
+      return { detail, key, url, rawText };
+    });
   });
 </script>
 
-<style>
-  /* Use :deep to target elements inside the markdown container */
-  :deep(.markdown-container) {
-    /* General container styles */
+<style scoped>
+  .markdown-container {
     width: 100%;
     overflow-wrap: break-word;
     word-wrap: break-word;
 
-    /* Handle tables */
-    table {
+    :deep(table) {
       table-layout: fixed;
       width: 100%;
     }
 
-    td,
-    th {
+    :deep(:is(td, th)) {
       word-break: break-word;
       overflow-wrap: break-word;
       max-width: 100%;
     }
 
-    /* Handle code blocks */
-    pre,
-    code {
+    :deep(:is(pre, code)) {
       white-space: pre-wrap;
       word-break: break-all;
       overflow-x: auto;
     }
 
-    /* Handle images */
-    img {
+    :deep(img) {
       max-width: 100%;
       height: auto;
     }
 
-    /* Handle headings */
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
+    :deep(:is(h1, h2, h3, h4, h5, h6)) {
       word-break: break-word;
       overflow-wrap: break-word;
     }
 
-    /* Handle blockquotes */
-    blockquote {
+    :deep(blockquote) {
       overflow-wrap: break-word;
       word-break: break-word;
     }
 
-    /* Handle inline elements */
-    a,
-    strong,
-    em {
+    :deep(:is(a, strong, em)) {
       word-break: break-all;
       overflow-wrap: break-word;
     }

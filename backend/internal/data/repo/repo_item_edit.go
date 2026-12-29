@@ -21,8 +21,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 )
 
+// ErrInvalidDetailEdit indicates that the requested changes cannot be applied together.
 var ErrInvalidDetailEdit = errors.New("invalid item edit")
 
+// DetailDraft provides editable values and their concurrency token.
 type DetailDraft struct {
 	Item           DetailInventory     `json:"item"`
 	FieldToken     string              `json:"fieldToken"`
@@ -32,6 +34,7 @@ type DetailDraft struct {
 	Cable          *CableDetail        `json:"cable,omitempty"   extensions:"x-nullable,x-omitempty"`
 }
 
+// DetailEdit describes one atomic inventory and optional profile update.
 // Item is a complete inventory replacement when present. Redacted fields
 // always require a separate explicit intent, even on a full replacement.
 type DetailEdit struct {
@@ -45,6 +48,7 @@ type DetailEdit struct {
 	Cable        *CableSave     `json:"cable,omitempty"   extensions:"x-nullable,x-omitempty"`
 }
 
+// DetailResult identifies the outcome of a committed edit.
 type DetailResult struct {
 	ID              uuid.UUID `json:"id"`
 	UpdatedAt       time.Time `json:"updatedAt"`
@@ -52,6 +56,7 @@ type DetailResult struct {
 	CableRevision   int64     `json:"cableRevision,omitempty"   extensions:"x-nullable,x-omitempty"`
 }
 
+// EditPrincipal scopes an edit and its replay receipt to the authenticated caller.
 type EditPrincipal struct {
 	GroupID, UserID   uuid.UUID
 	Caller            string
@@ -112,6 +117,7 @@ func (r *EntityRepository) editState(ctx context.Context, tx *ent.Tx, p EditPrin
 	return detailState{item, row, token}, err
 }
 
+// EditDraft reads the item and its editable profile together.
 func (r *EntityRepository) EditDraft(ctx context.Context, p EditPrincipal, id uuid.UUID) (DetailDraft, error) {
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
@@ -208,7 +214,7 @@ func (r *EntityRepository) applyEdit(ctx context.Context, tx *ent.Tx, p EditPrin
 		if !in.ChangeSerial {
 			fields.SerialNumber = state.item.SerialNumber
 		}
-		if err := updateEntityByGroup(ctx, tx, p.GroupID, fields); err != nil {
+		if err := updateEntityByGroup(ctx, tx, p.GroupID, fields, nil); err != nil {
 			return DetailResult{}, err
 		}
 	}
@@ -322,6 +328,7 @@ func (r *EntityRepository) publishDetailEdit(ctx context.Context, row *ent.ItemE
 	return r.db.ItemEditReceipt.UpdateOneID(row.ID).SetPending(false).Exec(ctx)
 }
 
+// RecoverDetailEdits removes expired replay receipts.
 func (r *EntityRepository) RecoverDetailEdits(ctx context.Context, now time.Time) error {
 	pending, err := r.db.ItemEditReceipt.Query().Where(itemeditreceipt.Pending(true)).Order(ent.Asc(itemeditreceipt.FieldExpiresAt)).Limit(100).All(ctx)
 	if err != nil {

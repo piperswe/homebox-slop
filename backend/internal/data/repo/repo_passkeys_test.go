@@ -51,6 +51,21 @@ func TestPasskeyChallenge_AtomicDeleteOnClaimAndGuards(t *testing.T) {
 	bob, err := ur.Create(ctx, UserCreate{Name: "Bob", Email: "bob-pk@example.com", DefaultGroupID: gid})
 	require.NoError(t, err)
 
+	for _, tc := range []struct {
+		purpose passkeychallenge.Purpose
+		userID  *uuid.UUID
+	}{
+		{passkeychallenge.PurposeRegister, nil},
+		{passkeychallenge.PurposeRegister, new(uuid.Nil)},
+		{passkeychallenge.PurposeLogin, &alice.ID},
+		{passkeychallenge.Purpose("unknown"), nil},
+	} {
+		token := randomBytes(t, 32)
+		require.ErrorIs(t, pr.CreateChallenge(ctx, token, tc.purpose, tc.userID, nil, []byte("{}"), time.Now().Add(time.Minute), 10, 100), ErrPasskeyChallengeInvalid)
+		_, _, err := pr.ClaimChallenge(ctx, token, tc.purpose, tc.userID, time.Now())
+		require.ErrorIs(t, err, ErrPasskeyChallengeInvalid)
+	}
+
 	// Registration challenge bound to Alice cannot be claimed by Bob or as login.
 	regTok := randomBytes(t, 32)
 	require.NoError(t, pr.CreateChallenge(ctx, regTok, passkeychallenge.PurposeRegister, &alice.ID, nil, []byte(`{"r":1}`), time.Now().Add(time.Minute), 10, 100))

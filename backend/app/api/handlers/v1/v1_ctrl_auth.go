@@ -106,7 +106,7 @@ type AuthProvider interface {
 
 func (ctrl *V1Controller) issueSessionResponse(w http.ResponseWriter, r *http.Request, newToken services.UserAuthTokenDetail, stayLoggedIn bool) error {
 	w.Header().Set("Cache-Control", "no-store")
-	ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, stayLoggedIn, newToken.AttachmentToken)
+	ctrl.setCookies(w, r, newToken.Raw, newToken.ExpiresAt, stayLoggedIn, newToken.AttachmentToken)
 	return server.JSON(w, http.StatusOK, TokenResponse{
 		Token:           "Bearer " + newToken.Raw,
 		ExpiresAt:       newToken.ExpiresAt,
@@ -191,10 +191,6 @@ type (
 		NewPassword string `json:"password" validate:"required,min=6"`
 	}
 )
-
-// resetPasswordMinLength is enforced server-side to keep the OpenAPI spec
-// honest about its minLength constraint.
-const resetPasswordMinLength = 6
 
 // HandleForgotPassword godoc
 //
@@ -317,10 +313,10 @@ func (ctrl *V1Controller) HandleResetPassword() errchain.HandlerFunc {
 		// Enforce the documented minimum so the OpenAPI spec's minLength on
 		// `password` is honored. Token bounds are spec-only (the hash lookup
 		// naturally rejects bad tokens), so we don't re-check them here.
-		if len(body.NewPassword) < resetPasswordMinLength {
+		if !services.PasswordMeetsMinimumLength(body.NewPassword) {
 			span.SetAttributes(attribute.String("reset.outcome", "password_too_short"))
 			return validate.NewRequestError(
-				fmt.Errorf("password must be at least %d characters", resetPasswordMinLength),
+				services.ErrorPasswordTooShort,
 				http.StatusBadRequest,
 			)
 		}
@@ -378,7 +374,7 @@ func (ctrl *V1Controller) HandleAuthLogout() errchain.HandlerFunc {
 		}
 
 		span.SetAttributes(attribute.String("logout.outcome", "success"))
-		ctrl.unsetCookies(w, r, noPort(r.Host))
+		ctrl.unsetCookies(w, r)
 		return server.JSON(w, http.StatusNoContent, nil)
 	}
 }
@@ -413,7 +409,7 @@ func (ctrl *V1Controller) HandleAuthLogoutAll() errchain.HandlerFunc {
 			attribute.Int("logout_all.sessions_revoked", revoked),
 			attribute.String("logout_all.outcome", "success"),
 		)
-		ctrl.unsetCookies(w, r, noPort(r.Host))
+		ctrl.unsetCookies(w, r)
 		return server.JSON(w, http.StatusNoContent, nil)
 	}
 }
@@ -421,10 +417,10 @@ func (ctrl *V1Controller) HandleAuthLogoutAll() errchain.HandlerFunc {
 // HandleAuthRefresh godoc
 //
 //	@Summary		User Token Refresh
-//	@Description	handleAuthRefresh returns a handler that will issue a new token from an existing token.
-//	@Description	This does not validate that the user still exists within the database.
+//	@Description	Rotate a live session token and its attachment token, preserving the session duration.
 //	@Tags			Authentication
-//	@Success		200
+//	@Produce		json
+//	@Success		200	{object}	TokenResponse
 //	@Router			/v1/users/refresh [GET]
 //	@Security		Bearer
 func (ctrl *V1Controller) HandleAuthRefresh() errchain.HandlerFunc {
@@ -461,8 +457,7 @@ func (ctrl *V1Controller) HandleAuthRefresh() errchain.HandlerFunc {
 			attribute.String("refresh.outcome", "success"),
 			attribute.String("refresh.expires_at", newToken.ExpiresAt.Format(time.RFC3339)),
 		)
-		ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, false, newToken.AttachmentToken)
-		return server.JSON(w, http.StatusOK, newToken)
+		return ctrl.issueSessionResponse(w, r, newToken, newToken.Remembered)
 	}
 }
 
@@ -475,12 +470,13 @@ func (ctrl *V1Controller) secureCookies(r *http.Request) bool {
 	return httputil.IsSecureRequest(r, ctrl.cookieSecure, ctrl.config.Options.Hostname, ctrl.config.Options.TrustProxy)
 }
 
-func noPort(host string) string {
-	return strings.Split(host, ":")[0]
+func (ctrl *V1Controller) cookieDomain(r *http.Request) string {
+	return httputil.CookieDomain(httputil.CanonicalRequestOrigin(r, ctrl.config.Options.Hostname, ctrl.config.Options.TrustProxy))
 }
 
-func (ctrl *V1Controller) setCookies(w http.ResponseWriter, r *http.Request, domain, token string, expires time.Time, remember bool, attachmentToken string) {
+func (ctrl *V1Controller) setCookies(w http.ResponseWriter, r *http.Request, token string, expires time.Time, remember bool, attachmentToken string) {
 	secure := ctrl.secureCookies(r)
+	domain := ctrl.cookieDomain(r)
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieNameRemember,
@@ -532,7 +528,8 @@ func (ctrl *V1Controller) setCookies(w http.ResponseWriter, r *http.Request, dom
 	}
 }
 
-func (ctrl *V1Controller) unsetCookies(w http.ResponseWriter, r *http.Request, domain string) {
+func (ctrl *V1Controller) unsetCookies(w http.ResponseWriter, r *http.Request) {
+	domain := ctrl.cookieDomain(r)
 	secure := ctrl.secureCookies(r)
 
 	http.SetCookie(w, &http.Cookie{
@@ -689,12 +686,12 @@ func (ctrl *V1Controller) HandleOIDCCallback() errchain.HandlerFunc {
 			attribute.String("oidc.outcome", "success"),
 			attribute.String("session.expires_at", newToken.ExpiresAt.Format(time.RFC3339)),
 		)
-		ctrl.setCookies(w, r, noPort(r.Host), newToken.Raw, newToken.ExpiresAt, true, newToken.AttachmentToken)
+		ctrl.setCookies(w, r, newToken.Raw, newToken.ExpiresAt, true, newToken.AttachmentToken)
 		if hasMCPIntent && ctrl.config.MCP.Enabled {
 			http.Redirect(w, r, strings.TrimRight(ctrl.config.Web.AppBase, "/")+"/mcp/oauth/oidc/complete?request="+url.QueryEscape(mcpHandle), http.StatusFound)
 			return nil
 		}
-		http.Redirect(w, r, ctrl.config.Web.AppBase+"home", http.StatusFound)
+		http.Redirect(w, r, ctrl.config.Web.AppBase+"home?oidc_return=1", http.StatusFound)
 		return nil
 	}
 }
@@ -758,17 +755,18 @@ type (
 	}
 )
 
-// oidcLinkErrorStatus maps link/unlink service errors to HTTP statuses.
-func oidcLinkErrorStatus(err error) int {
+// oidcLinkRequestError distinguishes failed credential confirmation from an
+// expired session, which the authentication middleware reports as 401.
+func oidcLinkRequestError(err error) error {
 	switch {
 	case errors.Is(err, services.ErrorInvalidLogin):
-		return http.StatusUnauthorized
+		return validate.NewRequestError(errors.New("oidc_password_mismatch"), http.StatusUnprocessableEntity)
 	case errors.Is(err, services.ErrOIDCPasswordRequired),
 		errors.Is(err, services.ErrOIDCAlreadyLinked),
 		errors.Is(err, services.ErrOIDCNotLinked):
-		return http.StatusConflict
+		return validate.NewRequestError(err, http.StatusConflict)
 	default:
-		return http.StatusInternalServerError
+		return validate.NewRequestError(err, http.StatusInternalServerError)
 	}
 }
 
@@ -803,7 +801,7 @@ func (ctrl *V1Controller) HandleOIDCLinkStart() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		if err := ctrl.svc.User.CheckOIDCLinkAllowed(ctx, body.Password); err != nil {
 			span.SetAttributes(attribute.String("oidc.link.outcome", "rejected"))
-			return validate.NewRequestError(err, oidcLinkErrorStatus(err))
+			return oidcLinkRequestError(err)
 		}
 
 		oauth.ClearIntentCookie(w, ctrl.config.Web.AppBase, ctrl.secureCookies(r))
@@ -845,7 +843,7 @@ func (ctrl *V1Controller) HandleOIDCUnlink() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		if err := ctrl.svc.User.UnlinkOIDC(ctx, body.Password); err != nil {
 			span.SetAttributes(attribute.String("oidc.unlink.outcome", "rejected"))
-			return validate.NewRequestError(err, oidcLinkErrorStatus(err))
+			return oidcLinkRequestError(err)
 		}
 
 		span.SetAttributes(attribute.String("oidc.unlink.outcome", "unlinked"))

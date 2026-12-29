@@ -73,21 +73,21 @@
       void schedulePanel.value?.refresh();
     }
   );
-  function refreshVehicleService(fromReading = false) {
+  function refreshVehicleService(origin: "service" | "meter" | "parts" | "wheels" = "service") {
     invalidateMeters();
-    if (fromReading) wheels.value?.refreshDistance();
-    else void wheels.value?.refresh();
-    void parts.value?.refresh().catch(() => undefined);
+    if (origin !== "wheels") void wheels.value?.refreshSnapshots();
+    if (origin !== "parts") void parts.value?.refreshSnapshots();
+    if (origin === "service") void issueWorkspace.value?.refreshSnapshots();
     void coverage.value?.load();
     emit("refresh");
     void schedulePanel.value?.refresh();
     void ownershipPanel.value?.refresh();
-    void energyPanel.value?.refresh(!fromReading);
+    void energyPanel.value?.refresh(origin !== "meter");
   }
 
   function readingChanged(item: string) {
     emit("meterChanged", item);
-    refreshVehicleService(true);
+    refreshVehicleService("meter");
   }
 </script>
 <template>
@@ -138,14 +138,14 @@
       :item-id="id"
       :vehicle-kind="detail.profile.kind"
       :distance-unit="detail.profile.capabilities.distanceUnit"
-      @changed="refreshVehicleService()"
+      @changed="refreshVehicleService('wheels')"
     />
     <PartsPanel
       ref="parts"
       :key="`parts-${id}`"
       :item-id="id"
       :show-empty="detail.enabled || detail.profile.capabilities.wheelLayout === 'none'"
-      @changed="item => item === id && refreshVehicleService()"
+      @changed="item => item === id && refreshVehicleService('parts')"
     />
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('usage')" value="usage" class="space-y-4">

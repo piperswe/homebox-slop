@@ -80,6 +80,9 @@ func ValidateRestoredParts(ctx context.Context, tx *sql.Tx, dial string, gid uui
 		}
 	}
 	db := ent.NewClient(ent.Driver(entsql.NewDriver(strings.TrimSuffix(dial, "3"), entsql.Conn{ExecQuerier: tx})))
+	if err := validateRestoredInstallationHistory(ctx, db, gid); err != nil {
+		return err
+	}
 	states, err := readInstallationTimeline(ctx, db, gid)
 	if err != nil {
 		return err
@@ -90,7 +93,7 @@ func ValidateRestoredParts(ctx context.Context, tx *sql.Tx, dial string, gid uui
 	if err := validateRestoredWheels(ctx, db, gid, states); err != nil {
 		return err
 	}
-	if err := validateInstallationEvidence(ctx, db, gid, states); err != nil {
+	if err := validateInstallationEvidence(ctx, db, gid, states, nil); err != nil {
 		return err
 	}
 	if err := checkComponentInstallations(ctx, db, gid, states); err != nil {

@@ -30,7 +30,7 @@
             v-model.number="form.defaultQuantity"
             :label="$t('global.quantity')"
             type="number"
-            :min="1"
+            :min="0"
             step="any"
           />
           <FormTextField
@@ -103,7 +103,7 @@
       </p>
 
       <div class="mt-4 flex justify-end">
-        <Button type="submit" :loading="loading">{{ $t("global.create") }}</Button>
+        <Button type="submit" :disabled="loading" :aria-busy="loading">{{ $t("global.create") }}</Button>
       </div>
     </form>
   </BaseModal>
@@ -126,15 +126,22 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import { useTagStore } from "~/stores/tags";
+  import { templateQuantity } from "~/lib/template-input";
+  import { fieldLengthIssue } from "~/components/Form/field-length";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
   const emit = defineEmits<{ created: [] }>();
-  const { closeDialog, registerOpenDialogCallback } = useDialog();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
 
   const loading = ref(false);
+  const nuxt = useNuxtApp();
+  const { tenant, readOnly } = useGarageContext();
+  const auth = useAuthContext();
+  let generation = 0;
+  let scope: { tenant: string; session: number } | undefined;
   const form = reactive({
     name: "",
     description: "",
@@ -191,54 +198,108 @@
     loading.value = false;
   }
 
-  onMounted(() => {
-    const cleanup = registerOpenDialogCallback(DialogID.CreateTemplate, () => {
-      const pending = loading.value;
-      reset();
-      loading.value = pending;
-    });
-    onUnmounted(cleanup);
+  function invalidate() {
+    generation++;
+    scope = undefined;
+    loading.value = false;
+  }
+
+  const unregister = registerOpenDialogCallback(DialogID.CreateTemplate, () => {
+    generation++;
+    scope = tenant.value ? { tenant: tenant.value, session: auth.sessionVersion } : undefined;
+    reset();
+  });
+  watch(
+    activeDialog,
+    dialog => {
+      if (dialog !== DialogID.CreateTemplate) invalidate();
+    },
+    { flush: "sync" }
+  );
+  watch(
+    [tenant, () => auth.sessionVersion],
+    () => {
+      if (activeDialog.value === DialogID.CreateTemplate) closeDialog(DialogID.CreateTemplate);
+    },
+    { flush: "sync" }
+  );
+  onBeforeUnmount(() => {
+    invalidate();
+    unregister();
   });
 
-  const api = useUserApi();
-
   const { t } = useI18n();
-
   async function create() {
-    if (loading.value) return;
+    const dialogScope = scope;
+    if (!dialogScope || loading.value || readOnly.value) return;
+    const name = form.name.trim();
+    const quantity = templateQuantity(form.defaultQuantity);
+    const oversized = [
+      [name, 255],
+      [form.description, 1000],
+      [form.notes, 1000],
+      [form.defaultName, 255],
+      [form.defaultDescription, 1000],
+      [form.defaultManufacturer, 255],
+      [form.defaultModelNumber, 255],
+      [form.defaultWarrantyDetails, 1000],
+    ].some(([value, max]) => fieldLengthIssue(String(value), 0, Number(max)) === "max");
+    if (
+      !name ||
+      quantity === null ||
+      oversized ||
+      form.fields.some(
+        field => !field.name.trim() || fieldLengthIssue(field.name, 0, 255) || fieldLengthIssue(field.textValue, 0, 500)
+      )
+    ) {
+      toast.error(t("components.template.toast.invalid_values"));
+      return;
+    }
+    const submitted = generation;
+    const current = () =>
+      generation === submitted &&
+      activeDialog.value === DialogID.CreateTemplate &&
+      tenant.value === dialogScope.tenant &&
+      auth.sessionVersion === dialogScope.session;
     loading.value = true;
 
     // Prepare the data with proper format for API
     const createData = {
-      name: form.name,
+      name,
       description: form.description,
       notes: form.notes,
       defaultName: form.defaultName || null,
       defaultDescription: form.defaultDescription || null,
-      defaultQuantity: form.defaultQuantity,
+      defaultQuantity: quantity,
       defaultInsured: form.defaultInsured,
       defaultManufacturer: form.defaultManufacturer || null,
       defaultModelNumber: form.defaultModelNumber || null,
       defaultLifetimeWarranty: form.defaultLifetimeWarranty,
       defaultWarrantyDetails: form.defaultWarrantyDetails || null,
       defaultLocationId: form.defaultLocationObject?.id ?? null,
-      defaultTagIds: form.defaultTagIds,
+      defaultTagIds: [...form.defaultTagIds],
       includeWarrantyFields: form.includeWarrantyFields,
       includePurchaseFields: form.includePurchaseFields,
       includeSoldFields: form.includeSoldFields,
-      fields: form.fields,
+      fields: form.fields.map(field => ({ ...field })),
     };
 
-    const { error } = await api.templates.create(createData);
-    if (error) {
-      toast.error(t("components.template.toast.create_failed"));
-      loading.value = false;
-      return;
+    try {
+      const api = await nuxt.runWithContext(() => useUserApi(dialogScope.tenant));
+      if (!current()) return;
+      const { error } = await api.templates.create(createData);
+      if (!current()) return;
+      if (error) {
+        toast.error(t("components.template.toast.create_failed"));
+        return;
+      }
+      toast.success(t("components.template.toast.created"));
+      closeDialog(DialogID.CreateTemplate);
+      emit("created");
+    } catch {
+      if (current()) toast.error(t("components.template.toast.create_failed"));
+    } finally {
+      if (current()) loading.value = false;
     }
-
-    toast.success(t("components.template.toast.created"));
-    reset();
-    closeDialog(DialogID.CreateTemplate);
-    emit("created");
   }
 </script>

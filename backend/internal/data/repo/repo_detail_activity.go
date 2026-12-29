@@ -28,8 +28,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
+// ErrActivityCursor indicates an invalid activity page boundary.
 var ErrActivityCursor = errors.New("invalid activity cursor")
 
+// DetailEvent represents one entry in the item timeline.
 // At orders events. For imprecise historical evidence it is the time the
 // evidence was recorded. DateFrom/DateTo retain the stated precision.
 type DetailEvent struct {
@@ -42,6 +44,8 @@ type DetailEvent struct {
 	VisitID   *uuid.UUID `json:"visitId,omitempty"  extensions:"x-nullable,x-omitempty"`
 	Name      string     `json:"name,omitempty"     extensions:"x-nullable,x-omitempty"`
 }
+
+// DetailActivity contains a page of timeline entries and its continuation.
 type DetailActivity struct {
 	GroupID    uuid.UUID     `json:"groupId"`
 	ItemID     uuid.UUID     `json:"itemId"`
@@ -109,6 +113,7 @@ func (c activityCursor) before(kind, field string) func(*sql.Selector) {
 	}
 }
 
+// DetailActivity combines item history with permitted vehicle events.
 func (r *GarageRepository) DetailActivity(ctx context.Context, gid, id uuid.UUID, cursor string, limit int) (DetailActivity, error) {
 	var out DetailActivity
 	var c activityCursor

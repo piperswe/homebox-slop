@@ -77,26 +77,51 @@
   const usage = ref<string | null>(null);
   const refreshing = ref(false);
   const retention = ref(loadRetention());
+  let loadSequence = 0;
+  let disposed = false;
+  let controllerSource: ServiceWorkerContainer | undefined;
 
   async function load() {
-    if ("serviceWorker" in navigator && cacheStorage()) {
-      worker.value = navigator.serviceWorker.controller ? "active" : "inactive";
-    }
-    stats.value = await getCacheStats();
+    if (disposed) return;
+    const sequence = ++loadSequence;
+    const serviceWorker = navigator.serviceWorker;
+    worker.value = serviceWorker && cacheStorage() ? (serviceWorker.controller ? "active" : "inactive") : "unavailable";
+    const counts = await getCacheStats();
+    let size = null;
     try {
       const estimate = await navigator.storage?.estimate();
-      usage.value = estimate?.usage === undefined ? null : formatBytes(estimate.usage);
+      if (estimate?.usage !== undefined) size = formatBytes(estimate.usage);
     } catch {
-      usage.value = null;
+      // Storage usage is optional in some browsers.
+    }
+    if (!disposed && sequence === loadSequence) {
+      stats.value = counts;
+      usage.value = size;
     }
   }
-  onMounted(load);
-
-  watch(retention, async days => {
-    await saveRetention(days);
-    await pruneCaches(days);
-    await load();
+  onMounted(() => {
+    controllerSource = navigator.serviceWorker;
+    controllerSource?.addEventListener?.("controllerchange", load);
+    void load();
   });
+  onBeforeUnmount(() => {
+    disposed = true;
+    controllerSource?.removeEventListener?.("controllerchange", load);
+  });
+
+  watch(
+    retention,
+    async (days, _, onCleanup) => {
+      let superseded = false;
+      const current = () => !superseded && !disposed;
+      onCleanup(() => (superseded = true));
+      await saveRetention(days);
+      if (!current()) return;
+      await pruneCaches(days, undefined, undefined, current);
+      if (current()) await load();
+    },
+    { flush: "sync" }
+  );
 
   async function refresh() {
     refreshing.value = true;
@@ -108,13 +133,15 @@
         fetcher: window.fetch.bind(window),
       });
       // Clearing has said what became of the data.
-      if (result.cancelled) return;
+      if (disposed || result.cancelled) return;
       if (result.failed > 0) {
         const total = result.failed + result.refreshed + result.removed;
         toast.error(t("offline.data.refresh_partial", { failed: result.failed, total }));
       } else {
         toast.success(t("offline.data.refreshed"));
       }
+    } catch {
+      if (!disposed) toast.error(t("offline.data.refresh_failed"));
     } finally {
       refreshing.value = false;
       await load();

@@ -3,33 +3,34 @@ package otel
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/XSAM/otelsql"
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/metric/noop"
 	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
 )
-
-// DatabaseDriver returns the driver name to use for database connections.
-// If tracing is enabled, this returns the instrumented driver name.
-func (p *Provider) DatabaseDriver(originalDriver string) string {
-	if p == nil || !p.IsEnabled() || p.cfg == nil || !p.cfg.EnableDatabaseTracing {
-		return originalDriver
-	}
-	// We use the original driver but wrap it with otelsql
-	return originalDriver
-}
 
 // OpenDatabase opens a database connection with optional OpenTelemetry instrumentation.
 // This wraps the standard sql.Open with tracing if enabled.
 func (p *Provider) OpenDatabase(driverName, dataSourceName string) (*sql.DB, error) {
-	if p == nil || !p.IsEnabled() || p.cfg == nil || !p.cfg.EnableDatabaseTracing {
+	return p.openDatabase(driverName, dataSourceName, p.DatabaseTracingEnabled())
+}
+
+func (p *Provider) openDatabase(driverName, dataSourceName string, traced bool) (*sql.DB, error) {
+	if !traced {
 		return sql.Open(driverName, dataSourceName)
 	}
 
-	// Determine the database system for semantic conventions
-	dbSystem := getDBSystem(driverName)
+	_, dbSystem := databaseDriverInfo(driverName)
+	var meter metric.MeterProvider = noop.NewMeterProvider()
+	metricsEnabled := p.cfg.EnableMetrics && p.mp != nil
+	if metricsEnabled {
+		meter = p.mp
+	}
 
 	// Open the database with otelsql instrumentation
 	db, err := otelsql.Open(driverName, dataSourceName,
@@ -38,6 +39,7 @@ func (p *Provider) OpenDatabase(driverName, dataSourceName string) (*sql.DB, err
 			semconv.ServiceName(p.cfg.ServiceName),
 		),
 		otelsql.WithTracerProvider(p.TracerProvider()),
+		otelsql.WithMeterProvider(meter),
 		otelsql.WithSQLCommenter(true),
 		otelsql.WithSpanOptions(otelsql.SpanOptions{
 			DisableQuery: false, // Include SQL queries in spans
@@ -47,14 +49,17 @@ func (p *Provider) OpenDatabase(driverName, dataSourceName string) (*sql.DB, err
 		return nil, fmt.Errorf("failed to open instrumented database: %w", err)
 	}
 
-	if p.cfg.EnableMetrics {
+	if metricsEnabled {
 		// DB stats metrics are best-effort; startup should proceed even if registration fails.
-		_, metricsErr := otelsql.RegisterDBStatsMetrics(db,
+		registration, metricsErr := otelsql.RegisterDBStatsMetrics(db,
 			otelsql.WithAttributes(
 				semconv.DBSystemKey.String(dbSystem),
 			),
-			otelsql.WithMeterProvider(p.MeterProvider()),
+			otelsql.WithMeterProvider(meter),
 		)
+		if metricsErr == nil {
+			metricsErr = p.registerDatabaseMetrics(registration)
+		}
 		if metricsErr != nil {
 			log.Warn().Err(metricsErr).Str("driver", driverName).Msg("failed to register database stats metrics")
 		}
@@ -63,55 +68,35 @@ func (p *Provider) OpenDatabase(driverName, dataSourceName string) (*sql.DB, err
 	return db, nil
 }
 
+func (p *Provider) registerDatabaseMetrics(registration metric.Registration) error {
+	p.databaseMetricsMu.Lock()
+	if p.databaseMetricsStopped {
+		p.databaseMetricsMu.Unlock()
+		return registration.Unregister()
+	}
+	p.databaseMetrics = append(p.databaseMetrics, registration)
+	p.databaseMetricsMu.Unlock()
+	return nil
+}
+
 // OpenEntDriver opens an Ent SQL driver with optional OpenTelemetry instrumentation.
 func (p *Provider) OpenEntDriver(driverName, dataSourceName string) (*entsql.Driver, error) {
-	db, err := p.OpenDatabase(driverName, dataSourceName)
-	if err != nil {
-		return nil, err
-	}
-
-	// Create Ent driver from the database connection
-	drv := entsql.OpenDB(mapDialect(driverName), db)
-	return drv, nil
+	return p.NewDBDriver(DBDriverConfig{Driver: driverName, DataSourceName: dataSourceName, EnableTracing: true})
 }
 
-// getDBSystem returns the OpenTelemetry semantic convention value for the database system.
-func getDBSystem(driverName string) string {
-	switch driverName {
-	case "sqlite3":
-		return "sqlite"
-	case "postgres", "postgresql", "pgx":
-		return "postgresql"
+// databaseDriverInfo maps a driver name to Ent and telemetry metadata. The
+// registered database/sql name itself is always passed through unchanged.
+func databaseDriverInfo(driverName string) (entDialect, dbSystem string) {
+	switch strings.ToLower(strings.TrimSpace(driverName)) {
+	case "sqlite", "sqlite3":
+		return dialect.SQLite, "sqlite"
+	case "postgres", "postgresql", "pgx", "pgx/v5":
+		return dialect.Postgres, "postgresql"
 	case "mysql":
-		return "mysql"
+		return dialect.MySQL, "mysql"
 	default:
-		return driverName
+		return driverName, driverName
 	}
-}
-
-// mapDialect maps the driver name to the Ent dialect.
-func mapDialect(driverName string) string {
-	switch driverName {
-	case "sqlite3":
-		return dialect.SQLite
-	case "postgres", "postgresql", "pgx":
-		return dialect.Postgres
-	case "mysql":
-		return dialect.MySQL
-	default:
-		return driverName
-	}
-}
-
-// WrapEntDriver wraps an existing Ent driver with tracing.
-// This is useful when you have an existing driver and want to add tracing.
-func (p *Provider) WrapEntDriver(drv *entsql.Driver, _ string) *entsql.Driver {
-	if p == nil || !p.IsEnabled() || p.cfg == nil || !p.cfg.EnableDatabaseTracing {
-		return drv
-	}
-
-	// The driver is already traced via otelsql.Open
-	return drv
 }
 
 // DatabaseTracingEnabled returns true if database tracing is enabled.
@@ -128,14 +113,10 @@ type DBDriverConfig struct {
 
 // NewDBDriver creates a new database driver with optional tracing.
 func (p *Provider) NewDBDriver(cfg DBDriverConfig) (*entsql.Driver, error) {
-	if !cfg.EnableTracing || !p.DatabaseTracingEnabled() {
-		// Return standard driver without tracing
-		drv, err := entsql.Open(mapDialect(cfg.Driver), cfg.DataSourceName)
-		if err != nil {
-			return nil, fmt.Errorf("failed to open database: %w", err)
-		}
-		return drv, nil
+	db, err := p.openDatabase(cfg.Driver, cfg.DataSourceName, cfg.EnableTracing && p.DatabaseTracingEnabled())
+	if err != nil {
+		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
-
-	return p.OpenEntDriver(cfg.Driver, cfg.DataSourceName)
+	entDialect, _ := databaseDriverInfo(cfg.Driver)
+	return entsql.OpenDB(entDialect, db), nil
 }

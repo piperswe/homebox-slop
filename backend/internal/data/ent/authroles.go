@@ -18,13 +18,14 @@ type AuthRoles struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
+	// AuthTokensRoles holds the value of the "auth_tokens_roles" field.
+	AuthTokensRoles *uuid.UUID `json:"auth_tokens_roles,omitempty"`
 	// Role holds the value of the "role" field.
 	Role authroles.Role `json:"role,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AuthRolesQuery when eager-loading is set.
-	Edges             AuthRolesEdges `json:"edges"`
-	auth_tokens_roles *uuid.UUID
-	selectValues      sql.SelectValues
+	Edges        AuthRolesEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // AuthRolesEdges holds the relations/edges for other nodes in the graph.
@@ -52,12 +53,12 @@ func (*AuthRoles) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case authroles.FieldAuthTokensRoles:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case authroles.FieldID:
 			values[i] = new(sql.NullInt64)
 		case authroles.FieldRole:
 			values[i] = new(sql.NullString)
-		case authroles.ForeignKeys[0]: // auth_tokens_roles
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -79,18 +80,18 @@ func (_m *AuthRoles) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int(value.Int64)
+		case authroles.FieldAuthTokensRoles:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field auth_tokens_roles", values[i])
+			} else if value.Valid {
+				_m.AuthTokensRoles = new(uuid.UUID)
+				*_m.AuthTokensRoles = *value.S.(*uuid.UUID)
+			}
 		case authroles.FieldRole:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
 				_m.Role = authroles.Role(value.String)
-			}
-		case authroles.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field auth_tokens_roles", values[i])
-			} else if value.Valid {
-				_m.auth_tokens_roles = new(uuid.UUID)
-				*_m.auth_tokens_roles = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -133,6 +134,11 @@ func (_m *AuthRoles) String() string {
 	var builder strings.Builder
 	builder.WriteString("AuthRoles(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	if v := _m.AuthTokensRoles; v != nil {
+		builder.WriteString("auth_tokens_roles=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("role=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Role))
 	builder.WriteByte(')')

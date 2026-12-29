@@ -71,10 +71,12 @@ func (s ownershipScope) portfolio(ctx context.Context, db *ent.Client, report *O
 		exp := report.CurrencyExponent
 		assetValuation := valuationWithInventory(item, valuations[item.ID], s.today, report.Currency, exp)
 		disposition := itemDisposition(item, report.Currency, exp)
-		report.DispositionProceeds.record(disposition, report.Period, category)
+		if err := report.DispositionProceeds.record(disposition, report.Period, category); err != nil {
+			return err
+		}
 		recordPortfolioLifecycle(&out, &totals, item, itemLedger, assetValuation, disposition, report.Currency, exp, asOf)
 
-		if report.Period.From != "" && report.Period.To != "" && report.Period.From < report.Period.To {
+		if report.Period.From != "" && report.Period.To != "" && report.Period.From <= report.Period.To {
 			itemScope := s
 			itemScope.item = item
 			if err := itemScope.addPortfolioUsage(ctx, db, usage, report.Period, itemLedger.Total(report.Period, category)); err != nil {

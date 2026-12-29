@@ -2,11 +2,11 @@ package search
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -54,18 +54,18 @@ var meiliReindexDebounce = 2 * time.Second
 //     becomes its own facet — "Special Field" and "Color" are independent
 //     filters rather than one undifferentiated bucket of values.
 type meiliDocument struct {
-	ID           string            `json:"id"`
-	GroupID      string            `json:"group_id"`
-	Name         string            `json:"name"`
-	Description  string            `json:"description"`
-	SerialNumber string            `json:"serial_number"`
-	ModelNumber  string            `json:"model_number"`
-	Manufacturer string            `json:"manufacturer"`
-	Notes        string            `json:"notes"`
-	PurchaseFrom string            `json:"purchase_from"`
-	Tags         []string          `json:"tags"`
-	Fields       []meiliField      `json:"fields"`
-	FieldFacets  map[string]string `json:"field_facets"`
+	ID           string              `json:"id"`
+	GroupID      string              `json:"group_id"`
+	Name         string              `json:"name"`
+	Description  string              `json:"description"`
+	SerialNumber string              `json:"serial_number"`
+	ModelNumber  string              `json:"model_number"`
+	Manufacturer string              `json:"manufacturer"`
+	Notes        string              `json:"notes"`
+	PurchaseFrom string              `json:"purchase_from"`
+	Tags         []string            `json:"tags"`
+	Fields       []meiliField        `json:"fields"`
+	FieldFacets  map[string][]string `json:"field_facets"`
 }
 
 // meiliField is a custom field on an entity. The name is stored for
@@ -96,6 +96,7 @@ type MeilisearchEngine struct {
 	client  meilisearch.ServiceManager
 	index   meilisearch.IndexManager
 	db      *ent.Client
+	facets  *DatabaseEngine
 	maxHits int64
 
 	reindexOnce sync.Once
@@ -130,6 +131,9 @@ func localNetworkOnlyOptions() []meilisearch.Option {
 // kicks off a full reindex in the background. It fails fast when the instance
 // is unreachable so a misconfiguration is caught at startup.
 func NewMeilisearchEngine(cfg config.MeilisearchConf, db *ent.Client, bus *eventbus.EventBus) (*MeilisearchEngine, error) {
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
 	opts := []meilisearch.Option{meilisearch.WithAPIKey(cfg.APIKey)}
 	if u, err := url.Parse(cfg.Host); err == nil && u.Scheme == "http" {
 		opts = append(opts, localNetworkOnlyOptions()...)
@@ -147,6 +151,7 @@ func NewMeilisearchEngine(cfg config.MeilisearchConf, db *ent.Client, bus *event
 		client:  client,
 		index:   client.Index(cfg.Index),
 		db:      db,
+		facets:  NewDatabaseEngine(db),
 		maxHits: cfg.MaxHits,
 		pending: map[uuid.UUID]struct{}{},
 	}
@@ -217,122 +222,21 @@ func (e *MeilisearchEngine) Predicate(ctx context.Context, gid uuid.UUID, query 
 	return entity.IDIn(ids...), nil
 }
 
-// SearchTags returns the tag values used within a group, ranked by how many
-// entities carry each tag, optionally narrowed to those matching query (a
-// prefix/substring of the tag name). It powers the tag filter in the search UI:
-// an empty query lists a group's most-used tags, and a non-empty one
-// autocompletes as the user types.
-//
-// This relies on tags being a filterable, facet-searched attribute (see
-// ensureIndex). Unlike Predicate it does not return entities; the UI feeds the
-// chosen tags back into its own tag filter.
+// SearchTags uses committed inventory for exact counts and unbounded substring lookup.
 func (e *MeilisearchEngine) SearchTags(ctx context.Context, gid uuid.UUID, query string) ([]TagFacet, error) {
-	raw, err := e.index.FacetSearchWithContext(ctx, &meilisearch.FacetSearchRequest{
-		FacetName:  "tags",
-		FacetQuery: strings.TrimSpace(query),
-		// uuid.String() emits only [0-9a-f-], so inlining it is safe
-		Filter: fmt.Sprintf("group_id = %q", gid.String()),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("meilisearch facet search failed: %w", err)
-	}
-
-	var resp struct {
-		FacetHits []TagFacet `json:"facetHits"`
-	}
-	if err := json.Unmarshal(*raw, &resp); err != nil {
-		return nil, fmt.Errorf("meilisearch returned an undecodable facet response: %w", err)
-	}
-	return resp.FacetHits, nil
+	return e.facets.SearchTags(ctx, gid, query)
 }
 
-// FieldFacets returns every custom field present on a group's entities mapped
-// to its value distribution (value -> entity count). It drives the search UI's
-// filter sidebar: which fields can be filtered on and what values each one
-// currently has. Values within a field are unordered.
-//
-// It reads the facet distribution of every field_facets.<name> attribute in a
-// single request, so the UI need not know the field names in advance.
 func (e *MeilisearchEngine) FieldFacets(ctx context.Context, gid uuid.UUID) (map[string][]FieldFacet, error) {
-	resp, err := e.index.SearchWithContext(ctx, "", &meilisearch.SearchRequest{
-		// uuid.String() emits only [0-9a-f-], so inlining it is safe
-		Filter: fmt.Sprintf("group_id = %q", gid.String()),
-		// "*" expands to every filterable attribute; we keep only the
-		// field_facets.<name> ones below. Distribution is computed over the
-		// whole filtered set, independent of the (unused) hit page.
-		Facets:               []string{"*"},
-		AttributesToRetrieve: []string{"id"},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("meilisearch field facet distribution failed: %w", err)
-	}
-	if len(resp.FacetDistribution) == 0 {
-		return map[string][]FieldFacet{}, nil
-	}
-
-	var dist map[string]map[string]int
-	if err := json.Unmarshal(resp.FacetDistribution, &dist); err != nil {
-		return nil, fmt.Errorf("meilisearch returned an undecodable facet distribution: %w", err)
-	}
-
-	prefix := meiliFieldFacetPrefix + "."
-	out := make(map[string][]FieldFacet)
-	for attr, values := range dist {
-		name, ok := strings.CutPrefix(attr, prefix)
-		if !ok {
-			continue // group_id, tags, the empty field_facets parent, ...
-		}
-		// "*" enumerates every field_facets.<name> in the whole index, so a
-		// field used only by *other* groups shows up here with an empty
-		// distribution (the group filter zeroes its counts). Skipping empties
-		// is what scopes the result to fields this group actually uses.
-		if len(values) == 0 {
-			continue
-		}
-		facets := make([]FieldFacet, 0, len(values))
-		for v, c := range values {
-			facets = append(facets, FieldFacet{Value: v, Count: c})
-		}
-		out[name] = facets
-	}
-	return out, nil
+	return e.facets.FieldFacets(ctx, gid)
 }
 
-// SearchFieldValues returns the distinct values of a single custom field within
-// a group, ranked by how many entities carry each value and optionally narrowed
-// to those whose value matches query (a prefix/substring). It powers a per-field
-// value picker in the search UI, e.g. field "Special Field" -> [{"Clean",12}].
-//
-// Like SearchTags it only enumerates facet values; applying the chosen filter
-// to the result set remains the repository's job.
 func (e *MeilisearchEngine) SearchFieldValues(ctx context.Context, gid uuid.UUID, field, query string) ([]FieldFacet, error) {
-	raw, err := e.index.FacetSearchWithContext(ctx, &meilisearch.FacetSearchRequest{
-		FacetName:  meiliFieldFacetPrefix + "." + field,
-		FacetQuery: strings.TrimSpace(query),
-		// uuid.String() emits only [0-9a-f-], so inlining it is safe
-		Filter: fmt.Sprintf("group_id = %q", gid.String()),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("meilisearch field facet search failed: %w", err)
-	}
-
-	var resp struct {
-		FacetHits []FieldFacet `json:"facetHits"`
-	}
-	if err := json.Unmarshal(*raw, &resp); err != nil {
-		return nil, fmt.Errorf("meilisearch returned an undecodable facet response: %w", err)
-	}
-	return resp.FacetHits, nil
+	return e.facets.SearchFieldValues(ctx, gid, field, query)
 }
 
 // ensureIndex creates the index (ignoring "already exists") and applies the
 // searchable/filterable attribute settings.
-//
-// tags is both searchable (so a tag name matches in free-text queries) and
-// filterable. Filterability is what makes it a facet: it lets the index be
-// queried for the tag values present in a group and narrowed by tag via the
-// facet-search endpoint (see SearchTags). The forthcoming "e-commerce" search
-// UI builds its tag filter from those facets, so facetSearch is enabled here.
 func (e *MeilisearchEngine) ensureIndex(ctx context.Context, uid string) error {
 	task, err := e.client.CreateIndexWithContext(ctx, &meilisearch.IndexConfig{Uid: uid, PrimaryKey: "id"})
 	if err != nil {
@@ -342,8 +246,10 @@ func (e *MeilisearchEngine) ensureIndex(ctx context.Context, uid string) error {
 	if err != nil {
 		return fmt.Errorf("meilisearch create index: %w", err)
 	}
-	if done.Status == meilisearch.TaskStatusFailed && done.Error.Code != "index_already_exists" {
-		return fmt.Errorf("meilisearch create index: %s", done.Error.Message)
+	if done.Status != meilisearch.TaskStatusFailed || done.Error.Code != "index_already_exists" {
+		if err := checkMeiliTask(done, "create index"); err != nil {
+			return err
+		}
 	}
 
 	task, err = e.index.UpdateSettingsWithContext(ctx, &meilisearch.Settings{
@@ -356,9 +262,9 @@ func (e *MeilisearchEngine) ensureIndex(ctx context.Context, uid string) error {
 		// field_facets parent filterable makes every nested field_facets.<name>
 		// a facet without having to enumerate field names up front.
 		FilterableAttributes: []string{"group_id", "tags", meiliFieldFacetPrefix},
-		// facet search is disabled by default in Meilisearch >= 1.12; enable it
-		// so SearchTags/SearchFieldValues can resolve/autocomplete facet values.
+		// Keep existing index facet attributes available during and after reindexing.
 		FacetSearch: true,
+		Pagination:  &meilisearch.Pagination{MaxTotalHits: e.maxHits},
 	})
 	if err != nil {
 		return fmt.Errorf("meilisearch update settings: %w", err)
@@ -582,10 +488,18 @@ func (e *MeilisearchEngine) waitForTask(ctx context.Context, task *meilisearch.T
 	if err != nil {
 		return fmt.Errorf("meilisearch %s: %w", op, err)
 	}
-	if done.Status == meilisearch.TaskStatusFailed {
-		return fmt.Errorf("meilisearch %s: %s", op, done.Error.Message)
+	return checkMeiliTask(done, op)
+}
+
+func checkMeiliTask(done *meilisearch.Task, op string) error {
+	switch done.Status {
+	case meilisearch.TaskStatusSucceeded:
+		return nil
+	case meilisearch.TaskStatusFailed:
+		return fmt.Errorf("meilisearch %s: task %s: %s", op, done.Status, done.Error.Message)
+	default:
+		return fmt.Errorf("meilisearch %s: task %s", op, done.Status)
 	}
-	return nil
 }
 
 func buildMeiliDocument(e *ent.Entity) meiliDocument {
@@ -601,7 +515,7 @@ func buildMeiliDocument(e *ent.Entity) meiliDocument {
 		// empty slices/maps (not nil) so documents serialize as []/{} not null
 		Tags:        []string{},
 		Fields:      []meiliField{},
-		FieldFacets: map[string]string{},
+		FieldFacets: map[string][]string{},
 	}
 	if e.Edges.Group != nil {
 		doc.GroupID = e.Edges.Group.ID.String()
@@ -612,9 +526,9 @@ func buildMeiliDocument(e *ent.Entity) meiliDocument {
 	for _, f := range e.Edges.Fields {
 		if f.TextValue != "" {
 			doc.Fields = append(doc.Fields, meiliField{Name: f.Name, Value: f.TextValue})
-			// last value wins if a field name repeats on one entity; a facet
-			// only needs one value per (entity, field) anyway
-			doc.FieldFacets[f.Name] = f.TextValue
+			if !slices.Contains(doc.FieldFacets[f.Name], f.TextValue) {
+				doc.FieldFacets[f.Name] = append(doc.FieldFacets[f.Name], f.TextValue)
+			}
 		}
 	}
 	return doc

@@ -2,6 +2,8 @@ package tools
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -124,6 +126,9 @@ func tagTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				if err := env.Repos.Tags.DeleteByGroup(ctx, sc.GID, id); err != nil {
+					if errors.Is(err, repo.ErrTagNotFound) {
+						return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("tag %s not found", id))
+					}
 					return nil, err
 				}
 				return map[string]any{resDeleted: true, "id": id.String()}, nil
