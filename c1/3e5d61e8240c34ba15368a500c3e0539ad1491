@@ -1,0 +1,19 @@
+.github/workflows/update-currencies.yml
+  s_5f6a24569976d7::t_33deab2137f469 4-5,23,46,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c13e5d61e8240c34ba15368a500c3e0539ad1491",
+  "prompts": {},
+  "sessions": {
+    "s_5f6a24569976d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c069-e97c-75d2-af61-f567a0c6437c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
