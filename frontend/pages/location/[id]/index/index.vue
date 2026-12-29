@@ -2,6 +2,8 @@
   import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
@@ -25,7 +27,6 @@
   } from "@/components/ui/breadcrumb";
   import { Button } from "@/components/ui/button";
   import { Badge } from "@/components/ui/badge";
-  import { Separator } from "@/components/ui/separator";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseCard from "@/components/Base/Card.vue";
   import Currency from "~/components/global/Currency.vue";
@@ -45,6 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
+  import { canonicalRecordId, isEntityRecord, isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
     middleware: ["auth"],
@@ -57,24 +59,33 @@
   const route = useRoute();
   const api = useUserApi();
 
-  const locationId = computed<string>(() => route.params.id as string);
+  const locationId = computed(() => canonicalRecordId(route.params.id as string));
   const pageContext = useItemDetailContext(locationId);
   const viewKey = computed(() => `${pageContext.scopeKey}:${locationId.value}:${pageContext.scopeCurrent.value}`);
   const viewerDeletedIds = new Set<string>();
 
-  const unavailable = useUnavailableOffline(() => refreshLocation());
+  const unavailable = useUnavailableOffline(
+    () => reload(),
+    () => state.value === "loading" || pulling
+  );
+  let pulling = false;
+  const { state, read, checked, lost, retry } = useRecordState({
+    scopeCurrent: pageContext.scopeCurrent,
+    isRecord: isEntityRecord,
+  });
   const {
     data: location,
     pending,
     refresh: refreshLocation,
   } = useAsyncData(
     () => `location-detail:${viewKey.value}`,
-    async () => {
+    async (_nuxt, { signal }) => {
       const target = pageContext.capture(locationId.value);
-      const result = await api.items.getLocation(target.id).catch(() => null);
-      if (!target.current() || (result && unavailable(result))) return;
-      if (!result || result.error || result.data?.id !== target.id) {
-        toast.error(t("locations.toast.failed_load_location"));
+      const result = await read(target.id, () => api.items.getLocation(target.id), signal);
+      if (!target.current() || signal.aborted) return;
+      if (result) unavailable(result);
+      if (!result || result.error || !isEntityRecord(result.data, target.id)) {
+        lost(target.id, result);
         return;
       }
       return { ...result.data, attachments: result.data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
@@ -84,10 +95,22 @@
   const reloadLocation = onDataRefresh(
     location,
     pending,
-    async () => {
+    async current => {
       const target = pageContext.capture(locationId.value);
-      const data = unwrap(await api.items.getLocation(target.id));
-      if (!target.current() || data.id !== target.id) throw new Error("Location changed");
+      pulling = true;
+      const response = await api.items.getLocation(target.id).finally(() => (pulling = false));
+      if (!target.current()) throw new Error("Location changed");
+      if (!current()) return undefined;
+      const result = checked(target.id, response);
+      // Once the server has answered, loading again by itself could undo that.
+      if (isRefusal(result)) {
+        unavailable({});
+        lost(target.id, result);
+        return undefined;
+      }
+      const data = unwrap(result);
+      if (!isEntityRecord(data, target.id)) throw new Error("Location changed");
+      unavailable({});
       return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     },
     () => viewKey.value
@@ -245,32 +268,49 @@
   });
 
   const itemListFailed = ref(false);
-  const { data: items, pending: itemsPending } = useAsyncData(
+  // Said once, not with every attempt the page makes by itself.
+  let itemsFailedFor = "";
+  const {
+    data: items,
+    pending: itemsPending,
+    refresh: refreshItems,
+  } = useAsyncData(
     () => `location-contents:${viewKey.value}`,
-    async () => {
+    async (_nuxt, { signal }) => {
       const target = pageContext.capture(locationId.value);
-      const result = await api.items.getAll({ parentIds: [target.id] }).catch(() => null);
-      if (!target.current()) return;
+      const result = await api.items.getAll({ parentIds: [target.id] }, undefined, signal).catch(() => null);
+      // A newer request, from "Try again", has taken this one's place.
+      if (!target.current() || signal.aborted) return;
       itemListFailed.value = !result || result.error;
       if (!result || result.error) {
-        toast.error(t("items.toast.failed_load_items"));
+        if (itemsFailedFor !== viewKey.value) toast.error(t("items.toast.failed_load_items"));
+        itemsFailedFor = viewKey.value;
         return;
       }
+      itemsFailedFor = "";
       return result.data;
     }
   );
+  /** What took the location down usually took its contents too. */
+  function reload() {
+    return Promise.allSettled([refreshLocation(), refreshItems()]);
+  }
+  function tryAgain() {
+    itemsFailedFor = "";
+    retry(reload);
+  }
   const reloadContents = onDataRefresh(
     items,
     itemsPending,
-    async () => {
+    async current => {
       const target = pageContext.capture(locationId.value);
       try {
         const result = unwrap(await api.items.getAll({ parentIds: [target.id] }));
         if (!target.current()) throw new Error("Location changed");
-        itemListFailed.value = false;
+        if (current()) itemListFailed.value = false;
         return result;
       } catch (error) {
-        if (target.current()) itemListFailed.value = true;
+        if (target.current() && current()) itemListFailed.value = true;
         throw error;
       }
     },
@@ -317,106 +357,104 @@
       <!-- set page title -->
       <Title>{{ location.name }}</Title>
 
-      <Card class="p-3">
-        <header :class="{ 'mb-2': location?.description }">
-          <div class="flex flex-wrap items-end gap-2">
-            <div
-              class="mb-auto flex size-12 items-center justify-center rounded-full"
-              :style="
-                location.entityType?.color
-                  ? {
-                      backgroundColor: location.entityType.color,
-                      color: getContrastTextColor(location.entityType.color),
-                    }
-                  : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
-              "
-            >
-              <component :is="getIconComponent(location.entityType?.icon, MdiMapMarker)" class="size-7" />
+      <AppPageHeader :title="location.name" :back="{ to: '/locations', label: $t('menu.locations') }">
+        <template #leading>
+          <div
+            class="flex size-12 shrink-0 items-center justify-center rounded-full"
+            :style="
+              location.entityType?.color
+                ? {
+                    backgroundColor: location.entityType.color,
+                    color: getContrastTextColor(location.entityType.color),
+                  }
+                : { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
+            "
+          >
+            <component :is="getIconComponent(location.entityType?.icon, MdiMapMarker)" class="size-7" />
+          </div>
+        </template>
+        <template #eyebrow>
+          <Breadcrumb v-if="location?.parent">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                  <NuxtLink :to="`/location/${location.parent.id}`">
+                    {{ location.parent.name }}
+                  </NuxtLink>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem> {{ location.name }} </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </template>
+        <Badge v-if="location.totalPrice != null" variant="secondary">
+          {{ $t(isItem ? "items.value_with_sub" : "locations.value_with_sub") }}:
+          <Currency :amount="location.totalPrice" />
+        </Badge>
+        <template #description>
+          <div class="flex flex-wrap gap-1 text-xs">
+            <div v-if="location.assetId && location.assetId !== '000-000'" class="flex gap-1">
+              <span>{{ $t("items.asset_id") }}</span>
+              <span>{{ location.assetId }}</span>
             </div>
-            <div class="min-w-0 max-w-full">
-              <Breadcrumb v-if="location?.parent">
-                <BreadcrumbList>
-                  <BreadcrumbItem>
-                    <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
-                      <NuxtLink :to="`/location/${location.parent.id}`">
-                        {{ location.parent.name }}
-                      </NuxtLink>
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem> {{ location.name }} </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
-                <h1 class="text-2xl">{{ location.name }}</h1>
-                <Badge v-if="location.totalPrice != null" variant="secondary">
-                  {{ $t(isItem ? "items.value_with_sub" : "locations.value_with_sub") }}:
-                  <Currency :amount="location.totalPrice" />
-                </Badge>
-              </div>
-              <div class="flex flex-wrap gap-1 text-xs">
-                <div v-if="location.assetId && location.assetId !== '000-000'" class="flex gap-1">
-                  <span>{{ $t("items.asset_id") }}</span>
-                  <span>{{ location.assetId }}</span>
-                </div>
-                <div>
-                  {{ $t("global.created") }}
-                  <DateTime :date="location?.createdAt" />
-                </div>
-              </div>
-              <div v-if="location.tags && location.tags.length > 0" class="mt-2 flex flex-wrap gap-1">
-                <TagChip v-for="tag in location.tags" :key="tag.id" :tag="tag" size="sm" />
-              </div>
-            </div>
-            <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
-              <PageQRCode :name="location.name" :url="shareUrl" :asset-id="location.assetId" />
-              <Button as-child variant="outline" class="w-9 md:w-auto">
-                <NuxtLink
-                  :to="{
-                    path: '/box-finder',
-                    query: { location: location.id },
-                  }"
-                  :aria-label="$t('box_finder.action')"
-                >
-                  <MdiCrosshairsGps />
-                  <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
-                </NuxtLink>
-              </Button>
-              <Button
-                v-write-guard
-                class="w-9 md:w-auto"
-                :aria-label="$t('components.location.create_item')"
-                @click="openCreateItem"
-              >
-                <MdiPlus name="mdi-plus" />
-                <span class="hidden md:inline">
-                  {{ $t("components.location.create_item") }}
-                </span>
-              </Button>
-              <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
-                <MdiPencil name="mdi-pencil" />
-                <span class="hidden md:inline">
-                  {{ $t("global.edit") }}
-                </span>
-              </Button>
-              <Button
-                v-write-guard
-                variant="destructive"
-                class="w-9 md:w-auto"
-                :aria-label="$t('global.delete')"
-                @click="confirmDelete()"
-              >
-                <MdiDelete name="mdi-delete" />
-                <span class="hidden md:inline">
-                  {{ $t("global.delete") }}
-                </span>
-              </Button>
+            <div>
+              {{ $t("global.created") }}
+              <DateTime :date="location?.createdAt" />
             </div>
           </div>
-        </header>
-        <Separator v-if="location && location.description" />
-        <Markdown v-if="location && location.description" class="mt-3 text-base" :source="location.description" />
+          <div v-if="location.tags && location.tags.length > 0" class="mt-2 flex flex-wrap gap-1">
+            <TagChip v-for="tag in location.tags" :key="tag.id" :tag="tag" size="sm" />
+          </div>
+        </template>
+        <template #actions>
+          <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
+          <PageQRCode :name="location.name" :url="shareUrl" :asset-id="location.assetId" />
+          <Button as-child variant="outline" class="w-9 md:w-auto">
+            <NuxtLink
+              :to="{
+                path: '/box-finder',
+                query: { location: location.id },
+              }"
+              :aria-label="$t('box_finder.action')"
+            >
+              <MdiCrosshairsGps />
+              <span class="hidden md:inline">{{ $t("box_finder.action") }}</span>
+            </NuxtLink>
+          </Button>
+          <Button
+            v-write-guard
+            class="w-9 md:w-auto"
+            :aria-label="$t('components.location.create_item')"
+            @click="openCreateItem"
+          >
+            <MdiPlus name="mdi-plus" />
+            <span class="hidden md:inline">
+              {{ $t("components.location.create_item") }}
+            </span>
+          </Button>
+          <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
+            <MdiPencil name="mdi-pencil" />
+            <span class="hidden md:inline">
+              {{ $t("global.edit") }}
+            </span>
+          </Button>
+          <Button
+            v-write-guard
+            variant="destructive"
+            class="w-9 md:w-auto"
+            :aria-label="$t('global.delete')"
+            @click="confirmDelete()"
+          >
+            <MdiDelete name="mdi-delete" />
+            <span class="hidden md:inline">
+              {{ $t("global.delete") }}
+            </span>
+          </Button>
+        </template>
+      </AppPageHeader>
+      <Card v-if="location.description" class="p-3">
+        <Markdown class="text-base" :source="location.description" />
       </Card>
 
       <TabsRoot
@@ -501,5 +539,6 @@
         </TabsContent>
       </TabsRoot>
     </div>
+    <DetailStatus v-else record="location" :state="state" @retry="tryAgain" />
   </div>
 </template>

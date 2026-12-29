@@ -37,11 +37,14 @@
   import FormCustomFieldValue from "~/components/Form/CustomFieldValue.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import { Card } from "~/components/ui/card";
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
+  import { canonicalRecordId, isEntityRecord } from "~~/lib/record-state";
   import { itemWrites } from "~~/lib/serial-queue";
   import { invalidNumberField } from "~/lib/custom-fields";
 
@@ -59,7 +62,7 @@
 
   const entityTypeStore = useEntityTypeStore();
 
-  const locationId = computed<string>(() => route.params.id as string);
+  const locationId = computed(() => canonicalRecordId(route.params.id as string));
   const pageContext = useItemDetailContext(locationId);
   const viewerDeletedIds = new Set<string>();
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
@@ -83,21 +86,33 @@
   const tags = computed(() => tagStore.tags);
 
   const { readOnly } = useConnectivity();
-  const unavailable = useUnavailableOffline(() => refresh());
+  const unavailable = useUnavailableOffline(
+    () => {
+      // Never over a form that has loaded meanwhile.
+      if (!item.value) void refresh();
+    },
+    () => requestPending.value
+  );
+  const { state, loading, read, lost, retry } = useRecordState({
+    scopeCurrent: pageContext.scopeCurrent,
+    isRecord: isEntityRecord,
+  });
   const {
     data: nullableItem,
     refresh,
     pending: requestPending,
   } = useAsyncData(
     () => `location-edit:${pageContext.scopeKey}:${locationId.value}`,
-    async () => {
+    async (_nuxt, { signal }) => {
       const target = pageContext.capture(locationId.value);
+      loading();
       await itemWrites.idle();
-      if (!target.current()) return;
-      const result = await api.items.get(target.id).catch(() => null);
-      if (!target.current() || (result && unavailable(result))) return;
-      if (!result || result.error || result.data?.id !== target.id) {
-        toast.error(t("locations.toast.failed_load_location"));
+      if (!target.current() || signal.aborted) return;
+      const result = await read(target.id, () => api.items.get(target.id), signal);
+      if (!target.current() || signal.aborted) return;
+      if (result) unavailable(result);
+      if (!result || result.error || !isEntityRecord(result.data, target.id)) {
+        lost(target.id, result);
         return;
       }
       return { ...result.data, attachments: result.data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
@@ -342,12 +357,16 @@
 </script>
 
 <template>
-  <div v-if="item" class="pb-8">
+  <DetailStatus v-if="!item" record="location" :state="state" @retry="retry(refresh)" />
+  <div v-else class="pb-8">
     <ItemImageDialog />
     <ItemDocumentDialog />
     <ItemVideoDialog />
     <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
-    <h1 class="sr-only">{{ $t("global.edit") }}: {{ item.name }}</h1>
+    <AppPageHeader
+      :title="`${$t('global.edit')}: ${item.name}`"
+      :back="{ to: `/location/${locationId}`, label: nullableItem?.name ?? item.name }"
+    />
     <ItemAttachmentMetadataEditor
       :entity-id="locationId"
       :attachment="editingAttachment"

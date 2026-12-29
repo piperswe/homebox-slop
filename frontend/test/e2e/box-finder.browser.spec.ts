@@ -406,6 +406,109 @@ test("an item's actual location wins over legacy Box Code fields", async ({ page
   await expect(page.getByRole("link", { name })).toBeVisible();
 });
 
+test("every control can be reached on a phone held sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 320 });
+  await page.addInitScript(installCamera);
+  await page.addInitScript(() => {
+    navigator.mediaDevices.enumerateDevices = async () =>
+      ["a", "b"].map(id => ({ deviceId: id, groupId: id, kind: "videoinput", label: id }) as MediaDeviceInfo);
+  });
+  const headers = await login(page);
+  const { itemId, locationId } = await inventory(page, headers);
+  await page.route("**/api/v1/entities?*", async route => {
+    // A container as well as a content, so there are two targets to choose from.
+    if (!new URL(route.request().url()).searchParams.has("parentItemIds")) return route.fallback();
+    const item = await (await page.request.get(`/api/v1/entities/${itemId}`, { headers })).json();
+    await route.fulfill({ json: { items: [item], total: 1, page: 1, pageSize: 1 } });
+  });
+  const main = page.locator("main");
+  const reach = async (name: string) => {
+    const button = main.getByRole("button", { name, exact: true });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button, name).toBeInViewport({ ratio: 1 });
+    await button.click({ trial: true });
+  };
+  await page.goto(`/box-finder?item=${itemId}`);
+  await expect(main.locator("[aria-pressed]")).toHaveCount(2);
+  for (const name of ["Feedback settings", "Switch Camera"]) await reach(name);
+  for (const option of await main.locator("[aria-pressed]").all()) {
+    await option.scrollIntoViewIfNeeded();
+    await option.click({ trial: true });
+  }
+  await main.getByRole("button", { name: "Feedback settings" }).click();
+  await reach("Close");
+  // The panel stays within the page, and its last control can be scrolled to.
+  const panel = main.getByRole("region", { name: "Feedback settings" });
+  const [inner, outer] = [(await panel.boundingBox())!, (await main.boundingBox())!];
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y - 1);
+  const last = panel.getByRole("button").last();
+  await last.scrollIntoViewIfNeeded();
+  await last.click({ trial: true });
+  await main.getByRole("button", { name: "Close" }).click();
+
+  await page.route(`**/api/v1/entities/${locationId}**`, route => route.abort("failed"));
+  await page.goto(`/box-finder?location=${locationId}`);
+  for (const name of ["Retry", "Switch Camera"]) await reach(name);
+});
+
+test("the picture and its controls fit below the header, also for those who chose the legacy one", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  // For this page only: saved settings would reach every other test of this user.
+  await page.route("**/api/v1/users/self/settings", async route => {
+    if (route.request().method() !== "GET") return route.fulfill({ status: 200, json: {} });
+    const response = await route.fetch();
+    const { item } = await response.json();
+    await route.fulfill({ response, json: { item: { ...item, displayLegacyHeader: true } } });
+  });
+  await login(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/home");
+  // The standard header, with its search box, makes way for the legacy one.
+  await expect(page.getByRole("main").locator("header[data-no-pull-refresh]")).toBeHidden();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Box Finder" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Box Finder" })).toBeVisible();
+  for (const width of [1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const video = (await page.locator("main video").boundingBox())!;
+    expect(video.y + video.height, `${width}`).toBeLessThanOrEqual(900.5);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), `${width}`).toBeLessThanOrEqual(900);
+  }
+});
+
+test("the way back stays where the page was opened from, whatever is looked for", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { itemId, itemName, locationName } = await inventory(page, headers);
+  await page.goto(`/item/${itemId}`);
+  await page.getByRole("link", { name: "Find box" }).first().click();
+  const back = page.getByRole("link", { name: "Back to Item", exact: true });
+  await expect(back).toHaveAttribute("href", `/item/${itemId}`);
+  const target = page.getByTestId("box-finder-target");
+  const look = async (query: string) => {
+    await page.getByRole("button", { name: /^(Change|Choose)/ }).click();
+    await page.getByLabel("Asset ID or location name").fill(query);
+  };
+  await look(locationName);
+  await page.getByRole("region").getByRole("button", { name: locationName }).click();
+  await expect(page).toHaveURL(/\?location=/);
+  await expect(target).toContainText(locationName);
+  await expect(back).toHaveAttribute("href", `/item/${itemId}`);
+  await look("000-012");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(page).toHaveURL(/\?asset=/);
+  await expect(back).toHaveAttribute("href", `/item/${itemId}`);
+  await page.reload();
+  await back.click();
+  await expect(page.getByRole("heading", { name: itemName, level: 1 })).toBeVisible();
+
+  // Opened as a page of its own, it leads nowhere back.
+  await page.goto("/box-finder");
+  await page.getByLabel("Asset ID or location name").fill(locationName);
+  await page.getByRole("region").getByRole("button", { name: locationName }).click();
+  await expect(target).toContainText(locationName);
+  await expect(page.locator("[data-back-link]")).toHaveCount(0);
+});
+
 test("a dismissed target picker can be opened again", async ({ page }) => {
   await page.addInitScript(installCamera);
   await login(page);
@@ -495,7 +598,7 @@ test("shows actual empty contents for an uppercase location ID and closes from h
   await show(page, `${new URL(page.url()).origin}/location/${id}`);
   const empty = page.getByText("Nothing is recorded in this container.");
   await expect(empty).toBeVisible({ timeout: 15_000 });
-  const back = page.getByRole("button", { name: "Back", exact: true });
+  const back = page.getByRole("link", { name: "Back to Location", exact: true });
   await back.focus();
   await expect(back).toBeFocused();
   await page.keyboard.press("Escape");

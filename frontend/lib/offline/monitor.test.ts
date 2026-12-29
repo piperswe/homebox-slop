@@ -53,6 +53,70 @@ describe("connectivity monitor", () => {
     expect(m.status()).toBe("online");
   });
 
+  test("tells a network that is back from a routine probe, also when one was already running", async () => {
+    const confirmed = vi.fn();
+    const probe = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+    const m = createMonitor({
+      probe,
+      browserOnline: () => true,
+      visible: () => false,
+      onChange: () => {},
+      onConfirmedOnline: confirmed,
+    });
+    await m.check();
+    expect(confirmed).toHaveBeenLastCalledWith(false);
+
+    const running = m.check();
+    m.browserChanged(true);
+    await running;
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(confirmed).toHaveBeenLastCalledWith(true);
+    await m.check();
+    expect(confirmed).toHaveBeenLastCalledWith(false);
+
+    // A probe that fails first does not use it up.
+    probe.mockResolvedValueOnce(false);
+    m.browserChanged(true);
+    await m.check();
+    expect(confirmed).toHaveBeenCalledTimes(3);
+    await m.check();
+    expect(confirmed).toHaveBeenLastCalledWith(true);
+  });
+
+  test("reports only once that the browser is back online", async () => {
+    const confirmed = vi.fn();
+    const changed = vi.fn();
+    const m = createMonitor({
+      probe: async () => true,
+      browserOnline: () => true,
+      visible: () => false,
+      onChange: changed,
+      onConfirmedOnline: confirmed,
+    });
+    m.browserChanged(false);
+    m.browserChanged(true);
+    expect(changed).toHaveBeenLastCalledWith("online", "offline", false);
+    await m.check();
+    expect(confirmed.mock.calls).toEqual([[false]]);
+  });
+
+  test("tells an answer to an ordinary request from a probe", async () => {
+    const changed = vi.fn();
+    const probe = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+    const m = createMonitor({
+      probe,
+      browserOnline: () => true,
+      visible: () => false,
+      startUnreachable: true,
+      onChange: changed,
+    });
+    m.reportSuccess();
+    expect(changed).toHaveBeenLastCalledWith("online", "unreachable", true);
+    m.browserChanged(false);
+    await m.check();
+    expect(changed).toHaveBeenLastCalledWith("online", "offline", false);
+  });
+
   test("shares one probe between concurrent callers", async () => {
     const { m, probe } = monitor();
     await Promise.all([m.check(), m.check()]);

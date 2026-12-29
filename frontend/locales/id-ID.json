@@ -481,9 +481,6 @@
         "import_export_sub": "Impor dan ekspor inventaris Anda ke dan dari file CSV. Ini berguna untuk memigrasikan inventaris Anda ke instance Homebox yang baru.",
         "reports": "Laporan",
         "reports_set": {
-            "asset_labels": "Label ID Aset",
-            "asset_labels_button": "Generator Label",
-            "asset_labels_sub": "Menghasilkan label dalam PDF yang dapat dicetak untuk ID Aset. Label ini tidak spesifik untuk inventaris Anda, jadi Anda dapat mencetaknya terlebih dahulu dan menempelkannya ke inventaris Anda saat Anda menerimanya.",
             "bill_of_materials": "Daftar Komponen",
             "bill_of_materials_button": "Download Daftar Inventaris",
             "bill_of_materials_sub": "Menghasilkan file CSV (Comma Separated Values) yang dapat diimpor ke program spreadsheet. Ini adalah ringkasan inventaris Anda dengan info dasar beserta harganya."

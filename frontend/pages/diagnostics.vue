@@ -1,6 +1,8 @@
 <script setup lang="ts">
-  // Deliberately without the auth middleware and the app layout: both call the API and
-  // redirect on failure, which is exactly when this page is needed.
+  // Deliberately without the auth middleware, and without the app layout when it is opened
+  // directly (the crash screen links here with a full load): both call the API and redirect
+  // on failure, which is exactly when this page is needed. Someone who is already in the
+  // running app keeps its navigation.
   import { useI18n } from "vue-i18n";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
@@ -8,16 +10,23 @@
   import BaseContainer from "@/components/Base/Container.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import CopyReportButton from "~/components/App/CopyReportButton.vue";
   import { apiLog } from "~~/lib/diagnostics/api-log";
   import { buildReport, PROBES, runProbe, type ProbeResult } from "~~/lib/diagnostics/probe";
   import MdiLoading from "~icons/mdi/loading";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
 
-  definePageMeta({ layout: "empty" });
+  definePageMeta({
+    layout: "empty",
+    middleware: (to, from) => {
+      if (from.matched.length && from.path !== to.path && useAuthContext().user) setPageLayout("default");
+    },
+  });
 
   const { t } = useI18n();
   useHead({ title: computed(() => `HomeBox | ${t("diagnostics.title")}`) });
+
+  const inApp = useRoute().meta.layout === "default";
 
   const prefs = useViewPreferences();
   const buildId = useRuntimeConfig().app.buildId;
@@ -59,20 +68,16 @@
 
 <template>
   <BaseContainer class="flex flex-col gap-4">
-    <NuxtLink to="/" class="flex items-center gap-1 self-start text-sm underline">
-      <MdiArrowLeft aria-hidden="true" />
-      {{ $t("diagnostics.back") }}
-    </NuxtLink>
+    <AppPageHeader
+      :title="$t('diagnostics.title')"
+      :back="inApp ? { to: '/profile', label: $t('menu.profile') } : { to: '/', label: 'HomeBox' }"
+      class="mb-0"
+    >
+      <template #description>{{ $t("diagnostics.subtitle") }}</template>
+    </AppPageHeader>
 
-    <BaseCard plain-title>
-      <template #title>
-        <BaseSectionHeader as="h1">
-          <span>{{ $t("diagnostics.title") }}</span>
-          <template #description>{{ $t("diagnostics.subtitle") }}</template>
-        </BaseSectionHeader>
-      </template>
-
-      <div class="flex flex-col gap-3 border-t-2 p-4">
+    <BaseCard>
+      <div class="flex flex-col gap-3 p-4">
         <div class="flex flex-wrap gap-2">
           <Button type="button" :disabled="running" @click="run">
             <MdiLoading v-if="running" class="mr-2 animate-spin" aria-hidden="true" />

@@ -543,7 +543,6 @@
         "tips": "نصائح",
         "tips_sub": "نصائح البحث",
         "toast": {
-            "asset_not_found": "لم يتم العثور على الأصل",
             "attachment_deleted": "تم حذف المرفق",
             "attachment_updated": "تم تحديث المرفق",
             "attachment_uploaded": "تم رفع المرفق",
@@ -621,7 +620,6 @@
         "show_items": "إظهار العناصر",
         "toast": {
             "failed_delete_location": "فشل حذف الموقع",
-            "failed_load_location": "فشل تحميل الموقع",
             "failed_update_location": "فشل تحديث الموقع",
             "location_deleted": "تم حذف الموقع",
             "location_updated": "تم تحديث الموقع"
@@ -796,7 +794,6 @@
         "tag_delete_confirm": "هل أنت متأكد من رغبتك في حذف هذا الوسم؟ لا يمكن التراجع عن هذا الإجراء.",
         "toast": {
             "failed_delete_tag": "فشل حذف الوسم",
-            "failed_load_tag": "فشل تحميل الوسم",
             "failed_update_tag": "فشل تحديث الوسم",
             "tag_deleted": "تم حذف الوسم",
             "tag_updated": "تم تحديث الوسم"
@@ -871,9 +868,6 @@
         "import_export_sub": "استورد مخزونك وصدّره من وإلى ملف CSV. يفيد ذلك في ترحيل مخزونك إلى نسخة جديدة من Homebox.",
         "reports": "التقارير",
         "reports_set": {
-            "asset_labels": "تسميات معرف الأصل",
-            "asset_labels_button": "مولّد التسميات",
-            "asset_labels_sub": "ينشئ ملف PDF قابلًا للطباعة لتسميات نطاق من معرفات الأصول. هذه التسميات ليست خاصة بمخزونك، لذا يمكنك طباعة التسميات مسبقًا وتطبيقها على مخزونك عند استلامها.",
             "bill_of_materials": "قائمة المواد",
             "bill_of_materials_button": "إنشاء قائمة المواد",
             "bill_of_materials_sub": "ينشئ ملف CSV (قيم مفصولة بفواصل) يمكن استيراده إلى برنامج جداول بيانات. هذا ملخص لمخزونك يتضمن معلومات أساسية عن العناصر والأسعار."

@@ -55,10 +55,15 @@ export function useBoxCamera(
     opening = undefined;
   }
 
+  /** Resolves once a request the browser is still answering has been given up too. */
   function stop() {
     wanted = false;
     session++;
     release();
+    return acquiring?.then(
+      () => {},
+      () => {}
+    );
   }
 
   function loop(mine: number, video: HTMLVideoElement) {
@@ -222,7 +227,7 @@ export function useBoxCamera(
     }
   });
 
-  onScopeDispose(stop);
+  onScopeDispose(() => void stop());
 
   return { error, isStarting, isScanning, scanFrame, hasTorch, canSwitch, start, stop, switchCamera, setTorch };
 }

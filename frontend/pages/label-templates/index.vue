@@ -1,7 +1,9 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPrinter from "~icons/mdi/printer";
+  import MdiTagText from "~icons/mdi/tag-text";
   import MdiPrinterPos from "~icons/mdi/printer-pos";
   import MdiUpload from "~icons/mdi/upload";
   import { toast } from "@/components/ui/sonner";
@@ -9,7 +11,6 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import LabelTemplateCard from "~/components/LabelTemplate/Card.vue";
   import LabelTemplateCreateModal from "~/components/LabelTemplate/CreateModal.vue";
   import type { LabelTemplateCreate, LabelmakerSheetLayout } from "~~/lib/api/types/data-contracts";
@@ -110,37 +111,40 @@
 
 <template>
   <BaseContainer>
-    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <BaseSectionHeader as="h1">{{ $t("pages.label_templates.title") }}</BaseSectionHeader>
-        <p v-if="templates" class="text-sm text-muted-foreground">
-          {{ $t("pages.label_templates.subtitle", { count: templates.length, shared: sharedCount }) }}
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2">
+    <AppPageHeader :title="$t('pages.label_templates.title')">
+      <template v-if="templates" #description>
+        {{ $t("pages.label_templates.subtitle", { count: templates.length, shared: sharedCount }) }}
+      </template>
+      <template #actions>
         <Button variant="outline" as-child>
           <NuxtLink to="/label-templates/queue">
-            <MdiPrinterPos class="mr-2" />
+            <MdiPrinterPos />
             {{ $t("pages.label_templates.queue.open", { count: queuedLabels }) }}
           </NuxtLink>
         </Button>
         <Button variant="outline" as-child>
           <NuxtLink to="/label-templates/batch">
-            <MdiPrinter class="mr-2" />
+            <MdiPrinter />
             {{ $t("pages.label_templates.batch.title") }}
           </NuxtLink>
         </Button>
+        <Button variant="outline" as-child>
+          <NuxtLink to="/reports/label-generator">
+            <MdiTagText />
+            {{ $t("reports.label_generator.title") }}
+          </NuxtLink>
+        </Button>
         <Button v-write-guard variant="outline" :disabled="importing" @click="importInput?.click()">
-          <MdiUpload class="mr-2" />
+          <MdiUpload />
           {{ $t("pages.label_templates.import_json") }}
         </Button>
         <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="handleImport" />
         <Button v-write-guard @click="openDialog(DialogID.CreateLabelTemplate)">
-          <MdiPlus class="mr-2" />
+          <MdiPlus />
           {{ $t("pages.label_templates.new_template") }}
         </Button>
-      </div>
-    </div>
+      </template>
+    </AppPageHeader>
 
     <LabelTemplateCreateModal @created="handleRefresh" />
 

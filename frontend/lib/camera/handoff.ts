@@ -5,17 +5,30 @@ interface CameraOwner {
   resume: () => void;
 }
 
-/** Serializes camera handoff between the Quick Add capture and scanner dialog. */
+/** Serializes camera handoff between a page with its own camera and the scanner dialog over it. */
 export function createCameraHandoff() {
   const scanning = ref(false);
   const navigating = ref(false);
   let capture: CameraOwner | undefined;
   let drained = Promise.resolve();
+  let draining = 0;
   let revision = 0;
 
   function collect(pending: void | Promise<void>) {
-    drained = Promise.allSettled([drained, pending]).then(() => {});
+    if (!pending) return drained;
+    draining++;
+    drained = Promise.allSettled([drained, pending]).then(() => {
+      draining--;
+    });
     return drained;
+  }
+
+  /** Gives the page its camera once no earlier request for one is still being answered. */
+  async function resume() {
+    const owner = capture;
+    const mine = revision;
+    while (draining) await drained;
+    if (owner && owner === capture && mine === revision && !scanning.value) owner.resume();
   }
 
   return {
@@ -30,8 +43,10 @@ export function createCameraHandoff() {
       }
     },
     register(owner: CameraOwner) {
+      // The next page can be there before the one it replaces is gone.
+      if (capture) void collect(capture.pause());
       capture = owner;
-      if (!scanning.value) owner.resume();
+      if (!scanning.value) void resume();
       return () => {
         if (capture === owner) capture = undefined;
         return collect(owner.pause());
@@ -48,11 +63,11 @@ export function createCameraHandoff() {
       void Promise.allSettled([cleanup, navigation]).then(() => {
         if (closing !== revision) return;
         scanning.value = false;
-        capture?.resume();
+        void resume();
       });
       return cleanup;
     },
   };
 }
 
-export const quickAddScannerCamera = createCameraHandoff();
+export const scannerCamera = createCameraHandoff();

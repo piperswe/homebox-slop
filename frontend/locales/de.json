@@ -939,7 +939,6 @@
         "tips": "Tipps",
         "tips_sub": "Suchtipps",
         "toast": {
-            "asset_not_found": "Asset nicht gefunden",
             "attachment_deleted": "Anhang gelöscht",
             "attachment_too_large": "Anhang zu groß: Die Datei überschreitet das Upload Limit des Servers",
             "attachment_updated": "Anhang aktualisiert",
@@ -1027,7 +1026,6 @@
         "show_items": "Einträge einblenden",
         "toast": {
             "failed_delete_location": "Lagerort konnte nicht gelöscht werden",
-            "failed_load_location": "Lagerort konnte nicht geladen werden",
             "failed_update_location": "Lagerort konnte nicht aktualisiert werden",
             "location_deleted": "Lagerort gelöscht",
             "location_updated": "Lagerort aktualisiert"
@@ -1230,7 +1228,6 @@
         "tag_delete_confirm": "Sicher, dass Sie diesen Tag löschen wollen? Diese Aktion kann nicht rückgängig gemacht werden.",
         "toast": {
             "failed_delete_tag": "Löschen des Tags fehlgeschlagen",
-            "failed_load_tag": "Laden des Tags fehlgeschlagen",
             "failed_update_tag": "Aktualisieren des Tags fehlgeschlagen",
             "tag_deleted": "Tag gelöscht",
             "tag_updated": "Tag aktualisiert"
@@ -1309,9 +1306,6 @@
         },
         "reports": "Berichte",
         "reports_set": {
-            "asset_labels": "Asset-ID-Etiketten",
-            "asset_labels_button": "Etiketten-Generator",
-            "asset_labels_sub": "Erzeugt eine druckbare PDF-Datei mit Etiketten für eine Reihe von Asset-IDs. Diese sind nicht spezifisch für deine Inventargegenstände, so dass du die Etiketten im Voraus ausdrucken und bei Erhalt auf deinen Inventargegenständen anbringen kannst.",
             "bill_of_materials": "Stücklisten",
             "bill_of_materials_button": "Stückliste generieren",
             "bill_of_materials_sub": "Generiert eine CSV-Datei (Comma Separated Values), die in ein Tabellenkalkulationsprogramm importiert werden kann. Diese ist eine Zusammenfasung ihres Inventars mit einfachen Artikel- und Preisinformationen."

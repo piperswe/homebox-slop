@@ -81,7 +81,7 @@ test("Cable Library clears a cancelled search when switching to a disabled colle
     await page.goto("/cables");
     await expect(page.getByText("Searching…", { exact: true })).toBeVisible();
     await switchPreferredCollection(page, destination.id);
-    await expect(page.getByText("Cable Library is unavailable in this collection.")).toBeVisible();
+    await expect(page.getByText("Cable Library is turned off for this collection.")).toBeVisible();
     await expect(page.getByText("Searching…", { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -241,11 +241,12 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
   await registerOwner(page);
   const other = await addCollection(page, "Other collection");
   await page.goto("/collection/members");
-  const header = page.getByText(/Manage Collection - /).first();
-  await expect(header).toBeVisible();
-  const name = (await header.innerText()).split("Manage Collection - ")[1]!;
-  const active = await page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
-  expect(active).toBeTruthy();
+  const activeCollection = () => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
+  await expect.poll(activeCollection).toBeTruthy();
+  const active = await activeCollection();
+  const header = page.getByTestId("collection-name");
+  await expect(header).toHaveText("Garage Owner's Home");
+  const name = await header.innerText();
   expect(active).not.toBe(other.id);
   const second = await context.newPage();
   await second.goto("/collection/members");
@@ -253,7 +254,7 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
     const key = "homebox/preferences/location";
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), collectionId: id }));
   }, other.id);
-  await page.getByText("Tools", { exact: true }).first().click();
+  await page.getByRole("main").getByRole("link", { name: "Tools", exact: true }).click();
   const wipe = page.getByRole("button", { name: "Wipe Inventory" });
   await wipe.click();
   const dialog = page.getByRole("alertdialog");

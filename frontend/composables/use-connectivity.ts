@@ -7,8 +7,8 @@ import { clearInventoryCaches } from "../lib/offline/cache";
 const OWNER_KEY = "hb.offline.owner";
 
 const status = ref<ConnectivityStatus>("online");
-const reconnectListeners = new Set<() => void>();
-const confirmedOnlineListeners = new Set<() => void>();
+const reconnectListeners = new Set<(answered: boolean) => void>();
+const confirmedOnlineListeners = new Set<(cameBack: boolean) => void>();
 let monitor: ConnectivityMonitor | null = null;
 
 export const staleData = createStaleTracker();
@@ -77,30 +77,40 @@ export function connectMonitor(next: ConnectivityMonitor) {
   status.value = next.status();
 }
 
-export function publishStatus(next: ConnectivityStatus, previous: ConnectivityStatus) {
+export function publishStatus(next: ConnectivityStatus, previous: ConnectivityStatus, answered = false) {
   status.value = next;
   if (next === "online" && previous !== "online") {
-    reconnectListeners.forEach(listener => listener());
+    reconnectListeners.forEach(listener => listener(answered));
   }
 }
 
 /** Calls back each time the server comes back. Returns the way to stop. */
-export function onReconnect(listener: () => void): () => void {
+export function onReconnect(listener: (answered: boolean) => void): () => void {
   reconnectListeners.add(listener);
   return () => reconnectListeners.delete(listener);
 }
 
 /** Runs when a successful probe confirms connectivity without a status transition. */
-export function publishConfirmedOnline() {
-  confirmedOnlineListeners.forEach(listener => listener());
+export function publishConfirmedOnline(cameBack: boolean) {
+  confirmedOnlineListeners.forEach(listener => listener(cameBack));
 }
 
-export function onVerifiedReachability(listener: () => void): () => void {
-  const stopReconnect = onReconnect(listener);
-  confirmedOnlineListeners.add(listener);
+/**
+ * How it is known that the server can be reached:
+ * - "back": it, or the network, was gone until now.
+ * - "answered": the same, but it is an ordinary request that had an answer, perhaps the
+ *   listener's own. Its caller has not seen the answer yet.
+ * - "checked": it was not gone, a probe only found it to be well.
+ */
+export type Reachability = "back" | "answered" | "checked";
+
+export function onVerifiedReachability(listener: (how: Reachability) => void): () => void {
+  const stopReconnect = onReconnect(answered => listener(answered ? "answered" : "back"));
+  const confirmed = (cameBack: boolean) => listener(cameBack ? "back" : "checked");
+  confirmedOnlineListeners.add(confirmed);
   return () => {
     stopReconnect();
-    confirmedOnlineListeners.delete(listener);
+    confirmedOnlineListeners.delete(confirmed);
   };
 }
 
@@ -114,6 +124,19 @@ export async function withManualRefresh<T>(refresh: () => Promise<T>): Promise<T
   manualRefreshes++;
   try {
     return await refresh();
+  } finally {
+    manualRefreshes--;
+  }
+}
+
+/**
+ * Starts a request that no kept copy may answer. Only the requests that `start` makes
+ * before it returns are meant, so the rest of the page can still use its copies.
+ */
+export function networkOnly<T>(start: () => T): T {
+  manualRefreshes++;
+  try {
+    return start();
   } finally {
     manualRefreshes--;
   }

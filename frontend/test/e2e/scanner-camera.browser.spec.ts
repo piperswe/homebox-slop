@@ -517,6 +517,73 @@ test.describe("scanner camera", () => {
     expect(reopened.acquisitions.at(-1)?.liveBefore).toBe(0);
   });
 
+  test("the scanner over Box Finder borrows its camera and gives it back", async ({ page }) => {
+    await page.goto("/box-finder");
+    const finder = page.locator("main video").first();
+    await expectPlayingCamera(finder);
+    await openScannerButton(page);
+    await expectSingleLivePreview(page);
+    await closeScanner(page);
+    await expectPlayingCamera(finder);
+    await expect.poll(async () => (await stubState(page)).liveStreams).toBe(1);
+    const state = await stubState(page);
+    expect(state.maxLiveStreams).toBe(1);
+    expect(state.busyRejections).toBe(0);
+
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" }).click();
+    await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
+  });
+
+  test("Quick Add and Box Finder never ask for the camera at the same time", async ({ page }) => {
+    // The browser takes its time, as while it asks for permission.
+    await page.addInitScript(() => {
+      const devices = navigator.mediaDevices;
+      const open = devices.getUserMedia.bind(devices);
+      const counts = { asked: 0, open: 0, most: 0, answer: [] as (() => void)[] };
+      (window as unknown as { __requests: typeof counts }).__requests = counts;
+      devices.getUserMedia = async constraints => {
+        counts.asked++;
+        counts.most = Math.max(counts.most, ++counts.open);
+        try {
+          await new Promise<void>(resolve => counts.answer.push(resolve));
+          return await open(constraints);
+        } finally {
+          counts.open--;
+        }
+      };
+    });
+    const requests = () =>
+      page.evaluate(() => {
+        const { asked, open, most } = (window as unknown as { __requests: Record<string, number> }).__requests;
+        return { asked, open, most };
+      });
+    const answer = () =>
+      page.evaluate(() =>
+        (window as unknown as { __requests: { answer: (() => void)[] } }).__requests.answer
+          .splice(0)
+          .forEach(go => go())
+      );
+    await page.goto("/quick-add");
+    await page.getByLabel("Base name").fill("Camera handoff");
+    await page.getByRole("combobox", { name: "Parent Location" }).click();
+    await page.getByRole("option").first().click();
+    await page.getByRole("button", { name: "Start session" }).click();
+    await expect.poll(requests).toEqual({ asked: 1, open: 1, most: 1 });
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await nav.getByRole("link", { name: "Box Finder" }).click();
+    await expect(page.getByRole("heading", { name: "Box Finder", level: 1 })).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await requests()).toEqual({ asked: 1, open: 1, most: 1 });
+    await answer();
+    await expect.poll(async () => (await requests()).asked).toBe(2);
+    await answer();
+    await expectPlayingCamera(page.locator("main video").first());
+    expect((await requests()).most).toBe(1);
+    const state = await stubState(page);
+    expect(state.maxLiveStreams).toBe(1);
+    expect(state.busyRejections).toBe(0);
+  });
+
   test("switching cameras stops the previous stream before the next acquisition", async ({ page }) => {
     await openScannerButton(page);
     await expectSingleLivePreview(page);
@@ -755,12 +822,15 @@ test.describe("scanner camera", () => {
         await expect(status).toHaveText("No barcode detected");
         if (path === "/box-finder") {
           await page.setViewportSize({ width: 844, height: 340 });
-          const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "Box Finder" }) });
+          const header = page.locator("[data-box-finder-controls]").first();
           await expect
             .poll(async () => {
               const bounds = await header.boundingBox();
               const pill = await status.boundingBox();
-              return Boolean(bounds && pill && pill.y >= bounds.y + bounds.height);
+              // Below the header, or beside it on a low screen.
+              return Boolean(
+                bounds && pill && (pill.y >= bounds.y + bounds.height || pill.x >= bounds.x + bounds.width)
+              );
             })
             .toBe(true);
         }

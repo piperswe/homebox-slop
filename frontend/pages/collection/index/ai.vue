@@ -3,6 +3,7 @@
   import { Checkbox } from "~/components/ui/checkbox";
   import { toggled } from "~/lib/form-select";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
   import { Badge } from "~/components/ui/badge";
@@ -24,8 +25,6 @@
   import type { TResponse } from "~/lib/requests";
   import type { AISettingsAPI } from "~/lib/api/classes/ai";
   import { collectionRequestError } from "~/composables/use-collection-members";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
-  import MdiShieldCheckOutline from "~icons/mdi/shield-check-outline";
 
   definePageMeta({ middleware: ["auth"] });
   const { t } = useI18n();
@@ -495,21 +494,18 @@
 </script>
 <template>
   <section data-ai-settings class="grid min-w-0 gap-4">
-    <NuxtLink
-      class="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:underline"
-      to="/collection/tools"
-      ><MdiArrowLeft /> {{ t("collection.tabs.tools") }}</NuxtLink
+    <AppPageHeader
+      :level="2"
+      :title="t('ai.title')"
+      :back="{ to: '/collection/tools', label: t('collection.tabs.tools') }"
+      class="mb-0"
     >
+      <template #description>{{ t("ai.summary") }}</template>
+      <template #actions>
+        <Button variant="outline" :disabled="busy || !tenant" @click="perform(load)">{{ t("ai.reload") }}</Button>
+      </template>
+    </AppPageHeader>
     <Card class="grid gap-4 p-4 md:p-6">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="max-w-2xl">
-          <h2 class="flex items-center gap-2 text-xl font-semibold"><MdiShieldCheckOutline />{{ t("ai.title") }}</h2>
-          <p>{{ t("ai.summary") }}</p>
-        </div>
-        <Button variant="outline" size="sm" :disabled="busy || !tenant" @click="perform(load)">{{
-          t("ai.reload")
-        }}</Button>
-      </div>
       <template v-if="view && setup">
         <div class="grid grid-cols-2 gap-3 rounded-md bg-muted/60 p-3 lg:grid-cols-4">
           <div>
