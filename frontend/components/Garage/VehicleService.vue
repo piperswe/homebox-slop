@@ -32,9 +32,9 @@
   const service = ref<InstanceType<typeof ServicePanel>>();
   const directoryTarget = ref<HTMLElement>();
 
+  // The page answers with refresh(), as it does for a change on another of its tabs.
   function serviceChanged() {
     emit("serviceChanged");
-    void load();
   }
 
   const { createEntry, editEntry, duplicateEntry, completeEntry, deleteEntry } = useMaintenanceWrites({
@@ -68,7 +68,9 @@
 
   const history = computed(() => (records.value ? serviceHistoryRecords(records.value, today.value) : []));
   const matching = computed(() => history.value.filter(record => matchesServiceFilters(record, filters.value)));
-  const stats = computed(() => serviceHistoryStats(matching.value, records.value?.currency ?? ""));
+  const stats = computed(() =>
+    serviceHistoryStats(matching.value, records.value?.currency ?? "", records.value?.today ?? "")
+  );
 
   const problem = computed(() => {
     if (!failed.value || readOnly.value) return "";
@@ -93,11 +95,8 @@
     const unavailable = t("service_log.add.unavailable");
     const record = service.value?.canWrite ? undefined : unavailable;
     const visit = record ?? (service.value?.active ? undefined : t("service_log.add.not_active"));
-    const setup = schedule.value?.canAdd
-      ? undefined
-      : schedule.value?.limited
-        ? t("service_log.add.limited")
-        : unavailable;
+    const blocked = schedule.value?.limited ? t("service_log.add.limited") : unavailable;
+    const setup = schedule.value?.canAdd ? undefined : blocked;
     const choice = (id: string, label: string, help: string, reason?: string) => ({
       id,
       label: t(label),
@@ -133,7 +132,7 @@
         id: "schedule",
         label: t("service_log.add.schedule"),
         choices: [
-          choice("catalog", "garage.catalog.find", "catalog_help", setup),
+          choice("catalog", "garage.catalog.find", "catalog_help", schedule.value?.canBrowse ? undefined : blocked),
           choice("plan", "garage.schedules.add_plan", "plan_help", setup),
           choice(
             "rule",
@@ -150,7 +149,13 @@
     void service.value?.add("directory");
   }
 
-  defineExpose({ refresh: () => schedule.value?.refresh() });
+  defineExpose({
+    refresh() {
+      // A corrected odometer reading changes the history too.
+      void load();
+      return schedule.value?.refresh();
+    },
+  });
 </script>
 
 <template>
@@ -175,6 +180,7 @@
           :service-ready="service?.ready"
           :hide-complete="!!entry.appointmentId && schedule?.limited"
           @complete="completeEntry(entry)"
+          @details="service?.openVisit(entry.serviceVisitId!, $event)"
           @enrich="service?.enrich(entry)"
           @edit="editEntry(entry)"
           @duplicate="duplicateEntry(entry)"
@@ -223,22 +229,19 @@
                 <dd class="text-xs text-muted-foreground">{{ t("service_log.stats.average_help") }}</dd>
               </div>
             </dl>
-            <template v-if="garageNavigation.enabled.value && !readOnly">
-              <Filters :key="`${tenant}|${session}|${itemId}|${filterForm}`" @apply="applyFilters">
-                <Button
-                  v-if="Object.keys(filters).length"
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  @click="clearFilters"
-                >
-                  {{ t("service_log.clear_filters") }}
-                </Button>
-                <p v-if="filterError" role="alert" class="text-sm text-destructive sm:col-span-3">
-                  {{ t("service_log.invalid_filters") }}
-                </p>
-              </Filters>
-            </template>
+            <Filters
+              v-if="garageNavigation.enabled.value"
+              v-show="!readOnly"
+              :key="`${tenant}|${session}|${itemId}|${filterForm}`"
+              @apply="applyFilters"
+            >
+              <Button v-if="Object.keys(filters).length" type="button" size="sm" variant="ghost" @click="clearFilters">
+                {{ t("service_log.clear_filters") }}
+              </Button>
+              <p v-if="filterError" role="alert" class="text-sm text-destructive sm:col-span-3">
+                {{ t("service_log.invalid_filters") }}
+              </p>
+            </Filters>
             <ServiceHistoryList
               v-if="matching.length"
               :records="matching"

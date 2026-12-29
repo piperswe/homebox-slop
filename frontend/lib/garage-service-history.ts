@@ -28,6 +28,8 @@ export interface ServiceRecords {
   visits: ServiceVisit[];
   historical: HistoricalService[];
   currency: string;
+  /** The collection's day, up to which its ledger counts costs. */
+  today: string;
   /** False when some history could not be read, so counts and totals are not known. */
   complete: boolean;
 }
@@ -35,6 +37,7 @@ export interface ServiceRecords {
 type Collected = Omit<ServiceRecords, "complete" | "log"> & {
   log?: MaintenanceEntryWithDetails[];
   outcome: "read" | "moved" | "failed";
+  visitsRead: boolean;
   paged: boolean;
 };
 
@@ -47,7 +50,15 @@ async function settle<T>(request: Promise<Response<T>>): Promise<Response<T> | u
 }
 
 async function collect(source: ServiceRecordSource, scope: { groupId: string; itemId: string }): Promise<Collected> {
-  const out: Collected = { visits: [], historical: [], currency: "", outcome: "read", paged: false };
+  const out: Collected = {
+    visits: [],
+    historical: [],
+    currency: "",
+    today: "",
+    outcome: "read",
+    visitsRead: false,
+    paged: false,
+  };
 
   async function stream<K extends "visits" | "historical">(kind: K) {
     const rows = new Map<string, ServiceHistoryPage[K][number]>();
@@ -77,6 +88,7 @@ async function collect(source: ServiceRecordSource, scope: { groupId: string; it
         break;
       }
       out.currency = page.data.currency;
+      out.today = page.data.today;
       for (const row of page.data[kind]) rows.set(row.id, row);
       cursor = kind === "visits" ? page.data.nextVisit : page.data.nextHistorical;
       if (cursor) {
@@ -95,6 +107,7 @@ async function collect(source: ServiceRecordSource, scope: { groupId: string; it
   // into evidence, which the second stream then returns. Every other single change
   // leaves the visits different from the log read last.
   out.visits = await stream("visits");
+  out.visitsRead = out.outcome === "read";
   out.historical = await stream("historical");
   const log = await settle(source.log());
   if (log && !log.error && !log.fromCache) out.log = log.data;
@@ -169,8 +182,10 @@ export async function loadServiceRecords(
     const current = await collect(source, scope);
     if (signal?.aborted || !current.log) return undefined;
     last = current;
-    if (current.outcome === "failed") break;
-    if (current.outcome === "moved" || !agrees(current)) {
+    const coherent = agrees(current);
+    // With every visit read, a disagreement can be settled even if the evidence is cut short.
+    if (current.outcome === "failed" && (coherent || !current.visitsRead)) break;
+    if (current.outcome !== "read" || !coherent) {
       previous = undefined;
       continue;
     }
@@ -178,11 +193,13 @@ export async function loadServiceRecords(
     if (!print || print === previous) return published(current, true);
     previous = print;
   }
-  return last && published(last, false);
+  // Where the visits are not all known, evidence may be one of them already. Listing it
+  // would show one service twice, so it is left out of what is then an incomplete history.
+  return last && published(agrees(last) ? last : { ...last, historical: [] }, false);
 }
 
-function published({ log = [], visits, historical, currency }: Collected, complete: boolean): ServiceRecords {
-  return { log, visits, historical, currency, complete };
+function published({ log = [], visits, historical, currency, today }: Collected, complete: boolean): ServiceRecords {
+  return { log, visits, historical, currency, today, complete };
 }
 
 export type ServiceHistoryRecord = {
@@ -291,7 +308,11 @@ export function matchesServiceFilters(record: ServiceHistoryRecord, filters: Mai
  * What the owner is known to have spent on one record, by the rules the ownership
  * ledger uses. Undefined when nothing is known or somebody else paid.
  */
-function knownSpend(record: ServiceHistoryRecord, currency: string): { amount: number; month: string } | undefined {
+function knownSpend(
+  record: ServiceHistoryRecord,
+  currency: string,
+  today: string
+): { amount: number; month: string } | undefined {
   if (record.entry) {
     const { countsAsSpend, spendAmount, cost } = record.entry;
     return countsAsSpend ? { amount: spendAmount ?? parseFloat(cost), month: record.day.slice(0, 7) } : undefined;
@@ -301,6 +322,8 @@ function knownSpend(record: ServiceHistoryRecord, currency: string): { amount: n
     payer !== "current_owner" ||
     !["actual", "no_charge"].includes(costKind) ||
     totalMinor == null ||
+    // After a time zone change, evidence can be dated tomorrow.
+    (dateFrom ?? "") > today ||
     record.evidence.currency?.toLowerCase() !== currency.toLowerCase()
   )
     return undefined;
@@ -308,8 +331,8 @@ function knownSpend(record: ServiceHistoryRecord, currency: string): { amount: n
   return { amount: totalMinor / 10 ** currencyExponent, month: month === dateTo?.slice(0, 7) ? month : "" };
 }
 
-export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string) {
-  const spend = records.flatMap(record => knownSpend(record, currency) ?? []);
+export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string, today: string) {
+  const spend = records.flatMap(record => knownSpend(record, currency, today) ?? []);
   const sum = (rows: typeof spend) => rows.reduce((total, row) => total + row.amount, 0);
   const dated = spend.filter(row => row.month);
   const months = new Set(dated.map(row => row.month)).size;

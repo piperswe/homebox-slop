@@ -247,7 +247,8 @@
     <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>
     <p v-else-if="loadError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
     <Filters
-      v-if="garageNavigation.enabled.value && !readOnly"
+      v-if="garageNavigation.enabled.value"
+      v-show="!readOnly"
       :key="`${tenant}|${session}|${props.currentItemId}`"
       class="mb-4"
       @apply="applied = $event"

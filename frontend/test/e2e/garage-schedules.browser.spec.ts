@@ -778,7 +778,27 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("2026-02-08", { exact: true })).toBeVisible();
 
+    // The history shows a visit's reading as it is corrected on the other tab.
+    const oilChange = page.getByTestId("service-history").locator("ol > li").filter({ hasText: "Oil change with" });
+    await expect(oilChange).toContainText("8,000 mi");
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
+    for (const [value, reason] of [
+      ["8100", "Misread"],
+      ["8000", "It was right"],
+    ] as const) {
+      await usage
+        .getByRole("listitem")
+        .filter({ hasText: value === "8100" ? "8,000 mi" : "8,100 mi" })
+        .getByRole("button", { name: "Correct reading" })
+        .click();
+      await usage.getByLabel("Value shown on the counter").fill(value);
+      await usage.getByLabel("Reason for correction").fill(reason);
+      await usage.getByRole("button", { name: "Review change" }).click();
+      await usage.getByRole("button", { name: "Save", exact: true }).click();
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
+      await expect(oilChange).toContainText(value === "8100" ? "8,100 mi" : "8,000 mi");
+      await page.getByRole("tab", { name: "Usage", exact: true }).click();
+    }
     await usage.getByRole("button", { name: "Edit meter", exact: true }).click();
     await usage.getByLabel("Meter name").fill("Renamed schedule odometer");
     await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");

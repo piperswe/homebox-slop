@@ -405,12 +405,13 @@
     openSetup();
     open();
     await nextTick();
-    setup.value?.querySelector<HTMLElement>("form :is(input, select, textarea)")?.focus();
+    setup.value?.querySelector<HTMLElement>("[data-setup-editor] :is(input, select, textarea)")?.focus();
   }
   const canAdd = computed(() => !!data.value?.enabled && canWrite.value && !data.value.projectionLimited);
   defineExpose({
     refresh: load,
     canAdd,
+    canBrowse: computed(() => !!catalogProps.value),
     enabled: computed(() => !!data.value?.enabled),
     limited: computed(() => !!data.value?.projectionLimited),
     hasPlans: computed(() => !!data.value?.plans.length),
@@ -1091,7 +1092,12 @@
             t("garage.schedules.add_plan")
           }}</Button>
         </details>
-        <form v-if="planDraft && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="savePlan">
+        <form
+          v-if="planDraft && canWrite"
+          data-setup-editor
+          class="space-y-2 rounded border p-3"
+          @submit.prevent="savePlan"
+        >
           <div class="grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1"
               >{{ t("garage.schedules.name") }}<Input v-model="planDraft.name" required maxlength="200"
@@ -1126,7 +1132,12 @@
             >
           </div>
         </form>
-        <form v-if="clone && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="saveClone">
+        <form
+          v-if="clone && canWrite"
+          data-setup-editor
+          class="space-y-2 rounded border p-3"
+          @submit.prevent="saveClone"
+        >
           <label class="grid gap-1"
             >{{ t("garage.schedules.clone_name") }}<Input v-model="cloneName" required maxlength="200"
           /></label>
@@ -1140,7 +1151,11 @@
           </div>
         </form>
         <!-- The operation names are longer than a phone is wide. -->
-        <div v-if="ruleDraft && canWrite" class="space-y-3 [&_:is(label,fieldset,select)]:min-w-0 [&_select]:w-full">
+        <div
+          v-if="ruleDraft && canWrite"
+          data-setup-editor
+          class="space-y-3 [&_:is(label,fieldset,select)]:min-w-0 [&_select]:w-full"
+        >
           <label v-if="vehicle && !ruleEditId && data && data.plans.length > 1" class="grid gap-1">
             {{ t("garage.schedules.rule_plan") }}
             <select v-model="rulePlanId" class="h-9 rounded-md border bg-background px-2">
@@ -1241,6 +1256,7 @@
           <ScheduleContextForm
             v-if="contextDraft && canWrite"
             v-model="contextDraft"
+            data-setup-editor
             :contexts="data?.contexts ?? []"
             :busy="busy"
             @save="saveContext"
@@ -1278,6 +1294,7 @@
           <ScheduleConditionForm
             v-if="conditionDraft && canWrite"
             v-model="conditionDraft"
+            data-setup-editor
             :roles="roles"
             :visits="history?.visits ?? []"
             :busy="busy"

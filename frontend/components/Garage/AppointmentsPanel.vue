@@ -117,12 +117,22 @@
         ]
       : [{ past: false, rows: rows.value }]
   );
-  watch(
-    () => props.log,
-    () => {
-      if (rows.value.some(row => row.state === "pending" && !agrees(row))) void load();
-    }
-  );
+  let followed: typeof props.log;
+  /** Reads again, once for each log, when the log has a booking that is not here or is not the same. */
+  function followLog() {
+    const { log } = props;
+    if (!log || loading.value || !current.value) return;
+    const known = new Set(rows.value.map(row => row.id));
+    const missing = log.log.some(
+      entry => entry.appointmentId && !entry.serviceVisitId && !known.has(entry.appointmentId)
+    );
+    if (!missing && rows.value.every(row => row.state !== "pending" || agrees(row))) return;
+    if (followed !== log) {
+      followed = log;
+      void load();
+    } else if (missing && nextCursor.value) void load(nextCursor.value);
+  }
+  watch(() => props.log, followLog);
 
   async function load(cursor?: string) {
     request?.abort();
@@ -152,7 +162,10 @@
       if (current.value && request === controller && !controller.signal.aborted) loadFailed.value = true;
       return false;
     } finally {
-      if (!controller.signal.aborted) loading.value = false;
+      if (!controller.signal.aborted) {
+        loading.value = false;
+        if (!loadFailed.value) followLog();
+      }
     }
   }
 

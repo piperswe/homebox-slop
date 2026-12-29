@@ -99,6 +99,7 @@ function visitEntry(row: ServiceVisit, fields: Partial<MaintenanceEntryWithDetai
 /** Pages like the server: newest first, ids break ties, and a cursor must still exist. */
 class Server implements ServiceRecordSource {
   requests: string[] = [];
+  last: Record<string, unknown> | undefined;
   before: ((request: number, name: string) => void) | undefined;
   respond: ((request: number, name: string) => { status: number } | undefined) | undefined;
   constructor(
@@ -123,6 +124,7 @@ class Server implements ServiceRecordSource {
 
   history: ServiceRecordSource["history"] = async params => {
     const name = params.historicalCursor === FINISHED_SERVICE_HISTORY_CURSOR ? "visits" : "events";
+    this.last = params;
     const failure = this.answer(name);
     const limit = Number(params.limit);
     const visits = this.page(this.visits, row => String(row.date), params.cursor, limit);
@@ -130,6 +132,7 @@ class Server implements ServiceRecordSource {
     const data = {
       ...scope,
       currency: "USD",
+      today,
       visits: visits?.rows,
       historical: events?.rows,
       nextVisit: visits?.next,
@@ -176,7 +179,7 @@ describe("loadServiceRecords", () => {
     const server = new Server([visit(1, "2025-01-01")], [event(2, "2025-02-01")]);
     const records = await load(server);
     expect(server.requests).toEqual(["visits", "events", "log"]);
-    expect(records).toMatchObject({ complete: true, currency: "USD" });
+    expect(records).toMatchObject({ complete: true, currency: "USD", today });
     expect(titles(records)).toEqual(["Event 2", "Visit 1"]);
   });
 
@@ -292,6 +295,31 @@ describe("loadServiceRecords", () => {
     expect(records?.historical).toHaveLength(100);
   });
 
+  test("a reconciliation during a load whose later page fails is still listed once", async () => {
+    const server = new Server([], many(102, event));
+    once(server, 3, () => server.reconcile(1));
+    server.respond = (_, name) => {
+      const second = name === "events" && server.last?.historicalCursor;
+      return second ? { status: 503 } : undefined;
+    };
+    const records = await load(server);
+    expect(records?.complete).toBe(false);
+    expect(titles(records).filter(title => ["Event 1", "Visit 5001"].includes(title))).toEqual(["Visit 5001"]);
+    expect(records!.historical.length).toBeGreaterThan(90);
+  });
+
+  test("evidence is left out while the visits it may belong to are unknown", async () => {
+    const server = new Server(
+      many(101, (number, day) => visit(number + 200, day)),
+      [event(1, "2025-02-01")]
+    );
+    once(server, 4, () => server.reconcile(1));
+    server.respond = (_, name) => (name === "visits" && server.last?.cursor ? { status: 503 } : undefined);
+    const records = await load(server);
+    expect(records).toMatchObject({ complete: false, historical: [] });
+    expect(titles(records)).toHaveLength(102);
+  });
+
   test("nothing is published without the log", async () => {
     const server = new Server([visit(1, "2025-01-01")]);
     server.respond = (_, name) => (name === "log" ? { status: 500 } : undefined);
@@ -342,7 +370,7 @@ describe("loadServiceRecords", () => {
 });
 
 function records(fields: Partial<ServiceRecords>): ServiceRecords {
-  return { log: [], visits: [], historical: [], currency: "USD", complete: true, ...fields };
+  return { log: [], visits: [], historical: [], currency: "USD", today, complete: true, ...fields };
 }
 
 describe("serviceHistoryRecords", () => {
@@ -461,7 +489,7 @@ describe("serviceHistoryStats", () => {
   const paid = (key: string, day: string, amount: number) =>
     entry(key, day, { countsAsSpend: true, spendAmount: amount });
   const stats = (fields: Partial<ServiceRecords>) =>
-    serviceHistoryStats(serviceHistoryRecords(records(fields), today), "USD");
+    serviceHistoryStats(serviceHistoryRecords(records(fields), today), "USD", today);
   const priced = (number: number, day: string | undefined, fields: Partial<HistoricalService> = {}) =>
     event(number, day, { payer: "current_owner", costKind: "actual", currency: "usd", totalMinor: 5000, ...fields });
 
@@ -486,9 +514,10 @@ describe("serviceHistoryStats", () => {
         priced(4, "2024-01-01", { costKind: "estimate" }),
         priced(5, "2024-01-01", { currency: "eur" }),
         priced(6, "2024-01-01", { costKind: "no_charge", totalMinor: 0 }),
+        priced(7, "2026-06-02"),
       ],
     });
-    expect(result).toMatchObject({ records: 7, priced: 3, total: 150 });
+    expect(result).toMatchObject({ records: 8, priced: 3, total: 150 });
   });
 
   test("averages only from three months with a known cost", () => {
