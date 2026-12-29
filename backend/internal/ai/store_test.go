@@ -149,3 +149,45 @@ func testDraftCAS(t *testing.T, s *Store, scope Scope) {
 	require.NoError(t, s.db.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM ai_audit WHERE group_id=$1 AND result='ok'", scope.Group).Scan(&count))
 	require.Equal(t, 2, count)
 }
+
+func TestObsoleteSettingsStayManaged(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			ctx := t.Context()
+			db := fixtureDB(t, driver)
+			scope := addScope(t, db)
+			const old = `{"connections":[{"id":"one","grant":"old","enabled":true,"credentialVersion":1}],"profiles":[{"id":"p","connection":"one","operation":"decisions","model":"old"}],"assignments":{"tags":{"mode":"assigned","profile":"p","data":["name","paths"]}}}`
+			_, err := db.Exec("INSERT INTO ai_settings(group_id,version,active_revision,draft) VALUES($1,1,1,$2)", scope.Group, old)
+			require.NoError(t, err)
+			_, err = db.Exec("INSERT INTO ai_revisions(group_id,revision,published_at,config) VALUES($1,1,1,$2)", scope.Group, old)
+			require.NoError(t, err)
+			rt := NewRuntime(NewStore(db, Options{ManualOnly: true}), nil)
+			snap, err := rt.Resolve(ctx, scope)
+			require.NoError(t, err)
+			require.True(t, snap.Managed)
+			_, err = snap.Lookup(ctx, FeatureTags, "")
+			require.ErrorIs(t, err, ErrPolicy)
+			for _, draft := range []string{old, `{"assignments":{"tags":{"mode":"inherited"}}}`} {
+				_, err = db.Exec("UPDATE ai_settings SET draft=$1 WHERE group_id=$2", draft, scope.Group)
+				require.NoError(t, err)
+				state, err := rt.Read(ctx, scope.Group)
+				require.NoError(t, err)
+				require.Empty(t, state.Draft)
+			}
+			next := Settings{Connections: []Connection{{ID: "one", Name: "Home", Provider: providerRouter, Endpoint: "https://openrouter.ai/api/v1", Source: sourceSecret, Enabled: true, Timeout: 25, Attempts: 1, Concurrency: 1}}}
+			v, err := rt.SaveDraft(ctx, scope, 1, next)
+			require.NoError(t, err)
+			v, err = rt.SetCredential(ctx, scope, v, "one", "new-key")
+			require.NoError(t, err)
+			plan, err := rt.Plan(ctx, scope, v, false)
+			require.NoError(t, err)
+			require.Empty(t, plan.Blocked)
+			v, err = rt.Apply(ctx, scope, Approval{Version: v, Digest: plan.Digest, Clear: true}, false)
+			require.NoError(t, err)
+			state, err := rt.Read(ctx, scope.Group)
+			require.NoError(t, err)
+			require.Equal(t, v, state.ActiveRevision)
+			require.Equal(t, providerRouter, state.Active.Connections[0].Provider)
+		})
+	}
+}

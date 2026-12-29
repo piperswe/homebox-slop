@@ -16,7 +16,7 @@ Homebox stores API keys **in plain text in its database**. Anyone who can read t
 
 ### Local servers
 
-Public providers require HTTPS. To use a private or loopback server, disable public registration with `HBOX_OPTIONS_ALLOW_REGISTRATION=false` and restart Homebox. Demo mode must be off. Only do this if you trust every collection owner, including users who can sign up through OIDC. Check existing accounts before closing registration.
+Public providers require HTTPS. To use a private or loopback server, disable public registration with `HBOX_OPTIONS_ALLOW_REGISTRATION=false` and restart Homebox. Demo mode must be off. Every account can create a collection and become its owner. Trust every account before enabling local servers, including invited members and OIDC users who can still join with public registration closed. Check existing accounts before closing registration.
 
 Choose **Local server** and enter an address reachable from Homebox, for example `http://ollama:11434/v1` on a shared container network. Inside a container, localhost points to that container. HTTP exposes requests and keys to anyone able to observe the connection. Use HTTPS where available. All addresses returned by DNS must be private or loopback. Reopening registration blocks local connections, including background requests. To replace a blocked local connection, choose **Disable immediately**, remove its assignments and profiles, then remove the connection from the draft.
 
@@ -36,11 +36,13 @@ Active catalogs refresh when stale at startup and after apply, then about every 
 
 Usage is aggregated by UTC day, feature and profile. Filter by member UUID when diagnosing quotas. Reservations and network attempts are counted separately. Requests can exhaust a daily allowance even when a later step fails. Usage and administrative audit records have a 90-day retention target.
 
-**Usage and costs** shows activity and lets you enter a warning, a hard monthly limit and an estimated upper cost per request for each model. Amounts are integer millionths of a US dollar. Enter 400 for $0.0004 per request, zero for a free model or leave it blank for unknown pricing. A zero collection limit disables the cap. A hard limit blocks unpriced requests, including unpriced discovery. Retries can incur additional charges. Check actual costs with your provider.
+**Usage and costs** shows activity and lets you enter a warning, a hard monthly limit and an estimated upper cost per request for each model. Amounts are integer millionths of a US dollar. Enter 400 for $0.0004 per request, zero for a free model or leave it blank for unknown pricing. A zero collection limit disables the cap. A hard limit blocks unpriced requests. Enter a separate **Catalog request** price for model discovery, including zero if listing models is free. Retries can incur additional charges. Check actual costs with your provider.
 
 ## Index changes and recovery
 
 Semantic search requires the [embedding search driver](/en/quick-start/configure/search/). Photo search requires experimental mode and reranking requires robust search. Allow space for both generations. SQLite checks local free space. For PostgreSQL set `HBOX_AI_INDEX_BYTES` to the available build budget in bytes.
+
+On first publication Homebox can reuse existing text vectors when the endpoint, model, preprocessing and shared fields match exactly. A replacement API key alone does not require re-embedding. Homebox still checks each content hash.
 
 Changing a model, dimensions, processing options or approved index fields can require a rebuild. Continue using the old generation during staging unless its access has been revoked. Owners can pause, resume, retry or cancel the job, repair missing entries, or force a rebuild for an upstream alias. Members can check progress under **Reports → Search index**. Activation waits for reconciliation. The previous revision is available for seven days. Rollback rechecks permissions, current credentials and probe evidence and reconciles inventory changes. Clearing restricted vectors is permanent.
 

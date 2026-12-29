@@ -197,3 +197,26 @@ func TestCatalogScheduleAndRotation(t *testing.T) {
 	require.Empty(t, updated.Models)
 	require.EqualValues(t, 2, count.Load())
 }
+
+func TestCatalogScopeIgnoresPrices(t *testing.T) {
+	ctx := t.Context()
+	rt := NewRuntime(NewStore(fixtureDB(t, config.DriverSqlite3), Options{}), nil)
+	scope := addScope(t, rt.db)
+	c := Connection{ID: "one", Name: "Public", Provider: protocolOpenAI, Endpoint: "https://example.com/v1", Source: sourceKeyless, Enabled: true, Timeout: 25, Attempts: 1, Concurrency: 1}
+	draft := Settings{Connections: []Connection{c}}
+	v, err := rt.SaveDraft(ctx, scope, 0, draft)
+	require.NoError(t, err)
+	before, err := rt.catalogRoute(ctx, scope, c.ID, true)
+	require.NoError(t, err)
+	var zero int64
+	rate := int64(123)
+	draft.Connections[0].Prices = map[string]Price{"": {Request: &zero}, "model": {Request: &rate}}
+	_, err = rt.SaveDraft(ctx, scope, v, draft)
+	require.NoError(t, err)
+	after, err := rt.catalogRoute(ctx, scope, c.ID, true)
+	require.NoError(t, err)
+	require.Equal(t, before.access, after.access)
+	cost, known := after.allowance().Price.cost(0, 0)
+	require.True(t, known)
+	require.Zero(t, cost)
+}

@@ -21613,7 +21613,7 @@ paths:
             $ref: '#/definitions/ai.Setup'
       security:
       - Bearer: []
-      summary: Get provider descriptors and grants
+      summary: Get provider descriptors and available features
       tags:
       - AI
   /v1/groups/ai/rollback:

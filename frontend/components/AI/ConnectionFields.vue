@@ -56,9 +56,9 @@
   }
   function set(f: AiField, next: string | number | boolean | string[]) {
     if (!Object.hasOwn(connection.value, f.key)) return;
-    connection.value = { ...connection.value, [f.key]: next };
-    if (f.key === "account")
-      connection.value.endpoint = "https://api.cloudflare.com/client/v4/accounts/" + next + "/ai";
+    const updated = { ...connection.value, [f.key]: next };
+    if (f.key === "account") updated.endpoint = "https://api.cloudflare.com/client/v4/accounts/" + next + "/ai";
+    connection.value = updated;
   }
   function store() {
     const value = secret.value;

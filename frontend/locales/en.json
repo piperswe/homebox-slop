@@ -6401,8 +6401,9 @@
     "auth_keyless": "No authentication",
     "connection_help": "Choose a provider and save the draft before adding an API key. To change the endpoint or sign-in method later, add a new connection.",
     "local": "Local server",
-    "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Only allow trusted users, including anyone who can sign in through OIDC.",
+    "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and OIDC users. Only allow trusted accounts.",
     "public_help": "Use a public HTTPS address. Local servers require closed registration and demo mode turned off.",
+    "catalog_price": "Catalog request (micro-USD)",
     "price_help": "Enter a cost per request for each model. Leave it blank for unknown pricing or enter 0 for a free model.",
     "price": "Cost per request (micro-USD)"
   }

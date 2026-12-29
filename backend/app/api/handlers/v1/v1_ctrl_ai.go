@@ -125,7 +125,7 @@ func (ctrl *V1Controller) HandleAIState() errchain.HandlerFunc {
 
 // HandleAIProviders godoc
 //
-//	@Summary	Get provider descriptors and grants
+//	@Summary	Get provider descriptors and available features
 //	@Tags		AI
 //	@Produce	json
 //	@Success	200	{object}	ai.Setup

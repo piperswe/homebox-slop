@@ -47,6 +47,13 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   await choose(page.getByRole("combobox", { name: "Credential source" }), "keyless");
   await button("Save draft").click();
   await expect(page.getByText(/models.example.test.*Fixed/)).toBeVisible();
+  await choose(page.getByRole("combobox", { name: "Provider", exact: true }), "cloudflare");
+  await button("Add connection").click();
+  const account = "0123456789abcdef0123456789abcdef";
+  await page.getByLabel("Cloudflare account ID").fill(account);
+  await button("Save draft").click();
+  await expect(page.getByText(account + " · Fixed")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("workers-ai.png"), fullPage: true });
   await button("Model profiles").click();
   await button("Add profile").click();
   await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "decisions");
@@ -55,9 +62,11 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   await page.getByLabel("Allow members to review selected tags").check();
   await button("Usage and costs").click();
   await page.getByLabel(/Cost per request/).fill("400");
+  await page.getByLabel(/OpenRouter.*Catalog request/).fill("0");
   await button("Save draft").click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await expect(page.getByLabel(/Cost per request/)).toHaveValue("400");
+  await expect(page.getByLabel(/OpenRouter.*Catalog request/)).toHaveValue("0");
   await button("Assignments").click();
   const tags = page.locator("[data-ai-settings] h3").filter({ hasText: "Tag suggestions" }).locator("..");
   await choose(tags.getByRole("combobox", { name: "Mode" }), "assigned");

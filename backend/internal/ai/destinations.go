@@ -129,7 +129,13 @@ func (p Options) target(gid uuid.UUID, c Connection) (Target, error) {
 		return Target{}, ErrInvalid
 	}
 	for model, price := range c.Prices {
-		if !validName(model) {
+		// Catalog listing has no model. The empty key cannot collide with
+		// a profile, which always requires a nonempty model ID.
+		if model == "" {
+			if price.Request == nil || price.InputPerMillion != nil || price.OutputPerMillion != nil {
+				return Target{}, ErrInvalid
+			}
+		} else if !validName(model) {
 			return Target{}, ErrInvalid
 		}
 		for _, n := range []*int64{price.Request, price.InputPerMillion, price.OutputPerMillion} {
@@ -152,11 +158,14 @@ func validHost(endpoint string, local bool) bool {
 		return false
 	}
 	host := u.Hostname()
+	if endpoint != u.String() || u.Host != strings.ToLower(u.Host) || strings.ContainsAny(u.Path, "; ") {
+		return false
+	}
 	if strings.HasSuffix(u.Host, ":") || strings.Contains(u.Path, "//") || strings.Contains(u.Path+"/", "/./") {
 		return false
 	}
 	if port := u.Port(); port != "" {
-		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 || strconv.FormatUint(n, 10) != port {
 			return false
 		}
 	}

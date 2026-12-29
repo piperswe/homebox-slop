@@ -19,7 +19,7 @@ type Destination struct {
 	Concurrency int      `json:"concurrency"`
 }
 
-// Setup is the collection-filtered form schema.
+// Setup describes the available adapters and instance capabilities.
 type Setup struct {
 	Manifest     ProviderManifest `json:"manifest"`
 	Destinations []Destination    `json:"destinations"`

@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"database/sql"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -128,8 +129,9 @@ func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 		if err != nil || u.Path != "/v1" && u.Path != "/api/v1" {
 			continue
 		}
+		ip, _ := netip.ParseAddr(u.Hostname())
 		id := "legacy-" + digest(base)[:16]
-		c := Connection{ID: id, Name: id, Provider: r.Provider, Endpoint: base, Source: sourceKeyless, Local: u.Scheme == "http", Timeout: 25, Attempts: 1, Concurrency: 1, Enabled: true}
+		c := Connection{ID: id, Name: id, Provider: r.Provider, Endpoint: base, Source: sourceKeyless, Local: u.Scheme == "http" || ip.Unmap().IsPrivate() || ip.Unmap().IsLoopback() || u.Hostname() == "localhost", Timeout: 25, Attempts: 1, Concurrency: 1, Enabled: true}
 		g, err := rt.options.target(scope.Group, c)
 		if err != nil || !slices.Contains(g.Features, r.Feature) {
 			continue

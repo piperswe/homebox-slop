@@ -12050,7 +12050,7 @@ const docTemplate = `{
                 "tags": [
                     "AI"
                 ],
-                "summary": "Get provider descriptors and grants",
+                "summary": "Get provider descriptors and available features",
                 "responses": {
                     "200": {
                         "description": "OK",

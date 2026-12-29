@@ -85,7 +85,7 @@ func (e *EmbeddingEngine) ForGroup(ctx context.Context, gid uuid.UUID) *Embeddin
 	if err == nil && !s.Managed && !e.runtime.ManagedOnly() {
 		return e
 	}
-	return e.scoped(ctx, s, actor, err == nil && s.Managed)
+	return e.scoped(ctx, s, actor, err == nil)
 }
 
 func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot, actor uuid.UUID, reuse bool) *EmbeddingEngine {
@@ -99,7 +99,7 @@ func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot, actor uuid.
 			*dst = &b
 		}
 	}
-	// Recheck grants and probe evidence before a cache hit. A revision
+	// Recheck connections and probe evidence before a cache hit. A revision
 	// identifies immutable spaces, but revocation can change availability
 	// independently. A build always gets its own worker and lease.
 	key := engineKey{s.Group(), actor, s.Revision, m.text != nil, m.photo != nil, m.region != nil, m.rerank != nil}

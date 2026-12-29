@@ -105,4 +105,22 @@ func TestNativeEmbeddingMigration(t *testing.T) {
 	s, blocked := rt.Migration(Scope{Group: uuid.New()})
 	require.NotEmpty(t, blocked)
 	require.Empty(t, s.Profiles)
+	// Keyed deployments must not expose their key in the migration preview,
+	// but the exact same vector contract can still reuse existing rows.
+	req, _ := requirement(FeatureSearch)
+	b := Binding{route: route{runtime: rt, target: template(protocolOpenAI), profile: Profile{Operation: opEmbed, Model: r.Model, Dimensions: r.Dimensions, OmitDimensions: true, QueryPrefix: r.QueryPrefix}}, data: rt.legacyData(r, req)}
+	require.True(t, b.matchesLegacyText())
+	b.data = b.data[:1]
+	require.False(t, b.matchesLegacyText())
+}
+
+func TestPrivateHTTPSMigration(t *testing.T) {
+	var cfg config.Config
+	cfg.Search.Driver = embeddingDriver
+	cfg.Search.Embedding = config.EmbeddingConf{Provider: protocolOpenAI, Model: "local", BaseURL: "https://192.168.1.2/v1", Dimensions: 2}
+	rt := Open(nil, &cfg, nil, nil)
+	settings, blocked := rt.Migration(Scope{Group: uuid.New()})
+	require.Empty(t, blocked)
+	require.Len(t, settings.Connections, 1)
+	require.True(t, settings.Connections[0].Local)
 }

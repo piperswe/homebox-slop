@@ -979,6 +979,16 @@
             <p>{{ t("ai.micro") }}</p>
             <p>{{ t("ai.price_help") }}</p>
             <template v-for="c in draft.connections" :key="c.id">
+              <label v-if="descriptor(c.provider)?.operations.includes('models')">
+                {{ c.name }} · {{ t("ai.catalog_price") }}
+                <input
+                  type="number"
+                  min="0"
+                  max="1000000000"
+                  :value="c.prices?.['']?.request"
+                  @change="setPrice(c.id, '', $event)"
+                />
+              </label>
               <label
                 v-for="model in new Set(draft.profiles.filter(p => p.connection === c.id && p.model).map(p => p.model))"
                 :key="model"

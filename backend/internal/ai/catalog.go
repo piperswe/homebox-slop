@@ -64,7 +64,7 @@ func (rt *Runtime) catalogRoute(ctx context.Context, scope Scope, id string, dra
 	}
 	// Changing key scope must make the previous private catalog unreachable,
 	// including from a still-open selector.
-	access := digest([]any{scope.Group, c.ID, c.CredentialVersion, g, c.Allow, c.Deny})
+	access := digest([]any{scope.Group, c.ID, c.CredentialVersion, g.destination(), g.Version, c.Allow, c.Deny})
 	r := route{runtime: rt, scope: scope, connection: c, target: g, feature: "catalog", profile: Profile{ID: c.ID, Operation: opList}, revision: rev, draft: draft, monthly: st.Active.MonthlyMicros}
 	return catalogRoute{route: r, access: access}, nil
 }

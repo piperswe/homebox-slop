@@ -18,12 +18,17 @@ func TestHouseholdDestinations(t *testing.T) {
 		c := Connection{Provider: protocolOpenAI, Endpoint: "https://example.com/v1", Source: sourceSecret}
 		_, err := rt.options.target(gid, c)
 		require.NoError(t, err)
-		for _, endpoint := range []string{"http://example.com", "https://localhost", "https://127.0.0.1", "https://user:key@example.com", "https://example.com/v1?key=secret", "https://example.com:99999", "https://127.1", "https://0x7f000001", "https://example.com/./api", "https://[fe80::1%25en0]"} {
+		for _, endpoint := range []string{"HTTPS://Example.com/v1", "https://example.com/v1 ", "https://example.com/v 1", "https://example.com:0443", "https://example.com/v1;x=1", "http://example.com", "https://localhost", "https://127.0.0.1", "https://user:key@example.com", "https://example.com/v1?key=secret", "https://example.com:99999", "https://127.1", "https://0x7f000001", "https://example.com/./api", "https://[fe80::1%25en0]"} {
 			c.Endpoint = endpoint
 			_, err = rt.options.target(gid, c)
 			require.Error(t, err, endpoint)
 		}
 		c.Local = true
+		if tc.registration || tc.demo {
+			c.Enabled = true
+			delayed := route{runtime: rt, connection: c, revision: 1}
+			require.ErrorIs(t, delayed.check(t.Context()), ErrPolicy)
+		}
 		for _, endpoint := range []string{"http://ollama:11434/v1", "http://127.0.0.1:8080", "https://[::1]", "http://192.168.0.3"} {
 			c.Endpoint = endpoint
 			_, err = rt.options.target(gid, c)

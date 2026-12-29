@@ -363,13 +363,22 @@ func (rt *Runtime) planFeature(plan *Impact, st State, f string, a Assignment) b
 // A narrower target must always go through the filtered renderer.
 func (b Binding) matchesLegacyText() bool {
 	rt := b.runtime
-	migration, _ := rt.Migration(b.scope)
-	profile := migration.Assignments[FeatureSearch].Profile
-	if profile == "" {
+	endpoint, err := b.endpoint()
+	if err != nil {
 		return false
 	}
-	legacy, err := rt.binding(b.scope, migration, b.revision, FeatureSearch, profile)
-	return err == nil && b.fingerprint() == legacy.fingerprint()
+	for _, r := range rt.deployment.Routes {
+		if !r.Available || r.Feature != FeatureSearch || r.Provider != b.target.Provider || r.Model != b.profile.Model || endpoint != rt.legacyEndpoints[FeatureSearch+"/"+r.Model] {
+			continue
+		}
+		// Compare the vector contract without exposing or copying the deployment key.
+		req, _ := requirement(FeatureSearch)
+		legacy := b
+		legacy.profile = Profile{Operation: opEmbed, Model: r.Model, Dimensions: r.Dimensions, OmitDimensions: !r.RequestDimensions, QueryPrefix: r.QueryPrefix}
+		legacy.data = rt.legacyData(r, req)
+		return b.fingerprint() == legacy.fingerprint()
+	}
+	return false
 }
 
 // Copy eligible generation-zero rows under the publication lock. The normal
