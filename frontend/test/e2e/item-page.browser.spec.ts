@@ -1,6 +1,7 @@
 import { expect, test } from "../playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { setUpItemAs, setupGarage } from "./garage-fixture";
+import { choose } from "./form-controls";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -265,11 +266,13 @@ test("attachments lead with one button and offer filters only once there are fil
   // A category that was chosen applies to everything added next.
   await panel.getByText("More ways to add").click();
   await expect(panel.getByRole("button", { name: "Record video" })).toBeVisible();
-  await panel.getByRole("combobox", { name: "Category" }).first().selectOption("receipt");
+  await choose(panel.getByRole("combobox", { name: "Category" }).first(), "receipt");
   await panel
     .getByTestId("attach-file-input")
     .setInputFiles([{ name: "receipt.txt", mimeType: "text/plain", buffer: Buffer.from("total 12.50") }]);
   await expect.poll(async () => (await kinds())["receipt.txt"]).toBe("receipt");
+  // The next upload can start once this one is done, not just stored.
+  await expect(panel.getByRole("button", { name: "Take photo" })).toBeEnabled();
   await panel
     .getByTestId("add-photo-input")
     .setInputFiles([{ name: "till.png", mimeType: "image/png", buffer: Buffer.concat([PNG, Buffer.from("till")]) }]);
@@ -287,7 +290,7 @@ for (const kind of ["item", "location"] as const) {
     const id = kind === "item" ? await data.create("Lamp") : await data.location("Loft");
     await page.goto(`/${kind}/${id}/edit`);
     await page.getByText("More ways to add").click();
-    await page.getByRole("combobox", { name: "Category" }).first().selectOption("receipt");
+    await choose(page.getByRole("combobox", { name: "Category" }).first(), "receipt");
     const types = async () => ((await data.read(id)).attachments as { type: string }[]).map(file => file.type);
     await page.evaluate(async base64 => {
       const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
@@ -519,6 +522,27 @@ test("service plans are offered only where they can be kept", async ({ page, req
   await expect(page.getByRole("menuitem", { name: "Set up this item as" })).toHaveCount(0);
 });
 
+test("a cable's service plans are unavailable only while Garage is off", async ({ page, request }) => {
+  const data = await setup(page, request, { cables: true });
+  const id = await data.create("Speaker wire");
+  const saved = await request.put(`/api/v1/entities/${id}/cable-profile`, {
+    headers: data.headers,
+    data: {
+      requestKey: crypto.randomUUID(),
+      profile: { kind: "bulk_wire_spool", lengthMm: 1800, lengthEvidence: "marked" },
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  const unavailable = page.getByText("This section or record is unavailable.");
+  await page.goto(`/item/${id}?tab=maintenance&section=plans`);
+  await expect(page.getByTestId("service-schedules")).toBeVisible();
+  await expect(unavailable).toHaveCount(0);
+  await data.configure(false);
+  await page.reload();
+  await expect(unavailable).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Maintenance" })).toHaveAttribute("aria-selected", "true");
+});
+
 test("a link to an existing wheel is not called unavailable while the wheel loads", async ({ page, request }) => {
   const data = await setup(page, request);
   const id = await data.create("Winter tire");
@@ -609,11 +633,12 @@ test("the buyer belongs to the item and the sale to Ownership, and neither loses
   // The sale becomes a gift with a month, and the buyer and sale notes stay.
   await openSale("Edit sale or disposal");
   await expect(costs.getByLabel("Source notes")).toHaveValue("");
-  await costs.getByLabel("Date precision").selectOption("month");
+  await choose(costs.getByLabel("Date precision"), "month");
   await costs.getByPlaceholder("YYYY-MM").fill("2025-03");
-  await costs.getByLabel("Disposition type").selectOption("gift");
+  await choose(costs.getByLabel("Disposition type"), "gift");
   await review();
   await costs.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(costs.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
   await expect(costs.getByText(/Gifted/).first()).toBeVisible();
   expect(await data.read(id)).toMatchObject({ soldTo: "Corrected buyer", soldNotes: "Paid in cash" });
   expect(await data.report(id)).toMatchObject({

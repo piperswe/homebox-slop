@@ -1083,9 +1083,10 @@
 
   // Sections a link can name although this item has nothing to show there.
   const missingSections = computed<SetupChoice[]>(() => {
-    if (context.value?.profile !== "ordinary") return [];
+    if (!context.value || context.value.profile === "vehicle") return [];
     const missing: SetupChoice[] = [];
     if (!plansShown.value || !garageEnabled.value) missing.push("plans");
+    if (context.value.profile !== "ordinary") return missing;
     // A reader still finds the ports that a device already has.
     if (!cableSetup.value && !(cablePanelShown.value && records.value?.equipment)) missing.push("cable");
     if (wheels.value && !wheels.value.panelVisible && !wheels.value.loading) missing.push("wheels");

@@ -275,7 +275,7 @@ test("provenance claims save their four choices", async ({ page, request }) => {
 test("a tire set saves its layout, covered positions and optional choices", async ({ page, request }) => {
   const { item, call } = await garage(page, request);
   const id = await item("Winter tires");
-  await page.goto(`/item/${id}?tab=equipment`);
+  await page.goto(`/item/${id}?tab=equipment&section=wheels`);
   await button(page, "Register wheel item").click();
   await choose(field(page, "Inventory kind"), "tire_set");
   await choose(field(page, "Wheel layout"), "four");
