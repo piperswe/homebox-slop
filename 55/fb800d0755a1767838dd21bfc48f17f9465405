@@ -1,0 +1,73 @@
+backend/internal/data/migrations/item_history_test.go
+  s_feac075a1dfd5f::t_144d67a3314a7f 1-104
+backend/internal/data/repo/item_history_actor.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 1-94
+backend/internal/core/services/contexts_test.go
+  s_feac075a1dfd5f::t_1117e30ec915d0 85-115
+backend/internal/core/services/service_exports.go
+  s_feac075a1dfd5f::t_99c43a66d4d2d3 41,299,489,2655-2658
+  s_feac075a1dfd5f::t_9c1b0493beefcf 2546
+backend/internal/data/repo/repos_all.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 31,64
+backend/internal/core/services/service_exports_history_test.go
+  s_feac075a1dfd5f::t_3c39eefb468241 1-52,54-159
+  s_feac075a1dfd5f::t_3ccb72efac72ec 53
+backend/internal/core/services/contexts.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 65,67-68,78-86,137-139
+  s_feac075a1dfd5f::t_1117e30ec915d0 87-103,141,162
+backend/internal/data/repo/repo_federated_credentials.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 234
+backend/internal/data/repo/repo_item_history.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 1-177
+backend/internal/data/migrations/postgres/20261231000046_item_history.sql
+  s_feac075a1dfd5f::t_38c23ef40a7bb7 1-29
+backend/internal/core/services/service_garage_test.go
+  s_feac075a1dfd5f::t_3c39eefb468241 644-655
+backend/internal/data/migrations/sqlite3/20261231000046_item_history.sql
+  s_feac075a1dfd5f::t_38c23ef40a7bb7 1-29
+backend/internal/mcp/server.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 565
+backend/internal/data/repo/repo_item_history_test.go
+  s_feac075a1dfd5f::t_1117e30ec915d0 1-17,20-157
+  s_feac075a1dfd5f::t_9c1b0493beefcf 18-19
+backend/internal/core/services/service_exports_history.go
+  s_feac075a1dfd5f::t_99c43a66d4d2d3 1-46,48-49,51-57,60-65,67-69
+  s_feac075a1dfd5f::t_9c1b0493beefcf 47,50
+  s_feac075a1dfd5f::t_d21ecb74585754 58-59,66
+backend/internal/data/repo/repo_users.go
+  s_feac075a1dfd5f::t_9c1b0493beefcf 105-114
+  s_feac075a1dfd5f::t_493013fe2bf3f0 101,104
+  s_feac075a1dfd5f::t_5a8ed954e498a2 102-103
+backend/internal/data/repo/repo_api_keys.go
+  s_feac075a1dfd5f::t_5a8ed954e498a2 133
+backend/internal/data/ent/hook/hook.go
+  s_feac075a1dfd5f::t_f88cb2400e94ea 1008-1019
+backend/internal/data/ent/itemhistory/itemhistory.go
+  s_feac075a1dfd5f::t_d4c614df4a8286 1-288
+backend/internal/data/ent/itemhistory/where.go
+  s_feac075a1dfd5f::t_0027f323872151 1-1238
+backend/internal/data/ent/migrate/schema.go
+  s_feac075a1dfd5f::t_5cea7a4aafd8b2 4467-4522,6235,6556-6557
+backend/internal/data/ent/predicate/predicate.go
+  s_feac075a1dfd5f::t_dfce3b91631fde 258-260
+backend/internal/data/ent/runtime/runtime.go
+  s_feac075a1dfd5f::t_1b830a1f289e94 91,4084-4152
+backend/internal/data/ent/schema/item_history.go
+  s_feac075a1dfd5f::t_35a0e7fc53370e 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55fb800d0755a1767838dd21bfc48f17f9465405",
+  "prompts": {},
+  "sessions": {
+    "s_feac075a1dfd5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edfe20ed-28d2-478a-9d39-49cb2c51780f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
