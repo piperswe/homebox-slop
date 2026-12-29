@@ -1,0 +1,133 @@
+frontend/locales/ko-KR.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 473
+frontend/locales/el-GR.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 499
+frontend/locales/nb-NO.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 2749
+  s_f032a5c9cdc271::t_9c5ff30eed3d94 1831
+frontend/locales/ca.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 555
+frontend/locales/zh-TW.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 472
+frontend/components/Item/CableBatchForm.vue
+  s_f032a5c9cdc271::t_524be64efade12 152-153
+frontend/locales/ja-JP.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 888
+frontend/pages/template/[id].vue
+  s_f032a5c9cdc271::t_78ec2e34d0a737 355
+frontend/components/Garage/EnergyPanel.vue
+  s_f032a5c9cdc271::t_254f9646ada428 328-331
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 14
+frontend/locales/hu.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 509
+backend/internal/mcp/tools/cables.go
+  s_f032a5c9cdc271::t_e6b0b70a53ae89 26
+frontend/locales/kmr.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 437
+frontend/locales/ar-AA.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 437
+frontend/components/Template/CreateModal.vue
+  s_f032a5c9cdc271::t_78ec2e34d0a737 73
+frontend/locales/pt-BR.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 488
+backend/internal/core/services/service_exports_test.go
+  s_f032a5c9cdc271::t_3d6f9d59c1d471 683
+frontend/lib/garage-energy.test.ts
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 2,18-20
+  s_f032a5c9cdc271::t_c8b8916825c8e7 21
+frontend/locales/de.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 787
+frontend/pages/item/[id]/index/edit.vue
+  s_f032a5c9cdc271::t_3d6f9d59c1d471 923
+  s_f032a5c9cdc271::t_78ec2e34d0a737 1200
+backend/internal/data/repo/repo_group.go
+  s_f032a5c9cdc271::t_f05737d65aba61 699
+frontend/locales/zh-CN.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 884
+backend/internal/data/repo/repo_entity_types.go
+  s_f032a5c9cdc271::t_f05737d65aba61 18
+frontend/locales/fr.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 791
+backend/internal/data/repo/repo_tags.go
+  s_f032a5c9cdc271::t_254f9646ada428 22
+  s_f032a5c9cdc271::t_8ca9b5caded29f 21
+  s_f032a5c9cdc271::t_f05737d65aba61 20
+frontend/locales/da-DK.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 888
+frontend/locales/id-ID.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 261
+frontend/locales/fi-FI.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 423
+frontend/lib/garage-energy.ts
+  s_f032a5c9cdc271::t_9c5ff30eed3d94 37-43
+frontend/locales/en.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 3493
+  s_f032a5c9cdc271::t_9c5ff30eed3d94 1056,2412
+frontend/locales/sk-SK.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 884
+backend/internal/data/repo/repo_cables.go
+  s_f032a5c9cdc271::t_f05737d65aba61 41,43-46,56-59
+frontend/locales/cs-CZ.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 884
+frontend/components/Form/DatePicker.vue
+  s_f032a5c9cdc271::t_2b20428c01bdf6 14,30
+frontend/locales/th-TH.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 154
+frontend/locales/pt-PT.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 400
+frontend/locales/uk-UA.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 499
+frontend/components/Maintenance/EditModal.vue
+  s_f032a5c9cdc271::t_9c5ff30eed3d94 162-170
+frontend/components/Item/View/table/columns.ts
+  s_f032a5c9cdc271::t_4271276ea5c5ca 241
+frontend/locales/ru.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 521
+frontend/locales/sv.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 499
+frontend/locales/it.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 546
+frontend/locales/ro-RO.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 254
+frontend/locales/es.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 529
+frontend/locales/pl.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 862
+frontend/pages/location/[id]/index/edit.vue
+  s_f032a5c9cdc271::t_78ec2e34d0a737 500
+  s_f032a5c9cdc271::t_3d6f9d59c1d471 335
+frontend/lib/copy.test.ts
+  s_f032a5c9cdc271::t_f05737d65aba61 118
+  s_f032a5c9cdc271::t_5beba0bd202f7f 171-182
+  s_f032a5c9cdc271::t_84fd0a7b04455c 183-184
+frontend/locales/lt-LT.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 499
+frontend/locales/nl.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 611
+frontend/locales/zh-HK.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 57
+frontend/locales/bg-BG.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 501
+frontend/locales/tr.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 501
+frontend/locales/sl.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 190
+frontend/locales/zh-MO.json
+  s_f032a5c9cdc271::t_4271276ea5c5ca 275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db6c07727b0bf798c7e58fd7d40c50b480d73a55",
+  "prompts": {},
+  "sessions": {
+    "s_f032a5c9cdc271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03f36f25-9a18-4a8f-8894-9b792f15e620",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
