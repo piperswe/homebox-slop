@@ -492,6 +492,12 @@ test("setup that an item cannot take is neither offered nor opened by a link", a
   }
   expect((await offers()).filter(text => /^(Wheel|Service)/.test(text.trim()))).toEqual([]);
 
+  const oldLot = await data.create("Old leads", { quantity: 3 });
+  await data.update(oldLot, { quantity: 3, archived: true });
+  await page.goto(`/item/${oldLot}?tab=equipment&section=cable`);
+  await expect(unavailable).toBeVisible();
+  expect(await offers()).toEqual([]);
+
   // A lot splits into whole units, and at most 500 of them.
   for (const quantity of [2.5, 501]) {
     const lot = await data.create(`Lot of ${quantity}`);
@@ -511,6 +517,32 @@ test("service plans are offered only where they can be kept", async ({ page, req
   await page.getByRole("button", { name: "More actions", exact: true }).click();
   await expect(page.getByRole("menuitem").first()).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Set up this item as" })).toHaveCount(0);
+});
+
+test("a link to an existing wheel is not called unavailable while the wheel loads", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.create("Winter tire");
+  const saved = await request.put(`/api/v1/entities/${id}/wheel-item`, {
+    headers: data.headers,
+    data: { kind: "tire", requestKey: crypto.randomUUID() },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  await data.configure(false);
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  let asked = false;
+  await page.route(/\/api\/v1\/entities\/[^/]+\/wheel-item$/, async route => {
+    asked = true;
+    await held;
+    await route.continue();
+  });
+  await page.goto(`/item/${id}?tab=equipment&section=wheels`);
+  await expect.poll(() => asked).toBe(true);
+  await expect(page.getByRole("tab", { name: "Equipment" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("This section or record is unavailable.")).toHaveCount(0);
+  release();
+  await expect(page.locator("#item-wheels")).toBeVisible();
+  await expect(page.getByText("This section or record is unavailable.")).toHaveCount(0);
 });
 
 test("a vehicle's missing sale facts lead to Ownership, where they are entered", async ({ page, request }) => {
@@ -784,6 +816,14 @@ test("creating an item never picks a location on its own", async ({ page, reques
   await page.goto(`/item/${parent}`);
   await page.getByRole("button", { name: "Create Subitem" }).click();
   await expect(location).toHaveText("Garage shelf");
+
+  // A parent without a place gives its subitem none, so one has to be chosen.
+  const unplaced = await data.create("Loose kit");
+  await page.goto(`/item/${unplaced}`);
+  await page.getByRole("button", { name: "Create Subitem" }).click();
+  await dialog.getByLabel("Item Name").fill("Loose part");
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(location).toHaveAttribute("aria-invalid", "true");
 });
 
 test("default locations wait for the list and belong to the parent that is chosen by then", async ({

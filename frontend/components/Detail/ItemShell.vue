@@ -1015,7 +1015,12 @@
       !context.value.identityLocked
   );
   // Reading the library shows the ports of a single item; only a writer can split a lot.
-  const cableSetup = computed(() => cableEligible.value && context.value?.cableAccess === "write");
+  const cableSetup = computed(
+    () =>
+      cableEligible.value &&
+      context.value?.cableAccess === "write" &&
+      (item.value?.quantity === 1 || !item.value?.archived)
+  );
   const cablePanelShown = computed(
     () => (single.value && cableEligible.value) || (cableSetup.value && asked.has("cable"))
   );
@@ -1080,10 +1085,10 @@
   const missingSections = computed<SetupChoice[]>(() => {
     if (context.value?.profile !== "ordinary") return [];
     const missing: SetupChoice[] = [];
-    if (!plansShown.value) missing.push("plans");
+    if (!plansShown.value || !garageEnabled.value) missing.push("plans");
     // A reader still finds the ports that a device already has.
     if (!cableSetup.value && !(cablePanelShown.value && records.value?.equipment)) missing.push("cable");
-    if (wheels.value && !wheels.value.panelVisible) missing.push("wheels");
+    if (wheels.value && !wheels.value.panelVisible && !wheels.value.loading) missing.push("wheels");
     return missing;
   });
   const features = computed<DetailFeatures>(() => ({

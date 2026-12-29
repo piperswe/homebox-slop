@@ -976,8 +976,9 @@
     }
 
     // Items must live somewhere, but a top-level location has no parent, and a
-    // subitem is wherever its parent is.
-    if (!selectedEntityType.value?.isLocation && !form.location?.id && !form.parentId) {
+    // subitem is wherever its parent is, if that has a place.
+    const inherited = form.parentId && inheritedLocation.value?.locationId;
+    if (!selectedEntityType.value?.isLocation && !form.location?.id && !inherited) {
       locationMissing.value = true;
       await nextTick();
       locationField.value?.focus();

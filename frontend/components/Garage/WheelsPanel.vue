@@ -279,7 +279,7 @@
     emit("changed", props.itemId);
     await load();
   }
-  defineExpose({ panelVisible: isVisible, refreshSnapshots });
+  defineExpose({ panelVisible: isVisible, loading: initialLoading, refreshSnapshots });
 </script>
 
 <template>
