@@ -222,7 +222,40 @@ test("deleting a location names the action, says what is kept, and keeps it", as
     expect(child.status()).toBe(200);
     expect((await child.json()).parent ?? null).toBeNull();
   } finally {
-    await deleteEntities(page, [childId!]);
+    await deleteEntities(page, [id!, childId!]);
+  }
+});
+
+test("deleting from an outdated link names what the entry is now", async ({ page }) => {
+  const [locationId] = await createLocations(page, [`Converted ${randomUUID()}`]);
+  const created = await page.request.post("/api/v1/entities", {
+    headers: { Authorization: token },
+    data: { name: `Converted ${randomUUID()}`, quantity: 1 },
+  });
+  expect(created.ok()).toBeTruthy();
+  const itemId = (await created.json()).id as string;
+  try {
+    for (const [path, title, message] of [
+      [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept"],
+      [`/location/${itemId}`, "Delete Item", "delete this item"],
+    ] as const) {
+      await page.goto(path);
+      const remove = page.getByRole("main").getByRole("button", { name: "Delete", exact: true });
+      const more = page.getByRole("main").getByRole("button", { name: "More actions", exact: true });
+      await expect(remove.or(more).first()).toBeVisible();
+      if (await remove.isVisible()) await remove.click();
+      else {
+        await more.click();
+        await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+      }
+      const dialog = page.getByRole("alertdialog", { name: title, exact: true });
+      await expect(dialog).toContainText(message);
+      await expect(dialog.getByRole("button", { name: title, exact: true })).toHaveClass(/\bbg-destructive\b/);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  } finally {
+    await deleteEntities(page, [locationId!, itemId]);
   }
 });
 
@@ -276,7 +309,11 @@ test("a long action label wraps inside the dialog on a narrow screen", async ({ 
 
 test("the demo wipe error has one button, and later confirmations keep their own style", async ({ page }) => {
   const status = await (await page.request.get("/api/v1/status")).json();
-  await page.route("**/api/v1/status", route => route.fulfill({ json: { ...status, demo: true } }));
+  const answered = Promise.withResolvers<void>();
+  await page.route("**/api/v1/status", async route => {
+    await answered.promise;
+    await route.fulfill({ json: { ...status, demo: true } });
+  });
   let wipes = 0;
   page.on("request", request => {
     if (request.url().endsWith("/actions/wipe-inventory")) wipes++;
@@ -288,6 +325,8 @@ test("the demo wipe error has one button, and later confirmations keep their own
 
   for (const close of ["button", "Escape"]) {
     await wipe.press("Enter");
+    // The first press comes before the server has said that this is a demo, and must wait for that.
+    answered.resolve();
     await expect(alert).toContainText("cannot be wiped whilst Homebox is in demo mode");
     await expect(alert.getByRole("button")).toHaveCount(1);
     await expect(ok).toBeFocused();

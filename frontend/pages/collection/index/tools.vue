@@ -278,10 +278,11 @@
   const api = useUserApi();
   const confirm = useConfirm();
   const pubApi = usePublicApi();
-  const { data: status } = useAsyncData(async () => {
+  const statusRequest = useAsyncData(async () => {
     const { data, error } = await pubApi.status();
     return error ? null : data;
   });
+  const { data: status } = statusRequest;
 
   const getBillOfMaterials = () => {
     const url = api.reports.billOfMaterialsURL(prefs.value.collectionId ?? undefined);
@@ -295,7 +296,7 @@
 
   const ensureAssetIDs = async () => {
     const { isCanceled } = await confirm.open({
-      title: t("tools.actions_set.ensure_ids_button"),
+      title: t("tools.actions_set.ensure_ids"),
       message: t("tools.actions_set.ensure_ids_confirm"),
       tone: "default",
     });
@@ -337,7 +338,7 @@
 
   const ensureImportRefs = async () => {
     const { isCanceled } = await confirm.open({
-      title: t("tools.actions_set.ensure_import_refs_button"),
+      title: t("tools.actions_set.ensure_import_refs"),
       message: t("tools.import_export_set.import_ref_confirm"),
       tone: "default",
     });
@@ -358,7 +359,7 @@
 
   const resetItemDateTimes = async () => {
     const { isCanceled } = await confirm.open({
-      title: t("tools.actions_set.zero_datetimes_button"),
+      title: t("tools.actions_set.zero_datetimes"),
       message: t("tools.actions_set.zero_datetimes_confirm"),
       tone: "destructive",
     });
@@ -379,7 +380,7 @@
 
   const setPrimaryPhotos = async () => {
     const { isCanceled } = await confirm.open({
-      title: t("tools.actions_set.set_primary_photo_button"),
+      title: t("tools.actions_set.set_primary_photo"),
       message: t("tools.actions_set.set_primary_photo_confirm"),
       tone: "default",
     });
@@ -576,6 +577,10 @@
   }
 
   const wipeInventory = async () => {
+    // Until the status arrives, demo mode is unknown and the wipe form would open by mistake.
+    const { signal } = backupScope;
+    await statusRequest;
+    if (signal.aborted) return;
     if (status.value?.demo) {
       await confirm.alert({
         title: t("confirm.demo_wipe_title"),
