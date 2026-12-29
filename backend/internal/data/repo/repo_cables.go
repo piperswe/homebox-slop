@@ -38,11 +38,12 @@ var (
 	// ErrCableHistory covers the changes that would rewrite recorded history.
 	// Every CableHistoryError is one.
 	ErrCableHistory = errors.New("this part of the cable is kept for its history")
-	// ErrCableStockHistory, ErrCableTestHistory and ErrCableLinkHistory say which
-	// records keep a part of the cable as it is.
+	// ErrCableStockHistory means that recorded stock keeps a spool a spool.
 	ErrCableStockHistory = &CableHistoryError{Code: "cable_has_stock", reason: "this spool has recorded stock, so it has to stay a spool"}
-	ErrCableTestHistory  = &CableHistoryError{Code: "cable_has_tests", reason: "this cable has recorded tests, so its connectors, configurations and paths cannot change"}
-	ErrCableLinkHistory  = &CableHistoryError{Code: "cable_has_connections", reason: "this cable has recorded connections, so its connectors, configurations and paths cannot change"}
+	// ErrCableTestHistory means that recorded tests keep the parts they name.
+	ErrCableTestHistory = &CableHistoryError{Code: "cable_has_tests", reason: "this cable has recorded tests, so its connectors, configurations and paths cannot change"}
+	// ErrCableLinkHistory means that recorded connections keep the parts they name.
+	ErrCableLinkHistory = &CableHistoryError{Code: "cable_has_connections", reason: "this cable has recorded connections, so its connectors, configurations and paths cannot change"}
 )
 
 // CableHistoryError names the records that keep a cable as it is. The code is
@@ -52,9 +53,11 @@ type CableHistoryError struct {
 	reason string
 }
 
-func (e *CableHistoryError) Error() string     { return e.reason }
+func (e *CableHistoryError) Error() string { return e.reason }
+func (e *CableHistoryError) Unwrap() error { return ErrCableHistory }
+
+// ErrorCode is the code that the API sends beside the message.
 func (e *CableHistoryError) ErrorCode() string { return e.Code }
-func (e *CableHistoryError) Unwrap() error     { return ErrCableHistory }
 
 type CableSave struct {
 	RequestKey       string         `json:"requestKey"       validate:"required,max=128"`

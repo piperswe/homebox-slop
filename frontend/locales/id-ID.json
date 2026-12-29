@@ -258,6 +258,7 @@
         "attachment": "Lampiran",
         "attachments": "Lampiran",
         "changes_persisted_immediately": "Perubahan lampiran akan segera disimpan",
+        "created_at": "Dibuat Pada",
         "custom_fields": "Informasi Tambahan",
         "delete_attachment_confirm": "Apa Anda yakin ingin menghapus ini?",
         "delete_item_confirm": "Anda yakin akan menghapus butir ini?",

@@ -498,6 +498,7 @@
     "attachment": "Ek",
     "attachments": "Ekler",
     "changes_persisted_immediately": "Eklerde yapılan değişiklikler hemen kaydedilecektir",
+    "created_at": "Oluşturulma",
     "custom_fields": "Özel Alanlar",
     "delete_attachment_confirm": "Bu eki silmek istediğinizden emin misiniz?",
     "delete_item_confirm": "Bu öğeyi silmek istediğinizden emin misiniz?",

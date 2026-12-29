@@ -115,6 +115,7 @@ describe("English copy", () => {
       using(/\bcreat(e|ed|es|ing)\b/i, [
         // The time stamp of a record or a file.
         "global.created",
+        "items.created_at",
         "components.item.attachment_preview.embedded_metadata.fields.created",
         "profile.api_key_created",
         "profile.passkeys.created",
@@ -165,6 +166,20 @@ it("has only messages that can be shown", () => {
     }
   }
   expect(broken.join("\n")).toBe("");
+});
+
+it("names every column of the item table", () => {
+  // The column picker builds these keys from the columns' ids.
+  const columns = readFileSync(
+    fileURLToPath(new URL("../components/Item/View/table/columns.ts", import.meta.url)),
+    "utf8"
+  );
+  const ids = [...columns.matchAll(/^\s+id: "(\w+)"/gm)].map(match => match[1]!);
+  expect(ids).toContain("createdAt");
+  const keys = ids
+    .filter(id => id !== "select" && id !== "actions")
+    .map(id => "items." + id.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase()));
+  expect(keys.filter(key => !english[key])).toEqual([]);
 });
 
 describe("the other languages", () => {

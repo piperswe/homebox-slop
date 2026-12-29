@@ -11,7 +11,7 @@
     type GarageEnergyInterval,
   } from "~/lib/api/types/data-contracts";
   import type { QueryValue } from "~/lib/api/base/urls";
-  import { formatEnergyDecimal } from "~/lib/garage-energy";
+  import { formatEnergyDecimal, roundEnergyRate } from "~/lib/garage-energy";
 
   const props = defineProps<{ itemId: string }>();
   const emit = defineEmits<{ changed: [] }>();
@@ -325,8 +325,10 @@
               <p v-if="costDistance === 'km' ? cost.perKm : cost.perMile">
                 {{
                   $t("garage.energy.cost_rate", {
-                    cost: formatEnergyDecimal((costDistance === "km" ? cost.perKm : cost.perMile)!, locale, 8),
-                    currency: cost.currency,
+                    cost: fmtMoney(
+                      roundEnergyRate((costDistance === "km" ? cost.perKm : cost.perMile)!),
+                      cost.currency
+                    ),
                     unit: costDistance,
                   })
                 }}

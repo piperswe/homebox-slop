@@ -23,7 +23,7 @@ func cableFailure(err error) error {
 		return nil
 	case errors.As(err, &history):
 		// The same change fails again, so there is nothing to refresh or retry.
-		return NewStructuredError("conflict", history.Error(), map[string]any{"reason": history.Code})
+		return NewStructuredError("conflict", history.Error(), map[string]any{"historyCode": history.Code})
 	case errors.Is(err, repo.ErrCableAccess), errors.Is(err, repo.ErrCableDisabled):
 		return NewStructuredError("forbidden", "Cable library access required")
 	case ent.IsNotFound(err):

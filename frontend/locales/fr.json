@@ -788,6 +788,7 @@
         "attachment": "Pièce jointe",
         "attachments": "Pièces jointes",
         "changes_persisted_immediately": "Les changements de pièces jointes vont être sauvegardés immédiatement",
+        "created_at": "Créé à",
         "custom_fields": "Champs personnalisés",
         "delete_attachment_confirm": "Confirmez-vous vouloir supprimer cette pièce jointe ?",
         "delete_item_confirm": "Êtes-vous certain de vouloir supprimer cet article ?",

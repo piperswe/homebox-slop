@@ -881,6 +881,7 @@
         "attachment": "附件",
         "attachments": "附件",
         "changes_persisted_immediately": "对附件的更改将会立即保存",
+        "created_at": "创建时间",
         "custom_fields": "自定义字段",
         "decrease_quantity": "减少数量",
         "delete_attachment_confirm": "确定要删除此附件吗？",

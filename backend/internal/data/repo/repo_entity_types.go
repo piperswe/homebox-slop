@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
+// ErrEntityTypeInUse means that items or locations still have this type.
 var ErrEntityTypeInUse = errors.New("item type is in use")
 
 type EntityTypeRepository struct {

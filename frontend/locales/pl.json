@@ -859,6 +859,7 @@
         "attachment": "Załącznik",
         "attachments": "Załączniki",
         "changes_persisted_immediately": "Zmiany w załącznikach zostaną natychmiast zapisane",
+        "created_at": "Data utworzenia",
         "custom_fields": "Pola niestandardowe",
         "delete_attachment_confirm": "Czy na pewno chcesz usunąć ten załącznik?",
         "delete_item_confirm": "Czy na pewno chcesz usunąć ten przedmiot?",

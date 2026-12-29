@@ -420,6 +420,7 @@
         "attachment": "Liite",
         "attachments": "Liitteet",
         "changes_persisted_immediately": "Liitteiden muutokset tallennetaan välittömästi",
+        "created_at": "Luotu",
         "custom_fields": "Mukautetut kentät",
         "delete_attachment_confirm": "Haluatko varmasti poistaa tämän liitteen?",
         "delete_item_confirm": "Haluatko varmasti poistaa tämän esineen?",

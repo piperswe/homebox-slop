@@ -719,6 +719,7 @@ var ErrCollectionNeedsOwner = errors.New("a shared collection must retain an own
 // has the required role inside the membership mutation transaction.
 var ErrCollectionMembershipChanged = errors.New("only the owner of this collection can perform this action")
 
+// ErrLastCollectionMember means that removing this member would leave nobody in the collection.
 var ErrLastCollectionMember = errors.New("cannot remove the last member of the collection")
 
 var ErrLeaveNeedsOwner = errors.New("cannot remove yourself without another collection owner")

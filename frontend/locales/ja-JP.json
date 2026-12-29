@@ -885,6 +885,7 @@
     "attachment": "添付ファイル",
     "attachments": "添付ファイル",
     "changes_persisted_immediately": "添付ファイル項目は、追加や変更をした時点で、すぐに保存されます",
+    "created_at": "作成日",
     "custom_fields": "カスタム項目",
     "decrease_quantity": "数量を減らす",
     "delete_attachment_confirm": "この添付ファイルを削除しますか？",

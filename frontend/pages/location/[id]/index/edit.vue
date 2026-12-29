@@ -332,7 +332,7 @@
   function addField() {
     item.value.fields.push({
       id: null,
-      name: "Field Name",
+      name: t("components.template.form.field_name"),
       type: "text",
       textValue: "",
       numberValue: 0,
@@ -497,7 +497,7 @@
           </div>
           <div class="mt-4 flex justify-end px-5 pb-4">
             <Button size="sm" @click="addField">
-              {{ $t("global.add") }}
+              {{ $t("components.template.form.add_field") }}
             </Button>
           </div>
         </BaseCard>

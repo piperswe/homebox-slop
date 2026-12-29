@@ -124,7 +124,6 @@
                 "product_tooltip_input_barcode": "Vul outomaties met 'n handmatig verskafde strepieskode",
                 "product_tooltip_scan_barcode": "Outomaties invul met 'n strepieskode van 📷",
                 "rotate_photo": "Draai foto",
-                "set_as_primary_photo": "Stel as { isPrimary, select, true {nie-} false {} ander {}}hooffoto",
                 "toast": {
                     "create_failed": "Kon nie {type} skep nie"
                 }

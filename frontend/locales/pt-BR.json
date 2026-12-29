@@ -485,6 +485,7 @@
         "attachment": "Anexo",
         "attachments": "Anexos",
         "changes_persisted_immediately": "Alterações nos anexos serão salvas imediatamente",
+        "created_at": "Criado em",
         "custom_fields": "Campos Personalizados",
         "delete_attachment_confirm": "Tem certeza que deseja deletar este anexo?",
         "delete_item_confirm": "Tem certeza que deseja deletar este item?",
@@ -756,10 +757,6 @@
     "scanner_ar": {
         "ar_mode": "Modo RA",
         "back": "Voltar",
-        "child_items": "{count, plural, one {child item} outro {child items}}",
-        "children": "{count, plural, um {sub-location} outros {sub-locations}}",
-        "items": "{count, plural, este {item} outros {items}}",
-        "items_in_location": "{count, plural, este {item} outros {items}}",
         "more": "mais",
         "not_found": "Item não encontrado",
         "qty": "Qtdd",

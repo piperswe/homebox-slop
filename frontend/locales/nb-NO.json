@@ -1828,7 +1828,7 @@
       "liters_100_km": "{value} l/100 km",
       "kwh_per_distance": "{value} kWh/100 {unit} · {basis}",
       "estimated_charge": "Anslått energiforbruk mellom like batterinivåer.",
-      "cost_rate": "{cost} {currency}/{unit} registrert for dette intervallet",
+      "cost_rate": "{cost}/{unit} registrert for dette intervallet",
       "earlier_intervals": "Tidligere intervaller: {count}. Velg en kortere periode for å se dem.",
       "gaps": {
         "missing_event": "Det mangler en fylling eller ladeøkt.",
@@ -2746,6 +2746,7 @@
     "video": "Video",
     "attachments": "Vedlegg",
     "changes_persisted_immediately": "Endringer i vedlegg lagres umiddelbart",
+    "created_at": "Opprettet",
     "custom_fields": "Egendefinerte felt",
     "decrease_quantity": "Reduser antallet",
     "delete_attachment_confirm": "Vil du slette dette vedlegget?",

@@ -34,3 +34,10 @@ export function energyInstants(value: string, timeZone: string): string[] {
 export function formatEnergyDecimal(value: string, locale: string, maximumFractionDigits = 3) {
   return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(Number(value));
 }
+
+/** A price per distance is a quotient with many digits. Eight decimals are enough, without the zeros at the end. */
+export function roundEnergyRate(value: string) {
+  return Number(value)
+    .toFixed(8)
+    .replace(/\.?0+$/, "");
+}

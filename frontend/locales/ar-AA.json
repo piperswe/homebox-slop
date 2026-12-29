@@ -434,6 +434,7 @@
         "attachment": "مرفق",
         "attachments": "المرفقات",
         "changes_persisted_immediately": "سيتم حفظ تغييرات المرفقات فورًا",
+        "created_at": "تاريخ الإنشاء",
         "custom_fields": "الحقول المخصصة",
         "delete_attachment_confirm": "هل أنت متأكد من رغبتك في حذف هذا المرفق؟",
         "delete_item_confirm": "هل أنت متأكد من رغبتك في حذف هذا العنصر؟",

@@ -885,6 +885,7 @@
     "attachment": "Vedhæftning",
     "attachments": "Vedhæftninger",
     "changes_persisted_immediately": "Ændringer af vedhæftede filer gemmes med det samme",
+    "created_at": "Oprettet den",
     "custom_fields": "Brugerdefinerede felter",
     "decrease_quantity": "Reducér mængden",
     "delete_attachment_confirm": "Er du sikker på du vil slette denne vedhæftede fil?",

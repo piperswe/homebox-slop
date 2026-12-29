@@ -552,6 +552,7 @@
         "attachment": "Adjunt",
         "attachments": "Documents adjunts",
         "changes_persisted_immediately": "Els canvis als fitxers adjunts es desaran immediatament",
+        "created_at": "Creat a",
         "custom_fields": "Camps personalitzats",
         "description": "Descripció",
         "details": "Detalls",

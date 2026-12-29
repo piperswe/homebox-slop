@@ -496,6 +496,7 @@
         "attachment": "Bilaga",
         "attachments": "Bilagor",
         "changes_persisted_immediately": "Ändringar av bilagor sparas omedelbart",
+        "created_at": "Skapat",
         "custom_fields": "Egna fält",
         "delete_attachment_confirm": "Är du säker på att du vill radera bilagan?",
         "delete_item_confirm": "Är du säker på att du vill radera detta objekt?",

@@ -506,6 +506,7 @@
         "attachment": "Melléklet",
         "attachments": "Mellékletek",
         "changes_persisted_immediately": "A mellékletek módosításai azonnal mentésre kerülnek",
+        "created_at": "Létrehozás dátuma",
         "custom_fields": "Egyedi mezők",
         "delete_attachment_confirm": "Biztos törlöd ezt a mellékletet?",
         "delete_item_confirm": "Biztosan törlöd ezt az elemet?",

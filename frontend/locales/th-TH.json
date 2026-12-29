@@ -151,6 +151,7 @@
         "attachment": "ไฟล์แนบ",
         "attachments": "ไฟล์แนบ",
         "changes_persisted_immediately": "การเปลี่ยนแปลงไฟล์แนบจะถูกบันทึกทันที",
+        "created_at": "สร้างเมื่อ",
         "custom_fields": "ฟิลด์ที่กำหนดเอง",
         "description": "รายละเอียด",
         "details": "รายละเอียด",

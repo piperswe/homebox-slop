@@ -469,6 +469,7 @@
         "attachment": "附件",
         "attachments": "附件",
         "changes_persisted_immediately": "附件變更將立即儲存",
+        "created_at": "建立於",
         "custom_fields": "自訂欄位",
         "delete_attachment_confirm": "是否確認刪除此附件？",
         "delete_item_confirm": "是否確認刪除此物品？",

@@ -881,6 +881,7 @@
         "attachment": "Příloha",
         "attachments": "Přílohy",
         "changes_persisted_immediately": "Změny v přílohách budou uloženy okamžitě",
+        "created_at": "Vytvořeno",
         "custom_fields": "Vlastní pole",
         "decrease_quantity": "Snížit množství",
         "delete_attachment_confirm": "Opravdu chcete tuto přílohu odstranit?",

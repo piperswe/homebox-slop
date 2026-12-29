@@ -54,6 +54,7 @@
     },
     "items": {
         "add": "添加",
+        "created_at": "創建於",
         "custom_fields": "自訂欄位",
         "field_selector": "欄位選擇器",
         "field_value": "欄位值",

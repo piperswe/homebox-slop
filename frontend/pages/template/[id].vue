@@ -352,7 +352,7 @@
             "
           >
             <MdiPlus class="mr-1 size-4" />
-            {{ $t("global.add") }}
+            {{ $t("components.template.form.add_field") }}
           </Button>
         </div>
         <div v-if="updateData.fields.length > 0" class="flex flex-col gap-2">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { energyInstants, formatEnergyDecimal } from "./garage-energy";
+import { energyInstants, formatEnergyDecimal, roundEnergyRate } from "./garage-energy";
 
 describe("Garage energy formatting", () => {
   it("interprets calendar inputs in the collection's time zone", () => {
@@ -14,5 +14,9 @@ describe("Garage energy formatting", () => {
 
   it("writes amounts of fuel in the user's language", () => {
     expect(formatEnergyDecimal("7.84048611", "de-DE")).toBe("7,84");
+  });
+
+  it("rounds a price per distance to eight decimals and drops the zeros at the end", () => {
+    expect(["0.0333333333333", "0.125", "100", "0"].map(roundEnergyRate)).toEqual(["0.03333333", "0.125", "100", "0"]);
   });
 });

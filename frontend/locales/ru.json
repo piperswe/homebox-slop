@@ -518,6 +518,7 @@
         "attachment": "Вложение",
         "attachments": "Вложения",
         "changes_persisted_immediately": "Изменения во вложениях будут сохранены сразу же",
+        "created_at": "Создано",
         "custom_fields": "Настраиваемые поля",
         "delete_attachment_confirm": "Вы уверены, что хотите удалить это вложение?",
         "delete_item_confirm": "Вы уверены, что хотите удалить этот элемент?",

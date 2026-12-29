@@ -150,13 +150,7 @@
       invocation === scope && scopeCurrent() && !signal.aborted && activeDialog.value === DialogID.EditMaintenance;
     validationError.value = "";
     dateAsked.value = true;
-    if (!entry.name.trim()) validationError.value = t("maintenance.modal.name_needed");
-    if (dateNeeded.value || validationError.value) return;
     const cost = decimalCost(entry.cost);
-    if (cost === null) {
-      validationError.value = t("maintenance.modal.invalid_cost");
-      return;
-    }
 
     function typedCost(raw: string) {
       if (!raw.trim()) return null;
@@ -165,10 +159,15 @@
     }
     const estimatedCost = typedCost(entry.estimatedCost);
     const actualCost = typedCost(entry.actualCost);
-    if (estimatedCost === undefined || actualCost === undefined) {
-      validationError.value = t("maintenance.modal.invalid_cost");
-      return;
-    }
+    const badCost = cost === null || estimatedCost === undefined || actualCost === undefined;
+    // Everything that is missing or wrong is named at once.
+    validationError.value = [
+      !entry.name.trim() && t("maintenance.modal.name_needed"),
+      badCost && t("maintenance.modal.invalid_cost"),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (badCost || validationError.value || dateNeeded.value) return;
     const { id, name, completedDate, scheduledDate, description } = entry;
     const body = {
       name,

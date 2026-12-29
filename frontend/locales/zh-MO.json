@@ -272,6 +272,7 @@
         "attachment": "附件",
         "attachments": "附件",
         "changes_persisted_immediately": "对附件的更改会被立刻保存",
+        "created_at": "創建於",
         "custom_fields": "自訂欄位",
         "delete_attachment_confirm": "确定删除这个附件吗？",
         "delete_item_confirm": "确定删除这个项目吗？",

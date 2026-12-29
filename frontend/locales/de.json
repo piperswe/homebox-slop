@@ -576,9 +576,6 @@
                 "parent_location": "Übergeordneter Lagerort",
                 "search_location": "Lagerorte suchen",
                 "select_location": "Lagerort wählen"
-            },
-            "tree": {
-                "no_locations": "Keine Lagerorte verfügbar. Fügen Sie neue Lagerorte über die Schaltfläche `<span class=\"link-primary\">`Erstellen`</span>` hinzu."
             }
         },
         "quick_menu": {
@@ -787,6 +784,7 @@
         "attachment": "Anhang",
         "attachments": "Anhänge",
         "changes_persisted_immediately": "Änderungen an Anhängen werden sofort gespeichert",
+        "created_at": "Erstellt um",
         "custom_fields": "Benutzerdefinierte Felder",
         "decrease_quantity": "Menge verringern",
         "delete_attachment_confirm": "Sind Sie sicher, dass Sie diesen Anhang löschen möchten?",

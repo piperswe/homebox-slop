@@ -149,8 +149,8 @@
         <fieldset v-for="(row, i) in units" :key="i" class="grid gap-x-4 gap-y-3 rounded-md border p-3 sm:grid-cols-2">
           <legend class="px-1 font-semibold">Unit {{ i + 1 }}</legend>
           <label v-if="split" class="cable-label sm:col-span-full"
-            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep the original item and asset ID on unit
-            {{ i + 1 }}</label
+            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep the original item and asset ID on
+            unit {{ i + 1 }}</label
           >
           <label class="cable-label"
             >Unit name<input v-model.trim="row.name" class="cable-field" required maxlength="255"

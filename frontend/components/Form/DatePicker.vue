@@ -11,6 +11,7 @@
       :select-text="t('global.select')"
       :cancel-text="t('global.cancel')"
       :format="formatDate"
+      :aria-labels="{ input: label }"
       :state="describedby ? false : undefined"
     />
   </div>
@@ -26,6 +27,7 @@
       :select-text="t('global.select')"
       :cancel-text="t('global.cancel')"
       :format="formatDate"
+      :aria-labels="{ input: label }"
       :state="describedby ? false : undefined"
     />
   </div>

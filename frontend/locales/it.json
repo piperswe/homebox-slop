@@ -543,6 +543,7 @@
         "attachment": "Allegato",
         "attachments": "Allegati",
         "changes_persisted_immediately": "Le modifiche agli allegati verranno salvate immediatamente",
+        "created_at": "Creato Il",
         "custom_fields": "Campi Personalizzati",
         "delete_attachment_confirm": "Eliminare l'allegato?",
         "delete_item_confirm": "Sei sicuro di voler eliminare questo articolo?",

@@ -608,6 +608,7 @@
         "attachment": "Bijlage",
         "attachments": "Bijlagen",
         "changes_persisted_immediately": "Gewijzigde bijlagen worden direct opgeslagen",
+        "created_at": "Aangemaakt op",
         "custom_fields": "Aangepaste velden",
         "delete_attachment_confirm": "Weet u zeker dat u deze bijlage definitief wil verwijderen?",
         "delete_item_confirm": "Weet u zeker dat u dit item wilt verwijderen?",

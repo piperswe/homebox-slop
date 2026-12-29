@@ -496,6 +496,7 @@
         "attachment": "Priedas",
         "attachments": "Prisegti failai",
         "changes_persisted_immediately": "Pakeitimai prieduose bus išsaugoti iškart",
+        "created_at": "Sukurtas",
         "custom_fields": "Papildomi laukai",
         "delete_attachment_confirm": "Ar tikrai norite ištrinti šį priedą?",
         "delete_item_confirm": "Ar tikrai norite ištrinti šį daiktą?",
