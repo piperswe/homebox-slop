@@ -7,6 +7,31 @@ info:
     url: https://discord.homebox.software
   version: "1.0"
 paths:
+  /v1/actions/copy-barcodes:
+    post:
+      security:
+        - Bearer: []
+      description: Copies the value of the named custom field into the product barcode
+        of each item that has none. Values that are not valid product barcodes,
+        and items whose fields of that name disagree, are skipped. The custom
+        field is left in place.
+      tags:
+        - Actions
+      summary: Copy product barcodes from a custom field
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/v1.CopyBarcodesOptions"
+        description: Custom field to copy from
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/v1.ActionAmountResult"
   /v1/actions/create-missing-thumbnails:
     post:
       security:
@@ -23822,6 +23847,14 @@ components:
           type: string
         new:
           type: string
+    v1.CopyBarcodesOptions:
+      type: object
+      required:
+        - field
+      properties:
+        field:
+          type: string
+          maxLength: 255
     v1.CreateRequest:
       type: object
       required:

@@ -1278,6 +1278,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows); err != nil {
 		return err
 	}
+	// An archive from before the barcode column carries barcodes in a custom
+	// field. They are moved here, so the move rolls back with the restore.
+	if err := repo.RestoreLegacyBarcodes(ctx, tx, s.dialect, gid, mf.SchemaVersion < itemHistoryArchiveVersion); err != nil {
+		return fmt.Errorf("move restored product barcodes: %w", err)
+	}
 	if err := pruneRestoredAttachmentPreferences(ctx, tx, s.dialect, gid); err != nil {
 		return err
 	}

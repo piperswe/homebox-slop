@@ -459,6 +459,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/actions/set-primary-photos", chain.ToHandlerFunc(v1Ctrl.HandleSetPrimaryPhotos(), userMW...))
 		r.Post("/actions/create-missing-thumbnails", chain.ToHandlerFunc(v1Ctrl.HandleCreateMissingThumbnails(), userMW...))
 		r.Post("/actions/wipe-inventory", chain.ToHandlerFunc(v1Ctrl.HandleWipeInventory(), userMW...))
+		r.Post("/actions/copy-barcodes", chain.ToHandlerFunc(v1Ctrl.HandleCopyBarcodes(), ownerMW...))
 
 		// Tags endpoints
 		r.Get("/tags/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleSuggestionModel(), userMW...))

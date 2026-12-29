@@ -6903,6 +6903,11 @@ export interface ChangePassword {
   new: string;
 }
 
+export interface CopyBarcodesOptions {
+  /** @maxLength 255 */
+  field: string;
+}
+
 export interface CreateRequest {
   name: string;
 }

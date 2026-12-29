@@ -13642,6 +13642,14 @@ definitions:
       new:
         type: string
     type: object
+  v1.CopyBarcodesOptions:
+    properties:
+      field:
+        maxLength: 255
+        type: string
+    required:
+    - field
+    type: object
   v1.CreateRequest:
     properties:
       name:
@@ -14209,6 +14217,33 @@ info:
   title: Homebox API
   version: "1.0"
 paths:
+  /v1/actions/copy-barcodes:
+    post:
+      consumes:
+      - application/json
+      description: Copies the value of the named custom field into the product barcode
+        of each item that has none. Values that are not valid product barcodes, and
+        items whose fields of that name disagree, are skipped. The custom field is
+        left in place.
+      parameters:
+      - description: Custom field to copy from
+        in: body
+        name: options
+        required: true
+        schema:
+          $ref: '#/definitions/v1.CopyBarcodesOptions'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.ActionAmountResult'
+      security:
+      - Bearer: []
+      summary: Copy product barcodes from a custom field
+      tags:
+      - Actions
   /v1/actions/create-missing-thumbnails:
     post:
       description: Creates thumbnails for items that are missing them

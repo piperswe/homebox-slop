@@ -4,6 +4,7 @@
   import DetailStatus from "./Status.vue";
   import VehicleOverview from "./VehicleOverview.vue";
   import DetailHistory from "./History.vue";
+  import { AiDescriptionBlock } from "~/lib/ai-description";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
@@ -1089,6 +1090,29 @@
 
   const confirm = useConfirm();
 
+  async function confirmClearAIDescription() {
+    const answer = await confirm.open({
+      title: t("items.ai_description.clear_title"),
+      message: t("items.ai_description.clear_confirm"),
+      tone: "destructive",
+    });
+    return !answer.isCanceled && !!answer.data;
+  }
+
+  async function clearAIDescription() {
+    const id = item.value?.id;
+    if (!id) return false;
+    const target = pageContext.capture(id);
+    // A dropped connection rejects rather than returning an error.
+    const resp = await itemWrites.run(() => api.items.clearAIDescription(id).catch(() => null));
+    if (!resp || resp.error) {
+      toast.error(t("items.ai_description.clear_failed"));
+      return false;
+    }
+    if (target.current() && item.value?.id === id) item.value.aiDescription = "";
+    return true;
+  }
+
   async function deleteItem() {
     const id = item.value?.id;
     if (!id) return;
@@ -1403,6 +1427,32 @@
         <div v-if="item.description" class="prose max-w-full p-1">
           <Markdown class="text-base" :source="item.description" />
         </div>
+        <AiDescriptionBlock
+          v-slot="block"
+          :text="item.aiDescription ?? ''"
+          :confirm="confirmClearAIDescription"
+          :clear="clearAIDescription"
+        >
+          <Separator />
+          <section class="p-1" data-testid="ai-description" :aria-label="$t('items.ai_description.title')">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-muted-foreground">{{ $t("items.ai_description.title") }}</h2>
+              <Button
+                v-if="!snapshot"
+                v-write-guard
+                variant="outline"
+                size="sm"
+                :disabled="block.clearing"
+                @click="block.clear"
+              >
+                {{ $t("items.ai_description.clear") }}
+              </Button>
+            </div>
+            <div class="prose max-w-full">
+              <Markdown class="text-base" :source="block.text" />
+            </div>
+          </section>
+        </AiDescriptionBlock>
       </Card>
     </section>
 

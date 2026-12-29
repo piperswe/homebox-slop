@@ -18,6 +18,45 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/v1/actions/copy-barcodes": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Copies the value of the named custom field into the product barcode of each item that has none. Values that are not valid product barcodes, and items whose fields of that name disagree, are skipped. The custom field is left in place.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Actions"
+                ],
+                "summary": "Copy product barcodes from a custom field",
+                "parameters": [
+                    {
+                        "description": "Custom field to copy from",
+                        "name": "options",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.CopyBarcodesOptions"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.ActionAmountResult"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/actions/create-missing-thumbnails": {
             "post": {
                 "security": [
@@ -35155,6 +35194,18 @@ const docTemplate = `{
                 },
                 "new": {
                     "type": "string"
+                }
+            }
+        },
+        "v1.CopyBarcodesOptions": {
+            "type": "object",
+            "required": [
+                "field"
+            ],
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "maxLength": 255
                 }
             }
         },

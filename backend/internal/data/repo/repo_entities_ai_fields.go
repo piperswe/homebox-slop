@@ -89,34 +89,47 @@ func SetAIDescriptionTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, text
 
 // PromoteBarcodeField decides the native barcode of an item built from a
 // template or a CSV row, where a field named ProductBarcodeFieldName used to
-// carry it. An explicit value, even an empty one, wins and no field is
-// promoted. Otherwise the field is promoted only when exactly one field has
-// that name, it is a text field and its value parses; it is then removed from
-// the fields. In every other case the fields stay ordinary custom fields.
+// carry it. That field is the barcode only when exactly one field has the
+// name, it is a text field and its value parses. It is then removed from the
+// fields, and its code is the item's barcode unless explicit names another:
+// an explicit value, even an empty one, wins. In every other case the fields
+// stay ordinary custom fields.
 func PromoteBarcodeField(fields []EntityFieldData, explicit *string) (string, []EntityFieldData, error) {
+	promoted, rest := promotableBarcodeField(fields)
 	if explicit != nil {
+		// The field held the barcode this request replaces, so it does not
+		// stay behind as a custom field with the old code in it.
 		code, err := NormalizeProductBarcode(*explicit)
-		return code, fields, err
+		if err != nil {
+			return "", fields, err
+		}
+		return code, rest, nil
 	}
+	return promoted, rest, nil
+}
+
+// promotableBarcodeField returns the code of the one field that carries a
+// barcode and the fields without it, or "" and the fields unchanged.
+func promotableBarcodeField(fields []EntityFieldData) (string, []EntityFieldData) {
 	index := -1
 	for i, f := range fields {
 		if f.Name != ProductBarcodeFieldName {
 			continue
 		}
 		if index != -1 {
-			return "", fields, nil
+			return "", fields
 		}
 		index = i
 	}
 	if index == -1 || fields[index].Type != "text" {
-		return "", fields, nil
+		return "", fields
 	}
 	code, ok := gtin.Parse(fields[index].TextValue)
 	if !ok {
-		return "", fields, nil
+		return "", fields
 	}
 	rest := make([]EntityFieldData, 0, len(fields)-1)
 	rest = append(rest, fields[:index]...)
 	rest = append(rest, fields[index+1:]...)
-	return code, rest, nil
+	return code, rest
 }

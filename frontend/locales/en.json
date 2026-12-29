@@ -3453,6 +3453,13 @@
   },
   "items": {
     "add": "Add",
+    "ai_description": {
+      "title": "AI Description",
+      "clear": "Clear",
+      "clear_title": "Clear AI Description",
+      "clear_confirm": "Remove the AI Description from this item? Your own description is not changed.",
+      "clear_failed": "Could not clear the AI Description."
+    },
     "advanced": "Advanced",
     "archived": "Archived",
     "archive": "Archive",
@@ -4335,6 +4342,12 @@
   "tools": {
     "actions": "Inventory Actions",
     "actions_set": {
+      "copy_barcodes": "Copy Product Barcodes From a Custom Field",
+      "copy_barcodes_button": "Copy Barcodes",
+      "copy_barcodes_confirm": "Copy valid barcodes from the custom field \"{field}\" into items that have no product barcode?",
+      "copy_barcodes_field": "Custom field",
+      "copy_barcodes_no_fields": "This collection has no custom fields.",
+      "copy_barcodes_sub": "Copies each item's value of the chosen custom field into its product barcode when the item has none and the value is a valid UPC or EAN code. Items that already have a barcode are skipped, and the custom field is left in place.",
       "create_missing_thumbnails": "Create Missing Thumbnails",
       "create_missing_thumbnails_button": "Create Thumbnails",
       "create_missing_thumbnails_confirm": "Are you sure you want to create missing thumbnails? This can take a while and cannot be paused.",
@@ -4414,6 +4427,8 @@
       "backup_load_failed": "Failed to load backup and restore jobs.",
       "backup_start_failed": "Failed to start backup.",
       "backup_started": "Backup started — it will appear in the table when ready.",
+      "copy_barcodes_success": "Product barcode set on { results } items.",
+      "failed_copy_barcodes": "Failed to copy barcodes.",
       "failed_create_missing_thumbnails": "Failed to create missing thumbnails.",
       "failed_ensure_ids": "Failed to ensure asset IDs.",
       "failed_ensure_import_refs": "Failed to ensure import refs.",

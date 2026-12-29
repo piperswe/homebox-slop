@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { BarcodeProduct } from "./api/types/data-contracts";
-import { fieldValue, newTextField, parseProductBarcode, PRODUCT_BARCODE_FIELD } from "./product-barcode";
+import {
+  fieldValue,
+  newTextField,
+  parseProductBarcode,
+  PRODUCT_BARCODE_RAW_FIELD,
+  TEMPLATE_BARCODE_FIELD,
+} from "./product-barcode";
 import { applyDiff, diffProduct, mergeBlankOnly, type ImportForm } from "./product-merge";
 
 const product = (name: string, extra: Partial<BarcodeProduct> = {}) =>
@@ -9,7 +15,7 @@ const product = (name: string, extra: Partial<BarcodeProduct> = {}) =>
     item: { name, description: "From a database" },
     manufacturer: "Maker",
     modelNumber: "M-1",
-    fields: [newTextField("Format", "Vinyl"), newTextField(PRODUCT_BARCODE_FIELD, "999")],
+    fields: [newTextField("Format", "Vinyl"), newTextField(TEMPLATE_BARCODE_FIELD, "999")],
     ...extra,
   }) as BarcodeProduct;
 
@@ -128,12 +134,14 @@ describe("diffProduct", () => {
   });
 
   it("applies only the ticked rows", () => {
-    const item = { ...empty, name: "Mine" };
+    const item = { ...empty, name: "Mine", productBarcode: "" };
     const rows = diffProduct({ ...current, barcode: "" }, product("Theirs"), barcode);
     const next = applyDiff(item, rows, barcode);
     expect(next.name).toBe("Mine");
     expect(next.modelNumber).toBe("M-1");
-    expect(fieldValue(next.fields, PRODUCT_BARCODE_FIELD)).toBe("036000291452");
+    expect(next.productBarcode).toBe("036000291452");
+    expect(fieldValue(next.fields, PRODUCT_BARCODE_RAW_FIELD)).toBe("036000291452");
+    expect(fieldValue(next.fields, TEMPLATE_BARCODE_FIELD)).toBe("");
     expect(fieldValue(next.fields, "Format")).toBe("Vinyl");
   });
 });

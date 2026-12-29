@@ -131,6 +131,12 @@ var historyWriteFault func() error
 // writeHistory inserts rows through tx. Rows for an item the open change set
 // is creating are dropped, except the "created" row itself.
 func writeHistory(ctx context.Context, tx *ent.Tx, rows []historyRow) error {
+	return writeHistoryRows(ctx, tx.ItemHistory, rows)
+}
+
+// writeHistoryRows writes rows with db, which the caller has in the
+// transaction of the change.
+func writeHistoryRows(ctx context.Context, db *ent.ItemHistoryClient, rows []historyRow) error {
 	if len(rows) == 0 || historyDisabled(ctx) {
 		return nil
 	}
@@ -159,7 +165,7 @@ func writeHistory(ctx context.Context, tx *ent.Tx, rows []historyRow) error {
 	for chunk := range slices.Chunk(kept, historyChunk) {
 		builders := make([]*ent.ItemHistoryCreate, 0, len(chunk))
 		for _, row := range chunk {
-			b := tx.ItemHistory.Create().
+			b := db.Create().
 				SetGroupID(row.groupID).SetEntityID(row.entityID).SetChangeSet(cs.id).
 				SetCreatedAt(at).SetUpdatedAt(at).
 				SetActorKind(actor.Kind).SetActorOrigin(actor.Origin).SetActorLabel(truncateRunes(actor.Label, 255)).
@@ -180,7 +186,7 @@ func writeHistory(ctx context.Context, tx *ent.Tx, rows []historyRow) error {
 			}
 			builders = append(builders, b)
 		}
-		if err := tx.ItemHistory.CreateBulk(builders...).Exec(ctx); err != nil {
+		if err := db.CreateBulk(builders...).Exec(ctx); err != nil {
 			return err
 		}
 	}

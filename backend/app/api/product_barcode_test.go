@@ -218,11 +218,14 @@ func TestTemplateProductBarcode(t *testing.T) {
 	item, code = create(withCode, map[string]any{keyProductBarcode: ""})
 	require.Equal(t, http.StatusCreated, code)
 	assert.Empty(t, item.ProductBarcode)
+	assert.Empty(t, fieldsNamed(item, repo.ProductBarcodeFieldName), "the template's code is not kept as a custom field either")
+	assert.Len(t, fieldsNamed(item, "Colour"), 1)
 
 	// Explicit value wins and is canonical; an invalid one is refused.
 	item, code = create(withCode, map[string]any{keyProductBarcode: testBarcodeB})
 	require.Equal(t, http.StatusCreated, code)
 	assert.Equal(t, testBarcodeB, item.ProductBarcode)
+	assert.Empty(t, fieldsNamed(item, repo.ProductBarcodeFieldName))
 	_, code = create(withCode, map[string]any{keyProductBarcode: "999"})
 	assert.Equal(t, http.StatusUnprocessableEntity, code)
 

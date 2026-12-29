@@ -88,7 +88,7 @@
   import MdiBarcodeScan from "~icons/mdi/barcode-scan";
   import MdiLoading from "~icons/mdi/loading";
   import MdiMagnify from "~icons/mdi/magnify";
-  import { parseProductBarcode, PRODUCT_BARCODE_FIELD, type ProductBarcode } from "~~/lib/product-barcode";
+  import { parseProductBarcode, type ProductBarcode } from "~~/lib/product-barcode";
   import { findInventoryMatches, type InventoryCheck, type InventoryDeps } from "~~/lib/product-inventory";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
@@ -161,15 +161,7 @@
     }
 
     return {
-      async barcodeValues() {
-        const { data, error } = await api.items.fields.getAllValues(PRODUCT_BARCODE_FIELD);
-        if (error || !Array.isArray(data)) throw new Error("field value search failed");
-        return data;
-      },
-      itemsByBarcode: values =>
-        itemsMatching({
-          fields: values.map(v => `${PRODUCT_BARCODE_FIELD}=${v}`),
-        }),
+      itemsByBarcode: values => itemsMatching({ productBarcode: values }),
       allItems: () => itemsMatching({}),
       lookup: code => lookup(code, signal, false),
     };

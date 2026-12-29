@@ -256,6 +256,7 @@ func run(cfg *config.Config) error {
 			Msg("workload identity federation enabled")
 	}
 
+	moveLegacyBarcodes(app)
 	ensureAssetIDs(app)
 
 	// =========================================================================
@@ -435,6 +436,18 @@ func activationListener(host string) (net.Listener, error) {
 func closeUnusedListener(listener net.Listener) {
 	if err := listener.Close(); err != nil {
 		log.Error().Err(err).Msg("failed to close unused listener")
+	}
+}
+
+// moveLegacyBarcodes moves product barcodes out of the custom field that held
+// them before items had a barcode of their own. Each collection is moved once.
+func moveLegacyBarcodes(app *app) {
+	moved, err := app.repos.Entities.MoveLegacyBarcodesAtStartup(context.Background())
+	if err != nil {
+		log.Warn().Err(err).Msg("failed to move legacy product barcodes")
+	}
+	for gid, n := range moved {
+		log.Info().Int("count", n).Str("group", gid.String()).Msg("moved legacy product barcodes")
 	}
 }
 
