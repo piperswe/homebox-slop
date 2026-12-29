@@ -1,0 +1,36 @@
+backend/internal/ai/review_test.go
+  s_9b7230078dc6c9::t_7f9fdc99d29a41 36-37,40,47
+frontend/locales/en.json
+  s_9b7230078dc6c9::t_6239ab3c912c71 6958-6959
+backend/internal/ai/publication.go
+  s_9b7230078dc6c9::t_6239ab3c912c71 140-166,255-256
+frontend/pages/collection/index/ai.vue
+  s_9b7230078dc6c9::t_6239ab3c912c71 612-626,988,1076
+  s_6629e73bcbd412::t_4ec978c3d9b478 1077-1081
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_6629e73bcbd412::t_6c6409371d7ea3 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "efb69008245cb7ec72a5e9cdac154c7b7cf721cf",
+  "prompts": {},
+  "sessions": {
+    "s_6629e73bcbd412": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d975e8a6-b207-4201-b957-04d3992e92a0",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
