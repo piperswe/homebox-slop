@@ -3503,6 +3503,45 @@ export interface EnergyUpdate {
   unit: string;
 }
 
+export interface EnrichSettings {
+  approvedArchives: string[];
+  /** at most 8,000 characters */
+  conventions: string;
+  /**
+   * DailyMicros and MonthlyMicros cap the collection's enrichment spend
+   * across models and paid sources.
+   */
+  dailyMicros: number;
+  disabledStages: string[];
+  maxFileBytes: number;
+  maxItemBytes: number;
+  monthlyMicros: number;
+  /** 1–8 */
+  parallelism: number;
+  perBatchMicros: number;
+  perItemMicros: number;
+  /** at most 100 */
+  retiredFields: string[];
+  revaluationDays: number;
+  /** "exa" | "kagi" */
+  searchBackend: string;
+  /**
+   * SecretsSet is read-only: the names that have a stored secret. The
+   * values are never part of the settings.
+   */
+  secretsSet: string[];
+  sources: Record<string, EnrichSourceConfig>;
+  /** Version is the token a save must send back. 0 means never saved. */
+  version: number;
+  warrantyLeadDays: number;
+}
+
+export interface EnrichSourceConfig {
+  enabled: boolean;
+  options: Record<string, string>;
+  stages: string[];
+}
+
 export interface EntityCreate {
   /** @maxLength 1000 */
   description: string;

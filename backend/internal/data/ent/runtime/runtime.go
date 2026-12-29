@@ -36,6 +36,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -1085,6 +1087,82 @@ func init() {
 	catalogobservationlineDescID := catalogobservationlineMixinFields0[0].Descriptor()
 	// catalogobservationline.DefaultID holds the default value on creation for the id field.
 	catalogobservationline.DefaultID = catalogobservationlineDescID.Default.(func() uuid.UUID)
+	enrichsecretMixin := schema.EnrichSecret{}.Mixin()
+	enrichsecretMixinFields0 := enrichsecretMixin[0].Fields()
+	_ = enrichsecretMixinFields0
+	enrichsecretFields := schema.EnrichSecret{}.Fields()
+	_ = enrichsecretFields
+	// enrichsecretDescCreatedAt is the schema descriptor for created_at field.
+	enrichsecretDescCreatedAt := enrichsecretMixinFields0[1].Descriptor()
+	// enrichsecret.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichsecret.DefaultCreatedAt = enrichsecretDescCreatedAt.Default.(func() time.Time)
+	// enrichsecretDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichsecretDescUpdatedAt := enrichsecretMixinFields0[2].Descriptor()
+	// enrichsecret.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichsecret.DefaultUpdatedAt = enrichsecretDescUpdatedAt.Default.(func() time.Time)
+	// enrichsecret.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichsecret.UpdateDefaultUpdatedAt = enrichsecretDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichsecretDescName is the schema descriptor for name field.
+	enrichsecretDescName := enrichsecretFields[1].Descriptor()
+	// enrichsecret.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	enrichsecret.NameValidator = func() func(string) error {
+		validators := enrichsecretDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// enrichsecretDescSealed is the schema descriptor for sealed field.
+	enrichsecretDescSealed := enrichsecretFields[2].Descriptor()
+	// enrichsecret.SealedValidator is a validator for the "sealed" field. It is called by the builders before save.
+	enrichsecret.SealedValidator = enrichsecretDescSealed.Validators[0].(func([]byte) error)
+	// enrichsecretDescVersion is the schema descriptor for version field.
+	enrichsecretDescVersion := enrichsecretFields[3].Descriptor()
+	// enrichsecret.DefaultVersion holds the default value on creation for the version field.
+	enrichsecret.DefaultVersion = enrichsecretDescVersion.Default.(int)
+	// enrichsecretDescID is the schema descriptor for id field.
+	enrichsecretDescID := enrichsecretMixinFields0[0].Descriptor()
+	// enrichsecret.DefaultID holds the default value on creation for the id field.
+	enrichsecret.DefaultID = enrichsecretDescID.Default.(func() uuid.UUID)
+	enrichsettingsMixin := schema.EnrichSettings{}.Mixin()
+	enrichsettingsMixinFields0 := enrichsettingsMixin[0].Fields()
+	_ = enrichsettingsMixinFields0
+	enrichsettingsFields := schema.EnrichSettings{}.Fields()
+	_ = enrichsettingsFields
+	// enrichsettingsDescCreatedAt is the schema descriptor for created_at field.
+	enrichsettingsDescCreatedAt := enrichsettingsMixinFields0[1].Descriptor()
+	// enrichsettings.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichsettings.DefaultCreatedAt = enrichsettingsDescCreatedAt.Default.(func() time.Time)
+	// enrichsettingsDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichsettingsDescUpdatedAt := enrichsettingsMixinFields0[2].Descriptor()
+	// enrichsettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichsettings.DefaultUpdatedAt = enrichsettingsDescUpdatedAt.Default.(func() time.Time)
+	// enrichsettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichsettings.UpdateDefaultUpdatedAt = enrichsettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichsettingsDescVersion is the schema descriptor for version field.
+	enrichsettingsDescVersion := enrichsettingsFields[1].Descriptor()
+	// enrichsettings.DefaultVersion holds the default value on creation for the version field.
+	enrichsettings.DefaultVersion = enrichsettingsDescVersion.Default.(int)
+	// enrichsettingsDescBody is the schema descriptor for body field.
+	enrichsettingsDescBody := enrichsettingsFields[2].Descriptor()
+	// enrichsettings.DefaultBody holds the default value on creation for the body field.
+	enrichsettings.DefaultBody = enrichsettingsDescBody.Default.(string)
+	// enrichsettingsDescParallelism is the schema descriptor for parallelism field.
+	enrichsettingsDescParallelism := enrichsettingsFields[3].Descriptor()
+	// enrichsettings.DefaultParallelism holds the default value on creation for the parallelism field.
+	enrichsettings.DefaultParallelism = enrichsettingsDescParallelism.Default.(int)
+	// enrichsettingsDescID is the schema descriptor for id field.
+	enrichsettingsDescID := enrichsettingsMixinFields0[0].Descriptor()
+	// enrichsettings.DefaultID holds the default value on creation for the id field.
+	enrichsettings.DefaultID = enrichsettingsDescID.Default.(func() uuid.UUID)
 	entityMixin := schema.Entity{}.Mixin()
 	entityMixinHooks0 := entityMixin[0].Hooks()
 	entity.Hooks[0] = entityMixinHooks0[0]

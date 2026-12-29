@@ -1700,6 +1700,68 @@ var (
 			},
 		},
 	}
+	// EnrichSecretsColumns holds the columns for the "enrich_secrets" table.
+	EnrichSecretsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 64},
+		{Name: "sealed", Type: field.TypeBytes},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// EnrichSecretsTable holds the schema information for the "enrich_secrets" table.
+	EnrichSecretsTable = &schema.Table{
+		Name:       "enrich_secrets",
+		Columns:    EnrichSecretsColumns,
+		PrimaryKey: []*schema.Column{EnrichSecretsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_secrets_groups_group",
+				Columns:    []*schema.Column{EnrichSecretsColumns[6]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_secrets_name",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichSecretsColumns[6], EnrichSecretsColumns[3]},
+			},
+		},
+	}
+	// EnrichSettingsColumns holds the columns for the "enrich_settings" table.
+	EnrichSettingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "body", Type: field.TypeString, Size: 2147483647, Default: "{}"},
+		{Name: "parallelism", Type: field.TypeInt, Default: 2},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// EnrichSettingsTable holds the schema information for the "enrich_settings" table.
+	EnrichSettingsTable = &schema.Table{
+		Name:       "enrich_settings",
+		Columns:    EnrichSettingsColumns,
+		PrimaryKey: []*schema.Column{EnrichSettingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_settings_groups_group",
+				Columns:    []*schema.Column{EnrichSettingsColumns[6]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_settings_group",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichSettingsColumns[6]},
+			},
+		},
+	}
 	// EntitiesColumns holds the columns for the "entities" table.
 	EntitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6114,6 +6176,8 @@ var (
 		CaptureSourcesTable,
 		CatalogComponentObservationsTable,
 		CatalogObservationLinesTable,
+		EnrichSecretsTable,
+		EnrichSettingsTable,
 		EntitiesTable,
 		EntityFieldsTable,
 		EntityTemplatesTable,
@@ -6295,6 +6359,14 @@ func init() {
 	CatalogComponentObservationsTable.ForeignKeys[1].RefTable = ServiceLinesTable
 	CatalogObservationLinesTable.ForeignKeys[0].RefTable = CatalogComponentObservationsTable
 	CatalogObservationLinesTable.ForeignKeys[1].RefTable = ServiceLinesTable
+	EnrichSecretsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichSecretsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_secrets",
+	}
+	EnrichSettingsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichSettingsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_settings",
+	}
 	EntitiesTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[2].RefTable = EntityTypesTable

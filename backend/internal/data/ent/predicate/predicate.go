@@ -99,6 +99,12 @@ type CatalogComponentObservation func(*sql.Selector)
 // CatalogObservationLine is the predicate function for catalogobservationline builders.
 type CatalogObservationLine func(*sql.Selector)
 
+// EnrichSecret is the predicate function for enrichsecret builders.
+type EnrichSecret func(*sql.Selector)
+
+// EnrichSettings is the predicate function for enrichsettings builders.
+type EnrichSettings func(*sql.Selector)
+
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
 

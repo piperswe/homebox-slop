@@ -214,6 +214,11 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIJob(), aiEditMW...))
 		r.Get("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIProgress(), aiOwnerMW...))
 
+		// Enrichment settings follow the AI settings rules: an owner's
+		// interactive session only, and same-origin JSON for the write.
+		r.Get("/enrichment/settings", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSettingsGet(), aiOwnerMW...))
+		r.Put("/enrichment/settings", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSettingsPut(), aiEditMW...))
+
 		r.Get("/groups/all", chain.ToHandlerFunc(v1Ctrl.HandleGroupsGetAll(), userMW...))
 		r.Post("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupCreate(), accountMW...))
 		r.Get("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupGet(), userMW...))

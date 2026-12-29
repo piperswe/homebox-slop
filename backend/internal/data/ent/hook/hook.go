@@ -381,6 +381,30 @@ func (f CatalogObservationLineFunc) Mutate(ctx context.Context, m ent.Mutation) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CatalogObservationLineMutation", m)
 }
 
+// The EnrichSecretFunc type is an adapter to allow the use of ordinary
+// function as EnrichSecret mutator.
+type EnrichSecretFunc func(context.Context, *ent.EnrichSecretMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichSecretFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichSecretMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichSecretMutation", m)
+}
+
+// The EnrichSettingsFunc type is an adapter to allow the use of ordinary
+// function as EnrichSettings mutator.
+type EnrichSettingsFunc func(context.Context, *ent.EnrichSettingsMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichSettingsFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichSettingsMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichSettingsMutation", m)
+}
+
 // The EntityFunc type is an adapter to allow the use of ordinary
 // function as Entity mutator.
 type EntityFunc func(context.Context, *ent.EntityMutation) (ent.Value, error)

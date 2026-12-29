@@ -6466,6 +6466,77 @@ definitions:
       unit:
         type: string
     type: object
+  repo.EnrichSettings:
+    properties:
+      approvedArchives:
+        items:
+          type: string
+        type: array
+      conventions:
+        description: at most 8,000 characters
+        type: string
+      dailyMicros:
+        description: |-
+          DailyMicros and MonthlyMicros cap the collection's enrichment spend
+          across models and paid sources.
+        type: integer
+      disabledStages:
+        items:
+          type: string
+        type: array
+      maxFileBytes:
+        type: integer
+      maxItemBytes:
+        type: integer
+      monthlyMicros:
+        type: integer
+      parallelism:
+        description: 1–8
+        type: integer
+      perBatchMicros:
+        type: integer
+      perItemMicros:
+        type: integer
+      retiredFields:
+        description: at most 100
+        items:
+          type: string
+        type: array
+      revaluationDays:
+        type: integer
+      searchBackend:
+        description: '"exa" | "kagi"'
+        type: string
+      secretsSet:
+        description: |-
+          SecretsSet is read-only: the names that have a stored secret. The
+          values are never part of the settings.
+        items:
+          type: string
+        type: array
+      sources:
+        additionalProperties:
+          $ref: '#/definitions/repo.EnrichSourceConfig'
+        type: object
+      version:
+        description: Version is the token a save must send back. 0 means never saved.
+        type: integer
+      warrantyLeadDays:
+        type: integer
+    type: object
+  repo.EnrichSourceConfig:
+    properties:
+      enabled:
+        type: boolean
+      options:
+        additionalProperties:
+          type: string
+        type: object
+      stages:
+        items:
+          type: string
+        type: array
+    type: object
   repo.EntityCreate:
     properties:
       description:
@@ -14603,6 +14674,67 @@ paths:
       summary: Currency
       tags:
       - Base
+  /v1/enrichment/settings:
+    get:
+      description: Owners only. Returns the defaults with version 0 until settings
+        are saved. Source keys are never returned, only their names.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichSettings'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get the collection's enrichment settings
+      tags:
+      - Enrichment
+    put:
+      consumes:
+      - application/json
+      description: Owners only. Send back the version that was read; a save over a
+        newer version is refused with 409. Ceilings are in micro-USD and 0 means no
+        ceiling.
+      parameters:
+      - description: Settings, with the version that was read
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.EnrichSettings'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichSettings'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Save the collection's enrichment settings
+      tags:
+      - Enrichment
   /v1/entities:
     get:
       parameters:

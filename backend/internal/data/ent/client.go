@@ -47,6 +47,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -202,6 +204,10 @@ type Client struct {
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
 	CatalogObservationLine *CatalogObservationLineClient
+	// EnrichSecret is the client for interacting with the EnrichSecret builders.
+	EnrichSecret *EnrichSecretClient
+	// EnrichSettings is the client for interacting with the EnrichSettings builders.
+	EnrichSettings *EnrichSettingsClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -416,6 +422,8 @@ func (c *Client) init() {
 	c.CaptureSource = NewCaptureSourceClient(c.config)
 	c.CatalogComponentObservation = NewCatalogComponentObservationClient(c.config)
 	c.CatalogObservationLine = NewCatalogObservationLineClient(c.config)
+	c.EnrichSecret = NewEnrichSecretClient(c.config)
+	c.EnrichSettings = NewEnrichSettingsClient(c.config)
 	c.Entity = NewEntityClient(c.config)
 	c.EntityField = NewEntityFieldClient(c.config)
 	c.EntityTemplate = NewEntityTemplateClient(c.config)
@@ -625,6 +633,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
 		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
+		EnrichSecret:                NewEnrichSecretClient(cfg),
+		EnrichSettings:              NewEnrichSettingsClient(cfg),
 		Entity:                      NewEntityClient(cfg),
 		EntityField:                 NewEntityFieldClient(cfg),
 		EntityTemplate:              NewEntityTemplateClient(cfg),
@@ -761,6 +771,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
 		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
+		EnrichSecret:                NewEnrichSecretClient(cfg),
+		EnrichSettings:              NewEnrichSettingsClient(cfg),
 		Entity:                      NewEntityClient(cfg),
 		EntityField:                 NewEntityFieldClient(cfg),
 		EntityTemplate:              NewEntityTemplateClient(cfg),
@@ -884,15 +896,15 @@ func (c *Client) Use(hooks ...Hook) {
 		c.CableEndpoint, c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath,
 		c.CablePort, c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement,
 		c.CableTip, c.CableValue, c.CaptureDraft, c.CaptureSource,
-		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
-		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
-		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
-		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
-		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.EnrichSecret,
+		c.EnrichSettings, c.Entity, c.EntityField, c.EntityTemplate, c.EntityType,
+		c.EquipmentRole, c.Export, c.FederatedCredential, c.FederatedToken,
+		c.GarageCommandReceipt, c.GarageCompatibilityEvidence, c.GarageComponent,
+		c.GarageComponentPriorUsage, c.GarageConnectorDraft, c.GarageConnectorGrant,
+		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
+		c.GarageDocument, c.GarageDocumentEvidence, c.GarageEnergyEvent,
+		c.GarageExpense, c.GarageInspection, c.GarageInspectionChecklist,
+		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
 		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
 		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
@@ -926,15 +938,15 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.CableEndpoint, c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath,
 		c.CablePort, c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement,
 		c.CableTip, c.CableValue, c.CaptureDraft, c.CaptureSource,
-		c.CatalogComponentObservation, c.CatalogObservationLine, c.Entity,
-		c.EntityField, c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
-		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
-		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
-		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
-		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
-		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
-		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
-		c.GarageInstallationAction, c.GarageInstallationReading,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.EnrichSecret,
+		c.EnrichSettings, c.Entity, c.EntityField, c.EntityTemplate, c.EntityType,
+		c.EquipmentRole, c.Export, c.FederatedCredential, c.FederatedToken,
+		c.GarageCommandReceipt, c.GarageCompatibilityEvidence, c.GarageComponent,
+		c.GarageComponentPriorUsage, c.GarageConnectorDraft, c.GarageConnectorGrant,
+		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
+		c.GarageDocument, c.GarageDocumentEvidence, c.GarageEnergyEvent,
+		c.GarageExpense, c.GarageInspection, c.GarageInspectionChecklist,
+		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
 		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
 		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
@@ -1022,6 +1034,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CatalogComponentObservation.mutate(ctx, m)
 	case *CatalogObservationLineMutation:
 		return c.CatalogObservationLine.mutate(ctx, m)
+	case *EnrichSecretMutation:
+		return c.EnrichSecret.mutate(ctx, m)
+	case *EnrichSettingsMutation:
+		return c.EnrichSettings.mutate(ctx, m)
 	case *EntityMutation:
 		return c.Entity.mutate(ctx, m)
 	case *EntityFieldMutation:
@@ -6647,6 +6663,304 @@ func (c *CatalogObservationLineClient) mutate(ctx context.Context, m *CatalogObs
 		return (&CatalogObservationLineDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CatalogObservationLine mutation op: %q", m.Op())
+	}
+}
+
+// EnrichSecretClient is a client for the EnrichSecret schema.
+type EnrichSecretClient struct {
+	config
+}
+
+// NewEnrichSecretClient returns a client for the EnrichSecret from the given config.
+func NewEnrichSecretClient(c config) *EnrichSecretClient {
+	return &EnrichSecretClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichsecret.Hooks(f(g(h())))`.
+func (c *EnrichSecretClient) Use(hooks ...Hook) {
+	c.hooks.EnrichSecret = append(c.hooks.EnrichSecret, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichsecret.Intercept(f(g(h())))`.
+func (c *EnrichSecretClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichSecret = append(c.inters.EnrichSecret, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichSecret entity.
+func (c *EnrichSecretClient) Create() *EnrichSecretCreate {
+	mutation := newEnrichSecretMutation(c.config, OpCreate)
+	return &EnrichSecretCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichSecret entities.
+func (c *EnrichSecretClient) CreateBulk(builders ...*EnrichSecretCreate) *EnrichSecretCreateBulk {
+	return &EnrichSecretCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichSecretClient) MapCreateBulk(slice any, setFunc func(*EnrichSecretCreate, int)) *EnrichSecretCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichSecretCreateBulk{err: fmt.Errorf("calling to EnrichSecretClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichSecretCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichSecretCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichSecret.
+func (c *EnrichSecretClient) Update() *EnrichSecretUpdate {
+	mutation := newEnrichSecretMutation(c.config, OpUpdate)
+	return &EnrichSecretUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichSecretClient) UpdateOne(_m *EnrichSecret) *EnrichSecretUpdateOne {
+	mutation := newEnrichSecretMutation(c.config, OpUpdateOne, withEnrichSecret(_m))
+	return &EnrichSecretUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichSecretClient) UpdateOneID(id uuid.UUID) *EnrichSecretUpdateOne {
+	mutation := newEnrichSecretMutation(c.config, OpUpdateOne, withEnrichSecretID(id))
+	return &EnrichSecretUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichSecret.
+func (c *EnrichSecretClient) Delete() *EnrichSecretDelete {
+	mutation := newEnrichSecretMutation(c.config, OpDelete)
+	return &EnrichSecretDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichSecretClient) DeleteOne(_m *EnrichSecret) *EnrichSecretDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichSecretClient) DeleteOneID(id uuid.UUID) *EnrichSecretDeleteOne {
+	builder := c.Delete().Where(enrichsecret.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichSecretDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichSecret.
+func (c *EnrichSecretClient) Query() *EnrichSecretQuery {
+	return &EnrichSecretQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichSecret},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichSecret entity by its id.
+func (c *EnrichSecretClient) Get(ctx context.Context, id uuid.UUID) (*EnrichSecret, error) {
+	return c.Query().Where(enrichsecret.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichSecretClient) GetX(ctx context.Context, id uuid.UUID) *EnrichSecret {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichSecret.
+func (c *EnrichSecretClient) QueryGroup(_m *EnrichSecret) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichsecret.Table, enrichsecret.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichsecret.GroupTable, enrichsecret.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichSecretClient) Hooks() []Hook {
+	return c.hooks.EnrichSecret
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichSecretClient) Interceptors() []Interceptor {
+	return c.inters.EnrichSecret
+}
+
+func (c *EnrichSecretClient) mutate(ctx context.Context, m *EnrichSecretMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichSecretCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichSecretUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichSecretUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichSecretDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichSecret mutation op: %q", m.Op())
+	}
+}
+
+// EnrichSettingsClient is a client for the EnrichSettings schema.
+type EnrichSettingsClient struct {
+	config
+}
+
+// NewEnrichSettingsClient returns a client for the EnrichSettings from the given config.
+func NewEnrichSettingsClient(c config) *EnrichSettingsClient {
+	return &EnrichSettingsClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichsettings.Hooks(f(g(h())))`.
+func (c *EnrichSettingsClient) Use(hooks ...Hook) {
+	c.hooks.EnrichSettings = append(c.hooks.EnrichSettings, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichsettings.Intercept(f(g(h())))`.
+func (c *EnrichSettingsClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichSettings = append(c.inters.EnrichSettings, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichSettings entity.
+func (c *EnrichSettingsClient) Create() *EnrichSettingsCreate {
+	mutation := newEnrichSettingsMutation(c.config, OpCreate)
+	return &EnrichSettingsCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichSettings entities.
+func (c *EnrichSettingsClient) CreateBulk(builders ...*EnrichSettingsCreate) *EnrichSettingsCreateBulk {
+	return &EnrichSettingsCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichSettingsClient) MapCreateBulk(slice any, setFunc func(*EnrichSettingsCreate, int)) *EnrichSettingsCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichSettingsCreateBulk{err: fmt.Errorf("calling to EnrichSettingsClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichSettingsCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichSettingsCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichSettings.
+func (c *EnrichSettingsClient) Update() *EnrichSettingsUpdate {
+	mutation := newEnrichSettingsMutation(c.config, OpUpdate)
+	return &EnrichSettingsUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichSettingsClient) UpdateOne(_m *EnrichSettings) *EnrichSettingsUpdateOne {
+	mutation := newEnrichSettingsMutation(c.config, OpUpdateOne, withEnrichSettings(_m))
+	return &EnrichSettingsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichSettingsClient) UpdateOneID(id uuid.UUID) *EnrichSettingsUpdateOne {
+	mutation := newEnrichSettingsMutation(c.config, OpUpdateOne, withEnrichSettingsID(id))
+	return &EnrichSettingsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichSettings.
+func (c *EnrichSettingsClient) Delete() *EnrichSettingsDelete {
+	mutation := newEnrichSettingsMutation(c.config, OpDelete)
+	return &EnrichSettingsDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichSettingsClient) DeleteOne(_m *EnrichSettings) *EnrichSettingsDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichSettingsClient) DeleteOneID(id uuid.UUID) *EnrichSettingsDeleteOne {
+	builder := c.Delete().Where(enrichsettings.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichSettingsDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichSettings.
+func (c *EnrichSettingsClient) Query() *EnrichSettingsQuery {
+	return &EnrichSettingsQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichSettings},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichSettings entity by its id.
+func (c *EnrichSettingsClient) Get(ctx context.Context, id uuid.UUID) (*EnrichSettings, error) {
+	return c.Query().Where(enrichsettings.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichSettingsClient) GetX(ctx context.Context, id uuid.UUID) *EnrichSettings {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichSettings.
+func (c *EnrichSettingsClient) QueryGroup(_m *EnrichSettings) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichsettings.Table, enrichsettings.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichsettings.GroupTable, enrichsettings.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichSettingsClient) Hooks() []Hook {
+	return c.hooks.EnrichSettings
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichSettingsClient) Interceptors() []Interceptor {
+	return c.inters.EnrichSettings
+}
+
+func (c *EnrichSettingsClient) mutate(ctx context.Context, m *EnrichSettingsMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichSettingsCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichSettingsUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichSettingsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichSettingsDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichSettings mutation op: %q", m.Op())
 	}
 }
 
@@ -22259,18 +22573,19 @@ type (
 		CableConfiguration, CableConverter, CableDefinition, CableEndpoint,
 		CableEvidence, CableLink, CableMatingRule, CablePath, CablePort, CableProfile,
 		CableReceipt, CableRun, CableStockMovement, CableTip, CableValue, CaptureDraft,
-		CaptureSource, CatalogComponentObservation, CatalogObservationLine, Entity,
-		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
-		FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
-		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection,
-		GarageCoverageTerm, GarageDeadline, GarageDelivery, GarageDocument,
-		GarageDocumentEvidence, GarageEnergyEvent, GarageExpense, GarageInspection,
-		GarageInspectionChecklist, GarageInstallation, GarageInstallationAction,
-		GarageInstallationReading, GarageInstallationRevision, GarageIssue,
-		GarageIssueEvidence, GarageIssueFollowup, GarageIssueTransition,
-		GarageIssueVisit, GarageObservation, GaragePlatePeriod, GarageProvenance,
-		GarageProvider, GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
+		CaptureSource, CatalogComponentObservation, CatalogObservationLine,
+		EnrichSecret, EnrichSettings, Entity, EntityField, EntityTemplate, EntityType,
+		EquipmentRole, Export, FederatedCredential, FederatedToken,
+		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
+		GarageComponentPriorUsage, GarageConnectorDraft, GarageConnectorGrant,
+		GarageCorrection, GarageCoverageTerm, GarageDeadline, GarageDelivery,
+		GarageDocument, GarageDocumentEvidence, GarageEnergyEvent, GarageExpense,
+		GarageInspection, GarageInspectionChecklist, GarageInstallation,
+		GarageInstallationAction, GarageInstallationReading,
+		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
+		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
+		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
+		GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
@@ -22291,18 +22606,19 @@ type (
 		CableConfiguration, CableConverter, CableDefinition, CableEndpoint,
 		CableEvidence, CableLink, CableMatingRule, CablePath, CablePort, CableProfile,
 		CableReceipt, CableRun, CableStockMovement, CableTip, CableValue, CaptureDraft,
-		CaptureSource, CatalogComponentObservation, CatalogObservationLine, Entity,
-		EntityField, EntityTemplate, EntityType, EquipmentRole, Export,
-		FederatedCredential, FederatedToken, GarageCommandReceipt,
-		GarageCompatibilityEvidence, GarageComponent, GarageComponentPriorUsage,
-		GarageConnectorDraft, GarageConnectorGrant, GarageCorrection,
-		GarageCoverageTerm, GarageDeadline, GarageDelivery, GarageDocument,
-		GarageDocumentEvidence, GarageEnergyEvent, GarageExpense, GarageInspection,
-		GarageInspectionChecklist, GarageInstallation, GarageInstallationAction,
-		GarageInstallationReading, GarageInstallationRevision, GarageIssue,
-		GarageIssueEvidence, GarageIssueFollowup, GarageIssueTransition,
-		GarageIssueVisit, GarageObservation, GaragePlatePeriod, GarageProvenance,
-		GarageProvider, GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
+		CaptureSource, CatalogComponentObservation, CatalogObservationLine,
+		EnrichSecret, EnrichSettings, Entity, EntityField, EntityTemplate, EntityType,
+		EquipmentRole, Export, FederatedCredential, FederatedToken,
+		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
+		GarageComponentPriorUsage, GarageConnectorDraft, GarageConnectorGrant,
+		GarageCorrection, GarageCoverageTerm, GarageDeadline, GarageDelivery,
+		GarageDocument, GarageDocumentEvidence, GarageEnergyEvent, GarageExpense,
+		GarageInspection, GarageInspectionChecklist, GarageInstallation,
+		GarageInstallationAction, GarageInstallationReading,
+		GarageInstallationRevision, GarageIssue, GarageIssueEvidence,
+		GarageIssueFollowup, GarageIssueTransition, GarageIssueVisit,
+		GarageObservation, GaragePlatePeriod, GarageProvenance, GarageProvider,
+		GarageReminderRun, GarageRenewalTerm, GarageRestorationProject,
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
