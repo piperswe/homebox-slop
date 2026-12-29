@@ -118,6 +118,14 @@ test("a required select stops the form, says so and takes the focus", async ({ p
   const message = page.locator(`[id="${await hostSelect.getAttribute("aria-describedby")}"]`);
   await expect(message).toBeVisible();
   await expect(message).not.toBeEmpty();
+
+  // Also when its section was closed before the form is submitted.
+  const element = (await hostSelect.elementHandle())! as ElementHandle<HTMLButtonElement>;
+  await element.evaluate(node => (node.closest("details")!.open = false));
+  await expect(hostSelect).toBeHidden();
+  await element.evaluate(node => node.form!.requestSubmit());
+  await expect(message).toBeVisible();
+  await expect(hostSelect).toBeFocused();
   expect(writes).toEqual([]);
 
   await choose(hostSelect, host);

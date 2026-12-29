@@ -89,8 +89,12 @@
     const proxy = event.target as HTMLSelectElement;
     message.value = proxy.validationMessage;
     const first = proxy.form?.querySelector("input:invalid, select:invalid, textarea:invalid");
+    if (first !== proxy) return;
+    // Nobody sees the message in a closed section, and nothing in it can take the focus.
+    for (let node = proxy.parentElement; node; node = node.parentElement)
+      if (node instanceof HTMLDetailsElement) node.open = true;
     // After the browser has focused the first control it reports itself.
-    if (first === proxy) setTimeout(() => trigger.value?.$el.focus());
+    setTimeout(() => trigger.value?.$el.focus());
   }
   watch(missing, value => {
     if (!value) message.value = "";
