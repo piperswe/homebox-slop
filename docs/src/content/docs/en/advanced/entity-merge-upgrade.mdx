@@ -79,7 +79,7 @@ All of the following endpoints have been removed:
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `isLocation` | `bool` | `false` | `true` returns locations only (with `itemCount` on each). Omit or `false` for items only. |
+| `isLocation` | `bool` | `false` | `true` returns locations only (with `itemCount` and `containedItemCount` on each). Omit or `false` for items only. |
 | `filterChildren` | `bool` | `false` | When `isLocation=true`, return only root locations (those with no parent). |
 | `parentIds` | `[]string` | — | Filter by parent entity ID. **Replaces the old `locations` parameter.** |
 | `q` | `string` | — | Search query. |
@@ -266,7 +266,7 @@ The `location` field has been replaced by `parent`. A new `entityType` field is 
 
 - `parent` replaces `location`. It references the parent entity (which is typically a location-type entity for items).
 - `entityType` is new. It contains the type's `id`, `name`, and `isLocation` flag.
-- `itemCount` is populated only when querying with `?isLocation=true`. It contains the count of non-location child entities.
+- `itemCount` and `containedItemCount` are populated only when querying with `?isLocation=true`. `itemCount` adds the quantities of the items directly in the location. `containedItemCount` is how many item records you own in it and every location below it, without archived, sold and disposed ones.
 
 ### Entity Detail (single entity response)
 
@@ -306,7 +306,7 @@ All `GET /v1/entities` responses (both items and locations) return a consistent 
 }
 ```
 
-`totalPrice` is the sum of each non-sold item's `estimatedMarketValue`, or its `purchasePrice` when there is no estimate, in the result set. Both are whole-record amounts and are not multiplied by `quantity`.
+`totalPrice` is the sum of each listed item's `estimatedMarketValue`, or its `purchasePrice` when there is no estimate. Sold and disposed items are listed but add nothing. Both are whole-record amounts and are not multiplied by `quantity`.
 
 ## WebSocket Events
 

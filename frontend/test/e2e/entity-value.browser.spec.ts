@@ -42,7 +42,11 @@ test("location and item pages show recursive values and refresh after archiving"
   await create("Workbench", false, room, 10);
   await create("Stool", false, room, 5);
 
-  const value = (amount: number) => page.getByText(`Value $${amount.toFixed(2)}`, { exact: true });
+  // A location's header says that its value includes the places inside.
+  const value = (amount: number) =>
+    page
+      .getByText(`Value $${amount.toFixed(2)}`, { exact: true })
+      .or(page.getByText(`Value, including sub-locations: $${amount.toFixed(2)}`, { exact: true }));
   const archive = async (name: string) => {
     await page.getByRole("button", { name: "Table", exact: true }).click();
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
@@ -67,7 +71,7 @@ test("location and item pages show recursive values and refresh after archiving"
   await expect(page.getByRole("heading", { name: "Workshop", exact: true })).toBeVisible();
   await expect(value(55)).toBeVisible();
 
-  await page.getByRole("link", { name: "Empty shelf", exact: true }).click();
+  await page.getByRole("link", { name: /^Empty shelf/ }).click();
   await expect(value(0)).toBeVisible();
   await page.getByRole("link", { name: "Workshop", exact: true }).click();
   await expect(value(50)).toBeVisible();

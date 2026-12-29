@@ -75,6 +75,37 @@ export function filterChips(state: SearchFilterState): FilterChip[] {
   return chips;
 }
 
+const maxAssetId = "9223372036854775807";
+
+/** The number in a "#000-001" asset ID search, or null when the text is no such search. */
+export function searchedAssetId(query: string): string | null {
+  const match = /^#([0-9]+(?:-[0-9]+)?)$/.exec(query);
+  if (!match) return null;
+  const digits = match[1]!.replace("-", "").replace(/^0+(?=[0-9])/, "");
+  const tooLarge = digits.length > maxAssetId.length || (digits.length === maxAssetId.length && digits > maxAssetId);
+  return tooLarge ? null : digits;
+}
+
+/**
+ * The entity types to search. None means items only, the server's default. An
+ * asset ID can be on a location, so looking one up covers every type unless
+ * some were chosen. An image search ignores the text.
+ */
+export function searchedTypeIds(search: { chosen: Named[]; all: Named[]; query: string; image: boolean }): string[] {
+  if (search.chosen.length > 0) return search.chosen.map(type => type.id);
+  const lookup = !search.image && searchedAssetId(search.query) !== null;
+  return lookup ? search.all.map(type => type.id) : [];
+}
+
+/**
+ * The entity types a link or saved search names. One that was deleted stays in
+ * the filter under `missingName`, so that it matches nothing instead of quietly
+ * widening the search.
+ */
+export function restoredTypes<T extends Named>(ids: string[], all: T[], missingName: string): (T | Named)[] {
+  return ids.map(id => all.find(type => type.id === id) ?? { id, name: missingName });
+}
+
 /** The `insured` API parameter; undefined leaves it unfiltered. */
 export function insuredParam(filter: string): boolean | undefined {
   return filter === "yes" ? true : filter === "no" ? false : undefined;

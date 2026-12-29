@@ -118,7 +118,12 @@ export function makeColumns({
           },
           () => sortable(column, "items.quantity")
         ),
-      cell: ({ row }) => h("div", { class: "text-center" }, String(row.getValue("quantity") ?? "")),
+      cell: ({ row }) => {
+        // As on the cards: what kind of place it is, not how many of it.
+        const { entityType } = row.original;
+        const text = entityType?.isLocation ? entityType.name : String(row.getValue("quantity") ?? "");
+        return h("div", { class: "text-center" }, text);
+      },
     },
     {
       id: "insured",

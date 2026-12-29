@@ -7,8 +7,8 @@
           'px-3 py-2': dense,
         }"
       >
-        <h2 class="flex items-center justify-between gap-2">
-          <div class="relative size-6">
+        <h2 class="flex items-center gap-2">
+          <div class="relative size-6 shrink-0">
             <div
               class="absolute inset-0 flex items-center justify-center transition-transform duration-300 group-hover/location-card:-rotate-90"
             >
@@ -20,11 +20,12 @@
               <MdiArrowUp class="hidden size-6 group-hover/location-card:block" />
             </div>
           </div>
-          <span class="mx-auto">
+          <span class="min-w-0 grow break-words text-left">
             {{ location.name }}
           </span>
-          <Badge :class="{ 'opacity-0': !hasCount }">
-            {{ count }}
+          <Badge v-if="count != null" class="shrink-0" :title="$t('locations.contained_items', { count })">
+            <span aria-hidden="true">{{ count }}</span>
+            <span class="sr-only">{{ $t("locations.contained_items", { count }) }}</span>
           </Badge>
         </h2>
       </div>
@@ -51,11 +52,7 @@
     },
   });
 
-  const hasCount = computed(() => {
-    return !!(props.location as EntitySummary).itemCount;
-  });
-
-  const count = computed(() => {
-    return hasCount.value ? (props.location as EntitySummary).itemCount : undefined;
-  });
+  // Everything owned in the location and the ones under it. An answer cached by
+  // an older version has no such count, and then there is no badge.
+  const count = computed(() => (props.location as EntitySummary).containedItemCount);
 </script>

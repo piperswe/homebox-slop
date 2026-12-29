@@ -4,7 +4,15 @@ import { alphaKey, availableLetters, jumpIndex, pagePosition, serverJumpOffset }
 import { cardSubtitle } from "./card-subtitle";
 import { countNodes, countTreeItems, entriesByName, treeStateKey, onlyLocations, prepareTree } from "./list-controls";
 import { showAlphabetRail } from "./list-settings";
-import { filterChips, insuredParam, parseFieldParams, type SearchFilterState } from "./search-filters";
+import {
+  filterChips,
+  insuredParam,
+  parseFieldParams,
+  restoredTypes,
+  searchedAssetId,
+  searchedTypeIds,
+  type SearchFilterState,
+} from "./search-filters";
 
 describe("alphabet", () => {
   it("files names by their first letter, ignoring case and accents", () => {
@@ -108,6 +116,27 @@ describe("location and tag lists", () => {
     expect(names(result[1]!.children)).toEqual(["Shelf 2"]);
   });
 
+  it("sorts by what a location holds but hides it only when the tree shows nothing in it", () => {
+    // Two archived items in the attic and one owned item in the shed.
+    const places = [
+      node("Attic", "location", [node("Old lamp", "item"), node("Old chair", "item")]),
+      node("Cellar"),
+      node("Shed", "location", [node("Saw", "item")]),
+    ];
+    const listed = countTreeItems(places);
+    const owned = new Map([["Shed", 1]]);
+    for (const shown of [places, onlyLocations(places)]) {
+      const result = prepareTree(shown, {
+        ...options,
+        sort: "count",
+        hideEmpty: true,
+        count: n => owned.get(n.id) ?? 0,
+        isEmpty: n => !listed.get(n.id),
+      });
+      expect(names(result)).toEqual(["Shed", "Attic"]);
+    }
+  });
+
   it("searches, keeping and opening the way to a match", () => {
     const result = prepareTree(tree, { ...options, query: "saw" });
     expect(names(result)).toEqual(["Shed"]);
@@ -189,6 +218,38 @@ describe("filter chips", () => {
       ["b", "2"],
     ]);
     expect(parseFieldParams(undefined)).toEqual([]);
+  });
+});
+
+describe("searched entity types", () => {
+  const item = { id: "item", name: "Item" };
+  const place = { id: "place", name: "Location" };
+  const ids = (search: Partial<Parameters<typeof searchedTypeIds>[0]>) =>
+    searchedTypeIds({ chosen: [], all: [item, place], query: "", image: false, ...search });
+
+  it("leaves locations out unless they are chosen", () => {
+    expect(ids({})).toEqual([]);
+    expect(ids({ query: "shelf" })).toEqual([]);
+    expect(ids({ query: "shelf", chosen: [place] })).toEqual(["place"]);
+    expect(ids({ chosen: [item, place] })).toEqual(["item", "place"]);
+  });
+
+  it("looks an asset ID up among every type", () => {
+    for (const query of ["#7", "#000-007", "#9223372036854775807"]) expect(ids({ query })).toEqual(["item", "place"]);
+    expect(ids({ query: "#7", chosen: [item] })).toEqual(["item"]);
+    for (const query of ["#shelf", "#", "#1-2-3", "7", "#9223372036854775808"]) expect(ids({ query })).toEqual([]);
+    expect(ids({ query: "#7", image: true })).toEqual([]);
+  });
+
+  it("reads the number in an asset ID", () => {
+    expect([searchedAssetId("#000-042"), searchedAssetId("#0"), searchedAssetId("#x")]).toEqual(["42", "0", null]);
+  });
+
+  it("keeps a deleted type in the filter, so the search does not widen", () => {
+    const types = restoredTypes(["gone", "place"], [item, place], "Deleted type");
+    expect(types).toEqual([{ id: "gone", name: "Deleted type" }, place]);
+    expect(ids({ chosen: restoredTypes(["gone"], [item, place], "Deleted type") })).toEqual(["gone"]);
+    expect(restoredTypes([], [item, place], "Deleted type")).toEqual([]);
   });
 });
 

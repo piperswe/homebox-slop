@@ -3,7 +3,7 @@
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import { Input } from "~/components/ui/input";
-  import type { EntitySummary, EntityTypeSummary, TagSummary } from "~~/lib/api/types/data-contracts";
+  import type { EntitySummary, TagSummary } from "~~/lib/api/types/data-contracts";
   import { useTagStore } from "~/stores/tags";
   import { useLocationStore } from "~~/stores/locations";
   import MdiLoading from "~icons/mdi/loading";
@@ -26,7 +26,16 @@
   import SearchActiveFilters from "~/components/Search/ActiveFilters.vue";
   import { pagePosition, scrollBelowHeader, serverJumpOffset } from "~/lib/alphabet";
   import { showAlphabetRail } from "~/lib/list-settings";
-  import { filterChips, insuredParam, parseFieldParams, type FilterChip } from "~/lib/search-filters";
+  import {
+    filterChips,
+    insuredParam,
+    parseFieldParams,
+    restoredTypes,
+    searchedAssetId,
+    searchedTypeIds,
+    type FilterChip,
+    type Named,
+  } from "~/lib/search-filters";
   import type { ItemsQuery } from "~~/lib/api/classes/items";
   import {
     newSavedSearchId,
@@ -207,7 +216,7 @@
     }
     selectedLocations.value = locations.value.filter(l => state.loc.includes(l.id));
     selectedTags.value = tags.value.filter(l => state.tag.includes(l.id));
-    selectedEntityTypes.value = entityTypes.value.filter(t => state.entityTypeIds.includes(t.id));
+    selectedEntityTypes.value = restoredTypes(state.entityTypeIds, entityTypes.value, t("items.deleted_type"));
     await Promise.all(fieldTuples.value.filter(([name, value]) => name && value).map(([name]) => fetchValues(name)));
   }
 
@@ -280,29 +289,37 @@
 
   const selectedLocations = ref<EntitySummary[]>([]);
   const selectedTags = ref<TagSummary[]>([]);
-  const selectedEntityTypes = ref<EntityTypeSummary[]>([]);
+  const selectedEntityTypes = ref<Named[]>([]);
 
   const locIDs = computed(() => selectedLocations.value.map(l => l.id));
   const tagIDs = computed(() => selectedTags.value.map(l => l.id));
   const entityTypeIDs = computed(() => selectedEntityTypes.value.map(t => t.id));
-  const effectiveEntityTypeIDs = computed(() => {
-    if (entityTypeIDs.value.length > 0) {
-      return entityTypeIDs.value;
-    }
-
-    return entityTypes.value.map(t => t.id);
-  });
+  const typesMissing = computed(
+    () =>
+      entityTypeStore.types !== null &&
+      selectedEntityTypes.value.some(selected => !entityTypes.value.some(type => type.id === selected.id))
+  );
 
   const byAssetId = computed(() => query.value?.startsWith("#") || false);
-  const parsedAssetId = computed(() => {
-    if (!byAssetId.value) return "";
-    const input = query.value.slice(1);
-    if (!/^[0-9]+(?:-[0-9]+)?$/.test(input)) return t("items.invalid_asset_id");
-    const digits = input.replace("-", "").replace(/^0+(?=[0-9])/, "");
-    return digits.length > 19 || (digits.length === 19 && digits > "9223372036854775807")
-      ? t("items.invalid_asset_id")
-      : digits;
-  });
+  const parsedAssetId = computed(() =>
+    byAssetId.value ? (searchedAssetId(query.value) ?? t("items.invalid_asset_id")) : ""
+  );
+
+  // Say that places are left out, but only to someone who typed what may be one.
+  const offerLocations = computed(
+    () =>
+      query.value.trim() !== "" &&
+      !byAssetId.value &&
+      !queryImage.value &&
+      selectedEntityTypes.value.length === 0 &&
+      entityTypeStore.locationTypes.length > 0
+  );
+
+  async function searchLocations() {
+    await applyFilterChange(() => {
+      selectedEntityTypes.value = [...entityTypeStore.locationTypes];
+    });
+  }
 
   const fieldTuples = ref<[string, string][]>([]);
   const fieldValuesCache = ref<Record<string, string[]>>({});
@@ -470,7 +487,12 @@
       ...attachmentFilters.value,
       q: query.value || "",
       parentIds: locIDs.value,
-      entityTypeIds: effectiveEntityTypeIDs.value,
+      entityTypeIds: searchedTypeIds({
+        chosen: selectedEntityTypes.value,
+        all: entityTypes.value,
+        query: query.value || "",
+        image: !!queryImage.value,
+      }),
       tags: tagIDs.value,
       negateTags: negateTags.value,
       matchAllTags: matchAllTags.value,
@@ -669,7 +691,7 @@
       if (!(await startRouteRestore(false))) throw new Error("search filters could not be restored");
       return;
     }
-    // an unfiltered search lists the type ids, so types added elsewhere have to be in first
+    // an asset ID lookup lists the type ids, so types added elsewhere have to be in first
     await entityTypeStore.refresh();
     if (left) {
       return;
@@ -1269,6 +1291,13 @@
       </template>
     </div>
     <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="clearAll()" />
+    <p v-if="typesMissing" role="status" class="mb-2 text-sm">{{ $t("items.types_missing") }}</p>
+    <p v-if="offerLocations" class="mb-2 text-sm text-muted-foreground">
+      {{ $t("items.locations_excluded") }}
+      <button type="button" class="text-foreground underline" @click="searchLocations">
+        {{ $t("items.search_locations") }}
+      </button>
+    </p>
 
     <section ref="results">
       <ItemViewSelectable

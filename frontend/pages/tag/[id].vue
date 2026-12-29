@@ -10,8 +10,6 @@
   import { Button } from "@/components/ui/button";
   import { Badge } from "@/components/ui/badge";
   import { Separator } from "@/components/ui/separator";
-  import { Checkbox } from "@/components/ui/checkbox";
-  import { Label } from "@/components/ui/label";
   import ColorSelector from "@/components/Form/ColorSelector.vue";
   import IconSelector from "@/components/Form/IconSelector.vue";
   import { getContrastTextColor, utf8Length } from "~/lib/utils";
@@ -27,6 +25,7 @@
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import TagSingleSelector from "~/components/Tag/SingleSelector.vue";
   import TagChip from "~/components/Tag/Chip.vue";
+  import TagVehicleField from "~/components/Tag/VehicleField.vue";
   import type { TagOut } from "~~/lib/api/types/data-contracts";
   import { useTagStore } from "~/stores/tags";
 
@@ -284,13 +283,7 @@
           :show-hex="true"
         />
         <IconSelector v-model="updateData.icon" :label="$t('components.tag.create_modal.tag_icon')" />
-        <div class="flex items-start gap-2 py-1">
-          <Checkbox id="tag-is-vehicle" v-model="updateData.isVehicle" aria-describedby="tag-is-vehicle-hint" />
-          <div class="flex flex-col">
-            <Label for="tag-is-vehicle">{{ $t("tags.is_vehicle") }}</Label>
-            <span id="tag-is-vehicle-hint" class="text-xs text-muted-foreground">{{ $t("tags.is_vehicle_hint") }}</span>
-          </div>
-        </div>
+        <TagVehicleField v-model="updateData.isVehicle" />
         <DialogFooter>
           <Button v-write-guard type="submit" :loading="updating" :disabled="updating">
             {{ $t("global.update") }}
@@ -328,7 +321,7 @@
             <h1 class="flex items-center gap-3 pb-1 text-2xl">
               {{ tag ? tag.name : "" }}
               <Badge v-if="items && items.totalPrice" variant="secondary" class="ml-2">
-                <Currency :amount="items.totalPrice" />
+                {{ $t("global.value") }}:&nbsp;<Currency :amount="items.totalPrice" />
               </Badge>
             </h1>
             <div class="flex flex-wrap gap-1 text-xs">

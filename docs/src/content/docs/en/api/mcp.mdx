@@ -118,7 +118,7 @@ All write bulk tools enforce `max_bulk_action_items`, support `dryRun`, and retu
 ### Valuation, Reporting & Item Lifecycle
 | Tool | Mode | Purpose |
 | --- | --- | --- |
-| `reporting_valuation_summary` | read | Aggregate purchase and market values by location hierarchy, tag hierarchy, and entity type with configurable exclusions and zero/null/stale coverage. Overall `totals` never double-counts multi-tag items. |
+| `reporting_valuation_summary` | read | Aggregate purchase and market values by location hierarchy, tag hierarchy, and entity type with configurable exclusions and zero/null/stale coverage. Archived and sold items are left out unless you set `excludeArchived` or `excludeSold` to `false`. `valueTotal` uses the market value or else the purchase price, like the Home, Value and Insurance pages. Overall `totals` never double-counts multi-tag items. |
 | `items_create` / `items_update` | write | Extended with full lifecycle fields (purchase, warranty, sold, valuation, notes, `importRef`, `ifUpdatedAt`). |
 | `items_children_list` | read | List child accessories/components/packaging nested under an item. |
 | `items_get_path` | read | Get the logical parent containment path (`pathType: "parent"`, default) or the physical location path (`pathType: "location"`, honoring explicit location overrides). |

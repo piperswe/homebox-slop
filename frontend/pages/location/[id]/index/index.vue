@@ -284,6 +284,21 @@
     () => viewKey.value
   );
 
+  // The header's value includes the locations below this one. What is directly in
+  // it is worth a second figure only when that reads differently. A listing kept
+  // for offline use from an older version has no total.
+  const money = shallowRef<(value: number) => string>(value => String(value));
+  void useFormatCurrency().then(
+    format => (money.value = format),
+    () => {}
+  );
+  const showDirectValue = computed(() => {
+    const direct = items.value?.totalPrice;
+    const all = location.value?.totalPrice;
+    if (direct == null || !items.value?.items.length) return false;
+    return all == null || money.value(direct) !== money.value(all);
+  });
+
   const detailTabs = computed(() => {
     const result: DetailTab[] = [{ id: "contents", label: "detail_tabs.contents" }];
     if (locationDetails.value.length) result.push({ id: "details", label: "global.details" });
@@ -342,7 +357,7 @@
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
                 <h1 class="text-2xl">{{ location.name }}</h1>
                 <Badge v-if="location.totalPrice != null" variant="secondary">
-                  {{ $t("global.value") }}
+                  {{ $t("locations.value_with_sub") }}:
                   <Currency :amount="location.totalPrice" />
                 </Badge>
               </div>
@@ -428,8 +443,8 @@
         <TabsContent value="contents" class="space-y-4">
           <!-- Items in this location -->
           <section v-if="items && !itemListFailed">
-            <p v-if="items.totalPrice != null && items.items.length" class="mb-2 text-sm text-muted-foreground">
-              {{ $t("locations.list_value") }} <Currency :amount="items.totalPrice" />
+            <p v-if="showDirectValue" class="mb-2 text-sm text-muted-foreground">
+              {{ $t("locations.value_direct") }}: <Currency :amount="items.totalPrice ?? 0" />
             </p>
             <ItemViewSelectable :items="items.items" @refresh="refreshContents" />
           </section>

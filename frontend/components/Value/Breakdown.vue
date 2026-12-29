@@ -41,11 +41,11 @@
         class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,2fr)_3fr_auto]"
       >
         <component
-          :is="group.id && !group.direct ? 'button' : 'span'"
-          :type="group.id && !group.direct ? 'button' : undefined"
+          :is="group.selectable ? 'button' : 'span'"
+          :type="group.selectable ? 'button' : undefined"
           class="min-w-0 break-words text-left text-sm"
-          :class="{ 'hover:underline': group.id && !group.direct }"
-          @click="group.id && !group.direct && emit('select', group.id)"
+          :class="{ 'hover:underline': group.selectable }"
+          @click="group.selectable && emit('select', group.id)"
         >
           {{ label(group) }}
           <span class="block text-xs text-muted-foreground">

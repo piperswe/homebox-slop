@@ -144,11 +144,12 @@ export default defineNuxtConfig({
         "sw.js",
         "workbox-*.js",
         "garage-cache-upgrade.js",
+        "totals-cache-upgrade.js",
         "attachment-decoders/**",
         "_nuxt/**/preview-*.js",
         "_nuxt/**/pdf.worker*",
       ],
-      importScripts: ["garage-cache-upgrade.js"],
+      importScripts: ["garage-cache-upgrade.js", "totals-cache-upgrade.js"],
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       // The module's default rewrites index.html to "/", which is the wrong
       // page when HomeBox is served under a sub-path.
