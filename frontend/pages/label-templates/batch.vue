@@ -476,12 +476,12 @@
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
       <!-- Left: pick what to print -->
       <section class="flex min-h-[420px] flex-col rounded-lg border bg-card">
         <div class="flex flex-col gap-3 border-b p-4">
           <div class="flex flex-wrap items-center gap-2">
-            <Input v-model="query" :placeholder="$t('global.search')" class="min-w-48 flex-1" />
+            <Input v-model="query" :placeholder="$t('global.search')" class="min-w-[min(12rem,100%)] flex-1" />
             <template v-if="kind === 'items'">
               <SearchFilter v-model="selectedLocations" :label="$t('global.locations')" :options="locationFlatTree" />
               <SearchFilter v-model="selectedTags" :label="$t('global.tags')" :options="tags" />
@@ -524,7 +524,7 @@
             </label>
             <span class="hidden sm:inline">{{ $t("pages.label_templates.batch.drag_hint") }}</span>
           </div>
-          <div v-if="resultPages > 1" class="flex items-center justify-between text-sm">
+          <div v-if="resultPages > 1" class="flex flex-wrap items-center justify-between gap-2 text-sm">
             <Button variant="outline" size="sm" :disabled="loading || resultPage <= 1" @click="changePage(-1)">
               {{ $t("items.prev_page") }}
             </Button>
@@ -548,7 +548,7 @@
           <li
             v-for="row in results"
             :key="row.id"
-            class="flex items-center gap-3 px-4 py-2"
+            class="flex flex-wrap items-center gap-3 px-4 py-2"
             :class="{ 'bg-primary/5': isSelected(row.id) }"
             :draggable="isSelected(row.id)"
             @dragstart="onDragStart(row.id)"
@@ -564,10 +564,11 @@
               <Badge v-if="isSelected(row.id)" variant="secondary" class="px-1.5">{{ orderOf(row.id) }}</Badge>
             </span>
             <MdiDrag
-              class="size-4 shrink-0"
+              class="hidden size-4 shrink-0 sm:block"
               :class="isSelected(row.id) ? 'cursor-grab text-muted-foreground' : 'text-transparent'"
             />
-            <div class="min-w-0 flex-1">
+            <!-- With large text the copies go to a line of their own. -->
+            <div class="min-w-20 flex-1">
               <div class="truncate font-medium">{{ row.name }}</div>
               <div class="truncate text-xs text-muted-foreground">
                 <template v-if="kind === 'items'">
@@ -584,7 +585,7 @@
               type="number"
               min="1"
               max="100"
-              class="h-8 w-16 text-center"
+              class="ml-auto h-8 w-16 px-1 text-center"
               :disabled="!isSelected(row.id)"
               :aria-label="$t('components.label_template.print_dialog.copies')"
               @update:model-value="setQuantity(row.id, Number($event))"
@@ -650,7 +651,7 @@
                 type="number"
                 min="0"
                 :max="Math.max(perSheet - 1, 0)"
-                class="h-8 w-16 text-center"
+                class="h-8 w-16 px-1 text-center"
                 @update:model-value="skipLabels = labelSkipCount(Number($event), perSheet)"
               />
             </label>
@@ -688,10 +689,12 @@
               @click="pickDestination(dest.id)"
             >
               <component :is="dest.icon" class="size-4 shrink-0 text-muted-foreground" />
-              <span class="flex-1 whitespace-nowrap">{{ dest.label }}</span>
-              <span v-if="dest.hint" class="min-w-0 truncate text-right text-xs font-normal text-muted-foreground">{{
-                dest.hint
-              }}</span>
+              <span class="min-w-0 flex-auto break-words">{{ dest.label }}</span>
+              <span
+                v-if="dest.hint"
+                class="min-w-0 max-w-[45%] truncate text-right text-xs font-normal text-muted-foreground"
+                >{{ dest.hint }}</span
+              >
             </button>
           </div>
           <p v-if="!labelPrinting" class="text-xs text-muted-foreground">
@@ -712,7 +715,7 @@
           {{ $t("pages.label_templates.batch.request_limit", { max: MAX_LABELS_PER_REQUEST }) }}
         </p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <Button variant="outline" :disabled="selectedIds.length === 0" @click="selectedIds = []">
           {{ $t("pages.label_templates.batch.clear_selection") }}
         </Button>
@@ -720,7 +723,7 @@
           <MdiPlaylistPlus class="mr-2 size-4" />
           {{ $t("components.label_template.queue.add") }}
         </Button>
-        <Button :disabled="!canGo" @click="go">
+        <Button class="h-auto min-h-9 whitespace-normal" :disabled="!canGo" @click="go">
           <MdiLoading v-if="isBusy" class="mr-2 size-4 animate-spin" />
           <MdiPrinter v-else class="mr-2 size-4" />
           {{ actionLabel }}

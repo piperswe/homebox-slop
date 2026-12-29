@@ -262,8 +262,8 @@
         </header>
       </Card>
 
-      <div class="my-3 flex flex-wrap items-center justify-between gap-2">
-        <ButtonGroup>
+      <div class="my-3 flex items-start justify-between gap-2">
+        <ButtonGroup class="min-w-0 flex-wrap">
           <Button
             v-for="tab in tabs"
             :key="tab.id"
@@ -279,7 +279,7 @@
           </Button>
         </ButtonGroup>
 
-        <div id="collection-header-actions" class="ml-auto flex items-center gap-1">
+        <div id="collection-header-actions" class="flex shrink-0 items-center gap-1">
           <Button
             v-write-guard
             variant="outline"

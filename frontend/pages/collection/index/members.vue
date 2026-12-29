@@ -36,20 +36,26 @@
       </div>
 
       <div v-else class="scroll-bg overflow-x-auto rounded-md border bg-card">
-        <Table class="min-w-[480px]">
+        <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{{ $t("collection.members.name") }}</TableHead>
-              <TableHead>{{ $t("collection.members.email") }}</TableHead>
-              <TableHead class="w-32 text-right">
+              <TableHead class="hidden sm:table-cell">{{ $t("collection.members.email") }}</TableHead>
+              <TableHead class="text-right sm:w-32">
                 <span class="sr-only">{{ $t("global.actions") }}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             <TableRow v-for="user in members" :key="user.id">
-              <TableCell>{{ user.name }}</TableCell>
-              <TableCell>{{ user.email }}</TableCell>
+              <TableCell>
+                <div class="min-w-0">
+                  {{ user.name }}
+                  <!-- On a phone, a column of its own would push the button out of view. -->
+                  <span class="block text-muted-foreground sm:hidden">{{ user.email }}</span>
+                </div>
+              </TableCell>
+              <TableCell class="hidden sm:table-cell">{{ user.email }}</TableCell>
               <TableCell>
                 <div class="ml-auto">
                   <TooltipProvider :delay-duration="0">
