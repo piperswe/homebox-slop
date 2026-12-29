@@ -64,7 +64,10 @@
   const viewKey = computed(() => `${pageContext.scopeKey}:${locationId.value}:${pageContext.scopeCurrent.value}`);
   const viewerDeletedIds = new Set<string>();
 
-  const unavailable = useUnavailableOffline(() => reload());
+  const unavailable = useUnavailableOffline(
+    () => reload(),
+    () => state.value === "loading"
+  );
   const { state, read, checked, lost, retry } = useRecordState({
     scopeCurrent: pageContext.scopeCurrent,
     isRecord: isEntityRecord,

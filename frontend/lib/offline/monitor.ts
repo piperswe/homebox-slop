@@ -15,7 +15,8 @@ export type MonitorOptions = {
   startUnreachable?: boolean;
   /** A probe succeeded without a change of status. `cameBack`: the browser said "online" since the last one. */
   onConfirmedOnline?: (cameBack: boolean) => void;
-  onChange: (status: ConnectivityStatus, previous: ConnectivityStatus) => void;
+  /** `answered`: an ordinary request had an answer, which its caller has not seen yet. */
+  onChange: (status: ConnectivityStatus, previous: ConnectivityStatus, answered: boolean) => void;
   now?: () => number;
 };
 
@@ -34,12 +35,12 @@ export function createMonitor(options: MonitorOptions) {
     return statusOf(state);
   }
 
-  function apply(event: ConnectivityEvent) {
+  function apply(event: ConnectivityEvent, answered = false) {
     const previous = status();
     state = reduce(state, event);
     const next = status();
     if (next !== previous) {
-      options.onChange(next, previous);
+      options.onChange(next, previous, answered);
     }
   }
 
@@ -86,7 +87,7 @@ export function createMonitor(options: MonitorOptions) {
     /** A real answer to an ordinary request. */
     reportSuccess() {
       if (status() === "online" && state.failures === 0) return;
-      apply("probe-ok");
+      apply("probe-ok", true);
       schedule();
     },
     /** A request failed, or was answered from the cache. */

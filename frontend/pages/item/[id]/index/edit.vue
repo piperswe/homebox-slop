@@ -146,10 +146,13 @@
     draft.value = result.data;
     return { ...result, data: { ...result.data.item, serialNumber: result.data.item.serialNumber ?? "" } };
   }
-  const unavailable = useUnavailableOffline(() => {
-    // Never over a form that has loaded meanwhile.
-    if (!item.value) void refresh();
-  });
+  const unavailable = useUnavailableOffline(
+    () => {
+      // Never over a form that has loaded meanwhile.
+      if (!item.value) void refresh();
+    },
+    () => requestPending.value
+  );
   const {
     data: nullableItem,
     refresh,

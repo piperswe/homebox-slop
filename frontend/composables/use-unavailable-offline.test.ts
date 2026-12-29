@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { effectScope, type EffectScope } from "vue";
 import { RETRY_PAUSE_MS, useUnavailableOffline } from "./use-unavailable-offline";
 
-const listeners = new Set<(reconnected: boolean) => void>();
+const listeners = new Set<(how: string) => void>();
 vi.mock("./use-connectivity", () => ({
-  onVerifiedReachability: (listener: (reconnected: boolean) => void) => {
+  onVerifiedReachability: (listener: (how: string) => void) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
@@ -13,8 +13,9 @@ vi.mock("./use-connectivity", () => ({
 const { error, probe } = vi.hoisted(() => ({ error: vi.fn(), probe: vi.fn(async () => {}) }));
 vi.mock("@/components/ui/sonner", () => ({ toast: { error } }));
 
-const reconnect = () => [...listeners].forEach(listener => listener(true));
-const confirmOnline = () => [...listeners].forEach(listener => listener(false));
+const reconnect = () => [...listeners].forEach(listener => listener("back"));
+const answered = () => [...listeners].forEach(listener => listener("answered"));
+const confirmOnline = () => [...listeners].forEach(listener => listener("checked"));
 let scope: EffectScope;
 
 beforeEach(() => {
@@ -156,6 +157,34 @@ describe("a load that keeps failing while the server is well", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
   });
+});
+
+test("only the server or the network coming back replaces a load under way", () => {
+  vi.useFakeTimers();
+  const refetch = vi.fn();
+  let loading = false;
+  const unavailable = scope.run(() =>
+    useUnavailableOffline(
+      () => refetch(),
+      () => loading
+    )
+  )!;
+  unavailable({ networkError: true });
+  loading = true;
+  confirmOnline();
+  // Perhaps that very load, whose answer the page has yet to see.
+  answered();
+  expect(refetch).not.toHaveBeenCalled();
+  reconnect();
+  expect(refetch).toHaveBeenCalledTimes(1);
+
+  // An answer to something else is as good as a probe, and ends the pause.
+  unavailable({ networkError: true });
+  loading = false;
+  confirmOnline();
+  expect(refetch).toHaveBeenCalledTimes(1);
+  answered();
+  expect(refetch).toHaveBeenCalledTimes(2);
 });
 
 test("an answer ends the pause", () => {

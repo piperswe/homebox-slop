@@ -83,6 +83,23 @@ describe("connectivity monitor", () => {
     expect(confirmed).toHaveBeenLastCalledWith(true);
   });
 
+  test("tells an answer to an ordinary request from a probe", async () => {
+    const changed = vi.fn();
+    const probe = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+    const m = createMonitor({
+      probe,
+      browserOnline: () => true,
+      visible: () => false,
+      startUnreachable: true,
+      onChange: changed,
+    });
+    m.reportSuccess();
+    expect(changed).toHaveBeenLastCalledWith("online", "unreachable", true);
+    m.browserChanged(false);
+    await m.check();
+    expect(changed).toHaveBeenLastCalledWith("online", "offline", false);
+  });
+
   test("shares one probe between concurrent callers", async () => {
     const { m, probe } = monitor();
     await Promise.all([m.check(), m.check()]);

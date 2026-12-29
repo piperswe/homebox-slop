@@ -48,7 +48,10 @@
   const context = useItemDetailContext(tagId);
   const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 
-  const unavailable = useUnavailableOffline(() => reload());
+  const unavailable = useUnavailableOffline(
+    () => reload(),
+    () => state.value === "loading"
+  );
   const { state, read, checked, lost, retry } = useRecordState({ scopeCurrent: context.scopeCurrent });
   const {
     data: tag,

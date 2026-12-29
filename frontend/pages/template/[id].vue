@@ -70,7 +70,12 @@
   const isTemplate = (data: EntityTemplateOut | null | undefined, id: string) =>
     data?.id === id && Array.isArray(data.fields);
 
-  const unavailable = useUnavailableOffline(() => refresh());
+  const unavailable = useUnavailableOffline(
+    () => refresh(),
+    () => state.value === "loading"
+  );
+  // What the last collection was waiting for no longer matters.
+  watch(scopeKey, () => unavailable({}), { flush: "sync" });
   const { state, read, lost } = useRecordState({
     scope: () => scopeKey.value,
     isRecord: (data, id) => isTemplate(data as EntityTemplateOut | null, id),

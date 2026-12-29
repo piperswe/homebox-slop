@@ -22,7 +22,10 @@
     const rows = (data as { items?: unknown } | null | undefined)?.items;
     return Array.isArray(rows) && rows.every(row => isRecordId(row?.id));
   };
-  const unavailable = useUnavailableOffline(() => reload());
+  const unavailable = useUnavailableOffline(
+    () => reload(),
+    () => state.value === "loading"
+  );
   const { state, loading, ask, checked, lost } = useRecordState({
     validId: isAssetId,
     isRecord: isResult,

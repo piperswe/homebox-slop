@@ -86,10 +86,13 @@
   const tags = computed(() => tagStore.tags);
 
   const { readOnly } = useConnectivity();
-  const unavailable = useUnavailableOffline(() => {
-    // Never over a form that has loaded meanwhile.
-    if (!item.value) void refresh();
-  });
+  const unavailable = useUnavailableOffline(
+    () => {
+      // Never over a form that has loaded meanwhile.
+      if (!item.value) void refresh();
+    },
+    () => requestPending.value
+  );
   const { state, loading, read, lost, retry } = useRecordState({
     scopeCurrent: pageContext.scopeCurrent,
     isRecord: isEntityRecord,

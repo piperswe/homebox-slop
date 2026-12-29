@@ -171,10 +171,6 @@ test("only the current offline lookup retries when reachability is verified", as
     await route.abort("failed");
     retired.resolve();
   });
-  let failures = 0;
-  page.on("requestfailed", request => {
-    if (new URL(request.url()).pathname.endsWith(`/assets/${right}`)) failures++;
-  });
   await page.route(`**/api/v1/assets/${right}?*`, route =>
     reachable ? route.fulfill({ json: matches(2) }) : route.abort("failed")
   );
@@ -186,9 +182,6 @@ test("only the current offline lookup retries when reachability is verified", as
   await expect(page.getByRole("alert")).toContainText("Failed to load asset");
   await expect(page.getByText(multiple)).toHaveCount(0);
   const before = retiredRequests;
-  // The page tries again by itself as soon as the server answers a check. Coming back
-  // online has to count after that, too.
-  await expect.poll(() => failures).toBeGreaterThan(1);
   reachable = true;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.getByRole("link", { name: `${itemName} 2` })).toBeVisible();

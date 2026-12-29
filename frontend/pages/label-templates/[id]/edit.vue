@@ -126,16 +126,27 @@
   }
 
   // Never over a design that has loaded meanwhile.
-  const unavailable = useUnavailableOffline(() => {
-    if (!savedTemplate.value) void refresh();
-  });
+  const unavailable = useUnavailableOffline(
+    () => {
+      if (!savedTemplate.value) void refresh();
+    },
+    () => pending.value
+  );
   watch([template, loadError], () => {
     const failure = asRecordError(loadError.value);
     if (failure) unavailable(failure);
     else if (template.value) unavailable({});
   });
 
-  watch(scopeKey, () => (savedTemplate.value = null), { flush: "sync" });
+  watch(
+    scopeKey,
+    () => {
+      savedTemplate.value = null;
+      // What the last collection was waiting for no longer matters.
+      unavailable({});
+    },
+    { flush: "sync" }
+  );
   watch(
     [template, scopeKey],
     ([tpl]) => {
