@@ -1,0 +1,27 @@
+frontend/pages/location/[id]/index/index.vue
+  s_116e6ad612fba9::t_23f9e86dc3fc6a 272,274-276
+frontend/test/e2e/navigation.browser.spec.ts
+  s_116e6ad612fba9::t_23f9e86dc3fc6a 611,614-641,858,1070-1088
+  s_116e6ad612fba9::t_2ec8ad531bf5ee 569-570,588,591-595,612-613
+  s_116e6ad612fba9::t_ebf500b8cb096b 1089
+frontend/components/Maintenance/ItemPicker.vue
+  s_116e6ad612fba9::t_23f9e86dc3fc6a 3,15,46,60-65
+frontend/pages/tag/[id].vue
+  s_116e6ad612fba9::t_23f9e86dc3fc6a 246,249-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "882b96271479cd21f04fe79e769793ea9fe1e899",
+  "prompts": {},
+  "sessions": {
+    "s_116e6ad612fba9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d562ec8-8e3f-4e96-9c97-62cf8ea9376c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
