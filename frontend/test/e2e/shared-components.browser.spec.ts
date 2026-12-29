@@ -27,6 +27,7 @@ async function createLocations(page: Page, names: string[]) {
       headers,
       data: { name, quantity: 1, entityTypeId, parentId: ids.at(-1) },
     });
+    if (!created.ok()) await deleteEntities(page, ids);
     expect(created.ok()).toBeTruthy();
     ids.push((await created.json()).id);
   }
@@ -327,6 +328,7 @@ test("the demo wipe error has one button, and later confirmations keep their own
   // Nothing can be wiped before the server has said whether this is a demo.
   await expect(wipe).toBeDisabled();
   answered.resolve();
+  await expect(wipe).toBeEnabled();
   for (const close of ["button", "Escape"]) {
     await wipe.press("Enter");
     await expect(alert).toContainText("cannot be wiped whilst Homebox is in demo mode");
