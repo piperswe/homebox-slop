@@ -1,4 +1,4 @@
-import { editServiceDetails } from "./garage-fixture";
+import { addService, editServiceDetails } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type APIResponse, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -121,7 +121,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await setSessionCookies(page, session);
   await page.goto(`/item/${car.id}/maintenance`);
   const appointments = page.getByTestId("service-appointments");
-  await appointments.getByRole("button", { name: "Book service", exact: true }).click();
+  await addService(page, "Book service");
   await appointments.getByLabel("Title", { exact: true }).fill("Workshop booking");
   await appointments.getByRole("checkbox", { name: /Oil service/ }).check();
   await appointments.getByRole("checkbox", { name: /Condition inspection/ }).check();
@@ -175,7 +175,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(editor).toHaveCount(0);
   await expect(page).toHaveURL(url => url.search === "?source=garage&tab=service");
 
-  await appointments.getByRole("button", { name: "Book service", exact: true }).click();
+  await addService(page, "Book service");
   const pendingDraft = appointments.getByLabel("Title", { exact: true });
   await pendingDraft.fill("Unsaved second booking");
   await complete.click();
@@ -195,7 +195,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(editor).toBeVisible();
   await expect(serviceTitle).toHaveValue("Workshop booking");
   const visitEditor = page.getByRole("form", { name: "Service visit" });
-  await page.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await addService(page, "Log service visit");
   await expect(visitEditor).toBeVisible();
   await expect(editor).toHaveCount(0);
   await visitEditor.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -216,16 +216,13 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     .locator("..")
     .getByRole("button", { name: "Load more", exact: true });
 
-  // Vehicle Service starts on Both. Scheduled must hide historical pagination.
-  await expect(moreHistory).toBeVisible();
-  await page.getByRole("button", { name: "Scheduled", exact: true }).click();
-
+  // The vehicle's history reads every page by itself.
   await expect(moreHistory).toHaveCount(0);
   await page.route(appointmentRecord, route => route.fulfill({ status: 503, json: { error: "Test unavailable" } }));
   await complete.click();
   const appointmentError = page.getByRole("alert").filter({ hasText: "Could not load service appointments." });
   await expect(appointmentError).toBeVisible();
-  await page.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await addService(page, "Log service visit");
   const paginatedDraft = visitEditor.getByLabel("Title", { exact: true });
   await paginatedDraft.fill("Service draft with hidden history");
   await expect(moreHistory).toHaveCount(0);
@@ -267,6 +264,8 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await editor.getByRole("button", { name: "Save service record", exact: true }).click();
   await expect(editor).toHaveCount(0);
   await expect(page).toHaveURL(url => url.search === "?source=garage&tab=service");
+  await expect(bookedRow).toBeHidden();
+  await page.getByText("Past appointments (1)", { exact: true }).click();
   await expect(bookedRow.getByText(/Completed/)).toBeVisible();
   await expect(bookedRow.getByRole("listitem").filter({ hasText: "Oil service" })).toContainText("Performed");
   await expect(bookedRow.getByRole("listitem").filter({ hasText: "Condition inspection" })).toContainText(
@@ -307,7 +306,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     [`/garage/${car.id}?tab=service`, "Remote Garage booking"],
   ] as const) {
     await page.goto(path);
-    await expect(appointments.getByText("Workshop booking", { exact: true })).toBeVisible();
+    await expect(appointments.getByText(/^Past appointments/)).toBeVisible();
     const changed = await json<ServiceAppointmentView>(
       await request.post(`${root}/appointments`, {
         headers,
@@ -326,6 +325,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
     let bookingRevision = changed.revision;
     const pendingRow = appointments.getByRole("listitem").filter({ hasText: name });
     if (path === `/item/${car.id}/maintenance`) {
+      await appointments.getByText(/^Past appointments/).click();
       await serviceDetails.click();
       await editServiceDetails(page);
       await expect(visitEditor).toBeVisible();
@@ -337,7 +337,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
       await expect(editor).toHaveCount(0);
       await expect(visitEditor).toHaveCount(0);
     } else {
-      await page.getByRole("button", { name: "Log service visit", exact: true }).click();
+      await addService(page, "Log service visit");
       const garageVisitTitle = visitEditor.getByLabel("Title", { exact: true });
       await garageVisitTitle.fill("Unsaved Garage service record");
       await pendingRow.getByRole("button", { name: "Reschedule", exact: true }).click();
@@ -365,7 +365,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   const completedHistory = await json<ServiceHistoryPage>(await request.get(`${root}/service-history`, { headers }));
   await page.route(serviceHistory, route => route.fulfill({ json: { ...completedHistory, canWrite: false } }));
   await page.goto(`/item/${car.id}/maintenance?visit=${closed.visitId}`);
-  const readOnlyVisit = page.getByRole("heading", { name: "Workshop booking", exact: true, level: 3 });
+  const readOnlyVisit = readView.getByRole("heading", { name: "Workshop booking", exact: true, level: 3 });
   await expect(readOnlyVisit).toBeVisible();
   await expect(readView.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   const refreshedAppointments = page.waitForResponse(

@@ -1,4 +1,4 @@
-import { editServiceDetails } from "./garage-fixture";
+import { addService, editServiceDetails } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
@@ -355,7 +355,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await service.getByRole("button", { name: "Cancel", exact: true }).click();
   await detail.getByRole("button", { name: "Close", exact: true }).click();
   await expect(title).toHaveCount(0);
-  await service.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await addService(page, "Log service visit");
   await title.fill("Unsaved new inspection");
   await page.goBack();
   await expect(page.getByRole("tabpanel", { name: "Usage" })).toBeVisible();
@@ -371,7 +371,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await panel.getByRole("link", { name: "Service visit", exact: true }).click();
   await expect(service.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(url => url.search === "?tab=service");
-  await service.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await addService(page, "Log service visit");
   await title.fill("Draft after unavailable visit");
   await page.goBack();
   await expect(page.getByRole("tabpanel", { name: "Equipment" })).toBeVisible();
@@ -381,7 +381,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
 
   await page.goto(`/garage/${car}?visit=${visit.id}`);
   await expect(service.getByRole("alert")).toBeVisible();
-  await service.getByRole("button", { name: "Log service visit", exact: true }).click();
+  await addService(page, "Log service visit");
   await service.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(url => url.search === "?tab=service");
   await expect(service.getByRole("heading", { name: "Service history" })).toBeVisible();

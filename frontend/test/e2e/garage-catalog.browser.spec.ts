@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from "../playwright";
+import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { addService } from "./garage-fixture";
 import { setSessionCookies } from "./session";
 import { choose } from "./form-controls";
 
@@ -32,7 +33,7 @@ test("adopts an edited offline catalog interval and retains its published value"
   await setSessionCookies(page, session);
   await page.goto(`/item/${itemId}/maintenance`);
   let catalog = page.getByTestId("garage-catalog");
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   await expect(catalog.getByText("Recurring interval · 6 month", { exact: true })).toBeVisible();
   await catalog.getByRole("checkbox", { name: "Inspect bicycle drivetrain" }).check();
   await expect(catalog.getByLabel(/Verified starting lifetime amount/)).toHaveCount(0);
@@ -67,22 +68,21 @@ test("adopts an edited offline catalog interval and retains its published value"
     expect(role.ok(), await role.text()).toBeTruthy();
     roleIds.push((await role.json()).id);
   }
-  const openCatalog = async () => {
+  const openCatalog = async (page: Page) => {
     const plan = catalog.getByRole("combobox", { name: "Manufacturer plan" });
     await expect(async () => {
-      const open = catalog.getByRole("button", { name: "Find recommendations" });
-      if (await open.isVisible()) await open.click();
+      if (!(await plan.isVisible())) await addService(page, "Find recommendations");
       await expect(plan).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 12000 });
     return plan;
   };
   await page.reload();
   for (const position of ["front", "rear"]) {
-    await (await openCatalog()).selectOption(planId);
+    await (await openCatalog(page)).selectOption(planId);
     await catalog.getByRole("checkbox", { name: `Inspect bicycle drivetrain ${position} drivetrain` }).check();
     await catalog.getByRole("button", { name: "Preview selected rules" }).click();
     await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
-    await expect(catalog.getByRole("button", { name: "Find recommendations" })).toBeVisible();
+    await expect(catalog.getByRole("combobox", { name: "Manufacturer plan" })).toHaveCount(0);
     // Read the revised plan before starting the next per-position adoption.
     await page.reload();
   }
@@ -113,13 +113,13 @@ test("adopts an edited offline catalog interval and retains its published value"
   await reviewPage.goto(`/item/${itemId}/maintenance`);
   catalog = reviewPage.getByTestId("garage-catalog");
   preview = catalog.getByTestId("catalog-preview");
-  await expect(await openCatalog()).toHaveValue(planId);
+  await expect(await openCatalog(reviewPage)).toHaveValue(planId);
   await catalog
     .getByRole("checkbox", { name: /Inspect bicycle drivetrain rear drivetrain Reconfirm applicability/ })
     .check();
   await catalog.getByRole("button", { name: "Preview selected rules" }).click();
   await preview.getByRole("button", { name: "Apply reviewed rules" }).click();
-  await expect(catalog.getByRole("button", { name: "Find recommendations" })).toBeVisible();
+  await expect(catalog.getByRole("combobox", { name: "Manufacturer plan" })).toHaveCount(0);
   const reconfirmed = await (await request.get(`${base}/schedules`, { headers })).json();
   const revised = reconfirmed.plans[0].rules.find((rule: { id: string }) => rule.id === savedRear.id);
   expect(revised.revision).toBe(savedRear.revision + 1);
@@ -158,7 +158,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   await catalog.getByRole("combobox", { name: "Model Code" }).selectOption("F8575X9");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   const choice = catalog.getByRole("checkbox", { name: "Change engine oil", exact: true });
@@ -213,7 +213,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
 
   await previewButton.click();
   await expect(preview).toBeVisible();
-  await page.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Service history changed");
   await page.getByLabel("Completed date", { exact: true }).fill("2025-12-21");
   await page.getByRole("button", { name: "Save service record" }).click();
@@ -293,7 +293,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
@@ -354,7 +354,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   });
   expect(correction.ok(), await correction.text()).toBeTruthy();
   await page.reload();
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil Reconfirm applicability" }).check();
@@ -421,7 +421,7 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   await catalog.getByRole("combobox", { name: "Engine", exact: true }).selectOption("Lambda 3.3 T-GDI");
   await catalog.getByRole("button", { name: "Check applicability" }).click();
   await catalog.getByRole("checkbox", { name: "Change engine oil", exact: true }).check();
@@ -450,7 +450,7 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   expect(saved.plans[0].rules[0].limits[0]).toMatchObject({ baselineLifetime: "10000", unit: "km" });
   expect(saved.statuses[0].usage).toMatchObject({ threshold: "10000", elapsed: "5000", remaining: "5000", unit: "km" });
   const schedules = page.getByTestId("service-schedules");
-  await schedules.getByRole("button", { name: "Add rule" }).click();
+  await addService(page, "Add rule");
   const choices = schedules.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
   await choose(choices, meter.id);
   await expect(choices).toHaveAttribute("data-value", meter.id);
@@ -556,7 +556,7 @@ test("keeps replacement links when confirming the fitted assembly again on the s
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   await catalog.locator("summary").filter({ hasText: "Confirm installed assembly" }).click();
   for (const evidence of ["Both replacements checked", "Rechecked the same model and marking"]) {
     await catalog.getByRole("combobox", { name: "Fitted assembly" }).selectOption(role.id);
@@ -615,7 +615,7 @@ test("adopts a fitted component condition without interval limits", async ({ pag
   await page.goto(`/garage/${itemId}?tab=service`);
   const catalog = page.getByTestId("garage-catalog");
   const matched = page.waitForResponse(response => response.url().endsWith(`${base}/catalog/matches`));
-  await catalog.getByRole("button", { name: "Find recommendations" }).click();
+  await addService(page, "Find recommendations");
   const recommendations = await (await matched).json();
   expect(recommendations.matches[0].rule).toMatchObject({ mode: "condition", limits: null });
   await catalog.getByRole("checkbox", { name: "Replace brake pad Front pads" }).check();

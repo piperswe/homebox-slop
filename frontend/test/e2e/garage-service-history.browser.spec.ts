@@ -1,0 +1,614 @@
+import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { addService, setupGarage } from "./garage-fixture";
+import { setSessionCookies } from "./session";
+
+// The worker would answer from its cache where these tests take the server away.
+test.use({ serviceWorkers: "block" });
+
+type Fields = Record<string, unknown>;
+type Fixture = Awaited<ReturnType<typeof vehicle>>;
+
+async function vehicle(request: APIRequestContext, withProfile = true) {
+  const { session, headers, group } = await setupGarage(request, "UTC");
+  async function send(method: "post" | "put" | "delete", path: string, data?: Fields) {
+    const response = await request[method](path, { headers, data });
+    expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBeTruthy();
+    return response.status() === 204 ? undefined : response.json();
+  }
+  async function read(path: string) {
+    const response = await request.get(path, { headers });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  }
+  const item = await send("post", "/api/v1/entities", { name: "History car", quantity: 1 });
+  const root = `/api/v1/entities/${item.id}`;
+  const requestKey = () => crypto.randomUUID();
+  if (withProfile)
+    await send("put", `${root}/vehicle`, { kind: "automobile", expectedRevision: 0, requestKey: requestKey() });
+  return {
+    session,
+    group,
+    itemId: item.id as string,
+    root,
+    send,
+    read,
+    post: (path: string, data: Fields) => send("post", root + path, { requestKey: requestKey(), ...data }),
+    visit: (data: Fields) =>
+      send("post", `${root}/visits`, {
+        requestKey: requestKey(),
+        payer: "current_owner",
+        costKind: "unknown",
+        lines: [],
+        ...data,
+      }),
+    evidence: (data: Fields) =>
+      send("post", `${root}/historical-services`, {
+        requestKey: requestKey(),
+        payer: "unknown",
+        costKind: "unknown",
+        confidence: "reported",
+        provenance: "seller",
+        lines: [],
+        ...data,
+      }),
+    task: (data: Fields) => send("post", `${root}/maintenance`, { cost: "0", description: "", ...data }),
+    async plan(names: string[] = ["Factory plan"]) {
+      const plans = [];
+      for (const name of names)
+        plans.push(
+          await send("post", `${root}/schedules`, {
+            name,
+            basis: "manufacturer",
+            enabled: true,
+            requestKey: requestKey(),
+          })
+        );
+      return plans;
+    },
+    rule: (plan: string, name: string, date = "2024-01-01") =>
+      send("post", `${root}/schedules/${plan}/rules`, {
+        name,
+        target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+        operationRevision: 1,
+        mode: "rolling",
+        confirmed: true,
+        baseline: { earliest: date, latest: date },
+        limits: [{ variant: "subsequent", months: 12 }],
+        requestKey: requestKey(),
+      }),
+  };
+}
+
+const operation = (operationKey: string) => ({ operationKey, operationRevision: 1, answers: {} });
+
+async function open(page: Page, fixture: Fixture) {
+  await setSessionCookies(page, fixture.session);
+  await page.goto(`/item/${fixture.itemId}?tab=service`);
+}
+
+const historyOf = (page: Page) => page.getByTestId("service-history");
+const upcomingOf = (page: Page) => page.getByTestId("service-upcoming");
+const rowsOf = (page: Page) => historyOf(page).locator("ol > li");
+const rowOf = (page: Page, title: string) =>
+  rowsOf(page).filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+const titlesOf = (page: Page) => rowsOf(page).getByRole("heading");
+
+/** Reports the page hidden and visible again, as when the user returns to an installed app. */
+async function returnToPage(page: Page) {
+  for (const state of ["hidden", "visible"])
+    await page.evaluate(value => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+}
+
+test("lists completed visits and evidence in one history, newest first, without inventing facts", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const car = await vehicle(request);
+  const provider = await car.send("post", "/api/v1/garage/providers", {
+    name: "North Loop Auto",
+    requestKey: crypto.randomUUID(),
+  });
+  await car.visit({
+    title: "Major service",
+    date: "2025-06-14",
+    providerId: provider.id,
+    costKind: "actual",
+    currency: "usd",
+    totalMinor: 18500,
+    lines: [operation("engine_oil.replace")],
+  });
+  await car.evidence({
+    title: "State inspection",
+    precision: "day",
+    dateFrom: "2025-03-20",
+    dateTo: "2025-03-20",
+    confidence: "verified",
+    provenance: "invoice",
+    payer: "current_owner",
+    costKind: "actual",
+    currency: "usd",
+    totalMinor: 4500,
+    reportedReading: "57310",
+    readingUnit: "mi",
+    lines: [operation("vehicle.inspect")],
+  });
+  await car.task({ name: "Wash", completedDate: "2025-01-04" });
+  await car.evidence({
+    title: "Tires rotated",
+    precision: "month",
+    dateFrom: "2024-08-01",
+    dateTo: "2024-08-31",
+    provenance: "service_book",
+    payer: "previous_owner",
+  });
+  await car.visit({ title: "Brake check", date: "2024-08-01" });
+  const coolant = await car.evidence({
+    title: "Coolant flush",
+    precision: "month",
+    dateFrom: "2024-02-01",
+    dateTo: "2024-02-29",
+  });
+  await car.post(`/historical-services/${coolant.id}/reconcile`, {
+    date: "2024-02-18",
+    expectedRevision: coolant.revision,
+  });
+  await car.evidence({ title: "Struts", precision: "year", dateFrom: "2023-01-01", dateTo: "2023-12-31" });
+  await car.evidence({
+    title: "Gearbox oil",
+    precision: "unknown",
+    confidence: "uncertain",
+    provenance: "recollection",
+  });
+  await car.task({ name: "Replace wipers", scheduledDate: "2099-01-01" });
+  const [plan] = await car.plan();
+  await car.rule(plan.id, "Annual inspection");
+  const before = {
+    ledger: await car.read(`${car.root}/ownership-costs`),
+    schedule: await car.read(`${car.root}/schedules`),
+  };
+
+  await open(page, car);
+  await expect(titlesOf(page)).toHaveCount(8);
+  // The two of 1 August 2024 are ordered by their random ids.
+  expect(
+    (await titlesOf(page).allTextContents()).filter(title => !["Tires rotated", "Brake check"].includes(title))
+  ).toEqual(["Major service", "State inspection", "Wash", "Coolant flush", "Struts", "Gearbox oil"]);
+
+  const major = rowOf(page, "Major service");
+  await expect(major).toContainText("Confirmed visit");
+  await expect(major).toContainText(/June 14th, 2025 · North Loop Auto · Current owner · \$185\.00 paid/);
+  await expect(major.getByRole("listitem")).toHaveCount(1);
+  const inspection = rowOf(page, "State inspection");
+  await expect(inspection).toContainText("Verified evidence");
+  await expect(inspection).toContainText("Invoice · 57,310 mi reported · Current owner · $45.00 paid");
+  await expect(rowOf(page, "Wash")).toContainText("Completed task");
+  await expect(rowOf(page, "Tires rotated")).toContainText("Reported evidence");
+  await expect(rowOf(page, "Tires rotated")).toContainText(
+    "August 2024 · Service book · Previous owner · Unknown cost"
+  );
+  await expect(rowOf(page, "Struts")).toContainText(/2023 · Seller report · Unknown payer · Unknown cost/);
+  await expect(rowOf(page, "Struts")).not.toContainText("January");
+  const gearbox = rowOf(page, "Gearbox oil");
+  await expect(gearbox).toContainText("Uncertain evidence");
+  await expect(gearbox).toContainText("Unknown date · Recollection · Unknown payer · Unknown cost");
+  await expect(historyOf(page)).not.toContainText("$0.00");
+
+  // An unfinished task is planned work, not history.
+  await expect(historyOf(page).getByText("Replace wipers")).toHaveCount(0);
+  await expect(upcomingOf(page).getByText("Replace wipers", { exact: true })).toBeVisible();
+
+  const stats = page.getByTestId("service-history-stats");
+  await expect(stats).toContainText("8");
+  await expect(stats).toContainText("4 completed, 4 historical");
+  await expect(stats).toContainText("$230.00");
+  await expect(stats).toContainText("From 2 of 8 records");
+  await expect(stats).not.toContainText("Average");
+
+  // Unreconciled evidence can be reconciled; a reconciled one is only its visit, and leads to its source.
+  await expect(gearbox.getByRole("button", { name: "Reconcile to a dated visit" })).toBeVisible();
+  await expect(major.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
+  const flush = rowOf(page, "Coolant flush");
+  await expect(flush).toHaveCount(1);
+  await expect(flush).toContainText("Confirmed visit");
+  await flush.getByRole("button", { name: "Reconciled from historical evidence" }).click();
+  const dialog = page.getByRole("dialog", { name: "Coolant flush" });
+  await expect(dialog.getByText("Historical service evidence")).toBeVisible();
+  await dialog.getByRole("button", { name: "Back to service visit" }).click();
+  await dialog.getByRole("button", { name: "Undo reconciliation" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(flush).toContainText("Reported evidence");
+  await expect(flush).toContainText("February 2024");
+  await expect(titlesOf(page)).toHaveCount(8);
+
+  await flush.getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await expect(page.getByLabel("Exact completed date")).toBeFocused();
+  await page.getByLabel("Exact completed date").fill("2024-02-18");
+  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await expect(flush).toContainText("Confirmed visit");
+  await expect(titlesOf(page)).toHaveCount(8);
+
+  // Presentation only: the ledger and the schedule are what they were.
+  const after = {
+    ledger: await car.read(`${car.root}/ownership-costs`),
+    schedule: await car.read(`${car.root}/schedules`),
+  };
+  expect(after.ledger.totals).toEqual(before.ledger.totals);
+  const states = (snapshot: { statuses: { ruleName: string; state: string }[] }) =>
+    snapshot.statuses.map(({ ruleName, state }) => [ruleName, state]);
+  expect(states(after.schedule)).toEqual(states(before.schedule));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("shows changes made elsewhere once, and keeps an unsaved draft", async ({ page, request }) => {
+  const car = await vehicle(request);
+  const event = await car.evidence({ title: "Belt", precision: "day", dateFrom: "2024-02-01", dateTo: "2024-02-01" });
+  await open(page, car);
+  await expect(rowOf(page, "Belt")).toContainText("Reported evidence");
+  await addService(page, "Log service visit");
+  const title = page.getByLabel("Title", { exact: true });
+  await title.fill("Unsaved draft");
+
+  await car.post(`/historical-services/${event.id}/reconcile`, {
+    date: "2024-02-01",
+    expectedRevision: event.revision,
+  });
+  await returnToPage(page);
+  await expect(rowOf(page, "Belt")).toContainText("Confirmed visit");
+  await expect(rowsOf(page)).toHaveCount(1);
+  await expect(title).toHaveValue("Unsaved draft");
+
+  const source = await car.read(`${car.root}/historical-services/${event.id}`);
+  await car.post(`/historical-services/${event.id}/undo-reconciliation`, { expectedRevision: source.revision });
+  await returnToPage(page);
+  await expect(rowOf(page, "Belt")).toContainText("Reported evidence");
+  await expect(rowsOf(page)).toHaveCount(1);
+  await expect(title).toHaveValue("Unsaved draft");
+});
+
+test("filters only the history, and tasks can still be completed and deleted", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Old service", date: "2023-01-01" });
+  await car.evidence({ title: "New evidence", precision: "month", dateFrom: "2025-05-01", dateTo: "2025-05-31" });
+  await car.evidence({ title: "Undated evidence", precision: "unknown" });
+  await car.task({ name: "Finish me", scheduledDate: "2099-01-01" });
+  await car.task({ name: "Delete me", scheduledDate: "2099-01-02" });
+  await open(page, car);
+  await expect(rowsOf(page)).toHaveCount(3);
+
+  await historyOf(page).getByText("Service filters", { exact: true }).click();
+  await page.getByLabel("From date").fill("2025-05-20");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(titlesOf(page)).toHaveText(["New evidence"]);
+  await expect(page.getByTestId("service-history-stats")).toContainText("0 completed, 1 historical");
+
+  await page.getByLabel("Minimum miles").fill("lots");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(historyOf(page).getByRole("alert")).toContainText("Check the filters");
+  await expect(titlesOf(page)).toHaveText(["New evidence"]);
+
+  const task = (name: string) =>
+    upcomingOf(page)
+      .getByTestId(/^maintenance-entry-/)
+      .filter({ hasText: name });
+  await task("Finish me").getByRole("button", { name: "Complete", exact: true }).click();
+  await expect(task("Finish me")).toHaveCount(0);
+  await task("Delete me").getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(task("Delete me")).toHaveCount(0);
+  await expect(upcomingOf(page).getByText("No tasks planned.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(rowsOf(page)).toHaveCount(4);
+  await expect(rowOf(page, "Finish me")).toContainText("Completed task");
+});
+
+test("reads more than a page of each kind in order, and recovers from a failed page", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const car = await vehicle(request);
+  const day = (index: number) => new Date(Date.UTC(2024, 0, 1 - index)).toISOString().slice(0, 10);
+  const expected = Array.from({ length: 212 }, (_, index) => `Record ${index}`);
+  let linked = "";
+  for (const [index, title] of expected.entries()) {
+    const date = day(index);
+    if (index % 2) linked = (await car.visit({ title, date })).id;
+    else await car.evidence({ title, precision: "day", dateFrom: date, dateTo: date });
+  }
+
+  let fail = true;
+  const later = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === `${car.root}/service-history` && url.searchParams.has("limit"),
+    async route => {
+      const cursors = ["cursor", "historicalCursor"].map(name => new URL(route.request().url()).searchParams.get(name));
+      if (!fail || !cursors.some(cursor => cursor && !cursor.startsWith("ffffffff"))) return route.continue();
+      await later.promise;
+      await route.fulfill({ status: 503, json: { error: "Test unavailable" } });
+    }
+  );
+  await setSessionCookies(page, car.session);
+  // The linked record opens although the rest of the history is still loading.
+  await page.goto(`/item/${car.itemId}?tab=service&visit=${linked}`);
+  await expect(page.getByRole("dialog", { name: "Record 211" })).toBeVisible();
+  await expect(rowsOf(page)).toHaveCount(0);
+  later.resolve();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+
+  const problem = page.getByRole("alert").filter({ hasText: "history and its totals are incomplete" });
+  await expect(problem).toBeVisible();
+  await expect(page.getByTestId("service-history-stats")).toContainText("—");
+  await expect(page.getByTestId("service-history-stats")).not.toContainText("completed,");
+
+  fail = false;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(problem).toHaveCount(0);
+  await expect(rowsOf(page)).toHaveCount(212);
+  expect(await titlesOf(page).allTextContents()).toEqual(expected);
+  await expect(page.getByTestId("service-history-stats")).toContainText("106 completed, 106 historical");
+  await expect(historyOf(page).getByRole("button", { name: "Load more" })).toHaveCount(0);
+
+  // A failed reload keeps the complete list.
+  fail = true;
+  await returnToPage(page);
+  await expect(page.getByRole("alert").filter({ hasText: "could not be refreshed" })).toBeVisible();
+  await expect(rowsOf(page)).toHaveCount(212);
+});
+
+test("keeps the history readable when its record metadata or the schedule is unavailable", async ({
+  page,
+  request,
+}) => {
+  const car = await vehicle(request);
+  const visit = await car.visit({ title: "Readable visit", date: "2024-02-01" });
+  // Without a schedule, only the records panel asks for history without a limit.
+  let metadata = false;
+  await page.route(
+    url => url.pathname === `${car.root}/schedules`,
+    route => route.fulfill({ status: 404, json: { error: "Not found" } })
+  );
+  await page.route(
+    url => url.pathname === `${car.root}/service-history` && !url.searchParams.has("limit"),
+    route => (metadata ? route.continue() : route.fulfill({ status: 503, json: { error: "Test unavailable" } }))
+  );
+  await setSessionCookies(page, car.session);
+  await page.goto(`/item/${car.itemId}?tab=service&visit=${visit.id}`);
+  const row = rowOf(page, "Readable visit");
+  await expect(row).toBeVisible();
+  await expect(row.getByRole("button", { name: "Service details" })).toBeDisabled();
+  await expect(historyOf(page).getByRole("alert")).toContainText("Service records could not be loaded.");
+
+  metadata = true;
+  await historyOf(page).getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Readable visit" })).toBeVisible();
+});
+
+test("shows the history with Garage off, and reloads it after a lost connection", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Kept visit", date: "2024-02-01" });
+  await car.evidence({ title: "Kept evidence", precision: "unknown" });
+  await car.send("put", "/api/v1/groups", {
+    name: car.group.name,
+    currency: car.group.currency,
+    garage: { enabled: false, timeZone: "UTC" },
+  });
+  await open(page, car);
+  await expect(titlesOf(page)).toHaveText(["Kept visit", "Kept evidence"]);
+  await expect(page.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
+  await expect(page.getByTestId("service-setup")).toHaveCount(0);
+
+  await page.context().setOffline(true);
+  await expect(historyOf(page).getByText("Service records require an online connection.")).toBeVisible();
+  await car.task({ name: "Added meanwhile", completedDate: "2025-02-01" });
+  await page.context().setOffline(false);
+  await expect(titlesOf(page)).toHaveText(["Added meanwhile", "Kept visit", "Kept evidence"], { timeout: 30_000 });
+});
+
+test("keeps setup closed, and starts everything from one described menu", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 500 });
+  const car = await vehicle(request);
+  await open(page, car);
+  const setup = page.getByTestId("service-setup");
+  await expect(setup).toBeVisible();
+  await expect(setup.getByText("Condition reports", { exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Add plan" })).toHaveCount(0);
+
+  const add = page.getByRole("button", { name: "Add to service", exact: true });
+  await add.click();
+  const items = page.getByRole("menuitem");
+  await expect(items).toHaveCount(10);
+  await expect(
+    page.getByRole("menuitem", { name: "Add historical evidence", exact: true })
+  ).toHaveAccessibleDescription(/The date can be approximate/);
+  for (const item of await items.all()) await expect(item).toHaveAccessibleDescription(/\S+ \S+/);
+  // A choice that cannot be used says why, and choosing it does nothing.
+  const rule = page.getByRole("menuitem", { name: "Add rule", exact: true });
+  await expect(rule).toHaveAttribute("aria-disabled", "true");
+  await expect(rule).toHaveAccessibleDescription("Add a plan first.");
+  await page.keyboard.press("End");
+  await expect(rule).toBeFocused();
+  await expect(rule).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(rule).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+
+  await addService(page, "Add plan");
+  await expect(setup.getByLabel("Name", { exact: true })).toBeFocused();
+  await setup.getByLabel("Name", { exact: true }).fill("Factory plan");
+  await setup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(setup.getByText("Factory plan", { exact: true })).toBeVisible();
+  await addService(page, "Add rule");
+  await expect(setup.locator("form").getByRole("textbox").first()).toBeVisible();
+  const right = await setup.locator("form select").evaluateAll(all => all.map(el => el.getBoundingClientRect().right));
+  expect(Math.max(...right)).toBeLessThan(390);
+  await addService(page, "Add event or storage period");
+  await expect(setup.getByLabel("Start date")).toBeVisible();
+  await addService(page, "Record condition");
+  await expect(setup.getByLabel("Observed on")).toBeVisible();
+  await addService(page, "Find recommendations");
+  await expect(page.getByTestId("garage-catalog")).toBeFocused();
+
+  for (const [choice, editor] of [
+    ["Log service visit", "Service visit"],
+    ["Add historical evidence", "Historical service evidence"],
+    ["Add shared invoice", "Shared invoice"],
+  ] as const) {
+    await addService(page, choice);
+    await expect(historyOf(page).getByRole("heading", { name: editor, exact: true })).toBeVisible();
+    await expect(historyOf(page).locator("form :focus")).toBeInViewport();
+    await historyOf(page).getByRole("button", { name: "Cancel", exact: true }).first().click();
+  }
+  await addService(page, "Add task");
+  await expect(page.getByRole("dialog", { name: "New Entry" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Providers, roles and operations" }).click();
+  await expect(setup.getByRole("button", { name: "Component roles", exact: true })).toBeVisible();
+});
+
+test("asks which plan a new rule is for, and drops the other plan's preview", async ({ page, request }) => {
+  const car = await vehicle(request);
+  const [first, second] = await car.plan(["First plan", "Second plan"]);
+  await open(page, car);
+  await addService(page, "Add rule");
+  const setup = page.getByTestId("service-setup");
+  const plan = setup.getByLabel("Plan for this rule");
+  await expect(plan).toHaveValue(first.id);
+  await setup.getByLabel("Name", { exact: true }).fill("Yearly check");
+  await setup.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await setup
+    .getByRole("group", { name: "Recurring interval" })
+    .getByRole("spinbutton", { name: "Months", exact: true })
+    .fill("12");
+  await setup.getByLabel("Confirm this rule and its thresholds").check();
+  await setup.getByRole("button", { name: "Preview rule" }).click();
+  const preview = setup.locator('section[aria-live="polite"]');
+  await expect(preview).toContainText("First plan");
+  await plan.selectOption(second.id);
+  await expect(preview).toHaveCount(0);
+  await setup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(setup.locator("article").filter({ hasText: "Second plan" })).toContainText("Yearly check");
+  await expect(setup.locator("article").filter({ hasText: "First plan" })).not.toContainText("Yearly check");
+});
+
+test.describe("bookings", () => {
+  async function booked(request: APIRequestContext) {
+    const car = await vehicle(request);
+    const [plan] = await car.plan();
+    await car.rule(plan.id, "Annual inspection");
+    const { statuses } = await car.read(`${car.root}/schedules`);
+    const targets = [statuses[0].occurrence];
+    const booking = await car.post("/appointments", {
+      name: "Workshop",
+      notes: "Bring the key",
+      scheduledDate: "2098-01-10",
+      expectedRevision: 0,
+      targets,
+    });
+    const reschedule = (scheduledDate: string) =>
+      car.send("put", `${car.root}/appointments/${booking.id}`, {
+        name: "Workshop",
+        notes: "Bring the key",
+        scheduledDate,
+        expectedRevision: booking.revision,
+        requestKey: crypto.randomUUID(),
+        targets,
+      });
+    return { car, booking, reschedule };
+  }
+  const isBookings = (root: string) => (url: URL) => url.pathname === `${root}/appointments`;
+
+  test("follows a booking that is moved and then cancelled elsewhere", async ({ page, request }) => {
+    const { car, booking, reschedule } = await booked(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+    await expect(upcoming.getByText("Bring the key")).toHaveCount(1);
+    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+
+    const moved = await reschedule("2098-02-20");
+    await returnToPage(page);
+    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("January 10th, 2098")).toHaveCount(0);
+    await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+
+    await car.post(`/appointments/${booking.id}/cancel`, { expectedRevision: moved.revision });
+    await returnToPage(page);
+    await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
+    await expect(upcoming.getByText("February 20th, 2098")).toBeHidden();
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toHaveCount(0);
+  });
+
+  test("does not show an outdated booking when its reload fails or answers late", async ({ page, request }) => {
+    const { car, reschedule } = await booked(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    const old = await car.read(`${car.root}/appointments`);
+    await reschedule("2098-02-20");
+    const release = Promise.withResolvers<void>();
+    await page.route(isBookings(car.root), async route => {
+      await release.promise;
+      await route.fulfill({ json: old });
+    });
+    await returnToPage(page);
+    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    release.resolve();
+    await expect(page.getByTestId("service-appointments").getByRole("status")).toHaveCount(0);
+    await expect(upcoming.getByText("January 10th, 2098")).toHaveCount(0);
+    await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+
+    await page.unroute(isBookings(car.root));
+    await page.route(isBookings(car.root), route => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
+    await returnToPage(page);
+    await expect(upcoming.getByText("Could not load service appointments.")).toBeVisible();
+    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+  });
+
+  test("still manages bookings when the maintenance log cannot be loaded", async ({ page, request }) => {
+    const { car } = await booked(request);
+    let fail = true;
+    await page.route(
+      url => url.pathname === `${car.root}/maintenance`,
+      route => (fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.continue())
+    );
+    await open(page, car);
+    const bookings = page.getByTestId("service-appointments");
+    await expect(bookings.getByRole("link", { name: "Complete", exact: true })).toBeVisible();
+    await expect(bookings.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    await expect(bookings.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
+    await expect(upcomingOf(page).getByText("No tasks planned.")).toHaveCount(0);
+    await expect(page.getByTestId("service-history-stats")).toHaveCount(0);
+    fail = false;
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
+    await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toHaveCount(1);
+  });
+});
+
+test("leaves the global page and an ordinary item's Maintenance tab as they were", async ({ page, request }) => {
+  const plain = await vehicle(request, false);
+  await plain.task({ name: "Oil the hinges", scheduledDate: "2099-01-01" });
+  await plain.task({ name: "Cleaned", completedDate: "2024-01-01" });
+  await setSessionCookies(page, plain.session);
+  await page.goto(`/item/${plain.itemId}?tab=maintenance`);
+  await expect(page.getByText("Oil the hinges", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cleaned", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Both", exact: true }).click();
+  await expect(page.getByText("Cleaned", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
+  await expect(page.getByTestId("service-upcoming")).toHaveCount(0);
+
+  await page.goto("/maintenance");
+  await expect(page.getByText("Oil the hinges")).toBeVisible();
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await expect(page.getByText("Cleaned")).toBeVisible();
+  await expect(page.getByText("Total Entries")).toBeVisible();
+});
