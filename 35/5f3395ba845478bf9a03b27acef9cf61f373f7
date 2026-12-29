@@ -15,6 +15,7 @@ frontend/locales/de.json
   s_f032a5c9cdc271::t_91203994142a90 124,126
 backend/internal/web/mid/errors.go
   s_f032a5c9cdc271::t_99f80781a08654 75,79-80
+  s_f032a5c9cdc271::t_9fcdd38928fdd4 18-19
 frontend/components/Garage/CatalogPanel.vue
   s_f032a5c9cdc271::t_76679581e62f3d 32,197
 backend/internal/data/repo/repo_cables.go
