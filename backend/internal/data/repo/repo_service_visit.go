@@ -426,6 +426,7 @@ func (r *GarageRepository) DeleteServiceVisit(ctx context.Context, tx *ent.Tx, g
 }
 
 func (r *GarageRepository) PreviewServiceVisit(ctx context.Context, gid, itemID, id uuid.UUID, in ServiceVisitInput, exponent int, settings ServicePartSettings, now time.Time) (ServiceVisit, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ServiceVisit{}, err

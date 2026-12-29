@@ -71,6 +71,7 @@ func (r *EntityRepository) CableStock(ctx context.Context, gid, id uuid.UUID) (C
 }
 
 func (r *EntityRepository) MeasureCable(ctx context.Context, gid, id uuid.UUID, in CableMeasurement) (CableStock, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return CableStock{}, err

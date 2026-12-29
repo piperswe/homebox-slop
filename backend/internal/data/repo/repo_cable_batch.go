@@ -131,6 +131,7 @@ func (r *EntityRepository) BatchCables(ctx context.Context, gid, id uuid.UUID, i
 	if !in.valid() {
 		return plan, cables.ErrInvalid
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return plan, err

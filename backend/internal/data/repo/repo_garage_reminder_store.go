@@ -32,6 +32,7 @@ func (s GarageReminderStore) Claim(ctx context.Context, scope reminders.Scope, s
 	if s.emergencyStop {
 		return dispatch, nil
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, s.db)
 	if err != nil {
 		return dispatch, err
@@ -256,6 +257,7 @@ func ensureReminderDeadline(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UU
 }
 
 func (s GarageReminderStore) Resolve(ctx context.Context, scope reminders.Scope, dispatch reminders.Dispatch, result reminders.Result, now time.Time) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, s.db)
 	if err != nil {
 		return err

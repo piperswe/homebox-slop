@@ -384,9 +384,9 @@ func checkMergePreviewEvidence(t *testing.T, f garageFixture) {
 	original, err := f.repos.Attachments.Create(ctx, source, uploadDocument("source", "data"), attachment.TypeManual, false)
 	require.NoError(t, err)
 	thumb, err := f.client.Attachment.Create().SetType(attachment.TypeThumbnail).SetTitle("Preview thumbnail").
-		SetPath(gid.String() + "/documents/" + uuid.NewString() + ".png").SetMimeType("image/png").Save(ctx)
+		SetPath(gid.String() + "/documents/" + uuid.NewString() + ".png").SetMimeType("image/png").Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
-	require.NoError(t, f.client.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
+	require.NoError(t, f.client.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(repo.FixtureCtx(ctx)))
 	bucket, err := blob.OpenBucket(ctx, f.repos.Attachments.GetConnString())
 	require.NoError(t, err)
 	defer func() { _ = bucket.Close() }()

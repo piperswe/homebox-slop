@@ -546,8 +546,20 @@ func (r *TagRepository) UpdateByGroup(ctx context.Context, gid uuid.UUID, data T
 
 // delete removes the tag from the database. This should only be used when
 // the tag's ownership is already confirmed/validated.
+//
+// The delete runs in a transaction so the removal of the tag from each item
+// that had it is recorded in the items' history with it.
 func (r *TagRepository) delete(ctx context.Context, id uuid.UUID) error {
-	return r.db.Tag.DeleteOneID(id).Exec(ctx)
+	ctx = withChangeSet(ctx)
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := tx.Tag.DeleteOneID(id).Exec(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // DeleteByGroup deletes a tag from the specified group.
@@ -556,7 +568,15 @@ func (r *TagRepository) delete(ctx context.Context, id uuid.UUID) error {
 // if their parent is deleted (depending on database cascade settings).
 // Publishes a tag mutation event on successful deletion.
 func (r *TagRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID) error {
-	deleted, err := r.db.Tag.Delete().
+	// In a transaction, so each item that had the tag records its removal
+	// together with the delete.
+	ctx = withChangeSet(ctx)
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	deleted, err := tx.Tag.Delete().
 		Where(
 			tag.ID(id),
 			tag.HasGroupWith(group.ID(gid)),
@@ -567,6 +587,9 @@ func (r *TagRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID) er
 
 	if deleted == 0 {
 		return ErrTagNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return err
 	}
 
 	r.publishMutationEvent(gid)

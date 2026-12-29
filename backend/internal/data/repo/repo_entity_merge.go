@@ -68,6 +68,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 			return result, err
 		}
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return result, err
@@ -81,6 +82,9 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	if err != nil {
 		return result, err
 	}
+	// A source whose values move to the target records that as an event
+	// naming the target.
+	ctx = withHistoryLabel(ctx, target.Name)
 	if err := validateMergePlacement(ctx, tx, gid, source.ID, target.ID, opts); err != nil {
 		return result, err
 	}

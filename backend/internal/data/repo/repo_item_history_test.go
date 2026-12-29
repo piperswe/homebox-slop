@@ -25,6 +25,18 @@ func TestActor_JSONOmitsUnsetIDs(t *testing.T) {
 	assert.JSONEq(t, `{"kind":"user","origin":"web","label":"Ada"}`, string(raw))
 }
 
+// quietEntity is an item with no history of its own, so a test sees only
+// the rows it inserts.
+func quietEntity(t *testing.T) EntityOut {
+	t.Helper()
+	itemType := useItemEntityType(t)
+	e, err := tRepos.Entities.Create(WithoutHistory(context.Background()), tGroup.ID, EntityCreate{
+		Name: fk.Str(10), EntityTypeID: itemType.ID,
+	})
+	require.NoError(t, err)
+	return e
+}
+
 // insertHistoryRows writes n rows for one item, one second apart, oldest first.
 func insertHistoryRows(t *testing.T, entityID uuid.UUID, n int) []uuid.UUID {
 	t.Helper()
@@ -46,7 +58,7 @@ func insertHistoryRows(t *testing.T, entityID uuid.UUID, n int) []uuid.UUID {
 
 func TestItemHistory_ListPagesNewestFirst(t *testing.T) {
 	ctx := context.Background()
-	e := useEntities(t, 1)[0]
+	e := quietEntity(t)
 	ids := insertHistoryRows(t, e.ID, 3)
 
 	first, err := tRepos.ItemHistory.List(ctx, tGroup.ID, e.ID, "", 2)
@@ -68,7 +80,7 @@ func TestItemHistory_ListPagesNewestFirst(t *testing.T) {
 
 func TestItemHistory_ListSameInstantPagesByID(t *testing.T) {
 	ctx := context.Background()
-	e := useEntities(t, 1)[0]
+	e := quietEntity(t)
 	at := time.Now().UTC().Truncate(time.Microsecond)
 	want := map[uuid.UUID]bool{}
 	for range 5 {
@@ -98,7 +110,7 @@ func TestItemHistory_ListSameInstantPagesByID(t *testing.T) {
 
 func TestItemHistory_ListRejectsOtherGroup(t *testing.T) {
 	ctx := context.Background()
-	e := useEntities(t, 1)[0]
+	e := quietEntity(t)
 	insertHistoryRows(t, e.ID, 1)
 	other, err := tRepos.Groups.GroupCreate(ctx, "history-other", tUser.ID)
 	require.NoError(t, err)
@@ -111,7 +123,7 @@ func TestItemHistory_ListRejectsOtherGroup(t *testing.T) {
 
 func TestItemHistory_ListClampsLimitAndRejectsBadCursor(t *testing.T) {
 	ctx := context.Background()
-	e := useEntities(t, 1)[0]
+	e := quietEntity(t)
 	insertHistoryRows(t, e.ID, 3)
 
 	page, err := tRepos.ItemHistory.List(ctx, tGroup.ID, e.ID, "", 0)
@@ -127,7 +139,7 @@ func TestItemHistory_ListClampsLimitAndRejectsBadCursor(t *testing.T) {
 
 func TestItemHistory_ByRun(t *testing.T) {
 	ctx := context.Background()
-	e := useEntities(t, 1)[0]
+	e := quietEntity(t)
 	run := uuid.New()
 	_, err := tClient.ItemHistory.Create().
 		SetGroupID(tGroup.ID).SetEntityID(e.ID).SetChangeSet(uuid.New()).
@@ -148,7 +160,7 @@ func TestItemHistory_ByRun(t *testing.T) {
 
 func TestItemHistory_DeletedWithItemAndGroup(t *testing.T) {
 	ctx := context.Background()
-	e := useEntities(t, 1)[0]
+	e := quietEntity(t)
 	insertHistoryRows(t, e.ID, 2)
 	require.NoError(t, tRepos.Entities.Delete(ctx, e.ID))
 	page, err := tRepos.ItemHistory.List(ctx, tGroup.ID, e.ID, "", 50)

@@ -1605,6 +1605,7 @@ func (r *EntityRepository) GetAll(ctx context.Context, gid uuid.UUID) ([]EntityO
 
 // EnsureAssetIDs allocates IDs for zero-valued items in creation order.
 func (r *EntityRepository) EnsureAssetIDs(ctx context.Context, gid uuid.UUID) (int, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -1711,6 +1712,7 @@ func (r *EntityRepository) CreateWithOptions(ctx context.Context, gid uuid.UUID,
 	if err := validateQuantity("create entity", data.Quantity); err != nil {
 		return EntityOut{}, false, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, false, err
@@ -1930,6 +1932,7 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		data.EntityTypeID = etID
 	}
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -2173,6 +2176,7 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 	return r.DeleteWithConfirmation(ctx, gid, id, confirmed, "")
 }
 func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id uuid.UUID, confirmed bool, cableConfirmation string) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -2251,6 +2255,7 @@ func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollect
 }
 
 func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wipeTags bool, wipeContainers bool, wipeMaintenance bool) (int, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -2352,6 +2357,7 @@ func (r *EntityRepository) PreviewUpdateByGroupVersioned(ctx context.Context, gi
 }
 
 func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time, preview bool) (EntityOut, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
@@ -2918,6 +2924,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -3116,6 +3123,7 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -3216,6 +3224,7 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -3262,6 +3271,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -3292,6 +3302,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 // visible atomically. The caller provides the source snapshot version and a
 // configure callback to apply the split allocation to the duplicate.
 func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, source EntityUpdate, expected time.Time, options DuplicateOptions, configure func(EntityOut, *EntityUpdate) error) (EntityOut, EntityOut, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, EntityOut{}, err
@@ -3756,6 +3767,7 @@ func (r *EntityRepository) CreateContainerWithAssetID(ctx context.Context, gid u
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
@@ -3861,6 +3873,7 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err

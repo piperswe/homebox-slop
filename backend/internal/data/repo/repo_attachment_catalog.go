@@ -34,6 +34,7 @@ func (r *AttachmentRepo) Categories(ctx context.Context, gid uuid.UUID, archived
 }
 
 func (r *AttachmentRepo) EditCategory(ctx context.Context, gid, id uuid.UUID, data AttachmentCategoryEdit) (*ent.AttachmentCategory, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -131,6 +132,7 @@ func (r *AttachmentRepo) SetPreferences(ctx context.Context, gid, userID uuid.UU
 	if len(pref.Favorites)+len(pref.Hidden) > 1024 || userID == uuid.Nil {
 		return AttachmentPreferences{}, ErrInvalidAttachmentDetails
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return AttachmentPreferences{}, err

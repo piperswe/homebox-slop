@@ -478,7 +478,7 @@ func checkServiceArchive(t *testing.T, f garageFixture, sc Context, original rep
 	require.NoError(t, err)
 	require.Len(t, historical.Lines, 1)
 	require.NotNil(t, historical.Lines[0].Definition.Fields)
-	require.NoError(t, f.client.Entity.UpdateOneID(original.ID).SetSoldDate(types.DateFromString("2025-01-15").Time()).Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(original.ID).SetSoldDate(types.DateFromString("2025-01-15").Time()).Exec(repo.FixtureCtx(sc)))
 
 	destination, err := f.repos.Groups.GroupCreate(sc, "Restore Garage M3", sc.UID)
 	require.NoError(t, err)

@@ -55,6 +55,7 @@ func (r *EntityRepository) ClearAIDescription(ctx context.Context, gid, id uuid.
 }
 
 func (r *EntityRepository) writeAIDescription(ctx context.Context, gid, id uuid.UUID, text string) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

@@ -276,8 +276,10 @@ func (r *GarageRepository) UsageMeter(ctx context.Context, gid, itemID, meterID 
 
 func usageReadTx(ctx context.Context, db *ent.Client) (*ent.Tx, error) {
 	if db.Dialect() == dialect.Postgres {
+		ctx = withChangeSet(ctx)
 		return db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	}
+	ctx = withChangeSet(ctx)
 	return db.Tx(ctx)
 }
 

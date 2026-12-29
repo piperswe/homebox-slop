@@ -120,7 +120,7 @@ func newOwnedFixture(t *testing.T) ownedFixture {
 		id := f.create(name, f.itemType, parent, uuid.Nil)
 		update := tClient.Entity.UpdateOneID(id)
 		set(update)
-		require.NoError(t, update.Exec(ctx))
+		require.NoError(t, update.Exec(FixtureCtx(ctx)))
 		return id
 	}
 	sold := time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)
@@ -145,7 +145,7 @@ func newOwnedFixture(t *testing.T) ownedFixture {
 	box := add("box", f.shelf, func(u *ent.EntityUpdateOne) { u.SetPurchasePrice(45.03) })
 	add("in box", box, func(u *ent.EntityUpdateOne) { u.SetPurchasePrice(100.02) })
 	inner := f.create("stored elsewhere", f.itemType, box, f.attic)
-	require.NoError(t, tClient.Entity.UpdateOneID(inner).SetEstimatedMarketValue(8).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(inner).SetEstimatedMarketValue(8).Exec(FixtureCtx(ctx)))
 
 	car := add("car", f.garage, func(u *ent.EntityUpdateOne) { u.SetEstimatedMarketValue(18900) })
 	f.addToGarage(car)
@@ -241,7 +241,7 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	// A child of an overridden item is not where that item is, as its own page
 	// says. The tree used to show it there.
 	require.NoError(t, tClient.Entity.UpdateOneID(f.create("nested below", f.itemType, f.nested(t, "stored elsewhere"), uuid.Nil)).
-		SetPurchasePrice(1).Exec(ctx))
+		SetPurchasePrice(1).Exec(FixtureCtx(ctx)))
 
 	parent := f.house
 	for i := range 12 {
@@ -253,17 +253,17 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	}
 	f.create("at the bottom", f.itemType, deep, uuid.Nil)
 	a, b := f.location("loop a", uuid.Nil), f.location("loop b", uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(a).SetParentID(b).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(b).SetParentID(a).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(a).SetParentID(b).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(b).SetParentID(a).Exec(FixtureCtx(ctx)))
 	f.create("in the loop", f.itemType, a, uuid.Nil)
 
 	// Naming the place it is in anyway does not take an item out of its box.
 	named := f.create("same place by name", f.itemType, f.nested(t, "box"), uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(named).SetLocationID(f.shelf).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(named).SetLocationID(f.shelf).Exec(FixtureCtx(ctx)))
 	// Items inside each other are all in the attic by name. None may vanish.
 	c, d := f.create("ring c", f.itemType, uuid.Nil, f.attic), f.create("ring d", f.itemType, uuid.Nil, f.attic)
-	require.NoError(t, tClient.Entity.UpdateOneID(c).SetParentID(d).SetLocationID(f.attic).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(d).SetParentID(c).SetLocationID(f.attic).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(c).SetParentID(d).SetLocationID(f.attic).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(d).SetParentID(c).SetLocationID(f.attic).Exec(FixtureCtx(ctx)))
 	f.create("in ring c", f.itemType, c, f.attic)
 
 	tree, err := tRepos.Entities.Tree(ctx, f.gid, TreeQuery{WithItems: true})
@@ -320,9 +320,9 @@ func TestOwnedItems_LocationWithAnOverride(t *testing.T) {
 	a, b := f.location("room a", uuid.Nil), f.location("room b", uuid.Nil)
 	box := f.create("box", f.itemType, a, uuid.Nil)
 	drawer := f.location("drawer", uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(drawer).SetParentID(box).SetLocationID(b).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(drawer).SetParentID(box).SetLocationID(b).Exec(FixtureCtx(ctx)))
 	cable := f.create("cable", f.itemType, drawer, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(cable).SetPurchasePrice(25).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(cable).SetPurchasePrice(25).Exec(FixtureCtx(ctx)))
 
 	report, items := f.report()
 	assert.Equal(t, &drawer, items["cable"].LocationID)
@@ -361,7 +361,7 @@ func TestValueReport_Vehicles(t *testing.T) {
 	require.NoError(t, err)
 
 	canoe := f.item("canoe", 800)
-	require.NoError(t, tClient.Entity.UpdateOneID(canoe).AddTagIDs(child.ID).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(canoe).AddTagIDs(child.ID).Exec(FixtureCtx(ctx)))
 	car := f.item("car", 18900)
 	f.addToGarage(car)
 	f.item("sofa", 100)
@@ -391,7 +391,7 @@ func TestValueRecordMonthly_ChangeOfRule(t *testing.T) {
 	require.NoError(t, tRepos.Value.ImportSnapshot(ctx, f.gid, ValueSnapshot{Date: "2025-12-31", Total: 70, ItemCount: 1}))
 	f.item("estimated", 100)
 	priced := f.create("priced", f.itemType, uuid.Nil, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(priced).SetPurchasePrice(40).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(priced).SetPurchasePrice(40).Exec(FixtureCtx(ctx)))
 
 	type point struct {
 		date, basis string
@@ -424,7 +424,7 @@ func TestValueReport_PriceHasNoEstimateDate(t *testing.T) {
 	f := newValueFixture(t)
 	id := f.create("priced", f.itemType, uuid.Nil, uuid.Nil)
 	require.NoError(t, tClient.Entity.UpdateOneID(id).SetPurchasePrice(40).
-		SetEstimatedMarketValueDate(time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(context.Background()))
+		SetEstimatedMarketValueDate(time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(FixtureCtx(context.Background())))
 	_, items := f.report()
 	assert.Equal(t, types.Date(time.Time{}), items["priced"].AsOf)
 }

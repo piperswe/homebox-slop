@@ -36,7 +36,7 @@ func TestEntitySubtreeValue(t *testing.T) {
 					Name: name, ParentID: parent, LocationID: override, Quantity: 3,
 				})
 				require.NoError(t, err)
-				require.NoError(t, f.client.Entity.UpdateOneID(out.ID).SetPurchasePrice(price).Exec(ctx))
+				require.NoError(t, f.client.Entity.UpdateOneID(out.ID).SetPurchasePrice(price).Exec(repo.FixtureCtx(ctx)))
 				return out.ID
 			}
 			value := func(id uuid.UUID, want float64) {
@@ -56,30 +56,30 @@ func TestEntitySubtreeValue(t *testing.T) {
 			remote := item("Remote", box, basement, 40)
 			inherited := item("Inherited", remote, uuid.Nil, 30)
 			estimated := item("Estimated", drawer, uuid.Nil, 100)
-			require.NoError(t, f.client.Entity.UpdateOneID(estimated).SetEstimatedMarketValue(20).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(estimated).SetEstimatedMarketValue(20).Exec(repo.FixtureCtx(ctx)))
 			free := item("Zero estimate", box, uuid.Nil, 100)
-			require.NoError(t, f.client.Entity.UpdateOneID(free).SetEstimatedMarketValue(0).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(free).SetEstimatedMarketValue(0).Exec(repo.FixtureCtx(ctx)))
 			item("Outside", basement, uuid.Nil, 11)
 			overrideIn := item("Stored in the attic", remote, attic, 2)
 
 			archived := item("Archived", box, uuid.Nil, 50)
-			require.NoError(t, f.client.Entity.UpdateOneID(archived).SetArchived(true).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(archived).SetArchived(true).Exec(repo.FixtureCtx(ctx)))
 			item("Active descendant", archived, uuid.Nil, 7)
 			sold := item("Sold", attic, uuid.Nil, 50)
-			require.NoError(t, f.client.Entity.UpdateOneID(sold).SetSoldDate(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(sold).SetSoldDate(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(repo.FixtureCtx(ctx)))
 			disposed := item("Gifted", attic, uuid.Nil, 50)
 			require.NoError(t, f.client.Entity.UpdateOneID(disposed).SetGarageDispositionKind("gift").
-				SetGarageDispositionPrecision("unknown").Exec(ctx))
+				SetGarageDispositionPrecision("unknown").Exec(repo.FixtureCtx(ctx)))
 			legacyDate := item("Legacy sale sentinel", attic, uuid.Nil, 1)
-			require.NoError(t, f.client.Entity.UpdateOneID(legacyDate).SetSoldDate(time.Time{}).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(legacyDate).SetSoldDate(time.Time{}).Exec(repo.FixtureCtx(ctx)))
 
 			legacyLocation := location("Legacy location", uuid.Nil)
-			require.NoError(t, f.client.Entity.UpdateOneID(legacyLocation).SetParentID(box).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(legacyLocation).SetParentID(box).Exec(repo.FixtureCtx(ctx)))
 			item("Stored in legacy location", legacyLocation, uuid.Nil, 5)
 
 			foreign, err := entities.Create(ctx, other.ID, repo.EntityCreate{Name: "Foreign item", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(foreign.ID).SetGroupID(other.ID).SetParentID(attic).SetPurchasePrice(1000).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(foreign.ID).SetGroupID(other.ID).SetParentID(attic).SetPurchasePrice(1000).Exec(repo.FixtureCtx(ctx)))
 			_, err = entities.GetOneByGroup(ctx, other.ID, attic)
 			require.Error(t, err)
 
@@ -105,9 +105,9 @@ func TestEntitySubtreeValue(t *testing.T) {
 			require.InDelta(t, 75+51, stats.TotalItemPrice, 0.000001)
 
 			// Legacy location and item cycles must terminate without multiplying values.
-			require.NoError(t, f.client.Entity.UpdateOneID(attic).SetParentID(drawer).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(attic).SetParentID(drawer).Exec(repo.FixtureCtx(ctx)))
 			value(attic, 75)
-			require.NoError(t, f.client.Entity.UpdateOneID(attic).ClearParent().Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(attic).ClearParent().Exec(repo.FixtureCtx(ctx)))
 
 			moved, err := entities.GetOneByGroup(ctx, group.ID, shelf)
 			require.NoError(t, err)
@@ -121,7 +121,7 @@ func TestEntitySubtreeValue(t *testing.T) {
 			value(attic, 55)
 			value(basement, 71)
 
-			require.NoError(t, f.client.Entity.UpdateOneID(box).SetParentID(overrideIn).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(box).SetParentID(overrideIn).Exec(repo.FixtureCtx(ctx)))
 			value(box, 89)
 		})
 	}

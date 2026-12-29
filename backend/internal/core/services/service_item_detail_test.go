@@ -31,7 +31,7 @@ func TestItemDetailContext(t *testing.T) {
 			auth := Context{Context: repo.WithCableActor(ctx, owner.ID, repo.CableWrite), GID: g.ID, UID: owner.ID}
 			item, err := f.repos.Entities.Create(auth, g.ID, repo.EntityCreate{Name: "Car", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetSerialNumber("private-serial").Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetSerialNumber("private-serial").Exec(repo.FixtureCtx(ctx)))
 			get := func() repo.ItemDetailContext {
 				d, err := f.svc.Garage.ItemDetail(auth, item.ID)
 				require.NoError(t, err)

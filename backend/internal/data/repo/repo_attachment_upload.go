@@ -158,6 +158,7 @@ func (r *AttachmentRepo) claimUpload(ctx context.Context, staged stagedAttachmen
 }
 
 func (r *AttachmentRepo) tryClaimUpload(ctx context.Context, staged stagedAttachment, expires time.Time) (bool, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return false, err

@@ -31,11 +31,11 @@ func TestCoverage_Selection(t *testing.T) {
 	f.location("shed", uuid.Nil)
 	f.create("owned", f.itemType, uuid.Nil, uuid.Nil)
 	archived := f.item("archived", 5)
-	require.NoError(t, tClient.Entity.UpdateOneID(archived).SetArchived(true).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(archived).SetArchived(true).Exec(FixtureCtx(ctx)))
 	sold := f.item("sold", 5)
-	require.NoError(t, tClient.Entity.UpdateOneID(sold).SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(sold).SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(FixtureCtx(ctx)))
 	legacy := f.item("legacy", 5)
-	require.NoError(t, tClient.Entity.UpdateOneID(legacy).SetSoldDate(time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(legacy).SetSoldDate(time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(FixtureCtx(ctx)))
 
 	items := f.coverage()
 	assert.Len(t, items, 2)
@@ -49,7 +49,7 @@ func TestCoverage_Values(t *testing.T) {
 	price := func(name string, purchase float64, estimate *float64) {
 		id := f.create(name, f.itemType, uuid.Nil, uuid.Nil)
 		require.NoError(t, tClient.Entity.UpdateOneID(id).
-			SetPurchasePrice(purchase).SetNillableEstimatedMarketValue(estimate).Exec(ctx))
+			SetPurchasePrice(purchase).SetNillableEstimatedMarketValue(estimate).Exec(FixtureCtx(ctx)))
 	}
 	v := func(x float64) *float64 { return &x }
 	price("estimated", 100, v(60))
@@ -69,7 +69,7 @@ func TestCoverage_Warranty(t *testing.T) {
 	covered := f.create("covered", f.itemType, uuid.Nil, uuid.Nil)
 	require.NoError(t, tClient.Entity.UpdateOneID(covered).
 		SetInsured(true).SetLifetimeWarranty(true).
-		SetWarrantyExpires(time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+		SetWarrantyExpires(time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)).Exec(FixtureCtx(ctx)))
 
 	items := f.coverage()
 	assert.True(t, items["covered"].Insured)
@@ -84,7 +84,7 @@ func TestEntityRepository_QueryOnlyArchived(t *testing.T) {
 	f := newValueFixture(t)
 	f.create("kept", f.itemType, uuid.Nil, uuid.Nil)
 	gone := f.create("gone", f.itemType, uuid.Nil, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(gone).SetArchived(true).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(gone).SetArchived(true).Exec(FixtureCtx(ctx)))
 
 	for _, include := range []bool{false, true} {
 		got, err := tRepos.Entities.QueryByGroup(ctx, f.gid, EntityQuery{

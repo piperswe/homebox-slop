@@ -496,6 +496,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 				return nil, err
 			}
 		}
+		ctx = withChangeSet(ctx)
 		tx, err = beginStorageMutation(ctx, r.db)
 		if err != nil {
 			return nil, err
@@ -670,6 +671,7 @@ func (r *AttachmentRepo) writeAttachment(ctx context.Context, gid, itemID, oldID
 // Check restrictive document references before uploading. The final
 // transaction repeats the same check because references can change meanwhile.
 func (r *AttachmentRepo) checkReplacementRemovable(ctx context.Context, gid, itemID, oldID uuid.UUID) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -742,6 +744,7 @@ func (r *AttachmentRepo) CreateOrganizedLink(ctx context.Context, gid, entityID 
 		return nil, ErrInvalidAttachmentReference
 	}
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -838,6 +841,7 @@ func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id 
 }
 
 func (r *AttachmentRepo) deleteScoped(ctx context.Context, gid, entityID, id uuid.UUID) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -918,6 +922,7 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID 
 
 	// The source key is immutable. Recheck the row after rendering and
 	// staging so a concurrent deletion or replacement cannot leave an edge.
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

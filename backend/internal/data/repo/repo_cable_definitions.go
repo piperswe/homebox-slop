@@ -30,6 +30,7 @@ type CableDefinitionInput struct {
 }
 
 func (r *EntityRepository) SaveCableDefinition(ctx context.Context, gid uuid.UUID, in CableDefinitionInput) (cables.Catalog, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return cables.Catalog{}, err

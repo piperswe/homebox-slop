@@ -407,10 +407,10 @@ func checkPartsStockService(t *testing.T, f garageFixture, sc Context, host, sup
 		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: "no_charge", Currency: "USD", TotalMinor: new(int64)},
 		Lines:       []repo.ServiceLineInput{line}}
 	legacyDate := time.Date(testLegacyDateYear, time.January, 1, 0, 0, 0, 0, time.UTC)
-	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchaseDate(legacyDate).Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchaseDate(legacyDate).Exec(repo.FixtureCtx(sc)))
 	_, err := g.SaveServiceVisit(sc, host.ID, uuid.Nil, in, true, usageTestNow)
 	require.ErrorIs(t, err, garage.ErrStockInput)
-	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchaseDate(time.Time{}).SetPurchasePrice(20).Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchaseDate(time.Time{}).SetPurchasePrice(20).Exec(repo.FixtureCtx(sc)))
 	_, err = g.SaveServiceVisit(sc, host.ID, uuid.Nil, in, true, usageTestNow)
 	require.NoError(t, err)
 	checkGarageStockBalance(t, f, sc, supply.ID, 4)
@@ -482,7 +482,7 @@ func checkPartsInstallations(t *testing.T, f garageFixture, sc Context, host, pa
 	g := f.svc.Garage
 	other := newGaragePartItem(t, f, sc, "Second host", 1)
 	legacyDate := time.Date(testLegacyDateYear, time.January, 1, 0, 0, 0, 0, time.UTC)
-	require.NoError(t, f.client.Entity.UpdateOneID(part.ID).SetSoldDate(legacyDate).Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(part.ID).SetSoldDate(legacyDate).Exec(repo.FixtureCtx(sc)))
 	fit := repo.InstallationCommandInput{RequestKey: "m6-fit", Changes: []repo.InstallationChangeInput{
 		{Kind: garage.FitPart, PartID: part.ID, HostID: &host.ID, At: garage.UsagePoint{Date: "2025-02-10", Order: 1}},
 	}}
@@ -494,7 +494,7 @@ func checkPartsInstallations(t *testing.T, f garageFixture, sc Context, host, pa
 	require.Empty(t, page.Installations)
 	result, err := g.ChangeInstallations(sc, fit, false, usageTestNow)
 	require.NoError(t, err)
-	require.NoError(t, f.client.Entity.UpdateOneID(part.ID).SetSoldDate(time.Time{}).Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(part.ID).SetSoldDate(time.Time{}).Exec(repo.FixtureCtx(sc)))
 	require.Len(t, result.Changes, 1)
 	current := result.Changes[0]
 	move := repo.InstallationCommandInput{RequestKey: "m6-transfer", Changes: []repo.InstallationChangeInput{

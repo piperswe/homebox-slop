@@ -58,7 +58,7 @@ func verifyTransferScheduleImpact(t *testing.T, f garageFixture) {
 	var installed repo.InstallationView
 	for _, host := range []repo.EntityOut{source, destination} {
 		key := host.ID.String()
-		require.NoError(t, f.client.Entity.UpdateOneID(host.ID).SetManufacturer(bikeMake).SetModelNumber(bikeModel).Exec(sc))
+		require.NoError(t, f.client.Entity.UpdateOneID(host.ID).SetManufacturer(bikeMake).SetModelNumber(bikeModel).Exec(repo.FixtureCtx(sc)))
 		_, err := g.SaveVehicle(sc, host.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "bike-" + key,
 			VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
 		require.NoError(t, err)

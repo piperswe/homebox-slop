@@ -163,11 +163,11 @@ func TestTagCreateBulkPreservesHookOrderAndValidation(t *testing.T) {
 			tag := func(name string) *ent.TagCreate {
 				return f.client.Tag.Create().SetGroupID(group.ID).SetName(name)
 			}
-			_, err = f.client.Tag.CreateBulk(tag("first"), tag("invalid")).Save(ctx)
+			_, err = f.client.Tag.CreateBulk(tag("first"), tag("invalid")).Save(repo.FixtureCtx(ctx))
 			require.True(t, ent.IsValidationError(err), "invalid replacement must fail validation: %v", err)
 			require.Zero(t, f.client.Tag.Query().CountX(ctx))
 			order = nil
-			saved, err := f.client.Tag.CreateBulk(tag("first"), tag("second")).Save(ctx)
+			saved, err := f.client.Tag.CreateBulk(tag("first"), tag("second")).Save(repo.FixtureCtx(ctx))
 			require.NoError(t, err)
 			require.Len(t, saved, 2)
 			require.Equal(t, "first", saved[0].Name)

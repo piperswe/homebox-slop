@@ -54,10 +54,13 @@ func TestItemHistoryArchive_RoundTrip(t *testing.T) {
 			tagOut, err := f.repos.Tags.Create(sc, sc.GID, repo.TagCreate{Name: "Outdoor power"})
 			require.NoError(t, err)
 
-			// Rows are written directly so the test covers the archive alone:
+			// The set-up above recorded history of its own. It is removed, and
+			// rows are written directly, so the test covers the archive alone:
 			// one plain field change by a user, one enrichment change tied to a
 			// run, one tag change that names a tag in the archive, and one that
 			// names a tag that no longer exists.
+			_, err = f.client.ItemHistory.Delete().Where(itemhistory.GroupID(sc.GID)).Exec(sc)
+			require.NoError(t, err)
 			base := time.Now().UTC().Truncate(time.Second).Add(-time.Hour)
 			set, run, attempt, goneTag := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 			fixtures := []*ent.ItemHistoryCreate{

@@ -110,6 +110,7 @@ func (r *EntityRepository) CableConnections(ctx context.Context, gid, id uuid.UU
 }
 func (r *EntityRepository) ChangeConnection(ctx context.Context, gid, id uuid.UUID, in ConnectionCommand) (CableConnections, error) {
 	var out CableConnections
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return out, err

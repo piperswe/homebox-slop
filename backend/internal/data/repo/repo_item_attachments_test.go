@@ -704,7 +704,7 @@ func TestPrimaryPhotoBackfillAndReplacement(t *testing.T) {
 	checkPrimary(photo1.ID)
 
 	// Repair previously inconsistent data without changing valid items.
-	require.NoError(t, tClient.Attachment.UpdateOneID(photo1.ID).SetPrimary(false).Exec(ctx))
+	require.NoError(t, tClient.Attachment.UpdateOneID(photo1.ID).SetPrimary(false).Exec(FixtureCtx(ctx)))
 	_, err = tRepos.Entities.SetPrimaryPhotos(ctx, tGroup.ID)
 	require.NoError(t, err)
 	out, err := tRepos.Entities.GetOne(ctx, item.ID)
@@ -774,7 +774,7 @@ func TestAttachmentMutationsAdvanceEntityVersion(t *testing.T) {
 	watermark := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 	resetVersion := func() {
 		t.Helper()
-		require.NoError(t, tClient.Entity.UpdateOneID(item.ID).SetUpdatedAt(watermark).Exec(ctx))
+		require.NoError(t, tClient.Entity.UpdateOneID(item.ID).SetUpdatedAt(watermark).Exec(FixtureCtx(ctx)))
 	}
 	verifyVersion := func() {
 		t.Helper()

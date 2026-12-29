@@ -338,6 +338,7 @@ func (r *GroupRepository) GroupCreate(ctx context.Context, name string, userID u
 		return r.groupMapper.MapErr(r.db.Group.Create().SetName(name).Save(ctx))
 	}
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
@@ -419,6 +420,7 @@ func checkCollectionCurrencyChange(ctx context.Context, tx *ent.Tx, id uuid.UUID
 
 // PatchGroupSettings validates and writes changes under the collection storage lock.
 func (r *GroupRepository) PatchGroupSettings(ctx context.Context, id uuid.UUID, data GroupSettingsPatch) (Group, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err
@@ -529,6 +531,7 @@ func (r *GroupRepository) GroupByID(ctx context.Context, id uuid.UUID) (Group, e
 // GroupDelete deletes the group and everything in it. It returns the IDs of any
 // personal collections created for members who had no other membership.
 func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -703,6 +706,7 @@ var ErrLastCollectionMember = errors.New("cannot remove the last member from the
 var ErrLeaveNeedsOwner = errors.New("cannot remove yourself without another collection owner")
 
 func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, actorID uuid.UUID) ([]uuid.UUID, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -744,6 +748,7 @@ func (r *GroupRepository) RemoveMember(ctx context.Context, groupID, userID, act
 // LeaveMember removes only the authenticated actor's own membership. A
 // surviving owner is required under the same lock as other membership changes.
 func (r *GroupRepository) LeaveMember(ctx context.Context, groupID, userID uuid.UUID) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -872,6 +877,7 @@ func (r *GroupRepository) InvitationRefund(ctx context.Context, id uuid.UUID) er
 }
 
 func (r *GroupRepository) InvitationAccept(ctx context.Context, token []byte, userID uuid.UUID) (Group, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return Group{}, err

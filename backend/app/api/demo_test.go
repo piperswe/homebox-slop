@@ -68,7 +68,7 @@ func TestSetupDemoRecoversPreexistingAccountWithoutCreatingSession(t *testing.T)
 
 	deleted := items["Zooz Motion Sensor"]
 	require.NotEqual(t, uuid.Nil, deleted.ID)
-	require.NoError(t, a.db.Entity.DeleteOneID(deleted.ID).Exec(t.Context()))
+	require.NoError(t, a.db.Entity.DeleteOneID(deleted.ID).Exec(repo.FixtureCtx(t.Context())))
 	require.NoError(t, a.SetupDemo())
 	items = demoItems(t, a, demo.DefaultGroupID)
 	require.Len(t, items, 5)
@@ -99,7 +99,7 @@ func TestSetupDemoPreservesEditedAndPartiallyImportedFixtures(t *testing.T) {
 		Name: relayFixture.Name, Description: relayFixture.Description, ParentID: location(relayFixture.Location[0]).ID, Quantity: 1,
 	})
 	require.NoError(t, err)
-	require.NoError(t, a.db.Entity.UpdateOneID(relay.ID).SetManufacturer("Zooz").SetModelNumber("ZEN15").SetNotes("Retained note").Exec(ctx))
+	require.NoError(t, a.db.Entity.UpdateOneID(relay.ID).SetManufacturer("Zooz").SetModelNumber("ZEN15").SetNotes("Retained note").Exec(repo.FixtureCtx(ctx)))
 	motion, err := a.repos.Entities.Create(ctx, gid, repo.EntityCreate{
 		Name: motionFixture.Name, Description: motionFixture.Description, ParentID: location(motionFixture.Location[0]).ID, Quantity: 1,
 	})

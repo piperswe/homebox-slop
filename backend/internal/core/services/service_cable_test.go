@@ -707,7 +707,7 @@ func TestCableUnknownBalanceCut(t *testing.T) {
 
 			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(repo.FixtureCtx(ctx)))
 			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
 			require.NoError(t, err)
 
@@ -821,7 +821,7 @@ func TestCableSpoolCut(t *testing.T) {
 
 			item, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Spool", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetPurchasePrice(100).SetEstimatedMarketValue(85.17).Exec(repo.FixtureCtx(ctx)))
 			_, err = e.SaveCable(ctx, g.ID, item.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
 			require.NoError(t, err)
 			_, err = e.MeasureCable(ctx, g.ID, item.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(10000)), Source: "Tape"})
@@ -964,7 +964,7 @@ func TestCableBatch(t *testing.T) {
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("JPY").Exec(ctx))
 			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen pair", Quantity: 2})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(repo.FixtureCtx(ctx)))
 			pair := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
 			yenPlan, err := e.BatchCables(ctx, g.ID, yen.ID, pair, true, f.svc.Currencies)
 			require.NoError(t, err)
@@ -978,10 +978,10 @@ func TestCableBatch(t *testing.T) {
 			for _, qty := range []int{1, 3} {
 				lot, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Lot", Quantity: float64(qty)})
 				require.NoError(t, err)
-				require.NoError(t, f.client.Entity.UpdateOneID(lot.ID).SetPurchasePrice(10).SetEstimatedMarketValue(8.11).SetSoldPrice(7.99).SetAssetID(int64(500+qty)).Exec(ctx))
-				photo := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
-				primary := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SetPrimary(true).SaveX(ctx)
-				retained := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(ctx)
+				require.NoError(t, f.client.Entity.UpdateOneID(lot.ID).SetPurchasePrice(10).SetEstimatedMarketValue(8.11).SetSoldPrice(7.99).SetAssetID(int64(500+qty)).Exec(repo.FixtureCtx(ctx)))
+				photo := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(repo.FixtureCtx(ctx))
+				primary := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SetPrimary(true).SaveX(repo.FixtureCtx(ctx))
+				retained := f.client.Attachment.Create().SetEntityID(lot.ID).SetType(attachment.TypePhoto).SetPath(uuid.NewString()).SaveX(repo.FixtureCtx(ctx))
 				split := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, Keep: 1, PhysicalCount: max(2, qty), Profile: profile, Units: []repo.CableUnit{{Name: "Red", Photos: []uuid.UUID{photo.ID}}, {Name: "Black"}}}
 				if qty == 3 {
 					split.Units = append(split.Units, repo.CableUnit{Name: "White", Photos: []uuid.UUID{primary.ID}})

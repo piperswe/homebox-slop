@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -55,7 +57,7 @@ func TestMCPInventoryQueryCalendarBoundsAndResolvedPlacement(t *testing.T) {
 	day := time.Date(2025, 5, 13, 0, 0, 0, 0, time.UTC)
 	exactTime := day.Add(16 * time.Hour)
 	for id, at := range map[uuid.UUID]time.Time{early: day, exact: exactTime, later: exactTime.Add(time.Nanosecond), following: day.AddDate(0, 0, 1)} {
-		require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetUpdatedAt(at).Exec(ctx))
+		require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetUpdatedAt(at).Exec(repo.FixtureCtx(ctx)))
 	}
 	query := func(args map[string]any) []map[string]any {
 		t.Helper()
@@ -103,7 +105,7 @@ func TestMCPInventoryValuationAgeMatchesExplicitUTCDate(t *testing.T) {
 	older := o.item("Inventory valuation age older", uuid.Nil)
 	atCutoff := o.item("Inventory valuation age cutoff", uuid.Nil)
 	for id, date := range map[uuid.UUID]time.Time{older: boundary.AddDate(0, 0, -1), atCutoff: boundary} {
-		require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetEstimatedMarketValue(10).SetEstimatedMarketValueDate(date).Exec(t.Context()))
+		require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetEstimatedMarketValue(10).SetEstimatedMarketValueDate(date).Exec(repo.FixtureCtx(t.Context())))
 	}
 	for key, input := range map[string]any{"maxValuationAgeDays": 30, "staleBefore": boundary.Format(time.DateOnly)} {
 		var result struct{ Items []struct{ ID uuid.UUID } }

@@ -118,6 +118,43 @@ func (svc *EntityService) EnsureAssetID(ctx context.Context, gid uuid.UUID) (int
 	return svc.repo.Entities.EnsureAssetIDs(ctx, gid)
 }
 
+// EnsureAssetIDsAtStartup allocates asset IDs in every collection that has
+// items without one, covering locations migrated from the old schema, and
+// returns how many it allocated per collection.
+//
+// A collection that still holds only its starter rows is left alone: giving
+// its locations asset IDs would stop an archive from being restored into it.
+// Everywhere else each allocation is recorded in the item's history as the
+// system's change, so it runs with no actor in ctx.
+func (svc *EntityService) EnsureAssetIDsAtStartup(ctx context.Context) (map[uuid.UUID]int, error) {
+	groups, err := svc.repo.Groups.GetAllGroups(ctx, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	ctx = repo.WithActor(ctx, repo.Actor{Kind: repo.ActorSystem})
+	assigned := make(map[uuid.UUID]int)
+	var failed error
+	for _, g := range groups {
+		pristine, err := svc.repo.Groups.IsPristineSeed(ctx, g.ID)
+		if err != nil {
+			failed = errors.Join(failed, fmt.Errorf("collection %s: %w", g.ID, err))
+			continue
+		}
+		if pristine {
+			continue
+		}
+		n, err := svc.repo.Entities.EnsureAssetIDs(ctx, g.ID)
+		if err != nil {
+			failed = errors.Join(failed, fmt.Errorf("collection %s: %w", g.ID, err))
+			continue
+		}
+		if n > 0 {
+			assigned[g.ID] = n
+		}
+	}
+	return assigned, failed
+}
+
 func (svc *EntityService) EnsureImportRef(ctx context.Context, gid uuid.UUID) (int, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.EntityService.EnsureImportRef",
 		trace.WithAttributes(attribute.String("group.id", gid.String())))

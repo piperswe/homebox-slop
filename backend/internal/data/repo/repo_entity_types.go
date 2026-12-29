@@ -123,6 +123,7 @@ func (r *EntityTypeRepository) Create(ctx context.Context, gid uuid.UUID, data E
 		}
 	}
 
+	ctx = withChangeSet(ctx)
 	tx, err := r.db.Tx(ctx)
 	if err != nil {
 		return EntityTypeSummary{}, err
@@ -169,6 +170,7 @@ func (r *EntityTypeRepository) Update(ctx context.Context, gid uuid.UUID, data E
 		return EntityTypeSummary{}, err
 	}
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityTypeSummary{}, err

@@ -313,7 +313,7 @@ func TestOwnershipValuationMirrorPrecision(t *testing.T) {
 			older, err := g.OwnershipValuationSave(ctx, item.ID, uuid.Nil, olderInput, usageTestNow)
 			require.NoError(t, err)
 			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(11.25).
-				SetEstimatedMarketValueJustification("Independent inventory appraisal").Exec(ctx))
+				SetEstimatedMarketValueJustification("Independent inventory appraisal").Exec(repo.FixtureCtx(ctx)))
 			olderInput.AmountMinor = 950
 			olderInput.ServiceCommand = repo.ServiceCommand{RequestKey: "correct-earlier-valuation", ExpectedRevision: older.Revision}
 			corrected, err := g.OwnershipValuationSave(ctx, item.ID, *older.ID, olderInput, usageTestNow)
@@ -551,7 +551,7 @@ func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item re
 	_, err = g.SaveVehicle(ctx, other.ID, repo.VehicleUpdate{Kind: "motorcycle", RequestKey: "second-cost-profile"}, usageTestNow)
 	require.NoError(t, err)
 	supply := newGaragePartItem(t, f, ctx, "Previously purchased supply", 4)
-	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchasePrice(100).Exec(ctx))
+	require.NoError(t, f.client.Entity.UpdateOneID(supply.ID).SetPurchasePrice(100).Exec(repo.FixtureCtx(ctx)))
 	originalPart := newGaragePartItem(t, f, ctx, "Retained factory component", 1)
 	originalComponent, err := g.SaveComponent(ctx, originalPart.ID, repo.ComponentInput{RequestKey: "retained-original", Kind: "part", Origin: garage.OriginFactory,
 		OriginalHostID: &item.ID, Confidence: "confirmed", Source: "Build plate"}, usageTestNow)
@@ -1036,7 +1036,7 @@ func verifyDisposedInventoryStats(t *testing.T, f garageFixture) {
 	t.Helper()
 	sc, item := garageOwnershipFixture(t, f)
 	g := f.svc.Garage
-	require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(25000).SetLifetimeWarranty(true).Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetEstimatedMarketValue(25000).SetLifetimeWarranty(true).Exec(repo.FixtureCtx(sc)))
 	stats, err := f.repos.Groups.StatsGroup(sc, sc.GID)
 	require.NoError(t, err)
 	require.Equal(t, 1, stats.TotalItems)
@@ -1164,7 +1164,7 @@ func checkOwnershipYearAndDispositionBounds(t *testing.T, f garageFixture, sc Co
 	require.NoError(t, g.OwnershipCSV(sc, &csv, item, repo.OwnershipFilter{}, usageTestNow))
 	require.Contains(t, csv.String(), "Workshop cost spanning two years")
 
-	require.NoError(t, f.client.Entity.UpdateOneID(item).SetGarageDispositionDate("2025-02-31").Exec(sc))
+	require.NoError(t, f.client.Entity.UpdateOneID(item).SetGarageDispositionDate("2025-02-31").Exec(repo.FixtureCtx(sc)))
 	for _, id := range []uuid.UUID{item, uuid.Nil} {
 		_, err = g.OwnershipCosts(sc, id, repo.OwnershipFilter{Category: garage.CostMaintenance}, usageTestNow)
 		require.ErrorIs(t, err, garage.ErrOwnershipCost)

@@ -156,6 +156,7 @@ func (r *GarageRepository) PreviewScheduleRule(ctx context.Context, gid, itemID,
 	if err := in.ValidateLimitVariants(); err != nil {
 		return ServiceScheduleSnapshot{}, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ServiceScheduleSnapshot{}, err

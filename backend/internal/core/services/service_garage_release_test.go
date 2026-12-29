@@ -500,7 +500,7 @@ func verifyCatalogReminderCorrection(t *testing.T, f garageFixture, g *GarageSer
 func seedCatalogReminderObservation(t *testing.T, f garageFixture, sc Context, item uuid.UUID) (*GarageService, uuid.UUID, repo.CatalogObservationUpdate) {
 	t.Helper()
 	const caliper, fixtureMake, fixtureModel, caliperMake, caliperModel = "brake_caliper", "Fixture Cycles", "Road", "Fixture Brake", "CAL-1"
-	_, err := f.client.Entity.UpdateOneID(item).SetManufacturer(fixtureMake).SetModelNumber(fixtureModel).Save(sc)
+	_, err := f.client.Entity.UpdateOneID(item).SetManufacturer(fixtureMake).SetModelNumber(fixtureModel).Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	operation := catalog.Rule{Key: "local.fixture-pad-reminder", Revision: 1, Operation: "brake_pad.replace", OperationRevision: 1,
 		Effect: "component_replaced", Mode: string(garage.ServiceRolling),

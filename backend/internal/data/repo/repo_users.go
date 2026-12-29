@@ -261,6 +261,7 @@ func (r *UserRepository) createUserWithMembership(
 	usr UserCreate,
 	configure func(*ent.UserCreate) *ent.UserCreate,
 ) (uuid.UUID, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return uuid.Nil, err
@@ -338,6 +339,7 @@ func (r *UserRepository) CreatePersonalWithOIDC(ctx context.Context, usr UserCre
 // A failed registration must not expose a partial account, unowned collection,
 // or incomplete starter inventory. All of these rows commit together.
 func (r *UserRepository) createPersonal(ctx context.Context, usr UserCreate, seed PersonalCollectionSeed, configure func(*ent.UserCreate) *ent.UserCreate) (UserOut, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return UserOut{}, err
@@ -359,15 +361,18 @@ func (r *UserRepository) createPersonal(ctx context.Context, usr UserCreate, see
 	if err != nil {
 		return UserOut{}, err
 	}
+	// Starter rows are not anyone's change: a new collection has no history,
+	// which is also what lets an archive be restored into it.
+	seedCtx := WithoutHistory(ctx)
 	for _, data := range seed.Tags {
 		if err := tx.Tag.Create().SetGroupID(g.ID).SetName(data.Name).SetDescription(data.Description).
-			SetColor(data.Color).SetIcon(data.Icon).Exec(ctx); err != nil {
+			SetColor(data.Color).SetIcon(data.Icon).Exec(seedCtx); err != nil {
 			return UserOut{}, err
 		}
 	}
 	for _, data := range seed.Locations {
 		if err := tx.Entity.Create().SetGroupID(g.ID).SetName(data.Name).SetDescription(data.Description).
-			SetEntityTypeID(locationTypeID).SetAssetID(int64(data.AssetID)).Exec(ctx); err != nil {
+			SetEntityTypeID(locationTypeID).SetAssetID(int64(data.AssetID)).Exec(seedCtx); err != nil {
 			return UserOut{}, err
 		}
 	}
@@ -451,6 +456,7 @@ func (r *UserRepository) Patch(ctx context.Context, id uuid.UUID, data UserPatch
 		trace.WithAttributes(attribute.String("user.id", id.String())))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -491,6 +497,7 @@ func (r *UserRepository) UpdateDefaultGroup(ctx context.Context, id uuid.UUID, g
 
 	// Serialize with membership removals and collection deletion so a choice
 	// cannot become the default after the actor has lost that membership.
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -523,6 +530,7 @@ func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
 // final member. Keep all surviving collections owned and roll back the whole
 // operation if one requires an ownership transfer.
 func (r *UserRepository) DeleteAccount(ctx context.Context, id uuid.UUID) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -612,6 +620,7 @@ func (r *UserRepository) ChangePassword(ctx context.Context, uid uuid.UUID, pw s
 // password and removes existing session/attachment credentials. If either
 // operation fails, the next rotation attempt still sees the old password.
 func (r *UserRepository) ChangePasswordAndRevokeSessions(ctx context.Context, uid uuid.UUID, hashed string) error {
+	ctx = withChangeSet(ctx)
 	tx, err := r.db.Tx(ctx)
 	if err != nil {
 		return err

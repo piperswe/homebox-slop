@@ -49,7 +49,7 @@ func TestCatalogDraftPreservesFixedEarlyUsage(t *testing.T) {
 			t.Run(dialect+"/"+tc.name, func(t *testing.T) {
 				f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
 				sc, item := usageFixture(t, f)
-				_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Draft Fixture Cycles").SetModelNumber("Synthetic Road").Save(sc)
+				_, err := f.client.Entity.UpdateOneID(item.ID).SetManufacturer("Draft Fixture Cycles").SetModelNumber("Synthetic Road").Save(repo.FixtureCtx(sc))
 				require.NoError(t, err)
 				_, err = f.svc.Garage.SaveVehicle(sc, item.ID, repo.VehicleUpdate{Kind: catalogBicycle, RequestKey: "draft-profile", VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
 				require.NoError(t, err)

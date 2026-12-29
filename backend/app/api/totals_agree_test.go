@@ -31,19 +31,19 @@ func TestTotalsAgreeAcrossEndpoints(t *testing.T) {
 	room := o.location("Totals room", uuid.Nil)
 	estimated := o.item("Estimated", room)
 	// Fractions of a cent, as a currency with three decimals has.
-	require.NoError(t, o.a.db.Entity.UpdateOneID(estimated).SetEstimatedMarketValue(100.004).SetPurchasePrice(5).Exec(ctx))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(estimated).SetEstimatedMarketValue(100.004).SetPurchasePrice(5).Exec(repo.FixtureCtx(ctx)))
 	for _, name := range []string{"Priced", "Priced too"} {
-		require.NoError(t, o.a.db.Entity.UpdateOneID(o.item(name, room)).SetPurchasePrice(1.004).Exec(ctx))
+		require.NoError(t, o.a.db.Entity.UpdateOneID(o.item(name, room)).SetPurchasePrice(1.004).Exec(repo.FixtureCtx(ctx)))
 	}
 	legacy := o.item("Legacy sale sentinel", room)
 	require.NoError(t, o.a.db.Entity.UpdateOneID(legacy).SetPurchasePrice(1100).
-		SetSoldDate(time.Date(2, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+		SetSoldDate(time.Date(2, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(repo.FixtureCtx(ctx)))
 	bike := o.item("Sold bike", room)
 	require.NoError(t, o.a.db.Entity.UpdateOneID(bike).SetPurchasePrice(1100).
-		SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+		SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(repo.FixtureCtx(ctx)))
 	require.NoError(t, o.a.db.Entity.UpdateOneID(o.item("Gift", room)).SetPurchasePrice(70).
-		SetGarageDispositionKind("gift").SetGarageDispositionPrecision("unknown").Exec(ctx))
-	require.NoError(t, o.a.db.Entity.UpdateOneID(o.item("Archived", room)).SetPurchasePrice(900).SetArchived(true).Exec(ctx))
+		SetGarageDispositionKind("gift").SetGarageDispositionPrecision("unknown").Exec(repo.FixtureCtx(ctx)))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(o.item("Archived", room)).SetPurchasePrice(900).SetArchived(true).Exec(repo.FixtureCtx(ctx)))
 
 	const want, count = 100.004 + 2*1.004 + 1100, 4
 
@@ -86,7 +86,7 @@ func TestTotalsAgreeAcrossEndpoints(t *testing.T) {
 
 	// A location that was once an item keeps its price, which no total counts.
 	shelf := o.location("Shelf that was an item", room)
-	require.NoError(t, o.a.db.Entity.UpdateOneID(shelf).SetPurchasePrice(500).Exec(ctx))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(shelf).SetPurchasePrice(500).Exec(repo.FixtureCtx(ctx)))
 	mixed := repo.EntityListResult{}
 	o.get("/entities?entityTypeIds="+o.entity(shelf).EntityType.ID.String()+"&entityTypeIds="+itemType, &mixed)
 	require.Contains(t, lo.Map(mixed.Items, func(e repo.EntitySummary, _ int) uuid.UUID { return e.ID }), shelf)
@@ -140,9 +140,9 @@ func TestMCPValuationPlacementAndPrecision(t *testing.T) {
 	room := o.location("Rollup room", uuid.Nil)
 	drawer := o.location("Rollup drawer", uuid.Nil)
 	box := o.item("Rollup box", room)
-	require.NoError(t, o.a.db.Entity.UpdateOneID(drawer).SetParentID(box).Exec(ctx))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(drawer).SetParentID(box).Exec(repo.FixtureCtx(ctx)))
 	cable := o.item("Rollup cable", drawer)
-	require.NoError(t, o.a.db.Entity.UpdateOneID(cable).SetPurchasePrice(0.00000001).SetEstimatedMarketValue(0.00000002).Exec(ctx))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(cable).SetPurchasePrice(0.00000001).SetEstimatedMarketValue(0.00000002).Exec(repo.FixtureCtx(ctx)))
 
 	type bucket struct {
 		Label            string  `json:"label"`
@@ -173,7 +173,7 @@ func TestMCPValuationPlacementAndPrecision(t *testing.T) {
 	var chain []uuid.UUID
 	for range 65 {
 		id := o.a.db.Entity.Create().SetName("Nested").SetGroupID(o.gid).SetEntityTypeID(o.entity(box).EntityType.ID).
-			SetParentID(parent).SaveX(ctx).ID
+			SetParentID(parent).SaveX(repo.FixtureCtx(ctx)).ID
 		chain, parent = append(chain, id), id
 	}
 	require.Equal(t, room, locationOf(o.entity(chain[63])))

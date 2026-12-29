@@ -92,3 +92,10 @@ func historyDisabled(ctx context.Context) bool {
 	off, _ := ctx.Value(noHistoryCtxKey{}).(bool)
 	return off
 }
+
+// FixtureCtx is for tests that write fixtures straight through the ent
+// client, outside a transaction. Such a write records no history; production
+// code gets ErrHistoryNoTx instead.
+func FixtureCtx(ctx context.Context) context.Context {
+	return WithoutHistory(ctx)
+}

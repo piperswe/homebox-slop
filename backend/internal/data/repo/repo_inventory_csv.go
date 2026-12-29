@@ -23,6 +23,7 @@ type InventoryCSVTransaction struct {
 }
 
 func (r *AllRepos) RunInventoryCSVTransaction(ctx context.Context, gid uuid.UUID, apply func(*InventoryCSVTransaction) (int, error)) (int, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.Entities.db)
 	if err != nil {
 		return 0, err

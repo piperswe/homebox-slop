@@ -17,6 +17,7 @@ import (
 // RunDemoSeed serializes demo inventory recovery across startups. The inventory
 // writes and the completion marker are visible together, only after commit.
 func (r *AllRepos) RunDemoSeed(ctx context.Context, uid uuid.UUID, email string, apply func(*InventoryCSVTransaction, uuid.UUID) error) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.Entities.db)
 	if err != nil {
 		return err

@@ -271,6 +271,7 @@ func (r *GarageRepository) WheelFitment(ctx context.Context, gid, id uuid.UUID, 
 }
 
 func (r *GarageRepository) PreviewWheelFitment(ctx context.Context, gid uuid.UUID, actor string, in WheelFitmentInput, now time.Time) (WheelFitmentView, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return WheelFitmentView{}, err
