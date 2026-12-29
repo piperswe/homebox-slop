@@ -313,13 +313,12 @@ func (r *GroupRepository) loadStats(ctx context.Context, gid uuid.UUID) (GroupSt
 	// Count equal valuations in SQL. Keep final addition in ValueSum so a
 	// floating-point SUM cannot change totals across pages or dialects.
 	var values []struct {
-		Price      float64  `json:"purchase_price"`
-		PriceKnown bool     `json:"garage_purchase_price_known"`
-		Estimate   *float64 `json:"estimated_market_value"`
-		Count      int      `json:"count"`
+		Price    float64  `json:"purchase_price"`
+		Estimate *float64 `json:"estimated_market_value"`
+		Count    int      `json:"count"`
 	}
 	err = tx.Entity.Query().Where(ownedItems(gid)).
-		GroupBy(entity.FieldPurchasePrice, entity.FieldGaragePurchasePriceKnown, entity.FieldEstimatedMarketValue).
+		GroupBy(entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue).
 		Aggregate(ent.As(ent.Count(), "count")).Scan(ctx, &values)
 	if err != nil {
 		return stats, err
@@ -327,8 +326,16 @@ func (r *GroupRepository) loadStats(ctx context.Context, gid uuid.UUID) (GroupSt
 	var total ValueSum
 	for _, bucket := range values {
 		stats.TotalItems += bucket.Count
-		value, _ := itemValue(bucket.Estimate, bucket.Price, bucket.PriceKnown)
+		value, _ := itemValue(bucket.Estimate, bucket.Price, false)
 		if value == nil {
+			// Whether a price of 0 was recorded is not in the index that the
+			// query above reads, so only these records are looked up.
+			known, err := tx.Entity.Query().Where(ownedItems(gid), entity.PurchasePrice(0),
+				entity.EstimatedMarketValueIsNil(), entity.GaragePurchasePriceKnown(true)).Count(ctx)
+			if err != nil {
+				return stats, err
+			}
+			stats.ValuedItems += known
 			continue
 		}
 		stats.ValuedItems += bucket.Count
