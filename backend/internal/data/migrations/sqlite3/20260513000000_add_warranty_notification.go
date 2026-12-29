@@ -37,6 +37,7 @@ func Up20260513000000(ctx context.Context, tx *sql.Tx) error {
 	return nil
 }
 
+// Down20260513000000 leaves the warranty column intact, matching the historical no-op downgrade.
 func Down20260513000000(_ context.Context, _ *sql.Tx) error {
 	return nil
 }

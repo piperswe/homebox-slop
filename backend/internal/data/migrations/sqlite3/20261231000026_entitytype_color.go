@@ -26,6 +26,7 @@ func Up20261231000026(ctx context.Context, tx *sql.Tx) error {
 	return err
 }
 
+// Down20261231000026 removes fork-added color unless upstream already created it.
 func Down20261231000026(ctx context.Context, tx *sql.Tx) error {
 	// An upstream installation may have already created the column.
 	// Preserve it in that case; otherwise retain the original fork Down.
