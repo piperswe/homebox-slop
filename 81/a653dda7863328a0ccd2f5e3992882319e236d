@@ -1,0 +1,36 @@
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_3e2abfad6667e3::t_a772bd9e1d9a3a 230
+frontend/test/e2e/narrow-layout.browser.spec.ts
+  s_3e2abfad6667e3::t_a772bd9e1d9a3a 299-324,335-336,339-342
+  s_3e2abfad6667e3::t_f76ad661fa5e67 325,338
+  s_3e2abfad6667e3::t_48534a56ae6655 326-327
+  s_3e2abfad6667e3::t_894642a7763b15 328-334,337
+frontend/components/LabelTemplate/Editor/LabelSettings.vue
+  s_3e2abfad6667e3::t_a772bd9e1d9a3a 137
+frontend/components/LabelTemplate/Editor/BarcodePanel.vue
+  s_3e2abfad6667e3::t_a772bd9e1d9a3a 123
+frontend/components/LabelTemplate/CreateModal.vue
+  s_3e2abfad6667e3::t_a772bd9e1d9a3a 45
+frontend/components/ui/select/SelectContent.vue
+  s_3e2abfad6667e3::t_43bff016a39c23 41
+frontend/pages/collection/index/members.vue
+  s_3e2abfad6667e3::t_9aa072a0e88487 39
+frontend/pages/label-templates/batch.vue
+  s_3e2abfad6667e3::t_23422faee5fa74 484
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "81a653dda7863328a0ccd2f5e3992882319e236d",
+  "prompts": {},
+  "sessions": {
+    "s_3e2abfad6667e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98816209-80f3-41e0-ad97-5c50579f0a76",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
