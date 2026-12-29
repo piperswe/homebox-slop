@@ -355,7 +355,7 @@
   },
   "collection": {
     "contact": {
-      "description": "Shown on the login screen so that whoever finds a labelled item can return it. Anyone who can reach the login page can read this.",
+      "description": "Shown on the login screen so that whoever finds a labeled item can return it. Anyone who can reach the login page can read this.",
       "details": "Contact details",
       "details_placeholder": "Email address, phone number…",
       "message": "Message",
@@ -2158,7 +2158,7 @@
       "provenance": "History and originality",
       "load_failed": "Could not load ownership records.",
       "write_failed": "Could not save the ownership record.",
-      "read_only": "Enable Garage and connect to the server to change these records.",
+      "read_only": "Turn Garage on and connect to the server to change these records.",
       "add_document": "Label a document",
       "no_documents": "No labeled documents yet.",
       "documents_hint": "Give an attached file a title, category and date to find it here and link it to warranties and service. The file itself stays in its item's attachments.",
@@ -2251,7 +2251,7 @@
       "reminder_quiet": "The current reminder was acknowledged during enrollment or restore.",
       "reminder_delivered": "This reminder was delivered to an existing destination.",
       "legacy_edit": "Edit item warranty",
-      "pause_linked_warranties": "Disabling Garage or pausing reminders also suspends reminders for linked item warranties.",
+      "pause_linked_warranties": "Turning Garage off or pausing reminders also pauses reminders for linked item warranties.",
       "document_title": "Document title",
       "preview": "Preview",
       "more": "Load more",
@@ -2844,7 +2844,7 @@
         "clear": "Clear decision"
       },
       "suppression": {
-        "garage_disabled": "Garage is disabled",
+        "garage_disabled": "Garage is off",
         "former": "Former item",
         "archived": "Archived item",
         "writes_paused": "Garage changes are paused",
@@ -3124,7 +3124,7 @@
     "save_error": "Could not save the vehicle profile.",
     "search": "Search name, make or model",
     "settings": {
-      "enable": "Enable Garage for this collection",
+      "enable": "Turn on Garage for this collection",
       "pause_reminders": "Pause Garage reminders",
       "time_zone": "Garage time zone",
       "title": "Garage",
@@ -3281,7 +3281,7 @@
         "deny_failed": "Could not cancel authorization. Please try again.",
         "switch_failed": "Could not sign out. Please try again.",
         "invalid_request": "This authorization link is invalid or has expired.",
-        "oidc_disabled": "Single sign-on is not enabled on this instance.",
+        "oidc_disabled": "Single sign-on is not set up on this server.",
         "oidc_failed": "Single sign-on did not complete. Please try again.",
         "session_expired": "Your session expired. Please sign in again."
       }

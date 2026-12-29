@@ -102,7 +102,7 @@ test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     await page.reload();
     await expect(enabled).toBeChecked({ checked: value });
-    await expect(page.getByRole("checkbox", { name: "Enable Garage for this collection" })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Turn on Garage for this collection" })).not.toBeChecked();
   }
 });
 
@@ -111,7 +111,7 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await registerOwner(page);
   await page.goto("/collection/settings");
 
-  const enabled = page.getByRole("checkbox", { name: "Enable Garage for this collection" });
+  const enabled = page.getByRole("checkbox", { name: "Turn on Garage for this collection" });
   const paused = page.getByRole("checkbox", { name: "Pause Garage reminders" });
   const zone = page.getByRole("textbox", { name: "Garage time zone" });
   await expect(enabled).not.toBeChecked();
@@ -200,7 +200,7 @@ test("changing collections discards the old settings save response", async ({ pa
     await route.fulfill({ json: { id: former, name: "Late save", currency: "EUR" } }).catch(() => {});
   });
 
-  const enabled = page.getByRole("checkbox", { name: "Enable Garage for this collection" });
+  const enabled = page.getByRole("checkbox", { name: "Turn on Garage for this collection" });
   await enabled.check();
   const isSave = (r: Request) => r.url().endsWith("/api/v1/groups") && r.method() === "PUT";
   const save = page.waitForRequest(isSave);
