@@ -381,8 +381,12 @@
     (exactDateInput.value ?? field ?? editorRegion.value ?? sectionHeading.value)?.focus();
   }
 
-  /** Starts a record from the vehicle's menu, and moves the focus to it or to the reason it failed. */
+  /**
+   * Starts a record from the vehicle's menu, and moves the focus to it or to the reason it
+   * failed. The same choice again returns to the new record that is already open.
+   */
   async function add(kind: Parameters<typeof newRecord>[0]) {
+    if (mode.value === kind && !readDetails.value && !legacyEntry.value && !editAppointment.value) return focusEditor();
     const request = editorRequest + 1;
     await newRecord(kind);
     if (request === editorRequest) await focusEditor();

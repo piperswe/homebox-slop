@@ -6194,7 +6194,7 @@
       "invoice_help": "One invoice that covers several items.",
       "condition_help": "A measurement or warning, such as brake pad thickness.",
       "task": "Add task",
-      "task_help": "A simple reminder or to-do, with an optional date.",
+      "task_help": "A simple reminder or to-do for a date you choose.",
       "book_help": "An appointment for work that the schedule says is due.",
       "event_help": "A track day, ride or storage period to prepare for.",
       "catalog_help": "Maintenance suggested for this model, to add to a plan.",

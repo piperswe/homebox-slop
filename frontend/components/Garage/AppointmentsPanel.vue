@@ -117,6 +117,15 @@
   }
   const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && agrees(row)));
   const pastRows = computed(() => rows.value.filter(row => row.state !== "pending" && agrees(row)));
+  /** Bookings that this panel shows, so that the tab does not repeat them. */
+  const shown = computed(() => new Set([...pendingRows.value, ...pastRows.value].map(row => row.id)));
+  const onlyLogged = computed(
+    () =>
+      props.vehicle &&
+      !!props.log?.log.some(
+        entry => entry.appointmentId && !entry.serviceVisitId && !shown.value.has(entry.appointmentId)
+      )
+  );
   const groups = computed(() =>
     props.vehicle
       ? [
@@ -180,6 +189,7 @@
     request = controller;
     loading.value = true;
     const startedAt = performance.now();
+    let repeated = false;
     if (!cursor) bookingSummaryReady.value = false;
     try {
       const result = await garageRequest(
@@ -188,8 +198,8 @@
       );
       if (!current.value || request !== controller || controller.signal.aborted || !result) return true;
       // A response that is cut short is read as an empty object.
-      loadFailed.value = !!result.error || !Array.isArray(result.data?.items);
-      if (!loadFailed.value) {
+      const failed = !!result.error || !Array.isArray(result.data?.items);
+      if (!failed) {
         const { items } = result.data;
         rows.value = cursor ? [...new Map([...rows.value, ...items].map(row => [row.id, row])).values()] : items;
         if (!cursor) {
@@ -200,9 +210,12 @@
         if (!cursor) cursors.clear();
         // Pages are followed without a click, so a cursor that comes back must end them.
         const next = result.data.nextCursor ?? undefined;
-        nextCursor.value = next && !cursors.has(next) ? next : undefined;
+        repeated = !!next && cursors.has(next);
+        nextCursor.value = repeated ? undefined : next;
         if (next) cursors.add(next);
       }
+      // A later page does not make up for a first page that could not be read again.
+      loadFailed.value = failed || repeated || !bookingSummaryReady.value;
       return !loadFailed.value;
     } catch {
       if (current.value && request === controller && !controller.signal.aborted) loadFailed.value = true;
@@ -240,8 +253,7 @@
     book,
     canBook,
     rescheduling,
-    /** Bookings that this panel shows, so that the tab does not repeat them. */
-    shown: computed(() => new Set([...pendingRows.value, ...pastRows.value].map(row => row.id))),
+    shown,
   });
 
   function discardDraft() {
@@ -442,7 +454,7 @@
       </fieldset>
     </form>
     <p
-      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !draft"
+      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !onlyLogged && !draft"
       class="text-sm text-muted-foreground"
     >
       {{ t(vehicle ? "garage.appointments.none_pending" : "garage.appointments.empty") }}

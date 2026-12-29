@@ -191,6 +191,8 @@
   watch([ruleDraft, rulePlanId], clearPreview, { deep: true, flush: "sync" });
   const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   let editor = 0;
+  /** The editor whose draft is being saved. Another one can be opened meanwhile. */
+  let saving: number | undefined;
   function closeEditors() {
     editor++;
     planDraft.value = undefined;
@@ -408,7 +410,7 @@
    */
   async function openInSetup(drafted: boolean, open: () => void) {
     openSetup();
-    if (!drafted || busy.value) open();
+    if (!drafted || saving === editor) open();
     await nextTick();
     const field = setup.value?.querySelector<HTMLElement>("[data-setup-editor] :is(input, select, textarea)");
     // The user can have closed the list that the editor is in.
@@ -473,13 +475,18 @@
   async function saved<T>(
     action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
   ) {
-    const opened = editor;
-    return run(action, async () => {
-      // Another editor can have been opened while this one was saving.
-      if (opened === editor) closeEditors();
-      emit("changed");
-      await load();
-    });
+    if (busy.value) return;
+    const opened = (saving = editor);
+    try {
+      return await run(action, async () => {
+        // Another editor can have been opened while this one was saving.
+        if (opened === editor) closeEditors();
+        emit("changed");
+        await load();
+      });
+    } finally {
+      if (saving === opened) saving = undefined;
+    }
   }
 
   // Retain only unacknowledged one-shot commands for the current request

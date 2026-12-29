@@ -547,6 +547,8 @@ describe("serviceHistoryStats", () => {
     [[10.2, 21.9, 1.3, 6.9], 40.3, 10.075],
     [[1e9, 1e9, 4000000000.01, 1000000000.01], 7000000000.02, 1750000000.005],
     [[1e22, 0.1, 0.2, 0], 1e22, 2.5e21],
+    [[-0.01, 0, 0, 0], -0.01, -0.0025],
+    [[-100.5, 20.25, 0.25, 0], -80, -20],
   ])("the order of the records does not change the sums: %j", (costs, total, average) => {
     const inOrder = (month: (index: number) => number) =>
       costs.map((cost, index) => paid(String(index), `2025-0${month(index)}-01`, cost));

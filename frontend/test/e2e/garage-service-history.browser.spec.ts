@@ -664,9 +664,20 @@ test("keeps setup closed, and starts everything from one described menu", async 
     await addService(page, choice);
     await expect(historyOf(page).getByRole("heading", { name: editor, exact: true })).toBeVisible();
     await expect(historyOf(page).locator("form :focus")).toBeInViewport();
+    // The same choice again leads back to the draft.
+    const title = historyOf(page).locator("form").getByRole("textbox").first();
+    await title.fill("Unsaved record");
+    await addService(page, choice);
+    await expect(historyOf(page).locator("form :focus")).toBeInViewport();
+    await expect(title).toHaveValue("Unsaved record");
     await historyOf(page).getByRole("button", { name: "Cancel", exact: true }).first().click();
   }
-  await addService(page, "Add task");
+  await page.getByRole("button", { name: "Add to service", exact: true }).click();
+  // A task without a date is refused.
+  await expect(page.getByRole("menuitem", { name: "Add task", exact: true })).toHaveAccessibleDescription(
+    "A simple reminder or to-do for a date you choose."
+  );
+  await page.getByRole("menuitem", { name: "Add task", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "New Entry" })).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -707,6 +718,9 @@ test("keeps a plan that is started while another one is saved", async ({ page, r
   await addService(page, "Add plan");
   await expect(setup.getByLabel("Name", { exact: true })).toHaveValue("");
   await setup.getByLabel("Name", { exact: true }).fill("Second plan");
+  await addService(page, "Add plan");
+  await expect(setup.getByLabel("Name", { exact: true })).toBeFocused();
+  await expect(setup.getByLabel("Name", { exact: true })).toHaveValue("Second plan");
   release.resolve();
   await expect(setup.getByText("First plan", { exact: true })).toBeVisible();
   await expect(setup.getByLabel("Name", { exact: true })).toHaveValue("Second plan");
@@ -988,6 +1002,37 @@ test.describe("bookings", () => {
     await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(reads).toBeLessThanOrEqual(3);
+    // The bookings are not complete, so the panel does not say that there are none.
+    await expect(upcomingOf(page).getByText("No service appointments planned.")).toHaveCount(0);
+    await expect(upcomingOf(page).getByRole("button", { name: "Try again", exact: true })).toBeEnabled();
+  });
+
+  test("offers to try again until the first page of bookings is read", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    const { items, bookedTargets } = await car.read(`${car.root}/appointments`);
+    const past = { ...items[0], id: crypto.randomUUID(), state: "cancelled", name: "Past booking" };
+    let fail = false;
+    await page.route(isBookings(car.root), route => {
+      if (new URL(route.request().url()).searchParams.has("cursor"))
+        return route.fulfill({ json: { items: [past], bookedTargets: [] } });
+      return fail
+        ? route.fulfill({ status: 503, json: { error: "Unavailable" } })
+        : route.fulfill({ json: { items, bookedTargets, nextCursor: booking.id } });
+    });
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    const more = upcoming.getByRole("button", { name: "Load more", exact: true });
+    await expect(more).toBeEnabled();
+    fail = true;
+    await returnToPage(page);
+    await expect(upcoming.getByText("Could not load service appointments.")).toBeVisible();
+    await more.click();
+    await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
+    fail = false;
+    await upcoming.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(upcoming.getByText("Could not load service appointments.")).toHaveCount(0);
+    await upcoming.getByRole("button", { name: "Reschedule" }).click();
+    await expect(upcoming.getByRole("button", { name: "Save appointment" })).toBeEnabled();
   });
 
   test("lists a saved visit although its form was left while saving", async ({ page, request }) => {

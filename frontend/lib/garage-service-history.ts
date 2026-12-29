@@ -352,8 +352,11 @@ function units(amount: number): bigint {
  */
 function sumOf(rows: { amount: number }[], count = 1): number {
   const sum = rows.reduce((total, row) => total + units(row.amount), BigInt(0));
-  const digits = String((sum * BigInt(2) + BigInt(count)) / BigInt(2 * count)).padStart(DECIMALS + 1, "0");
-  return Number(`${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`);
+  // The maintenance API accepts costs below zero.
+  const size = sum < BigInt(0) ? -sum : sum;
+  const digits = String((size * BigInt(2) + BigInt(count)) / BigInt(2 * count)).padStart(DECIMALS + 1, "0");
+  const amount = Number(`${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`);
+  return size === sum ? amount : -amount;
 }
 
 export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string, today: string) {
