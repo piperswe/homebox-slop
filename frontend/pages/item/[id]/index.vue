@@ -5,16 +5,22 @@
   definePageMeta({ middleware: ["auth"] });
   const route = useRoute();
   const { tenant, session, readOnly } = useGarageContext();
-  const { mode: resolved, retry } = useDetailPresentation();
+  const { mode: resolved, result, retry } = useDetailPresentation();
   // A mounted editor owns its presentation, even if settings change on
   // reconnect. Fresh offline routes only have a cached inventory snapshot.
   const scope = computed(() => JSON.stringify([tenant.value, session.value, route.params.id]));
   const mode = shallowRef<typeof resolved.value>("loading");
   watch(
-    [scope, resolved, readOnly, () => route.matched.some(record => record.path.endsWith("/edit"))],
-    ([key, current, offline, editing], previous) => {
+    [
+      scope,
+      resolved,
+      readOnly,
+      () => route.matched.some(record => record.path.endsWith("/edit")),
+      () => result.value?.cached,
+    ],
+    ([key, current, offline, editing, cached], previous) => {
       const mounted = previous?.[0] === key && (mode.value === "legacy" || mode.value === "adaptive");
-      if (mounted && (editing || offline || (current === "legacy" && mode.value === "adaptive"))) return;
+      if (mounted && (editing || offline || (cached && mode.value === "adaptive"))) return;
       mode.value = offline ? "legacy" : current;
     },
     { immediate: true, flush: "sync" }

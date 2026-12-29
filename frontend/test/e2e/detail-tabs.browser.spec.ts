@@ -351,3 +351,47 @@ test("legacy presentation opens links saved during the adaptive pilot", async ({
   await expect(page).toHaveURL(new RegExp("/garage/" + id + "\\?tab=activity$"));
   await expect(page.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("legacy stock conflict refreshes profile fields before editing", async ({ page }) => {
+  test.skip(adaptiveDetail, "Legacy profile editor only");
+  await collection(page);
+  const id = await cableItem(page);
+  const root = "/api/v1/entities/" + id;
+  const profile = root + "/cable-profile";
+  const stock = root + "/wire-stock";
+  const initial = await page.request.put(profile, {
+    data: {
+      requestKey: crypto.randomUUID(),
+      profile: { kind: "bulk_wire_spool", lengthMm: 10000, lengthEvidence: "marked" },
+    },
+  });
+  expect(initial.ok(), await initial.text()).toBeTruthy();
+  await page.goto("/item/" + id + "?tab=equipment");
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Measure wire stock").click();
+  await panel.getByLabel("Remaining millimetres").fill("8500");
+  await panel.getByLabel("Measurement source", { exact: true }).fill("Workshop");
+  const first = await initial.json();
+  const concurrent = await page.request.put(profile, {
+    data: {
+      requestKey: crypto.randomUUID(),
+      expectedRevision: first.revision,
+      profile: { ...first.profile, colors: "Green" },
+    },
+  });
+  expect(concurrent.ok(), await concurrent.text()).toBeTruthy();
+  await page.route("**/cable-profile?**", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  const conflict = page.waitForResponse(r => new URL(r.url()).pathname === stock && r.request().method() === "POST");
+  await panel.getByText("Record measurement").click();
+  expect((await conflict).status()).toBe(409);
+  const edit = panel.getByRole("button", { name: "Edit cable profile" });
+  await expect(edit).toBeDisabled();
+  await panel.getByRole("alert").getByRole("button", { name: "Retry" }).click();
+  await expect(panel.getByLabel("Remaining millimetres")).toHaveValue("8500");
+  await edit.click();
+  await expect(panel.getByLabel("Colors")).toHaveValue("Green");
+  await panel.getByLabel("Original spool length").fill("11000");
+  await panel.getByRole("button", { name: "Save cable profile" }).click();
+  await expect(panel.getByText("Cable profile saved.")).toBeVisible();
+  expect((await (await page.request.get(profile)).json()).profile).toMatchObject({ colors: "Green", lengthMm: 11000 });
+});

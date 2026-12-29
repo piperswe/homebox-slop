@@ -4,7 +4,7 @@ type Presentation = "legacy" | "adaptive" | "failed";
 // direct Garage link cannot race a second request from the inventory page.
 export function useDetailPresentation() {
   const { tenant, session, readOnly } = useGarageContext();
-  const result = useState<{ tenant: string; session: string; mode: Presentation } | null>(
+  const result = useState<{ tenant: string; session: string; mode: Presentation; cached?: boolean } | null>(
     "item-detail-presentation",
     () => null
   );

@@ -125,7 +125,39 @@
     }
   }
   onMounted(load);
+  const observedRevision = ref(0);
+  const syncing = ref(false);
+  const stale = computed(() => observedRevision.value > (saved.value?.revision ?? 0));
+  // Tests and stock share a revision with the profile. Never advance a profile
+  // write token without also obtaining the corresponding editable fields.
+  async function observe(revision: number) {
+    observedRevision.value = Math.max(observedRevision.value, revision);
+    if (syncing.value || !stale.value) return;
+    syncing.value = true;
+    try {
+      while (stale.value) {
+        const requested = observedRevision.value;
+        const itemID = props.item.id;
+        const result = await api.items.cableProfile(itemID);
+        if (
+          result.error ||
+          result.data.entityId !== itemID ||
+          itemID !== props.item.id ||
+          result.data.revision < requested
+        ) {
+          if (result.error && [401, 403, 404].includes(result.status)) showLoadFailure();
+          return;
+        }
+        saved.value = result.data;
+      }
+    } finally {
+      syncing.value = false;
+    }
+  }
+  let draftRevision = 0;
   function edit() {
+    if (stale.value || syncing.value) return;
+    draftRevision = saved.value?.revision ?? 0;
     if (props.adaptive && !props.embedded) {
       void router.push({
         path: "/item/" + props.item.id + "/edit",
@@ -187,7 +219,7 @@
     if (!draft.value || busy.value) return;
     const profile = draft.value;
     profile.lengthMm = millimetres(length.value, unit.value);
-    const expectedRevision = saved.value?.revision ?? 0;
+    const expectedRevision = draftRevision;
     const serialized = JSON.stringify({ expectedRevision, profile });
     if (serialized !== lastPayload) {
       lastPayload = serialized;
@@ -251,16 +283,10 @@
             v-if="saved.profile.kind === 'bulk_wire_spool'"
             :revision="saved.revision"
             :item-id="item.id"
-            @observed="saved.revision = $event"
+            @observed="observe"
             @changed="refreshItemAndProfile"
           />
-          <CableTests
-            :item="item"
-            :detail="saved"
-            :catalog="catalog"
-            @observed="saved.revision = $event"
-            @changed="saved.revision = $event"
-          />
+          <CableTests :item="item" :detail="saved" :catalog="catalog" @observed="observe" @changed="observe" />
         </div>
         <div v-else class="space-y-2">
           <p>
@@ -293,8 +319,13 @@
           :template="template"
           @converted="rows => (adaptive ? emit('converted', rows) : refreshItemAndProfile())"
         />
+        <div v-if="stale && !syncing" role="alert">
+          {{ $t("cables.ui.load_details") }}
+          <Button type="button" @click="observe(observedRevision)">{{ $t("global.retry") }}</Button>
+        </div>
         <Button
           v-if="item.quantity === 1 && (!adaptive || canSetup)"
+          :disabled="stale || syncing"
           type="button"
           variant="outline"
           class="border-foreground/70"

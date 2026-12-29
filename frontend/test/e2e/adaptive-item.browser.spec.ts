@@ -623,6 +623,7 @@ test("A17 A15 US36 US33 reconcile a second writer while retaining spool and test
   await accept.click();
   await save.click();
   await expect(panel.getByText("Remaining · 6 m")).toBeVisible();
+  await expect(accept).toHaveCount(0);
   await page.route("**/cable-tests?**", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
   await page.getByRole("tab", { name: "Testing", exact: true }).click();
   const tests = page.getByRole("region", { name: "Cable evidence" });

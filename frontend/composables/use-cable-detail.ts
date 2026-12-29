@@ -33,7 +33,14 @@ export function useCableDetail(context: Ref<ItemDetailContext | undefined>) {
       if (request === version) failed.value = true;
     }
   }
-  watch([context, readOnly], load, { immediate: true, flush: "sync" });
+  let pending: Promise<void>;
+  watch(
+    [context, readOnly],
+    () => {
+      pending = load();
+    },
+    { immediate: true, flush: "sync" }
+  );
   onScopeDispose(() => version++);
-  return { data, failed, load };
+  return { data, failed, settled: () => pending };
 }

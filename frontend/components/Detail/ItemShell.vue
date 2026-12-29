@@ -109,13 +109,14 @@
     if (cablePage.value) await selectTab("specifications");
   }
   const cablePage = computed(() => context.value?.profile === "cable");
-  const { data: cableData, failed: cableFailed } = useCableDetail(context);
+  const { data: cableData, failed: cableFailed, settled: cableSettled } = useCableDetail(context);
   const cableBlocked = computed(() => readOnly.value || cableFailed.value || failed.value);
   const spool = computed(() => context.value?.cableKind === "bulk_wire_spool");
   const stockGeneration = ref(0);
   async function stockChanged() {
     await reload();
-    stockGeneration.value++;
+    await cableSettled();
+    if (!cableFailed.value && !failed.value) stockGeneration.value++;
   }
   function testChanged(revision: number) {
     if (cableData.value) cableData.value = { ...cableData.value, detail: { ...cableData.value.detail, revision } };
@@ -228,8 +229,9 @@
   // A bulk operation may still be writing when the user opens a result.
   // Let them navigate immediately. The editor waits for itemWrites.idle()
   // before reading the authoritative draft, and mutations remain serialized.
-  onMounted(() => {
-    if (!props.adaptive) return reload();
+  // The layout has resolved the tenant and presentation before this shell
+  // exists. Start the read during setup, before mounting unrelated panels.
+  if (props.adaptive) {
     const reconcile = itemWrites.busy;
     const initial = refresh();
     // Reserve our place before another click can enqueue an absolute PATCH.
@@ -238,8 +240,9 @@
         await initial;
         if (!scope.signal.aborted) await refresh();
       });
-    return initial;
-  });
+  } else {
+    onMounted(reload);
+  }
 
   // By route record: the URL may carry a trailing slash or a query.
   const isEditing = computed(() => route.matched.some(record => record.path.endsWith("/edit")));
@@ -895,6 +898,13 @@
     { immediate: true }
   );
   const opened = ref(new Set<string>());
+  const needsWorkspace = computed(() =>
+    [...opened.value].some(tab =>
+      vehicle.value
+        ? ["service", "issues", "equipment", "usage", "ownership", "more"].includes(tab)
+        : ["maintenance", "issues"].includes(tab)
+    )
+  );
   watch(
     [selectedTab, context, hasNested],
     ([tab, detail, nested]) => {
@@ -1395,12 +1405,10 @@
         v-bind="isEditing && context ? { adaptiveContext: context } : {}"
         :page-key="itemId"
       />
+      <p v-if="vehicle && !vehicle.enabled" role="status">{{ $t("garage.disabled") }}</p>
+      <p v-else-if="vehicle && !vehicle.canWrite" role="status">{{ $t("garage.paused") }}</p>
       <VehiclePanels
-        v-if="
-          context &&
-          (!hasNested || isEditing || vehicle) &&
-          (vehicle || opened.has('maintenance') || opened.has('issues'))
-        "
+        v-if="context && (!hasNested || isEditing || vehicle) && needsWorkspace"
         :context="context"
         :opened="opened"
         :meter-revision="meterRevision"

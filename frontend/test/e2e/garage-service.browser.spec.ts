@@ -781,6 +781,8 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(editedVisit.lines[0]?.notes).toBe("Retained line with revised notes");
   expect(editedVisit.reading?.id).toBe(reading.id);
   expect(editedVisit.evidence.map(link => link.attachmentId)).toEqual([original]);
+  // The HTTP response precedes Vue closing the prior editor and refreshing the list.
+  await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
@@ -804,6 +806,9 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(correctedVisit.lines).toEqual(editedVisit.lines);
   expect(correctedVisit.evidence).toEqual(editedVisit.evidence);
   expect(correctedVisit.reading).toEqual(editedVisit.reading);
+  // The HTTP response precedes Vue closing the prior editor and refreshing the list.
+  await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Service details" }).click();
   const correctedIndex = corrected.visits.findIndex(v => v.id === visit.id);

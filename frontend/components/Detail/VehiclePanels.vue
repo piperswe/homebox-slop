@@ -91,8 +91,6 @@
   }
 </script>
 <template>
-  <p v-if="detail.profile && !detail.enabled" role="status">{{ $t("garage.disabled") }}</p>
-  <p v-else-if="detail.profile && !detail.canWrite" role="status">{{ $t("garage.paused") }}</p>
   <TabsContent
     v-if="opened.has(detail.profile ? 'service' : 'maintenance')"
     :value="detail.profile ? 'service' : 'maintenance'"

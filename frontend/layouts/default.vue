@@ -640,7 +640,7 @@
       if (response.fromCache || offline) {
         // A cached response cannot re-enable live profile requests after a
         // transient online signal. Mounted forms keep their own presentation.
-        presentation.result.value = { tenant, session, mode: "legacy" };
+        presentation.result.value = { tenant, session, mode: "legacy", cached: true };
         return;
       }
       presentation.result.value = {
