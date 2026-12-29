@@ -175,6 +175,8 @@
     }
   }
   const loads = ref(0);
+  const badAmounts = ref(0);
+  provide("ai-money-errors", badAmounts);
   async function load(c: Client) {
     const gid = tenant.value;
     const [state, options, report, costs, people] = await Promise.all([
@@ -189,6 +191,9 @@
     view.value = cleanResponse(state);
     draft.value = normalize(view.value.state.draft);
     loads.value++;
+    // load() fetched the default report, so the filters go back to it as well.
+    usageFilter.value = wholeMonth();
+    usageError.value = "";
     baseline.value = JSON.stringify(draft.value);
     job.value = cleanResponse(report);
     usage.value = cleanResponse(costs) ?? [];
@@ -630,6 +635,13 @@
     draft.value = normalize(view.value.migration);
     section.value = "profiles";
   }
+  // The server's default period is the current UTC month, so show exactly that.
+  function wholeMonth() {
+    const now = new Date();
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    return { from: day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))), to: day(now), member: "" };
+  }
+  const usageFilter = ref(wholeMonth());
   function reloadUsage(from: string, to: string, member: string) {
     usageError.value = "";
     return perform(async c => {
@@ -1234,6 +1246,9 @@
             </div>
           </Card>
           <UsagePanel
+            v-model:from="usageFilter.from"
+            v-model:to="usageFilter.to"
+            v-model:member="usageFilter.member"
             :rows="usage"
             :draft="draft"
             :members="members"
@@ -1280,6 +1295,7 @@
         :error="error"
         :notice="notice"
         :review-blocked="reviewBlocked"
+        :save-blocked="badAmounts > 0 ? t('ai.money_blocked') : ''"
         :can-rollback="canRollback"
         :rollback-revision="view.state.previousRevision"
         :published="view.state.activeRevision"

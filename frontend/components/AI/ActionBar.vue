@@ -11,6 +11,8 @@
     notice: string;
     /** Why Review is unavailable, or empty when it can be used. */
     reviewBlocked: string;
+    /** Why nothing can be saved, or empty. */
+    saveBlocked: string;
     canRollback: boolean;
     rollbackRevision: number;
     published: number;
@@ -35,21 +37,26 @@
     >
       <div class="min-w-0 flex-1 basis-56 text-sm">
         <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>
+        <p v-else-if="saveBlocked && !busy" class="text-destructive" role="alert">{{ saveBlocked }}</p>
         <p v-else role="status">
           <template v-if="busy">{{ t("ai.working") }}</template>
           <template v-else-if="notice && state !== 'unsaved'">{{ notice }}</template>
           <template v-else>{{ t("ai.state." + state, { revision: published, pending }) }}</template>
         </p>
-        <small v-if="!error && !busy && reviewBlocked && state !== 'unsaved'" class="text-muted-foreground">{{
-          reviewBlocked
-        }}</small>
+        <small
+          v-if="!error && !busy && !saveBlocked && reviewBlocked && state !== 'unsaved'"
+          class="text-muted-foreground"
+          >{{ reviewBlocked }}</small
+        >
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button size="sm" :disabled="busy || state !== 'unsaved'" @click="emit('save')">{{ t("ai.save") }}</Button>
+        <Button size="sm" :disabled="busy || !!saveBlocked || state !== 'unsaved'" @click="emit('save')">{{
+          t("ai.save")
+        }}</Button>
         <Button
           size="sm"
           variant="outline"
-          :disabled="busy || !!reviewBlocked"
+          :disabled="busy || !!saveBlocked || !!reviewBlocked"
           :title="reviewBlocked"
           @click="emit('review')"
           >{{ t("ai.plan") }}</Button

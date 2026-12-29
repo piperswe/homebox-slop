@@ -15,12 +15,10 @@
   }>();
   const emit = defineEmits<{ filter: [from: string, to: string, member: string] }>();
   const { t, te } = useI18n();
-  // The server's default period is the current UTC month, so show exactly that.
-  const now = new Date();
-  const day = (d: Date) => d.toISOString().slice(0, 10);
-  const from = ref(day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))));
-  const to = ref(day(now));
-  const member = ref("");
+  // The page keeps the filters with the rows, so the two cannot disagree after a tab switch.
+  const from = defineModel<string>("from", { required: true });
+  const to = defineModel<string>("to", { required: true });
+  const member = defineModel<string>("member", { required: true });
   const feature = (f: string) => (te("ai.features." + f) ? t("ai.features." + f) : t("ai.usage_features." + f, f));
   const source = (id: string) =>
     props.draft.profiles.find(p => p.id === id)?.name ??

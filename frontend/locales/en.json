@@ -6954,6 +6954,7 @@
     "connection_off": "{name} (switched off)",
     "reason_needed": "Enter a reason to save or remove a correction.",
     "refused": "This is not possible with the current settings. Reload the saved settings and try again.",
-    "draft_differs": "The saved draft is different and is not published yet. Use Review changes to see what would change."
+    "draft_differs": "The saved draft is different and is not published yet. Use Review changes to see what would change.",
+    "money_blocked": "An amount on the Usage and costs tab is not valid. Correct it or clear the box before saving."
   }
 }

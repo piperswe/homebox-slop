@@ -105,6 +105,8 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await page.getByLabel(/private\/model-v1 · one request/).fill("-1");
   await expect(page.locator("[data-ai-money-error]")).toHaveText(/Enter an amount in US dollars/);
   await expect(page.getByLabel(/private\/model-v1 · one request/)).toHaveAttribute("aria-invalid", "true");
+  await expect(alert).toHaveText(/An amount on the Usage and costs tab is not valid/);
+  await expect(button("Save draft")).toBeDisabled();
   await page.getByLabel(/private\/model-v1 · one request/).fill("0.0004");
   await expect(page.locator("[data-ai-money-error]")).toHaveCount(0);
   // Typing alone marks the draft as changed, without leaving the field first.
