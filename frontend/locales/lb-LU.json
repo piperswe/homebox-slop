@@ -163,8 +163,7 @@
     },
     "tools": {
         "toast": {
-            "failed_wipe_inventory": "Inventaire net geläscht.",
-            "failed_zero_datetimes": "Konnt den Datum an d'Zäitwäerter net zrécksetzen."
+            "failed_wipe_inventory": "Inventaire net geläscht."
         }
     }
 }

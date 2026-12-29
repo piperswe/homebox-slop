@@ -63,12 +63,17 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
   await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();
   await energy.getByRole("button", { name: "Record fuel stop" }).press("Enter");
+  // The clock shows this twice on the night that summer time ends.
+  await energy.getByLabel(/Date and time/).fill("2023-11-05T01:30");
+  await energy.getByRole("combobox", { name: "Choose the matching instant" }).click();
+  await expect(page.getByRole("option")).toContainText([/Nov 5, 2023, 6:30 AM UTC/, /Nov 5, 2023, 7:30 AM UTC/]);
+  await page.keyboard.press("Escape");
   await energy.getByLabel(/Date and time/).fill("2024-03-01T12:00");
   await energy.getByLabel("Quantity", { exact: true }).fill("4");
   await energy.getByLabel("Amount paid", { exact: false }).fill("0");
   await energy.getByLabel("Private station name (optional)").fill("Fixture station");
   await energy.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(energy.getByText(/4 US gallons.*0\.00 USD/)).toBeVisible();
+  await expect(energy.getByText(/4 US gallons.*\$0\.00/)).toBeVisible();
   await expect(energy.getByText("Fixture station")).toHaveCount(0);
   await energy.getByRole("button", { name: "Edit observation" }).click();
   await energy.getByLabel("Quantity", { exact: true }).fill("5");
@@ -81,7 +86,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await expect(energy.getByText("Fixture station")).toHaveCount(0);
   await expect(energy.getByLabel("Quantity", { exact: true })).toHaveValue("5");
   await energy.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(energy.getByText(/5 US gallons.*0\.00 USD/)).toBeVisible();
+  await expect(energy.getByText(/5 US gallons.*\$0\.00/)).toBeVisible();
   await energy.getByLabel("Show private station names").check();
   await expect(energy.getByText("Updated station")).toBeVisible();
 
@@ -92,7 +97,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await choose(energy.getByRole("combobox", { name: "Expense", exact: true }), "existing");
   await choose(energy.getByRole("combobox", { name: "Matching expense" }), expenseID);
   await energy.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(energy.getByText(/20\.125 kWh.*4\.50 USD/)).toBeVisible();
+  await expect(energy.getByText(/20\.125 kWh.*\$4\.50/)).toBeVisible();
   await choose(energy.getByRole("combobox", { name: "Energy stream", exact: true }), "charging");
   await energy.getByLabel("From", { exact: true }).fill("2024-03-03");
   await energy.getByRole("button", { name: "Apply period" }).press("Enter");

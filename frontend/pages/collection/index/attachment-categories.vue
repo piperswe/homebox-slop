@@ -10,6 +10,7 @@
   definePageMeta({ middleware: ["auth"] });
   const api = useUserApi();
   const { t } = useI18n();
+  usePageTitle(() => t("attachment_catalog.category_management"));
   const prefs = useViewPreferences();
   const auth = useAuthContext();
   let scope = 0;
@@ -88,7 +89,7 @@
         />
       </Label>
       <Button v-write-guard :disabled="busy" type="submit">{{
-        $t(editing ? "global.update" : "attachment_catalog.create")
+        $t(editing ? "global.save" : "attachment_catalog.create")
       }}</Button>
       <Button
         v-if="editing"

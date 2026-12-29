@@ -14,6 +14,8 @@ type PaginationResult[T any] struct {
 type EntityListResult struct {
 	PaginationResult[EntitySummary]
 	TotalPrice float64 `json:"totalPrice"`
+	// TotalPriceKnown is false when none of the items has a known value.
+	TotalPriceKnown bool `json:"totalPriceKnown"`
 }
 
 func calculateOffset(page, pageSize int) int {

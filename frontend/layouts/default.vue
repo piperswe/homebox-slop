@@ -64,12 +64,12 @@
                 <DropdownMenuTrigger as-child>
                   <SidebarMenuButton
                     class="h-9 justify-center bg-primary text-primary-foreground drop-shadow-md hover:bg-primary/90 active:bg-primary/90 active:text-primary-foreground group-data-[collapsible=icon]:justify-start [[data-mobile=true]_&]:h-11"
-                    :tooltip="$t('global.create')"
-                    hotkey="Shortcut: Ctrl+`"
+                    :tooltip="$t('global.add')"
+                    :hotkey="$t('components.app.sidebar.shortcut', { keys: 'Ctrl+`' })"
                   >
                     <MdiPlus />
                     <span>
-                      {{ $t("global.create") }}
+                      {{ $t("global.add") }}
                     </span>
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
@@ -255,20 +255,6 @@
             <slot />
           </div>
           <div class="grow" />
-
-          <footer v-if="status && !route.meta.fullHeight" class="bottom-0 w-full pb-4 text-center">
-            <p class="text-center text-sm">
-              <a
-                :href="`https://github.com/piperswe/homebox-slop/commit/${encodeURIComponent(status.build.commit)}`"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{ $t("global.build", { build: status.build.commit }) }}
-              </a>
-              ~
-              <span v-html="DOMPurify.sanitize($t('global.footer.api_link'))" />
-            </p>
-          </footer>
         </div>
       </SidebarInset>
       <AppBottomTabBar :create-actions="createActions" />
@@ -278,7 +264,6 @@
 
 <script lang="ts" setup>
   import { useI18n } from "vue-i18n";
-  import DOMPurify from "dompurify";
   import { useMediaQuery } from "@vueuse/core";
   import { useTagStore } from "~/stores/tags";
   import { useLocationStore } from "~~/stores/locations";

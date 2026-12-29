@@ -3,7 +3,6 @@ import {
   GarageDimension,
   GarageServiceConditionComparison,
   GarageServicePlanBasis,
-  type GarageServiceDateRange,
   type GarageServiceDayRange,
   type GarageServiceIntervalPhase,
   type ScheduleConditionUpdate,
@@ -159,11 +158,6 @@ export function scheduleConditionDraft(today: string, report?: ScheduleCondition
     expectedRevision: report?.revision ?? 0,
     requestKey: crypto.randomUUID(),
   };
-}
-
-export function serviceDateRange(range: GarageServiceDateRange | null | undefined): string {
-  if (!range?.earliest) return "";
-  return range.earliest === range.latest ? range.latest : `${range.earliest} – ${range.latest}`;
 }
 
 export function serviceDayRange(range: GarageServiceDayRange): string {

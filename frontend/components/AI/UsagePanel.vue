@@ -24,6 +24,11 @@
     props.draft.profiles.find(p => p.id === id)?.name ??
     props.draft.connections.find(c => c.id === id)?.name ??
     t("ai.usage_table.removed");
+  // A row where no request had a known cost is not free.
+  function cost({ costMicros, attempts, unknownCost, unsettled }: AiUsage) {
+    const unknown = unknownCost + unsettled;
+    return unknown && unknown >= attempts && !costMicros ? t("ai.test.no_price") : formatMicros(costMicros);
+  }
   const columns = [
     "day",
     "feature",
@@ -67,7 +72,7 @@
         </thead>
         <tbody>
           <tr v-for="(u, i) in rows" :key="i">
-            <td>{{ u.day }}</td>
+            <td>{{ fmtDate(u.day) }}</td>
             <td>{{ feature(u.feature) }}</td>
             <td>{{ source(u.profile) }}</td>
             <td>{{ u.reserved }}</td>
@@ -76,7 +81,7 @@
             <td>{{ u.errors }}</td>
             <td>{{ formatDuration(u.latencyMs) }}</td>
             <td>{{ t("ai.test.tokens", { input: u.inputTokens, output: u.outputTokens }) }}</td>
-            <td>{{ formatMicros(u.costMicros) }}</td>
+            <td>{{ cost(u) }}</td>
             <td>{{ formatMicros(u.estimatedMicros) }}</td>
             <td>{{ u.unknownCost + u.unsettled }}</td>
           </tr>

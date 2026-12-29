@@ -104,7 +104,7 @@
       draft.value = undefined;
       target.value = undefined;
       previous = "";
-      message.value = "Connections updated.";
+      message.value = "Connections saved.";
     } finally {
       busy.value = false;
     }
@@ -340,9 +340,9 @@
         </fieldset>
       </form>
       <div v-for="link in data.links" :key="link.id">
-        <p>{{ link.snapshot }} · {{ fmtDate(link.connectedAt, "short", "datetime") }}</p>
+        <p>{{ link.snapshot }} · {{ fmtDate(link.connectedAt, "human", "datetime") }}</p>
         <span v-if="link.disconnectedAt">{{
-          $t("cables.ui.disconnected", { date: fmtDate(link.disconnectedAt, "short", "datetime") })
+          $t("cables.ui.disconnected", { date: fmtDate(link.disconnectedAt, "human", "datetime") })
         }}</span>
         <Button
           v-else-if="!readonly"

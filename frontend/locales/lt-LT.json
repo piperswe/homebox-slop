@@ -14,7 +14,6 @@
         "leave_collection": "Palikti rinkinį",
         "leave_confirm": "Ar tikrai norite palikti šį rinkinį?",
         "left_collection": "Palikote rinkinį.",
-        "manage_collection": "Tvarkyti rinkinį",
         "members": {
             "cannot_remove_last": "Negalite panaikinti paskutinio nario.",
             "email": "El. paštas",
@@ -35,11 +34,9 @@
         "no_invites": "Nėra pakvietimų",
         "remaining_uses": "Likę panaudojimai",
         "tabs": {
-            "entity_types": "Objektų tipai",
             "invites": "Pakvietimai",
             "members": "Nariai",
             "notifiers": "Pranešėjai",
-            "settings": "Nustatymai",
             "tools": "Įrankiai"
         },
         "uses": "Panaudojimai"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Pasikeitė importo su esamais import_refs elgesys. Jei CSV faile yra import_ref, \nelementas bus atnaujintas su CSV failo reikšmėmis.",
-                "description": "Importuokite CSV failą, kuriame yra jūsų daiktai, etiketės ir vietos. Daugiau informacijos apie reikiamą formatą \nrasite dokumentacijoje.",
                 "title": "Importuoti CSV failą",
                 "toast": {
                     "import_failed": "Nepavyko importuoti. Pabandykite dar kartą vėliau.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Rinkinio nustatymai",
                 "create_collection": "Sukurti rinkinį",
                 "join_collection": "Prisijungti prie rinkinio",
                 "no_collection_found": "Rinkinys nerastas",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Pasukti nuotrauką",
                 "set_as_primary_photo": "Nustatyti kaip { isPrimary, select, true {nepagrindinę} false {pagrindinę} other {pagrindinę}} nuotrauką",
                 "toast": {
-                    "already_creating": "Jau kuriamas {type}",
                     "create_failed": "Kažkas nepavyko, {type} nesukurtas",
                     "create_success": "{type} sukurtas",
                     "failed_load_parent": "Nepavyko užkrauti pirminio elemento – prašome pasirinkti rankiniu būdu",
                     "no_canvas_support": "Jūsų naršyklė nepalaiko „canvas“ operacijų",
-                    "please_select_entity_type": "Pasirinkite objekto tipą.",
                     "please_select_location": "Prašome pasirinkti vietą.",
                     "rotate_failed": "Nepavyko pasukti nuotraukos: { error }",
                     "rotate_process_failed": "Nepavyko apdoroti pasuktos nuotraukos",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Trinti"
                 },
-                "badge_container": "Konteineris",
                 "default_template": "Numatytasis šablonas: {name}",
                 "tooltip": {
                     "delete": "Trinti",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Pakeitus elemento tipą į vietos tipą, bus prarasti objekto laukai, naudojantys šį tipą. Ar tikrai norite tęsti?",
                 "delete_entity_type": "Ar tikrai norite ištrinti „{name}“?"
             },
             "create_dialog": {
-                "button": "Sukurti",
-                "is_container_location_type_label": "Yra konteinerio / vietos tipas",
-                "name_label": "Pavadinimas",
-                "title": "Sukurti objekto tipą"
-            },
-            "page": {
-                "create": "Sukurti",
-                "empty_button": "Sukurti objekto tipą",
-                "empty_title": "Dar nėra apibrėžtų objektų tipų.",
-                "title": "Objektų tipai"
+                "name_label": "Pavadinimas"
             },
             "toasts": {
-                "create_failed": "Nepavyko sukurti objekto tipo",
-                "create_success": "Sukurtas objekto tipas",
-                "delete_confirm_failed": "Nepavyko ištrinti objekto tipo. Įsitikinkite, kad joks objektas jo nenaudoja.",
-                "delete_success": "Ištrintas objekto tipas",
-                "name_required": "Pavadinimas privalomas",
-                "update_failed": "Nepavyko atnaujinti objekto tipo",
-                "update_success": "Objekto tipas atnaujintas"
+                "name_required": "Pavadinimas privalomas"
             },
             "update_dialog": {
-                "button": "Atnaujinti",
-                "is_container_location_type_label": "Yra konteinerio / vietos tipas",
-                "name_label": "Pavadinimas",
-                "title": "Atnaujinti objekto tipą"
+                "name_label": "Pavadinimas"
             }
         },
         "form": {
-            "min_length": "bent {min}",
             "password": {
                 "toggle_show": "Rodyti / slėpti slaptažodį"
             }
@@ -325,9 +296,6 @@
                 "parent_location": "Pirminė vieta",
                 "search_location": "Ieškoti vietų",
                 "select_location": "Pasirinkti vietą"
-            },
-            "tree": {
-                "no_locations": "Nėra pasiekiamų vietų. Norėdami pridėti naują vietą, naudokite mygtuką „Sukurti“."
             }
         },
         "quick_menu": {
@@ -421,17 +389,12 @@
             "using_template": "Naudojamas šablonas: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Nepavyko atlikti galinės sistemos (API) užklausos: "
-    },
     "global": {
         "add": "Pridėti",
         "archived": "Archyvuota",
-        "build": "Versija: { build }",
         "cancel": "Atšaukti",
         "close": "Užverti",
         "confirm": "Patvirtinti",
-        "create": "Sukurti",
         "create_and_add": "Sukurti ir pridėti kitą",
         "create_subitem": "Sukurti sub-daiktą",
         "created": "Sukurta",
@@ -442,13 +405,7 @@
         "duplicate": "Dubliuoti",
         "edit": "Redaguoti",
         "email": "Email",
-        "entity": "Objektas",
-        "entity_type": "Objekto tipas",
         "follow_dev": "Sekti kūrėją",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versija: { version } Versijos numeris: { build } '</a>'"
-        },
         "github": "GitHub projektas",
         "insured": "Apdrausta",
         "item": "Daiktas",
@@ -472,12 +429,9 @@
         "show_less": "Rodyti mažiau",
         "show_more": "Rodyti daugiau",
         "sign_out": "Atsijungti",
-        "submit": "Pateikti",
         "tags": "Žymos",
         "type": "Tipas",
         "unknown": "Nežinoma",
-        "update": "Atnaujinti",
-        "updating": "Atnaujinama",
         "value": "Vertė",
         "version": "Versija: { version }",
         "welcome": "Sveiki, { username }",
@@ -496,13 +450,11 @@
     "index": {
         "back_to_login": "Grįžti į prisijungimo langą",
         "disabled_registration": "Registracija išjungta",
-        "dont_join_group": "Nenorite prisijungti prie grupės?",
         "forgot_password": "Pamiršote savo slaptažodį?",
         "forgot_password_check_email": "Jei šis el. pašto adresas yra susietas su paskyra, slaptažodžio atkūrimo nuoroda jau pakeliui. Nuoroda galioja vieną valandą.",
         "forgot_password_send": "Siųsti atkūrimo nuorodą",
         "forgot_password_subtitle": "Įveskite savo paskyros el. pašto adresą ir mes išsiųsime slaptažodžio atkūrimo nuorodą.",
         "forgot_password_title": "Atkurti slaptažodį",
-        "joining_group": "Jūs jungiatės prie esamos grupės!",
         "login": "Prisijungti",
         "or": "arba",
         "register": "Registruotis",
@@ -528,8 +480,6 @@
             "oidc_provider_error": "OIDC teikėjas grąžino klaidą",
             "oidc_security_error": "OIDC saugumo klaida - galimas CSRF išpuolis",
             "oidc_session_expired": "OIDC sesija pasibaigė",
-            "oidc_token_expired": "OIDC žetonas pasibaigė",
-            "oidc_token_invalid": "OIDC žetono parašas negalioja",
             "problem_registering": "Įvyko klaida registruojant vartotoją",
             "user_registered": "Vartotojas sėkmingai užregistruotas"
         }
@@ -563,7 +513,6 @@
             "title": "Dubliavimo nustatymai"
         },
         "edit": {
-            "change_entity_type_confirm": "Pakeitus objekto tipą gali būti prarasti duomenys laukuose, kurie nėra bendri tarp naujo objekto tipo. Ar tikrai norite pakeisti objekto tipą?",
             "edit_attachment_dialog": {
                 "attachment_title": "Priedo pavadinimas",
                 "attachment_type": "Priedo tipas",
@@ -581,7 +530,6 @@
         "first": "Pirmas",
         "include_archive": "Įtraukti archyvuotus daiktus",
         "insured": "Apdraustas",
-        "invalid_asset_id": "Neteisingas objekto ID",
         "last": "Paskutinis",
         "lifetime_warranty": "Neribota garantija",
         "location": "Vieta",
@@ -624,9 +572,6 @@
         "sold_price": "Pardavimo kaina",
         "sold_to": "Kam parduotas",
         "sync_child_locations": "Sinchronizuoti antrinių objektų vietas",
-        "tip_1": "Vietos ir žymų filtrai naudoja „ARBA“ operaciją. Jei pasirinkti keli filtrai, atitikmeniui užtenka \nbent vieno iš jų.",
-        "tip_2": "Paieškos su priešdėliu „#“ atliks užklausą pagal objekto ID (pavyzdžiui „#000-001“)",
-        "tip_3": "Laukų filtrai naudoja „ARBA“ operaciją. Jei pasirinkti keli filtrai, atitikmeniui užtenka \nbent vieno iš jų.",
         "tips": "Patarimai",
         "tips_sub": "Paieškos patarimai",
         "toast": {
@@ -642,7 +587,6 @@
             "failed_delete_attachment": "Nepavyko ištrinti priedo",
             "failed_delete_item": "Nepavyko ištrinti daikto",
             "failed_duplicate_item": "Nepavyko dubliuoti daikto",
-            "failed_load_asset": "Nepavyko užkrauti objekto",
             "failed_load_item": "Nepavyko užkrauti daikto",
             "failed_load_items": "Nepavyko užkrauti daiktų",
             "failed_save": "Nepavyko išsaugoti daiktų",
@@ -652,8 +596,7 @@
             "failed_upload_attachment": "Nepavyko įkelti priedo",
             "item_deleted": "Daiktas ištrintas",
             "item_saved": "Daiktas išsaugotas",
-            "quantity_cannot_negative": "Kiekis negali būti neigiamas",
-            "sync_child_location": "Pasirinktas pirminis daiktas sinchronizuoja savo antrinių daiktų vietas su savąja. Vieta buvo atnaujinta."
+            "quantity_cannot_negative": "Kiekis negali būti neigiamas"
         },
         "updated_at": "Atnaujintas",
         "warranty": "Garantija",

@@ -86,6 +86,16 @@ func (s *ValueSum) known() *float64 {
 	return &out
 }
 
+// sumValues totals what the given records are worth.
+func sumValues(items []*ent.Entity) *ValueSum {
+	var sum ValueSum
+	for _, item := range items {
+		value, _ := entityValue(item)
+		sum.Add(value)
+	}
+	return &sum
+}
+
 // Disposed reports a sale or another recorded disposition. Together with
 // Archived it decides whether an item is still owned, see ownedItems.
 func (e EntitySummary) Disposed() bool {
@@ -106,15 +116,16 @@ func (e EntityOut) Value() *float64 {
 // OwnedValue totals the listed items that were not disposed of. A list holds
 // archived ones only when it was asked for them, so they do count. A location in
 // it adds nothing, even one that still has a price from when it was an item.
-func OwnedValue(items []EntitySummary) float64 {
+// known is false when none of them has a known value.
+func OwnedValue(items []EntitySummary) (total float64, known bool) {
 	var sum ValueSum
 	for _, item := range items {
 		if !item.Disposed() && (item.EntityType == nil || !item.EntityType.IsLocation) {
-			value, _ := itemValue(item.EstimatedMarketValue, item.PurchasePrice, false)
+			value, _ := itemValue(item.EstimatedMarketValue, item.PurchasePrice, item.PurchasePriceKnown)
 			sum.Add(value)
 		}
 	}
-	return sum.Float()
+	return sum.Float(), sum.known() != nil
 }
 
 // ownedItemValues loads the columns entityValue needs, and the name.

@@ -1,6 +1,7 @@
 import fuzzysort from "fuzzysort";
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from "vue";
 import type { EntitySummary, TreeItem } from "~~/lib/api/types/data-contracts";
+import { joinPath } from "~~/lib/path";
 
 export interface FlatTreeItem {
   assetId: string;
@@ -15,7 +16,7 @@ function flatTree(tree: TreeItem[]): FlatTreeItem[] {
   // turns the nested items into a flat items array where
   // the display is a string of the tree hierarchy separated by breadcrumbs
 
-  function flatten(items: TreeItem[], display: string) {
+  function flatten(items: TreeItem[], above: string[]) {
     if (!items) {
       return;
     }
@@ -25,15 +26,15 @@ function flatTree(tree: TreeItem[]): FlatTreeItem[] {
         assetId: "",
         id: item.id,
         name: item.name,
-        treeString: display + item.name,
+        treeString: joinPath([...above, item.name]),
       });
       if (item.children) {
-        flatten(item.children, display + item.name + " > ");
+        flatten(item.children, [...above, item.name]);
       }
     }
   }
 
-  flatten(tree, "");
+  flatten(tree, []);
 
   return v;
 }

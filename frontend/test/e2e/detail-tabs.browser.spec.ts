@@ -130,7 +130,7 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   await page.goto("/profile");
   await page.getByTestId("theme-system").click();
   await page.goto(path);
-  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Attachments", "Financial", "Contents", "Maintenance"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Attachments", "Maintenance", "Ownership", "Contents"]);
   const maintenance = bar.getByRole("tab", { name: "Maintenance", exact: true });
   const edit = page.getByRole("link", { name: "Edit", exact: true });
 
@@ -191,12 +191,12 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   await page.goto(`${path}#purchase-details`);
-  await expect(tabs.getByRole("tab", { name: "Financial" })).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.getByRole("tab", { name: "Ownership" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#purchase-details")).toBeVisible();
   await overview.click();
   await expect(page).toHaveURL(path);
   await page.goBack();
-  await expect(page).toHaveURL(`${path}?tab=financial`);
+  await expect(page).toHaveURL(`${path}?tab=ownership&section=purchase`);
   await expect(page.locator("#purchase-details")).toBeVisible();
 });
 
@@ -305,7 +305,7 @@ test("US04 keeps unsaved inventory edits through a connectivity transition", asy
   const item = await page.request.post("/api/v1/entities", { data: { name: "Mounted item", quantity: 1 } });
   const { id } = await item.json();
   await page.goto("/item/" + id + "/edit/");
-  const name = page.getByRole("textbox", { name: /^Name / });
+  const name = page.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Unsaved name");
   await page.context().setOffline(true);
   await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 15000 });
@@ -377,7 +377,7 @@ test("stock conflict refreshes profile fields before editing", async ({ page }) 
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Colors", { exact: true })).toHaveValue("Green");
   await page.getByLabel("Original spool length").fill("11000");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
   expect((await (await page.request.get(profile)).json()).profile).toMatchObject({ colors: "Green", lengthMm: 11000 });
 });
@@ -405,9 +405,9 @@ test("warranty-only details and template capture preserve meaningful typed value
   });
   expect(saved.ok(), await saved.text()).toBeTruthy();
   await page.goto(`/item/${id}`);
-  const showEmpty = page.getByRole("switch", { name: "Show Empty" });
+  const showEmpty = page.getByRole("switch", { name: "Show empty" });
   if ((await showEmpty.getAttribute("aria-checked")) === "true") await showEmpty.click();
-  await page.getByRole("tab", { name: "Financial" }).click();
+  await page.getByRole("tab", { name: "Ownership" }).click();
   await expect(page.getByText("Coverage from the manufacturer", { exact: true })).toBeVisible();
   const purchaseAndSale = await page.request.put(`/api/v1/entities/${id}`, {
     data: {
@@ -420,12 +420,12 @@ test("warranty-only details and template capture preserve meaningful typed value
   expect(purchaseAndSale.ok(), await purchaseAndSale.text()).toBeTruthy();
   await page.reload();
   await expect(page.getByText("Notes without a sale date", { exact: true })).toBeVisible();
-  await expect(page.locator("#purchase-details dt", { hasText: "Purchase Price" })).toHaveCount(0);
-  await expect(page.locator("dt", { hasText: "Sold Price" })).toHaveCount(0);
+  await expect(page.locator("#purchase-details dt", { hasText: "Purchase price" })).toHaveCount(0);
+  await expect(page.locator("dt", { hasText: "Sold price" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "More actions", exact: true }).click();
   const posted = page.waitForResponse(r => r.url().endsWith("/api/v1/templates") && r.request().method() === "POST");
-  await page.getByRole("menuitem", { name: "Save as Template" }).click();
+  await page.getByRole("menuitem", { name: "Save as template" }).click();
   const template = await posted;
   expect(template.ok(), await template.text()).toBeTruthy();
   const body = template.request().postDataJSON();
@@ -470,7 +470,7 @@ test("item toolbar stays current with a query and trailing slash and copies upda
   ] as const) {
     await page.goto(`${path}/${segment}/?fixture=one`);
     if (segment === "edit") {
-      await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
       continue;
     }
     await expect(page.locator("#main-content").getByRole("link", { name: title, exact: true })).toHaveAttribute(
@@ -534,9 +534,9 @@ test("item financial details show confirmed zero purchase and sale prices", asyn
   expect(sale.ok(), await sale.text()).toBeTruthy();
 
   await page.goto(`/item/${id}`);
-  const showEmpty = page.getByRole("switch", { name: "Show Empty" });
+  const showEmpty = page.getByRole("switch", { name: "Show empty" });
   if ((await showEmpty.getAttribute("aria-checked")) === "true") await showEmpty.click();
   await page.getByRole("tab", { name: "Ownership" }).click();
-  await expect(page.locator("#purchase-details").getByText("Purchase Price", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sold Price", { exact: true })).toBeVisible();
+  await expect(page.locator("#purchase-details").getByText("Purchase price", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sold price", { exact: true })).toBeVisible();
 });

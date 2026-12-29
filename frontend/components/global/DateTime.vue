@@ -17,11 +17,5 @@
     datetimeType: "date",
   });
 
-  const value = computed(() => {
-    if (!props.date || !validDate(props.date)) {
-      return "";
-    }
-
-    return fmtDate(props.date, props.format, props.datetimeType);
-  });
+  const value = computed(() => fmtDate(props.date, props.format, props.datetimeType));
 </script>

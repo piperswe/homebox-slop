@@ -42,6 +42,7 @@ func IsInvalidRouteKeyError(err error) bool {
 // ErrorResponse is the form used for API responses from failures in the API.
 type ErrorResponse struct {
 	Error  string `json:"error"`
+	Code   string `json:"code,omitempty"   extensions:"x-nullable,x-omitempty"`
 	Fields string `json:"fields,omitempty"`
 }
 

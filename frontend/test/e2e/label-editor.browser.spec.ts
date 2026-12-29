@@ -178,7 +178,7 @@ test.describe("label template editor", () => {
     const blank = await createTemplate(page, token, {});
     try {
       await page.goto(`/label-templates/${blank}/edit`);
-      await page.getByRole("button", { name: "Add Text", exact: true }).click();
+      await page.getByRole("button", { name: "Add text", exact: true }).click();
       const undo = page.getByRole("button", { name: "Undo", exact: true });
       await expect(undo).toBeEnabled();
       await page.getByRole("tab", { name: /Layers/ }).click();
@@ -199,7 +199,7 @@ test.describe("label template editor", () => {
   test("changing the template route replaces the canvas and its undo history", async ({ page }) => {
     const second = await createTemplate(page, token, {});
     try {
-      await page.getByRole("button", { name: "Add Text", exact: true }).click();
+      await page.getByRole("button", { name: "Add text", exact: true }).click();
       await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
       // Exercise the app's actual client-side router, without a document reload.
       const navigation = page.evaluate(async id => {
@@ -222,7 +222,7 @@ test.describe("label template editor", () => {
   test("a newly selected continuous roll gets its own default height", async ({ page }) => {
     await page.getByRole("button", { name: "mm", exact: true }).click();
     await page.getByRole("tab", { name: "Label", exact: true }).click();
-    await page.getByRole("combobox", { name: "Label Size" }).click();
+    await page.getByRole("combobox", { name: "Label size" }).click();
     await page.getByRole("option", { name: /DK-2211/ }).click();
     await expect(page.locator("#ls-height")).toHaveValue("15.2");
     const saved = page.waitForResponse(
@@ -240,7 +240,7 @@ test.describe("label template editor", () => {
     const canvas = await page.locator("canvas.lower-canvas").elementHandle();
     const name = page.getByRole("textbox", { name: "Template name", exact: true });
     await name.fill("Fixture first save");
-    await page.getByRole("button", { name: "Add Text", exact: true }).click();
+    await page.getByRole("button", { name: "Add text", exact: true }).click();
 
     const started = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
@@ -273,7 +273,7 @@ test.describe("label template editor", () => {
   });
 
   test("sanitized fixed barcode input reflects its saved value", async ({ page }) => {
-    await page.getByRole("button", { name: "Add Barcode", exact: true }).click();
+    await page.getByRole("button", { name: "Add barcode", exact: true }).click();
     await page.getByRole("menuitem", { name: /EAN-13/ }).hover();
     await expect(page.getByRole("menuitem", { name: "Asset ID" })).toBeVisible();
     await page.getByRole("menuitem", { name: /Fixed value/ }).click();
@@ -287,17 +287,17 @@ test.describe("label template editor", () => {
   });
 
   test("tool rail menus open next to their buttons", async ({ page }) => {
-    await expectMenuOpens(page, "Add Barcode");
-    await expectMenuOpens(page, "Add Shape");
+    await expectMenuOpens(page, "Add barcode");
+    await expectMenuOpens(page, "Add shape");
 
     // Align is only enabled with a selection; adding a text element selects it.
-    await page.getByRole("button", { name: "Add Text", exact: true }).click();
+    await page.getByRole("button", { name: "Add text", exact: true }).click();
     await expect(page.getByRole("button", { name: "Align", exact: true })).toBeEnabled();
     await expectMenuOpens(page, "Align");
   });
 
   test("a barcode can be added from the tool rail", async ({ page }) => {
-    await page.getByRole("button", { name: "Add Barcode", exact: true }).click();
+    await page.getByRole("button", { name: "Add barcode", exact: true }).click();
     await page.getByRole("menuitem", { name: /QR Code/ }).hover();
     await page.getByRole("menuitem", { name: "Item URL" }).click();
     await page.getByRole("tab", { name: /Layers/ }).click();

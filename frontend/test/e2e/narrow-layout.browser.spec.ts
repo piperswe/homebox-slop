@@ -225,8 +225,8 @@ test("Batch Print Labels keeps every control on the page", async ({ page }) => {
       page.getByRole("button", { name: "Locations", exact: true }).first(),
       page.getByRole("button", { name: "Items", exact: true }),
       copies,
-      page.getByRole("button", { name: "Next Page" }),
-      page.getByText("Page Size").getByRole("combobox"),
+      page.getByRole("button", { name: "Next page" }),
+      page.getByText("Page size").getByRole("combobox"),
       page.getByRole("radio", { name: /Download PDF/ }),
       page.getByRole("button", { name: /Download PDF/ }),
       picker,
@@ -465,10 +465,10 @@ test.describe("in a language with longer words", () => {
 test("Label Templates wraps its buttons", async ({ page }) => {
   await signIn(page);
   await page.goto("/label-templates");
-  await expect(page.getByRole("button", { name: "New template" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add template" })).toBeVisible();
   await atEachWidth(page, async width => {
     await expectWithinWidth(page.getByRole("button", { name: "Import JSON" }), width);
-    await expectWithinWidth(page.getByRole("button", { name: "New template" }), width);
+    await expectWithinWidth(page.getByRole("button", { name: "Add template" }), width);
   });
 });
 
@@ -476,12 +476,14 @@ test("Profile wraps its buttons", async ({ page }) => {
   await signIn(page);
   await page.goto("/profile");
   // A long page that takes a slow machine a while to draw.
-  await expect(page.getByRole("button", { name: /Legacy Fit/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: /Crop images to fill|Show whole images/ })).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(page.getByText("Product databases")).toBeVisible();
   await atEachWidth(page, async width => {
-    await expectWithinWidth(page.getByRole("button", { name: "Duplicate Settings" }), width);
-    await expectWithinWidth(page.getByRole("button", { name: /Legacy Header/ }), width);
-    await expectWithinWidth(page.getByRole("button", { name: /Legacy Fit/ }), width);
+    await expectWithinWidth(page.getByRole("button", { name: "Duplicate settings" }), width);
+    await expectWithinWidth(page.getByRole("button", { name: /the old header/ }), width);
+    await expectWithinWidth(page.getByRole("button", { name: /Crop images to fill|Show whole images/ }), width);
   });
 });
 
@@ -659,7 +661,7 @@ test("Home shows whole amounts and one-line location names", async ({ page }) =>
   });
   await page.goto("/home");
 
-  const total = page.getByRole("heading", { name: "Total Value" }).locator("xpath=../..");
+  const total = page.getByRole("heading", { name: "Total value" }).locator("xpath=../..");
   const location = (name: string) =>
     page
       .locator("#main-content")

@@ -49,7 +49,7 @@ func (svc *GroupService) PatchGroupSettings(ctx Context, data repo.GroupSettings
 	}
 
 	if data.Name != nil && strings.TrimSpace(*data.Name) == "" {
-		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
+		return repo.Group{}, validate.NewRequestError(errors.New("collection name cannot be empty"), http.StatusBadRequest)
 	}
 
 	if data.Currency != nil && *data.Currency == "" {
@@ -75,11 +75,11 @@ func (svc *GroupService) PatchGroupSettings(ctx Context, data repo.GroupSettings
 
 func (svc *GroupService) CreateGroup(ctx Context, name string) (repo.Group, error) {
 	if strings.TrimSpace(name) == "" {
-		return repo.Group{}, validate.NewRequestError(errors.New("group name cannot be empty"), http.StatusBadRequest)
+		return repo.Group{}, validate.NewRequestError(errors.New("collection name cannot be empty"), http.StatusBadRequest)
 	}
 
 	if ctx.UID == uuid.Nil {
-		return repo.Group{}, validate.NewRequestError(errors.New("user ID cannot be empty when creating a group"), http.StatusBadRequest)
+		return repo.Group{}, validate.NewRequestError(errors.New("user ID cannot be empty when adding a collection"), http.StatusBadRequest)
 	}
 
 	return svc.repos.Groups.GroupCreate(ctx.Context, name, ctx.UID)
@@ -104,7 +104,7 @@ func (svc *GroupService) EnsureCanDeleteGroup(ctx Context) error {
 	}
 
 	if len(currentUser.GroupIDs) <= 1 {
-		return validate.NewRequestError(errors.New("cannot delete the only group you are a member of"), http.StatusBadRequest)
+		return validate.NewRequestError(errors.New("cannot delete your only collection"), http.StatusBadRequest)
 	}
 
 	return nil

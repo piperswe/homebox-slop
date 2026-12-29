@@ -114,7 +114,7 @@
             { value: undefined, label: $t('garage.catalog.choose') },
             ...compatibleObservations.map(obs => ({
               value: obs.roleId,
-              label: `${obs.make} ${obs.model} · ${obs.observedOn}`,
+              label: `${obs.make} ${obs.model} · ${fmtDate(obs.observedOn)}`,
             })),
           ]"
         />

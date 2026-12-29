@@ -258,7 +258,7 @@ test("members see index progress without owner controls", async ({ page }) => {
     });
   });
   await page.goto("/collection/tools");
-  await expect(page.getByText("Vector embedding progress").first()).toBeVisible();
+  await expect(page.getByText("Search index progress").first()).toBeVisible();
   await expect(page.getByText("Open AI settings", { exact: true })).toHaveCount(0);
   await expect(page.locator("[data-ai-entry]")).toHaveCount(0);
   expect(adminReads).toBe(0);
@@ -385,6 +385,38 @@ test("a test shows what a request cost, who answered and why it failed", async (
       unknownCost: 1,
       unsettled: 1,
     },
+    {
+      day: "2026-12-28",
+      feature: "tags",
+      profile: "Tag check",
+      reserved: 1,
+      attempts: 1,
+      retries: 0,
+      errors: 0,
+      latencyMs: 300,
+      inputTokens: 100,
+      outputTokens: 4,
+      costMicros: 0,
+      estimatedMicros: 0,
+      unknownCost: 0,
+      unsettled: 1,
+    },
+    {
+      day: "2026-12-27",
+      feature: "tags",
+      profile: "Tag check",
+      reserved: 2,
+      attempts: 2,
+      retries: 0,
+      errors: 0,
+      latencyMs: 300,
+      inputTokens: 100,
+      outputTokens: 4,
+      costMicros: 0,
+      estimatedMicros: 0,
+      unknownCost: 0,
+      unsettled: 1,
+    },
   ];
   const line = await run({});
   await expect(line).toContainText("Passed");
@@ -411,6 +443,10 @@ test("a test shows what a request cost, who answered and why it failed", async (
   ]);
   await expect(table.getByRole("row").nth(1)).toContainText("$0.000427");
   await expect(table.getByRole("row").nth(1).getByRole("cell").last()).toHaveText("2");
+  await expect(table.getByRole("row").nth(2).getByRole("cell").nth(9)).toHaveText("Cost unknown");
+  // One of these two was free, and only the other is not known.
+  await expect(table.getByRole("row").nth(3).getByRole("cell").nth(9)).toHaveText("$0.00");
+  await expect(table.getByRole("row").nth(3).getByRole("cell").last()).toHaveText("1");
   await page.setViewportSize({ width: 1600, height: 900 });
   await table.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("cost-usage.png") });

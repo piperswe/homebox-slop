@@ -1,10 +1,11 @@
 <script setup lang="ts">
   import { ref, watch } from "vue";
-  import { utf8Length } from "@/lib/utils";
+  import FieldLabel from "./FieldLabel.vue";
+  import FieldMessage from "./FieldMessage.vue";
+  import { useFieldLength } from "./field-length";
   import Markdown from "@/components/global/Markdown.vue";
   import { Checkbox } from "@/components/ui/checkbox";
   import { Textarea } from "@/components/ui/textarea";
-  import { Label } from "@/components/ui/label";
 
   const props = withDefaults(
     defineProps<{
@@ -38,21 +39,12 @@
 
   const id = useId();
 
-  const isLengthInvalid = computed(() => {
-    if (typeof local.value !== "string") return false;
-    const len = utf8Length(local.value);
-    const max = props.maxLength ?? -1;
-    const min = props.minLength ?? -1;
-    return (max !== -1 && len > max) || (min !== -1 && len < min);
-  });
-
-  const lengthIndicator = computed(() => {
-    if (typeof local.value !== "string") return "";
-    const max = props.maxLength ?? -1;
-    if (max !== -1) {
-      return `${utf8Length(local.value)}/${max}`;
-    }
-    return "";
+  const field = useTemplateRef<InstanceType<typeof Textarea>>("field");
+  const { counter, counterId, message, messageId, control } = useFieldLength({
+    text: local,
+    min: () => props.minLength,
+    max: () => props.maxLength,
+    element: () => field.value?.element,
   });
 </script>
 
@@ -60,11 +52,7 @@
   <div class="w-full">
     <div class="mb-2 grid grid-cols-1 items-center gap-2 md:grid-cols-4">
       <div class="min-w-0">
-        <Label :for="id" class="flex min-w-0 items-center gap-2 px-1">
-          <span class="truncate" :title="props.label ?? ''">{{ props.label }}</span>
-          <span class="grow" />
-          <span class="ml-2 text-sm" :class="{ 'text-destructive': isLengthInvalid }">{{ lengthIndicator }}</span>
-        </Label>
+        <FieldLabel :for="id" :label="label" :counter="counter" :counter-id="counterId" :invalid="!!message" />
       </div>
 
       <div class="col-span-1 flex items-center justify-start gap-2 md:col-span-3 md:justify-end">
@@ -74,7 +62,10 @@
     </div>
 
     <div class="flex w-full flex-col gap-4">
-      <Textarea :id="id" v-model="local" autosize class="resize-none" />
+      <div class="flex flex-col gap-1.5">
+        <Textarea v-bind="control" :id="id" ref="field" v-model="local" autosize class="resize-none" />
+        <FieldMessage :id="messageId" :message="message" />
+      </div>
 
       <div v-if="showPreview">
         <Markdown :source="local" />

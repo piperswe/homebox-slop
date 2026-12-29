@@ -406,17 +406,12 @@ func inSubtree(gid, id uuid.UUID, isLocation bool) predicate.Entity {
 
 // entitySubtreeValue totals the owned items in a location and everything below
 // it, or an item and everything nested in it.
-func (r *EntityRepository) entitySubtreeValue(ctx context.Context, gid, id uuid.UUID, isLocation bool) (float64, error) {
+func (r *EntityRepository) entitySubtreeValue(ctx context.Context, gid, id uuid.UUID, isLocation bool) (*ValueSum, error) {
 	items, err := ownedItemValues(ctx, r.db.Entity, gid, inSubtree(gid, id, isLocation))
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	var sum ValueSum
-	for _, item := range items {
-		value, _ := entityValue(item)
-		sum.Add(value)
-	}
-	return sum.Float(), nil
+	return sumValues(items), nil
 }
 
 // clearChildLocationOverrides drops direct children's overrides so they go back

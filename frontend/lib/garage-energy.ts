@@ -35,13 +35,9 @@ export function formatEnergyDecimal(value: string, locale: string, maximumFracti
   return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(Number(value));
 }
 
-export function formatEnergyAmount(value: string, currency: string, locale: string) {
-  const [whole = "0", fraction] = value.split(".");
-  const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-  const amount = formatter.format(BigInt(whole));
-  if (!fraction) return `${amount} ${currency.toUpperCase()}`;
-  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === "decimal")?.value ?? ".";
-  const formatterDigit = new Intl.NumberFormat(locale, { useGrouping: false });
-  const digits = Array.from(fraction, digit => formatterDigit.format(Number(digit))).join("");
-  return `${amount}${decimal}${digits} ${currency.toUpperCase()}`;
+/** A price per distance is a quotient with many digits. Eight decimals are enough, without the zeros at the end. */
+export function roundEnergyRate(value: string) {
+  return Number(value)
+    .toFixed(8)
+    .replace(/\.?0+$/, "");
 }

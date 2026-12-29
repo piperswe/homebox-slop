@@ -128,7 +128,7 @@ func EvaluateServiceEventTask(task ServiceContextTask, event ServiceEventOccurre
 		return ServiceTaskProgress{}, err
 	}
 	if event.TimeZone == "" || event.TimeZone == "Local" {
-		return ServiceTaskProgress{}, fmt.Errorf("%w: event requires an IANA time zone", ErrServiceInterval)
+		return ServiceTaskProgress{}, fmt.Errorf("%w: the event needs a time zone, such as America/Chicago", ErrServiceInterval)
 	}
 	zone, err := time.LoadLocation(event.TimeZone)
 	if err != nil {

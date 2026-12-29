@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import BaseContainer from "@/components/Base/Container.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
@@ -31,6 +32,8 @@
     isRecord: isResult,
     scope: () => JSON.stringify([auth.sessionVersion, collection.value]),
   });
+  const { t } = useI18n();
+  usePageTitle(() => (items.value.length ? t("items.associated_with_multiple") : null));
   let active: AbortController | undefined;
 
   const assetId = computed(() => {

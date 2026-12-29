@@ -199,7 +199,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   const reading = refreshed();
   await usage.getByRole("button", { name: "Save", exact: true }).click();
   await reading;
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   await expect(loading).toHaveCount(0);
   await expect(preview).toHaveCount(0);
   await expect(choice).toBeChecked();

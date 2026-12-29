@@ -51,7 +51,7 @@
             ...(draft.visitId && !visits.some(visit => visit.id === draft.visitId)
               ? [{ value: draft.visitId, label: t('garage.schedules.linked_visit_unloaded', { id: draft.visitId }) }]
               : []),
-            ...visits.map(visit => ({ value: visit.id, label: `${visit.date} · ${visit.title}` })),
+            ...visits.map(visit => ({ value: visit.id, label: `${fmtDate(visit.date)} · ${visit.title}` })),
           ]"
           @change="visitChanged()"
         />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import type { GarageServiceOccurrenceKey, GarageServicePlanProgress } from "~/lib/api/types/data-contracts";
-  import { maintenanceRecordLocation, serviceDateRange, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
+  import { maintenanceRecordLocation, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
   import { Button } from "~/components/ui/button";
   import { useI18n } from "vue-i18n";
 
@@ -62,7 +62,7 @@
       <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-2 gap-y-1 text-sm">
         <template v-if="status.baseline">
           <dt>{{ t("garage.schedules.baseline") }}</dt>
-          <dd>{{ serviceDateRange(status.baseline) }}</dd>
+          <dd>{{ fmtDateRange(status.baseline?.earliest, status.baseline?.latest) }}</dd>
         </template>
         <template v-if="status.baselineSource">
           <dt>{{ t("garage.schedules.baseline_record") }}</dt>
@@ -85,7 +85,14 @@
         </template>
         <template v-if="status.calendar?.due || status.window">
           <dt>{{ t("garage.schedules.deadline") }}</dt>
-          <dd>{{ serviceDateRange(status.calendar?.due ?? status.window) }}</dd>
+          <dd>
+            {{
+              fmtDateRange(
+                (status.calendar?.due ?? status.window)?.earliest,
+                (status.calendar?.due ?? status.window)?.latest
+              )
+            }}
+          </dd>
         </template>
         <template v-if="status.calendar?.elapsedDays">
           <dt>{{ t("garage.schedules.elapsed_days") }}</dt>
@@ -110,12 +117,12 @@
           </dd>
           <dt v-if="status.usage.measuredAt">{{ t("garage.schedules.measurement") }}</dt>
           <dd v-if="status.usage.measuredAt">
-            {{ status.usage.measured }} {{ status.usage.unit }} · {{ status.usage.measuredAt }} ({{
+            {{ status.usage.measured }} {{ status.usage.unit }} · {{ fmtDate(status.usage.measuredAt) }} ({{
               t("garage.schedules.days_old", { days: status.usage.measurementAgeDays })
             }})
           </dd>
           <dt v-if="status.usage.projectedDueDate">{{ t("garage.schedules.projected") }}</dt>
-          <dd v-if="status.usage.projectedDueDate">{{ status.usage.projectedDueDate }}</dd>
+          <dd v-if="status.usage.projectedDueDate">{{ fmtDate(status.usage.projectedDueDate) }}</dd>
         </template>
         <template v-if="status.conditionThreshold">
           <dt>{{ t("garage.schedules.threshold") }}</dt>
@@ -142,7 +149,7 @@
                     ]
                       .filter(Boolean)
                       .join(" · "),
-                serviceDateRange(status.condition.at.dates),
+                fmtDateRange(status.condition.at.dates.earliest, status.condition.at.dates.latest),
               ]
                 .filter(Boolean)
                 .join(" · ")

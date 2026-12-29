@@ -15,7 +15,7 @@
 
   const props = defineProps<{
     /** printed on the label and used for the file name */
-    name?: string;
+    name: string;
     assetId?: string;
     url?: string;
   }>();
@@ -46,7 +46,7 @@
     const token = ++renderToken;
     file.value = null;
     if (!open.value || !target.value) return;
-    const name = props.name || document.title;
+    const name = props.name;
     const caption = source.value === "asset" ? props.assetId! : target.value;
     try {
       const blob = await renderQrLabel(getQRCodeUrl(target.value), [name, caption]);
@@ -83,7 +83,7 @@
     if (!current) return;
     sharing.value = true;
     try {
-      const outcome = await shareFile(current, props.name || document.title);
+      const outcome = await shareFile(current, props.name);
       if (outcome === "unsupported" && open.value && file.value === current) downloadBlob(current, current.name);
     } finally {
       sharing.value = false;

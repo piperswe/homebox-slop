@@ -1,7 +1,6 @@
 <script setup lang="ts">
   import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
-  import { formatCableAmount } from "~/lib/cable-money";
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const { length, optionLabel } = useCableDisplay();
@@ -126,6 +125,10 @@
       busy.value = false;
     }
   }
+  function amount(minor: number | null | undefined) {
+    const { plan } = pending.value!;
+    return fmtMinorMoney(minor, plan.decimals, plan.currency);
+  }
   const cableDestination = useCableDestination();
 </script>
 <template>
@@ -161,7 +164,7 @@
       >
       <Button type="submit" class="mt-2" :disabled="busy || blocked">Record measurement</Button>
       <p v-for="m in stock.movements" :key="m.id">
-        {{ fmtDate(m.occurredAt, "short", "datetime") }} · {{ optionLabel(m.operation) }} ·
+        {{ fmtDate(m.occurredAt, "human", "datetime") }} · {{ optionLabel(m.operation) }} ·
         {{ length(m.remainingMm) }} · {{ m.snapshot }}
         <NuxtLink v-if="m.leadId" :to="cableDestination(m.leadId)" class="underline">Open cut lead</NuxtLink>
       </p>
@@ -227,16 +230,19 @@
                 : length(pending.plan.remainingMm) + " remaining"
             }}
           </p>
-          <p v-if="!reverse">
-            The new bare lead includes the cost of trimming waste. Amounts in {{ pending.plan.currency }}.
-          </p>
+          <p v-if="!reverse">The new bare lead includes the cost of trimming waste.</p>
           <p>
-            Purchase · lead {{ formatCableAmount(pending.plan.output.purchase, pending.plan.decimals) }} · spool
-            {{ formatCableAmount(pending.plan.spool.purchase, pending.plan.decimals) }}
+            Purchase price · lead
+            {{ amount(pending.plan.output.purchaseKnown ? pending.plan.output.purchase : null) }} · spool
+            {{ amount(pending.plan.spool.purchaseKnown ? pending.plan.spool.purchase : null) }}
           </p>
-          <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
-            Market value · lead {{ formatCableAmount(pending.plan.output.market, pending.plan.decimals) }} · spool
-            {{ formatCableAmount(pending.plan.spool.market, pending.plan.decimals) }}
+          <p v-if="pending.plan.output.market != null || pending.plan.spool.market != null">
+            Market value · lead {{ amount(pending.plan.output.market) }} · spool
+            {{ amount(pending.plan.spool.market) }}
+          </p>
+          <p v-if="pending.plan.output.soldKnown || pending.plan.spool.soldKnown">
+            Sold for · lead {{ amount(pending.plan.output.soldKnown ? pending.plan.output.sold : null) }} · spool
+            {{ amount(pending.plan.spool.soldKnown ? pending.plan.spool.sold : null) }}
           </p>
           <Button
             type="button"

@@ -131,7 +131,7 @@ func (ctrl *V1Controller) HandleExportDownload() errchain.HandlerFunc {
 		// this catches a stale row whose artifact_path was tampered with.
 		artifact, owned := repo.CollectionArtifactPath(ctx.GID, out.Kind, out.ArtifactPath)
 		if out.Kind != "export" || !owned {
-			return validate.NewRequestError(errors.New("artifact outside group prefix"), http.StatusForbidden)
+			return validate.NewRequestError(errors.New("this backup does not belong to the collection"), http.StatusForbidden)
 		}
 
 		bucket, err := blob.OpenBucket(r.Context(), ctrl.repo.Attachments.GetConnString())
@@ -260,7 +260,7 @@ func (ctrl *V1Controller) HandleCollectionImport() errchain.HandlerFunc {
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		if !isOwner {
-			return validate.NewRequestError(errors.New("only group owners can import"), http.StatusForbidden)
+			return validate.NewRequestError(errors.New("only an owner of the collection can restore a backup"), http.StatusForbidden)
 		}
 
 		// Precondition: no items yet. Default seeded locations/tags are fine —

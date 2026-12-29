@@ -121,7 +121,7 @@ func (ctrl *V1Controller) HandlerNotifierTest() errchain.HandlerFunc {
 
 		// Deliver through the guarded client so redirect hops and the resolved
 		// address are re-checked against the same policy.
-		if err := validate.SendNotifierMessageContext(r.Context(), q.URL, "Test message from Homebox", &ctrl.config.Notifier); err != nil {
+		if err := validate.SendNotifierMessageContext(r.Context(), q.URL, "Test message from HomeBox", &ctrl.config.Notifier); err != nil {
 			// The delivery error can quote the URL, which carries the notifier's
 			// credentials; do not log the raw error or URL.
 			log.Warn().Msg("notifier test failed")

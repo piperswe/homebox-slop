@@ -16,7 +16,7 @@ import {
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
 import { createRequestTracker, inventoryInputDefaults, withPendingItem } from "@/shared/requestState";
-import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
+import { buildHomeboxItemUrl, cn, formatMoney, knownPrice } from "@/shared/cn";
 import type { EntityQueryResult, InventoryItem } from "@/shared/types";
 
 const { config, connected, toolInput, toolResult, remotePending, error, clearTransportError, callTool, openLink } =
@@ -171,8 +171,7 @@ function itemUrl(item: InventoryItem) {
 }
 
 function itemValue(item: InventoryItem) {
-  if (item.estimatedMarketValue != null) return item.estimatedMarketValue;
-  return item.purchasePrice ?? 0;
+  return item.estimatedMarketValue ?? knownPrice(item);
 }
 </script>
 
@@ -327,7 +326,7 @@ function itemValue(item: InventoryItem) {
                 v-if="itemUrl(item)"
                 type="button"
                 class="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Homebox"
+                title="Open in HomeBox"
                 @click="openLink(itemUrl(item))"
               >
                 <ExternalLink class="h-3.5 w-3.5" />
@@ -422,7 +421,7 @@ function itemValue(item: InventoryItem) {
                 v-if="itemUrl(item)"
                 type="button"
                 class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Homebox"
+                title="Open in HomeBox"
                 @click="openLink(itemUrl(item))"
               >
                 <ExternalLink class="h-3.5 w-3.5" />

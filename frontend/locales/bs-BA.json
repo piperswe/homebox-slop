@@ -7,7 +7,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Način unosa podataka s postojećim import_refs se promijenio. Ako je import_ref prisutan u CSV fajlu,\npredmet će se ažurirati s vrijednostima iz CSV fajla.",
                 "title": "Importuj CSV fajl",
                 "toast": {
                     "import_failed": "Import neuspješan. Molim vas pokušajte ponovo kasnije.",
@@ -100,7 +99,6 @@
         "archived": "Arhivirano",
         "cancel": "Poništi",
         "confirm": "Potvrdi",
-        "create": "Kreiraj",
         "created": "Kreirano",
         "delete": "Obriši",
         "details": "Detalji",
@@ -134,7 +132,6 @@
     "profile": {
         "enabled": "Uključeno",
         "example": "Primjer",
-        "group_settings": "Postavke grupe",
         "test": "Test"
     },
     "scanner": {
@@ -146,10 +143,6 @@
             "export": "Izvoz inventara",
             "export_button": "Izvoz inventara"
         },
-        "reports": "Izvještaji",
-        "reports_set": {
-            "bill_of_materials": "Popis materijala",
-            "bill_of_materials_button": "Generiši popis materijala"
-        }
+        "reports": "Izvještaji"
     }
 }

@@ -7,7 +7,7 @@
   definePageMeta({ middleware: ["auth"], notFound: true });
 
   const { t } = useI18n();
-  useHead({ title: computed(() => `HomeBox | ${t("components.app.not_found.page_title")}`) });
+  usePageTitle(() => t("components.app.not_found.page_title"));
 </script>
 
 <template>

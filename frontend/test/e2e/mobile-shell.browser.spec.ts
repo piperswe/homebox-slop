@@ -51,7 +51,7 @@ test("the tab bar navigates, adds and opens the full menu, and is phone only", a
   await expect(bar.getByRole("link", { name: "Locations" })).toHaveAttribute("aria-current", "page");
 
   await bar.getByRole("button", { name: "Add" }).click();
-  await expect(page.getByRole("menuitem", { name: "Item / Asset" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Item", exact: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Quick add" })).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -75,7 +75,7 @@ test("tab choices, the system theme and the date order apply without a reload", 
   await expect(tabBar(page).getByRole("button", { name: "Scan" })).toBeVisible();
   await expect(tabBar(page).getByRole("link", { name: "Tags" })).toBeVisible();
 
-  await page.getByLabel("Date Format").click();
+  await page.getByLabel("Date format").click();
   await page.getByRole("option", { name: "YYYY-MM-DD" }).click();
   await expect(page.getByText(/Example: Created .*\(\d{4}-\d{2}-\d{2}\)/)).toBeVisible();
 
@@ -107,7 +107,7 @@ test("the bulk action bar sits above the tab bar", async ({ page }) => {
   await createWidget(page, "Shell widget");
   await page.goto("/search");
 
-  await page.getByRole("checkbox", { name: "Select Card" }).first().click();
+  await page.getByRole("checkbox", { name: "Select card" }).first().click();
   const actions = page.getByRole("region", { name: "Selected items" });
   await expect(actions).toBeVisible();
   const actionsBox = (await actions.boundingBox())!;
@@ -170,7 +170,7 @@ test("offline, the banner clears the tab bar and nothing passes for new", async 
 
   await expect(bar.getByRole("button", { name: "Add" })).toHaveAttribute("aria-disabled", "true");
   await bar.getByRole("button", { name: "Add" }).click({ force: true });
-  await expect(page.getByRole("menuitem", { name: "Item / Asset" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Item", exact: true })).toHaveCount(0);
 
   if (browserName === "chromium") {
     await (
@@ -215,7 +215,7 @@ test("a pull still waiting when the search page is left leaves the address alone
   await page.goto("/home");
 
   // a failed search, so the pull has its query to write to the address again
-  await tabBar(page).getByRole("link", { name: "Items" }).click();
+  await tabBar(page).getByRole("link", { name: "Search" }).click();
   await page.waitForLoadState("networkidle");
   await page.route("**/api/v1/entities?*", route => route.abort());
   await page.getByRole("searchbox", { name: "Search", exact: true }).fill("lantern");
@@ -240,7 +240,7 @@ test("a pull still waiting when the search page is left leaves the address alone
   await expect(page).toHaveURL("/home");
   // and back again: the same path, but no longer the page that was pulled
   await page.unroute("**/api/v1/entities?*");
-  await tabBar(page).getByRole("link", { name: "Items" }).click();
+  await tabBar(page).getByRole("link", { name: "Search" }).click();
   await page.getByRole("searchbox", { name: "Search", exact: true }).fill("chair");
   await expect(page).toHaveURL(/q=chair/);
   release();
@@ -254,7 +254,7 @@ test("an open date picker keeps its date when the date order changes", async ({ 
   await signIn(page);
   await changeSettings(page, { dateFormat: "DD.MM.YYYY" });
   await page.goto("/collection/invites");
-  await page.getByRole("button", { name: "Create Invite" }).click();
+  await page.getByRole("button", { name: "Add invite" }).click();
   const input = page.getByRole("dialog").getByRole("textbox", { name: /date/i });
   await expect(input).toHaveValue(/^\d{2}\.\d{2}\.\d{4} /);
   const [, day, month, year] = (await input.inputValue()).match(/^(\d{2})\.(\d{2})\.(\d{4})/)!;

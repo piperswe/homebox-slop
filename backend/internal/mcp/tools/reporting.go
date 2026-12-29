@@ -146,14 +146,19 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					Label string  `json:"label"`
 					Total float64 `json:"total"`
 					Count int     `json:"count"`
+					// Priced counts the items whose price was recorded. A total of 0
+					// says nothing when there are none.
+					Priced int `json:"pricedCount"`
 				}
-				add := func(m map[string]*bucket, key, label string, amt float64) {
-					if b, ok := m[key]; ok {
-						b.Total += amt
-						b.Count++
-						return
+				add := func(m map[string]*bucket, key, label string, amt float64, known int) {
+					b, ok := m[key]
+					if !ok {
+						b = &bucket{Key: key, Label: label}
+						m[key] = b
 					}
-					m[key] = &bucket{Key: key, Label: label, Total: amt, Count: 1}
+					b.Total += amt
+					b.Count++
+					b.Priced += known
 				}
 				top := func(m map[string]*bucket) []bucket {
 					list := make([]bucket, 0, len(m))
@@ -210,7 +215,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				byTag := map[string]*bucket{}
 				byMonth := map[string]*bucket{}
 				var total float64
-				var matched int
+				var matched, priced int
 
 				for _, e := range entities {
 					locID, locLabel := resolveEffectiveLocation(e, byID)
@@ -220,33 +225,39 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					matched++
 					amt := e.PurchasePrice
 					total += amt
+					known := 0
+					if e.PurchasePriceKnown || amt != 0 {
+						known = 1
+					}
+					priced += known
 
 					vendor := e.PurchaseFrom
 					if vendor == "" {
 						vendor = "(unspecified)"
 					}
-					add(byVendor, vendor, vendor, amt)
+					add(byVendor, vendor, vendor, amt, known)
 
 					locKey := labelNone
 					if locID != uuid.Nil {
 						locKey = locID.String()
 					}
-					add(byLocation, locKey, locLabel, amt)
+					add(byLocation, locKey, locLabel, amt, known)
 
 					for _, t := range e.Tags {
-						add(byTag, t.ID.String(), t.Name, amt)
+						add(byTag, t.ID.String(), t.Name, amt, known)
 					}
 
 					pt := e.PurchaseDate.Time()
 					if !pt.IsZero() {
 						mk := pt.Format("2006-01")
-						add(byMonth, mk, mk, amt)
+						add(byMonth, mk, mk, amt, known)
 					}
 				}
 
 				return map[string]any{
 					"scanned":    len(entities),
 					"matched":    matched,
+					"priced":     priced,
 					"totalSpend": math.Round(total*100) / 100,
 					"byVendor":   top(byVendor),
 					"byLocation": top(byLocation),
@@ -296,6 +307,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					Name          string  `json:"name"`
 					Quantity      float64 `json:"quantity"`
 					PurchasePrice float64 `json:"purchasePrice"`
+					PriceKnown    bool    `json:"purchasePriceKnown"`
 					PurchaseFrom  string  `json:"purchaseFrom,omitempty"`
 					LocationName  string  `json:"locationName"`
 				}
@@ -338,6 +350,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 						Name:          e.Name,
 						Quantity:      e.Quantity,
 						PurchasePrice: e.PurchasePrice,
+						PriceKnown:    e.PurchasePriceKnown || e.PurchasePrice != 0,
 						PurchaseFrom:  e.PurchaseFrom,
 						LocationName:  locLabel,
 					})

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from "../playwright";
+import { pickMiddleOfMonth } from "./form-controls";
 import { collectionTabs, navigationGroups, settingsSections } from "../../lib/navigation";
 import { setSessionCookies } from "./session";
 
@@ -92,14 +93,12 @@ const destinations = [...navigationGroups.flatMap(group => group.sections), ...s
 
 async function fillMaintenance(page: Page, item: string, name: string) {
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Entry Name").fill(name);
-  const save = dialog.getByRole("button", { name: "Create", exact: true });
+  await dialog.getByLabel("Entry name").fill(name);
+  const save = dialog.getByRole("button", { name: "Add", exact: true });
   await expect(save).toBeDisabled();
   await dialog.getByRole("combobox", { name: "Item" }).click();
   await page.getByRole("option", { name: item }).click();
-  await dialog.getByRole("textbox", { name: "Datepicker input" }).last().click();
-  await page.locator(".dp__menu").getByText("15", { exact: true }).click();
-  await page.locator(".dp__menu .dp__action_select").click();
+  await pickMiddleOfMonth(dialog.getByRole("textbox", { name: "Scheduled date", exact: true }));
   await save.click();
 }
 
@@ -175,7 +174,7 @@ test.describe("sidebar", () => {
   test("every entry fits at 1440x900 with both optional features on", async ({ page }) => {
     await signIn(page);
     await page.goto("/home");
-    await expect(sidebar(page).getByRole("link", { name: "Cable Library", exact: true })).toBeVisible();
+    await expect(sidebar(page).getByRole("link", { name: "Cable library", exact: true })).toBeVisible();
     await expect(sidebar(page).getByRole("link", { name: "Garage", exact: true })).toBeVisible();
     const nav = await sidebar(page).evaluate(element => [element.scrollHeight, element.clientHeight]);
     expect(nav[0]).toBeLessThanOrEqual(nav[1]!);
@@ -215,8 +214,8 @@ test.describe("sidebar", () => {
       [`/location/${ids.location}/edit`, "Locations", "true"],
       [`/tag/${ids.tag}`, "Tags", "true"],
       [`/template/${ids.template}`, "Templates", "true"],
-      ["/label-templates/queue", "Label Templates", "true"],
-      ["/reports/label-generator", "Label Templates", "true"],
+      ["/label-templates/queue", "Label templates", "true"],
+      ["/reports/label-generator", "Label templates", "true"],
       ["/collection/invites", "Collection", "true"],
       ["/diagnostics", undefined, undefined],
     ] as const) {
@@ -237,7 +236,7 @@ test.describe("sidebar", () => {
     const greeting = page.getByTestId("sidebar-greeting");
     await expect(greeting).toHaveText(`Welcome, ${longUser}`);
     expect((await greeting.boundingBox())!.height).toBeLessThan(24);
-    const picker = page.getByRole("combobox", { name: "Select Collection", exact: true });
+    const picker = page.getByRole("combobox", { name: "Select collection", exact: true });
     await expect(picker).toHaveAccessibleDescription(longCollection);
     expect((await picker.boundingBox())!.height).toBeLessThan(40);
     const nav = await sidebar(page).evaluate(element => [element.scrollWidth, element.clientWidth]);
@@ -274,10 +273,10 @@ test.describe("sidebar", () => {
     await expect(sidebar(page).locator('a[href="/garage"]')).toBeVisible();
     await expect(sidebar(page).locator('a[href="/cables"]')).toBeVisible();
     await hover(page, signOut);
-    await expect(tooltip(page)).toContainText("Sign Out");
+    await expect(tooltip(page)).toContainText("Sign out");
     await hover(page, sidebar(page).locator('a[href="/insurance"]'));
     await expect(tooltip(page)).toContainText("Insurance");
-    await hover(page, page.getByRole("combobox", { name: "Select Collection", exact: true }));
+    await hover(page, page.getByRole("combobox", { name: "Select collection", exact: true }));
     await expect(tooltip(page)).toContainText(longCollection);
   });
 
@@ -289,8 +288,8 @@ test.describe("sidebar", () => {
       await route.continue().catch(() => undefined);
     });
     await page.goto("/home");
-    await hover(page, page.getByRole("combobox", { name: "Select Collection", exact: true }));
-    await expect(tooltip(page)).toHaveText("Select Collection");
+    await hover(page, page.getByRole("combobox", { name: "Select collection", exact: true }));
+    await expect(tooltip(page)).toHaveText("Select collection");
     release.resolve();
     await expect(tooltip(page)).toHaveText(longCollection);
   });
@@ -325,9 +324,9 @@ test.describe("phone", () => {
     await page.goto("/home");
     await expect(title(page, "Home")).toBeVisible();
     const more = page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "More" });
-    const quickAdd = page.getByRole("dialog").getByRole("link", { name: "Quick Add", exact: true });
+    const quickAdd = page.getByRole("dialog").getByRole("link", { name: "Quick add", exact: true });
     await more.click();
-    await expect(page.getByRole("dialog").getByRole("link", { name: "Box Finder" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Box finder" })).toBeVisible();
     // The Create menu offers it; that menu is what is unavailable while offline.
     await expect(quickAdd).toHaveCount(0);
     // An answer still on its way would show that the server can be reached.
@@ -474,7 +473,7 @@ test.describe("back links", () => {
       [`/location/${ids.location}/edit`, "Back to Tool cupboard", `/location/${ids.location}`],
       [`/tag/${ids.tag}`, "Back to Tags", "/tags"],
       [`/template/${ids.template}`, "Back to Templates", "/templates"],
-      ["/label-templates/queue", "Back to Label Templates", "/label-templates"],
+      ["/label-templates/queue", "Back to Label templates", "/label-templates"],
       [`/box-finder?item=${ids.item}`, "Back to Item", `/item/${ids.item}`],
     ] as const) {
       await page.goto(path);
@@ -506,8 +505,8 @@ test.describe("missing records", () => {
       [`/tag/${missing}`, "Tag not found", "/tags"],
       [`/template/${missing}`, "Template not found", "/templates"],
       [`/label-templates/${missing}/edit`, "Label template not found", "/label-templates"],
-      ["/assets/999-999", "Asset not found", "/search"],
-      ["/assets/not-a-number", "Asset not found", "/search"],
+      ["/assets/999-999", "No item has this asset ID", "/search"],
+      ["/assets/not-a-number", "No item has this asset ID", "/search"],
       // What a link made from a missing value looks like: no request can be made for these.
       ["/item/undefined", "Item not found", "/search"],
       ["/item/undefined/edit", "Item not found", "/search"],
@@ -517,14 +516,14 @@ test.describe("missing records", () => {
       ["/tag/undefined", "Tag not found", "/tags"],
       ["/template/null", "Template not found", "/templates"],
       ["/label-templates/undefined/edit", "Label template not found", "/label-templates"],
-      ["/assets/undefined", "Asset not found", "/search"],
+      ["/assets/undefined", "No item has this asset ID", "/search"],
     ] as const) {
       await page.goto(path);
       await expect(title(page, heading), path).toBeVisible();
       await expect(page).toHaveURL(new RegExp(path));
       const state = page.locator("[data-not-found]");
       await expect(state.getByRole("link", { name: /^Go to / }), path).toHaveAttribute("href", to);
-      await expect(state.getByRole("link", { name: "Return Home" }), path).toHaveAttribute("href", "/home");
+      await expect(state.getByRole("link", { name: "Return home" }), path).toHaveAttribute("href", "/home");
       await expect(page.getByRole("button", { name: "Try again" }), path).toHaveCount(0);
       await expect(sidebar(page), path).toBeVisible();
     }
@@ -555,12 +554,12 @@ test.describe("missing records", () => {
     const create = async (path: string, name: string) => {
       await page.goto(path);
       await expect(title(page, name)).toBeVisible();
-      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("button", { name: "Add", exact: true }).first().click();
       await page.getByRole("menuitem", { name: /^Item/ }).first().click();
     };
     for (const spelled of [(id: string) => id.toUpperCase(), (id: string) => id.replaceAll("-", "")]) {
       await create(`/location/${spelled(ids.location)}`, "Tool cupboard");
-      await expect(dialog.getByRole("combobox", { name: "Parent Location" })).toHaveText("Tool cupboard");
+      await expect(dialog.getByRole("combobox", { name: "Parent location" })).toHaveText("Tool cupboard");
       await create(`/tag/${spelled(ids.tag)}`, "Workshop");
       await expect(dialog.getByText("Workshop", { exact: true })).toBeVisible();
     }
@@ -582,11 +581,11 @@ test.describe("missing records", () => {
     });
     await page.goto("/search?q=/location/shelf");
     await page.evaluate(id => localStorage.setItem("homebox:lastUsedTemplate", id), template.id);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: /^Item/ }).first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
-    await expect(dialog.getByRole("combobox", { name: "Parent Location" })).toHaveText("Cellar");
+    await expect(dialog.getByRole("combobox", { name: "Parent location" })).toHaveText("Cellar");
   });
 
   test("an item the server refuses is missing, also when only its saved copy was asked for", async ({ page }) => {
@@ -610,7 +609,7 @@ test.describe("missing records", () => {
     await expect(title(page, "Page not found")).toBeVisible();
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(sidebar(page).locator("[aria-current]")).toHaveCount(0);
-    await page.locator("[data-not-found]").getByRole("link", { name: "Return Home" }).click();
+    await page.locator("[data-not-found]").getByRole("link", { name: "Return home" }).click();
     await expect(page).toHaveURL(/\/home$/);
   });
 
@@ -931,9 +930,9 @@ test.describe("a collection that changes under the page", () => {
     await expect(title(page, "First's template")).toBeVisible();
     await collectionSettled(page, first);
     await page.getByRole("main").getByRole("button", { name: "Edit", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Edit Template" });
-    await dialog.getByRole("textbox", { name: "Template Name" }).fill("Renamed in the first");
-    await dialog.getByRole("button", { name: "Update", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit template" });
+    await dialog.getByRole("textbox", { name: "Template name" }).fill("Renamed in the first");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
     expect(await saving.promise).toBe(first);
     await switchCollection(page, second);
     await expect(dialog).toHaveCount(0);
@@ -952,7 +951,7 @@ test.describe("a collection that changes under the page", () => {
     await send(page, session, "POST", "/entities", { name: "Boiler", quantity: 1, entityTypeId });
     await page.goto("/maintenance");
     await collectionSettled(page, first);
-    const picker = page.getByRole("combobox", { name: "Select Collection" });
+    const picker = page.getByRole("combobox", { name: "Select collection" });
     await expect(picker).toContainText("Switcher's Home");
     // Changed from outside, which the page does not follow until it is loaded again.
     await switchCollection(page, second);
@@ -964,7 +963,7 @@ test.describe("a collection that changes under the page", () => {
       if ((pathname === "/api/v1/entities" && searchParams.has("q")) || pathname.endsWith("/maintenance"))
         tenants.add(request.headers()["x-tenant"]);
     });
-    await page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+    await page.locator("[data-page-header]").getByRole("button", { name: "Add", exact: true }).click();
     await fillMaintenance(page, "Boiler", "Bleed the boiler");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("main").getByText("Bleed the boiler")).toBeVisible();
@@ -1005,13 +1004,13 @@ test.describe("a collection that changes under the page", () => {
     });
     await page.goto("/cables");
     const off = page.locator("[data-feature-off]");
-    await expect(off).toContainText("You can turn it on in Collection Settings.");
+    await expect(off).toContainText("You can turn it on in the collection settings.");
     await collectionSettled(page, first);
     await switchCollection(page, second);
     await expect(off).toContainText("Only an owner of this collection can turn it on.");
     await expect(off.getByRole("link")).toHaveCount(0);
     await switchCollection(page, first);
-    await expect(off).toContainText("You can turn it on in Collection Settings.");
+    await expect(off).toContainText("You can turn it on in the collection settings.");
   });
 });
 
@@ -1095,16 +1094,16 @@ test("a label template that was refused does not come back from a kept copy", as
 
 test("a label template or asset lookup that fails can be tried again where it is", async ({ page }) => {
   await signIn(page);
-  for (const [path, record, heading] of [
-    [`/label-templates/${missing}/edit`, "label template", "Label template not found"],
-    ["/assets/999-999", "asset", "Asset not found"],
+  for (const [path, failure, heading] of [
+    [`/label-templates/${missing}/edit`, "Failed to load label template", "Label template not found"],
+    ["/assets/999-999", "Could not look up the asset ID", "No item has this asset ID"],
   ] as const) {
     const api = (url: URL) => url.pathname.startsWith("/api/") && url.pathname.endsWith(path.replace("/edit", ""));
     await page.route(api, refuse(500));
     await page.goto(path);
     // The lookup is repeated by itself once the collection is known.
     await expect.poll(() => activeCollection(page)).toBeTruthy();
-    const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+    const alert = page.getByRole("alert").filter({ hasText: failure });
     await expect(alert).toBeVisible();
     await expect(page).toHaveURL(new RegExp(path));
     await page.unroute(api);
@@ -1118,7 +1117,7 @@ test("an asset lookup answered with nonsense can be tried again", async ({ page 
   for (const json of [{ items: {} }, { items: [{ id: "undefined" }] }]) {
     await page.route("**/api/v1/assets/**", route => route.fulfill({ json }));
     await page.goto("/assets/000-001");
-    const alert = page.getByRole("alert").filter({ hasText: "Failed to load asset" });
+    const alert = page.getByRole("alert").filter({ hasText: "Could not look up the asset ID" });
     await expect(alert).toBeVisible();
     await expect(page).toHaveURL(/\/assets\/000-001$/);
     await page.unrouteAll();
@@ -1668,7 +1667,7 @@ test.describe("a load by hand that is overtaken by the page's own", () => {
     const lookup = "**/api/v1/assets/000-001**";
     await page.route(lookup, refuse(403));
     await page.goto("/assets/000-001");
-    const alert = page.getByRole("alert").filter({ hasText: "Failed to load asset" });
+    const alert = page.getByRole("alert").filter({ hasText: "Could not look up the asset ID" });
     await expect(alert).toBeVisible();
     await page.route(lookup, keptCopy);
     known.resolve();
@@ -1785,15 +1784,15 @@ test.describe("a feature that is turned off", () => {
   test("tells an owner where to turn it on, and works once they did", async ({ page }) => {
     const session = await signInWithout(page);
     for (const [path, feature] of [
-      ["/cables", "Cable Library"],
+      ["/cables", "Cable library"],
       ["/garage", "Garage"],
     ] as const) {
       await page.goto(path);
       const off = page.locator("[data-feature-off]");
       await expect(title(page, feature)).toBeVisible();
       await expect(off).toContainText(`${feature} is turned off for this collection.`);
-      await expect(off).toContainText("You can turn it on in Collection Settings.");
-      await expect(off.getByRole("link", { name: "Open Collection Settings" })).toHaveAttribute(
+      await expect(off).toContainText("You can turn it on in the collection settings.");
+      await expect(off.getByRole("link", { name: "Open collection settings" })).toHaveAttribute(
         "href",
         "/collection/settings"
       );
@@ -1801,7 +1800,7 @@ test.describe("a feature that is turned off", () => {
     }
     await setFeatures(page, session, true);
     await page.goto("/cables");
-    await expect(title(page, "Cable Library")).toBeVisible();
+    await expect(title(page, "Cable library")).toBeVisible();
     await expect(page.locator("[data-feature-off]")).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
   });
@@ -1823,7 +1822,7 @@ test.describe("a feature that is turned off", () => {
     const main = page.getByRole("main");
     await page.route(catalog, refuse(403));
     await page.goto("/cables");
-    await expect(main).toContainText("You do not have access to Cable Library in this collection.");
+    await expect(main).toContainText("You do not have access to the cable library in this collection.");
     await expect(page.locator("[data-feature-off]")).toHaveCount(0);
     await page.unroute(catalog);
     await page.route(catalog, refuse(500));
@@ -1857,7 +1856,7 @@ test.describe("a feature that is turned off", () => {
     await answered;
     const off = page.locator("[data-feature-off]");
     await page.waitForTimeout(500);
-    await expect(off).toContainText("An owner of this collection can turn it on in Collection Settings.");
+    await expect(off).toContainText("An owner of this collection can turn it on in the collection settings.");
     await expect(off.getByRole("link")).toBeVisible();
   });
 });
@@ -1871,7 +1870,7 @@ test("Maintenance entries cannot be started before the collection is known", asy
     await route.continue().catch(() => undefined);
   });
   await page.goto("/maintenance");
-  const create = page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true });
+  const create = page.locator("[data-page-header]").getByRole("button", { name: "Add", exact: true });
   await expect(create).toBeDisabled();
   release.resolve();
   await create.click();
@@ -1890,14 +1889,14 @@ for (const [how, answer] of [
   test(`Maintenance says when its items ${how}, and loads them again`, async ({ page }) => {
     await signIn(page);
     await page.goto("/maintenance");
-    const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+    const create = page.getByRole("main").getByRole("button", { name: "Add", exact: true });
     await expect(create).toBeEnabled();
     await expect.poll(() => activeCollection(page)).toBeTruthy();
     await page.waitForLoadState("networkidle");
     const items = (url: URL) => url.pathname === "/api/v1/entities";
     await page.route(items, answer);
     await create.click();
-    const dialog = page.getByRole("dialog", { name: "New Entry" });
+    const dialog = page.getByRole("dialog", { name: "Add entry" });
     const alert = dialog.getByRole("alert").filter({ hasText: "Failed to load items" });
     await expect(alert).toBeVisible();
     await page.unroute(items);
@@ -1928,7 +1927,7 @@ test("Maintenance tells items with the same name apart and finds one by what it 
   }
   expect(assets[0]).not.toBe(assets[1]);
   await page.goto("/maintenance");
-  await page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+  await page.locator("[data-page-header]").getByRole("button", { name: "Add", exact: true }).click();
   const item = page.getByRole("dialog").getByRole("combobox", { name: "Item" });
   await item.click();
   const options = page.getByRole("option");
@@ -1975,7 +1974,7 @@ for (const [width, height] of [
     await expect(title(page, "Maintenance")).toBeVisible();
     // Dialogs close when the collection changes, which includes becoming known.
     await expect.poll(() => activeCollection(page)).toBeTruthy();
-    await main.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+    await main.locator("[data-page-header]").getByRole("button", { name: "Add", exact: true }).click();
     const dialog = page.getByRole("dialog");
     const box = (await dialog.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);

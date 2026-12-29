@@ -44,12 +44,12 @@ async function openWipeInventory(page: Page) {
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
-  const wipeButton = page.getByRole("button", { name: "Wipe Inventory" }).last();
+  const wipeButton = page.getByRole("button", { name: "Wipe inventory" }).last();
   await expect(wipeButton).toBeVisible();
   await wipeButton.click();
 }
 
-test.describe.skip("Wipe Inventory", () => {
+test.describe.skip("Wipe inventory", () => {
   test("shows demo mode warning without wipe options", async ({ page }) => {
     await mockStatus(page, true);
     await login(page);
@@ -79,7 +79,7 @@ test.describe.skip("Wipe Inventory", () => {
       });
 
       await openWipeInventory(page);
-      await expect(page.getByText("Wipe Inventory").first()).toBeVisible();
+      await expect(page.getByText("Wipe inventory").first()).toBeVisible();
 
       const tags = page.locator("input#wipe-tags-checkbox");
       const locations = page.locator("input#wipe-locations-checkbox");
@@ -94,7 +94,7 @@ test.describe.skip("Wipe Inventory", () => {
       await maintenance.check();
 
       const requestPromise = page.waitForRequest(WIPE_ROUTE);
-      await page.getByRole("button", { name: "Wipe Inventory" }).last().click();
+      await page.getByRole("button", { name: "Wipe inventory" }).last().click();
       const request = await requestPromise;
 
       expect(request.postDataJSON()).toEqual({
@@ -118,7 +118,7 @@ test.describe.skip("Wipe Inventory", () => {
       await openWipeInventory(page);
 
       const requestPromise = page.waitForRequest(WIPE_ROUTE);
-      await page.getByRole("button", { name: "Wipe Inventory" }).last().click();
+      await page.getByRole("button", { name: "Wipe inventory" }).last().click();
       await requestPromise;
 
       await expect(page.getByText("Failed to wipe inventory.")).toBeVisible();
@@ -146,7 +146,7 @@ test.describe.skip("Wipe Inventory", () => {
         });
 
         await openWipeInventory(page);
-        await expect(page.getByText("Wipe Inventory").first()).toBeVisible();
+        await expect(page.getByText("Wipe inventory").first()).toBeVisible();
 
         const tags = page.locator("input#wipe-tags-checkbox");
         const locations = page.locator("input#wipe-locations-checkbox");
@@ -171,7 +171,7 @@ test.describe.skip("Wipe Inventory", () => {
         }
 
         const requestPromise = page.waitForRequest(WIPE_ROUTE);
-        await page.getByRole("button", { name: "Wipe Inventory" }).last().click();
+        await page.getByRole("button", { name: "Wipe inventory" }).last().click();
         const request = await requestPromise;
 
         expect(request.postDataJSON()).toEqual({

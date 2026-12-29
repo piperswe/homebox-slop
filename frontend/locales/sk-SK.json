@@ -14,7 +14,6 @@
         "leave_collection": "Opustiť zbierku",
         "leave_confirm": "Naozaj chcete túto zbierku opustiť?",
         "left_collection": "Opustili ste zbierku.",
-        "manage_collection": "Spravovať zbierku",
         "members": {
             "cannot_remove_last": "Nemôžete odstrániť posledného člena.",
             "email": "E-mail",
@@ -35,11 +34,9 @@
         "no_invites": "Žiadne pozvánky",
         "remaining_uses": "Zostávajúce použitia",
         "tabs": {
-            "entity_types": "Typy entít",
             "invites": "Pozvánky",
             "members": "Členovia",
             "notifiers": "Oznamovače",
-            "settings": "Nastavenia",
             "tools": "Nástroje"
         },
         "uses": "Použitia"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Správanie importov s existujúcimi import_refs sa zmenilo. Ak sa v súbore CSV nachádza import_ref,\npoložka bude aktualizovaná hodnotami v súbore CSV.",
-                "description": "Importujte súbor CSV obsahujúci vaše položky, štítky a miesta. Ďalšie informácie o vyžadovanom formáte importu\nnájdete v dokumentácii.",
                 "title": "Importovať súbor CSV",
                 "toast": {
                     "import_failed": "Import skončil s chybou. Skúste to, prosím, neskôr.",
@@ -105,7 +100,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Možnosti zbierky",
                 "create_collection": "Vytvoriť novú zbierku",
                 "join_collection": "Pridajte sa k existujúcej zbierke",
                 "no_collection_found": "Nenašla sa žiadna zbierka",
@@ -137,12 +131,10 @@
                 "rotate_photo": "Otočiť fotku",
                 "set_as_primary_photo": "Nastaviť ako { isPrimary, select, true {non-} false {} other {}}hlavnú fotku",
                 "toast": {
-                    "already_creating": "{type} už sa vytvára",
                     "create_failed": "{type} sa nedá vytvoriť",
                     "create_success": "{type} bol vytvorený",
                     "failed_load_parent": "Načítanie nadradenej položky nebolo úspešné - vyberte ju, prosím, ručne",
                     "no_canvas_support": "Váš prehliadač nepodporuje operácie s obrazom",
-                    "please_select_entity_type": "Vyberte, prosím, typ subjektu.",
                     "please_select_location": "Vyberte, prosím, umiestnenie.",
                     "rotate_failed": "Obrázok sa nepodarilo otočiť: { error }",
                     "rotate_process_failed": "Otočený obrázok sa nepodarilo spracovať",
@@ -163,7 +155,6 @@
                 "actions": {
                     "delete": "Odstrániť"
                 },
-                "badge_container": "Kontajner",
                 "default_template": "Predvolená šablóna: {name}",
                 "tooltip": {
                     "delete": "Odstrániť",
@@ -171,39 +162,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Prevedením typu položky na typ umiestnenia spôsobí stratu polí pri entitách, ktoré tento typ používajú. Naozaj chcete pokračovať?",
                 "delete_entity_type": "Naozaj chcete odstrániť „{name}“?"
             },
             "create_dialog": {
-                "button": "Vytvoriť",
-                "is_container_location_type_label": "Je typ kontajnera/umiestnenia",
-                "name_label": "Názov",
-                "title": "Vytvoriť typ entity"
-            },
-            "page": {
-                "create": "Vytvoriť",
-                "empty_button": "Vytvoriť typ entity",
-                "empty_title": "Zatiaľ neboli definované žiadne typy entít.",
-                "title": "Typ entít"
+                "name_label": "Názov"
             },
             "toasts": {
-                "create_failed": "Vytvorenie typu entity nebolo úspešné",
-                "create_success": "Typ entity bol vytvorený",
-                "delete_confirm_failed": "Odstránenie typu entity nebolo úspešné. Presvedčte sa, že ho žiadna entita nepoužíva.",
-                "delete_success": "Typ entity bol odstránený",
-                "name_required": "Názov je povinný",
-                "update_failed": "Aktualizácia typu entity nebola úspešná",
-                "update_success": "Typ entity bol aktualizovaný"
+                "name_required": "Názov je povinný"
             },
             "update_dialog": {
-                "button": "Aktualizovať",
-                "is_container_location_type_label": "Ide o typ kontajnera/umiestnenia",
-                "name_label": "Názov",
-                "title": "Aktualizovať typ entity"
+                "name_label": "Názov"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Prepnúť zobrazenie hesla"
             }
@@ -369,7 +340,6 @@
                 },
                 "barcode_sources": {
                     "asset_id": "ID aktíva",
-                    "asset_url": "URL adresa aktíva",
                     "density_warning": "Pri {dpi} dpi pripadá na jeden pruh približne {dots} bodov tlačiarne; na spoľahlivé načítanie čiarový kód potrebuje aspoň {min}. Rozšírte ho alebo zvoľte kratší zdroj dát.",
                     "digits_only": "Iba číslice",
                     "fixed_value": "Pevná hodnota…",
@@ -386,7 +356,6 @@
                 },
                 "data_fields": {
                     "asset_id": "ID aktíva",
-                    "asset_url": "URL adresa aktíva",
                     "current_date": "Aktuálny dátum",
                     "current_time": "Aktuálny čas",
                     "description": "Popis",
@@ -431,7 +400,6 @@
                     "type_text": "Text"
                 },
                 "header": {
-                    "back": "Späť na šablóny etikiet",
                     "name_label": "Názov šablóny",
                     "test_print": "Testovacia tlač",
                     "test_print_hint": "Vytlačiť jednu etiketu pre položku z ukážky na tlačiarni etikiet servera",
@@ -459,7 +427,6 @@
                     "text": "Text",
                     "title": "Vrstvy"
                 },
-                "not_found": "Šablóna sa nenašla",
                 "preview": {
                     "no_item_selected": "Nie je vybraná žiadna položka",
                     "pick_item": "Vyberte položku…",
@@ -596,7 +563,6 @@
                 "height": "Výška",
                 "label_preset": "Veľkosť etikety",
                 "name": "Názov šablóny",
-                "name_placeholder": "napr. Etiketa aktíva",
                 "preset": "Predvoľba veľkosti etikety",
                 "preset_custom": "Vlastné rozmery",
                 "preset_hint": "Vyberte predvoľbu na automatické nastavenie rozmerov alebo zvoľte vlastné rozmery",
@@ -622,7 +588,6 @@
                 "quick_hint": "Vytlačí 1 kópiu na tlačiarni etikiet s vašou predvolenou šablónou.",
                 "quick_with": "Vytlačiť so šablónou {template}",
                 "sent": "Etiketa bola odoslaná do tlačiarne",
-                "server_print_hint": "Správcovia môžu zapnúť tlač na serveri pomocou HBOX_LABEL_MAKER_PRINT_COMMAND.",
                 "set_default": "Nastaviť predvolenú šablónu…"
             },
             "print_dialog": {
@@ -653,7 +618,6 @@
                 "select_placeholder": "Zvoľte šablónu",
                 "select_template": "Vyberte šablónu",
                 "send_to": "Odoslať do",
-                "server_print_disabled_hint": "Správcovia môžu zapnúť tlač na serveri pomocou HBOX_LABEL_MAKER_PRINT_COMMAND.",
                 "sheet_pdf_hint": "šablóny hárkov sa tlačia ako PDF",
                 "subtitle_items_many": "Vybrané položky: {count}",
                 "subtitle_items_one": "Vybraná 1 položka",
@@ -701,9 +665,6 @@
                 "parent_location": "Miesto nadradenej položky",
                 "search_location": "Prehľadávať miesta",
                 "select_location": "Vyberte miesto"
-            },
-            "tree": {
-                "no_locations": "Nie sú k dispozícii žiadne miesta. Na pridanie nového miesta použite tlačidlo Vytvoriť."
             }
         },
         "quick_menu": {
@@ -799,18 +760,13 @@
             "using_template": "Používa šablónu: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Volanie backendového API skončilo s chybou: "
-    },
     "global": {
         "actions": "Akcie",
         "add": "Pridať",
         "archived": "Archivované",
-        "build": "Zostava: { build }",
         "cancel": "Zrušiť",
         "close": "Zavrieť",
         "confirm": "Potvrďte",
-        "create": "Vytvoriť",
         "create_and_add": "Vytvoriť a pridať ďalšie",
         "create_subitem": "Vytvoriť podpoložku",
         "created": "Vytvorené",
@@ -824,14 +780,7 @@
         "duplicate": "Duplikovať",
         "edit": "Upraviť",
         "email": "Email",
-        "entity": "Entita",
-        "entity_type": "Typ entity",
-        "entity_types": "Typy entít",
         "follow_dev": "Sledujte vývojára",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Verzia: { version } Zostavenie: { build } '</a>'"
-        },
         "github": "Projekt GitHub",
         "insured": "Poistené",
         "item": "Položka",
@@ -862,12 +811,9 @@
         "show_less": "Zobraziť menej",
         "show_more": "Zobraziť viac",
         "sign_out": "Odhlásiť sa",
-        "submit": "Odoslať",
         "tags": "Štítky",
         "type": "Typ",
         "unknown": "Neznáme",
-        "update": "Aktualizovať",
-        "updating": "Aktualizujem",
         "value": "Hodnota",
         "version": "Verzia: { version }",
         "welcome": "Vitajte, { username }",
@@ -886,13 +832,11 @@
     "index": {
         "back_to_login": "Späť na prihlásenie",
         "disabled_registration": "Registrácia zakázaná",
-        "dont_join_group": "Nechcete sa pridať do skupiny?",
         "forgot_password": "Zabudli ste heslo?",
         "forgot_password_check_email": "Ak je tento e-mail prepojený s účtom, odoslali sme vám odkaz na obnovenie hesla. Odkaz vyprší za jednu hodinu.",
         "forgot_password_send": "Poslať odkaz na obnovenie hesla",
         "forgot_password_subtitle": "Vyberte e-mail pre váš účet a my vám pošleme odkaz na obnovenie hesla.",
         "forgot_password_title": "Obnoviť heslo",
-        "joining_group": "Pripájate sa k existujúcej skupine!",
         "login": "Prihláste sa",
         "oidc_unavailable": "Jednotné prihlásenie (SSO) momentálne nie je dostupné. Obráťte sa, prosím, na správcu.",
         "or": "alebo",
@@ -920,8 +864,6 @@
             "oidc_provider_error": "Poskytovateľ OIDC vrátil chybu",
             "oidc_security_error": "Chyba zabezpečenia OIDC – možný útok CSRF",
             "oidc_session_expired": "OIDC relácia vypršala",
-            "oidc_token_expired": "Token OIDC vypršal",
-            "oidc_token_invalid": "Podpis tokenu OIDC je neplatný",
             "problem_registering": "Problém s registráciou používateľa",
             "user_registered": "Používateľ bol zaregistrovaný"
         }
@@ -959,7 +901,6 @@
             "title": "Duplikovať nastavenia"
         },
         "edit": {
-            "change_entity_type_confirm": "Zmena typu entity môže spôsobiť stratu údajov v poliach, ktoré nie sú spoločné pre aktuálny a nový typ entity. Naozaj chcete zmeniť typ entity?",
             "edit_attachment_dialog": {
                 "attachment_title": "Názov prílohy",
                 "attachment_type": "Typ prílohy",
@@ -979,7 +920,6 @@
         "include_archive": "Zahrnúť archivované položky",
         "increase_quantity": "Zvýšiť množstvo",
         "insured": "Poistený",
-        "invalid_asset_id": "Neplatné ID aktíva",
         "last": "Posledný",
         "lifetime_warranty": "Doživotná záruka",
         "location": "Miesto",
@@ -1038,9 +978,6 @@
         "sold_price": "Predajná cena",
         "sold_to": "Predané komu",
         "sync_child_locations": "Synchronizovať miesta podriadených položiek",
-        "tip_1": "Filtre miest a štítkov používajú operáciu 'OR'. Ak sa používa viac ako jeden filter, bude pre zhodu\n vyžadovaný iba jeden z nich.",
-        "tip_2": "Vyhľadávania s predponou # budú dotazovať na identifikátor diela (napríklad #000-001)",
-        "tip_3": "Filtre poľa používajú operáciu 'OR' . Ak je vybratých viac ako jeden, bude potrebný iba jeden pre a\n zápas.",
         "tip_4": "Vyhľadávanie prehľadáva názvy, popisy, sériové čísla a čísla modelov, výrobcov, poznámky, zdroje nákupu, názvy štítkov a hodnoty vlastných polí. Každé slovo sa musí niekde zhodovať; ak chcete hľadať presnú frázu, dajte slová do dvojitých úvodzoviek.",
         "tips": "Tipy",
         "tips_sub": "Tipy na vyhľadávanie",
@@ -1058,13 +995,11 @@
             "failed_delete_attachment": "Nepodarilo sa odstrániť prílohu",
             "failed_delete_item": "Položku sa nepodarilo odstrániť",
             "failed_duplicate_item": "Nepodarilo sa duplikovať položku",
-            "failed_load_asset": "Aktívum sa nepodarilo načítať",
             "failed_load_item": "Položku sa nepodarilo načítať",
             "failed_load_items": "Nepodarilo sa načítať položky",
             "failed_save": "Nepodarilo sa uložiť položku",
             "failed_save_no_location": "Položku sa nepodarilo uložiť: nevybrali ste žiadne miesto",
             "failed_search_items": "Nepodarilo sa vyhľadať položky",
-            "failed_to_load_asset": "Aktívum sa nepodarilo načítať",
             "failed_update_attachment": "Nepodarilo sa aktualizovať prílohy",
             "failed_upload_attachment": "Nepodarilo sa nahrať prílohu",
             "item_deleted": "Položka bola odstránená",
@@ -1074,8 +1009,7 @@
             "quantity_cannot_negative": "Množstvo nemôže byť záporné",
             "saved_search_deleted": "Uložené vyhľadávanie bolo odstránené",
             "saved_search_name_required": "Názov uloženého vyhľadávania je povinný",
-            "saved_search_saved": "Vyhľadávanie bolo uložené",
-            "sync_child_location": "Vybraná položka nastavuje pre podriadené položky miesto podľa svojho. Miesto bolo aktualizované."
+            "saved_search_saved": "Vyhľadávanie bolo uložené"
         },
         "updated_at": "Čas aktualizácie",
         "warranty": "Záruka",
@@ -1153,17 +1087,14 @@
             "create_first": "Vytvorte si svoj prvý záznam",
             "delete": "Zmazať",
             "duplicate": "Duplikovať",
-            "edit": "Upraviť",
-            "new": "Nové"
+            "edit": "Upraviť"
         },
         "modal": {
             "completed_date": "Dátum dokončenia",
             "cost": "Náklady",
             "delete_confirmation": "Skutočne si prajete vymazať tento záznam?",
-            "edit_action": "Aktualizácia",
             "edit_title": "Upraviť položku",
             "entry_name": "Názov záznamu",
-            "new_action": "Vytvoriť",
             "new_title": "Nová položka",
             "notes": "Poznámky",
             "scheduled_date": "Plánovaný dátum"
@@ -1179,8 +1110,6 @@
     },
     "menu": {
         "collection": "Zbierka",
-        "collection_options": "Možnosti zbierky",
-        "create_item": "Položka / Aktívum",
         "create_location": "Miesto",
         "create_tag": "Štítok",
         "home": "Domov",
@@ -1275,22 +1204,15 @@
         "api_key_token_label": "Váš nový API kľúč",
         "api_key_token_warning": "Teraz skopírujte tento token. Z dôvodu bezpečnosti ho už neskôr nebudete vedieť zobraziť.",
         "api_keys": "API kľúče",
-        "api_keys_sub": "Statické tokeny pre prístup pre programy. Každý kľúč má rovnaké oprávnenia ako váš účet.",
         "change_password": "Zmeniť heslo",
         "currency_format": "Formát meny",
         "current_password": "Aktuálne heslo",
         "delete_account": "Odstrániť účet",
-        "delete_account_confirm": "Naozaj chcete odstrániť svoj účet? Ak ste posledným členom vo svojej skupine, všetky vaše údaje budú odstránené. Túto akciu nie je možné odvolať.",
-        "delete_account_sub": "Odstráňte svoj účet a všetky súvisiace údaje. Toto nie je možné vrátiť späť.",
         "delete_notifier_confirm": "Naozaj chcete odstrániť tento oznamovač?",
-        "display_legacy_header": "{ currentValue, select, true {Zakázať staré záhlavie} false {Povoliť staré záhlavie} other {Nevybrané}}",
         "enabled": "Povolené",
         "example": "Príklad",
-        "group_settings": "Nastavenie skupiny",
-        "group_settings_sub": "Nastavenia zdieľanej skupiny. Možno budete musieť obnoviť prehliadač, aby sa uplatnili niektoré nastavenia.",
         "inactive": "Neaktívne",
         "language": "Jazyk",
-        "legacy_image_fit": "{ currentValue, select, true {Zakázať staršie prispôsobenie: prispôsobiť obrázok s pruhmi} false {Povoliť staršie prispôsobenie: vyplniť obrázok orezaním} other {Not Hit}}",
         "logout_all_confirm": "Týmto sa odhlásite na všetkých zariadeniach vrátane tohto. Bude potrebné sa znova prihlásiť. Pokračovať?",
         "logout_all_devices": "Odhlásiť sa zo všetkých zariadení",
         "measurement_auto": "Automaticky: {system}",
@@ -1307,7 +1229,6 @@
         "no_api_keys": "Žiadne API kľúče",
         "no_notifiers": "Nie sú nastavené žiadne oznamovače",
         "no_override": "Bez prepísania",
-        "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Oznamovač",
         "notifiers": "Oznamovače",
         "notifiers_sub": "Dostávajte upozornenia na nadchádzajúce pripomenutia údržby",
         "override_locale": "Prepísať dátum a jazyk meny",
@@ -1341,9 +1262,7 @@
             "failed_sso_link": "SSO účet sa nepodarilo prepojiť.",
             "failed_sso_unlink": "Prepojenie SSO účtu sa nepodarilo zrušiť.",
             "failed_test_notifier": "Nepodarilo sa vyskúšať oznamovač.",
-            "failed_update_group": "Skupinu sa nepodarilo aktualizovať",
             "failed_update_notifier": "Nepodarilo sa aktualizovať oznamovač.",
-            "group_updated": "Skupina bola aktualizovaná",
             "logout_all_success": "Boli ste odhlásení zo všetkých zariadení.",
             "notifier_test_success": "Test oznamovača bol úspešný.",
             "oidc_link_already_linked": "Váš účet je už prepojený s SSO účtom. Najprv zrušte toto prepojenie.",
@@ -1354,8 +1273,6 @@
             "sso_unlinked": "Prepojenie SSO účtu bolo zrušené.",
             "sso_wrong_password": "Nesprávne heslo."
         },
-        "update_group": "Aktualizovať skupinu",
-        "update_language": "Aktualizovať súbor jazyka",
         "url": "URL adresa",
         "user_profile": "Profil používateľa",
         "user_profile_sub": "Pozvite používateľov a spravujte svoj účet.",
@@ -1393,14 +1310,10 @@
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Koniec aktíva",
-            "asset_start": "Začiatok aktíva",
             "description": "Vytlačte si vopred etikety pre rozsah ID aktív pomocou niektorej z vašich šablón etikiet. ID aktív, ktoré ešte nemá žiadna položka, dostanú etiketu iba s ID aktíva a jeho odkazom – pripravenú na nalepenie na položky, keď dorazia.",
             "download_pdf": "Stiahnuť PDF",
             "errors": {
-                "end_before_start": "Koniec aktíva musí byť celé číslo, ktoré nie je menšie ako začiatok aktíva",
                 "skip_invalid": "Preskočenie musí byť nula alebo kladné celé číslo",
-                "start_invalid": "Začiatok aktíva musí byť celé číslo 1 alebo väčšie",
                 "too_many": "Naraz je možné vygenerovať najviac {max} etikiet"
             },
             "label_count": "Počet etikiet na vygenerovanie: {count}",
@@ -1411,7 +1324,6 @@
             "range_title": "ID aktív",
             "sheet_capacity": "Hárok tejto šablóny pojme etikety: {count}.",
             "skip_first_labels": "Preskočiť prvé etikety",
-            "template_hint": "Na vopred tlačené etikety použite '{{asset_id}}' a QR kód so zdrojom „URL adresa aktíva“. Pri ID aktív, ktoré sa už používajú, sa doplnia polia položky.",
             "title": "Generátor štítkov"
         }
     },
@@ -1459,38 +1371,18 @@
             "create_missing_thumbnails": "Vytvoriť chýbajúce náhľady",
             "create_missing_thumbnails_button": "Vytvoriť náhľady",
             "create_missing_thumbnails_confirm": "Naozaj chcete vytvoriť chýbajúce náhľady? Môže to chvíľku trvať a akciu nie je možné pozastaviť.",
-            "create_missing_thumbnails_sub": "Vytvorí miniatúry pre všetky prílohy, ktoré sú podporované aktuálnou konfiguráciou. Toto je užitočné pre prílohy, ktoré boli nahrané pred vydaním Homeboxu v0.20.0. Toto neprepíše existujúce miniatúry, vytvorí nové iba pre prílohy, ktoré nemajú miniatúru. Upozorňujeme, že miniatúry sa vytvárajú na pozadí a ich vytvorenie môže chvíľu trvať.",
-            "ensure_ids": "Zabezpečenie identifikátorov položiek",
-            "ensure_ids_button": "Zabezpečenie identifikátorov aktív",
-            "ensure_ids_confirm": "Naozaj chcete zabezpečiť, aby všetky prvky mali ID? Môže to chvíľu trvať a nedá sa to vrátiť späť.",
-            "ensure_ids_sub": "Zabezpečí, aby všetky položky vo vašom inventári mali platné pole asset_id. To sa dosiahne tak, že sa v databáze zistí najvyššie aktuálne pole asset_id a na každú položku, ktorá nemá nastavené pole asset_id sa použije ďalšia hodnota. Toto sa vykonáva v poradí podľa poľa created_at.",
-            "ensure_import_refs": "Zabezpečiť import referencií",
-            "ensure_import_refs_button": "Zabezpečiť import referencií",
-            "ensure_import_refs_sub": "Zabezpečí, aby všetky položky vo vašom inventári mali platné pole import_ref. To sa dosiahne náhodným vygenerovaním 8-znakového reťazca pre každú položku, ktorá nemá nastavené pole import_ref.",
-            "set_primary_photo": "Nastaviť primárnu fotografiu",
-            "set_primary_photo_button": "Nastaviť primárnu fotografiu",
-            "set_primary_photo_confirm": "Naozaj chcete nastaviť primárne fotografie? Môže to chvíľu trvať a nedá sa to vrátiť späť.",
-            "set_primary_photo_sub": "Vo verzii v0.10.0 Homeboxu bolo k prílohám typu fotografia pridané pole primárneho obrázka. Táto akcia nastaví pole primárneho obrázka na prvý obrázok v poli príloh v databáze, ak ešte nie je nastavený. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'See GitHub PR #576'</a>'",
             "wipe_inventory": "Vyčistiť inventár",
             "wipe_inventory_button": "Vyčistiť inventár",
             "wipe_inventory_confirm": "Naozaj chcete odstrániť celý váš inventár? Tento krok odstráni všetky vaše položky. Akcia sa nedá odvolať.",
             "wipe_inventory_locations": "Tiež odstrániť všetky miesta",
             "wipe_inventory_maintenance": "Tiež odstrániť všetky záznamy údržby",
-            "wipe_inventory_note": "Poznámka: Túto akciu môžu vykonávať iba vlastníci skupiny.",
             "wipe_inventory_sub": "Trvalo odstráni všetky položky vo vašom inventári. Túto akciu nie je možné odvolať a odstráni všetky údaje o položkách, vrátane príloh a fotografií.",
-            "wipe_inventory_tags": "Vymazať tiež všetky štítky",
-            "zero_datetimes": "Vynulovať dátum a čas položiek",
-            "zero_datetimes_button": "Vynulovať dátum a čas položiek",
-            "zero_datetimes_confirm": "Naozaj chcete resetovať všetky hodnoty dátumu a času? Toto môže chvíľu trvať a akcia sa nedá odvolať.",
-            "zero_datetimes_sub": "Obnoví hodnotu času pre všetky polia dátumu a času vo vašom inventári na začiatok dátumu. Ide o opravu chyby, ktorá bola zavedená na začiatku vývoja stránky a ktorá spôsobila, že sa hodnota času uložila s časom, čo spôsobilo problémy s poliami dátumu zobrazujúcimi presné hodnoty. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'See Github Issue #236 for more details.'</a>'"
+            "wipe_inventory_tags": "Vymazať tiež všetky štítky"
         },
-        "actions_sub": "Hromadne použite akcie na svoj inventár. Tieto akcie nie je možné odvolať. '<b>'Buďte opatrní.'</b>'",
         "backups": "Záloha a obnova",
         "backups_set": {
             "create": "Vytvoriť zálohu",
             "create_button": "Spustiť zálohu",
-            "create_sub": "Vytvorí ZIP archív obsahujúci všetky entity, štítky, vlastné polia, prílohy a záznamy o údržbe v tejto zbierke. Úloha beží na pozadí. Akonáhle je dokončená, artefakt sa zobrazí v tabuľke nižšie.",
-            "delete_confirm": "Chcete tento záložný artefakt odstrániť? Túto akciu nie je možné vrátiť späť.",
             "download": "Stiahnuť",
             "failed": "Záloha skončila s chybou. Podrobnosti nájdete v záznamoch serveru.",
             "list_empty": "Zatiaľ neboli vytvorené žiadne zálohy.",
@@ -1504,49 +1396,21 @@
                 "status": "Stav"
             }
         },
-        "backups_sub": "Exportujte celú zbierku - entity, štítky, prílohy a metadáta - do prenositeľného archívu ZIP. Obnovte archív do novo zaregistrovanej, prázdnej zbierky na tomto alebo inom serveri.",
-        "demo_mode_error": {
-            "wipe_inventory": "Inventár, štítky, miesta a záznamy o údržbe nie je možné vymazať, keď je HomeBox v režime dema. Uistite sa, že nie ste v režime dema a skúste to znova."
-        },
         "import_export": "Import/export",
         "import_export_set": {
             "export": "Exportovať inventár",
             "export_button": "Exportovať inventár",
-            "export_sub": "Exportuje štandardný formát CSV pre Homebox. Týmto sa exportujú všetky položky vo vašom inventári.",
             "import": "Importovať inventár",
-            "import_button": "Importovať inventár",
-            "import_ref_confirm": "Naozaj chcete, aby všetky aktíva mali import_ref? To môže chvíľu trvať a akciu nie je možné odvolať.",
-            "import_sub": "Importuje štandardný formát CSV pre Homebox. Bez stĺpca '<code>'HB.import_ref'</code>' '<b>'neprepíše'</b>' žiadne existujúce položky vo vašom inventári, iba pridá nové položky. Riadky so stĺpcom '<code>'HB.import_ref'</code>' sa zlúčia do existujúcich položiek s rovnakým import_ref, ak taká existuje."
+            "import_button": "Importovať inventár"
         },
-        "import_export_sub": "Importujte a exportujte svoj inventár do a zo súboru CSV. To je užitočné pri migrácii inventára do novej inštancie Homeboxu.",
-        "labels": "Etikety",
-        "labels_set": {
-            "batch": "Hromadná tlač",
-            "batch_button": "Hromadná tlač",
-            "batch_sub": "Vyberte viacero položiek alebo miest, zvoľte šablónu a tlačte na tlačiareň etikiet, do PDF alebo na hárok.",
-            "templates": "Šablóny etikiet",
-            "templates_button": "Otvoriť šablóny",
-            "templates_sub": "Navrhujte etikety s textom, dátovými poľami, čiarovými kódmi a obrázkami pre etikety Brother, Dymo a Avery."
-        },
-        "labels_sub": "Navrhujte šablóny etikiet a tlačte ich pre položky a miesta.",
         "reports": "Správy",
-        "reports_set": {
-            "bill_of_materials": "Súpis položiek",
-            "bill_of_materials_button": "Generovať kusovník",
-            "bill_of_materials_sub": "Vygeneruje súbor CSV (Comma Separated Values), ktorý možno importovať do tabuľkového procesora. Toto je súhrn vášho inventára so základnými informáciami o položkách a cenách."
-        },
         "reports_sub": "Generujte rôzne prehľady pre svoj inventár.",
         "toast": {
-            "asset_success": "{ results } aktiv bolo aktualizovaných.",
             "backup_delete_failed": "Zálohu sa nepodarilo odstrániť.",
             "backup_start_failed": "Zálohu sa nepodarilo vytvoriť.",
             "backup_started": "Záloha bola spustená - po dokončení sa zobrazí v tabuľke.",
             "failed_create_missing_thumbnails": "Nepodarilo sa vytvoriť chýbajúce náhľady.",
-            "failed_ensure_ids": "Nepodarilo sa zaistiť ID aktív.",
-            "failed_ensure_import_refs": "Nepodarilo sa zaistiť import referencií.",
-            "failed_set_primary_photos": "Nepodarilo sa nastaviť primárne fotografie.",
             "failed_wipe_inventory": "Inventár sa nepodarilo odstrániť.",
-            "failed_zero_datetimes": "Nepodarilo sa obnoviť hodnoty dátumu a času.",
             "restore_failed": "Obnova skončila chybou.",
             "restore_requires_empty": "Obnovenie vyžaduje zbierku bez položiek. Prepnite na novo zaregistrovanú zbierku (predvolené umiestnenia a štítky sú v poriadku) a skúste to znova.",
             "restore_started": "Obnova bola spustená - po krátkej chvíli aktualizujte zobrazenie, aby ste zobrazili importované položky.",

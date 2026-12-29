@@ -10,6 +10,7 @@
     ServiceProvider,
     ServiceRole,
   } from "~/lib/api/types/data-contracts";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     itemId: string;
@@ -167,7 +168,7 @@
                 },
               });
       if (!active()) return;
-      if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+      if (result.error) error.value = withReason(t("service_log.save_error"), result.data);
       else emit("saved");
     } catch {
       if (active()) error.value = t("service_log.save_error");

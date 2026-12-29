@@ -74,7 +74,7 @@ test("the installed app follows real navigation history, while browser tabs have
   // The optional legacy header keeps the same navigation controls.
   await sidebar.getByRole("link", { name: "Profile", exact: true }).click();
   await expect(page).toHaveURL("/profile");
-  await page.getByRole("button", { name: "Enable Legacy Header" }).click();
+  await page.getByRole("button", { name: "Show the old header" }).click();
   await expect(back).toHaveCount(1);
   await expect(back).toBeVisible();
   await back.click();

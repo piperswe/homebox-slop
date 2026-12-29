@@ -66,7 +66,10 @@
   const { t } = useI18n();
   const fileInput = ref<HTMLInputElement | null>(null);
 
-  const label = computed(() => props.label || t("components.entity.create_modal.item_photo"));
+  // Some translations end with a picture of a camera, as English once did.
+  const label = computed(() =>
+    (props.label || t("components.entity.create_modal.item_photo")).replace(/\s*\p{Extended_Pictographic}\uFE0F?$/u, "")
+  );
   const buttonLabel = computed(() => props.buttonLabel || t("components.entity.create_modal.upload_photos"));
 
   const { activeDialog, activeAlerts } = useDialog();

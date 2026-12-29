@@ -69,10 +69,10 @@ await page.route("**/api/v1/tags", route =>
   route.request().method() === "POST" ? route.fulfill({ status: 500 }) : route.fallback()
 );
 await visit(page, `${url}/tags`);
-await page.locator("main").getByRole("button", { name: "Create" }).first().click();
+await page.locator("main").getByRole("button", { name: "Add" }).first().click();
 const dialog = page.getByRole("dialog");
 await dialog.getByRole("textbox").first().fill("Garden");
-await dialog.getByRole("button", { name: "Create", exact: true }).click();
+await dialog.getByRole("button", { name: "Add", exact: true }).click();
 await page.waitForTimeout(1000); // the error and the opening animation
 console.log(await measure(page, "[role=dialog]"));
 await page.screenshot({ path: "<run-dir>/shots/create-tag-390.png", animations: "disabled" });

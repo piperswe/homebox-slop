@@ -75,7 +75,7 @@ for (const width of [390, 1280]) {
     await expect(documents.getByRole("heading", { name: "First registration evidence" })).toBeVisible();
 
     await documents.getByRole("button", { name: "Where used" }).click();
-    await expect(documents.getByRole("link", { name: "Indexed document" })).toHaveAttribute(
+    await expect(documents.getByRole("link", { name: "Labeled document" })).toHaveAttribute(
       "href",
       `/item/${item.id}?tab=files`
     );
@@ -110,7 +110,7 @@ for (const width of [390, 1280]) {
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.getByRole("heading", { name: /Inspection fixture/ })).toBeVisible();
     await expect(panel.getByText("DO NOT RECORD")).toHaveCount(0);
-    await page.getByRole("tab", { name: "Files", exact: true }).click();
+    await page.getByRole("tab", { name: "Attachments", exact: true }).click();
     await expect(documents.getByText("First registration evidence")).toBeVisible();
     await page.getByRole("tab", { name: "Ownership", exact: true }).click();
 
@@ -422,7 +422,7 @@ test("pages warranty meters and retains the linked meter, starting reading and d
   await expect(moreMeters).toHaveCount(0);
   expect(requestedCursors).toEqual([firstPage.nextCursor, firstPage.nextCursor]);
   await moreReadings.click();
-  await expect(baseline).toHaveText(`${startsOn} · 100 h`);
+  await expect(baseline).toHaveText("Jan 1, 2024 · 100 h");
   await expect(baseline).toHaveAttribute("data-value", starting.id);
   await expect(panel.getByLabel("Start date")).toHaveValue(startsOn);
   await expect(panel.getByLabel("Last covered day")).toHaveValue(expiresOn);

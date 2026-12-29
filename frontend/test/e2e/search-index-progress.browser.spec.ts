@@ -40,15 +40,15 @@ test("shows sanitized independent worker failures, retry times, and recovery wit
     }
   );
   await page.goto("/reports/search-index");
-  await expect(page.getByRole("heading", { name: "Vector embedding progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Search index progress" })).toBeVisible();
   await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
   await expect(page.getByText("Backing off", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Check its credentials, permissions, or budget/)).toBeVisible();
-  await expect(page.getByText(/provider is rate limiting requests/)).toBeVisible();
+  await expect(page.getByText(/Check its key, permissions or budget/)).toBeVisible();
+  await expect(page.getByText(/AI provider is limiting requests/)).toBeVisible();
   await expect(page.getByText("Last attempt:", { exact: false })).toHaveCount(2);
-  await expect(page.getByText("Last successful pass:", { exact: false })).toHaveCount(1);
+  await expect(page.getByText("Last finished:", { exact: false })).toHaveCount(1);
   await expect(page.getByText("Next retry:", { exact: false })).toHaveCount(2);
-  await expect(page.getByText(/indexed continuously in the background/)).toBeVisible();
+  await expect(page.getByText(/New photos are read in the background/)).toBeVisible();
   const refresh = page.getByRole("button", { name: "Refresh", exact: true });
   data = {
     ...data,
@@ -58,7 +58,7 @@ test("shows sanitized independent worker failures, retry times, and recovery wit
   await refresh.click();
   await expect(page.getByText("Queued", { exact: true })).toBeVisible();
   await expect(page.getByText("Working", { exact: true })).toBeVisible();
-  await expect(page.getByText(/provider refused|provider is rate limiting/)).toHaveCount(0);
+  await expect(page.getByText(/provider refused|provider is limiting/)).toHaveCount(0);
   data = {
     ...data,
     text: { ...counts, indexed: 1, ready: true, worker: { state: "idle", lastSuccessAt } },
@@ -68,7 +68,7 @@ test("shows sanitized independent worker failures, retry times, and recovery wit
   await expect(page.getByText("Idle", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Ready", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Next retry:", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("Last successful pass:", { exact: false })).toHaveCount(2);
+  await expect(page.getByText("Last finished:", { exact: false })).toHaveCount(2);
   expect(methods.length).toBeGreaterThanOrEqual(3);
   expect(methods.every(method => method === "GET")).toBeTruthy();
 });
@@ -152,7 +152,7 @@ test("switching a mounted collection hides its previous failure and rejects a la
   try {
     await page.goto("/reports/search-index");
     await expect(page.getByText("Blocked", { exact: true })).toHaveCount(2);
-    await expect(page.getByText(/Check its credentials, permissions, or budget/)).toHaveCount(2);
+    await expect(page.getByText(/Check its key, permissions or budget/)).toHaveCount(2);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(tenantA);
     holdA = true;
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
@@ -170,9 +170,9 @@ test("switching a mounted collection hides its previous failure and rejects a la
     await requestedB.promise;
     expect(tenants.at(-1)).toBe(tenantB);
     await expect(page.getByText("Blocked", { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/Check its credentials, permissions, or budget/)).toHaveCount(0);
+    await expect(page.getByText(/Check its key, permissions or budget/)).toHaveCount(0);
     await expect(page.getByText("Next retry:", { exact: false })).toHaveCount(0);
-    await expect(page.getByText("Loading index progress…")).toBeVisible();
+    await expect(page.getByText("Loading progress…")).toBeVisible();
     releaseB.resolve();
     await expect(page.getByText("Idle", { exact: true })).toHaveCount(2);
     await expect(page.getByText("2 / 2 processed", { exact: true })).toHaveCount(2);

@@ -11,7 +11,7 @@
     type GarageEnergyInterval,
   } from "~/lib/api/types/data-contracts";
   import type { QueryValue } from "~/lib/api/base/urls";
-  import { formatEnergyAmount, formatEnergyDecimal } from "~/lib/garage-energy";
+  import { formatEnergyDecimal, roundEnergyRate } from "~/lib/garage-energy";
 
   const props = defineProps<{ itemId: string }>();
   const emit = defineEmits<{ changed: [] }>();
@@ -151,12 +151,6 @@
 
   const displayUnit = computed(() => display.value || (page.value?.distanceUnit === "mi" ? "mi" : "km"));
   const costDistance = computed(() => (displayUnit.value === "km" ? "km" : "mi"));
-
-  function day(value: string) {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(
-      new Date(value + "T00:00Z")
-    );
-  }
 
   function efficiency(interval: GarageEnergyInterval) {
     const number = (value: string) => formatEnergyDecimal(value, locale.value);
@@ -310,7 +304,7 @@
         </p>
         <ul v-if="trend.costs.length" class="flex flex-wrap gap-2 text-sm" :aria-label="$t('garage.energy.spending')">
           <li v-for="cost in trend.costs" :key="cost.currency" class="rounded-md border px-2 py-1">
-            {{ $t("garage.energy.spent", { cost: formatEnergyAmount(cost.total, cost.currency, locale) }) }}
+            {{ $t("garage.energy.spent", { cost: fmtMoney(cost.total, cost.currency) }) }}
           </li>
         </ul>
         <p v-if="trend.missingPriceCount" class="text-sm text-muted-foreground">
@@ -321,7 +315,7 @@
         </p>
         <ol v-else class="divide-y rounded-md border">
           <li v-for="(interval, index) in trend.intervals" :key="index" class="space-y-1 p-2 text-sm">
-            <p class="font-medium">{{ day(interval.startDay) }} – {{ day(interval.endDay) }}</p>
+            <p class="font-medium">{{ fmtDateRange(interval.startDay, interval.endDay) }}</p>
             <p v-if="interval.gap" class="text-muted-foreground">{{ $t(`garage.energy.gaps.${interval.gap}`) }}</p>
             <p v-if="efficiency(interval)">{{ efficiency(interval) }}</p>
             <p v-if="interval.usageEstimated" class="text-muted-foreground">
@@ -331,8 +325,10 @@
               <p v-if="costDistance === 'km' ? cost.perKm : cost.perMile">
                 {{
                   $t("garage.energy.cost_rate", {
-                    cost: formatEnergyDecimal((costDistance === "km" ? cost.perKm : cost.perMile)!, locale, 8),
-                    currency: cost.currency,
+                    cost: fmtMoney(
+                      roundEnergyRate((costDistance === "km" ? cost.perKm : cost.perMile)!),
+                      cost.currency
+                    ),
                     unit: costDistance,
                   })
                 }}
@@ -358,7 +354,7 @@
           >
             <div class="min-w-0">
               <p class="font-medium">
-                {{ day(record.localDate) }} · {{ record.localTime }} · {{ $t(`garage.energy.${record.stream}`) }}
+                {{ fmtDayTime(record.localDate, record.localTime) }} · {{ $t(`garage.energy.${record.stream}`) }}
               </p>
               <p>
                 {{ formatEnergyDecimal(record.quantity, locale, 6) }} {{ $t(`garage.energy.units.${record.unit}`) }} ·
@@ -366,7 +362,7 @@
                 {{
                   record.expense.amount == null
                     ? $t("garage.energy.unknown_price")
-                    : formatEnergyAmount(record.expense.amount, record.expense.currency, locale)
+                    : fmtMoney(record.expense.amount, record.expense.currency)
                 }}
               </p>
               <p v-if="showStations && record.station" class="break-words">{{ record.station }}</p>

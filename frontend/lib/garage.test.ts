@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatVehicleDate, vehicleKindName } from "./garage";
+import { vehicleKindName } from "./garage";
 import { isGarageRequest } from "./offline/garage";
 
 it.each([
@@ -16,15 +16,6 @@ it.each([
 });
 
 describe("Garage presentation", () => {
-  it("preserves the calendar day of a dated inventory observation", () => {
-    expect(formatVehicleDate({ kind: "sold", at: "2020-04-16T00:00:00Z" }, "en-US", "America/Chicago")).toBe(
-      "Apr 16, 2020"
-    );
-    expect(formatVehicleDate({ kind: "enabled", at: "2020-04-16T00:00:00Z" }, "en-US", "America/Chicago")).toBe(
-      "Apr 15, 2020"
-    );
-  });
-
   it("uses stable kind keys for translation and future kind display", () => {
     expect(
       vehicleKindName(
