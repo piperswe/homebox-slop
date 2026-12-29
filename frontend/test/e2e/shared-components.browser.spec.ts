@@ -17,10 +17,14 @@ test.beforeEach(async ({ page }) => {
   await setSessionCookies(page, session);
 });
 
+async function locationType(page: Page): Promise<string> {
+  const types = await (await page.request.get("/api/v1/entity-types", { headers: { Authorization: token } })).json();
+  return (types.items ?? types).find((type: { isLocation: boolean }) => type.isLocation).id;
+}
+
 async function createLocations(page: Page, names: string[]) {
   const headers = { Authorization: token };
-  const types = await (await page.request.get("/api/v1/entity-types", { headers })).json();
-  const entityTypeId = (types.items ?? types).find((type: { isLocation: boolean }) => type.isLocation).id;
+  const entityTypeId = await locationType(page);
   const ids: string[] = [];
   for (const name of names) {
     const created = await page.request.post("/api/v1/entities", {
@@ -276,7 +280,8 @@ test("a confirmation that follows another straight away starts on Cancel", async
     if (request.method() === "DELETE") deletes++;
   });
   try {
-    await page.goto(`/search?q=${encodeURIComponent(name)}`);
+    // A search leaves locations out unless their type is chosen.
+    await page.goto(`/search?q=${encodeURIComponent(name)}&entityTypeIds=${await locationType(page)}`);
     await page.getByRole("button", { name: "Card", exact: true }).click();
     await page.getByRole("checkbox", { name: "Select Card" }).click();
     await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "Delete" }).click();
