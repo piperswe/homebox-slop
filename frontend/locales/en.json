@@ -6991,6 +6991,10 @@
       "limit": "The provider’s rate or usage limit was reached",
       "http_error": "The provider reported an error",
       "invalid_response": "The reply was not what this operation needs"
-    }
+    },
+    "change_value": "{field} from {from} to {to}",
+    "value_on": "on",
+    "value_off": "off",
+    "value_none": "none"
   }
 }

@@ -298,3 +298,26 @@ test("an unnamed connection is still named in its message", () => {
   const draft = { connections: [{ id: "c1", name: " " }], profiles: [] } as unknown as Parameters<typeof locate>[1];
   expect(locate("connections[0].endpoint", draft, t).name).toBe("ai.unnamed");
 });
+
+test("a changed setting shows its old and new value, but never a key or a price", () => {
+  const t = (key: string, p?: Record<string, unknown>) =>
+    key === "ai.change_value" ? `${p!.field} ${p!.from}>${p!.to}` : p ? key + JSON.stringify(p) : key;
+  const none = () => false;
+  const base = { connections: [{ id: "c", name: "One", timeout: 25, enabled: true }], profiles: [], assignments: {} };
+  const next = {
+    ...base,
+    connections: [{ id: "c", name: "One", timeout: 30, enabled: false }],
+    monthlyMicros: 5000000,
+  };
+  const as = (x: unknown) => x as Parameters<typeof describeChange>[3];
+  const change = { section: "connection", kind: "changed", id: "c", name: "One", fields: ["timeout", "enabled"] };
+  expect(describeChange(change, t, none, as(base), as(next))).toContain(
+    "timeout 25>30, enabled ai.value_on>ai.value_off"
+  );
+  const limits = { section: "limits", kind: "changed", id: "", name: "", fields: ["monthlyMicros"] };
+  expect(describeChange(limits, t, none, as(base), as(next))).toMatch(/monthlyMicros ai\.value_none>\$5\.00/);
+  const key = { ...change, fields: ["credentialVersion"] };
+  expect(describeChange(key, t, none, as(base), as(next))).not.toContain(">");
+  // Without both versions, as in a rollback, only the names are listed.
+  expect(describeChange(change, t, none)).not.toContain(">");
+});

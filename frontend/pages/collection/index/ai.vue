@@ -817,6 +817,7 @@
       :key="impact.digest + String(impact.rollback)"
       :impact="impact"
       :draft="draft"
+      :published="view?.state.active"
       :busy="busy"
       :reactivated="reactivated"
       @apply="publish"

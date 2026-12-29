@@ -7,7 +7,14 @@
   import { describeBlocker, describeChange, type Place } from "~/lib/ai-settings";
   import type { AiImpact, AiSettings } from "~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ impact: AiImpact; draft: AiSettings; busy: boolean; reactivated: string[] }>();
+  const props = defineProps<{
+    impact: AiImpact;
+    draft: AiSettings;
+    /** What is published now, for showing old values. */
+    published?: AiSettings;
+    busy: boolean;
+    reactivated: string[];
+  }>();
   const emit = defineEmits<{ apply: [approve: string[], clear: boolean]; cancel: []; go: [place: Place] }>();
   const { t, te } = useI18n();
   const approved = ref<string[]>([]);
@@ -15,7 +22,12 @@
   const confirmDisabled = ref(false);
   const label = (f: string) => t("ai.features." + f);
   const blockers = computed(() => props.impact.blocked.map(code => describeBlocker(code, props.draft, t, te)));
-  const changes = computed(() => (props.impact.changes ?? []).map(c => describeChange(c, t, te)));
+  const changes = computed(() =>
+    (props.impact.changes ?? []).map(c =>
+      // A rollback publishes an earlier revision, which this page does not hold.
+      props.impact.rollback ? describeChange(c, t, te) : describeChange(c, t, te, props.published, props.draft)
+    )
+  );
   const pending = computed(() => props.impact.flows.filter(f => f.changed));
   const ready = computed(
     () =>

@@ -111,12 +111,60 @@ export function describeBlocker(code: string, draft: AiSettings | undefined, t: 
   return { message: t("ai.blockers.unknown") };
 }
 
-/** Words one changed item of a review. Only names of fields are known, never values. */
-export function describeChange(change: AiChange, t: Translate, te: Exists): string {
+/** The settings object a change is about, in one version of the settings. */
+function changed(change: AiChange, s: AiSettings | undefined): Record<string, unknown> | undefined {
+  if (!s) return undefined;
+  if (change.section === "limits") return s as unknown as Record<string, unknown>;
+  if (change.section === "assignment") return s.assignments?.[change.id] as Record<string, unknown> | undefined;
+  const list = change.section === "connection" ? s.connections : s.profiles;
+  return list?.find(x => x.id === change.id) as Record<string, unknown> | undefined;
+}
+
+/** One setting's value in words. Keys, prices and corrections are named only, never shown. */
+function changedValue(field: string, v: unknown, s: AiSettings, t: Translate, te: Exists): string {
+  const known = (prefix: string, x: string) => (te(prefix + x) ? t(prefix + x) : x);
+  const profile = (id: unknown) => s.profiles?.find(p => p.id === id)?.name || t("ai.removed_profile");
+  if (typeof v === "boolean") return t(v ? "ai.value_on" : "ai.value_off");
+  if (field === "profile" && v) return profile(v);
+  if (field === "connection" && v) return s.connections?.find(c => c.id === v)?.name || t("ai.removed_connection");
+  if (Array.isArray(v)) {
+    const words =
+      field === "alternatives" ? v.map(profile) : v.map(x => (field === "data" ? known("ai.fields.", String(x)) : x));
+    return words.length ? words.join(", ") : t("ai.value_none");
+  }
+  if (v === undefined || v === null || v === "") return t("ai.value_none");
+  if (field.endsWith("Micros") && typeof v === "number") return formatMicros(v);
+  if (field === "operation") return known("ai.operations_short.", String(v));
+  if (field === "outputMode") return known("ai.output_modes.", String(v));
+  if (field === "reasoning") return known("ai.effort.", String(v));
+  return String(v);
+}
+
+/**
+ * Words one changed item of a review. With the published settings and the
+ * ones being published, each field also shows its old and new value.
+ */
+export function describeChange(
+  change: AiChange,
+  t: Translate,
+  te: Exists,
+  before?: AiSettings,
+  after?: AiSettings
+): string {
   const name = change.section === "assignment" ? t("ai.features." + change.name) : change.name;
   if (change.section === "limits" || change.kind === "changed") {
+    const was = changed(change, before);
+    const now = changed(change, after);
     const fields = (change.fields ?? [])
-      .map(f => (te("ai.change_fields." + f) ? t("ai.change_fields." + f) : optionLabel(f, t, te)))
+      .map(f => {
+        const label = te("ai.change_fields." + f) ? t("ai.change_fields." + f) : optionLabel(f, t, te);
+        if (!was || !now || !before || !after || ["credentialVersion", "prices", "overrides"].includes(f)) return label;
+        return t("ai.change_value", {
+          field: label,
+          from: changedValue(f, was[f], before, t, te),
+          to: changedValue(f, now[f], after, t, te),
+        });
+      })
       .join(", ");
     return t("ai.changes." + change.section + "_changed", { name, fields });
   }
