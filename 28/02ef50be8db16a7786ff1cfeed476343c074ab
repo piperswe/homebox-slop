@@ -39,6 +39,7 @@ frontend/lib/navigation.ts
 frontend/components/Detail/ItemShell.vue
   s_116e6ad612fba9::t_af9c30b6133fb2 229-236,240-243,253-254,266,274
   s_116e6ad612fba9::t_234fce6b1012f8 15
+  s_116e6ad612fba9::t_5ea626be362b8e 1690
 frontend/lib/record-state.test.ts
   s_116e6ad612fba9::t_72693f49c3df3b 2,28-31,42-46
   s_116e6ad612fba9::t_bfd407f6dc3644 47-48
