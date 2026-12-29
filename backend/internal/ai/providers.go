@@ -2,9 +2,12 @@ package ai
 
 import (
 	"cmp"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/maximhq/bifrost/core/schemas"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 )
 
 const (
@@ -56,26 +59,94 @@ type ProviderManifest struct {
 	Protocols []Descriptor `json:"protocols"`
 }
 
+// contract is the reviewed description of one transport. Provider behaviour
+// belongs here as data. Only this table may name a provider.
 type contract struct {
 	label, protocol string
-	endpoint        bool
-	operations      []string
+	// endpoint permits an owner-supplied base URL. Otherwise origin is fixed.
+	endpoint bool
+	// origin is the only accepted base URL. "{account}" is the account ID.
+	origin string
+	// base is the suggested URL for a custom endpoint.
+	base       string
+	operations []string
+	// routes maps an operation to the path after the base URL, with "{model}"
+	// for the exact model ID. The default is "/" followed by the operation.
+	routes map[string]string
+	// sdk lists the operations relayed through the SDK.
+	sdk []string
+	// extra is merged into every JSON body built by Binding.payload.
+	extra map[string]any
+	// dialects names the wire format of operations with a native adapter.
+	dialects map[string]string
+	// requires lists data categories an operation cannot work without.
+	requires map[string][]string
 }
+
+func (c contract) route(op string) string {
+	if path, ok := c.routes[op]; ok {
+		return path
+	}
+	return "/" + op
+}
+
+// Wire dialects of the native adapters.
+const (
+	dialectContexts = "workers-contexts"
+	dialectMessages = embed.DialectWorkersMessages
+	dialectDetect   = embed.DialectWorkersDetect
+	dialectRouter   = embed.DialectRouterMultimodal
+	dialectHTTP     = embed.DialectHTTP
+)
+
+const routeModel = "/run/{model}"
 
 // Only operations tested with the guarded transport may appear here. All
 // compatible API-key entries use the same OpenAI wire adapter. Never pass a
 // user-defined provider key to Bifrost or enable a provider by name alone.
-func reviewedContracts() map[string]contract {
-	generic := []string{opList, opEmbed, opRerank, opChat, opResponses}
-	return map[string]contract{
-		protocolOpenAI:  {"OpenAI", protocolOpenAI, true, generic},
-		providerRouter:  {"OpenRouter", protocolOpenAI, false, []string{opList, opEmbed, opRerank, opChat, opDecisions}},
-		providerWorkers: {"Workers AI", providerWorkers, false, []string{opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint, opRegions}},
-		providerGemini:  {"Gemini via OpenRouter", providerGemini, false, []string{opImage, opCrossModal, opJoint}},
-		providerImage:   {"Image encoder", providerImage, true, []string{opImage, opCrossModal, opJoint}},
-		providerRegions: {"Region detector", providerRegions, true, []string{opRegions}},
-	}
+var contracts = map[string]contract{
+	protocolOpenAI: {
+		label: "OpenAI", protocol: protocolOpenAI, endpoint: true, base: "https://api.openai.com/v1",
+		operations: []string{opList, opEmbed, opRerank, opChat, opResponses},
+		sdk:        []string{opList, opEmbed, opRerank, opChat, opResponses},
+	},
+	providerRouter: {
+		label: "OpenRouter", protocol: protocolOpenAI, origin: "https://openrouter.ai/api/v1",
+		operations: []string{opList, opEmbed, opRerank, opChat, opDecisions},
+		sdk:        []string{opList, opEmbed, opRerank, opChat},
+		extra:      map[string]any{"provider": map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}},
+	},
+	providerWorkers: {
+		label: "Workers AI", protocol: providerWorkers, origin: "https://api.cloudflare.com/client/v4/accounts/{account}/ai",
+		operations: []string{opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint, opRegions},
+		routes: map[string]string{
+			opEmbed: "/v1/" + opEmbed, opChat: "/v1/" + opChat,
+			opRerank: routeModel, opDecisions: routeModel, opImage: routeModel, opRegions: routeModel,
+		},
+		dialects: map[string]string{opRerank: dialectContexts, opImage: dialectMessages, opRegions: dialectDetect},
+		requires: map[string][]string{opRegions: {"name"}},
+	},
+	providerGemini: {
+		label: "Gemini via OpenRouter", protocol: providerGemini, origin: "https://openrouter.ai/api/v1",
+		operations: []string{opImage, opCrossModal, opJoint},
+		routes:     map[string]string{opImage: "/" + opEmbed},
+		dialects:   map[string]string{opImage: dialectRouter},
+	},
+	providerImage: {
+		label: "Image encoder", protocol: providerImage, endpoint: true,
+		operations: []string{opImage, opCrossModal, opJoint},
+		routes:     map[string]string{opImage: ""},
+		dialects:   map[string]string{opImage: dialectHTTP},
+	},
+	providerRegions: {
+		label: "Region detector", protocol: providerRegions, endpoint: true,
+		operations: []string{opRegions},
+		routes:     map[string]string{opRegions: ""},
+		dialects:   map[string]string{opRegions: dialectHTTP},
+	},
 }
+
+func reviewedContracts() map[string]contract { return maps.Clone(contracts) }
 
 // ProviderDescriptors enumerates the linked SDK and independent native adapters.
 // Only adapters with reviewed operations can be configured.
@@ -116,7 +187,7 @@ func describe(id string, custom bool, contracts map[string]contract) Descriptor 
 	if d.Endpoint {
 		d.Fields = append(d.Fields, Field{Key: "endpoint", Type: "url", Label: "API base URL", Required: true})
 	}
-	if id == providerWorkers {
+	if strings.Contains(c.origin, "{account}") {
 		d.Fields = append(d.Fields, Field{Key: "account", Type: "text", Label: "Account ID", Required: true, Min: 32, Max: 32})
 	}
 	sources := []string{sourceSecret}

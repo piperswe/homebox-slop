@@ -3,17 +3,23 @@ package embed
 import (
 	"context"
 	"net/http"
-
-	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
-// ManagedImage retains the provider-specific encoders and validators. The
-// caller supplies a closed transport with its own single-attempt admission.
-func ManagedImage(provider, endpoint, model string, dimensions int, client *http.Client) JointImageProvider {
-	switch provider {
-	case config.WorkersAIProvider:
+// Wire dialects of the managed native adapters.
+const (
+	DialectWorkersMessages  = "workers-messages"
+	DialectWorkersDetect    = "workers-detect"
+	DialectRouterMultimodal = "openrouter-multimodal"
+	DialectHTTP             = "http"
+)
+
+// ManagedImage retains the dialect-specific encoders and validators. The
+// supplied client must provide policy, credentials and destination checks.
+func ManagedImage(dialect, endpoint, model string, dimensions int, client *http.Client) JointImageProvider {
+	switch dialect {
+	case DialectWorkersMessages:
 		return &WorkersAIImageProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client}, dimensions: dimensions}
-	case "homebox-gemini":
+	case DialectRouterMultimodal:
 		return &GeminiImageProvider{managedEndpoint: endpoint, dimensions: dimensions, client: client}
 	default:
 		return &HTTPImageProvider{endpoint: endpoint, model: model, dimensions: dimensions, client: client}
@@ -21,8 +27,8 @@ func ManagedImage(provider, endpoint, model string, dimensions int, client *http
 }
 
 // ManagedRegions uses the same bounded image and coordinate checks as legacy.
-func ManagedRegions(workers bool, endpoint, model string, client *http.Client) RegionProvider {
-	if workers {
+func ManagedRegions(dialect, endpoint, model string, client *http.Client) RegionProvider {
+	if dialect == DialectWorkersDetect {
 		return &WorkersAIRegionProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client}}
 	}
 	return &HTTPRegionProvider{transport: &HTTPImageProvider{endpoint: endpoint, model: model, client: client}}

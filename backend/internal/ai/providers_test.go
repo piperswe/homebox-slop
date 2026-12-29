@@ -24,7 +24,7 @@ func TestProviderManifest(t *testing.T) {
 
 func TestProviderChanges(t *testing.T) {
 	contracts := reviewedContracts()
-	contracts["example"] = contract{"Example", protocolOpenAI, true, []string{opEmbed}}
+	contracts["example"] = contract{label: "Example", protocol: protocolOpenAI, endpoint: true, operations: []string{opEmbed}}
 	m := buildManifest([]schemas.ModelProvider{"example", "unknown"}, []schemas.ModelProvider{"example"}, contracts)
 	require.Equal(t, "example", m.Providers[0].ID)
 	require.True(t, m.Providers[0].Ready)
@@ -35,4 +35,21 @@ func TestProviderChanges(t *testing.T) {
 	require.NotEmpty(t, unknown.Reason)
 	require.Empty(t, unknown.Fields)
 	require.Empty(t, unknown.Operations)
+}
+
+func TestContractTable(t *testing.T) {
+	for id, c := range reviewedContracts() {
+		require.NotEqual(t, c.endpoint, c.origin != "", id)
+		for _, op := range c.sdk {
+			require.Contains(t, c.operations, op, id)
+		}
+		for _, table := range []map[string]string{c.routes, c.dialects} {
+			for op := range table {
+				require.Contains(t, c.operations, op, id)
+			}
+		}
+		for op := range c.requires {
+			require.Contains(t, c.operations, op, id)
+		}
+	}
 }

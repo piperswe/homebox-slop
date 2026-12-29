@@ -38,26 +38,17 @@ func (b Binding) Model() config.CaptureModel {
 
 var pathModel = regexp.MustCompile(`^[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*(/[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*)+$`)
 
+func (b Binding) contract() contract { return contracts[b.target.Provider] }
+
 func (b Binding) endpoint() (string, error) {
-	op, g := b.profile.Operation, b.target
-	if g.Provider == providerWorkers {
-		switch op {
-		case opEmbed, opChat:
-			return g.Endpoint + "/v1/" + op, nil
-		default:
-			if !pathModel.MatchString(b.profile.Model) {
-				return "", ErrInvalid
-			}
-			return g.Endpoint + "/run/" + b.profile.Model, nil
+	path := b.contract().route(b.profile.Operation)
+	if strings.Contains(path, "{model}") {
+		if !pathModel.MatchString(b.profile.Model) {
+			return "", ErrInvalid
 		}
+		path = strings.ReplaceAll(path, "{model}", b.profile.Model)
 	}
-	switch g.Provider {
-	case providerImage, providerRegions:
-		return g.Endpoint, nil
-	case providerGemini:
-		return g.Endpoint + "/embeddings", nil
-	}
-	return g.Endpoint + "/" + op, nil
+	return b.target.Endpoint + path, nil
 }
 
 func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *Reservation) ([]byte, error) {
@@ -65,14 +56,12 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 	if err != nil {
 		return nil, err
 	}
-	sdk := b.profile.Operation != opDecisions && (b.target.Provider == protocolOpenAI || b.target.Provider == providerRouter)
+	sdk := slices.Contains(b.contract().sdk, b.profile.Operation)
 	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, limit: limit}, res)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
-	if b.target.Provider == providerRouter {
-		m["provider"] = map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}
-	}
+	maps.Copy(m, b.contract().extra)
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return nil, ErrInvalid
@@ -174,7 +163,7 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 		return nil, ErrPolicy
 	}
 	m := map[string]any{"model": b.profile.Model, fieldQuery: query, "documents": documents, "top_n": len(documents)}
-	workers := b.target.Provider == providerWorkers
+	workers := b.contract().dialects[opRerank] == dialectContexts
 	if workers {
 		contexts := make([]map[string]string, len(documents))
 		for i, doc := range documents {

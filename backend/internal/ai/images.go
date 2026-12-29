@@ -36,7 +36,7 @@ type imageEncoder struct {
 // Images creates a guarded native image adapter.
 func (b Binding) Images() embed.JointImageProvider {
 	endpoint, _ := b.endpoint()
-	return imageEncoder{b, embed.ManagedImage(b.target.Provider, endpoint, b.profile.Model, b.profile.Dimensions, &http.Client{Transport: nativeTransport{b}})}
+	return imageEncoder{b, embed.ManagedImage(b.contract().dialects[opImage], endpoint, b.profile.Model, b.profile.Dimensions, &http.Client{Transport: nativeTransport{b}})}
 }
 func (e imageEncoder) EmbedImage(ctx context.Context, data []byte) ([]float32, error) {
 	if !e.b.Allows(FeaturePhotos) {
@@ -65,7 +65,7 @@ type detector struct {
 // Detector limits the number of approved regions retained per photo.
 func (b Binding) Detector() embed.RegionProvider {
 	endpoint, _ := b.endpoint()
-	return detector{b, embed.ManagedRegions(b.target.Provider == providerWorkers, endpoint, b.profile.Model, &http.Client{Transport: nativeTransport{b}})}
+	return detector{b, embed.ManagedRegions(b.contract().dialects[opRegions], endpoint, b.profile.Model, &http.Client{Transport: nativeTransport{b}})}
 }
 func (d detector) Regions(ctx context.Context, data []byte) ([]embed.Region, error) {
 	return d.RegionsForIdentity(ctx, data, "")
