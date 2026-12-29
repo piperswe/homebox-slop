@@ -165,7 +165,8 @@ function fingerprint({ log = [], visits, historical }: Collected) {
   return JSON.stringify([
     visits.map(row => [row.id, row.revision]),
     historical.map(row => [row.id, row.revision]),
-    log.map(row => [row.id, row.completedDate, row.scheduledDate]),
+    // The server leaves the order of entries with the same dates open.
+    log.map(row => [row.id, row.completedDate, row.scheduledDate].join()).sort(),
   ]);
 }
 

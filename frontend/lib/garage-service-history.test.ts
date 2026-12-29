@@ -240,6 +240,20 @@ describe("loadServiceRecords", () => {
     }
   );
 
+  test("entries of one day in another order are not a change", async () => {
+    const server = new Server([visit(1001, "2025-01-01"), visit(1002, "2025-01-01")], many(101, event));
+    let reads = 0;
+    const records = await load({
+      history: server.history,
+      log: async () => {
+        const answer = await server.log();
+        return { ...answer, data: reads++ % 2 ? [...answer.data].reverse() : answer.data };
+      },
+    });
+    expect(records?.complete).toBe(true);
+    expect(reads).toBe(2);
+  });
+
   test("an event moved above the cursor between pages is read again", async () => {
     const server = new Server([], many(101, event));
     once(server, 3, () => {
