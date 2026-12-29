@@ -280,13 +280,22 @@ export enum AttachmentType {
 export interface AiAdministration {
   blocked: string[];
   canRebuild: boolean;
+  /**
+   * Cost is what settled requests of this month are known to have cost.
+   * Estimated is the part of it that no provider stated. UnknownCost
+   * counts the requests Cost leaves out.
+   */
+  costMicros: number;
+  estimatedMicros: number;
   evidence: AiEvidence[];
   facts: Record<string, Record<string, AiAnnotation>>;
   history: AiAudit[];
   legacy: AiDeployment;
   migration: AiSettings;
+  /** Spend is counted against the monthly limit and includes reservations. */
   spendMicros: number;
   state: AiState;
+  unknownCostRequests: number;
   warning: boolean;
 }
 
@@ -335,10 +344,14 @@ export interface AiCatalog {
 
 export interface AiCatalogEntry {
   available: boolean;
+  /** CanonicalSlug is the name the provider answers with for this model. */
+  canonicalSlug: string;
   contextLength: number;
   firstSeen: number;
   id: string;
   lastSeen: number;
+  /** Price is what the provider's catalog lists, if it lists a usable one. */
+  price: AiRates;
 }
 
 export interface AiConnection {
@@ -372,7 +385,11 @@ export interface AiDeployment {
 export interface AiDescriptor {
   custom: boolean;
   fields: AiField[];
+  /** Formats lists the request formats an operation offers besides its default. */
+  formats: Record<string, string[]>;
   id: string;
+  /** Models lists the operations of each model the provider documents. */
+  models: Record<string, string[]>;
   name: string;
   operations: string[];
   protocol: string;
@@ -396,13 +413,23 @@ export interface AiDestination {
 export interface AiEvidence {
   attempts: number;
   costMicros: number;
+  detail: string;
   dimensions: number;
   feature: string;
+  /** HTTPStatus and Detail describe the last attempt when it failed. */
+  httpStatus: number;
   inputTokens: number;
   latencyMs: number;
   outputTokens: number;
   profile: string;
+  /**
+   * Reported is true when the provider stated every cost counted here.
+   * Otherwise the cost is an estimate from a price.
+   */
+  reportedCost: boolean;
   revision: number;
+  /** Served is the model that answered when it is not the one requested. */
+  servedModel: string;
   signals: string[];
   status: string;
   testedAt: number;
@@ -493,6 +520,8 @@ export interface AiProfile {
   daily: number;
   dimensions: number;
   documentTask: string;
+  /** Format selects a request format the provider offers for the operation. */
+  format: string;
   id: string;
   joint: boolean;
   model: string;
@@ -518,6 +547,21 @@ export interface AiProviderManifest {
   protocols: AiDescriptor[];
   providers: AiDescriptor[];
   version: number;
+}
+
+export interface AiRates {
+  /**
+   * Generation means a generated reply can cost extra, for reasoning,
+   * tools or other output that is not metered here.
+   */
+  generation: boolean;
+  /** ImageInput means image inputs cost extra, at a rate not metered here. */
+  imageInput: boolean;
+  inputPerMillion: number;
+  /** Opaque means the catalog lists a charge whose meaning is not known. */
+  opaque: boolean;
+  outputPerMillion: number;
+  request: number;
 }
 
 export interface AiRequirement {
@@ -575,6 +619,7 @@ export interface AiUsage {
   costMicros: number;
   day: string;
   errors: number;
+  estimatedMicros: number;
   feature: string;
   inputTokens: number;
   latencyMs: number;
@@ -583,6 +628,7 @@ export interface AiUsage {
   reserved: number;
   retries: number;
   unknownCost: number;
+  unsettled: number;
 }
 
 export interface AttachmentcatalogCategory {

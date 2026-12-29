@@ -18,6 +18,9 @@ type Annotation struct {
 	Scope    string `json:"scope,omitempty"`
 }
 
+// factProvider marks a fact read from the provider's own model list.
+const factProvider = "provider"
+
 func validFact(k, v string) bool {
 	switch k {
 	case "inputLimit", "outputLimit", "contextLength", "inputPerMillionMicros", "outputPerMillionMicros", "requestMicros":
@@ -26,7 +29,7 @@ func validFact(k, v string) bool {
 	case "effectiveDate":
 		_, err := time.Parse(time.DateOnly, v)
 		return err == nil
-	case "reasoning", "tools", "structuredOutput", "deprecated", "vision", "binary", "scores", "extraction", "document", fieldQuery, opImage, opCrossModal, opJoint, opRegions:
+	case "reasoning", "tools", "structuredOutput", "deprecated", "vision", "binary", "scores", "extraction", "document", fieldQuery, opImage, opCrossModal, opJoint, opRegions, "unmeteredPricing":
 		return slices.Contains([]string{supportedStatus, "unsupported", "unknown"}, v)
 	}
 	return false
@@ -112,11 +115,24 @@ func (rt *Runtime) ModelFacts(ctx context.Context, scope Scope, s Settings, evid
 			// A missing ID is only meaningful when this exact credential
 			// previously saw it in a complete listing. Manual IDs stay unknown.
 			if !entry.Available {
-				fields["listing"] = Annotation{Value: "unlisted", At: catalogs[c.ID].LastSuccess, Source: "provider"}
+				fields["listing"] = Annotation{Value: "unlisted", At: catalogs[c.ID].LastSuccess, Source: factProvider}
 			} else if entry.ContextLength > 0 {
-				fields["contextLength"] = Annotation{Value: strconv.Itoa(entry.ContextLength), At: entry.LastSeen, Source: "provider"}
+				fields["contextLength"] = Annotation{Value: strconv.Itoa(entry.ContextLength), At: entry.LastSeen, Source: factProvider}
 			}
 			break
+		}
+		// Catalog prices are shown for reference. A cost stated by the
+		// provider or a price typed by the owner is used before them.
+		if price, ok := listed(catalogs[c.ID].Models, p.Model); ok {
+			at := catalogs[c.ID].LastSuccess
+			for key, rate := range map[string]*int64{"inputPerMillionMicros": price.InputPerMillion, "outputPerMillionMicros": price.OutputPerMillion, "requestMicros": price.Request} {
+				if rate != nil {
+					fields[key] = Annotation{Value: strconv.FormatInt(*rate, 10), At: at, Source: factProvider}
+				}
+			}
+			if price.Unmetered() {
+				fields["unmeteredPricing"] = Annotation{Value: supportedStatus, At: at, Source: factProvider}
+			}
 		}
 		for _, e := range evidence {
 			if e.Profile == p.ID && e.Status == supportedStatus {

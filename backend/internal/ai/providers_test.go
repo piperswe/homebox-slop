@@ -3,6 +3,7 @@ package ai
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/maximhq/bifrost/core/schemas"
@@ -24,7 +25,7 @@ func TestProviderManifest(t *testing.T) {
 
 func TestProviderChanges(t *testing.T) {
 	contracts := reviewedContracts()
-	contracts["example"] = contract{"Example", protocolOpenAI, true, []string{opEmbed}}
+	contracts["example"] = contract{label: "Example", protocol: protocolOpenAI, endpoint: true, operations: []string{opEmbed}}
 	m := buildManifest([]schemas.ModelProvider{"example", "unknown"}, []schemas.ModelProvider{"example"}, contracts)
 	require.Equal(t, "example", m.Providers[0].ID)
 	require.True(t, m.Providers[0].Ready)
@@ -35,4 +36,31 @@ func TestProviderChanges(t *testing.T) {
 	require.NotEmpty(t, unknown.Reason)
 	require.Empty(t, unknown.Fields)
 	require.Empty(t, unknown.Operations)
+}
+
+func TestContractTable(t *testing.T) {
+	for id, c := range reviewedContracts() {
+		require.NotEqual(t, c.endpoint, c.origin != "", id)
+		for _, op := range c.sdk {
+			require.Contains(t, c.operations, op, id)
+		}
+		for _, table := range []map[string]string{c.routes, c.dialects} {
+			for key := range table {
+				op, format, found := strings.Cut(key, "+")
+				require.Contains(t, c.operations, op, id)
+				if found {
+					require.Contains(t, c.formats[op], format, id)
+				}
+			}
+		}
+		for op, formats := range c.formats {
+			require.Contains(t, c.operations, op, id)
+			for _, format := range formats {
+				require.Contains(t, c.routes, variant(op, format), id)
+			}
+		}
+		for op := range c.requires {
+			require.Contains(t, c.operations, op, id)
+		}
+	}
 }

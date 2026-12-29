@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"time"
 
@@ -22,6 +21,7 @@ const geminiEndpoint = "https://openrouter.ai/api/v1/embeddings"
 // as the evaluated strategy. The destination is fixed, never user-controlled.
 type GeminiImageProvider struct {
 	managedEndpoint string // Only the binding's guarded transport supplies credentials here.
+	model           string // Exact model ID of a managed profile.
 	key             string
 	dimensions      int
 	client          *http.Client
@@ -36,7 +36,7 @@ func NewGeminiImageProvider(cfg config.EmbeddingConf) *GeminiImageProvider {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	return &GeminiImageProvider{key: cfg.GeminiKey(), dimensions: dims, client: httputil.NewHardenedClient(geminiEndpoint, timeout, config.IsLocalNetworkIP)}
+	return &GeminiImageProvider{model: geminiModel, key: cfg.GeminiKey(), dimensions: dims, client: httputil.NewHardenedClient(geminiEndpoint, timeout, config.IsLocalNetworkIP)}
 }
 
 func (p *GeminiImageProvider) EmbedText(ctx context.Context, text string) ([]float32, error) {
@@ -74,7 +74,7 @@ func (p *GeminiImageProvider) embed(ctx context.Context, input any) ([]float32, 
 	if endpoint == "" {
 		endpoint = geminiEndpoint
 	}
-	payload, err := json.Marshal(map[string]any{requestModelKey: geminiModel, "input": input, "encoding_format": "float", "dimensions": p.dimensions, "provider": openRouterProviderConfig{DataCollection: "deny", ZDR: true}})
+	payload, err := json.Marshal(map[string]any{requestModelKey: p.model, "input": input, "encoding_format": "float", "dimensions": p.dimensions, "provider": openRouterProviderConfig{DataCollection: "deny", ZDR: true}})
 	if err != nil {
 		return nil, fmt.Errorf("%w: encode Gemini request", ErrImageProvider)
 	}
@@ -86,7 +86,7 @@ func (p *GeminiImageProvider) embed(ctx context.Context, input any) ([]float32, 
 	if p.managedEndpoint == "" {
 		req.Header.Set("Authorization", "Bearer "+p.key)
 	}
-	return runInference(ctx, endpoint, p.key, geminiModel, ErrImageProvider, func() ([]float32, error) {
+	return runInference(ctx, endpoint, p.key, p.model, ErrImageProvider, func() ([]float32, error) {
 		return p.send(copyInferenceRequest(req))
 	})
 }
@@ -104,21 +104,14 @@ func (p *GeminiImageProvider) send(req *http.Request) ([]float32, error) {
 	if err != nil {
 		return nil, inferenceTransportError(fmt.Errorf("%w: Gemini response read failed", ErrImageProvider), err)
 	}
-	var result openAIEmbedResponse
-	if err = json.Unmarshal(raw, &result); err != nil || len(result.Data) != 1 || result.Data[0].Index != 0 || len(result.Data[0].Embedding) != p.dimensions {
-		return nil, fmt.Errorf("%w: invalid Gemini response shape", ErrImageProvider)
+	var result struct {
+		Data []struct {
+			Index     *int       `json:"index"`
+			Embedding []*float32 `json:"embedding"`
+		} `json:"data"`
 	}
-	vec := result.Data[0].Embedding
-	var norm float64
-	for _, v := range vec {
-		f := float64(v)
-		if math.IsNaN(f) || math.IsInf(f, 0) {
-			return nil, fmt.Errorf("%w: invalid Gemini vector", ErrImageProvider)
-		}
-		norm += f * f
+	if err = json.Unmarshal(raw, &result); err != nil || len(result.Data) != 1 || result.Data[0].Index == nil || *result.Data[0].Index != 0 {
+		return nil, invalidImage("unexpected shape")
 	}
-	if norm == 0 {
-		return nil, fmt.Errorf("%w: zero Gemini vector", ErrImageProvider)
-	}
-	return Normalize(vec), nil
+	return unitVector(result.Data[0].Embedding, p.dimensions)
 }

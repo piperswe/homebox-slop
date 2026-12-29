@@ -12,6 +12,8 @@ You can use tag suggestions and Garage capture with the default database search 
 2. Enter a name. For Workers AI, enter the 32-character account ID. For a compatible server, enter the API base URL including any version prefix, for example `https://api.openai.com/v1`. Leave out the final operation, trailing slash, credentials and query parameters.
 3. Select **API key** or **No authentication** if the server accepts unauthenticated calls. Save the draft. For a keyed connection, enter the key and choose **Store key**. To change the destination or authentication method, add a new connection.
 
+One connection serves every kind of model its provider offers. A single OpenRouter connection, with one key, can run text embeddings, image embeddings, reranking, Decisions and chat models. Each model profile still has its own test, its own approval and its own daily limit.
+
 Homebox stores API keys **in plain text in its database**. Anyone who can read the SQLite file, PostgreSQL tables or database backups can read the keys. Restrict database access and encrypt backups. Homebox never displays saved keys or includes them in collection transfer archives. Use **Replace key** to rotate a key, then test and apply the draft. **Disable immediately** revokes the connection including rollback credentials.
 
 Each Homebox process allows up to eight simultaneous requests across all collection connections. Background work can use up to seven slots. All collections share a rate limit of 16 attempts per second with a burst of 32, including retries. If Homebox reports that a connection is at capacity, wait a moment and try again.
@@ -27,6 +29,11 @@ Choose **Local server** and enter an address reachable from Homebox, for example
 1. Review **Overview** for existing deployment settings. Only matching keyless routes can be copied. Enter keys separately. A new draft starts with features disabled, so review which existing features would stop working.
 2. **Refresh models** uses the saved credential and can incur a request charge. You can also enter a model ID manually. For OpenRouter tag suggestions choose the `decisions` operation and a model supporting Decisions.
 3. Under **Model profiles**, choose the operation and enter the exact model ID. Set dimensions and query options for embeddings or the output format and token budget for extraction. Save. Select a feature and one to five saved profiles, consent to sending synthetic examples and run the test or comparison. Inspect the measured latency, capabilities and usage. A comparison leaves assignments unchanged. An override needs a reason and cannot replace a successful test.
+   A failed test shows the HTTP status and the reason in fixed words, for example that the provider does not know the model at that address or that the key may not use it. Homebox does not store or show the provider's own error text.
+
+   What an image or region model can do is decided by its test, not by its name. An image profile passes only when the image, the text and both halves of a joint input each change the result. You can enter any model ID. A model that the provider documents for one purpose, such as a reranker, is offered for that purpose only.
+
+   Workers AI serves some models only at the model's own endpoint, not at its OpenAI-compatible one. EmbeddingGemma 2 text embeddings are an example. For such a model choose **The model's own endpoint** under **Request format**. That format has no query or document task.
 4. Under **Assignments**, choose a default profile for each desired feature. Only Garage accepts user-selectable alternatives. Grant the minimum fields needed. Text search and reranking require search queries and at least one document field. Tag decisions require the name and tag paths. Invoice capture requires documents and photos. Odometer capture requires photos. Image, crop and cross-modal capabilities have separate tests.
 5. Save and choose **Review changes**. Check each recipient, model and data category. Approve each changed flow and confirm any permanent clearing before applying. A concurrent edit invalidates the preview. Reload and review the changes again.
 
@@ -38,7 +45,26 @@ Active catalogs refresh when stale at startup and after apply, then about every 
 
 Usage is aggregated by UTC day, feature and profile. Filter by member UUID when diagnosing quotas. Reservations and network attempts are counted separately. Requests can exhaust a daily allowance even when a later step fails. Usage and administrative audit records have a 90-day retention target.
 
-**Usage and costs** shows activity and lets you enter a warning, a hard monthly limit and an estimated upper cost per request for each model. Amounts are integer millionths of a US dollar. Enter 400 for $0.0004 per request, zero for a free model or leave it blank for unknown pricing. A zero collection limit disables the cap. A hard limit blocks unpriced requests. Enter a separate **Catalog request** price for model discovery, including zero if listing models is free. Retries can incur additional charges. Check actual costs with your provider.
+### What a request cost
+
+Homebox records the cost of each request from the best source it has:
+
+1. **Reported by provider.** OpenRouter states the cost of each request in its reply. Homebox records that amount as the actual cost. When you use your own provider key through OpenRouter, the amount includes the provider's charge only if OpenRouter reports it. Otherwise the cost is unknown.
+2. **Estimated from your price.** If the reply states no cost, Homebox uses the cost per request you entered for the model.
+3. **Estimated from the listed price.** If you entered no price, Homebox uses the price in the provider's model list for a successful request. It prices the model that answered, which can differ from the ID you asked for when that ID is an alias. Homebox makes no estimate when a charge may apply that the reply does not measure, such as an image rate on a request that carries an image, or a charge for reasoning or web search on a generated reply.
+4. **Unknown.** Otherwise the cost is unknown. Unknown is never counted as free. Workers AI reports no cost and has no price list, so its requests are unknown unless you enter a price.
+
+A test result shows the amount with its source, and the model that answered when it differs from the one requested. **Cost this month** in the overview is the known cost of finished requests. It states how much of that amount is estimated and how many requests it leaves out because their cost is unknown. A request that was sent but never recorded as finished, for example because Homebox stopped, counts as unknown. The usage table has the same figures for each day, feature and profile.
+
+The OpenRouter model list covers every kind of model, including embedding, image and reranking models, and shows each model's listed price. A listed price is an estimate. It can leave out charges that depend on the request.
+
+### Limits
+
+**Usage and costs** lets you enter a warning, a hard monthly limit and the most one request can cost for each model. Amounts are integer millionths of a US dollar. Enter 400 for $0.0004 per request, zero for a free model or leave it blank for unknown pricing. A zero collection limit disables the cap.
+
+A hard limit needs the amount you entered. Before a request is sent, Homebox reserves that amount, and it blocks a request to a model without one. Neither a listed price nor a cost reported earlier lets a request through a limit. After the reply, the reported cost replaces the reservation. The page shows the amount counted against the limit separately from the cost, because it includes amounts reserved for requests that have not finished.
+
+Enter a separate **Catalog request** price for model discovery, including zero if listing models is free. Retries can incur additional charges. Check actual costs with your provider.
 
 ## Index changes and recovery
 

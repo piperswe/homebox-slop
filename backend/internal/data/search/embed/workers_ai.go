@@ -27,8 +27,11 @@ func WorkersAIRerankScore(logit float64) float64 {
 type WorkersAIClient struct {
 	endpoint, key, model string
 	client               *http.Client
-	mu                   sync.Mutex
-	blockedUntil         time.Time
+	// managed clients also accept the documented reply without the REST
+	// envelope. Their transport has already rejected every failed request.
+	managed      bool
+	mu           sync.Mutex
+	blockedUntil time.Time
 }
 
 var errWorkersAICooldown = errors.New("workers AI quota/capacity cooldown")
@@ -93,15 +96,22 @@ func (c *WorkersAIClient) send(req *http.Request, output any) error {
 		return inferenceHTTPError(resp, inferenceTransportError(fmt.Errorf("workers AI invalid response size"), err), false, false)
 	}
 	var envelope struct {
-		Success bool            `json:"success"`
+		Success *bool           `json:"success"`
 		Result  json.RawMessage `json:"result"`
 	}
 	err = json.Unmarshal(data, &envelope)
-	if resp.StatusCode != http.StatusOK || err != nil || !envelope.Success || len(envelope.Result) == 0 || string(envelope.Result) == "null" {
-		return inferenceHTTPError(resp, fmt.Errorf("workers AI inference failed (HTTP %d)", resp.StatusCode), false, false)
+	if c.managed && resp.StatusCode == http.StatusOK && err == nil && envelope.Success == nil {
+		envelope.Success, envelope.Result = new(true), data
+	}
+	if resp.StatusCode != http.StatusOK || err != nil || envelope.Success == nil || !*envelope.Success || len(envelope.Result) == 0 || string(envelope.Result) == "null" {
+		failure := inferenceHTTPError(resp, fmt.Errorf("workers AI inference failed (HTTP %d)", resp.StatusCode), false, false)
+		if resp.StatusCode == http.StatusOK {
+			failure = fmt.Errorf("%w: %w", failure, ErrInvalidResponse)
+		}
+		return failure
 	}
 	if err = json.Unmarshal(envelope.Result, output); err != nil {
-		return fmt.Errorf("workers AI invalid result")
+		return fmt.Errorf("workers AI invalid result: %w", ErrInvalidResponse)
 	}
 	return nil
 }
@@ -158,12 +168,12 @@ func (p *WorkersAIRegionProvider) RegionsForIdentity(ctx context.Context, data [
 	}
 	if response.Result != nil {
 		if response.Objects != nil {
-			return nil, fmt.Errorf("ambiguous Workers AI detection response")
+			return nil, fmt.Errorf("ambiguous Workers AI detection response: %w", ErrInvalidResponse)
 		}
 		response.detection = *response.Result
 	}
 	if response.Objects == nil || len(*response.Objects) > maxObjects {
-		return nil, fmt.Errorf("invalid Workers AI detection response")
+		return nil, fmt.Errorf("invalid Workers AI detection response: %w", ErrInvalidResponse)
 	}
 	regions := []Region{}
 	validCoordinates := 0
@@ -185,7 +195,7 @@ func (p *WorkersAIRegionProvider) RegionsForIdentity(ctx context.Context, data [
 	// A successful detection smaller than the minimum crop size isn't a
 	// provider error. Allow geometry/whole-photo fallback and cache completion.
 	if len(*response.Objects) > 0 && validCoordinates == 0 {
-		return nil, fmt.Errorf("invalid workers AI boxes")
+		return nil, fmt.Errorf("invalid workers AI boxes: %w", ErrInvalidResponse)
 	}
 	return regions, nil
 }
@@ -205,6 +215,9 @@ type WorkersAIImageProvider struct {
 	inference  *WorkersAIClient
 	dimensions int
 }
+
+// model is the exact ID a reply must name when it names one.
+func (p *WorkersAIImageProvider) model() string { return p.inference.model }
 
 func NewWorkersAIImageProvider(cfg config.EmbeddingConf) *WorkersAIImageProvider {
 	if !cfg.RobustSearch() || !cfg.ImageSearch || !cfg.ImageAllowRemote || cfg.ImageProvider != config.WorkersAIProvider {
@@ -254,27 +267,15 @@ func (p *WorkersAIImageProvider) embed(ctx context.Context, input map[string]any
 	var result struct {
 		Model string `json:"model"`
 		Data  []struct {
-			Index     *int      `json:"index"`
-			Embedding []float32 `json:"embedding"`
+			Index     *int       `json:"index"`
+			Embedding []*float32 `json:"embedding"`
 		} `json:"data"`
 	}
 	if err := p.inference.Call(ctx, input, &result); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrImageProvider, err)
 	}
-	if len(result.Data) != 1 || result.Data[0].Index == nil || *result.Data[0].Index != 0 || len(result.Data[0].Embedding) != p.dimensions || (result.Model != "" && result.Model != config.WorkersAIImageModel) {
-		return nil, fmt.Errorf("%w: invalid Workers AI embedding shape", ErrImageProvider)
+	if len(result.Data) != 1 || result.Data[0].Index == nil || *result.Data[0].Index != 0 || (result.Model != "" && result.Model != p.model()) {
+		return nil, invalidImage("unexpected Workers AI model or shape")
 	}
-	vec := result.Data[0].Embedding
-	var norm float64
-	for _, v := range vec {
-		f := float64(v)
-		if math.IsNaN(f) || math.IsInf(f, 0) {
-			return nil, fmt.Errorf("%w: invalid Workers AI vector", ErrImageProvider)
-		}
-		norm += f * f
-	}
-	if norm == 0 {
-		return nil, fmt.Errorf("%w: zero Workers AI vector", ErrImageProvider)
-	}
-	return Normalize(vec), nil
+	return unitVector(result.Data[0].Embedding, p.dimensions)
 }

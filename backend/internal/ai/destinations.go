@@ -76,17 +76,16 @@ func digest(value any) string {
 var accountID = regexp.MustCompile(`^[a-fA-F0-9]{32}$`)
 
 func (g Target) validEndpoint() bool {
-	if _, ok := reviewedContracts()[g.Provider]; !ok {
+	c, ok := contracts[g.Provider]
+	if !ok {
 		return false
 	}
-	if g.Provider != providerWorkers && g.Account != "" {
+	account := strings.Contains(c.origin, "{account}")
+	if account != (g.Account != "") {
 		return false
 	}
-	switch g.Provider {
-	case providerRouter, providerGemini:
-		return g.Endpoint == "https://openrouter.ai/api/v1" && g.Source != sourceKeyless && len(g.Networks) == 0
-	case providerWorkers:
-		return accountID.MatchString(g.Account) && g.Endpoint == "https://api.cloudflare.com/client/v4/accounts/"+g.Account+"/ai" && g.Source != sourceKeyless && len(g.Networks) == 0
+	if c.origin != "" {
+		return (!account || accountID.MatchString(g.Account)) && g.Endpoint == strings.ReplaceAll(c.origin, "{account}", g.Account) && g.Source != sourceKeyless && len(g.Networks) == 0
 	}
 	for _, cidr := range g.Networks {
 		prefix, err := netip.ParsePrefix(cidr)
@@ -182,14 +181,13 @@ func validHost(endpoint string, local bool) bool {
 
 func template(provider string) Target {
 	g := Target{ID: provider, Provider: provider, Source: sourceSecret, Timeout: 60, Concurrency: 8, Attempts: 3, Version: 1}
-	switch provider {
-	case providerRouter, providerGemini:
-		g.Endpoint = "https://openrouter.ai/api/v1"
-	case protocolOpenAI:
-		g.Endpoint = "https://api.openai.com/v1"
+	c := contracts[provider]
+	g.Endpoint = c.base
+	if !strings.Contains(c.origin, "{account}") && c.origin != "" {
+		g.Endpoint = c.origin
 	}
 	for _, r := range Requirements() {
-		if slices.ContainsFunc(r.Operations, func(op string) bool { return slices.Contains(reviewedContracts()[provider].operations, op) }) {
+		if slices.ContainsFunc(r.Operations, func(op string) bool { return slices.Contains(c.operations, op) }) {
 			g.Features = append(g.Features, r.Feature)
 			for _, d := range r.Data {
 				if !slices.Contains(g.Data, d) {
