@@ -1,0 +1,37 @@
+backend/internal/mcp/tools/placement.go
+  s_163f67dba28edd::t_0c84fa27d947e5 50-53,56-64
+backend/internal/mcp/tools/reporting.go
+  s_163f67dba28edd::t_7dd541fc9ee599 513,685
+  s_163f67dba28edd::t_0c84fa27d947e5 361,366,388-391,476,481-482,493,551
+backend/internal/mcp/skills/inventory-valuation/SKILL.md
+  s_163f67dba28edd::t_7dd541fc9ee599 10
+backend/internal/mcp/tools/locations.go
+  s_163f67dba28edd::t_0c84fa27d947e5 16,32,78,93
+backend/internal/mcp/skills/inventory-insurance/SKILL.md
+  s_163f67dba28edd::t_7dd541fc9ee599 13,15,18
+backend/internal/mcp/tools/group.go
+  s_163f67dba28edd::t_0c84fa27d947e5 125,138,151,164
+backend/internal/mcp/tools/tags.go
+  s_163f67dba28edd::t_0c84fa27d947e5 56,81
+backend/app/api/totals_agree_test.go
+  s_163f67dba28edd::t_3fc5bf23114c74 31
+  s_163f67dba28edd::t_0be568aa00b402 1-30,32-129
+backend/app/api/mcp_exact_location_test.go
+  s_163f67dba28edd::t_0be568aa00b402 18-19,21-23,25-33,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e57bee8a67d3281d040a263fd5a431f6f77df8b9",
+  "prompts": {},
+  "sessions": {
+    "s_163f67dba28edd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "891c89a1-6d67-4f1b-be49-f9864c2e24b7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
