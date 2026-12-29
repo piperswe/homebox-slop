@@ -1144,19 +1144,28 @@ for (const status of [500, 502]) {
       data: { name: group.name, currency: group.currency, garage: { enabled: true } },
     });
     expect(configured.ok()).toBeTruthy();
-    let failures = 0;
-    await page.route("**/api/v1/groups", async route => {
-      const request = route.request();
-      if (request.method() === "GET" && request.headers()["x-tenant"] === group.id && failures === 0) {
-        failures++;
+    const groupPath = (url: URL) => url.pathname === "/api/v1/groups";
+    async function isFeatureLookup(request: Request) {
+      return request.method() === "GET" && (await request.headerValue("x-tenant")) === group.id;
+    }
+    let injected = false;
+    await page.route(groupPath, async route => {
+      if ((await isFeatureLookup(route.request())) && !injected) {
+        injected = true;
         await route.fulfill({ status, json: { error: "temporarily unavailable" } });
         return;
       }
       await route.continue();
     });
+    const failure = page.waitForResponse(
+      async response =>
+        groupPath(new URL(response.url())) &&
+        response.status() === status &&
+        (await isFeatureLookup(response.request()))
+    );
     await page.goto("/home");
+    await failure;
     await expect(page.getByRole("link", { name: "Garage", exact: true }).first()).toBeVisible();
-    expect(failures).toBe(1);
     await page.keyboard.press("Control+Backquote");
     await expect(
       page.getByRole("dialog", { name: "Quick menu" }).getByRole("option", { name: "Garage" })
