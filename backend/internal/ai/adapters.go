@@ -272,7 +272,7 @@ func (b Binding) generate(ctx context.Context, body []byte) ([]byte, error) {
 		messages := m["messages"].([]any)
 		system := messages[0].(map[string]any)
 		system["content"] = system["content"].(string) + " Return only JSON matching " + string(format)
-		m["response_format"] = map[string]string{"type": "json_object"}
+		m["response_format"] = map[string]any{"type": "json_object"}
 	}
 	if p.Operation == opResponses {
 		asResponses(m, p)

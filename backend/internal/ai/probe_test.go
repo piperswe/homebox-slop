@@ -73,3 +73,54 @@ func TestProfileEvidence(t *testing.T) {
 		})
 	}
 }
+
+func TestResponsesCaptureProbe(t *testing.T) {
+	for _, mode := range []string{"json_object", "json_schema"} {
+		t.Run(mode, func(t *testing.T) {
+			type request struct {
+				Text  struct{ Format map[string]any }
+				Input []struct {
+					Role    string
+					Content json.RawMessage
+				}
+				ResponseFormat json.RawMessage `json:"response_format"`
+			}
+			sent := make(chan request, 1)
+			rt := mockRuntime(t, config.DriverSqlite3, func(w http.ResponseWriter, r *http.Request) {
+				var body request
+				if r.URL.Path != "/v1/responses" || json.NewDecoder(r.Body).Decode(&body) != nil {
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				sent <- body
+				_, _ = fmt.Fprint(w, `{"id":"resp_1","object":"response","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"fields\":[{\"kind\":\"total\",\"value\":\"125.00\",\"page\":1,\"uncertain\":false}]}"}]}]}`)
+			})
+			ctx := t.Context()
+			scope := addScope(t, rt.db)
+			grant := &rt.policy.Grants[0]
+			grant.Source, grant.Features, grant.Data = sourceKeyless, []string{FeatureInvoice}, []string{"documents", "photos"}
+			d := testDraft()
+			d.Profiles[0] = Profile{ID: "p1", Name: "Receipt", Connection: "one", Model: "private/reader", Operation: opResponses, OutputMode: mode, OutputLimit: 2000}
+			d.Assignments = map[string]Assignment{FeatureInvoice: {Mode: ModeAssigned, Profile: "p1", Data: grant.Data}}
+			version, err := rt.SaveDraft(ctx, scope, 0, d)
+			require.NoError(t, err)
+			result, err := rt.Probe(ctx, scope, version, FeatureInvoice, "p1", true)
+			require.NoError(t, err)
+			require.Equal(t, supportedStatus, result.Status)
+			require.Equal(t, 1, result.Attempts)
+			body := <-sent
+			require.Nil(t, body.ResponseFormat)
+			require.Len(t, body.Input, 2)
+			require.Equal(t, "system", body.Input[0].Role)
+			require.Contains(t, string(body.Input[1].Content), "input_image")
+			require.Equal(t, mode, body.Text.Format["type"])
+			if mode == "json_object" {
+				require.Len(t, body.Text.Format, 1)
+				require.Contains(t, string(body.Input[0].Content), "garage_capture")
+			} else {
+				require.Equal(t, "garage_capture", body.Text.Format["name"])
+				require.Contains(t, body.Text.Format, "schema")
+			}
+		})
+	}
+}
