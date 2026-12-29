@@ -11,7 +11,6 @@ import (
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
-	"github.com/pressly/goose/v3"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -104,16 +103,7 @@ func normalizeDatabaseDriver(driver string) string {
 
 // runMigrations applies all pending goose migrations for the given driver.
 func runMigrations(c *ent.Client, driver string) error {
-	migrationsFs, err := migrations.Migrations(driver)
-	if err != nil {
-		return fmt.Errorf("failed to get migrations for %s: %w", driver, err)
-	}
-	goose.SetBaseFS(migrationsFs)
-	if err := goose.SetDialect(driver); err != nil {
-		log.Error().Str("driver", driver).Msg("unsupported database driver")
-		return fmt.Errorf("unsupported database driver: %s", driver)
-	}
-	if err := goose.Up(c.Sql(), driver); err != nil {
+	if err := migrations.Up(context.Background(), c.Sql(), driver); err != nil {
 		log.Error().Err(err).Msg("failed to migrate database")
 		return err
 	}

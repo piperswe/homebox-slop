@@ -1,724 +1,1006 @@
 {
-    "collection": {
-        "copy_invite": "Davet Bağlantısını Kopyala",
-        "create_invite": "Davet Oluştur",
-        "delete_collection": "Koleksiyonu Sil",
-        "delete_confirm": "Bu koleksiyonu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
-        "deleted_collection": "Koleksiyon silindi.",
-        "invite_token": "Token",
-        "invite_token_hidden": "Artık görünmüyor",
-        "invite_token_warning": "Davet tokenları yalnızca bir kez gösterilir. Bağlantıyı şimdi kopyalayın; bu sayfadan ayrıldıktan veya sayfayı yeniledikten sonra bu tokenı tekrar görüntüleyemezsiniz.",
-        "invites": "Davetler",
-        "invites_delete_confirm": "Bu daveti silmek istediğinizden emin misiniz?",
-        "leave_collection": "Koleksiyondan Ayrıl",
-        "leave_confirm": "Bu koleksiyondan ayrılmak istediğinizden emin misiniz?",
-        "left_collection": "Koleksiyondan ayrıldınız.",
-        "manage_collection": "Koleksiyonu Yönet",
-        "members": {
-            "cannot_remove_last": "Son üyeyi çıkaramazsınız.",
-            "email": "E-posta",
-            "empty": "Bu koleksiyonda henüz üye yok.",
-            "member": "Üye",
-            "name": "İsim",
-            "owner": "Sahip",
-            "remove_confirm": "Bu üyeyi çıkarmak istediğinizden emin misiniz?",
-            "removed": "Üye çıkarıldı",
-            "role": "Rol"
-        },
-        "no_collections": {
-            "create": "Yeni bir koleksiyon oluştur",
-            "join": "Mevcut bir koleksiyona katıl",
-            "message": "Bir koleksiyonun parçası değilsiniz. Eşyalarınız için yeni bir koleksiyon oluşturun veya davet edildiğiniz bir koleksiyona katılın.",
-            "title": "Koleksiyon Bulunamadı"
-        },
-        "no_invites": "Davet yok",
-        "remaining_uses": "Kalan kullanım",
-        "tabs": {
-            "entity_types": "Varlık Türleri",
-            "invites": "Davetler",
-            "members": "Üyeler",
-            "notifiers": "Bildirimler",
-            "settings": "Ayarlar",
-            "tools": "Araçlar"
-        },
-        "uses": "Kullanımlar"
+  "collection": {
+    "copy_invite": "Davet Bağlantısını Kopyala",
+    "create_invite": "Davet Oluştur",
+    "delete_collection": "Koleksiyonu Sil",
+    "delete_confirm": "Bu koleksiyonu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "deleted_collection": "Koleksiyon silindi.",
+    "expires_at": "Son Geçerlilik",
+    "invite_token": "Token",
+    "invite_token_hidden": "Artık görünmüyor",
+    "invite_token_warning": "Davet tokenları yalnızca bir kez gösterilir. Bağlantıyı şimdi kopyalayın; bu sayfadan ayrıldıktan veya sayfayı yeniledikten sonra bu tokenı tekrar görüntüleyemezsiniz.",
+    "invites": "Davetler",
+    "invites_delete_confirm": "Bu daveti silmek istediğinizden emin misiniz?",
+    "leave_collection": "Koleksiyondan Ayrıl",
+    "leave_confirm": "Bu koleksiyondan ayrılmak istediğinizden emin misiniz?",
+    "left_collection": "Koleksiyondan ayrıldınız.",
+    "manage_collection": "Koleksiyonu Yönet",
+    "members": {
+      "cannot_remove_last": "Son üyeyi çıkaramazsınız.",
+      "email": "E-posta",
+      "empty": "Bu koleksiyonda henüz üye yok.",
+      "member": "Üye",
+      "name": "İsim",
+      "owner": "Sahip",
+      "remove_confirm": "Bu üyeyi çıkarmak istediğinizden emin misiniz?",
+      "removed": "Üye çıkarıldı",
+      "role": "Rol"
     },
-    "components": {
-        "app": {
-            "create_modal": {
-                "createAndAddAnother": "Başka bir tane oluşturmak ve eklemek için {shiftKey} + {enterKey} tuşlarını kullanın.",
-                "enter": "Giriş",
-                "shift": "Üst Karakter"
-            },
-            "import_dialog": {
-                "change_warning": "Mevcut import_refs ile içe aktarmaların davranışı değişti. CSV dosyasında bir import_ref varsa, \nöğe CSV dosyasındaki değerlerle güncellenecektir.",
-                "description": "Öğelerinizi, etiketlerinizi ve konumlarınızı içeren bir CSV dosyasını içe aktarın. Daha fazla\nbilgi için dökümanları okuyun.",
-                "title": "CSV dosyasını içeri aktar",
-                "toast": {
-                    "import_failed": "İçe aktarım başarısız. Lütfen daha sonra tekrar deneyin.",
-                    "import_success": "İçe aktarma başarılı!",
-                    "please_select_file": "Lütfen içe aktarılacak dosyayı seçin."
-                }
-            },
-            "outdated": {
-                "current_version": "Güncel Sürüm",
-                "dismiss": "Yoksay",
-                "latest_version": "Son Sürüm",
-                "new_version_available": "Yeni sürüm mevcut",
-                "new_version_available_link": "Sürüm notlarını görüntülemek için buraya tıklayın"
-            }
-        },
-        "collection": {
-            "create_modal": {
-                "name_label": "Koleksiyon Adı",
-                "title": "Koleksiyon Oluştur",
-                "toast": {
-                    "already_creating": "Zaten bir koleksiyon oluşturuluyor",
-                    "create_failed": "Koleksiyon oluşturulamadı",
-                    "create_success": "Koleksiyon oluşturuldu",
-                    "please_enter_name": "Lütfen bir koleksiyon adı girin"
-                }
-            },
-            "invite_create_modal": {
-                "toast": {
-                    "invalid_expiry_missing": "Lütfen bir son geçerlilik tarihi ve saati seçin.",
-                    "invalid_expiry_past": "Son geçerlilik tarihi gelecekte bir tarih olmalıdır.",
-                    "invalid_uses": "Kullanım sayısı 1 ile 100 arasında bir sayı olmalıdır."
-                }
-            },
-            "join_modal": {
-                "invite_code_label": "Koleksiyon Davet Kodu",
-                "invites_should_look_like": "Davetler şu şekilde görünmelidir:",
-                "join": "Koleksiyona Katıl",
-                "no_invite_code_create_one": "Davet kodu yok mu? Bunun yerine yeni bir koleksiyon oluşturun",
-                "title": "Koleksiyona Katıl",
-                "toast": {
-                    "already_joining": "Zaten bir koleksiyona katılıyorsunuz",
-                    "join_failed": "Koleksiyona katılım başarısız oldu",
-                    "join_success": "Koleksiyona katılındı",
-                    "please_enter_valid_join_code": "Lütfen geçerli bir koleksiyon davet kodu girin"
-                }
-            },
-            "selector": {
-                "collection_options": "Koleksiyon Seçenekleri",
-                "create_collection": "Yeni Koleksiyon Oluştur",
-                "join_collection": "Mevcut Koleksiyona Katıl",
-                "no_collection_found": "Koleksiyon bulunamadı",
-                "search_collections": "Koleksiyon Ara…",
-                "select_collection": "Koleksiyon Seç",
-                "your_collections": "Koleksiyonlarınız"
-            }
-        },
-        "color_selector": {
-            "clear": "Rengi temizle",
-            "color": "Renk",
-            "no_color": "Renksiz",
-            "no_color_selected": "Renk seçilmedi",
-            "randomize": "Rastgele renk"
-        },
-        "entity": {
-            "create_modal": {
-                "clear_template": "Şablonu Temizle",
-                "delete_photo": "Fotoğrafı Sil",
-                "entity_description": "{type} Açıklaması",
-                "entity_name": "{type} Adı",
-                "entity_photo": "{type} Fotoğrafı 📷",
-                "entity_quantity": "{type} Miktarı",
-                "item_selector_no_results_text": "Aramak için yazın…",
-                "parent_item": "Üst Öğe",
-                "product_tooltip_input_barcode": "Manuel olarak sağlanan barkod ile otomatik doldur",
-                "product_tooltip_scan_barcode": "📷 ile barkod kullanarak otomatik doldur",
-                "rotate_photo": "Fotoğrafı Döndür",
-                "toast": {
-                    "already_creating": "Zaten bir {type} oluşturuluyor",
-                    "create_failed": "{type} oluşturulamadı",
-                    "create_success": "{type} oluşturuldu",
-                    "failed_load_parent": "Üst öğe yüklenemedi - lütfen manuel olarak seçin",
-                    "no_canvas_support": "Tarayıcınız canvas işlemlerini desteklemiyor",
-                    "please_select_entity_type": "Lütfen bir varlık türü seçin.",
-                    "please_select_location": "Lütfen bir konum seçin.",
-                    "rotate_failed": "Görüntü döndürülemedi: { error }",
-                    "rotate_process_failed": "Döndürülen görüntü işlenemedi",
-                    "upload_failed": "Fotoğraf yüklenemedi: { photoName }"
-                },
-                "upload_photos": "Fotoğrafları Yükle",
-                "uploaded": "Yüklenen Fotoğraf"
-            },
-            "selector": {
-                "placeholder": "Bir tür seçin…"
-            }
-        },
-        "entityTypes": {
-            "card": {
-                "actions": {
-                    "delete": "Sil"
-                },
-                "badge_container": "Konteyner",
-                "default_template": "Varsayılan şablon: {name}",
-                "tooltip": {
-                    "delete": "Sil",
-                    "edit": "Düzenle"
-                }
-            },
-            "confirm": {
-                "convert_item_to_location": "Bir öğe türünü bir konum türüne dönüştürmek, bu türü kullanan varlıklar için alanların kaybına neden olacaktır. Devam etmek istediğinizden emin misiniz?",
-                "delete_entity_type": "\"{name}\" öğesini silmek istediğinizden emin misiniz?"
-            },
-            "create_dialog": {
-                "button": "Oluştur",
-                "is_container_location_type_label": "Bir konteyner / konum türüdür",
-                "name_label": "İsim",
-                "title": "Varlık Türü Oluştur"
-            },
-            "page": {
-                "create": "Oluştur",
-                "empty_button": "Varlık Türü Oluştur",
-                "empty_title": "Henüz tanımlanmış bir varlık türü yok.",
-                "title": "Varlık Türleri"
-            },
-            "toasts": {
-                "create_failed": "Varlık türü oluşturulamadı",
-                "create_success": "Varlık türü oluşturuldu",
-                "delete_confirm_failed": "Varlık türü silinemedi. Hiçbir varlığın bu türü kullanmadığundan emin olun.",
-                "delete_success": "Varlık türü silindi",
-                "name_required": "İsim gereklidir",
-                "update_failed": "Varlık türü güncellenemedi"
-            }
-        },
-        "form": {
-            "password": {
-                "toggle_show": "Şifreyi Göster/Gizle"
-            }
-        },
-        "global": {
-            "copy_text": {
-                "documentation": "dokümantasyon",
-                "failed_to_copy": "Metin panoya kopyalanamadı",
-                "https_required": "çünkü HTTPS gereklidir",
-                "learn_more": "Daha fazla bilgi edinmek için"
-            },
-            "date_time": {
-                "ago": "{0} önce",
-                "days": "gün",
-                "hour": "saat",
-                "hours": "saat",
-                "in": "{0} içinde",
-                "just-now": "az önce",
-                "last-month": "geçen ay",
-                "last-week": "geçen hafta",
-                "last-year": "geçen yıl",
-                "minute": "dakika",
-                "minutes": "dakika",
-                "months": "ay",
-                "next-month": "gelecek ay",
-                "next-week": "gelecek hafta",
-                "next-year": "gelecek yıl",
-                "second": "saniye",
-                "seconds": "saniye",
-                "tomorrow": "yarın",
-                "week": "hafta",
-                "weeks": "hafta",
-                "years": "yıl",
-                "yesterday": "dün"
-            },
-            "label_maker": {
-                "browser_print": "Tarayıcıdan Yazdır",
-                "confirm_description": "Bu etiketi yazdırmak istediğinizden emin misiniz?",
-                "download": "Etiketi İndir",
-                "print": "Etiketi yazdır",
-                "server_print": "Sunucuda yazdır",
-                "titles": "Etiketler",
-                "toast": {
-                    "load_status_failed": "Durum yüklenemedi",
-                    "print_failed": "Etiket yazdırma başarısız",
-                    "print_success": "Etiket yazdırıldı"
-                }
-            },
-            "page_qr_code": {
-                "page_url": "Sayfa URL'si",
-                "qr_tooltip": "QR Kodu Göster"
-            },
-            "password_score": {
-                "password_strength": "Şifre güvenlik seviyesi"
-            }
-        },
-        "item": {
-            "attachments_list": {
-                "download": "İndir",
-                "open_new_tab": "Yeni sekmede aç"
-            },
-            "product_import": {
-                "barcode": "Ürün barkodu",
-                "db_source": "Veritabanı kaynağı",
-                "error_exception": "Barkoddaki ürün bulunurken bir hata meydana geldi: ",
-                "error_invalid_barcode": "Geçersiz barkod girildi",
-                "error_not_found": "Girilen barkoda ait ürün bulunamadı.",
-                "search_item": "Ürün ara",
-                "title": "Ürünü içe aktar"
-            },
-            "selector": {
-                "clear": "Öğe Seçimini Temizle",
-                "no_results": "Sonuç Bulunamadı",
-                "placeholder": "Seç…",
-                "search_placeholder": "Aramak için yazın…",
-                "searching": "Aranıyor…"
-            },
-            "view": {
-                "change_details": {
-                    "add_tags": "Etiketler Ekle",
-                    "failed_to_update_item": "Ürün güncellemesi başarısız oldu",
-                    "remove_tags": "Etiketleri Kaldır",
-                    "title": "Ürün detaylarını değiştir"
-                },
-                "selectable": {
-                    "card": "Kart",
-                    "items": "Öğeler",
-                    "no_items": "Görüntülenecek Öge Yok",
-                    "select_all": "Hepsini Seç",
-                    "select_card": "Kart Seç",
-                    "select_row": "Satır Seç",
-                    "table": "Tablo"
-                },
-                "table": {
-                    "dropdown": {
-                        "actions": "Eylemler",
-                        "change_location": "Bölge Değiştir",
-                        "change_location_success": "Bölge Değişti",
-                        "create_maintenance_item": "Ürün için Bakım Girişi Oluştur",
-                        "create_maintenance_selected": "Seçili Ürünler için Bakım Girişi Oluştur",
-                        "create_maintenance_success": "Bakım Girişi Oluşturuldu",
-                        "delete_confirmation": "Seçili ürünleri silmek istediğine emin misin? Bu işlem geri alınamaz.",
-                        "delete_item": "Ürünü Sil",
-                        "delete_selected": "Seçili Ürünleri Sil",
-                        "download_csv": "Tabloyu CSV Olarak İndir",
-                        "download_json": "Tabloyu JSON Olarak İndir",
-                        "duplicate_item": "Ürünü Çoğalt",
-                        "duplicate_selected": "Seçilen Ürünleri Çoğalt",
-                        "error_deleting": "Ürün Silinirken Hata Oldu",
-                        "error_duplicating": "Ürün Çoğaltılırken Hata Oldu",
-                        "open_menu": "Menüyü aç",
-                        "open_multi_tab_warning": "Güvenlik sebepleri nedeniyle bir browserda birden fazla sekme açılması yasak. Bunu değiştirmek için dokümantasyona bakın:",
-                        "toggle_expand": "Genişletmeyi Aç/Kapat",
-                        "view_item": "Ürünü göster",
-                        "view_items": "Ürünleri göster"
-                    },
-                    "headers": "Başlıklar",
-                    "page": "Sayfa",
-                    "quick_actions": "Hızlı İşlemleri ve Seçimi Etkinleştir",
-                    "rows_per_page": "Sayfa başına satır sayısı",
-                    "selected_rows": "{total} satırda {selected} tanesi seçildi.",
-                    "table_settings": "Tablo Ayarları",
-                    "view_item": "Ürünü Göster"
-                }
-            }
-        },
-        "location": {
-            "selector": {
-                "no_location_found": "Konum bulunamadı",
-                "parent_location": "Üst Konum",
-                "search_location": "Konumları Ara",
-                "select_location": "Konumu Seç"
-            },
-            "tree": {
-                "no_locations": "Mevcut konum yok. Navigasyon çubuğundaki\n.'<span class=\"link-primary\">'Oluştur'</span>' düğmesiyle yeni konumlar ekleyin."
-            }
-        },
-        "quick_menu": {
-            "no_results": "Sonuç bulunamadı.",
-            "shortcut_hint": "Bir eylemi hızlı bir şekilde seçmek için sayı tuşlarını kullanın."
+    "no_collections": {
+      "create": "Yeni bir koleksiyon oluştur",
+      "join": "Mevcut bir koleksiyona katıl",
+      "message": "Bir koleksiyonun parçası değilsiniz. Eşyalarınız için yeni bir koleksiyon oluşturun veya davet edildiğiniz bir koleksiyona katılın.",
+      "title": "Koleksiyon Bulunamadı"
+    },
+    "no_invites": "Davet yok",
+    "remaining_uses": "Kalan kullanım",
+    "tabs": {
+      "entity_types": "Varlık Türleri",
+      "invites": "Davetler",
+      "members": "Üyeler",
+      "notifiers": "Bildirimler",
+      "settings": "Ayarlar",
+      "tools": "Araçlar"
+    },
+    "uses": "Kullanımlar"
+  },
+  "components": {
+    "app": {
+      "create_modal": {
+        "createAndAddAnother": "Başka bir tane oluşturmak ve eklemek için {shiftKey} + {enterKey} tuşlarını kullanın.",
+        "enter": "Giriş",
+        "shift": "Üst Karakter"
+      },
+      "import_dialog": {
+        "change_warning": "Mevcut import_refs ile içe aktarmaların davranışı değişti. CSV dosyasında bir import_ref varsa, \nöğe CSV dosyasındaki değerlerle güncellenecektir.",
+        "description": "Öğelerinizi, etiketlerinizi ve konumlarınızı içeren bir CSV dosyasını içe aktarın. Daha fazla\nbilgi için dökümanları okuyun.",
+        "title": "CSV dosyasını içeri aktar",
+        "toast": {
+          "import_failed": "İçe aktarım başarısız. Lütfen daha sonra tekrar deneyin.",
+          "import_success": "İçe aktarma başarılı!",
+          "please_select_file": "Lütfen içe aktarılacak dosyayı seçin."
         }
+      },
+      "outdated": {
+        "current_version": "Güncel Sürüm",
+        "dismiss": "Yoksay",
+        "latest_version": "Son Sürüm",
+        "new_version_available": "Yeni sürüm mevcut",
+        "new_version_available_link": "Sürüm notlarını görüntülemek için buraya tıklayın"
+      }
     },
-    "errors": {
-        "api_failure": "Backend API çağrısı başarısız oldu: "
+    "collection": {
+      "create_modal": {
+        "name_label": "Koleksiyon Adı",
+        "title": "Koleksiyon Oluştur",
+        "toast": {
+          "already_creating": "Zaten bir koleksiyon oluşturuluyor",
+          "create_failed": "Koleksiyon oluşturulamadı",
+          "create_success": "Koleksiyon oluşturuldu",
+          "please_enter_name": "Lütfen bir koleksiyon adı girin"
+        }
+      },
+      "invite_create_modal": {
+        "toast": {
+          "invalid_expiry_missing": "Lütfen bir son geçerlilik tarihi ve saati seçin.",
+          "invalid_expiry_past": "Son geçerlilik tarihi gelecekte bir tarih olmalıdır.",
+          "invalid_uses": "Kullanım sayısı 1 ile 100 arasında bir sayı olmalıdır."
+        }
+      },
+      "join_modal": {
+        "invite_code_label": "Koleksiyon Davet Kodu",
+        "invites_should_look_like": "Davetler şu şekilde görünmelidir:",
+        "join": "Koleksiyona Katıl",
+        "no_invite_code_create_one": "Davet kodu yok mu? Bunun yerine yeni bir koleksiyon oluşturun",
+        "title": "Koleksiyona Katıl",
+        "toast": {
+          "already_joining": "Zaten bir koleksiyona katılıyorsunuz",
+          "join_failed": "Koleksiyona katılım başarısız oldu",
+          "join_success": "Koleksiyona katılındı",
+          "please_enter_valid_join_code": "Lütfen geçerli bir koleksiyon davet kodu girin"
+        }
+      },
+      "selector": {
+        "collection_options": "Koleksiyon Seçenekleri",
+        "create_collection": "Yeni Koleksiyon Oluştur",
+        "join_collection": "Mevcut Koleksiyona Katıl",
+        "no_collection_found": "Koleksiyon bulunamadı",
+        "search_collections": "Koleksiyon Ara…",
+        "select_collection": "Koleksiyon Seç",
+        "your_collections": "Koleksiyonlarınız"
+      }
+    },
+    "color_selector": {
+      "clear": "Rengi temizle",
+      "color": "Renk",
+      "no_color": "Renksiz",
+      "no_color_selected": "Renk seçilmedi",
+      "randomize": "Rastgele renk"
+    },
+    "entity": {
+      "create_modal": {
+        "clear_template": "Şablonu Temizle",
+        "delete_photo": "Fotoğrafı Sil",
+        "entity_description": "{type} Açıklaması",
+        "entity_name": "{type} Adı",
+        "entity_photo": "{type} Fotoğrafı 📷",
+        "entity_quantity": "{type} Miktarı",
+        "item_selector_no_results_text": "Aramak için yazın…",
+        "parent_item": "Üst Öğe",
+        "product_tooltip_input_barcode": "Manuel olarak sağlanan barkod ile otomatik doldur",
+        "product_tooltip_scan_barcode": "📷 ile barkod kullanarak otomatik doldur",
+        "rotate_photo": "Fotoğrafı Döndür",
+        "set_as_primary_photo": "{ isPrimary, select, true {Ana fotoğraf olmaktan çıkar} false {Ana fotoğraf olarak ayarla} other {Ana fotoğraf olarak ayarla}}",
+        "toast": {
+          "already_creating": "Zaten bir {type} oluşturuluyor",
+          "create_failed": "{type} oluşturulamadı",
+          "create_success": "{type} oluşturuldu",
+          "failed_load_parent": "Üst öğe yüklenemedi - lütfen manuel olarak seçin",
+          "no_canvas_support": "Tarayıcınız canvas işlemlerini desteklemiyor",
+          "please_select_entity_type": "Lütfen bir varlık türü seçin.",
+          "please_select_location": "Lütfen bir konum seçin.",
+          "rotate_failed": "Görüntü döndürülemedi: { error }",
+          "rotate_process_failed": "Döndürülen görüntü işlenemedi",
+          "some_photos_failed": "{count, plural, =0 {Yüklenecek fotoğraf yok.} =1 {1 fotoğraf yüklenemedi.} other {Bazı fotoğraflar yüklenemedi.}}",
+          "upload_failed": "Fotoğraf yüklenemedi: { photoName }",
+          "upload_success": "{count, plural, =0 {Hiç fotoğraf yüklenmedi.} =1 {Fotoğraf başarıyla yüklendi.} other {Tüm fotoğraflar başarıyla yüklendi.}}",
+          "uploading_photos": "{count, plural, =0 {Yüklenecek fotoğraf yok} =1 {1 fotoğraf yükleniyor…} other {{count} fotoğraf yükleniyor…}}"
+        },
+        "upload_photos": "Fotoğrafları Yükle",
+        "uploaded": "Yüklenen Fotoğraf"
+      },
+      "selector": {
+        "placeholder": "Bir tür seçin…"
+      }
+    },
+    "entityTypes": {
+      "card": {
+        "actions": {
+          "delete": "Sil"
+        },
+        "badge_container": "Konteyner",
+        "default_template": "Varsayılan şablon: {name}",
+        "tooltip": {
+          "delete": "Sil",
+          "edit": "Düzenle"
+        }
+      },
+      "confirm": {
+        "convert_item_to_location": "Bir öğe türünü bir konum türüne dönüştürmek, bu türü kullanan varlıklar için alanların kaybına neden olacaktır. Devam etmek istediğinizden emin misiniz?",
+        "delete_entity_type": "\"{name}\" öğesini silmek istediğinizden emin misiniz?"
+      },
+      "create_dialog": {
+        "button": "Oluştur",
+        "is_container_location_type_label": "Bir konteyner / konum türüdür",
+        "name_label": "İsim",
+        "title": "Varlık Türü Oluştur"
+      },
+      "page": {
+        "create": "Oluştur",
+        "empty_button": "Varlık Türü Oluştur",
+        "empty_title": "Henüz tanımlanmış bir varlık türü yok.",
+        "title": "Varlık Türleri"
+      },
+      "toasts": {
+        "create_failed": "Varlık türü oluşturulamadı",
+        "create_success": "Varlık türü oluşturuldu",
+        "delete_confirm_failed": "Varlık türü silinemedi. Hiçbir varlığın bu türü kullanmadığundan emin olun.",
+        "delete_success": "Varlık türü silindi",
+        "name_required": "İsim gereklidir",
+        "update_failed": "Varlık türü güncellenemedi",
+        "update_success": "Varlık türü güncellendi"
+      },
+      "update_dialog": {
+        "button": "Güncelle",
+        "is_container_location_type_label": "Kapsayıcı / konum türüdür",
+        "name_label": "İsim",
+        "title": "Varlık Türünü Güncelle"
+      }
+    },
+    "form": {
+      "min_length": "en az {min}",
+      "password": {
+        "toggle_show": "Şifreyi Göster/Gizle"
+      }
     },
     "global": {
-        "add": "Ekle",
-        "archived": "Arşivlendi",
-        "build": "Sürüm: { build }",
-        "cancel": "İptal",
-        "confirm": "Onaylayın",
-        "create": "Oluştur",
-        "create_and_add": "Oluştur ve Bir Tane Daha Ekle",
-        "create_subitem": "Alt Öğe Oluştur",
-        "created": "Oluşturuldu",
-        "delete": "Sil",
-        "delete_confirm": "Bu öğeyi silmek istediğinizden emin misiniz? ",
-        "demo_instance": "Bu bir tanıtım örneğidir",
-        "details": "Detaylar",
-        "duplicate": "Kopyala",
-        "edit": "Düzenle",
-        "email": "Elektronik posta",
-        "follow_dev": "Geliştiriciyi takip edin",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/{ version }\" target=\"_blank\"'>' Sürüm: { version } Yapı: { build }'</a>"
+      "copy_text": {
+        "continue": "Devam",
+        "documentation": "dokümantasyon",
+        "failed_to_copy": "Metin panoya kopyalanamadı",
+        "https_required": "çünkü HTTPS gereklidir",
+        "learn_more": "Daha fazla bilgi edinmek için"
+      },
+      "date_time": {
+        "ago": "{0} önce",
+        "days": "gün",
+        "hour": "saat",
+        "hours": "saat",
+        "in": "{0} içinde",
+        "just-now": "az önce",
+        "last-month": "geçen ay",
+        "last-week": "geçen hafta",
+        "last-year": "geçen yıl",
+        "minute": "dakika",
+        "minutes": "dakika",
+        "months": "ay",
+        "next-month": "gelecek ay",
+        "next-week": "gelecek hafta",
+        "next-year": "gelecek yıl",
+        "second": "saniye",
+        "seconds": "saniye",
+        "tomorrow": "yarın",
+        "week": "hafta",
+        "weeks": "hafta",
+        "years": "yıl",
+        "yesterday": "dün"
+      },
+      "page_qr_code": {
+        "page_url": "Sayfa URL'si",
+        "qr_tooltip": "QR Kodu Göster"
+      },
+      "password_score": {
+        "does_not_meet_requirement": "Şifre güvenlik gereksinimini karşılamıyor",
+        "password_strength": "Şifre güvenlik seviyesi"
+      }
+    },
+    "item": {
+      "attachments_list": {
+        "download": "İndir",
+        "open_new_tab": "Yeni sekmede aç"
+      },
+      "product_import": {
+        "barcode": "Ürün barkodu",
+        "db_source": "Veritabanı kaynağı",
+        "error_exception": "Barkoddaki ürün bulunurken bir hata meydana geldi: ",
+        "error_invalid_barcode": "Geçersiz barkod girildi",
+        "error_not_found": "Girilen barkoda ait ürün bulunamadı.",
+        "import_selected": "Seçileni içe aktar",
+        "search_item": "Ürün ara",
+        "title": "Ürünü içe aktar"
+      },
+      "selector": {
+        "clear": "Öğe Seçimini Temizle",
+        "no_results": "Sonuç Bulunamadı",
+        "placeholder": "Seç…",
+        "search_placeholder": "Aramak için yazın…",
+        "searching": "Aranıyor…"
+      },
+      "view": {
+        "change_details": {
+          "add_tags": "Etiketler Ekle",
+          "failed_to_update_item": "Ürün güncellemesi başarısız oldu",
+          "remove_tags": "Etiketleri Kaldır",
+          "title": "Ürün detaylarını değiştir"
         },
-        "github": "GitHub Projesi",
-        "insured": "Sigortalı",
-        "items": "Öğeler",
-        "join_discord": "Discord'a Katılın",
-        "loading": "Yükleniyor…",
-        "locations": "Konumlar",
-        "maintenance": "Bakım",
-        "name": "İsim",
-        "navigate": "Gezin",
-        "password": "Şifre",
-        "preview": "Önizleme",
-        "quantity": "Miktar",
-        "read_docs": "Dokümanları okuyun",
-        "return_home": "Anasayfaya Dön",
-        "save": "Kaydet",
-        "search": "Ara",
-        "sign_out": "Oturumu kapat",
-        "submit": "Gönder",
-        "unknown": "Bilinmeyen",
-        "update": "Güncelle",
-        "updating": "Güncelleniyor",
-        "value": "Değer",
-        "version": "Versiyon:{ version }",
-        "welcome": "Hoşgeldin, { username }"
-    },
-    "home": {
-        "quick_statistics": "Hızlı İstatistikler",
-        "recently_added": "Yakında Eklendi",
-        "storage_locations": "Saklama Konumları",
-        "total_items": "Toplam Ürün",
-        "total_locations": "Toplam Konum",
-        "total_value": "Toplam Değer"
-    },
-    "index": {
-        "disabled_registration": "Kayıt olma devre dışı",
-        "dont_join_group": "Bir gruba katılmak istemiyor musunuz?",
-        "joining_group": "Mevcut bir gruba katılıyorsunuz!",
-        "login": "Oturum Aç",
-        "register": "Kaydolun",
-        "remember_me": "Beni Hatırla",
-        "set_email": "E-posta adresiniz nedir?",
-        "set_name": "Adınız nedir?",
-        "set_password": "Şifrenizi belirleyin",
-        "tagline": "Eşyalarınızı Takip Edin, Düzenleyin ve Yönetin.",
-        "title": "Eşyalarınızı Düzenleyin ve Etiketleyin",
-        "toast": {
-            "invalid_email": "Geçersiz e-posta adresi",
-            "invalid_email_password": "Geçersiz e-posta veya şifre",
-            "login_success": "Başarıyla oturum açıldı",
-            "problem_registering": "Kullanıcı kaydedilirken sorun oluştu",
-            "user_registered": "Kullanıcı kaydedildi"
+        "selectable": {
+          "card": "Kart",
+          "items": "Öğeler",
+          "no_items": "Görüntülenecek Öge Yok",
+          "select_all": "Hepsini Seç",
+          "select_card": "Kart Seç",
+          "select_row": "Satır Seç",
+          "table": "Tablo"
+        },
+        "table": {
+          "dropdown": {
+            "actions": "Eylemler",
+            "change_location": "Bölge Değiştir",
+            "change_location_success": "Bölge Değişti",
+            "change_tags": "Etiketleri Değiştir",
+            "change_tags_success": "Etiketler Değiştirildi",
+            "create_maintenance_item": "Ürün için Bakım Girişi Oluştur",
+            "create_maintenance_selected": "Seçili Ürünler için Bakım Girişi Oluştur",
+            "create_maintenance_success": "Bakım Kayıtları Oluşturuldu",
+            "delete_confirmation": "Seçili öğeleri silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+            "delete_item": "Ürünü Sil",
+            "delete_selected": "Seçili Ürünleri Sil",
+            "download_csv": "Tabloyu CSV Olarak İndir",
+            "download_json": "Tabloyu JSON Olarak İndir",
+            "duplicate_item": "Ürünü Çoğalt",
+            "duplicate_selected": "Seçilen Ürünleri Çoğalt",
+            "error_deleting": "Ürün Silinirken Hata Oldu",
+            "error_duplicating": "Ürün Çoğaltılırken Hata Oldu",
+            "open_menu": "Menüyü aç",
+            "open_multi_tab_warning": "Güvenlik sebepleri nedeniyle bir browserda birden fazla sekme açılması yasak. Bunu değiştirmek için dokümantasyona bakın:",
+            "toggle_expand": "Genişletmeyi Aç/Kapat",
+            "view_item": "Ürünü göster",
+            "view_items": "Ürünleri göster"
+          },
+          "headers": "Başlıklar",
+          "page": "Sayfa",
+          "quick_actions": "Hızlı İşlemleri ve Seçimi Etkinleştir",
+          "rows_per_page": "Sayfa başına satır sayısı",
+          "selected_rows": "{total} satırdan {selected} tanesi seçildi.",
+          "table_settings": "Tablo Ayarları",
+          "view_item": "Ürünü Göster"
         }
+      }
     },
-    "items": {
-        "add": "Ekle",
-        "advanced": "İleri Seviye",
-        "archived": "Arşivlendi",
-        "asset_id": "Öğe Kimliği",
-        "associated_with_multiple": "Bu varlık kimliği birden fazla öğe ile ilişkilidir",
-        "attachment": "Ek",
-        "attachments": "Ekler",
-        "changes_persisted_immediately": "Eklerde yapılan değişiklikler hemen kaydedilecektir",
-        "created_at": "Oluşturulma",
+    "location": {
+      "create_item": "Öğe Oluştur",
+      "selector": {
+        "clear": "Konum Seçimini Temizle",
+        "no_location_found": "Konum bulunamadı",
+        "parent_location": "Üst Konum",
+        "search_location": "Konumları Ara",
+        "select_location": "Konumu Seç"
+      },
+      "tree": {
+        "no_locations": "Henüz konum yok. Yeni bir konum eklemek için Oluştur düğmesini kullanın."
+      }
+    },
+    "quick_menu": {
+      "no_results": "Sonuç bulunamadı.",
+      "shortcut_hint": "Bir eylemi hızlı bir şekilde seçmek için sayı tuşlarını kullanın."
+    },
+    "search": {
+      "filter": {
+        "search_placeholder": "Ara…"
+      }
+    },
+    "tag": {
+      "create_modal": {
+        "tag_color": "Etiket Rengi",
+        "tag_description": "Etiket Açıklaması",
+        "tag_icon": "Etiket Simgesi",
+        "tag_name": "Etiket Adı",
+        "tag_parent": "Üst Etiket",
+        "title": "Etiket Oluştur",
+        "toast": {
+          "already_creating": "Zaten bir etiket oluşturuluyor",
+          "create_failed": "Etiket oluşturulamadı",
+          "create_success": "Etiket oluşturuldu",
+          "tag_name_too_long": "Etiket adı 50 karakterden uzun olamaz"
+        }
+      },
+      "selector": {
+        "clear": "Temizle",
+        "no_tags_found": "Etiket bulunamadı",
+        "select_tags": "Etiketleri Seç"
+      }
+    },
+    "template": {
+      "apply_template": "Bir şablon uygula",
+      "card": {
+        "delete": "Şablonu sil",
+        "duplicate": "Şablonu kopyala",
+        "edit": "Şablonu düzenle"
+      },
+      "confirm_delete": "Bu şablon silinsin mi?",
+      "create_modal": {
+        "title": "Şablon Oluştur"
+      },
+      "detail": {
+        "default_values": "Varsayılan Değerler",
+        "updated": "Güncellendi"
+      },
+      "edit_modal": {
+        "title": "Şablonu Düzenle"
+      },
+      "empty_value": "(boş)",
+      "form": {
         "custom_fields": "Özel Alanlar",
-        "delete_attachment_confirm": "Bu eki silmek istediğinizden emin misiniz?",
-        "delete_item_confirm": "Bu öğeyi silmek istediğinizden emin misiniz?",
-        "description": "Açıklama",
-        "details": "Detaylar",
-        "drag_and_drop": "Dosyaları buraya sürükleyip bırakın veya dosyaları seçmek için tıklayın",
-        "duplicate": {
-            "copy_attachments": "Eklentileri Kopyala",
-            "copy_custom_fields": "Özel Alanları Kopyala",
-            "copy_maintenance": "Kopyalama Bakımı",
-            "custom_prefix": "Öneki Kopyala",
-            "enable_custom_prefix": "Öneki etkinleştir",
-            "override_instructions": "Bu ayarları görmezden gelmek için kopyasını oluştur düğmesine basarken Shifte basılı tutun.",
-            "prefix": "Kopyası ",
-            "prefix_instructions": "Bu ön ek kopyalanan kalemin ismine eklenecek. Ön ekin sonuna boşluk ekleyerek ön ek ile kalem ismi arasına bir boşluk ekleyebilirsin.",
-            "temporary_title": "Geçici Ayarlar",
-            "title": "Ayarların Kopyasını Oluştur"
-        },
-        "edit": {
-            "edit_attachment_dialog": {
-                "attachment_title": "Ek Başlığı",
-                "attachment_type": "Ek Türü",
-                "primary_photo": "Ana Fotoğraf",
-                "primary_photo_sub": "Bu seçenek yalnızca fotoğraflar için kullanılabilir. Yalnızca bir fotoğraf birincil olarak seçilebilir. Bu seçeneği seçerseniz, varsa mevcut ana fotoğraf seçili durumdan kaldırılır.",
-                "select_type": "Tür seçin",
-                "title": "Eki Düzenle"
-            },
-            "view_image": "Görseli göster"
-        },
-        "edit_details": "Detayları Düzenle",
-        "field_selector": "Alan Seçici",
-        "field_value": "Alan Değeri",
-        "first": "Birinci",
-        "include_archive": "Arşivlenen Öğeleri Dahil Et",
-        "insured": "Sigortalı",
-        "invalid_asset_id": "Geçersiz Varlık Kimliği",
-        "last": "Son",
+        "default_item_values": "Varsayılan Öğe Değerleri",
+        "default_location": "Varsayılan Konum",
+        "default_value": "Varsayılan Değer",
+        "field_name": "Alan Adı",
+        "item_description": "Öğe Açıklaması",
+        "item_name": "Öğe Adı",
         "lifetime_warranty": "Ömür Boyu Garanti",
         "location": "Konum",
-        "manual": "Kılavuz",
-        "manuals": "Kullanım Kılavuzları",
         "manufacturer": "Üretici",
         "model_number": "Model Numarası",
-        "name": "İsim",
-        "next_page": "Sonraki Sayfa",
-        "no_attachments": "Ek bulunamadı",
-        "no_results": "Öğe Bulunamadı",
-        "notes": "Notlar",
-        "only_with_photo": "Sadece fotoğraflı öğeler",
-        "only_without_photo": "Sadece fotoğrafsız öğeler",
-        "options": "Seçenekler",
-        "order_by": "Sıralama ölçütü",
-        "pages": "Sayfa { page }/{ totalPages }",
-        "parent_item": "Ana Öğe",
-        "photo": "Fotoğraf",
-        "photos": "Fotoğraflar",
-        "prev_page": "Önceki Sayfa",
-        "purchase_date": "Satın Alma Tarihi",
-        "purchase_details": "Satın Alma Detayları",
-        "purchase_price": "Satınalma Fiyatı",
-        "purchased_from": "Satın Alındığı Yer",
-        "quantity": "Miktar",
-        "query_id": "Varlık Kimlik Numarası Sorgulanıyor: { id }",
-        "receipt": "Fatura",
-        "receipts": "Faturalar",
-        "reset_search": "Aramayı Sıfırla",
-        "results": "{ total } Sonuç",
-        "select_field": "Alan seçin",
-        "serial_number": "Seri Numarası",
-        "show_advanced_view_options": "Gelişmiş Seçenekleri Göster",
-        "sold_at": "Satıldığı Yer",
-        "sold_details": "Satış Detayları",
-        "sold_price": "Satış Fiyatı",
-        "sold_to": "Satılan Kişi",
-        "sync_child_locations": "Alt öğelerin konumlarını senkronize et",
-        "tip_1": "Konum ve etiket filtreleri 'veya' işlemini kullanır. Eğer birden fazla seçilirse sadece biri \neşleştirme için kullanılacaktır.",
-        "tip_2": "'#' ile başlayan aramalar bir varlık kimliğini sorgular (örneğin '#000-001')",
-        "tip_3": "Alan filtreleri 'VEYA' işlemini kullanır. Birden fazla seçenek seçilirse, eşleşme için yalnızca birinin \nkarşılanması yeterlidir.",
-        "tips": "İpuçları",
-        "tips_sub": "Arama İpuçları",
-        "toast": {
-            "asset_not_found": "Varlık bulunamadı",
-            "attachment_deleted": "Ek silindi",
-            "attachment_updated": "Ek güncellendi",
-            "attachment_uploaded": "Ek yüklendi",
-            "child_items_location_no_longer_synced": "Alt öğelerin konumları artık bu öğeyle senkronize edilmeyecek.",
-            "child_items_location_synced": "Alt öğelerin konumları bu öğeyle senkronize edildi",
-            "child_location_desync": "Konumu değiştirmek, üst öğenin konumundan senkronizasyonu kaldıracaktır",
-            "error_loading_parent_data": "Üst veriler yüklenmeye çalışılırken bir hata oluştu",
-            "failed_adjust_quantity": "Miktar ayarlanamadı",
-            "failed_delete_attachment": "Ek silinemedi",
-            "failed_delete_item": "Öğe silinemedi",
-            "failed_duplicate_item": "Öğe çoğaltılamadı",
-            "failed_load_asset": "Varlık yüklenemedi",
-            "failed_load_item": "Öğe yüklenemedi",
-            "failed_load_items": "Öğeler yüklenemedi",
-            "failed_save": "Öğe kaydedilemedi",
-            "failed_save_no_location": "Öğe kaydedilemedi: konum seçilmedi",
-            "failed_search_items": "Öğe aratılamadı",
-            "failed_update_attachment": "Ek güncellenemedi",
-            "failed_upload_attachment": "Ek yüklenemedi",
-            "item_deleted": "Öğe silindi",
-            "item_saved": "Öğe kaydedildi",
-            "quantity_cannot_negative": "Miktar negatif olamaz"
-        },
-        "updated_at": "Güncelleme",
-        "warranty": "Garanti",
-        "warranty_details": "Garanti Bilgileri",
-        "warranty_expires": "Garanti Bitiş Tarihi"
-    },
-    "languages": {
-        "bs-BA": "Boşnakça",
-        "ca": "Katalanca",
-        "cs-CZ": "Çekçe",
-        "de": "Almanca",
-        "en": "İngilizce",
-        "es": "İspanyolca",
-        "fi-FI": "Fince",
-        "fr": "Fransızca",
-        "hu": "Macarca",
-        "id-ID": "Endonezce",
-        "it": "İtalyanca",
-        "ja-JP": "Japonca",
-        "ko-KR": "Korece",
-        "lb-LU": "Lüksemburgca (Lüksemburg)",
-        "lt-LT": "Litvanca (Litvanya)",
-        "nb-NO": "Norveççe (Bokmål)",
-        "nl": "Hollandaca",
-        "pl": "Lehçe",
-        "pt-BR": "Brezilya Portekizcesi",
-        "pt-PT": "Portekizce (Portekiz)",
-        "ru": "Rusça",
-        "sl": "Slovence",
-        "sq-AL": "Arnavutça",
-        "sv": "İsveççe",
-        "ta-IN": "Tamilce",
-        "th-TH": "Tayca",
-        "tr": "Türkçe",
-        "uk-UA": "Ukraynaca",
-        "vi-VN": "Vietnamca",
-        "zh-CN": "Basitleştirilmiş Çince",
-        "zh-HK": "Çince (Hong Kong)",
-        "zh-MO": "Çince (Macau)",
-        "zh-TW": "Geleneksel Çince"
-    },
-    "languages.da-DK": "Danca",
-    "languages.ro-RO": "Romence",
-    "languages.sk-SK": "Slovakça",
-    "locations": {
-        "child_locations": "Alt konumlar",
-        "collapse_tree": "Ağacı Daralt",
-        "expand_tree": "Ağacı Genişlet",
-        "no_results": "Konum bulunamadı",
-        "toast": {
-            "failed_delete_location": "Konum silinemedi",
-            "failed_load_location": "Konum yüklenemedi",
-            "failed_update_location": "Konum güncellenemedi",
-            "location_deleted": "Konum silindi",
-            "location_updated": "Konum güncellendi"
-        },
-        "update_location": "Konumu Güncelle"
-    },
-    "maintenance": {
-        "filter": {
-            "both": "İkisi de",
-            "completed": "Tamamlanmış",
-            "scheduled": "Planlanmış"
-        },
-        "list": {
-            "complete": "Tamamla",
-            "create_first": "İlk Kaydınızı Oluşturun",
-            "delete": "Sil",
-            "duplicate": "Kopyala",
-            "edit": "Düzenle",
-            "new": "Yeni"
-        },
-        "modal": {
-            "completed_date": "Tamamlanma Tarihi",
-            "cost": "Maliyet",
-            "delete_confirmation": "Bu kaydı silmek istediğinizden emin misiniz?",
-            "edit_action": "Güncelle",
-            "edit_title": "Kaydı Düzenle",
-            "entry_name": "Kayıt Adı",
-            "new_action": "Oluştur",
-            "new_title": "Yeni Kayıt",
-            "notes": "Notlar",
-            "scheduled_date": "Planlanan Tarih"
-        },
-        "monthly_average": "Aylık Ortalama",
-        "toast": {
-            "failed_to_create": "Kayıt oluşturulamadı",
-            "failed_to_delete": "Kayıt silinemedi",
-            "failed_to_update": "Kayıt güncellenemedi"
-        },
-        "total_cost": "Toplam Maliyet",
-        "total_entries": "Toplam Kayıt"
-    },
-    "menu": {
-        "create_item": "Öğe / Varlık",
-        "create_location": "Konum",
-        "home": "Ev",
-        "locations": "Konumlar",
-        "maintenance": "Bakım",
-        "profile": "Profil",
-        "scanner": "Tarayıcı",
-        "search": "Ara"
-    },
-    "profile": {
-        "active": "Aktif",
-        "change_password": "Şifre Değiştir",
-        "currency_format": "Para Birimi Biçimi",
-        "current_password": "Mevcut Şifre",
-        "delete_account": "Hesabı Sil",
-        "delete_account_confirm": "Hesabınızı silmek istediğinizden emin misiniz? Grubunuzun son üyesiyseniz tüm verileriniz silinir. Bu işlem geri alınamaz.",
-        "delete_account_sub": "Hesabınızı ve ona bağlı tüm verileri silin. Bu işlem geri alınamaz.",
-        "delete_notifier_confirm": "Bu uyarıcıyı silmek istediğinizden emin misiniz?",
-        "display_legacy_header": "{ currentValue, select, true {Eski Başlığı Devre Dışı Bırak} false {Eski Başlığı Etkinleştir} other {Vurulmadı}}",
-        "enabled": "Etkinleştirildi",
-        "example": "Örnek",
-        "group_settings": "Grup Ayarları",
-        "group_settings_sub": "Paylaşılan Grup Ayarları. Bazı ayarların uygulanabilmesi için tarayıcınızı yenilemeniz gerekebilir.",
-        "inactive": "Etkin Değil",
-        "language": "Dil",
-        "legacy_image_fit": "{ currentValue, select, true {Eski Sığmayı Kapat: Çubuklar ile Sığdır} false {Eski Sığmayı Aç: Resmi Keserek Doldur} other {Vurulmadı}}",
-        "new_password": "Yeni Şifre",
-        "no_notifiers": "Yapılandırılmış bildirimci yok",
-        "no_override": "Geçersiz kılma yok",
-        "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Bildirici",
-        "notifiers": "Bildirimde Bulunanlar",
-        "notifiers_sub": "Yaklaşan bakım hatırlatmaları için bildirimler alın",
-        "override_locale": "Tarih ve Para Birimi Dilini Geçersiz Kıl",
-        "test": "Test",
-        "theme_settings": "Tema Ayarları",
-        "theme_settings_sub": "Tema ayarları tarayıcınızın yerel depolama alanında saklanır. Temayı istediğiniz zaman değiştirebilirsiniz. \nTemanızı ayarlamakta sorun yaşıyorsanız, tarayıcınızı yenilemeyi deneyin.",
-        "toast": {
-            "account_deleted": "Hesabınız silindi.",
-            "failed_change_password": "Şifre değiştirilemedi.",
-            "password_changed": "Şifre başarıyla değiştirildi."
-        },
-        "update_group": "Grubu Güncelle",
-        "update_language": "Dili Güncelle",
-        "url": "URL",
-        "user_profile": "Kullanıcı Profili",
-        "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
-    },
-    "reports": {
-        "label_generator": {
-            "generate_page": "Sayfayı Oluştur",
-            "label_height": "Etiket Yüksekliği",
-            "label_width": "Etiket Genişliği",
-            "page_height": "Sayfa Yüksekliği",
-            "tips": "İpuçları",
-            "title": "Etiket Oluşturucu",
-            "toast": {
-                "page_too_small_card": "Sayfa boyutu kart boyutu için çok küçük"
-            }
-        }
-    },
-    "scanner": {
-        "error": "Tarama yapılırken bir hata oluştu",
-        "invalid_url": "Geçersiz barkod URL'si",
-        "no_sources": "Video kaynağı mevcut değil",
-        "permission_denied": "Kamera izni reddedildi, lütfen tarayıcı ayarlarınızda kameraya erişime izin verin",
-        "select_video_source": "Video kaynağı seçin",
-        "title": "Tarayıcı",
-        "unsupported": "Media Stream API, HTTPS olmadan desteklenmez"
-    },
-    "tools": {
-        "actions": "Envanter İşlemleri",
-        "actions_set": {
-            "ensure_ids": "Varlık Kimliklerini Sağlayın",
-            "ensure_ids_button": "Varlık Kimliklerini Sağlayın",
-            "ensure_ids_sub": "Envanterinizdeki tüm öğelerin geçerli bir asset_id alanına sahip olmasını sağlar. Bu, veritabanındaki en yüksek mevcut asset_id alanını bulup, ayarlanmamış asset_id alanına sahip her öğeye bir sonraki değeri uygulayarak yapılır. Bu işlem, created_at alanına göre sıralanarak gerçekleştirilir.",
-            "ensure_import_refs": "İçe Aktarma Referanslarını Sağlayın",
-            "ensure_import_refs_button": "İçe Aktarma Referanslarını Sağlayın",
-            "ensure_import_refs_sub": "Envanterinizdeki tüm öğelerin geçerli bir import_ref alanına sahip olmasını sağlar. Bu, ayarlanmamış import_ref alanına sahip her öğe için rastgele 8 karakterli bir dize oluşturarak yapılır.",
-            "set_primary_photo": "Ana Fotoğrafı Ayarla",
-            "set_primary_photo_button": "Ana Fotoğrafı Ayarla",
-            "set_primary_photo_sub": "Homebox'un v0.10.0 sürümünde, fotoğraf türündeki ekler için birincil görüntü alanı eklendi. Bu işlem, veritabanındaki ekler dizisindeki ilk görüntüyü, eğer zaten ayarlanmamışsa, birincil görüntü alanı olarak ayarlayacaktır. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'GitHub #576'yı Gör'</a>",
-            "zero_datetimes": "Sıfır Öğesi Tarih Saatleri",
-            "zero_datetimes_button": "Sıfır Öğe Tarih Saatleri",
-            "zero_datetimes_sub": "Tarih saat alanlarındaki tüm zaman değerlerini en baştaki tarihe sıfırlar. Bu, sitenin geliştirilmesi sırasında erken aşamalarda ortaya çıkan ve zaman değerinin saklanmasına neden olan bir hatayı düzeltmek içindir; bu da tarih alanlarının doğru değerler göstermesinde sorunlara yol açıyordu. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Daha fazla bilgi için Github Sorunu #236'ya Bakın.'</a>'"
-        },
-        "actions_sub": "Envanterinize toplu olarak işlemler uygulayın. Bu işlemler geri alınamaz. '<b>'Dikkatli olun.'</b>",
-        "import_export": "İçe Aktar/Dışa Aktar",
-        "import_export_set": {
-            "export": "Envanteri Dışa Aktar",
-            "export_button": "Envanteri Dışa Aktar",
-            "export_sub": "Homebox için standart CSV formatını dışa aktarır. Bu, envanterinizdeki tüm öğeleri dışa aktaracaktır.",
-            "import": "Envanteri İçe Aktar",
-            "import_button": "Envanteri İçe Aktar",
-            "import_sub": "Homebox için standart CSV formatını içe aktarır. '<code>'HB.import_ref'</code>' sütunu olmadan, bu mevcut envanterinizdeki herhangi bir öğeyi '<b>'üzerine yazmaz'</b>', yalnızca yeni öğeler ekler. '<code>'HB.import_ref'</code>' sütununa sahip satırlar, varsa aynı import_ref'e sahip mevcut öğelerle birleştirilir."
-        },
-        "import_export_sub": "Envanterinizi bir CSV dosyasına içe ve dışa aktarın. Bu, envanterinizi yeni bir Homebox örneğine taşımak için faydalıdır.",
-        "reports": "Raporlar",
-        "reports_set": {
-            "asset_labels": "Varlık Kimlik Etiketleri",
-            "asset_labels_button": "Etiket Oluşturucu",
-            "asset_labels_sub": "Bir dizi Varlık Kimliği için yazdırılabilir bir PDF etiketleri oluşturur. Bu etiketler envanterinize özgü değildir, bu nedenle etiketleri önceden yazdırabilir ve onları aldığınızda envanterinize uygulayabilirsiniz.",
-            "bill_of_materials": "Malzeme Listesi",
-            "bill_of_materials_button": "Malzeme Listesi Oluştur",
-            "bill_of_materials_sub": "Bir elektronik tablo programına içe aktarılabilen bir CSV (Virgülle Ayrılmış Değerler) dosyası oluşturur. Bu, envanterinizin temel öğe ve fiyat bilgileriyle birlikte bir özetidir."
-        },
-        "reports_sub": "Envanteriniz için farklı raporlar oluşturun."
+        "no_custom_fields": "Özel alan yok.",
+        "template_description": "Şablon Açıklaması",
+        "template_name": "Şablon Adı"
+      },
+      "hide_defaults": "Varsayılanları gizle",
+      "save_as_template": "Şablon Olarak Kaydet",
+      "selector": {
+        "clear": "Şablon Seçimini Temizle",
+        "label": "Şablon (İsteğe Bağlı)",
+        "not_found": "Şablon bulunamadı",
+        "search": "Şablonlarda ara…",
+        "select": "Şablon seçin…"
+      },
+      "show_defaults": "Varsayılanları göster",
+      "toast": {
+        "applied": "\"{name}\" şablonu uygulandı",
+        "create_failed": "Şablon oluşturulamadı",
+        "created": "Şablon oluşturuldu",
+        "delete_failed": "Şablon silinemedi",
+        "deleted": "Şablon silindi",
+        "duplicate_failed": "Şablon kopyalanamadı",
+        "duplicated": "Şablon \"{name}\" olarak kopyalandı",
+        "load_failed": "Şablon ayrıntıları yüklenemedi",
+        "saved_as_template": "Öğe \"{name}\" şablonu olarak kaydedildi",
+        "update_failed": "Şablon güncellenemedi",
+        "updated": "Şablon güncellendi"
+      },
+      "using_template": "Kullanılan şablon: {name}"
     }
+  },
+  "errors": {
+    "api_failure": "Backend API çağrısı başarısız oldu: "
+  },
+  "global": {
+    "add": "Ekle",
+    "archived": "Arşivlendi",
+    "build": "Sürüm: { build }",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "confirm": "Onaylayın",
+    "create": "Oluştur",
+    "create_and_add": "Oluştur ve Bir Tane Daha Ekle",
+    "create_subitem": "Alt Öğe Oluştur",
+    "created": "Oluşturuldu",
+    "delete": "Sil",
+    "delete_confirm": "Bu öğeyi silmek istediğinizden emin misiniz? ",
+    "demo_instance": "Bu bir tanıtım örneğidir",
+    "details": "Detaylar",
+    "duplicate": "Kopyala",
+    "edit": "Düzenle",
+    "email": "Elektronik posta",
+    "entity": "Varlık",
+    "entity_type": "Varlık Türü",
+    "entity_types": "Varlık Türleri",
+    "follow_dev": "Geliştiriciyi takip edin",
+    "footer": {
+      "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
+      "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Sürüm: { version } Yapı: { build } '</a>'"
+    },
+    "github": "GitHub Projesi",
+    "insured": "Sigortalı",
+    "item": "Öğe",
+    "items": "Öğeler",
+    "join_discord": "Discord'a Katılın",
+    "loading": "Yükleniyor…",
+    "location": "Konum",
+    "locations": "Konumlar",
+    "maintenance": "Bakım",
+    "name": "İsim",
+    "navigate": "Gezin",
+    "no": "Hayır",
+    "password": "Şifre",
+    "preview": "Önizleme",
+    "quantity": "Miktar",
+    "read_docs": "Dokümanları okuyun",
+    "results": "Sonuçlar",
+    "return_home": "Anasayfaya Dön",
+    "save": "Kaydet",
+    "search": "Ara",
+    "select": "Seç...",
+    "show_less": "Daha az göster",
+    "show_more": "Daha fazla göster",
+    "sign_out": "Oturumu kapat",
+    "submit": "Gönder",
+    "tags": "Etiketler",
+    "type": "Tür",
+    "unknown": "Bilinmeyen",
+    "update": "Güncelle",
+    "updating": "Güncelleniyor",
+    "value": "Değer",
+    "version": "Sürüm: { version }",
+    "welcome": "Hoşgeldin, { username }",
+    "yes": "Evet"
+  },
+  "home": {
+    "quick_statistics": "Hızlı İstatistikler",
+    "recently_added": "Yakında Eklendi",
+    "storage_locations": "Saklama Konumları",
+    "tags": "Etiketler",
+    "total_items": "Toplam Ürün",
+    "total_locations": "Toplam Konum",
+    "total_tags": "Toplam Etiket",
+    "total_value": "Toplam Değer"
+  },
+  "index": {
+    "back_to_login": "Girişe dön",
+    "disabled_registration": "Kayıt olma devre dışı",
+    "dont_join_group": "Bir gruba katılmak istemiyor musunuz?",
+    "forgot_password": "Şifrenizi mi unuttunuz?",
+    "forgot_password_check_email": "Bu e-posta adresi bir hesaba bağlıysa, sıfırlama bağlantısı gönderildi. Bağlantı bir saat sonra geçerliliğini yitirir.",
+    "forgot_password_send": "Sıfırlama bağlantısı gönder",
+    "forgot_password_subtitle": "Hesabınızın e-posta adresini girin, şifrenizi sıfırlamanız için size bir bağlantı gönderelim.",
+    "forgot_password_title": "Şifrenizi sıfırlayın",
+    "joining_group": "Mevcut bir gruba katılıyorsunuz!",
+    "login": "Oturum Aç",
+    "or": "veya",
+    "register": "Kaydolun",
+    "remember_me": "Beni Hatırla",
+    "reset_password_invalid": "Bu sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bir bağlantı isteyin.",
+    "reset_password_missing_token": "Sıfırlama belirteci eksik. E-postanızdaki bağlantıyı yeniden açın veya yeni bir bağlantı isteyin.",
+    "reset_password_set": "Yeni şifreyi belirle",
+    "reset_password_subtitle": "Hesabınız için yeni bir şifre seçin.",
+    "reset_password_success": "Şifreniz sıfırlandı. Yeni şifrenizle oturum açın.",
+    "reset_password_title": "Şifrenizi sıfırlayın",
+    "set_email": "E-posta adresiniz nedir?",
+    "set_name": "Adınız nedir?",
+    "set_password": "Şifrenizi belirleyin",
+    "tagline": "Eşyalarınızı Takip Edin, Düzenleyin ve Yönetin.",
+    "title": "Eşyalarınızı Düzenleyin ve Etiketleyin",
+    "toast": {
+      "invalid_email": "Geçersiz e-posta adresi",
+      "invalid_email_password": "Geçersiz e-posta veya şifre",
+      "login_success": "Başarıyla oturum açıldı",
+      "oidc_access_denied": "Erişim reddedildi: Hesabınız gerekli rol/grup üyeliğine sahip değil",
+      "oidc_auth_failed": "OIDC kimlik doğrulaması başarısız oldu",
+      "oidc_invalid_response": "Geçersiz OIDC yanıtı alındı",
+      "oidc_provider_error": "OIDC sağlayıcısı bir hata döndürdü",
+      "oidc_security_error": "OIDC güvenlik hatası - olası CSRF saldırısı",
+      "oidc_session_expired": "OIDC oturumunun süresi doldu",
+      "oidc_token_expired": "OIDC belirtecinin süresi doldu",
+      "oidc_token_invalid": "OIDC belirteç imzası geçersiz",
+      "problem_registering": "Kullanıcı kaydedilirken sorun oluştu",
+      "user_registered": "Kullanıcı kaydedildi"
+    }
+  },
+  "items": {
+    "add": "Ekle",
+    "advanced": "İleri Seviye",
+    "archived": "Arşivlendi",
+    "asc": "Artan",
+    "asset_id": "Öğe Kimliği",
+    "associated_with_multiple": "Bu varlık kimliği birden fazla öğe ile ilişkilidir",
+    "attachment": "Ek",
+    "attachments": "Ekler",
+    "changes_persisted_immediately": "Eklerde yapılan değişiklikler hemen kaydedilecektir",
+    "created_at": "Oluşturulma",
+    "custom_fields": "Özel Alanlar",
+    "delete_attachment_confirm": "Bu eki silmek istediğinizden emin misiniz?",
+    "delete_item_confirm": "Bu öğeyi silmek istediğinizden emin misiniz?",
+    "desc": "Azalan",
+    "description": "Açıklama",
+    "details": "Detaylar",
+    "drag_and_drop": "Dosyaları buraya sürükleyip bırakın veya dosyaları seçmek için tıklayın",
+    "duplicate": {
+      "copy_attachments": "Eklentileri Kopyala",
+      "copy_custom_fields": "Özel Alanları Kopyala",
+      "copy_maintenance": "Kopyalama Bakımı",
+      "custom_prefix": "Öneki Kopyala",
+      "enable_custom_prefix": "Öneki etkinleştir",
+      "override_instructions": "Bu ayarları görmezden gelmek için kopyasını oluştur düğmesine basarken Shifte basılı tutun.",
+      "prefix": "Kopyası ",
+      "prefix_instructions": "Bu ön ek kopyalanan kalemin ismine eklenecek. Ön ekin sonuna boşluk ekleyerek ön ek ile kalem ismi arasına bir boşluk ekleyebilirsin.",
+      "temporary_title": "Geçici Ayarlar",
+      "title": "Ayarların Kopyasını Oluştur"
+    },
+    "edit": {
+      "change_entity_type_confirm": "Varlık türünü değiştirmek, mevcut ve yeni varlık türleri arasında ortak olmayan alanlarda veri kaybına neden olabilir. Varlık türünü değiştirmek istediğinizden emin misiniz?",
+      "edit_attachment_dialog": {
+        "attachment_title": "Ek Başlığı",
+        "attachment_type": "Ek Türü",
+        "primary_photo": "Ana Fotoğraf",
+        "primary_photo_sub": "Bu seçenek yalnızca fotoğraflar için kullanılabilir. Yalnızca bir fotoğraf birincil olarak seçilebilir. Bu seçeneği seçerseniz, varsa mevcut ana fotoğraf seçili durumdan kaldırılır.",
+        "select_type": "Tür seçin",
+        "title": "Eki Düzenle"
+      },
+      "view_image": "Görseli göster"
+    },
+    "edit_details": "Detayları Düzenle",
+    "field": "Alan",
+    "field_selector": "Alan Seçici",
+    "field_value": "Alan Değeri",
+    "first": "Birinci",
+    "include_archive": "Arşivlenen Öğeleri Dahil Et",
+    "insured": "Sigortalı",
+    "invalid_asset_id": "Geçersiz Varlık Kimliği",
+    "last": "Son",
+    "lifetime_warranty": "Ömür Boyu Garanti",
+    "location": "Konum",
+    "manual": "Kılavuz",
+    "manuals": "Kullanım Kılavuzları",
+    "manufacturer": "Üretici",
+    "match_all_tags": "Seçili Tüm Etiketler Gerekli",
+    "model_number": "Model Numarası",
+    "name": "İsim",
+    "negate_tags": "Seçili Etiketleri Hariç Tut",
+    "next_page": "Sonraki Sayfa",
+    "no_attachments": "Ek bulunamadı",
+    "no_results": "Öğe Bulunamadı",
+    "no_saved_searches": "Kayıtlı arama yok",
+    "notes": "Notlar",
+    "only_with_photo": "Sadece fotoğraflı öğeler",
+    "only_without_photo": "Sadece fotoğrafsız öğeler",
+    "options": "Seçenekler",
+    "order_by": "Sıralama ölçütü",
+    "pages": "Sayfa { page }/{ totalPages }",
+    "parent_item": "Ana Öğe",
+    "photo": "Fotoğraf",
+    "photos": "Fotoğraflar",
+    "prev_page": "Önceki Sayfa",
+    "purchase_date": "Satın Alma Tarihi",
+    "purchase_details": "Satın Alma Detayları",
+    "purchase_price": "Satınalma Fiyatı",
+    "purchased_from": "Satın Alındığı Yer",
+    "quantity": "Miktar",
+    "query_id": "Varlık Kimlik Numarası Sorgulanıyor: { id }",
+    "receipt": "Fatura",
+    "receipts": "Faturalar",
+    "reset_search": "Aramayı Sıfırla",
+    "results": "{ total } Sonuç",
+    "saved_search_name": "Aramayı farklı kaydet...",
+    "saved_searches": "Kayıtlı Aramalar",
+    "select_field": "Alan seçin",
+    "select_value": "Bir değer seçin",
+    "serial_number": "Seri Numarası",
+    "show_advanced_view_options": "Gelişmiş Seçenekleri Göster",
+    "show_empty": "Boşları Göster",
+    "sold_at": "Satıldığı Yer",
+    "sold_details": "Satış Detayları",
+    "sold_price": "Satış Fiyatı",
+    "sold_to": "Satılan Kişi",
+    "sync_child_locations": "Alt öğelerin konumlarını senkronize et",
+    "tip_1": "Konum ve etiket filtreleri 'VEYA' işlemini kullanır. Birden fazla seçilirse eşleşme için yalnızca birinin\n uyması yeterlidir.",
+    "tip_2": "'#' ile başlayan aramalar bir varlık kimliğini sorgular (örneğin '#000-001')",
+    "tip_3": "Alan filtreleri 'VEYA' işlemini kullanır. Birden fazla seçenek seçilirse, eşleşme için yalnızca birinin \nkarşılanması yeterlidir.",
+    "tip_4": "Arama; adlarda, açıklamalarda, seri ve model numaralarında, üreticilerde, notlarda, satın alma kaynaklarında, etiket adlarında ve özel alan değerlerinde eşleşme arar. Her kelime bir yerde eşleşmelidir; tam bir ifadeyi aramak için kelimeleri çift tırnak içine alın.",
+    "tips": "İpuçları",
+    "tips_sub": "Arama İpuçları",
+    "toast": {
+      "asset_not_found": "Varlık bulunamadı",
+      "attachment_deleted": "Ek silindi",
+      "attachment_too_large": "Ek çok büyük: sunucunun yükleme boyutu sınırını aşıyor",
+      "attachment_updated": "Ek güncellendi",
+      "attachment_uploaded": "Ek yüklendi",
+      "child_items_location_no_longer_synced": "Alt öğelerin konumları artık bu öğeyle senkronize edilmeyecek.",
+      "child_items_location_synced": "Alt öğelerin konumları bu öğeyle senkronize edildi",
+      "child_location_desync": "Üst öğe kaldırıldı; öğe artık doğrudan seçilen konumda bulunuyor",
+      "error_loading_parent_data": "Üst veriler yüklenmeye çalışılırken bir hata oluştu",
+      "failed_adjust_quantity": "Miktar ayarlanamadı",
+      "failed_delete_attachment": "Ek silinemedi",
+      "failed_delete_item": "Öğe silinemedi",
+      "failed_duplicate_item": "Öğe çoğaltılamadı",
+      "failed_load_asset": "Varlık yüklenemedi",
+      "failed_load_item": "Öğe yüklenemedi",
+      "failed_load_items": "Öğeler yüklenemedi",
+      "failed_save": "Öğe kaydedilemedi",
+      "failed_save_no_location": "Öğe kaydedilemedi: konum seçilmedi",
+      "failed_search_items": "Öğe aratılamadı",
+      "failed_update_attachment": "Ek güncellenemedi",
+      "failed_upload_attachment": "Ek yüklenemedi",
+      "item_deleted": "Öğe silindi",
+      "item_saved": "Öğe kaydedildi",
+      "quantity_cannot_negative": "Miktar negatif olamaz",
+      "saved_search_deleted": "Kayıtlı arama silindi",
+      "saved_search_name_required": "Kayıtlı arama adı gerekli",
+      "saved_search_saved": "Arama kaydedildi",
+      "sync_child_location": "Seçilen üst öğe, alt öğelerinin konumlarını kendi konumuyla eşitler. Konum güncellendi."
+    },
+    "updated_at": "Güncelleme",
+    "warranty": "Garanti",
+    "warranty_details": "Garanti Bilgileri",
+    "warranty_expires": "Garanti Bitiş Tarihi"
+  },
+  "languages": {
+    "bs-BA": "Boşnakça",
+    "ca": "Katalanca",
+    "cs-CZ": "Çekçe",
+    "de": "Almanca",
+    "en": "İngilizce",
+    "es": "İspanyolca",
+    "fi-FI": "Fince",
+    "fr": "Fransızca",
+    "hu": "Macarca",
+    "id-ID": "Endonezce",
+    "it": "İtalyanca",
+    "ja-JP": "Japonca",
+    "ko-KR": "Korece",
+    "lb-LU": "Lüksemburgca (Lüksemburg)",
+    "lt-LT": "Litvanca (Litvanya)",
+    "nb-NO": "Norveççe (Bokmål)",
+    "nl": "Hollandaca",
+    "pl": "Lehçe",
+    "pt-BR": "Brezilya Portekizcesi",
+    "pt-PT": "Portekizce (Portekiz)",
+    "ru": "Rusça",
+    "sl": "Slovence",
+    "sq-AL": "Arnavutça",
+    "sv": "İsveççe",
+    "ta-IN": "Tamilce",
+    "th-TH": "Tayca",
+    "tr": "Türkçe",
+    "uk-UA": "Ukraynaca",
+    "vi-VN": "Vietnamca",
+    "zh-CN": "Basitleştirilmiş Çince",
+    "zh-HK": "Çince (Hong Kong)",
+    "zh-MO": "Çince (Macau)",
+    "zh-TW": "Geleneksel Çince"
+  },
+  "languages.da-DK": "Danca",
+  "languages.ro-RO": "Romence",
+  "languages.sk-SK": "Slovakça",
+  "locations": {
+    "child_locations": "Alt konumlar",
+    "collapse_tree": "Ağacı Daralt",
+    "expand_tree": "Ağacı Genişlet",
+    "no_results": "Konum bulunamadı",
+    "toast": {
+      "failed_delete_location": "Konum silinemedi",
+      "failed_load_location": "Konum yüklenemedi",
+      "failed_update_location": "Konum güncellenemedi",
+      "location_deleted": "Konum silindi",
+      "location_updated": "Konum güncellendi"
+    },
+    "update_location": "Konumu Güncelle",
+    "hide_items": "Öğeleri Gizle",
+    "show_items": "Öğeleri Göster"
+  },
+  "maintenance": {
+    "filter": {
+      "both": "İkisi de",
+      "completed": "Tamamlanmış",
+      "scheduled": "Planlanmış"
+    },
+    "list": {
+      "complete": "Tamamla",
+      "create_first": "İlk Kaydınızı Oluşturun",
+      "delete": "Sil",
+      "duplicate": "Kopyala",
+      "edit": "Düzenle",
+      "new": "Yeni"
+    },
+    "modal": {
+      "completed_date": "Tamamlanma Tarihi",
+      "cost": "Maliyet",
+      "delete_confirmation": "Bu kaydı silmek istediğinizden emin misiniz?",
+      "edit_action": "Güncelle",
+      "edit_title": "Kaydı Düzenle",
+      "entry_name": "Kayıt Adı",
+      "new_action": "Oluştur",
+      "new_title": "Yeni Kayıt",
+      "notes": "Notlar",
+      "scheduled_date": "Planlanan Tarih"
+    },
+    "monthly_average": "Aylık Ortalama",
+    "toast": {
+      "failed_to_create": "Kayıt oluşturulamadı",
+      "failed_to_delete": "Kayıt silinemedi",
+      "failed_to_update": "Kayıt güncellenemedi"
+    },
+    "total_cost": "Toplam Maliyet",
+    "total_entries": "Toplam Kayıt"
+  },
+  "menu": {
+    "collection": "Koleksiyon",
+    "create_item": "Öğe / Varlık",
+    "create_location": "Konum",
+    "create_tag": "Etiket",
+    "home": "Ev",
+    "locations": "Konumlar",
+    "maintenance": "Bakım",
+    "profile": "Profil",
+    "scanner": "Tarayıcı",
+    "search": "Ara",
+    "templates": "Şablonlar"
+  },
+  "profile": {
+    "active": "Aktif",
+    "api_key_copied": "Panoya kopyalandı",
+    "api_key_copy": "Kopyala",
+    "api_key_create": "API Anahtarı Oluştur",
+    "api_key_created": "Oluşturuldu",
+    "api_key_default_expiration": "Bir tarih belirlemezseniz anahtarların süresi 30 gün sonra dolar.",
+    "api_key_delete_confirm": "Bu API anahtarını iptal etmek istediğinizden emin misiniz? Bu anahtarı kullanan tüm istemciler erişimini hemen kaybeder.",
+    "api_key_expires_at": "Son Geçerlilik",
+    "api_key_last_used": "Son kullanım",
+    "api_key_name": "İsim",
+    "api_key_name_placeholder": "örn. Home Assistant",
+    "api_key_never_used": "Hiç",
+    "api_key_no_expiration": "Süresiz",
+    "api_key_set_expiration": "Son geçerlilik tarihi belirle",
+    "api_key_token_label": "Yeni API anahtarınız",
+    "api_key_token_warning": "Bu belirteci şimdi kopyalayın. Güvenliğiniz için tekrar gösterilmeyecek.",
+    "api_keys": "API Anahtarları",
+    "api_keys_sub": "Programatik erişim için sabit belirteçler. Her anahtar, hesabınızla aynı izinlere sahiptir.",
+    "change_password": "Şifre Değiştir",
+    "currency_format": "Para Birimi Biçimi",
+    "current_password": "Mevcut Şifre",
+    "delete_account": "Hesabı Sil",
+    "delete_account_confirm": "Hesabınızı silmek istediğinizden emin misiniz? Grubunuzun son üyesiyseniz tüm verileriniz silinir. Bu işlem geri alınamaz.",
+    "delete_account_sub": "Hesabınızı ve ona bağlı tüm verileri silin. Bu işlem geri alınamaz.",
+    "delete_notifier_confirm": "Bu uyarıcıyı silmek istediğinizden emin misiniz?",
+    "display_legacy_header": "{ currentValue, select, true {Eski Başlığı Devre Dışı Bırak} false {Eski Başlığı Etkinleştir} other {Vurulmadı}}",
+    "enabled": "Etkinleştirildi",
+    "example": "Örnek",
+    "group_settings": "Grup Ayarları",
+    "group_settings_sub": "Paylaşılan Grup Ayarları. Bazı ayarların uygulanabilmesi için tarayıcınızı yenilemeniz gerekebilir.",
+    "inactive": "Etkin Değil",
+    "language": "Dil",
+    "legacy_image_fit": "{ currentValue, select, true {Eski Sığmayı Kapat: Çubuklar ile Sığdır} false {Eski Sığmayı Aç: Resmi Keserek Doldur} other {Vurulmadı}}",
+    "logout_all_confirm": "Bu işlem, bu cihaz dahil tüm cihazlarda oturumunuzu kapatır. Tekrar giriş yapmanız gerekecek. Devam edilsin mi?",
+    "logout_all_devices": "Tüm Cihazlarda Oturumu Kapat",
+    "moved_notice_body": "Bildirimler, davetler ve para birimi ayarları koleksiyon sayfalarına taşındı.",
+    "moved_notice_description": "Bu ayarlar artık her koleksiyon için ayrı yönetiliyor.",
+    "moved_notice_link_invites": "Koleksiyon davetleri",
+    "moved_notice_link_notifiers": "Koleksiyon bildirimleri",
+    "moved_notice_link_settings": "Koleksiyon para birimi ayarları",
+    "moved_notice_title": "Bildirimleri, davetleri veya para birimi ayarlarını mı arıyorsunuz?",
+    "new_password": "Yeni Şifre",
+    "no_api_keys": "Henüz API anahtarı yok",
+    "no_notifiers": "Yapılandırılmış bildirimci yok",
+    "no_override": "Geçersiz kılma yok",
+    "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Bildirici",
+    "notifiers": "Bildirimde Bulunanlar",
+    "notifiers_sub": "Yaklaşan bakım hatırlatmaları için bildirimler alın",
+    "override_locale": "Tarih ve Para Birimi Dilini Değiştir",
+    "test": "Test",
+    "theme_settings": "Tema Ayarları",
+    "theme_settings_sub": "Tema ayarları tarayıcınızın yerel depolama alanında saklanır. Temayı istediğiniz zaman değiştirebilirsiniz. \nTemanızı ayarlamakta sorun yaşıyorsanız, tarayıcınızı yenilemeyi deneyin.",
+    "toast": {
+      "account_deleted": "Hesabınız silindi.",
+      "api_key_created": "API anahtarı oluşturuldu.",
+      "api_key_deleted": "API anahtarı iptal edildi.",
+      "failed_api_key_create": "API anahtarı oluşturulamadı.",
+      "failed_api_key_delete": "API anahtarı iptal edilemedi.",
+      "failed_change_password": "Şifre değiştirilemedi.",
+      "failed_create_notifier": "Bildirici oluşturulamadı.",
+      "failed_delete_account": "Hesabınız silinemedi.",
+      "failed_delete_notifier": "Bildirici silinemedi.",
+      "failed_get_currencies": "Para birimleri alınamadı",
+      "failed_logout_all": "Tüm cihazlarda oturum kapatılamadı.",
+      "failed_test_notifier": "Bildirici test edilemedi.",
+      "failed_update_group": "Grup güncellenemedi",
+      "failed_update_notifier": "Bildirici güncellenemedi.",
+      "group_updated": "Grup güncellendi",
+      "logout_all_success": "Tüm cihazlarda oturum kapatıldı.",
+      "notifier_test_success": "Bildirici testi başarılı.",
+      "password_changed": "Şifre başarıyla değiştirildi."
+    },
+    "update_group": "Grubu Güncelle",
+    "update_language": "Dili Güncelle",
+    "url": "URL",
+    "user_profile": "Kullanıcı Profili",
+    "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
+  },
+  "reports": {
+    "label_generator": {
+      "asset_end": "Varlık Bitişi",
+      "asset_start": "Varlık Başlangıcı",
+      "skip_first_labels": "İlk Etiketleri Atla",
+      "title": "Etiket Oluşturucu"
+    }
+  },
+  "scanner": {
+    "barcode_detected_message": "ürün barkodu algılandı",
+    "barcode_fetch_data": "Ürün verilerini getir",
+    "error": "Tarama yapılırken bir hata oluştu",
+    "invalid_url": "Geçersiz barkod URL'si",
+    "no_sources": "Video kaynağı mevcut değil",
+    "permission_denied": "Kamera izni reddedildi, lütfen tarayıcı ayarlarınızda kameraya erişime izin verin",
+    "select_video_source": "Video kaynağı seçin",
+    "title": "Tarayıcı",
+    "unsupported": "Media Stream API, HTTPS olmadan desteklenmez"
+  },
+  "tools": {
+    "actions": "Envanter İşlemleri",
+    "actions_set": {
+      "create_missing_thumbnails": "Eksik Küçük Resimleri Oluştur",
+      "create_missing_thumbnails_button": "Küçük Resimleri Oluştur",
+      "create_missing_thumbnails_confirm": "Eksik küçük resimleri oluşturmak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve duraklatılamaz.",
+      "create_missing_thumbnails_sub": "Mevcut yapılandırmanın desteklediği tüm ekler için küçük resimler oluşturur. Bu, Homebox v0.20.0 sürümünden önce yüklenen ekler için faydalıdır. Mevcut küçük resimlerin üzerine yazmaz, yalnızca küçük resmi olmayan ekler için yenilerini oluşturur. Küçük resimlerin arka planda oluşturulduğunu ve tamamlanmasının biraz zaman alabileceğini unutmayın.",
+      "ensure_ids": "Varlık Kimliklerini Sağlayın",
+      "ensure_ids_button": "Varlık Kimliklerini Sağlayın",
+      "ensure_ids_confirm": "Tüm varlıkların bir kimliğe sahip olmasını sağlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
+      "ensure_ids_sub": "Envanterinizdeki tüm öğelerin geçerli bir asset_id alanına sahip olmasını sağlar. Bu, veritabanındaki en yüksek mevcut asset_id alanını bulup, ayarlanmamış asset_id alanına sahip her öğeye bir sonraki değeri uygulayarak yapılır. Bu işlem, created_at alanına göre sıralanarak gerçekleştirilir.",
+      "ensure_import_refs": "İçe Aktarma Referanslarını Sağlayın",
+      "ensure_import_refs_button": "İçe Aktarma Referanslarını Sağlayın",
+      "ensure_import_refs_sub": "Envanterinizdeki tüm öğelerin geçerli bir import_ref alanına sahip olmasını sağlar. Bu, ayarlanmamış import_ref alanına sahip her öğe için rastgele 8 karakterli bir dize oluşturarak yapılır.",
+      "set_primary_photo": "Ana Fotoğrafı Ayarla",
+      "set_primary_photo_button": "Ana Fotoğrafı Ayarla",
+      "set_primary_photo_confirm": "Ana fotoğrafları ayarlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
+      "set_primary_photo_sub": "Homebox'un v0.10.0 sürümünde, fotoğraf türündeki ekler için birincil görüntü alanı eklendi. Bu işlem, veritabanındaki ekler dizisindeki ilk görüntüyü, eğer zaten ayarlanmamışsa, birincil görüntü alanı olarak ayarlayacaktır. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'GitHub #576'yı Gör'</a>",
+      "wipe_inventory": "Envanteri Temizle",
+      "wipe_inventory_button": "Envanteri Temizle",
+      "wipe_inventory_confirm": "Tüm envanterinizi temizlemek istediğinizden emin misiniz? Bu işlem tüm öğeleri siler ve geri alınamaz.",
+      "wipe_inventory_locations": "Tüm konumları da temizle",
+      "wipe_inventory_maintenance": "Tüm bakım kayıtlarını da temizle",
+      "wipe_inventory_note": "Not: Bu işlemi yalnızca grup sahipleri gerçekleştirebilir.",
+      "wipe_inventory_sub": "Envanterinizdeki tüm öğeleri kalıcı olarak siler. Bu işlem geri döndürülemez ve ekler ile fotoğraflar dahil tüm öğe verilerini kaldırır.",
+      "wipe_inventory_tags": "Tüm etiketleri de temizle",
+      "zero_datetimes": "Sıfır Öğesi Tarih Saatleri",
+      "zero_datetimes_button": "Sıfır Öğe Tarih Saatleri",
+      "zero_datetimes_confirm": "Tüm tarih ve saat değerlerini sıfırlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
+      "zero_datetimes_sub": "Tarih saat alanlarındaki tüm zaman değerlerini en baştaki tarihe sıfırlar. Bu, sitenin geliştirilmesi sırasında erken aşamalarda ortaya çıkan ve zaman değerinin saklanmasına neden olan bir hatayı düzeltmek içindir; bu da tarih alanlarının doğru değerler göstermesinde sorunlara yol açıyordu. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Daha fazla bilgi için Github Sorunu #236'ya Bakın.'</a>'"
+    },
+    "actions_sub": "Envanterinize toplu olarak işlemler uygulayın. Bu işlemler geri alınamaz. '<b>'Dikkatli olun.'</b>",
+    "backups": "Yedekleme ve Geri Yükleme",
+    "backups_set": {
+      "create": "Yedek Oluştur",
+      "create_button": "Yedeklemeyi Başlat",
+      "create_sub": "Bu koleksiyondaki tüm varlıkları, etiketleri, özel alanları, ekleri ve bakım kayıtlarını içeren bir zip dosyası oluşturur. İşlem arka planda çalışır; dosya hazır olduğunda aşağıdaki tabloda görünür.",
+      "delete_confirm": "Bu yedek dosyası silinsin mi? Bu işlem geri alınamaz.",
+      "download": "İndir",
+      "failed": "Yedekleme başarısız oldu. Ayrıntılar için sunucu günlüklerini kontrol edin.",
+      "list_empty": "Henüz yedek yok.",
+      "restore": "Yedekten Geri Yükle",
+      "restore_button": "Yükle ve Geri Yükle",
+      "restore_sub": "Bu koleksiyonu doldurmak için bir yedek zip dosyası yükleyin. Koleksiyonda henüz hiç öğe bulunmamalıdır; varsayılan konumlar ve etiketler geri yükleme sırasında otomatik olarak temizlenir.",
+      "table": {
+        "actions": "İşlemler",
+        "created": "Oluşturulma",
+        "size": "Boyut",
+        "status": "Durum"
+      }
+    },
+    "backups_sub": "Tüm koleksiyonunuzu (varlıklar, etiketler, ekler ve meta veriler) taşınabilir bir zip arşivine aktarın. Bir arşivi bu veya başka bir sunucuda yeni oluşturulmuş, boş bir koleksiyona geri yükleyin.",
+    "demo_mode_error": {
+      "wipe_inventory": "Homebox demo modundayken envanter, etiketler, konumlar ve bakım kayıtları temizlenemez. Lütfen demo modunda olmadığınızdan emin olup tekrar deneyin."
+    },
+    "import_export": "İçe Aktar/Dışa Aktar",
+    "import_export_set": {
+      "export": "Envanteri Dışa Aktar",
+      "export_button": "Envanteri Dışa Aktar",
+      "export_sub": "Homebox için standart CSV formatını dışa aktarır. Bu, envanterinizdeki tüm öğeleri dışa aktaracaktır.",
+      "import": "Envanteri İçe Aktar",
+      "import_button": "Envanteri İçe Aktar",
+      "import_ref_confirm": "Tüm varlıkların bir import_ref değerine sahip olmasını sağlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
+      "import_sub": "Homebox için standart CSV formatını içe aktarır. '<code>'HB.import_ref'</code>' sütunu olmadan, bu mevcut envanterinizdeki herhangi bir öğeyi '<b>'üzerine yazmaz'</b>', yalnızca yeni öğeler ekler. '<code>'HB.import_ref'</code>' sütununa sahip satırlar, varsa aynı import_ref'e sahip mevcut öğelerle birleştirilir."
+    },
+    "import_export_sub": "Envanterinizi bir CSV dosyasına içe ve dışa aktarın. Bu, envanterinizi yeni bir Homebox örneğine taşımak için faydalıdır.",
+    "reports": "Raporlar",
+    "reports_set": {
+      "asset_labels": "Varlık Kimlik Etiketleri",
+      "asset_labels_button": "Etiket Oluşturucu",
+      "asset_labels_sub": "Bir dizi Varlık Kimliği için yazdırılabilir bir PDF etiketleri oluşturur. Bu etiketler envanterinize özgü değildir, bu nedenle etiketleri önceden yazdırabilir ve onları aldığınızda envanterinize uygulayabilirsiniz.",
+      "bill_of_materials": "Malzeme Listesi",
+      "bill_of_materials_button": "Malzeme Listesi Oluştur",
+      "bill_of_materials_sub": "Bir elektronik tablo programına içe aktarılabilen bir CSV (Virgülle Ayrılmış Değerler) dosyası oluşturur. Bu, envanterinizin temel öğe ve fiyat bilgileriyle birlikte bir özetidir."
+    },
+    "reports_sub": "Envanteriniz için farklı raporlar oluşturun.",
+    "toast": {
+      "asset_success": "{ results } varlık güncellendi.",
+      "backup_delete_failed": "Yedek silinemedi.",
+      "backup_start_failed": "Yedekleme başlatılamadı.",
+      "backup_started": "Yedekleme başlatıldı; hazır olduğunda tabloda görünecek.",
+      "failed_create_missing_thumbnails": "Eksik küçük resimler oluşturulamadı.",
+      "failed_ensure_ids": "Varlık kimlikleri sağlanamadı.",
+      "failed_ensure_import_refs": "İçe aktarma referansları sağlanamadı.",
+      "failed_set_primary_photos": "Ana fotoğraflar ayarlanamadı.",
+      "failed_wipe_inventory": "Envanter temizlenemedi.",
+      "failed_zero_datetimes": "Tarih ve saat değerleri sıfırlanamadı.",
+      "restore_failed": "Geri yükleme başarısız oldu.",
+      "restore_requires_empty": "Geri yükleme için öğe içermeyen bir koleksiyon gerekir. Yeni oluşturulmuş bir koleksiyona geçin (varsayılan konumlar ve etiketler sorun değildir) ve tekrar deneyin.",
+      "restore_started": "Geri yükleme başlatıldı; içe aktarılan öğeleri görmek için birazdan sayfayı yenileyin.",
+      "wipe_inventory_success": "Envanter başarıyla temizlendi. { results } öğe silindi."
+    }
+  },
+  "languages.el-GR": "Yunanca",
+  "languages.en@pirate": "İngilizce (Korsan)",
+  "languages.sr-RS": "Sırpça (Sırbistan)",
+  "pages": {
+    "templates": {
+      "no_templates": "Henüz şablon yok.",
+      "title": "Şablonlar"
+    }
+  },
+  "scanner_ar": {
+    "ar_mode": "AR Modu",
+    "back": "Geri",
+    "child_items": "{count, plural, one {alt öğe} other {alt öğe}}",
+    "children": "{count, plural, one {alt konum} other {alt konum}}",
+    "items": "{count, plural, one {öğe} other {öğe}}",
+    "items_in_location": "{count, plural, one {öğe} other {öğe}}",
+    "more": "daha fazla",
+    "not_found": "Öğe bulunamadı",
+    "qty": "Adet",
+    "retry": "Tekrar Dene",
+    "scanning": "Taranıyor",
+    "switch_camera": "Kamerayı Değiştir",
+    "title": "AR Tarayıcı",
+    "unsupported": "Bu tarayıcıda AR taraması desteklenmiyor"
+  },
+  "tags": {
+    "no_results": "Etiket Bulunamadı",
+    "tag_delete_confirm": "Bu etiketi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "toast": {
+      "failed_delete_tag": "Etiket silinemedi",
+      "failed_load_tag": "Etiket yüklenemedi",
+      "failed_update_tag": "Etiket güncellenemedi",
+      "tag_deleted": "Etiket silindi",
+      "tag_updated": "Etiket güncellendi"
+    },
+    "update_tag": "Etiketi Güncelle"
+  }
 }

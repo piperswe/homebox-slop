@@ -87,6 +87,8 @@ func (r *NotifierRepository) GetByGroup(ctx context.Context, groupID uuid.UUID) 
 	return r.mapper.MapEachErr(notifier, err)
 }
 
+// GetActiveByGroup returns the group's active notifiers that belong to current
+// members of the group.
 func (r *NotifierRepository) GetActiveByGroup(ctx context.Context, groupID uuid.UUID) ([]NotifierOut, error) {
 	notifier, err := r.db.Notifier.Query().
 		Where(notifier.GroupID(groupID), notifier.IsActive(true), notifierOwnerIsMember).

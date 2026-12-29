@@ -684,7 +684,7 @@ func (r *GroupRepository) Members(ctx context.Context, gid uuid.UUID) ([]GroupMe
 	return members, tx.Commit()
 }
 
-// RemoveMember removes userID from groupID and, in the same transaction, moves
+// RemoveMember removes userID and their notifiers from groupID and, in the same transaction, moves
 // the user's default group off groupID. A user left with no memberships gets a
 // fresh personal collection: with zero groups every tenant-scoped route —
 // including logout and self-deletion — rejects them, and only database surgery
@@ -778,6 +778,9 @@ func removeGroupMembership(ctx context.Context, tx *ent.Tx, groupID, userID uuid
 
 	if _, err := tx.AttachmentPreference.Delete().Where(attachmentpreference.GroupID(groupID),
 		attachmentpreference.UserID(userID)).Exec(ctx); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Notifier.Delete().Where(notifier.UserID(userID), notifier.GroupID(groupID)).Exec(ctx); err != nil {
 		return nil, err
 	}
 	return reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
