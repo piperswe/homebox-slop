@@ -13,6 +13,10 @@
   const field = ref("vision");
   const value = ref("");
   const reason = ref("");
+  // This form's own count of dollar boxes showing something that is not an amount.
+  // It also keeps such a box from blocking the page's Save draft.
+  const badAmounts = ref(0);
+  provide("ai-money-errors", badAmounts);
   const kind = computed(() => factKind(field.value));
   const overridden = computed(() => props.facts[field.value]?.source === "override");
   watch(field, () => (value.value = ""));
@@ -88,9 +92,12 @@
         <small>{{ t("ai.reason_help") }}</small></label
       >
       <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <Button variant="outline" :disabled="busy || dirty || !reason.trim() || !value" @click="send(String(value))">{{
-          t("ai.override")
-        }}</Button>
+        <Button
+          variant="outline"
+          :disabled="busy || dirty || !reason.trim() || !value || badAmounts > 0"
+          @click="send(String(value))"
+          >{{ t("ai.override") }}</Button
+        >
         <Button variant="outline" :disabled="busy || dirty || !reason.trim() || !overridden" @click="send('')">{{
           t("ai.reset")
         }}</Button>
