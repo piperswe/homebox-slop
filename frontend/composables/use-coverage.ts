@@ -1,6 +1,6 @@
 import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
-import { fmtMoney } from "./use-formatters";
+import { fmtMoney, fmtPlainMoney } from "./use-formatters";
 import { loadCurrencyDecimals } from "./utils";
 import type { MoneyAmount } from "~~/lib/money";
 
@@ -10,7 +10,7 @@ export function useCoverage(includeGarage = false) {
   const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<CoverageItem[] | null>(null);
   const failed = ref(false);
-  const money = shallowRef<(value: MoneyAmount) => string>(value => fmtMoney(value, ""));
+  const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
   const { today, refresh: refreshToday } = useToday();
   const garage = shallowRef<GarageWarrantyOverview | null>(null);
 
@@ -81,7 +81,7 @@ export function useCoverage(includeGarage = false) {
       items.value = null;
       garage.value = null;
       failed.value = false;
-      money.value = value => fmtMoney(value, "");
+      money.value = fmtPlainMoney;
       reload();
     },
     { flush: "sync" }

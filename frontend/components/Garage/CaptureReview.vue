@@ -4,7 +4,7 @@
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
-  import { inputUsageDecimal, usageDecimal } from "~/lib/garage-usage";
+  import { inputUsageDecimal } from "~/lib/garage-usage";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import { GarageDispositionKind } from "~/lib/api/types/data-contracts";
@@ -85,6 +85,15 @@
     capturedCurrencies.every(
       entry => !entry.uncertain && entry.value.trim().toLowerCase() === props.currency.toLowerCase()
     );
+  const MONEY_FIELDS = ["total", "subtotal", "tax", "fee", "credit"];
+  // Without one certain currency the amounts stand alone.
+  const [firstCurrency, ...otherCurrencies] = capturedCurrencies.map(entry =>
+    entry.uncertain ? "" : entry.value.trim().toUpperCase()
+  );
+  const capturedCurrency =
+    firstCurrency && /^[A-Z]{3,}$/.test(firstCurrency) && otherCurrencies.every(code => code === firstCurrency)
+      ? firstCurrency
+      : "";
   const total = ref(currencyMatches ? field("total") : "");
   const operation = ref("");
   const operationQuery = ref("");
@@ -188,9 +197,9 @@
     }));
   }
   /** A value as this page shows it. What is compared and sent stays as it is. */
-  function written(kind = "", value = "") {
-    if (kind === "date") return fmtDate(value) || value;
-    if (kind === "total" && /^\d+(\.\d+)?$/.test(value)) return usageDecimal(value, getLocaleCode());
+  function written(kind = "", value = "", code = capturedCurrency) {
+    if (kind === "date") return fmtWrittenDate(value);
+    if (MONEY_FIELDS.includes(kind) && /^-?\d+(\.\d+)?$/.test(value)) return fmtMoney(value, code);
     return value;
   }
   const reuseKeys = new Map<string, string>();
@@ -804,10 +813,13 @@
                   <strong v-if="pair.different"> · {{ t("capture.matches.check") }}</strong>
                 </dt>
                 <dd class="min-w-0 break-words">
-                  {{ written(pair.key, pair.incoming) || t("capture.matches.missing") }}
+                  {{
+                    written(pair.key, pair.incoming, recordCost ? currency : capturedCurrency) ||
+                    t("capture.matches.missing")
+                  }}
                 </dd>
                 <dd class="min-w-0 break-words">
-                  {{ written(pair.key, pair.existing) || t("capture.matches.missing") }}
+                  {{ written(pair.key, pair.existing, candidate.currency) || t("capture.matches.missing") }}
                 </dd>
               </div>
             </dl>

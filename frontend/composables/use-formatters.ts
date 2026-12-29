@@ -59,6 +59,11 @@ export function fmtMoney(value: MoneyAmount, currency: string, decimals?: number
   return formatMoney(value, currency, getLocaleCode(), decimals);
 }
 
+/** An amount on its own, for as long as its currency is not known. */
+export function fmtPlainMoney(value: MoneyAmount): string {
+  return fmtMoney(value, "");
+}
+
 /** The same for an amount kept in minor units, such as cents. */
 export function fmtMinorMoney(value: number | null | undefined, decimals: number, currency: string): string {
   return formatMinorMoney(value, decimals, currency, getLocaleCode());
@@ -118,6 +123,14 @@ export function fmtDate(
   }
   if (type === "time") return formatClock(at, locale);
   return formatDateValue(at, { ...options, precision: partial?.precision, withTime: type === "datetime" && !partial });
+}
+
+/**
+ * A date that a person or a scan wrote as text. Only a calendar date is formatted: "03/04/2026" means
+ * a different day to different readers, so it stays as it was written.
+ */
+export function fmtWrittenDate(text: string): string {
+  return parsePartialDate(text) ? fmtDate(text) || text : text;
 }
 
 /** A calendar day with the time a person noted, when there is one. */

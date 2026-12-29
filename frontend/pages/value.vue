@@ -41,7 +41,7 @@
   const api = useUserApi();
   const report = shallowRef<ValueReport | null>(null);
   const failed = ref(false);
-  const money = shallowRef<(value: MoneyAmount) => string>(value => String(value));
+  const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
 
   let latest = 0;
   let request: AbortController | undefined;

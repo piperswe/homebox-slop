@@ -1075,14 +1075,6 @@
     if (records.value?.ownership) return true;
     return garageEnabled.value && (cablePage.value || asked.has("ownership"));
   });
-  // A link that names only the tab gets the records if nothing else is in it.
-  watch(
-    () => asked.has("ownershipTab") && !!context.value && !financialShown.value,
-    empty => {
-      if (empty) asked.add("ownership");
-    },
-    { immediate: true, flush: "sync" }
-  );
   const issuesShown = computed(() => {
     const detail = context.value;
     if (detail?.garage.hasIssueHistory) return true;
@@ -1217,9 +1209,16 @@
       return;
     void router.replace(itemPath(route.fullPath, itemId.value, current));
   }
+  /** The section to name in the address of a tab, where the tab alone would mean something else. */
+  function sectionOf(tab: string) {
+    if (tab === "more") return previousMore.value;
+    // A link to the Ownership tab alone asks for the ownership records.
+    return tab === "ownership" && !vehicle.value && !recordsShown.value ? "financial" : undefined;
+  }
   async function selectTab(tab: string | number) {
     if (tab === selectedTab.value && target.value.unavailable) {
-      await router.replace(itemPath(route.fullPath, itemId.value, { tab: target.value.tab }));
+      const { tab: current } = target.value;
+      await router.replace(itemPath(route.fullPath, itemId.value, { tab: current, section: sectionOf(current) }));
       return;
     }
     if (typeof tab !== "string" || tab === selectedTab.value || !detailTabs.value.some(entry => entry.id === tab))
@@ -1228,9 +1227,7 @@
     if (target.value.focus || target.value.record) {
       if (await router.replace(itemPath(path, itemId.value, target.value))) return;
     }
-    await router.push(
-      itemPath(path, itemId.value, { tab: tab as ItemTab, section: tab === "more" ? previousMore.value : undefined })
-    );
+    await router.push(itemPath(path, itemId.value, { tab: tab as ItemTab, section: sectionOf(tab) }));
   }
   watch([context, () => route.fullPath], ([detail, path]) => {
     if (!detail || isEditing.value || route.params.id !== itemId.value || router.currentRoute.value.fullPath !== path)

@@ -539,7 +539,10 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
       currency: "USD",
       total: "65.00",
       shop: "Original garage",
-    }).map(([kind, value]) => ({ kind, value, page: 1, uncertain: false })),
+      subtotal: "1260.5",
+    })
+      .map(([kind, value]) => ({ kind, value, page: 1, uncertain: false }))
+      .concat({ kind: "date", value: "03/04/2026", page: 1, uncertain: true }),
     headers: [],
     warnings: [],
     csvRows: [],
@@ -581,7 +584,13 @@ test("A08 US26 US27 compares and rejects a similar invoice, links a distinct sca
   await page.getByRole("button", { name: /Invoice or service evidence/ }).click();
   const matches = page.getByRole("region", { name: "Possible duplicate invoices" });
   await expect(matches.getByRole("article")).toHaveCount(2);
-  await expect(matches.getByRole("article").last()).toContainText("59.99");
+  await expect(matches.getByRole("article").last()).toContainText("$59.99");
+  await expect(matches.getByRole("article").last()).toContainText("$65.00");
+  await expect(matches.getByRole("article").last()).toContainText("Jun 15, 2026");
+  const found = page.locator("dl", { has: page.getByText("$1,260.50", { exact: true }) });
+  await expect(found).toContainText("Jun 15, 2026");
+  // Which day this is depends on the reader, so it stays as it was read.
+  await expect(found).toContainText("03/04/2026");
   await expect(matches.getByRole("article").last()).toContainText("Check difference");
   const reuse = matches.getByRole("button", { name: "Use existing invoice" }).first();
   await expect(reuse).toBeDisabled();

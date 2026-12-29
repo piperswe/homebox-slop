@@ -321,7 +321,7 @@
   // The header's value includes the locations below this one. What is directly in
   // it is worth a second figure only when that reads differently. A listing kept
   // for offline use from an older version has no total.
-  const money = shallowRef<(value: MoneyAmount) => string>(value => String(value));
+  const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
   void useFormatCurrency().then(
     format => (money.value = format),
     () => {}

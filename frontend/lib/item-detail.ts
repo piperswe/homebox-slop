@@ -134,16 +134,7 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
 }
 
 /** What an ordinary item keeps out of sight until it has records or a link asks for it. */
-export type OptionalSection =
-  | "financial"
-  | "equipment"
-  | "ownership"
-  /** The tab with the money details and the ownership records, whichever the item has. */
-  | "ownershipTab"
-  | "issues"
-  | "cable"
-  | "wheels"
-  | "plans";
+export type OptionalSection = "financial" | "equipment" | "ownership" | "issues" | "cable" | "wheels" | "plans";
 
 /** What the "Set up this item as" dialog can offer. */
 export type SetupChoice = "vehicle" | "cable" | "wheels" | "equipment" | "ownership" | "issues" | "plans";
@@ -158,7 +149,8 @@ export function requestedSections(fullPath: string): OptionalSection[] {
   if (tabs.length === 1 && (tab === "financial" || tab === "equipment" || tab === "issues")) asked.push(tab);
   if (tabs.length === 1 && tab === "ownership") {
     if (section === "financial" || section === "purchase" || section === "valuation") asked.push("financial");
-    else asked.push(section === "warranties" ? "ownership" : "ownershipTab");
+    // The app names the section when it means the money details alone.
+    else asked.push("ownership");
   }
   if (!tabs.length && /\/garage\/[^/]+\/?$/.test(path)) asked.push("issues");
   if (tab === "equipment" && section === "wheels") asked.push("wheels");

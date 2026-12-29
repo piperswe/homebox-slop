@@ -134,6 +134,27 @@ test("the ownership tab offers records for an item without a price", async ({ pa
   await expect(records).toHaveAttribute("aria-pressed", "true");
 });
 
+test("a link to the ownership tab asks for the records, and the tab itself does not", async ({ page, request }) => {
+  const headers = await signIn(page, request, { showEmptyItemFields: true });
+  const empty = await create(request, headers, { name: "Found chair" });
+  const priced = await create(request, headers, { name: "Bought chair" }, { purchasePrice: 30 });
+  const records = page.getByRole("button", { name: "Warranties", exact: true });
+
+  await page.goto(`/item/${priced}`);
+  await page.getByRole("tab", { name: "Ownership", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Ownership" }).getByText("$30.00").first()).toBeVisible();
+  await expect(page).toHaveURL(/tab=ownership&section=financial$/);
+  await expect(records).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("tabpanel", { name: "Ownership" }).getByText("$30.00").first()).toBeVisible();
+  await expect(records).toBeHidden();
+
+  for (const id of [empty, priced]) {
+    await page.goto(`/item/${id}?tab=ownership`);
+    await expect(records).toBeVisible();
+  }
+});
+
 test.describe("west of UTC", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 

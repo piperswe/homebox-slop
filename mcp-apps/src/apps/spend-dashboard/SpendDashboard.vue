@@ -15,7 +15,7 @@ import {
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
 import { createRequestTracker, spendInputDefaults } from "@/shared/requestState";
-import { buildHomeboxItemUrl, cn, formatMoney, knownPrice, knownTotal } from "@/shared/cn";
+import { buildHomeboxItemUrl, cn, formatMoney, knownPrice, knownTotal, linePaths } from "@/shared/cn";
 import type { SpendBucket, SpendSummary } from "@/shared/types";
 
 type Dimension = "location" | "vendor" | "tag" | "month";
@@ -133,14 +133,10 @@ const lineChart = computed(() => {
   const pts = buckets.map((b, i) => {
     const x = buckets.length > 1 ? padL + (i / (buckets.length - 1)) * plotW : padL + plotW / 2;
     const y = padT + plotH - (b.total / maxV) * plotH;
-    return { x, y, bucket: b };
+    return { x, y, bucket: b, known: knownTotal(b) != null };
   });
 
-  const path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-  const areaPath =
-    pts.length > 0
-      ? `${path} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
-      : "";
+  const { line: path, area: areaPath } = linePaths(pts, padT + plotH);
 
   const yTicks = [0, 0.5, 1].map(frac => ({
     y: padT + plotH - frac * plotH,
@@ -418,6 +414,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
                 fill="hsl(var(--card))"
                 stroke="currentColor"
                 stroke-width="2"
+                :stroke-dasharray="pt.known ? undefined : '2 2'"
                 role="button"
                 tabindex="0"
                 :aria-label="`${pt.bucket.label}: ${formatMoney(knownTotal(pt.bucket), currency)}`"

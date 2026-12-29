@@ -159,7 +159,7 @@
             : field?.type === "boolean" && ["true", "false"].includes(answer.value)
               ? t(answer.value === "true" ? "service_log.answer_yes" : "service_log.answer_no")
               : field?.type === "date"
-                ? fmtDate(answer.value) || answer.value
+                ? fmtWrittenDate(answer.value)
                 : answer.value;
         return { id, label, value, unit: answer.unit };
       });

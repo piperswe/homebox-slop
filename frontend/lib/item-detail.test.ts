@@ -157,7 +157,7 @@ describe("sections an ordinary item shows only when asked", () => {
     ["/item/i?tab=equipment&section=wheels", ["equipment", "wheels"]],
     ["/item/i?tab=equipment&section=cable", ["equipment", "cable"]],
     ["/item/i?tab=equipment&tab=ownership", []],
-    ["/item/i?tab=ownership&section=wheels", ["ownershipTab"]],
+    ["/item/i?tab=ownership&section=wheels", ["ownership"]],
     ["/item/i?tab=ownership&section=financial", ["financial"]],
     ["/item/i?tab=ownership&section=warranties", ["ownership"]],
     ["/item/i?tab=maintenance", []],
@@ -168,7 +168,7 @@ describe("sections an ordinary item shows only when asked", () => {
     ["/item/i#purchase-details", ["financial"]],
     ["/item/i#market-value-details", ["financial"]],
     ["/base/garage/i", ["issues"]],
-    ["/garage/i?tab=ownership", ["ownershipTab"]],
+    ["/garage/i?tab=ownership", ["ownership"]],
     ["/garage/i/more", []],
   ])("%s asks for %j", (path, sections) => {
     expect(requestedSections(path as string)).toEqual(sections);

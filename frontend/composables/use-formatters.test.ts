@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fmtActivityDate,
+  fmtWrittenDate,
   isRecordedDate,
   fmtDate,
   fmtDateRange,
@@ -70,6 +71,13 @@ it("writes a reported date as precisely as it is known", () => {
   expect(fmtKnownDate({ precision: "day", dateFrom })).toBe("Dec 1, 2024");
   expect(fmtKnownDate({ precision: "unknown", dateFrom })).toBe("");
   expect(fmtKnownDate({ precision: "day" })).toBe("");
+});
+
+it("formats a date from a document only when it can mean one day", () => {
+  expect(fmtWrittenDate("2026-04-03")).toBe("Apr 3, 2026");
+  expect(fmtWrittenDate("2026-04")).toBe("Apr 2026");
+  for (const text of ["03/04/2026", "3 April 2026", "2026-02-30", "4.3.26", ""])
+    expect(fmtWrittenDate(text)).toBe(text);
 });
 
 it("writes nothing for an absent date and the day itself for an ancient one", () => {

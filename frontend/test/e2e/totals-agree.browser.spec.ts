@@ -103,6 +103,8 @@ test("Home, Value, Insurance and the locations agree", async ({ page }) => {
     await held;
     await route.fulfill({ json: [{ code: "KWD", decimals: 3, local: "Kuwait", name: "Dinar", symbol: "KD" }] });
   });
+  await page.goto("/value");
+  await expect(page.getByTestId("value-card-total")).toContainText(/1,234\.50(?!0)/);
   await page.goto("/insurance");
   await expect(page.getByTestId("insurance-card-total")).toContainText(/1,234\.50(?!0)/);
   release();
