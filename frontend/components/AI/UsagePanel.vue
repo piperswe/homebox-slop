@@ -1,0 +1,89 @@
+<script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import { Card } from "~/components/ui/card";
+  import { formatDuration, formatMicros } from "~/lib/ai-settings";
+  import type { AiSettings, AiUsage, GroupMemberSummary } from "~/lib/api/types/data-contracts";
+
+  const props = defineProps<{
+    rows: AiUsage[];
+    draft: AiSettings;
+    members: GroupMemberSummary[];
+    busy: boolean;
+    error: string;
+  }>();
+  const emit = defineEmits<{ filter: [from: string, to: string, member: string] }>();
+  const { t, te } = useI18n();
+  // The server's default period is the current UTC month, so show exactly that.
+  const now = new Date();
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const from = ref(day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))));
+  const to = ref(day(now));
+  const member = ref("");
+  const feature = (f: string) => (te("ai.features." + f) ? t("ai.features." + f) : t("ai.usage_features." + f, f));
+  const source = (id: string) =>
+    props.draft.profiles.find(p => p.id === id)?.name ??
+    props.draft.connections.find(c => c.id === id)?.name ??
+    t("ai.usage_table.removed");
+  const columns = [
+    "day",
+    "feature",
+    "profile",
+    "reserved",
+    "sent",
+    "retries",
+    "errors",
+    "time",
+    "tokens",
+    "cost",
+    "unpriced",
+  ];
+</script>
+<template>
+  <Card id="ai-usage" class="grid min-w-0 gap-3 p-5" data-ai-usage>
+    <h3>{{ t("ai.usage") }}</h3>
+    <p>{{ t("ai.usage_help") }}</p>
+    <form class="flex flex-wrap items-end gap-3" @submit.prevent="emit('filter', from, to, member)">
+      <label>{{ t("ai.from") }}<input v-model="from" type="date" data-field="from" /></label>
+      <label>{{ t("ai.to") }}<input v-model="to" type="date" data-field="to" /></label>
+      <label class="min-w-40"
+        >{{ t("ai.principal")
+        }}<FormSelect
+          v-model="member"
+          :options="[
+            { value: '', label: t('ai.everyone') },
+            ...members.map(m => ({ value: m.id, label: m.name || m.email })),
+          ]"
+      /></label>
+      <Button variant="outline" type="submit" :disabled="busy">{{ t("ai.filter") }}</Button>
+    </form>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <div v-else-if="rows.length" class="overflow-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr>
+            <th v-for="k in columns" :key="k">{{ t("ai.usage_table." + k) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(u, i) in rows" :key="i">
+            <td>{{ u.day }}</td>
+            <td>{{ feature(u.feature) }}</td>
+            <td>{{ source(u.profile) }}</td>
+            <td>{{ u.reserved }}</td>
+            <td>{{ u.attempts }}</td>
+            <td>{{ u.retries }}</td>
+            <td>{{ u.errors }}</td>
+            <td>{{ formatDuration(u.latencyMs) }}</td>
+            <td>{{ t("ai.test.tokens", { input: u.inputTokens, output: u.outputTokens }) }}</td>
+            <td>{{ formatMicros(u.costMicros) }}</td>
+            <td>{{ u.unknownCost }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <small>{{ t("ai.usage_table.legend") }}</small>
+    </div>
+    <p v-else>{{ t("ai.no_usage") }}</p>
+  </Card>
+</template>
