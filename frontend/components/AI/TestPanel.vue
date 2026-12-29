@@ -137,7 +137,7 @@
           </tr>
         </tbody>
       </table>
-      <p v-if="results.some(e => ['unpriced', 'budget', 'daily'].includes(e.status))" data-ai-test-costs>
+      <p v-if="results.some(e => ['unpriced', 'budget'].includes(e.status))" data-ai-test-costs>
         <Button variant="link" class="h-auto p-0" @click="emit('costs')">{{ t("ai.open_costs") }}</Button>
       </p>
     </div>
