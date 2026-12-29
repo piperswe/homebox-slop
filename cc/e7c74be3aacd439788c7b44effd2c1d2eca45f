@@ -1,0 +1,29 @@
+docs/superpowers/plans/2026-12-29-ai-settings-usability.md
+  s_9b7230078dc6c9::t_31cb5c2590582d 38,58,65,67,108,118,122,134,146,152
+  s_9b7230078dc6c9::t_9083509fe96c21 3,23-25,29,42,46,48-49,56,59,61-62,64,66,69,71,73-76,103,110,126,138,147,153-154,157
+  s_cb58a733c0c938::t_61a9850c0dbde2 1-2,4-22,26-28,30-37,39-41,43-45,47,50-55,57,60,63,68,70,72,77-102,104-107,109,111-117,119-121,123-125,127-133,135-137,139-145,148-151,155-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cce7c74be3aacd439788c7b44effd2c1d2eca45f",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_cb58a733c0c938": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d8cfe08-ee1d-43e5-af04-4d16e6a00651",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
