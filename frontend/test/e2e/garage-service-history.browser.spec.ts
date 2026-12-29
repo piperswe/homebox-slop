@@ -904,6 +904,53 @@ test("asks which plan a new rule is for, and drops the other plan's preview", as
   await expect(setup.locator("article").filter({ hasText: "First plan" })).not.toContainText("Yearly check");
 });
 
+test("tells plans of one name apart, and asks again when the chosen one is deleted", async ({ page, request }) => {
+  const car = await vehicle(request);
+  const [kept] = await car.plan(["Annual"]);
+  const other = await car.send("post", `${car.root}/schedules`, {
+    name: "Annual",
+    basis: "preventive",
+    enabled: false,
+    requestKey: crypto.randomUUID(),
+  });
+  await open(page, car);
+  await addService(page, "Add rule");
+  const setup = page.getByTestId("service-setup");
+  const plan = setup.getByLabel("Plan for this rule");
+  for (const name of ["Annual · Manufacturer · Enabled", "Annual · Personal preventive · Paused"])
+    await expect(plan.getByRole("option", { name, exact: true })).toHaveCount(1);
+  await expect(plan).toHaveValue(kept.id);
+  await setup.getByLabel("Name", { exact: true }).fill("Yearly check");
+  await setup.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await setup
+    .getByRole("group", { name: "Recurring interval" })
+    .getByRole("spinbutton", { name: "Months", exact: true })
+    .fill("12");
+  await setup.getByLabel("Confirm this rule and its thresholds").check();
+
+  // The deleted plan can still be chosen until the schedule is read again.
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === `${car.root}/schedules`,
+    async route => {
+      await release.promise;
+      await route.continue();
+    }
+  );
+  const reading = page.waitForRequest(request => new URL(request.url()).pathname === `${car.root}/schedules`);
+  const card = setup.locator("article").filter({ hasText: "Personal preventive" });
+  await card.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete service plan", exact: true }).click();
+  await reading;
+  await plan.selectOption(other.id);
+  release.resolve();
+  await expect(card).toHaveCount(0);
+  await expect(plan).toHaveValue("");
+  await plan.selectOption(kept.id);
+  await setup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(setup.locator("article")).toContainText("Yearly check");
+});
+
 test("does not keep a filter that has no form when Garage is turned off", async ({ page, request }) => {
   const car = await vehicle(request);
   await car.visit({ title: "Old service", date: "2023-01-01" });
@@ -1383,6 +1430,8 @@ test.describe("bookings", () => {
     const { car } = await booked(request);
     await open(page, car);
     const upcoming = upcomingOf(page);
+    // The list moves down when the tasks are read, and a click must not fall between.
+    await expect(upcoming.getByText("No tasks planned.")).toBeVisible();
     await upcoming.getByRole("link", { name: "Complete", exact: true }).click();
     await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Workshop");
     await page.getByLabel("Completed date", { exact: true }).fill("2025-01-10");
@@ -1425,6 +1474,8 @@ test.describe("bookings", () => {
     const [plan] = await car.plan(["Second plan"]);
     await car.rule(plan.id, "Engine oil", { operation: "engine_oil.replace", effect: "fluid_exchanged" });
     await page.reload();
+    // The list moves down when the tasks are read, and a click must not fall between.
+    await expect(upcoming.getByText("No tasks planned.")).toBeVisible();
     await upcoming.getByRole("button", { name: "Reschedule" }).click();
     await upcoming.getByRole("checkbox", { name: /Engine oil/ }).check();
     await upcoming.getByRole("checkbox", { name: /Annual inspection/ }).uncheck();

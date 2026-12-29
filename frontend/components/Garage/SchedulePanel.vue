@@ -113,6 +113,14 @@
     Object.fromEntries((data.value?.contexts ?? []).map(context => [context.id, context.name]))
   );
 
+  /** What tells plans of the same name apart. */
+  function planFacts(plan: SchedulePlanView) {
+    return [
+      t(`garage.schedules.basis.${plan.basis}`),
+      t(plan.enabled ? "garage.schedules.enabled" : "garage.schedules.paused"),
+    ];
+  }
+
   const planDraft = ref<SchedulePlanUpdate>();
   const planEditId = ref<string>();
   const clone = shallowRef<SchedulePlanView>();
@@ -120,6 +128,11 @@
   const ruleDraft = ref<ScheduleRuleUpdate>();
   const rulePlanId = ref("");
   const ruleEditId = ref<string>();
+  /** The plan of a new rule is a choice, also when the chosen one has been deleted. */
+  const rulePlanOpen = computed(() => {
+    const list = data.value?.plans ?? [];
+    return list.length > 1 || !list.some(plan => plan.id === rulePlanId.value);
+  });
   const rulePreview = shallowRef<GarageServicePlanProgress[]>();
   const previewRuleNames = shallowRef<Record<string, string>>({});
   const previewPlanNames = shallowRef<Record<string, string>>({});
@@ -1093,8 +1106,7 @@
               <div>
                 <h3 class="font-semibold">{{ plan.name }}</h3>
                 <p class="text-sm text-muted-foreground">
-                  {{ t(`garage.schedules.basis.${plan.basis}`) }} ·
-                  {{ t(plan.enabled ? "garage.schedules.enabled" : "garage.schedules.paused") }}
+                  {{ planFacts(plan).join(" · ") }}
                 </p>
               </div>
               <div v-if="canWrite" class="flex flex-wrap gap-1">
@@ -1207,10 +1219,12 @@
           :inert="savingDraft"
           class="space-y-3 [&_:is(label,fieldset,select)]:min-w-0 [&_select]:w-full"
         >
-          <label v-if="vehicle && !ruleEditId && data && data.plans.length > 1" class="grid gap-1">
+          <label v-if="vehicle && !ruleEditId && data && rulePlanOpen" class="grid gap-1">
             {{ t("garage.schedules.rule_plan") }}
             <select v-model="rulePlanId" class="h-9 rounded-md border bg-background px-2">
-              <option v-for="plan in data.plans" :key="plan.id" :value="plan.id">{{ plan.name }}</option>
+              <option v-for="plan in data.plans" :key="plan.id" :value="plan.id">
+                {{ [plan.name, ...planFacts(plan)].join(" · ") }}
+              </option>
             </select>
           </label>
           <ScheduleRuleForm
