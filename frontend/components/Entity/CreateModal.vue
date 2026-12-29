@@ -155,7 +155,7 @@
               <ul class="ml-4 flex list-none flex-col gap-1">
                 <li v-for="field in templateData.fields" :key="field.id">
                   <span class="font-medium">{{ field.name }}:</span>
-                  <span> {{ field.textValue || $t("components.template.empty_value") }}</span>
+                  <span> {{ templateFieldText(field) || $t("components.template.empty_value") }}</span>
                 </li>
               </ul>
             </div>
@@ -257,6 +257,7 @@
 
 <script setup lang="ts">
   import { newUUID } from "~/lib/uuid";
+  import { customFieldText } from "~/lib/custom-fields";
   import { useI18n } from "vue-i18n";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { toast } from "@/components/ui/sonner";
@@ -267,6 +268,7 @@
     EntityCreate,
     EntityFieldData,
     EntityTemplateOut,
+    TemplateField,
     EntityTemplateSummary,
     EntityOut,
     EntitySummary,
@@ -481,6 +483,11 @@
   let importedFor = "";
   // The default parent of a subitem is still to be loaded.
   let parentPending = false;
+
+  function templateFieldText(field: TemplateField) {
+    const text = customFieldText(field, t);
+    return field.type === "time" ? fmtDate(text) : text;
+  }
 
   /** Shows a template's barcode in the form, where it can be checked or cleared. */
   function applyTemplateBarcode(data: EntityTemplateOut | null) {
