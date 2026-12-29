@@ -2,7 +2,6 @@ import { BaseAPI, route } from "../base";
 import type {
   CurrenciesCurrency,
   Group,
-  GroupSettings,
   GroupAcceptInvitationResponse,
   GroupInvitation,
   GroupInvitationCreate,
@@ -90,7 +89,7 @@ export class GroupApi extends BaseAPI {
           "X-Tenant": groupId,
         }
       : undefined;
-    return this.http.put<GroupUpdate, GroupSettings>({
+    return this.http.put<GroupUpdate, Group>({
       url: route(`/groups`),
       headers,
       body: data,
@@ -107,7 +106,7 @@ export class GroupApi extends BaseAPI {
           "X-Tenant": groupId,
         }
       : undefined;
-    return this.http.get<GroupSettings>({
+    return this.http.get<Group>({
       url: route("/groups", live ? { live: 1 } : {}),
       headers,
       signal,

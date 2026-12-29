@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { legacyItemPath, itemPath, itemTabs, resolveItemLink, type DetailFeatures } from "./item-detail";
+import { itemPath, itemTabs, resolveItemLink, type DetailFeatures } from "./item-detail";
 
 const ordinary: DetailFeatures = {
   profile: "ordinary",
@@ -122,26 +122,4 @@ describe("A01, A02, A14 entry points", () => {
       "/item/i?x=%2f&tab=more&section=contents#custom"
     );
   });
-});
-
-it.each([
-  ["files", false, "/item/i?qr&tab=attachments"],
-  ["testing", false, "/item/i?qr&tab=equipment#cable-profile"],
-  ["service", false, "/item/i/maintenance?qr"],
-  ["service", true, "/garage/i?qr&tab=service"],
-  ["more&section=imports", true, "/garage/i?qr&tab=imports"],
-  ["more&section=contents", true, "/item/i?qr&tab=contents"],
-  ["equipment", true, undefined],
-] as const)("resolves pilot tab %s after rollback", (tab, vehicle, expected) => {
-  expect(legacyItemPath("/item/i?qr&tab=" + tab + "&vin=private", "i", vehicle)).toBe(expected);
-});
-
-it.each(["maintenance", "service"])("keeps ordinary %s record links after rollback", tab => {
-  const id = "01234567-89ab-cdef-0123-456789abcdef";
-  for (const key of ["visit", "appointment"]) {
-    expect(legacyItemPath("/item/i?tab=" + tab + "&" + key + "=" + id, "i", false)).toBe(
-      "/item/i/maintenance?" + key + "=" + id
-    );
-  }
-  expect(legacyItemPath("/item/i?tab=issues", "i", false)).toBe("/garage/i?tab=issues");
 });

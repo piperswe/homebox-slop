@@ -56,6 +56,9 @@ func configureMCPTestRouter(t *testing.T, a *app, tokens services.UserAuthTokenD
 	for _, fn := range tune {
 		fn(a.conf)
 	}
+	if a.conf.Garage.EmergencyStop {
+		a.services.Garage = services.New(a.repos, services.WithGarageConfig(a.conf.Garage)).Garage
+	}
 
 	usr, err := a.services.User.GetSelf(context.Background(), tokens.Raw)
 	require.NoError(t, err)

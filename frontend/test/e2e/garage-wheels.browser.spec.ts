@@ -1,4 +1,3 @@
-import { adaptiveDetail, vehicleTab } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import type { InstallationReadingInput, TireSetsPage, VehicleDetail } from "../../lib/api/types/data-contracts";
 import { setSessionCookies } from "./session";
@@ -196,7 +195,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(page.getByTestId("service-schedules").getByText(/35\.25 psi cold/)).toBeVisible();
 
-  await page.getByRole("tab", { name: vehicleTab("Wheels & Parts"), exact: true }).click();
+  await page.getByRole("tab", { name: "Equipment", exact: true }).click();
   const winterSet = panel.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Browser winter set" }) });
   const winterDistance = winterSet.locator("details").filter({ hasText: "Mounted distance" });
   await winterDistance.getByText("Mounted distance", { exact: true }).click();
@@ -233,7 +232,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
       });
   await pullToRefresh();
   await expect(winterDistance.getByText(`200 ${distanceUnit}`, { exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
+  await page.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Usage", exact: true }).getByText(`1,200 ${distanceUnit}`, { exact: true }).first()
   ).toBeVisible();
@@ -246,7 +245,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await Promise.all([waitForAlternate(), pullToRefresh()]);
   await expect(meterPicker).toHaveValue(alternateId);
 
-  await page.getByRole("tab", { name: vehicleTab("Wheels & Parts"), exact: true }).click();
+  await page.getByRole("tab", { name: "Equipment", exact: true }).click();
   await expect(
     panel.getByRole("table", { name: "Pressure and tread observations" }).getByText(/31\.75 psi/)
   ).toBeVisible();
@@ -305,46 +304,45 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(page).toHaveURL(url => url.search === "?tab=service");
   await title.fill("Unsaved linked inspection");
   await page.goBack();
-  await expect(page.getByRole("tabpanel", { name: vehicleTab("Wheels & Parts") })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Equipment" })).toBeVisible();
   await page.goForward();
   await expect(title).toBeVisible();
   await expect(title).toHaveValue("Unsaved linked inspection");
 
-  if (adaptiveDetail) {
-    await page.route(
-      url => url.pathname === `/api/v1/entities/${car}/detail-context`,
-      route => route.fulfill({ status: 503, json: {} }),
-      { times: 1 }
-    );
-    await pullToRefresh();
-    const retry = page.getByRole("alert").getByRole("button", { name: /retry|try again/i });
-    await expect(retry).toBeVisible();
-    await expect(title).toHaveValue("Unsaved linked inspection");
-    await retry.click();
-    await expect(retry).toBeHidden();
-    await expect(title).toHaveValue("Unsaved linked inspection");
-    await page.route(
-      url => url.pathname === `/api/v1/entities/${car}` && url.searchParams.get("inventoryOnly") === "1",
-      route => route.fulfill({ status: 503, json: {} }),
-      { times: 1 }
-    );
-  }
+  await page.route(
+    url => url.pathname === `/api/v1/entities/${car}/detail-context`,
+    route => route.fulfill({ status: 503, json: {} }),
+    { times: 1 }
+  );
+  await pullToRefresh();
+  const retry = page.getByRole("alert").getByRole("button", { name: /retry|try again/i });
+  await expect(retry).toBeVisible();
+  await expect(title).toHaveValue("Unsaved linked inspection");
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await expect(title).toHaveValue("Unsaved linked inspection");
+  await page.route(
+    url => url.pathname === `/api/v1/entities/${car}` && url.searchParams.get("inventoryOnly") === "1",
+    route => route.fulfill({ status: 503, json: {} }),
+    { times: 1 }
+  );
+
   await page.goto(`/garage/${car}?visit=${visit.id}`);
-  if (adaptiveDetail) {
-    await expect(service.getByRole("alert")).toBeVisible();
-    await expect(page).toHaveURL(url => url.searchParams.get("visit") === visit.id);
-    await service.getByRole("button", { name: "Retry", exact: true }).click();
-  }
+
+  await expect(service.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(url => url.searchParams.get("visit") === visit.id);
+  await service.getByRole("button", { name: "Retry", exact: true }).click();
+
   await expect(title).toHaveValue("Linked tire inspection");
   await expect(page).toHaveURL(url => url.search === "?tab=service");
-  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
+  await page.getByRole("tab", { name: "Usage", exact: true }).click();
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await service.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(title).toHaveCount(0);
   await service.getByRole("button", { name: "Log service visit", exact: true }).click();
   await title.fill("Unsaved new inspection");
   await page.goBack();
-  await expect(page.getByRole("tabpanel", { name: vehicleTab("Usage & Energy") })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Usage" })).toBeVisible();
   await page.goBack();
   await expect(title).toBeVisible();
   await expect(title).toHaveValue("Unsaved new inspection");
@@ -353,14 +351,14 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
     url => url.pathname === `/api/v1/entities/${car}/visits/${visit.id}`,
     route => route.fulfill({ status: 404 })
   );
-  await page.getByRole("tab", { name: vehicleTab("Wheels & Parts"), exact: true }).click();
+  await page.getByRole("tab", { name: "Equipment", exact: true }).click();
   await panel.getByRole("link", { name: "Service visit", exact: true }).click();
   await expect(service.getByRole("alert")).toBeVisible();
   await expect(page).toHaveURL(url => url.search === "?tab=service");
   await service.getByRole("button", { name: "Log service visit", exact: true }).click();
   await title.fill("Draft after unavailable visit");
   await page.goBack();
-  await expect(page.getByRole("tabpanel", { name: vehicleTab("Wheels & Parts") })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Equipment" })).toBeVisible();
   await page.goForward();
   await expect(title).toBeVisible();
   await expect(title).toHaveValue("Draft after unavailable visit");

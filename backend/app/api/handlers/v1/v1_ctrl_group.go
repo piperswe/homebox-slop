@@ -37,28 +37,18 @@ type (
 	}
 )
 
-// GroupSettings adds server policy to authenticated responses only.
-type GroupSettings struct {
-	repo.Group
-	AdaptiveItemDetail bool `json:"adaptiveItemDetail"`
-}
-
-func (ctrl *V1Controller) groupSettings(group repo.Group, err error) (GroupSettings, error) {
-	return GroupSettings{Group: group, AdaptiveItemDetail: ctrl.config.AdaptiveDetailsEnabled()}, err
-}
-
 // HandleGroupGet godoc
 //
 //	@Summary	Get Group
 //	@Tags		Group
 //	@Produce	json
-//	@Success	200	{object}	GroupSettings
+//	@Success	200	{object}	repo.Group
 //	@Router		/v1/groups [Get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupGet() errchain.HandlerFunc {
-	fn := func(r *http.Request) (GroupSettings, error) {
+	fn := func(r *http.Request) (repo.Group, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.groupSettings(ctrl.repo.Groups.GroupByID(auth, auth.GID))
+		return ctrl.repo.Groups.GroupByID(auth, auth.GID)
 	}
 
 	return adapters.Command(fn, http.StatusOK)
@@ -70,16 +60,16 @@ func (ctrl *V1Controller) HandleGroupGet() errchain.HandlerFunc {
 //	@Tags		Group
 //	@Produce	json
 //	@Param		payload	body		repo.GroupUpdate	true	"User Data"
-//	@Success	200		{object}	GroupSettings
+//	@Success	200		{object}	repo.Group
 //	@Router		/v1/groups [Put]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleGroupUpdate() errchain.HandlerFunc {
-	fn := func(r *http.Request, body repo.GroupUpdate) (GroupSettings, error) {
+	fn := func(r *http.Request, body repo.GroupUpdate) (repo.Group, error) {
 		auth := services.NewContext(r.Context())
 
 		ok := ctrl.svc.Currencies.IsSupported(body.Currency)
 		if !ok {
-			return GroupSettings{}, validate.NewFieldErrors(
+			return repo.Group{}, validate.NewFieldErrors(
 				validate.NewFieldError("currency", "currency '"+body.Currency+"' is not supported"),
 			)
 		}
@@ -87,7 +77,7 @@ func (ctrl *V1Controller) HandleGroupUpdate() errchain.HandlerFunc {
 		if body.Garage != nil && body.Garage.TimeZone != nil && *body.Garage.TimeZone == "" {
 			body.Garage.TimeZone = new(repo.InitialGarageTimeZone())
 		}
-		return ctrl.groupSettings(ctrl.svc.Group.UpdateGroup(auth, body))
+		return ctrl.svc.Group.UpdateGroup(auth, body)
 	}
 
 	return adapters.Action(fn, http.StatusOK)

@@ -30,7 +30,6 @@
     item: EntityOut;
     embedded?: boolean;
     current?: CableDetail | null;
-    adaptive?: boolean;
     canSetup?: boolean;
     portsOnly?: boolean;
     readonly?: boolean;
@@ -73,7 +72,6 @@
     message.value = t("cables.ui.load_details");
   }
   async function load() {
-    let enabled = panelVisible.value || !!props.embedded || !!props.adaptive;
     loading.value = true;
     ready.value = false;
     try {
@@ -96,18 +94,7 @@
         }
         return;
       }
-      const group = await api.group.get(undefined, true);
-      if (group.error) {
-        if (enabled) showLoadFailure();
-        return;
-      }
-      if (!group.data.cablesEnabled) {
-        ready.value = false;
-        panelVisible.value = false;
-        message.value = "";
-        return;
-      }
-      enabled = true;
+      // The parent already resolved Cable Library access for this item.
       const [defs, detail] = await Promise.all([api.items.cableCatalog(), api.items.cableProfile(props.item.id)]);
       if (defs.error || (detail.error && detail.status !== 404)) {
         showLoadFailure();
@@ -119,7 +106,7 @@
       ready.value = true;
       message.value = "";
     } catch {
-      if (enabled) showLoadFailure();
+      showLoadFailure();
     } finally {
       loading.value = false;
     }
@@ -158,7 +145,7 @@
   function edit() {
     if (stale.value || syncing.value) return;
     draftRevision = saved.value?.revision ?? 0;
-    if (props.adaptive && !props.embedded) {
+    if (!props.embedded) {
       void router.push({
         path: "/item/" + props.item.id + "/edit",
         query: { setup: "cable" },
@@ -317,14 +304,14 @@
           :item="item"
           :profile="saved?.profile"
           :template="template"
-          @converted="rows => (adaptive ? emit('converted', rows) : refreshItemAndProfile())"
+          @converted="rows => emit('converted', rows)"
         />
         <div v-if="stale && !syncing" role="alert">
           {{ $t("cables.ui.load_details") }}
           <Button type="button" @click="observe(observedRevision)">{{ $t("global.retry") }}</Button>
         </div>
         <Button
-          v-if="item.quantity === 1 && (!adaptive || canSetup)"
+          v-if="item.quantity === 1 && canSetup"
           :disabled="stale || syncing"
           type="button"
           variant="outline"

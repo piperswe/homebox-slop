@@ -1,4 +1,3 @@
-import { adaptiveDetail } from "./garage-fixture";
 import { expect, test, type Page } from "../playwright";
 import { randomUUID } from "node:crypto";
 import { setSessionCookies } from "./session";
@@ -70,8 +69,8 @@ async function openDelete(page: Page) {
 }
 
 const entityPath = (id: string) => `/api/v1/entities/${id}`;
-const readPath = (id: string) => entityPath(id) + (adaptiveDetail ? "/detail-context" : "");
-const writePath = (id: string) => entityPath(id) + (adaptiveDetail ? "/detail-edit" : "");
+const readPath = (id: string) => entityPath(id) + "/detail-context";
+const writePath = (id: string) => entityPath(id) + "/detail-edit";
 const confirm = (page: Page) => page.getByRole("button", { name: "Confirm", exact: true });
 async function flush(page: Page) {
   await page.evaluate(
@@ -238,10 +237,10 @@ test("leaving Edit while its save is pending reloads after the committed save", 
     }
   );
   try {
-    await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Save changes", exact: true }).click();
     await started.promise;
     await page.getByRole("link", { name: "Overview", exact: true }).click();
-    await expect(page).toHaveURL(`/item/${f.a}${adaptiveDetail ? "/edit" : ""}`);
+    await expect(page).toHaveURL(`/item/${f.a}/edit`);
     await flush(page);
     expect(readsDuringSave).toBe(0);
     release.resolve();
@@ -412,7 +411,7 @@ test("confirmation cannot send a delete while the new route's item load is still
   }
 });
 
-test("field saves correlate duplicate drafts and preserve changes made during the request", async ({ page }) => {
+test("field saves preserve duplicate identities and lock the draft during the request", async ({ page }) => {
   const f = await fixture(page);
   const path = writePath(f.a);
   await page.goto(`/item/${f.a}/edit`);
@@ -427,16 +426,15 @@ test("field saves correlate duplicate drafts and preserve changes made during th
   const sent = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   let writes = 0;
-  let created: Record<string, string> = {};
   let sentRefs: string[] = [];
   await page.route(`**${path}`, async route => {
     if (route.request().method() !== "PUT") return route.continue();
     writes++;
     if (writes !== 1) return route.continue();
     const body = route.request().postDataJSON();
-    sentRefs = (adaptiveDetail ? body.item : body).fields.map((field: { clientRef: string }) => field.clientRef);
+    sentRefs = body.item.fields.map((field: { clientRef: string }) => field.clientRef);
     const response = await route.fetch();
-    created = (await response.json()).createdFieldIds;
+    expect(response.ok()).toBeTruthy();
     sent.resolve();
     await release.promise;
     await route.fulfill({ response });
@@ -445,54 +443,31 @@ test("field saves correlate duplicate drafts and preserve changes made during th
     await page.keyboard.press("Control+Meta+Shift+S");
     await sent.promise;
     await expect(fieldNames.first()).toHaveValue("Field Name");
-    if (adaptiveDetail) {
-      await expect(fieldNames.first().locator("xpath=ancestor::*[@inert]")).toHaveCount(1);
-      expect(new Set(sentRefs).size).toBe(2);
-      release.resolve();
-      await expect(page).toHaveURL(`/item/${f.a}`);
-      const stored = (await f.read(f.a)).fields as { id: string }[];
-      expect(new Set(stored.map(field => field.id)).size).toBe(2);
-      await page.goto(`/item/${f.a}/edit`);
-      if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
-      await fieldNames.first().fill("Updated after save");
-      await page.getByRole("button", { name: "Remove", exact: true }).last().click();
-      await add.click();
-      await page.getByRole("button", { name: "Save changes", exact: true }).click();
-      await expect(page).toHaveURL(`/item/${f.a}`);
-      const saved = (await f.read(f.a)).fields as { id: string; name: string }[];
-      expect(saved).toHaveLength(2);
-      expect(stored.map(field => field.id)).toContain(saved.find(field => field.name === "Updated after save")?.id);
-      expect(stored.map(field => field.id)).not.toContain(saved.find(field => field.name === "Field Name")?.id);
-      expect(writes).toBe(2);
-      return;
-    }
-    await fieldNames.first().fill("Updated during save");
+
+    await expect(fieldNames.first().locator("xpath=ancestor::*[@inert]")).toHaveCount(1);
+    expect(new Set(sentRefs).size).toBe(2);
+    release.resolve();
+    await expect(page).toHaveURL(`/item/${f.a}`);
+    const stored = (await f.read(f.a)).fields as { id: string }[];
+    expect(new Set(stored.map(field => field.id)).size).toBe(2);
+    await page.goto(`/item/${f.a}/edit`);
+    if ((await advanced.getAttribute("aria-checked")) !== "true") await advanced.click();
+    await fieldNames.first().fill("Updated after save");
     await page.getByRole("button", { name: "Remove", exact: true }).last().click();
     await add.click();
-    await expect(fieldNames.last()).toHaveValue("Field Name");
-    const first = page.waitForResponse(
-      response => response.request().method() === "PUT" && response.url().endsWith(path)
-    );
-    release.resolve();
-    expect((await first).ok()).toBeTruthy();
-    await expect(page.getByText("Item saved", { exact: false }).first()).toBeVisible();
-    expect(writes).toBe(1);
-    await expect(page).toHaveURL(/\/edit$/);
-    const second = page.waitForResponse(
-      response => response.request().method() === "PUT" && response.url().endsWith(path)
-    );
-    await page.keyboard.press("Control+Shift+S");
-    expect((await second).ok()).toBeTruthy();
-    const persisted = (await f.read(f.a)).fields as { id: string; name: string }[];
-    expect(persisted).toHaveLength(2);
-    expect(persisted.find(field => field.name === "Updated during save")?.id).toBe(created[sentRefs[0]!]);
-    expect(persisted.find(field => field.name === "Field Name")?.id).not.toBe(created[sentRefs[1]!]);
+    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect(page).toHaveURL(`/item/${f.a}`);
+    const saved = (await f.read(f.a)).fields as { id: string; name: string }[];
+    expect(saved).toHaveLength(2);
+    expect(stored.map(field => field.id)).toContain(saved.find(field => field.name === "Updated after save")?.id);
+    expect(stored.map(field => field.id)).not.toContain(saved.find(field => field.name === "Field Name")?.id);
+    expect(writes).toBe(2);
   } finally {
     release.resolve();
   }
 });
 
-test("a failed sync-child save rolls back and the next save reaches the original item", async ({ page }) => {
+test("a failed sync-child save retains the draft and retries the original item", async ({ page }) => {
   const f = await fixture(page);
   const path = writePath(f.a);
   await page.goto(`/item/${f.a}/edit`);
@@ -506,26 +481,15 @@ test("a failed sync-child save rolls back and the next save reaches the original
     await route.continue();
   });
   await toggle.click();
-  if (adaptiveDetail) {
-    const save = page.getByRole("button", { name: "Save changes", exact: true });
-    await save.click();
-    await expect.poll(() => writes).toBe(1);
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
-    expect((await f.read(f.a)).syncChildEntityLocations).toBe(false);
-    await page.getByRole("button", { name: "Retry original save" }).click();
-    await expect(page).toHaveURL(`/item/${f.a}`);
-    expect(writes).toBe(2);
-    expect((await f.read(f.a)).syncChildEntityLocations).toBe(true);
-    return;
-  }
+
+  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  await save.click();
   await expect.poll(() => writes).toBe(1);
-  await expect(toggle).toHaveAttribute("aria-checked", "false");
-  const saved = page.waitForResponse(
-    response => response.request().method() === "PUT" && response.url().endsWith(path)
-  );
-  await toggle.click();
-  expect((await saved).ok()).toBeTruthy();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
+  expect((await f.read(f.a)).syncChildEntityLocations).toBe(false);
+  await page.getByRole("button", { name: "Retry original save" }).click();
+  await expect(page).toHaveURL(`/item/${f.a}`);
+  expect(writes).toBe(2);
   expect((await f.read(f.a)).syncChildEntityLocations).toBe(true);
 });
 

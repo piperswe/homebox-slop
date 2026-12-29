@@ -3,31 +3,25 @@
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
   import VehicleOverview from "./VehicleOverview.vue";
-  import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
   import CableFacts from "./CableFacts.vue";
-  import CableTests from "~/components/Item/CableTests.vue";
-  import CableBatchForm from "~/components/Item/CableBatchForm.vue";
-  import CableFinder from "~/components/Item/CableFinder.vue";
-  import CablePorts from "~/components/Item/CablePorts.vue";
-  import WireStock from "~/components/Item/WireStock.vue";
   import { emptyQuery } from "~/lib/cable-search";
-  import CablePanel from "~/components/Item/CablePanel.vue";
-  import MeterPanel from "~/components/Garage/MeterPanel.vue";
-  import PartsPanel from "~/components/Garage/PartsPanel.vue";
-  import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
-  import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { itemWrites } from "~~/lib/serial-queue";
   import { truncateUtf8, getContrastTextColor } from "~/lib/utils";
-  import type { EntityOut, EntityTemplateCreate, ItemDetailContext } from "~~/lib/api/types/data-contracts";
+  import type {
+    EntityOut,
+    EntitySummary,
+    EntityTemplateCreate,
+    ItemDetailContext,
+  } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -66,7 +60,6 @@
   import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import ItemVideoUploadDialog from "~/components/Item/VideoUploadDialog.vue";
-  import ItemAttachmentUploadControls from "~/components/Item/AttachmentUploadControls.vue";
   import { initialAttachmentFormat, isGalleryPhoto } from "~/lib/attachments/preview-formats";
   import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
@@ -83,7 +76,6 @@
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
-  import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import { getIconComponent } from "~/lib/icons";
 
   const { t } = useI18n();
@@ -93,10 +85,26 @@
   const { openDialog, closeDialog } = useDialog();
 
   const [DefineFinancialDetails, FinancialDetails] = createReusableTemplate();
+  const ItemAttachmentFilters = defineAsyncComponent(() => import("~/components/Item/AttachmentFilters.vue"));
+  const CableTests = defineAsyncComponent(() => import("~/components/Item/CableTests.vue"));
+  const CableBatchForm = defineAsyncComponent(() => import("~/components/Item/CableBatchForm.vue"));
+  const CableFinder = defineAsyncComponent(() => import("~/components/Item/CableFinder.vue"));
+  const CablePorts = defineAsyncComponent(() => import("~/components/Item/CablePorts.vue"));
+  const WireStock = defineAsyncComponent(() => import("~/components/Item/WireStock.vue"));
+  const CablePanel = defineAsyncComponent(() => import("~/components/Item/CablePanel.vue"));
+  const MeterPanel = defineAsyncComponent(() => import("~/components/Garage/MeterPanel.vue"));
+  const PartsPanel = defineAsyncComponent(() => import("~/components/Garage/PartsPanel.vue"));
+  const WheelsPanel = defineAsyncComponent(() => import("~/components/Garage/WheelsPanel.vue"));
+  const OwnershipPanel = defineAsyncComponent(() => import("~/components/Garage/OwnershipPanel.vue"));
+  const ItemAttachmentUploadControls = defineAsyncComponent(
+    () => import("~/components/Item/AttachmentUploadControls.vue")
+  );
+  const ItemViewSelectable = defineAsyncComponent(() => import("~/components/Item/View/Selectable.vue"));
   const FileUses = defineAsyncComponent(() => import("./FileUses.vue"));
   const VehiclePanels = defineAsyncComponent(() => import("./VehiclePanels.vue"));
-  const props = defineProps<{ adaptive: boolean }>();
-  const emit = defineEmits<{ offlineInventory: [] }>();
+  const snapshot = ref(false);
+  let denied = false;
+  const cachedGroup = useCachedGroupScope();
   const { tenant, session, readOnly } = useGarageContext();
   const groupAtMount = tenant.value;
   const sessionAtMount = session.value;
@@ -126,12 +134,10 @@
   const vehicle = computed(() => (context.value?.profile === "vehicle" ? context.value.garage : undefined));
   const failed = ref(false);
   const missingNetwork = ref(false);
+  const detailReadTimeout = 5_000;
+  const snapshotReadTimeout = 8_000;
   const scope = new AbortController();
   onScopeDispose(() => scope.abort());
-  watch([missingNetwork, readOnly], ([error, offline]) => {
-    if (props.adaptive && error && offline && !context.value && !scope.signal.aborted) emit("offlineInventory");
-  });
-
   const route = useRoute();
   const api = useUserApi();
 
@@ -177,24 +183,56 @@
   }
 
   const unavailable = useUnavailableOffline(() => reload());
+  // Workbox can wait beyond its network timeout when an entry is not cached.
+  async function boundedRead<T>(request: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
+    const timeout = AbortSignal.timeout(ms);
+    try {
+      const response = await request(AbortSignal.any([scope.signal, timeout]));
+      return timeout.aborted ? null : response;
+    } catch (error) {
+      if (timeout.aborted) return null;
+      throw error;
+    }
+  }
   async function readItem(id: string) {
-    if (!props.adaptive) return api.items.get(id);
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
+    const target = pageContext.capture(id);
+    const current = () => target.current() && !scope.signal.aborted;
     missingNetwork.value = false;
-    const response = await api.items.detailContext(id, group, scope.signal).catch(() => null);
-    if (
-      scope.signal.aborted ||
-      !response ||
-      response.error ||
-      response.data.garage.groupId !== group ||
-      response.data.item.id !== id
-    ) {
+    const response =
+      readOnly.value && !context.value
+        ? null
+        : await boundedRead(signal => api.items.detailContext(id, group, signal), detailReadTimeout);
+    if (!current()) throw new DOMException("Item scope ended", "AbortError");
+    const networkError = !response || response.networkError;
+    if (!context.value && networkError && !denied) {
+      const cached = cachedGroup.value;
+      if (readOnly.value || (cached?.tenant === group && cached.session === session.value)) {
+        const saved = await boundedRead(signal => api.items.inventorySnapshot(id, group, signal), snapshotReadTimeout);
+        if (!current()) throw new DOMException("Item scope ended", "AbortError");
+        if (saved && !saved.error && saved.data.id === id) {
+          snapshot.value = true;
+          failed.value = false;
+          // A pre-upgrade worker may have stored a full entity under this key.
+          return { ...saved, data: { ...saved.data, serialNumber: "" } };
+        }
+        if (saved && [401, 403, 404].includes(saved.status)) denied = true;
+      }
+    }
+    if (!response || response.error || response.data.garage?.groupId !== group || response.data.item?.id !== id) {
       failed.value = true;
-      missingNetwork.value = !response || response.networkError || response.status === 0;
-      if (response && [401, 403, 404].includes(response.status)) context.value = undefined;
+      missingNetwork.value = networkError && !denied;
+      snapshot.value = false;
+      if (response && [401, 403, 404].includes(response.status)) {
+        denied = true;
+        context.value = undefined;
+      }
+      if (!context.value && missingNetwork.value) unavailable({ networkError });
       throw new Error(t("items.toast.failed_load_item"));
     }
+    snapshot.value = false;
+    denied = false;
     context.value = response.data;
     // Prime only the redacted inventory URL under the ordinary scoped key.
     if (navigator.serviceWorker?.controller)
@@ -203,9 +241,7 @@
     return { ...response, data: { ...response.data.item, serialNumber: response.data.item.serialNumber ?? "" } };
   }
 
-  const key = props.adaptive
-    ? ["adaptive", tenant.value, itemId.value, useId()].join("/")
-    : `item-detail:${pageContext.scopeKey}:${itemId.value}`;
+  const key = ["detail", tenant.value, itemId.value, useId()].join("/");
   const {
     data: item,
     refresh,
@@ -217,7 +253,6 @@
       if (!target.current()) return;
       const result = await keepingUploads(() => readItem(target.id));
       if (!target.current()) return;
-      if (unavailable(result)) return;
       const { data, error } = result;
       if (error || data?.id !== target.id) {
         toast.error(t("items.toast.failed_load_item"));
@@ -226,11 +261,11 @@
       }
       return data;
     },
-    { immediate: !props.adaptive }
+    { immediate: false }
   );
   // Changes and reloads each replace the whole item, so they must not overlap.
   function reload(): Promise<void> {
-    if (props.adaptive && item.value && context.value) return reloadItemDetail().catch(() => undefined);
+    if (item.value && context.value) return reloadItemDetail().catch(() => undefined);
     const target = pageContext.capture(itemId.value);
     return itemWrites.run(async () => {
       // A disposed shell must not recreate its shared async-data entry.
@@ -240,9 +275,9 @@
   // A bulk operation may still be writing when the user opens a result.
   // Let them navigate immediately. The editor waits for itemWrites.idle()
   // before reading the authoritative draft, and mutations remain serialized.
-  // The layout has resolved the tenant and presentation before this shell
+  // The layout has resolved the tenant before this shell
   // exists. Start the read during setup, before mounting unrelated panels.
-  if (props.adaptive) {
+  {
     const reconcile = itemWrites.busy;
     const initial = refresh();
     // Reserve our place before another click can enqueue an absolute PATCH.
@@ -251,9 +286,15 @@
         await initial;
         if (!scope.signal.aborted) await refresh();
       });
-  } else {
-    onMounted(reload);
   }
+  onScopeDispose(
+    onVerifiedReachability(() => {
+      if (scopeCurrent.value && snapshot.value) void reload();
+    })
+  );
+  watch([readOnly, cachedGroup], ([offline, cached]) => {
+    if (scopeCurrent.value && !context.value && missingNetwork.value && (offline || cached)) void reload();
+  });
   watch(scopeCurrent, current => {
     if (!current) {
       item.value = undefined;
@@ -322,7 +363,7 @@
     let current = item.value?.id === id ? item.value : undefined;
     if (!current) {
       const resp = await (
-        props.adaptive && groupAtMount
+        groupAtMount
           ? api.items.detailContext(id, groupAtMount).then(response => ({ ...response, data: response.data?.item }))
           : api.items.get(id)
       ).catch(() => null);
@@ -343,12 +384,7 @@
     // A dropped connection rejects rather than returning an error.
     if (!pageContext.sameScope()) return;
     const resp = await keepingUploads(() =>
-      api.items.patch(
-        id,
-        { id, quantity: newQuantity },
-        undefined,
-        props.adaptive ? (groupAtMount ?? undefined) : undefined
-      )
+      api.items.patch(id, { id, quantity: newQuantity }, undefined, groupAtMount ?? undefined)
     ).catch(() => null);
 
     if (!resp || resp.error) {
@@ -364,7 +400,6 @@
   async function acceptPatch(id: string, data: EntityOut) {
     if (scope.signal.aborted || item.value?.id !== id) return;
     item.value = data;
-    if (!props.adaptive) return;
     const refreshed = await keepingUploads(() => readItem(id)).catch(() => null);
     if (refreshed && !refreshed.error && !scope.signal.aborted && item.value?.id === id) item.value = refreshed.data;
   }
@@ -391,12 +426,7 @@
     // A dropped connection rejects rather than returning an error.
     const patch = (confirmed = false) =>
       keepingUploads(() =>
-        api.items.patch(
-          id,
-          { id, archived, confirmGarageResume: confirmed },
-          undefined,
-          props.adaptive ? (groupAtMount ?? undefined) : undefined
-        )
+        api.items.patch(id, { id, archived, confirmGarageResume: confirmed }, undefined, groupAtMount ?? undefined)
       ).catch(() => null);
     let resp = await patch();
     if (!archived && pageContext.sameScope() && (await confirmGarageResume(id, resp)) && pageContext.sameScope())
@@ -814,6 +844,10 @@
     return resp.data;
   });
 
+  const snapshotContents = {
+    href: (child: EntitySummary) => itemPath("", child.id),
+    details: () => undefined,
+  };
   const itemListFailed = ref(false);
   const {
     data: items,
@@ -887,12 +921,6 @@
     return result;
   });
 
-  const itemAnchors: Record<string, string> = {
-    "#purchase-details": "financial",
-    "#market-value-details": "financial",
-    "#cable-profile": "equipment",
-    "#garage-ownership": "ownership",
-  };
   const features = computed<DetailFeatures>(() => ({
     profile: context.value?.profile ?? "ordinary",
     cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
@@ -904,7 +932,7 @@
       ),
   }));
   const detailTabs = computed(() => {
-    if (!props.adaptive) return baseTabs.value;
+    if (snapshot.value) return baseTabs.value;
     const labels: Partial<Record<ItemTab, string>> = {
       files: "detail_tabs.files",
       testing: "detail_tabs.testing",
@@ -921,14 +949,17 @@
       label: labels[id] ?? baseTabs.value.find(tab => tab.id === id)?.label ?? "garage.tabs." + id,
     }));
   });
-  const legacy = useDetailTabs(detailTabs, "overview", itemAnchors);
-  const target = computed(() => resolveItemLink(route.fullPath, features.value));
-  const selectedTab = computed(() => (props.adaptive ? target.value.tab : legacy.selectedTab.value));
-  const anchorTab = computed(() => (props.adaptive ? target.value.focus && target.value.tab : legacy.anchorTab.value));
-  const shareUrl = computed(() =>
-    props.adaptive
-      ? new URL(router.resolve(itemPath(route.fullPath, itemId.value)).href, window.location.origin).href
-      : legacy.shareUrl.value
+  const target = computed(() => {
+    const link = resolveItemLink(route.fullPath, features.value);
+    if (snapshot.value && (hasNested.value || !detailTabs.value.some(tab => tab.id === link.tab))) {
+      return { ...link, tab: "overview" as const, unavailable: true, focus: undefined };
+    }
+    return link;
+  });
+  const selectedTab = computed(() => target.value.tab);
+  const anchorTab = computed(() => target.value.focus && target.value.tab);
+  const shareUrl = computed(
+    () => new URL(router.resolve(itemPath(route.fullPath, itemId.value)).href, window.location.origin).href
   );
   const previousMore = ref<string>();
   watch(
@@ -965,7 +996,6 @@
     void router.replace(itemPath(route.fullPath, itemId.value, current));
   }
   async function selectTab(tab: string | number) {
-    if (!props.adaptive) return legacy.selectTab(tab);
     if (tab === selectedTab.value && target.value.unavailable) {
       await router.replace(itemPath(route.fullPath, itemId.value, { tab: target.value.tab }));
       return;
@@ -1175,20 +1205,20 @@
 </script>
 
 <template>
-  <DetailStatus v-if="adaptive && (!item || !context)" :failed="failed || !!loadError" @retry="reload" />
+  <DetailStatus v-if="!item || (!context && !snapshot)" :failed="failed || !!loadError" @retry="reload" />
   <BaseContainer v-else-if="context?.profile === 'conflict' && item">
     <h1>{{ item.name }}</h1>
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
   <BaseContainer v-else-if="scopeCurrent && item?.id === itemId">
-    <DetailStatus v-if="adaptive && failed" failed @retry="reload" />
+    <DetailStatus v-if="failed" failed @retry="reload" />
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
-    <ItemImageDialog />
-    <ItemDocumentDialog />
-    <ItemVideoDialog />
-    <ItemVideoUploadDialog />
+    <ItemImageDialog :read-only="snapshot" />
+    <ItemDocumentDialog :read-only="snapshot" />
+    <ItemVideoDialog :read-only="snapshot" />
+    <ItemVideoUploadDialog v-if="!snapshot" />
     <Dialog :dialog-id="DialogID.DuplicateTemporarySettings">
       <DialogContent>
         <DialogHeader>
@@ -1217,7 +1247,7 @@
         <MdiArchive class="size-5 shrink-0 text-destructive" aria-hidden="true" />
         <span class="grow text-sm font-medium">{{ $t("items.archived_banner") }}</span>
         <Button
-          v-if="canArchive"
+          v-if="!snapshot && canArchive"
           v-write-guard
           variant="outline"
           class="min-h-11"
@@ -1306,8 +1336,8 @@
                 </div>
               </div>
             </div>
-            <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <Button v-if="adaptive && !isEditing" v-write-guard as-child>
+            <div v-if="!snapshot" class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
+              <Button v-if="!isEditing" v-write-guard as-child>
                 <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
                   $t("global.edit")
                 }}</NuxtLink>
@@ -1347,21 +1377,13 @@
                     {{ $t("components.template.save_as_template") }}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    v-if="canArchive"
+                    v-if="!snapshot && canArchive"
                     v-write-guard
                     :disabled="archiving"
                     @click="setArchived(!item.archived)"
                   >
                     <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
                     {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    v-if="
-                      !adaptive && garageNavigation.enabled.value && item.quantity === 1 && !item.entityType?.isLocation
-                    "
-                    as-child
-                  >
-                    <NuxtLink :to="`/garage/${itemId}`">{{ $t("garage.vehicle_profile") }}</NuxtLink>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
@@ -1406,7 +1428,7 @@
     <p v-if="cablePage && cableFailed && !hasNested" role="alert">
       {{ $t("cables.ui.load_details") }} <Button variant="outline" @click="reload">{{ $t("global.retry") }}</Button>
     </p>
-    <p v-if="adaptive && target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
+    <p v-if="target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
     <DefineFinancialDetails>
       <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
         <template #title> {{ $t("items.purchase_details") }} </template>
@@ -1438,24 +1460,16 @@
       @update:model-value="selectTab"
     >
       <DetailTabList
-        :current-link="adaptive && hasNested && !isEditing ? selectedTab : undefined"
+        :current-link="hasNested && !isEditing ? selectedTab : undefined"
         :link-base="hasNested ? `/item/${itemId}` : undefined"
         :tabs="detailTabs"
         :selected="selectedTab"
         :label="$t('detail_tabs.item_label')"
         @select="selectTab"
       >
-        <template v-if="!adaptive" #default="{ tabClass }">
-          <NuxtLink :to="`/item/${itemId}/maintenance`" :class="tabClass">
-            {{ $t("global.maintenance") }}
-          </NuxtLink>
-          <NuxtLink v-write-guard :to="`/item/${itemId}/edit`" :class="tabClass">
-            {{ $t("global.edit") }}
-          </NuxtLink>
-        </template>
       </DetailTabList>
       <NuxtPage
-        v-if="!vehicle || isEditing"
+        v-if="context && (!vehicle || isEditing)"
         :item="item"
         v-bind="isEditing && context ? { adaptiveContext: context } : {}"
         :page-key="itemId"
@@ -1525,7 +1539,6 @@
             :item="item"
             :detail="cableData.detail"
             :catalog="cableData.catalog"
-            adaptive
             :readonly="context?.cableAccess !== 'write'"
             @observed="testChanged"
             @changed="testChanged"
@@ -1599,7 +1612,7 @@
                 {{ detail.text }}
                 <!-- only dimmed where there is a pointer that can hover to reveal them -->
                 <span
-                  v-if="!context?.identityLocked"
+                  v-if="!snapshot && !context?.identityLocked"
                   class="my-0 ml-4 inline-flex gap-2 transition-opacity duration-75 [@media(hover:hover)]:opacity-10 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
                 >
                   <Button
@@ -1641,7 +1654,7 @@
         }}</NuxtLink>
         <OwnershipPanel v-if="vehicle && opened.has('files')" mode="documents" :item-id="itemId" show-offline />
         <ItemAttachmentFilters :entity-id="item.id" @filtered="attachmentMatches = $event" />
-        <BaseCard collapsable>
+        <BaseCard v-if="!snapshot" collapsable>
           <template #title>
             {{ $t("components.item.upload_controls.title") }}
           </template>
@@ -1674,7 +1687,7 @@
           <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
             <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
               <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id">
-                <template v-if="adaptive && opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
+                <template v-if="context && opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
                   ><FileUses :file="file" :owner="item.id"
                 /></template>
               </ItemAttachmentsList>
@@ -1697,7 +1710,7 @@
       </TabsContent>
 
       <TabsContent
-        v-if="!vehicle"
+        v-if="!snapshot && !vehicle"
         value="equipment"
         :force-mount="hasNested"
         v-bind="nestedPanelAttrs"
@@ -1708,17 +1721,15 @@
             item &&
             item.quantity >= 1 &&
             !item.entityType?.isLocation &&
-            (!adaptive ||
-              (!hasNested &&
-                !cablePage &&
-                (context?.cableAccess === 'write' || context?.cableAccess === 'read') &&
-                !context.identityLocked))
+            !hasNested &&
+            !cablePage &&
+            (context?.cableAccess === 'write' || context?.cableAccess === 'read') &&
+            !context.identityLocked
           "
           ref="cable"
           :key="`cable-${itemId}`"
-          :ports-only="adaptive && context?.cableAccess === 'read'"
-          :readonly="adaptive && context?.cableAccess !== 'write'"
-          :adaptive="adaptive"
+          :ports-only="context?.cableAccess === 'read'"
+          :readonly="context?.cableAccess !== 'write'"
           :can-setup="context?.canSetupCable"
           :item="item"
           @converted="showConverted"
@@ -1759,7 +1770,7 @@
           @changed="meterChanged"
         />
       </TabsContent>
-      <TabsContent v-if="!vehicle" value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">
+      <TabsContent v-if="!snapshot && !vehicle" value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">
         <OwnershipPanel
           v-if="item?.quantity === 1 && !item.entityType?.isLocation"
           ref="ownership"
@@ -1769,7 +1780,12 @@
         />
       </TabsContent>
       <TabsContent v-if="!vehicle" value="contents" :force-mount="hasNested" v-bind="nestedPanelAttrs">
-        <ItemViewSelectable v-if="items?.length" :items="items" @refresh="refreshSubitems" />
+        <ItemViewSelectable
+          v-if="items?.length"
+          :items="items"
+          :browse="snapshot ? snapshotContents : undefined"
+          @refresh="refreshSubitems"
+        />
         <p v-else-if="!hasNested && !itemsPending" class="rounded-lg border bg-card p-4">
           {{ $t(itemListFailed ? "items.toast.failed_load_items" : "detail_tabs.no_subitems") }}
         </p>

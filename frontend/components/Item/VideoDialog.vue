@@ -24,6 +24,7 @@
     failed: false,
   });
 
+  defineProps<{ readOnly?: boolean }>();
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemVideo, () => video);
   const auth = useAuthContext();
   const prefs = useViewPreferences();
@@ -63,6 +64,7 @@
         <DialogTitle class="min-w-0 flex-1 truncate">{{ video.title }}</DialogTitle>
         <DialogDescription class="sr-only">{{ $t("components.item.video_dialog.description") }}</DialogDescription>
         <Button
+          v-if="!readOnly"
           v-write-guard
           variant="destructive"
           size="icon"

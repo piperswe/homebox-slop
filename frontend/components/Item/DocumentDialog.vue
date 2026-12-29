@@ -36,6 +36,7 @@
     () => selected.kind !== "pdf" && selected.kind !== "text" && !isPreviewImage(selected.kind)
   );
 
+  defineProps<{ readOnly?: boolean }>();
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(
     DialogID.ItemDocument,
     () => selected
@@ -94,6 +95,7 @@
           }}
         </DialogDescription>
         <Button
+          v-if="!readOnly"
           v-write-guard
           variant="destructive"
           size="icon"

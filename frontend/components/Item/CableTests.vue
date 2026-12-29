@@ -20,7 +20,6 @@
     item: EntityOut;
     detail: CableDetail;
     catalog: CablesCatalog;
-    adaptive?: boolean;
     readonly?: boolean;
   }>();
   const emit = defineEmits<{ changed: [revision: number]; uploaded: []; observed: [revision: number] }>();
@@ -286,7 +285,7 @@
             </p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
-              <NuxtLink v-if="adaptive && r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
+              <NuxtLink v-if="r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
                 attachments?.find(a => a.id === r.attachmentId)?.title || $t("detail_tabs.files")
               }}</NuxtLink>
               <span v-else>{{ attachments?.find(a => a.id === r.attachmentId)?.title }}</span>

@@ -1,4 +1,3 @@
-import { adaptiveDetail } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -61,36 +60,34 @@ for (const width of [390, 1280]) {
     expect(upload.ok(), await upload.text()).toBeTruthy();
     const attached = (await upload.json()).attachments[0].id;
     await setSessionCookies(page, session);
-    await page.goto(`/garage/${item.id}?tab=${adaptiveDetail ? "files" : "ownership"}`);
+    await page.goto(`/garage/${item.id}?tab=files`);
     const panel = page.locator("#garage-ownership");
-    const documents = adaptiveDetail ? page.locator("#garage-documents") : panel;
-    await expect(
-      documents.getByRole("heading", { name: adaptiveDetail ? "Documents" : "Ownership records" })
-    ).toBeVisible();
+    const documents = page.locator("#garage-documents");
+    await expect(documents.getByRole("heading", { name: "Documents" })).toBeVisible();
     await documents.getByRole("button", { name: "Index an attachment" }).click();
     await documents.getByLabel("Original attachment").selectOption(attached);
     await documents.getByLabel("Document title").fill("First registration evidence");
     await documents.getByRole("combobox", { name: "Category", exact: true }).last().selectOption("registration");
     await documents.getByRole("button", { name: "Save", exact: true }).click();
     await expect(documents.getByRole("heading", { name: "First registration evidence" })).toBeVisible();
-    if (adaptiveDetail) {
-      await documents.getByRole("button", { name: "Where used" }).click();
-      await expect(documents.getByRole("link", { name: "Indexed document" })).toHaveAttribute(
-        "href",
-        `/item/${item.id}?tab=files`
-      );
-      await expect(documents.getByRole("link", { name: "View original item" })).toHaveAttribute(
-        "href",
-        `/item/${item.id}`
-      );
-    }
+
+    await documents.getByRole("button", { name: "Where used" }).click();
+    await expect(documents.getByRole("link", { name: "Indexed document" })).toHaveAttribute(
+      "href",
+      `/item/${item.id}?tab=files`
+    );
+    await expect(documents.getByRole("link", { name: "View original item" })).toHaveAttribute(
+      "href",
+      `/item/${item.id}`
+    );
+
     const originalURL = await documents.getByRole("link", { name: "Open original" }).getAttribute("href");
     expect(originalURL).toContain("garageEvidence=true");
     const original = await request.get(originalURL!, { headers });
     expect(await original.text()).toBe("Registration evidence");
     expect(original.headers()["cache-control"]).toBe("private, no-store");
 
-    if (adaptiveDetail) await page.getByRole("tab", { name: "Ownership", exact: true }).click();
+    await page.getByRole("tab", { name: "Ownership", exact: true }).click();
     await panel.getByRole("button", { name: "Registration and inspections" }).click();
     await expect(panel.getByText("OLD FIXTURE")).toBeVisible();
     await panel.getByRole("button", { name: "Renew", exact: true }).click();
@@ -110,10 +107,9 @@ for (const width of [390, 1280]) {
     await panel.getByRole("button", { name: "Save", exact: true }).click();
     await expect(panel.getByRole("heading", { name: /Inspection fixture/ })).toBeVisible();
     await expect(panel.getByText("DO NOT RECORD")).toHaveCount(0);
-    if (adaptiveDetail) await page.getByRole("tab", { name: "Files", exact: true }).click();
-    else await panel.getByRole("button", { name: "Documents", exact: true }).click();
+    await page.getByRole("tab", { name: "Files", exact: true }).click();
     await expect(documents.getByText("First registration evidence")).toBeVisible();
-    if (adaptiveDetail) await page.getByRole("tab", { name: "Ownership", exact: true }).click();
+    await page.getByRole("tab", { name: "Ownership", exact: true }).click();
 
     await panel.getByRole("button", { name: "Warranties", exact: true }).click();
     await expect(panel.getByText("Frame lifetime")).toBeVisible();
@@ -560,9 +556,9 @@ test("refreshes document rows for external mutations and pull to refresh while p
   const socketConnected = page.waitForEvent("console", {
     predicate: message => message.text() === "connected to server",
   });
-  await page.goto(`/garage/${item.id}?tab=${adaptiveDetail ? "files" : "ownership"}`);
+  await page.goto(`/garage/${item.id}?tab=files`);
   await socketConnected;
-  const panel = page.locator(adaptiveDetail ? "#garage-documents" : "#garage-ownership");
+  const panel = page.locator("#garage-documents");
   const article = panel.getByRole("article");
   await article.getByRole("button", { name: "Edit", exact: true }).click();
   await panel.getByLabel("Document title").fill("Unsaved local title");
