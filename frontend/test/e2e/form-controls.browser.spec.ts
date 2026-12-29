@@ -130,6 +130,8 @@ test("a required select stops the form, says so and takes the focus", async ({ p
 
   await choose(hostSelect, host);
   await expect(hostSelect).not.toHaveAttribute("aria-invalid");
+  // The service forms ask with this selector whether they can be saved.
+  expect(await element.evaluate(node => !!node.parentElement!.querySelector("select:invalid"))).toBe(false);
   await expect(message).toHaveCount(0);
   await choose(field(page, "Equipment position"), { label: "Front pads" });
   await choose(field(page, "Compatibility evidence"), "incompatible");
