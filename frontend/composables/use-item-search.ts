@@ -54,12 +54,13 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
 
       if (scope && (scope.signal.aborted || !scope.current())) return false;
       // A proxy's login page or a broken answer is not an empty inventory.
-      if (error || data?.items === undefined) {
+      const items = data?.items === null ? [] : data?.items;
+      if (error || !Array.isArray(items) || !items.every(item => typeof item?.id === "string")) {
         console.error("useItemSearch.search error:", error);
         return false;
       }
 
-      results.value = data.items ?? [];
+      results.value = items;
       success = true;
       return true;
     } finally {

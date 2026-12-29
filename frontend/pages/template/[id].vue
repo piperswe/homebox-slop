@@ -72,10 +72,10 @@
 
   const unavailable = useUnavailableOffline(() => refresh());
   const { state, read, lost } = useRecordState();
-  const { data: loaded, refresh } = useAsyncData(scopeKey, async () => {
+  const { data: loaded, refresh } = useAsyncData(scopeKey, async (_nuxt, { signal }) => {
     const target = capture();
     const result = await read(target.id, async () => (await target.client()).templates.get(target.id));
-    if (!target.current()) return;
+    if (!target.current() || signal.aborted) return;
     if (result) unavailable(result);
     if (!result || result.error || !isTemplate(result.data, target.id)) {
       lost(target.id, result);

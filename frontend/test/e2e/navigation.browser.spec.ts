@@ -1086,6 +1086,107 @@ test.describe("a form loaded after a retry", () => {
   }
 });
 
+test.describe("a load by hand that is overtaken by the page's own", () => {
+  /**
+   * Leaves a request by hand unanswered, lets the page load the record by itself as
+   * the server comes back, and returns the way to answer the first one after all.
+   */
+  async function overtaken(page: Page, path: string, record: (url: URL) => boolean, newer: (route: Route) => unknown) {
+    let phase: "down" | "by hand" | "back" = "down";
+    const held = Promise.withResolvers<Route>();
+    await page.goto("/home");
+    await expect(title(page, "Home")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.route("**/api/v1/status**", route =>
+      phase === "back" ? route.continue() : route.abort("failed").catch(() => undefined)
+    );
+    await page.route(record, route => {
+      if (phase === "down") return route.abort("failed");
+      if (phase === "back") return newer(route);
+      held.resolve(route);
+    });
+    await page.goto(path);
+    const again = page.getByRole("alert").getByRole("button", { name: "Try again" });
+    await expect(page.getByText("This page isn't available offline.")).toBeVisible();
+    await expect(again).toBeVisible();
+    phase = "by hand";
+    await again.click();
+    const route = await held.promise;
+    phase = "back";
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    return async (answer: Parameters<Route["fulfill"]>[0]) => {
+      await route.fulfill(answer).catch(() => undefined);
+      await page.waitForTimeout(500);
+    };
+  }
+
+  for (const [how, answer] of [
+    ["not found", { status: 404, json: { error: "Fixture failure" } }],
+    ["the item as it was", null],
+  ] as const) {
+    test(`item: the form that loaded survives a late answer (${how})`, async ({ page }) => {
+      const ids = await signIn(page);
+      const draft = (url: URL) => url.pathname.endsWith(`/entities/${ids.item}/detail-edit`);
+      let body: unknown;
+      const late = await overtaken(page, `/item/${ids.item}/edit`, draft, async route => {
+        const response = await route.fetch();
+        body = await response.json();
+        await route.fulfill({ response });
+      });
+      const main = page.getByRole("main");
+      const name = main.getByLabel(/^\W*Name/).first();
+      await expect(name).toHaveValue("Cordless drill", { timeout: 20_000 });
+      await name.fill("Half-typed name");
+      await main.getByRole("combobox", { name: "Location" }).first().click();
+      await page.getByRole("option", { name: /Tool cupboard/ }).click();
+      const location = main.getByRole("combobox", { name: "Location" }).first();
+      await expect(location).toContainText("Tool cupboard");
+      await late(answer ?? { json: body });
+      await expect(name).toHaveValue("Half-typed name");
+      await expect(location).toContainText("Tool cupboard");
+    });
+  }
+
+  for (const [kind, path, heading] of [
+    ["tag", "", "Tag not found"],
+    ["location", "", "Location not found"],
+    ["location", "/edit", "Location not found"],
+    ["template", "", "Template not found"],
+  ] as const) {
+    test(`${kind}${path}: a late failure does not replace "not found"`, async ({ page }) => {
+      const ids = await signIn(page);
+      const record = (url: URL) => new RegExp(`^/api/v1/(entities|tags|templates)/${ids[kind]}$`).test(url.pathname);
+      let reads = 0;
+      const late = await overtaken(page, `/${kind}/${ids[kind]}${path}`, record, route => {
+        reads++;
+        return refuse(404)(route);
+      });
+      await expect(title(page, heading)).toBeVisible({ timeout: 20_000 });
+      const before = reads;
+      await late({ status: 502, body: "Bad gateway" });
+      await expect(title(page, heading)).toBeVisible();
+      expect(reads).toBe(before);
+    });
+  }
+
+  test("a record that a proxy keeps refusing is not asked for over and over", async ({ page }) => {
+    const ids = await signIn(page);
+    let reads = 0;
+    await page.route(
+      (url: URL) => url.pathname.endsWith(`/entities/${ids.item}/detail-edit`),
+      route => {
+        reads++;
+        return route.fulfill({ status: 502, body: "Bad gateway" }).catch(() => undefined);
+      }
+    );
+    await page.goto(`/item/${ids.item}/edit`);
+    await expect(page.getByRole("alert").getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.waitForTimeout(3_000);
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThanOrEqual(3);
+  });
+});
+
 test.describe("a feature that is turned off", () => {
   async function signInWithout(page: Page) {
     const session = await register(page, "Owner");
@@ -1175,6 +1276,7 @@ for (const [how, answer] of [
     "came back as a login page",
     (route: Route) => route.fulfill({ contentType: "text/html", body: "<h1>Log in</h1>" }).catch(() => undefined),
   ],
+  ["came back broken", (route: Route) => route.fulfill({ json: { items: [null] } }).catch(() => undefined)],
 ] as const)
   test(`Maintenance says when its items ${how}, and loads them again`, async ({ page }) => {
     await signIn(page);

@@ -134,14 +134,13 @@
   const formToken = Symbol("edit-form");
   // The last upload finished before each fetch of the item began.
   const uploadSeqAtFetch = new WeakMap<EntityOut, number>();
-  async function loadDraft() {
-    const result = await api.items.editDraft(itemId.value, groupId, editorRequest.signal);
-    if (result.error || result.data.item.id !== itemId.value || editorRequest.signal.aborted)
+  async function loadDraft(signal: AbortSignal) {
+    const result = await api.items.editDraft(itemId.value, groupId, signal);
+    if (result.error || result.data.item.id !== itemId.value || signal.aborted)
       throw new RecordError(t("items.toast.failed_load_item"), result);
     if (result.data.canEditVehicle || setupVehicle) {
-      const options = await api.garage.definitions(groupId, editorRequest.signal);
-      if (options.error || editorRequest.signal.aborted)
-        throw new RecordError(t("garage.load_error"), { ...options, status: 0 });
+      const options = await api.garage.definitions(groupId, signal);
+      if (options.error || signal.aborted) throw new RecordError(t("garage.load_error"), { ...options, status: 0 });
       definitions.value = options.data;
     }
     draft.value = result.data;
@@ -156,20 +155,22 @@
     refresh,
     pending: requestPending,
     error: draftError,
-  } = useAsyncData(async () => {
+  } = useAsyncData(async (_nuxt, request) => {
     const target = pageContext.capture(itemId.value);
+    // Also once a newer load, by hand or by itself, has taken this one's place.
+    const signal = AbortSignal.any([editorRequest.signal, request.signal]);
     await itemWrites.idle();
-    if (!target.current()) return;
+    if (!target.current() || signal.aborted) return;
     const uploadSeq = uploader.stored.value?.seq ?? 0;
-    const result = await loadDraft().catch(error => {
-      if (error instanceof RecordError && target.current()) {
+    const result = await loadDraft(signal).catch(error => {
+      if (error instanceof RecordError && target.current() && !signal.aborted) {
         unavailable(error);
         // The page around this form still shows the item, which was deleted meanwhile.
         if (recordFailure(error, true) === "missing") emit("missing");
       }
       throw error;
     });
-    if (!target.current()) return;
+    if (!target.current() || signal.aborted) return;
     if (unavailable(result)) return;
     const { data, error } = result;
     if (error || data?.id !== target.id) {

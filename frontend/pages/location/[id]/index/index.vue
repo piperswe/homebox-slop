@@ -72,10 +72,10 @@
     refresh: refreshLocation,
   } = useAsyncData(
     () => `location-detail:${viewKey.value}`,
-    async () => {
+    async (_nuxt, { signal }) => {
       const target = pageContext.capture(locationId.value);
       const result = await read(target.id, () => api.items.getLocation(target.id));
-      if (!target.current()) return;
+      if (!target.current() || signal.aborted) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
         lost(target.id, result);

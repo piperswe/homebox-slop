@@ -95,12 +95,14 @@ export function publishConfirmedOnline() {
   confirmedOnlineListeners.forEach(listener => listener());
 }
 
-export function onVerifiedReachability(listener: () => void): () => void {
-  const stopReconnect = onReconnect(listener);
-  confirmedOnlineListeners.add(listener);
+/** The listener is told whether the server had been out of reach until now. */
+export function onVerifiedReachability(listener: (reconnected: boolean) => void): () => void {
+  const stopReconnect = onReconnect(() => listener(true));
+  const confirmed = () => listener(false);
+  confirmedOnlineListeners.add(confirmed);
   return () => {
     stopReconnect();
-    confirmedOnlineListeners.delete(listener);
+    confirmedOnlineListeners.delete(confirmed);
   };
 }
 
