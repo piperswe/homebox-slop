@@ -148,6 +148,7 @@
         ]
       : [{ past: false, rows: rows.value }]
   );
+  const bookable = computed(() => new Set(candidates.value.map(status => key(status.occurrence))));
   let followed: typeof props.log;
   let compared: typeof props.log;
   const cursors = new Set<string>();
@@ -183,11 +184,13 @@
       emit("outdated", "log");
     }
     // What the server calls available is what an up-to-date schedule has as a candidate.
-    const known = new Set(candidates.value.map(status => key(status.occurrence)));
-    const unknown = pendingRows.value.some(row =>
-      row.targets.some(target => target.available && !known.has(key(target.occurrence)))
+    const differs = rows.value.some(row =>
+      row.targets.some(({ available, outcome, occurrence }) => {
+        const candidate = bookable.value.has(key(occurrence));
+        return outcome === "pending" ? available !== candidate : outcome === "performed" && candidate;
+      })
     );
-    if (unknown && compared !== log) {
+    if (differs && compared !== log) {
       compared = log;
       emit("outdated", "schedule");
     }
@@ -217,7 +220,12 @@
         rows.value = cursor ? [...new Map([...rows.value, ...items].map(row => [row.id, row])).values()] : items;
         if (!cursor) {
           readAt.value = startedAt;
+          const before = bookedTargets.value.map(target => key(target.occurrence));
           bookedTargets.value = result.data.bookedTargets ?? [];
+          // Work that is not booked any more can be done. Its booking may be on a later page.
+          const booked = new Set(bookedTargets.value.map(target => key(target.occurrence)));
+          if (props.vehicle && before.some(id => !booked.has(id) && bookable.value.has(id)))
+            emit("outdated", "schedule");
           bookingSummaryReady.value = true;
         }
         if (!cursor) cursors.clear();

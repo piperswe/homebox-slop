@@ -502,7 +502,7 @@
         await load();
       });
     } finally {
-      if (saving.value === opened) saving.value = undefined;
+      if (!subject && saving.value === opened) saving.value = undefined;
     }
   }
 

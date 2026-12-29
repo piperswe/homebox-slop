@@ -820,6 +820,56 @@ test("reconciles evidence of today although the tab was opened yesterday", async
   await expect(rowOf(page, "Wipers")).toContainText("Confirmed visit");
 });
 
+test("keeps a rule locked while it is saved, although a reload ends", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.plan(["First plan", "Other plan"]);
+  await open(page, car);
+  const setup = page.getByTestId("service-setup");
+  await addService(page, "Add rule");
+  await setup.getByLabel("Name", { exact: true }).fill("Yearly check");
+  await setup.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await setup
+    .getByRole("group", { name: "Recurring interval" })
+    .getByRole("spinbutton", { name: "Months", exact: true })
+    .fill("12");
+  await setup.getByLabel("Confirm this rule and its thresholds").check();
+
+  const reload = Promise.withResolvers<void>();
+  const save = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === `${car.root}/schedules`,
+    async route => {
+      await reload.promise;
+      await route.continue();
+    }
+  );
+  await page.route(
+    url => url.pathname.endsWith("/rules"),
+    async route => {
+      await save.promise;
+      await route.continue();
+    }
+  );
+  const other = setup.locator("article").filter({ hasText: "Other plan" });
+  const reading = page.waitForRequest(request => new URL(request.url()).pathname === `${car.root}/schedules`);
+  await other.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^Delete/ })
+    .click();
+  await reading;
+  const editor = setup.locator("[data-setup-editor]");
+  await setup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editor).toHaveAttribute("inert");
+  reload.resolve();
+  await expect(other).toHaveCount(0);
+  await expect(page.getByTestId("service-schedules").getByRole("status")).toHaveCount(0);
+  await expect(editor).toHaveAttribute("inert");
+  save.resolve();
+  await expect(editor).toHaveCount(0);
+  await expect(setup.locator("article").filter({ hasText: "First plan" })).toContainText("Yearly check");
+});
+
 test("asks which plan a new rule is for, and drops the other plan's preview", async ({ page, request }) => {
   const car = await vehicle(request);
   const [first, second] = await car.plan(["First plan", "Second plan"]);
@@ -907,10 +957,10 @@ test.describe("bookings", () => {
       });
     return { car, booking, reschedule };
   }
-  const complete = (car: Fixture, booking: { id: string; revision: number }) =>
+  const complete = (car: Fixture, booking: { id: string; revision: number }, performed: Fields[] = []) =>
     car.post(`/appointments/${booking.id}/complete`, {
       expectedRevision: booking.revision,
-      performed: [],
+      performed,
       visit: {
         requestKey: crypto.randomUUID(),
         title: "Workshop done",
@@ -1194,6 +1244,29 @@ test.describe("bookings", () => {
     await expect(titlesOf(page)).toHaveText(["Workshop done"]);
     await expect(upcomingOf(page).getByText("Past appointments (1)")).toBeVisible();
     await expect(upcomingOf(page).getByText("No tasks planned.")).toBeVisible();
+  });
+
+  test("does not offer work for booking that was done elsewhere", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    const before = await car.read(`${car.root}/schedules`);
+    await complete(car, booking, [{ targetId: booking.targets[0].id, lineIndex: 0 }]);
+    const after = await car.read(`${car.root}/schedules`);
+    expect(after.statuses[0].occurrence).not.toEqual(before.statuses[0].occurrence);
+    const reread = page.waitForResponse(response => new URL(response.url()).pathname === `${car.root}/schedules`);
+    await returnToPage(page);
+    await expect(titlesOf(page)).toHaveText(["Workshop done"]);
+    await reread;
+
+    // What is offered now can be booked.
+    await addService(page, "Book service");
+    await upcoming.getByLabel("Title").fill("Next inspection");
+    await upcoming.getByRole("checkbox", { name: /Annual inspection/ }).check();
+    await upcoming.getByRole("button", { name: "Save appointment" }).click();
+    await expect(upcoming.getByText("Next inspection", { exact: true })).toBeVisible();
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
   });
 
   test("follows a booking whose work alone was changed elsewhere", async ({ page, request }) => {
