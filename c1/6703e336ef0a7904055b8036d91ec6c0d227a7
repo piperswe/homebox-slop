@@ -1,0 +1,19 @@
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_63cfe4bc05be83::t_746271734c8001 234-235,237-239,241,258,261-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c16703e336ef0a7904055b8036d91ec6c0d227a7",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
