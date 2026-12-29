@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "../playwright";
+import { adaptiveDetail } from "./garage-fixture";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -45,7 +46,7 @@ test("item editor previews containment location and preserves an explicit child 
     return response.json();
   };
   const save = async () => {
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save", exact: true }).click();
     await expect(page).toHaveURL(details);
   };
 

@@ -2,6 +2,10 @@ import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import { setupGarage } from "./garage-fixture";
 
+// These tests inject API failures with page.route. A controlling worker can
+// bypass those routes. Worker behavior is covered in offline.browser.spec.ts.
+test.use({ serviceWorkers: "block" });
+
 test.skip(
   process.env.HBOX_ADAPTIVE_ITEM_DETAIL !== "true" || process.env.HBOX_FORCE_LEGACY_ITEM_DETAIL === "true",
   "Adaptive presentation only"
@@ -367,7 +371,7 @@ test("A12 US04 correct negative quantity and check the saved version after a ser
   await expect(page.getByRole("alert").filter({ hasText: "Quantity must" })).toBeVisible();
   await quantity.fill("2");
   await page.route(
-    "**/entities/" + id + "/detail-edit*",
+    url => url.pathname === "/api/v1/entities/" + id + "/detail-edit",
     route => route.fulfill({ status: 503, json: { error: "unavailable" } }),
     { times: 1 }
   );
@@ -624,10 +628,15 @@ test("A17 A15 US36 US33 reconcile a second writer while retaining spool and test
   await save.click();
   await expect(panel.getByText("Remaining · 6 m")).toBeVisible();
   await expect(accept).toHaveCount(0);
-  await page.route("**/cable-tests?**", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  // Hold the outage through any reload triggered by the new stock revision.
+  const history = (url: URL) => url.pathname === root + "/cable-tests";
+  await page.route(history, route => route.fulfill({ status: 503, json: {} }));
   await page.getByRole("tab", { name: "Testing", exact: true }).click();
   const tests = page.getByRole("region", { name: "Cable evidence" });
-  await tests.getByRole("button", { name: "Retry" }).click();
+  const retry = tests.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
+  await page.unroute(history);
+  await retry.click();
   await tests.getByText("Record cable test").click();
   await tests.getByRole("combobox", { name: "Test preset" }).selectOption("Documented claim");
   await tests.getByRole("combobox", { name: "Property", exact: true }).selectOption("wire.gauge");

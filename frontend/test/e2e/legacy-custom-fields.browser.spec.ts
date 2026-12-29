@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "../playwright";
+import { adaptiveDetail } from "./garage-fixture";
 import { setSessionCookies } from "./session";
 
 type Field = { name: string; type: string; textValue: string };
@@ -33,9 +34,12 @@ async function createItem(page: Page, headers: Headers, name: string, fields: Pa
   return (await response.json()).id as string;
 }
 
-async function fieldsOf(page: Page, headers: Headers, id: string) {
+async function stateOf(page: Page, headers: Headers, id: string) {
   const item = await (await page.request.get(`/api/v1/entities/${id}`, { headers })).json();
-  return Object.fromEntries((item.fields as Field[]).map(f => [f.name, f.textValue]));
+  return {
+    sync: item.syncChildEntityLocations,
+    fields: Object.fromEntries((item.fields as Field[]).map(f => [f.name, f.textValue])),
+  };
 }
 
 test("legacy Box Code fields remain ordinary custom data through edit and location sync", async ({ page }) => {
@@ -48,11 +52,22 @@ test("legacy Box Code fields remain ordinary custom data through edit and locati
   ]);
   const fields = { Colour: "red", "Box Code": code, "Box Code Raw Value": `WH|${code}` };
   await page.goto(`/item/${id}/edit`);
-  const synced = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes(id));
-  await page.getByRole("switch", { name: /sync/i }).click();
-  await synced;
-  expect(await fieldsOf(page, headers, id)).toEqual(fields);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const initial = await stateOf(page, headers, id);
+  const toggle = page.getByRole("switch", { name: /sync/i });
+  const writes: string[] = [];
+  page.on("request", req => {
+    if (req.method() === "PUT" && req.url().includes(id)) writes.push(new URL(req.url()).pathname);
+  });
+  // Legacy writes the toggle immediately. Adaptive keeps it in the draft until Save changes.
+  const synced = adaptiveDetail
+    ? undefined
+    : page.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith("/entities/" + id));
+  await toggle.click();
+  await expect(toggle).toBeChecked({ checked: !initial.sync });
+  if (synced) expect((await synced).ok()).toBeTruthy();
+  expect(await stateOf(page, headers, id)).toEqual({ fields, sync: adaptiveDetail ? initial.sync : !initial.sync });
+  await page.getByRole("button", { name: adaptiveDetail ? "Save changes" : "Save", exact: true }).click();
   await expect(page).toHaveURL(`/item/${id}`);
-  expect(await fieldsOf(page, headers, id)).toEqual(fields);
+  expect(await stateOf(page, headers, id)).toEqual({ fields, sync: !initial.sync });
+  if (adaptiveDetail) expect(writes).toEqual([`/api/v1/entities/${id}/detail-edit`]);
 });
