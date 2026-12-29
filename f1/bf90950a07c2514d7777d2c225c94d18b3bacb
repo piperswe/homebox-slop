@@ -1,0 +1,19 @@
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_9b7230078dc6c9::t_47a9293ec48640 280-281
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f1bf90950a07c2514d7777d2c225c94d18b3bacb",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
