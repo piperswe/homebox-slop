@@ -537,7 +537,8 @@
     }
     const barcode = fieldsToSave();
     if (!barcode) {
-      if (hasAddedDuplicate(item.value.fields, savedBarcode)) void reveal("custom-fields");
+      // The barcode shows above; a second field for it only among the custom fields.
+      void reveal(hasAddedDuplicate(item.value.fields, savedBarcode) ? "custom-fields" : "edit-barcode");
       return;
     }
 
@@ -559,8 +560,12 @@
       }
     }
 
-    const purchase = priceToSave(item.value.purchasePrice, nullableItem.value?.purchasePriceKnown ?? false);
-    const sale = priceToSave(item.value.soldPrice, nullableItem.value?.soldPriceKnown ?? false);
+    const stored = draft.value?.item;
+    const purchase = priceToSave(item.value.purchasePrice, {
+      price: stored?.purchasePrice,
+      known: stored?.purchasePriceKnown,
+    });
+    const sale = priceToSave(item.value.soldPrice, { price: stored?.soldPrice, known: stored?.soldPriceKnown });
     const rawMarketVal = item.value.estimatedMarketValue as number | string | null | undefined;
     const estimatedMarketValue =
       rawMarketVal === "" || rawMarketVal === null || rawMarketVal === undefined ? null : Number(rawMarketVal);
@@ -718,7 +723,7 @@
   // - Attachments
   const attachmentCategory = ref<string>(AUTOMATIC_CATEGORY);
   async function pastePhotos(files: File[]) {
-    await uploadAttachment(files, AttachmentTypes.Photo);
+    await uploadFiles(files);
   }
   usePasteImage(pastePhotos, () => !activeDialog.value && activeAlerts.value.length === 0);
 
@@ -760,8 +765,7 @@
     if (!dt) return;
 
     if (dt.files && dt.files.length > 0) {
-      const { type, customCategoryId } = uploadCategory(attachmentCategory.value);
-      await uploader.upload(Array.from(dt.files), type, { form: formToken, customCategoryId });
+      await uploadFiles(Array.from(dt.files));
       return;
     }
 
@@ -793,8 +797,9 @@
     if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
   }
 
-  async function uploadAttachment(files: File[] | null, type: AttachmentTypes) {
-    await uploader.upload(files, type, { form: formToken });
+  async function uploadFiles(files: File[]) {
+    const { type, customCategoryId } = uploadCategory(attachmentCategory.value);
+    await uploader.upload(files, type, { form: formToken, customCategoryId });
   }
 
   const confirm = useConfirm();
@@ -1105,7 +1110,7 @@
           </div>
 
           <div class="border-t sm:p-0">
-            <div class="flex flex-col gap-2 border-b px-4 pb-4 pt-2 sm:px-6">
+            <div id="edit-barcode" class="flex scroll-mt-32 flex-col gap-2 border-b px-4 pb-4 pt-2 sm:px-6">
               <FormTextField
                 v-model="productBarcode"
                 inputmode="numeric"

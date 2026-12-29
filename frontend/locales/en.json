@@ -770,6 +770,7 @@
         "add_reviewed": "Add selected files",
         "more": "More ways to add",
         "saved_as": "New files are saved as: {category}",
+        "saved_as_photo": "New images are saved as photos. Videos and other files keep their own kind.",
         "attach_file": "Add file",
         "busy": "Another upload is still in progress",
         "category": "Attachment category",

@@ -14,6 +14,8 @@ export type ItemTab =
 export type DetailFeatures = {
   profile: ItemDetailContext["profile"];
   issues: boolean;
+  /** False when a link to the service plans leads nowhere. */
+  plans?: boolean;
   inventory: readonly (typeof inventoryTabs)[number][];
   cable?: { spool: boolean; testing: boolean; compatibility: boolean };
 };
@@ -108,7 +110,7 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     explicit ?? (record || /\/maintenance\/?$/.test(path) ? { tab: service } : (hint ?? fallback));
   const tab = tabs.includes(target.tab) ? target.tab : "overview";
   const supplied = query.getAll("section");
-  const allowed = sections[tab];
+  const allowed = tab === "maintenance" && features.plans === false ? [] : sections[tab];
   const section =
     supplied.length === 1 && allowed?.includes(supplied[0]!)
       ? supplied[0]
@@ -145,6 +147,7 @@ export function requestedSections(fullPath: string): OptionalSection[] {
   if (!tabs.length && /\/garage\/[^/]+\/?$/.test(path)) asked.push("issues");
   if (tab === "equipment" && section === "wheels") asked.push("wheels");
   if ((tab === "maintenance" || tab === "service") && section === "plans") asked.push("plans");
+  if (tab === "equipment" && section === "cable") asked.push("cable");
   if (hash === "#cable-profile") asked.push("equipment", "cable");
   if (hash === "#garage-ownership") asked.push("ownership");
   if (hash === "#purchase-details" || hash === "#market-value-details") asked.push("financial");

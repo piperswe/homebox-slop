@@ -253,7 +253,7 @@ test("attachments lead with one button and offer filters only once there are fil
     { name: "shelf.png", mimeType: "image/png", buffer: PNG },
     { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") },
   ]);
-  await expect(panel.getByRole("heading", { name: "Photos" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Photos", exact: true })).toBeVisible();
   await expect(panel.getByText("notes.txt")).toBeVisible();
   await expect(panel.locator("summary", { hasText: "Search attachments" })).toBeVisible();
   const kinds = async () =>
@@ -270,6 +270,81 @@ test("attachments lead with one button and offer filters only once there are fil
     .getByTestId("attach-file-input")
     .setInputFiles([{ name: "receipt.txt", mimeType: "text/plain", buffer: Buffer.from("total 12.50") }]);
   await expect.poll(async () => (await kinds())["receipt.txt"]).toBe("receipt");
+  await panel
+    .getByTestId("add-photo-input")
+    .setInputFiles([{ name: "till.png", mimeType: "image/png", buffer: Buffer.concat([PNG, Buffer.from("till")]) }]);
+  await expect.poll(async () => (await kinds())["till.png"]).toBe("receipt");
+});
+
+for (const kind of ["item", "location"] as const) {
+  test(`a pasted image on the ${kind} edit form goes to the chosen category`, async ({
+    page,
+    request,
+    browserName,
+  }) => {
+    test.skip(browserName === "firefox", "Firefox drops files from a constructed paste event");
+    const data = await setup(page, request);
+    const id = kind === "item" ? await data.create("Lamp") : await data.location("Loft");
+    await page.goto(`/${kind}/${id}/edit`);
+    await page.getByText("More ways to add").click();
+    await page.getByRole("combobox", { name: "Category" }).first().selectOption("receipt");
+    const types = async () => ((await data.read(id)).attachments as { type: string }[]).map(file => file.type);
+    await page.evaluate(async base64 => {
+      const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], "image.png", { type: "image/png" }));
+      document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true }));
+    }, PNG.toString("base64"));
+    await expect.poll(types).toEqual(["receipt"]);
+  });
+}
+
+test("a file added while editing is not hidden by an earlier attachment search", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.create("Switch");
+  await data.attach(id, "manual.txt", "manual", "text/plain", Buffer.from("manual"));
+  await data.attach(id, "invoice.txt", "receipt", "text/plain", Buffer.from("invoice"));
+  await page.goto(`/item/${id}?tab=attachments`);
+  const panel = page.getByRole("tabpanel", { name: "Attachments" });
+  await panel.locator("summary", { hasText: "Search attachments" }).click();
+  await panel.getByRole("textbox", { name: "Search attachments" }).fill("invoice");
+  await panel.getByRole("button", { name: "Search attachments", exact: true }).click();
+  await expect(panel.getByText("manual.txt")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page
+    .getByTestId("attach-file-input")
+    .setInputFiles([{ name: "wiring.txt", mimeType: "text/plain", buffer: Buffer.from("wiring") }]);
+  await expect(page.getByRole("listitem").filter({ hasText: "wiring.txt" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(panel.getByText("wiring.txt")).toBeVisible();
+  await expect(panel.getByText("manual.txt")).toBeVisible();
+});
+
+test("details take the whole width when the photo cannot be shown", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.create("Clock");
+  await data.attach(id, "clock.png", "photo", "image/png", PNG, true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/item/${id}`);
+  await expect(page.getByTestId("item-photo")).toBeVisible();
+  const width = async () => (await page.locator("dl").first().boundingBox())!.width;
+  const beside = await width();
+  await page.route(/\/attachments\/[\w-]+/, route => route.abort());
+  await page.reload();
+  await expect.poll(width).toBeGreaterThan(beside + 200);
+  await expect(page.getByTestId("item-photo")).toHaveCount(0);
+});
+
+test("an invalid barcode is pointed at, not only announced", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.create("Soap");
+  await page.goto(`/item/${id}/edit`);
+  const barcode = page.locator("#edit-barcode").getByRole("textbox");
+  await barcode.fill("123");
+  await save(page);
+  await expect(barcode).toBeFocused();
+  await expect(page).toHaveURL(/edit/);
 });
 
 test("the edit form names its closed sections, opens the linked one and remembers the choice", async ({
@@ -353,6 +428,54 @@ test("unfinished records survive a visit to the edit form", async ({ page, reque
   await expect(plan).toHaveValue("Yearly service");
   await page.getByRole("tab", { name: "Ownership" }).click();
   await expect(page.getByLabel("Warranty name")).toHaveValue("Extended cover");
+});
+
+test("an unfinished port survives a visit to the edit form", async ({ page, request }) => {
+  const data = await setup(page, request, { cables: true });
+  const id = await data.create("Hub");
+  await page.goto(`/item/${id}?tab=equipment`);
+  await page.getByText("Device ports and connections").click();
+  await page.getByRole("button", { name: "Add port" }).click();
+  await page.getByLabel("Port label").fill("Front USB");
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await expect(page.locator("#edit-name").getByRole("textbox")).toBeVisible();
+  await expect(page.getByLabel("Port label")).toBeHidden();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByLabel("Port label")).toHaveValue("Front USB");
+});
+
+test("service plans are offered only where they can be kept", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.create("Filters", { quantity: 3 });
+  await page.goto(`/item/${id}?tab=maintenance&section=plans`);
+  await expect(page.getByText("This section or record is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add plan" })).toHaveCount(0);
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Set up this item as" })).toHaveCount(0);
+});
+
+test("a vehicle's missing sale facts lead to Ownership, where they are entered", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.vehicle("Scooter", { soldTo: "Neighbor" });
+  await page.goto(`/item/${id}?tab=ownership&section=financial`);
+  const sold = page.locator("#sold-details");
+  await expect(sold.getByRole("link", { name: "Record the sale in Ownership" })).toBeVisible();
+  await expect(sold.getByRole("link", { name: "Sold Notes" })).toHaveAttribute(
+    "href",
+    `/item/${id}/edit#edit-soldNotes`
+  );
+  await sold.getByRole("link", { name: "Sold Price" }).click();
+  await expect(page).toHaveURL(`/item/${id}?tab=ownership&section=costs`);
+  await expect(page.getByRole("button", { name: "Record sale or other disposal" })).toBeEnabled();
+
+  // Without Garage these facts are the item's own again.
+  await data.configure(false);
+  await page.goto(`/item/${id}?tab=ownership&section=financial`);
+  await expect(sold.getByRole("link", { name: "Sold Price" })).toHaveAttribute(
+    "href",
+    `/item/${id}/edit#edit-soldPrice`
+  );
 });
 
 test("the buyer belongs to the item and the sale to Ownership, and neither loses the other's facts", async ({
@@ -451,16 +574,24 @@ test("ownership follows a purchase edited on the item without a refresh", async 
   // Hold the re-read of the item: until it settles the old revision must not be acted on.
   let release = () => {};
   const held = new Promise<void>(resolve => (release = resolve));
-  let saved = false;
-  await page.route(new RegExp(`/api/v1/entities/${id}(\\?.*)?$`), async route => {
-    if (route.request().method() === "PUT") saved = true;
-    else if (saved) await held;
-    await route.continue();
+  let failing = true;
+  await page.route(`**/api/v1/entities/${id}/detail-context`, async route => {
+    await held;
+    if (failing) await route.fulfill({ status: 500, json: { error: "Not now" } });
+    else await route.continue();
   });
+  const reading = page.waitForRequest(`**/api/v1/entities/${id}/detail-context`);
   await save(page);
+  await reading;
   const record = costs.getByRole("button", { name: "Record sale or other disposal" });
   await expect(record).toBeDisabled();
   release();
+  // A failed re-read changes nothing about that; trying again does.
+  const retry = page.getByRole("button", { name: "Try again", exact: true }).first();
+  await expect(retry).toBeVisible();
+  await expect(record).toBeDisabled();
+  failing = false;
+  await retry.click();
   await expect(costs.getByText("$5,500.50").first()).toBeVisible();
   await record.click();
   await costs.getByRole("checkbox", { name: /retained parts/ }).check();
@@ -468,6 +599,33 @@ test("ownership follows a purchase edited on the item without a refresh", async 
   await costs.getByRole("button", { name: "Save", exact: true }).click();
   await expect(costs.getByRole("button", { name: "Edit sale or disposal" })).toBeVisible();
   expect(await data.read(id)).toMatchObject({ purchasePrice: 5500.5, soldPrice: 6000 });
+});
+
+test("a report asked for before an edit does not leave ownership waiting", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.vehicle("Van", { purchasePrice: 5000, purchaseDate: "2020-01-02" });
+  await page.goto(`/item/${id}?tab=ownership&section=costs`);
+  const costs = page.getByRole("region", { name: "Ownership costs" });
+  await expect(costs.getByText("$5,000.00").first()).toBeVisible();
+  // The answer to this request is read before the edit and arrives after it.
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  let reports = 0;
+  await page.route(new RegExp(`/api/v1/entities/${id}/ownership-costs`), async route => {
+    if (reports++) return route.continue();
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response }).catch(() => undefined);
+  });
+  await costs.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(() => reports).toBe(1);
+  await costs.getByRole("link", { name: "Edit purchase" }).click();
+  await page.getByLabel("Purchase Price").fill("6000");
+  await save(page);
+  await edited(page, id);
+  release();
+  await expect(costs.getByText("$6,000.00").first()).toBeVisible();
+  await expect(costs.getByRole("button", { name: "Record sale or other disposal" })).toBeEnabled();
 });
 
 test("the item warranty is edited in one place and its renewal reaches the item", async ({ page, request }) => {
@@ -548,4 +706,54 @@ test("creating an item never picks a location on its own", async ({ page, reques
   await page.goto(`/item/${parent}`);
   await page.getByRole("button", { name: "Create Subitem" }).click();
   await expect(location).toHaveText("Garage shelf");
+});
+
+test("default locations wait for the list and belong to the parent that is chosen by then", async ({
+  page,
+  request,
+}) => {
+  const data = await setup(page, request);
+  const loft = await data.location("Loft");
+  const cellar = await data.location("Cellar");
+  const parent = await data.create("Toolbox", { parentId: loft });
+  await data.create("Tool chest", { parentId: cellar });
+  const saved = await request.post("/api/v1/templates", {
+    headers: data.headers,
+    data: { name: "Bottle", defaultQuantity: 1, defaultLocationId: cellar, defaultTagIds: [], fields: [] },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  const template = (await saved.json()) as { id: string };
+
+  let release = () => {};
+  let held = Promise.resolve();
+  const hold = () => (held = new Promise<void>(resolve => (release = resolve)));
+  await page.route(/\/api\/v1\/entities\?.*isLocation=true/, async route => {
+    await held;
+    await route.continue();
+  });
+  const dialog = page.getByRole("dialog");
+  const location = dialog.getByRole("combobox", { name: "Parent Location" });
+
+  // Another parent chosen before the list arrives brings its own location.
+  hold();
+  await page.goto(`/item/${parent}`);
+  await page.getByRole("button", { name: "Create Subitem" }).click();
+  const picker = dialog.getByRole("combobox", { name: "Parent Item" });
+  await expect(picker).toHaveText("Toolbox");
+  await picker.click();
+  await page.getByPlaceholder("Search").last().fill("Tool chest");
+  await page.getByRole("option", { name: /Tool chest/ }).click();
+  await expect(picker).toHaveText("Tool chest");
+  release();
+  await expect(location).toHaveText("Cellar");
+
+  await page.evaluate(id => localStorage.setItem("homebox:lastUsedTemplate", id), template.id);
+  hold();
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: /^Item/ }).first().click();
+  await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeDisabled();
+  release();
+  await expect(location).toHaveText("Cellar");
 });

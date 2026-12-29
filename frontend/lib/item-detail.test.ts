@@ -130,6 +130,7 @@ describe("sections an ordinary item shows only when asked", () => {
     ["/item/i?tab=overview", []],
     ["/item/i?tab=equipment", ["equipment"]],
     ["/item/i?tab=equipment&section=wheels", ["equipment", "wheels"]],
+    ["/item/i?tab=equipment&section=cable", ["equipment", "cable"]],
     ["/item/i?tab=equipment&tab=ownership", []],
     ["/item/i?tab=ownership&section=wheels", ["ownership"]],
     ["/item/i?tab=maintenance", []],
@@ -144,6 +145,20 @@ describe("sections an ordinary item shows only when asked", () => {
     ["/garage/i/more", []],
   ])("%s asks for %j", (path, sections) => {
     expect(requestedSections(path as string)).toEqual(sections);
+  });
+  it("still asks for cable setup once the address is tidied", () => {
+    const equipment = { ...ordinary, inventory: ["equipment"] as const };
+    const link = resolveItemLink("/item/i#cable-profile", equipment);
+    expect(requestedSections(itemPath("/item/i#cable-profile", "i", link))).toEqual(["equipment", "cable"]);
+  });
+  it("says when an item cannot have the service plans a link asks for", () => {
+    const link = "/item/i?tab=maintenance&section=plans";
+    expect(resolveItemLink(link, { ...ordinary, plans: false })).toMatchObject({
+      tab: "maintenance",
+      section: undefined,
+      unavailable: true,
+    });
+    expect(resolveItemLink(link, { ...ordinary, plans: true }).unavailable).toBe(false);
   });
   it("opens service plans on ordinary items and keeps the section in the address", () => {
     const link = resolveItemLink("/item/i?tab=maintenance&section=plans", ordinary);

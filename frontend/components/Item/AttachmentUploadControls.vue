@@ -158,7 +158,11 @@
       @change="uploadChosen(pickedFiles($event))"
     />
     <p v-if="category !== AUTOMATIC_CATEGORY" class="text-sm">
-      {{ $t("components.item.upload_controls.saved_as", { category: categoryNames.get(category) ?? category }) }}
+      {{
+        category === AttachmentTypes.Photo
+          ? $t("components.item.upload_controls.saved_as_photo")
+          : $t("components.item.upload_controls.saved_as", { category: categoryNames.get(category) ?? category })
+      }}
     </p>
     <p v-if="busy" role="status" class="flex items-center justify-center gap-2 text-sm">
       <MdiLoading class="animate-spin" aria-hidden="true" />
@@ -194,7 +198,7 @@
           accept="image/*"
           capture="environment"
           data-testid="add-photo-input"
-          @change="uploader.upload(pickedFiles($event), AttachmentTypes.Photo, { form })"
+          @change="uploadChosen(pickedFiles($event))"
         />
         <details class="rounded border p-2">
           <summary>{{ $t("attachment_catalog.add_link") }}</summary>

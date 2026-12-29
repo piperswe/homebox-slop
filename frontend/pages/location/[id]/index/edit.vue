@@ -15,7 +15,6 @@
     EntitySummary,
     EntityUpdate,
   } from "~~/lib/api/types/data-contracts";
-  import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useTagStore } from "~/stores/tags";
   import MdiLoading from "~icons/mdi/loading";
   import MdiDelete from "~icons/mdi/delete";
@@ -231,7 +230,8 @@
 
   async function pastePhotos(files: File[]) {
     if (pageContext.scopeCurrent.value && item.value?.id === locationId.value) {
-      await uploader.upload(files, AttachmentTypes.Photo, { form: formToken.value });
+      const { type, customCategoryId } = uploadCategory(attachmentCategory.value);
+      await uploader.upload(files, type, { customCategoryId, form: formToken.value });
     }
   }
 

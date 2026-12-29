@@ -17,7 +17,7 @@
 </script>
 
 <template>
-  <div v-if="sources[attempt]" class="space-y-2" data-testid="item-photo">
+  <div v-if="sources[attempt]" class="space-y-2 lg:w-72 lg:shrink-0" data-testid="item-photo">
     <button
       type="button"
       class="block w-full overflow-hidden rounded-lg border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

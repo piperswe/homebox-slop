@@ -513,6 +513,8 @@
   }
 
   const attachmentMatches = shallowRef<Set<string> | null>(null);
+  // The filter forgets its words when it leaves the page, so forget its matches too.
+  watch([hasNested, () => !!item.value?.attachments.length], () => (attachmentMatches.value = null));
   const displayedAttachments = computed(() =>
     (item.value?.attachments ?? []).filter(
       attachment => !attachmentMatches.value || attachmentMatches.value.has(attachment.id)
@@ -803,6 +805,9 @@
     return v;
   });
 
+  const saleInGarage = computed(() => !!vehicle.value && (vehicle.value.canWrite || !!item.value?.dispositionRecorded));
+  const saleLink = computed(() => itemPath("", itemId.value, { tab: "ownership", section: "costs" }));
+
   const financialGroups = computed(() =>
     [
       {
@@ -837,7 +842,11 @@
       ...group,
       shown: emptyFieldsShown.value || !!group.filled,
       rows: visibleRows(group.details),
-      missing: missingRows(group.details, group.edit),
+      missing: missingRows(group.details, group.edit).flatMap(row => {
+        // Garage keeps when and for how much a vehicle left, so the edit form has no such field.
+        if (!saleInGarage.value || !["edit-soldPrice", "edit-soldDate"].includes(row.hash)) return [row];
+        return vehicle.value?.canWrite ? [{ ...row, to: saleLink.value }] : [];
+      }),
     }))
   );
   // A group with nothing in it is one entry that keeps the group's own anchor.
@@ -1016,7 +1025,10 @@
     return !!detail?.canCreateIssue && (detail.profile !== "ordinary" || asked.has("issues"));
   });
   const plansShown = computed(
-    () => context.value?.profile !== "ordinary" || !!records.value?.schedules || asked.has("plans")
+    () =>
+      context.value?.profile !== "ordinary" ||
+      !!records.value?.schedules ||
+      (asked.has("plans") && single.value && garageEnabled.value)
   );
 
   const setupChoices = computed<SetupChoice[]>(() => {
@@ -1033,7 +1045,7 @@
       equipment: garage && single.value && !equipmentShown.value,
       ownership: garage && single.value && !ownershipShown.value,
       issues: ordinary && detail.canCreateIssue && !issuesShown.value,
-      plans: garage && !plansShown.value,
+      plans: garage && single.value && !plansShown.value,
     };
     return (Object.keys(allowed) as SetupChoice[]).filter(choice => allowed[choice]);
   });
@@ -1056,6 +1068,7 @@
     profile: context.value?.profile ?? "ordinary",
     cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
     issues: issuesShown.value,
+    plans: plansShown.value,
     inventory: baseTabs.value
       .map(tab => tab.id)
       .filter((tab): tab is DetailFeatures["inventory"][number] =>
@@ -1567,7 +1580,11 @@
           <template #title> {{ $t(group.title) }} </template>
           <DetailsSection :details="group.rows" />
           <div
-            v-if="group.missing.length || (group.id === 'warranty-details' && records?.warranties)"
+            v-if="
+              group.missing.length ||
+              (group.id === 'warranty-details' && records?.warranties) ||
+              (group.id === 'sold-details' && saleInGarage && !snapshot)
+            "
             class="border-t px-4 py-2 sm:px-6"
           >
             <MissingFields :item-id="itemId" :fields="group.missing" />
@@ -1577,6 +1594,21 @@
               :to="{ path: '/item/' + itemId, hash: '#garage-ownership' }"
               >{{ $t("items.additional_warranties", records.warranties) }}</NuxtLink
             >
+            <template v-if="group.id === 'sold-details' && saleInGarage && !snapshot">
+              <NuxtLink
+                v-if="vehicle?.canWrite"
+                class="inline-flex min-h-10 items-center text-sm underline underline-offset-4"
+                :to="saleLink"
+                >{{
+                  $t(
+                    validDate(item.soldDate) || item.dispositionRecorded
+                      ? "items.edit.sale_change"
+                      : "items.edit.sale_record"
+                  )
+                }}</NuxtLink
+              >
+              <p v-else class="text-sm">{{ $t("items.edit.sale_locked") }}</p>
+            </template>
           </div>
         </BaseCard>
       </template>
@@ -1710,7 +1742,7 @@
         </TabsContent>
       </template>
       <TabsContent v-if="!hasNested" value="overview">
-        <div class="grid gap-4" :class="{ 'lg:grid-cols-[18rem_minmax(0,1fr)]': mainPhoto }">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
           <ItemPhoto
             v-if="mainPhoto"
             :title="mainPhoto.title"
@@ -1720,7 +1752,7 @@
             @open="openImageDialog(mainPhoto, item.id)"
             @all="showAllPhotos"
           />
-          <div class="min-w-0">
+          <div class="min-w-0 grow">
             <section v-if="cablePage && cableData" class="mb-4 rounded-lg bg-card p-4 text-card-foreground shadow">
               <CableFacts summary :data="cableData" @select="selectTab" />
             </section>
@@ -1867,7 +1899,7 @@
 
       <TabsContent v-if="equipmentShown && opened.has('equipment')" value="equipment" class="space-y-4">
         <CablePanel
-          v-if="cableEligible && !hasNested && (item.quantity === 1 || asked.has('cable'))"
+          v-if="cableEligible && (item.quantity === 1 || asked.has('cable'))"
           ref="cable"
           :key="`cable-${itemId}`"
           :ports-only="context?.cableAccess === 'read' || !asked.has('cable')"

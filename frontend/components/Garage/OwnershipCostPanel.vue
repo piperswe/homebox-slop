@@ -49,6 +49,8 @@
   const filters = shallowRef<Record<string, QueryValue>>({});
   const loading = ref(false);
   const failure = ref("");
+  // What the latest request asked for, so a repeated one asks for the same.
+  let wanted: Record<string, QueryValue> = {};
   let controller: AbortController | undefined;
   let detailController: AbortController | undefined;
 
@@ -86,8 +88,9 @@
     return !!read && !!props.itemRevision && new Date(props.itemRevision) > new Date(read);
   });
   const waiting = computed(() => loading.value || outdated.value || !!props.itemPending);
-  watch([outdated, active], ([old, editor]) => {
-    if (old && !editor && open.value && !loading.value) void load();
+  // An answer to a request older than the item is no use, so ask again at once.
+  watch([outdated, active, () => props.itemRevision], ([old, editor]) => {
+    if (old && !editor && open.value) void load();
   });
   watch(
     () => props.requested,
@@ -118,8 +121,9 @@
     void load(undefined, nextFilters);
   }
 
-  async function load(offset?: number, selectedFilters = filters.value) {
+  async function load(offset?: number, selectedFilters = wanted) {
     controller?.abort();
+    wanted = selectedFilters;
     const request = new AbortController();
     controller = request;
     const gid = tenant.value;
@@ -133,6 +137,7 @@
       if (request.signal.aborted || !current(gid, uid, item)) return;
       if (result.error || result.data.groupId !== gid || (result.data.itemId ?? undefined) !== item) {
         failure.value = t("ownership.load_error");
+        wanted = filters.value;
         return;
       }
       filters.value = selectedFilters;
@@ -144,7 +149,10 @@
             }
           : result.data;
     } catch {
-      if (!request.signal.aborted) failure.value = t("ownership.load_error");
+      if (!request.signal.aborted) {
+        failure.value = t("ownership.load_error");
+        wanted = filters.value;
+      }
     } finally {
       if (!request.signal.aborted) loading.value = false;
     }
@@ -563,6 +571,7 @@
                 v-if="itemId && report.canWrite && event.source === GarageCostSource.CostExpenseSource"
                 variant="outline"
                 size="sm"
+                :disabled="waiting"
                 @click="editExpense(event.sourceId)"
                 >{{ t("global.edit") }}</Button
               >
@@ -572,7 +581,7 @@
             v-if="report.nextOffset != null"
             variant="outline"
             :disabled="loading"
-            @click="load(report.nextOffset)"
+            @click="load(report.nextOffset, filters)"
             >{{ t("ownership.more") }}</Button
           >
           <p class="text-sm text-muted-foreground">
