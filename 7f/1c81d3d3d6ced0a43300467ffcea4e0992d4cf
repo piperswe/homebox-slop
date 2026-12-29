@@ -1,0 +1,24 @@
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_769f8d9d801a56::t_818035a619f765 5-8,374,631-633,636-639
+frontend/test/e2e/inherited-location.browser.spec.ts
+  s_769f8d9d801a56::t_317f1c1dabedc8 3,49
+frontend/test/e2e/legacy-custom-fields.browser.spec.ts
+  s_769f8d9d801a56::t_317f1c1dabedc8 2,37,39-40,42,55-69,71-72
+  s_769f8d9d801a56::t_683d0a5689d87a 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f1c81d3d3d6ced0a43300467ffcea4e0992d4cf",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
