@@ -8,6 +8,7 @@ import (
 
 	"github.com/maximhq/bifrost/core/schemas"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 const (
@@ -50,6 +51,8 @@ type Descriptor struct {
 	Endpoint   bool     `json:"supportsCustomEndpoints"`
 	Operations []string `json:"operations"`
 	Fields     []Field  `json:"fields"`
+	// Models lists the operations of each model the provider documents.
+	Models map[string][]string `json:"models,omitempty"`
 }
 
 // ProviderManifest describes both native connections and custom protocol options.
@@ -81,6 +84,26 @@ type contract struct {
 	dialects map[string]string
 	// requires lists data categories an operation cannot work without.
 	requires map[string][]string
+	// models lists what a documented model can do. A model listed here is
+	// refused for any other operation. An unlisted model is a manual ID,
+	// which only a passing probe can make usable.
+	models map[string][]string
+}
+
+// supports reports whether the provider's documentation rules a profile out.
+func (c contract) supports(p Profile) bool {
+	known, ok := c.models[p.Model]
+	if !ok {
+		return true
+	}
+	needed := []string{p.Operation}
+	if p.CrossModal {
+		needed = append(needed, opCrossModal)
+	}
+	if p.Joint {
+		needed = append(needed, opJoint)
+	}
+	return !slices.ContainsFunc(needed, func(op string) bool { return !slices.Contains(known, op) })
 }
 
 func (c contract) route(op string) string {
@@ -101,6 +124,9 @@ const (
 
 const routeModel = "/run/{model}"
 
+// multimodal is one embedding space for text, images and both together.
+var multimodal = []string{opEmbed, opImage, opCrossModal, opJoint}
+
 // Only operations tested with the guarded transport may appear here. All
 // compatible API-key entries use the same OpenAI wire adapter. Never pass a
 // user-defined provider key to Bifrost or enable a provider by name alone.
@@ -112,9 +138,12 @@ var contracts = map[string]contract{
 	},
 	providerRouter: {
 		label: "OpenRouter", protocol: protocolOpenAI, origin: "https://openrouter.ai/api/v1",
-		operations: []string{opList, opEmbed, opRerank, opChat, opDecisions},
+		operations: []string{opList, opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint},
 		sdk:        []string{opList, opEmbed, opRerank, opChat},
 		extra:      map[string]any{"provider": map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}},
+		routes:     map[string]string{opImage: "/" + opEmbed},
+		dialects:   map[string]string{opImage: dialectRouter},
+		models:     map[string][]string{"google/gemini-embedding-2": multimodal},
 	},
 	providerWorkers: {
 		label: "Workers AI", protocol: providerWorkers, origin: "https://api.cloudflare.com/client/v4/accounts/{account}/ai",
@@ -125,12 +154,20 @@ var contracts = map[string]contract{
 		},
 		dialects: map[string]string{opRerank: dialectContexts, opImage: dialectMessages, opRegions: dialectDetect},
 		requires: map[string][]string{opRegions: {"name"}},
+		models: map[string][]string{
+			config.WorkersAIImageModel:      multimodal,
+			config.WorkersAIGroundingModel:  {opRegions},
+			config.WorkersAIRerankModel:     {opRerank},
+			"@cf/baai/bge-reranker-base-v2": {opRerank},
+			"@cf/qwen/qwen3-embedding-0.6b": {opEmbed},
+		},
 	},
 	providerGemini: {
 		label: "Gemini via OpenRouter", protocol: providerGemini, origin: "https://openrouter.ai/api/v1",
 		operations: []string{opImage, opCrossModal, opJoint},
 		routes:     map[string]string{opImage: "/" + opEmbed},
 		dialects:   map[string]string{opImage: dialectRouter},
+		models:     map[string][]string{"google/gemini-embedding-2": multimodal},
 	},
 	providerImage: {
 		label: "Image encoder", protocol: providerImage, endpoint: true,
@@ -183,6 +220,7 @@ func describe(id string, custom bool, contracts map[string]contract) Descriptor 
 		return d
 	}
 	d.Name, d.Protocol, d.Ready, d.Endpoint, d.Operations = c.label, c.protocol, true, c.endpoint, slices.Clone(c.operations)
+	d.Models = c.models
 	d.Fields = []Field{{Key: "name", Type: "text", Label: "Connection name", Required: true, Max: 100}}
 	if d.Endpoint {
 		d.Fields = append(d.Fields, Field{Key: "endpoint", Type: "url", Label: "API base URL", Required: true})

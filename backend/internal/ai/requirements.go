@@ -67,7 +67,8 @@ func (p Options) validateProfiles(gid uuid.UUID, s Settings) error {
 }
 
 func validateOptions(p Profile, g Target) error {
-	if !slices.Contains(reviewedContracts()[g.Provider].operations, p.Operation) || p.Operation == opList {
+	c := contracts[g.Provider]
+	if !slices.Contains(c.operations, p.Operation) || p.Operation == opList || !c.supports(p) {
 		return ErrPolicy
 	}
 	if len(p.ModelRevision) > 256 || p.Daily < 0 || p.Daily > 10000000 {

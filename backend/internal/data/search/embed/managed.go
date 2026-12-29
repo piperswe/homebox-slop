@@ -18,9 +18,9 @@ const (
 func ManagedImage(dialect, endpoint, model string, dimensions int, client *http.Client) JointImageProvider {
 	switch dialect {
 	case DialectWorkersMessages:
-		return &WorkersAIImageProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client}, dimensions: dimensions}
+		return &WorkersAIImageProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client, managed: true}, dimensions: dimensions}
 	case DialectRouterMultimodal:
-		return &GeminiImageProvider{managedEndpoint: endpoint, dimensions: dimensions, client: client}
+		return &GeminiImageProvider{managedEndpoint: endpoint, model: model, dimensions: dimensions, client: client}
 	default:
 		return &HTTPImageProvider{endpoint: endpoint, model: model, dimensions: dimensions, client: client}
 	}
@@ -29,7 +29,7 @@ func ManagedImage(dialect, endpoint, model string, dimensions int, client *http.
 // ManagedRegions uses the same bounded image and coordinate checks as legacy.
 func ManagedRegions(dialect, endpoint, model string, client *http.Client) RegionProvider {
 	if dialect == DialectWorkersDetect {
-		return &WorkersAIRegionProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client}}
+		return &WorkersAIRegionProvider{inference: &WorkersAIClient{endpoint: endpoint, model: model, client: client, managed: true}}
 	}
 	return &HTTPRegionProvider{transport: &HTTPImageProvider{endpoint: endpoint, model: model, client: client}}
 }

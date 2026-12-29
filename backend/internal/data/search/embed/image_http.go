@@ -24,6 +24,39 @@ import (
 // The endpoint is static configuration, never supplied by search users.
 var ErrImageProvider = errors.New("image embedding provider failed")
 
+// ErrInvalidResponse marks a well-formed reply whose content cannot be used:
+// a wrong model, shape or dimension, or an unusable vector or region. It is
+// evidence that the model is incompatible, unlike a transport failure.
+var ErrInvalidResponse = errors.New("provider returned an invalid response")
+
+func invalidImage(reason string) error {
+	return fmt.Errorf("%w: %w: %s", ErrImageProvider, ErrInvalidResponse, reason)
+}
+
+// unitVector rejects missing, non-finite and zero embeddings.
+func unitVector(raw []*float32, dimensions int) ([]float32, error) {
+	if len(raw) != dimensions {
+		return nil, invalidImage("unexpected dimensions")
+	}
+	vec := make([]float32, len(raw))
+	var norm float64
+	for i, v := range raw {
+		if v == nil {
+			return nil, invalidImage("null embedding element")
+		}
+		x := float64(*v)
+		if math.IsNaN(x) || math.IsInf(x, 0) {
+			return nil, invalidImage("non-finite vector")
+		}
+		vec[i] = *v
+		norm += x * x
+	}
+	if norm == 0 {
+		return nil, invalidImage("zero vector")
+	}
+	return Normalize(vec), nil
+}
+
 type HTTPImageProvider struct {
 	endpoint, model, key string
 	dimensions           int
@@ -108,24 +141,8 @@ func (p *HTTPImageProvider) send(req *http.Request) ([]float32, error) {
 		Model     string     `json:"model"`
 		Embedding []*float32 `json:"embedding"`
 	}
-	if err = json.Unmarshal(raw, &result); err != nil || result.Model != p.model || len(result.Embedding) != p.dimensions {
-		return nil, fmt.Errorf("%w: image provider response has invalid model or dimensions", ErrImageProvider)
+	if err = json.Unmarshal(raw, &result); err != nil || result.Model != p.model {
+		return nil, invalidImage("unexpected model or shape")
 	}
-	var norm float64
-	vec := make([]float32, len(result.Embedding))
-	for i, v := range result.Embedding {
-		if v == nil {
-			return nil, fmt.Errorf("%w: image provider returned a null embedding element", ErrImageProvider)
-		}
-		vec[i] = *v
-		x := float64(*v)
-		if math.IsNaN(x) || math.IsInf(x, 0) {
-			return nil, fmt.Errorf("%w: image provider returned non-finite vector", ErrImageProvider)
-		}
-		norm += x * x
-	}
-	if norm == 0 {
-		return nil, fmt.Errorf("%w: image provider returned zero vector", ErrImageProvider)
-	}
-	return Normalize(vec), nil
+	return unitVector(result.Embedding, p.dimensions)
 }

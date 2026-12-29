@@ -16,7 +16,6 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
-	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 // Evidence is the sanitized outcome of a task-specific test of every key.
@@ -93,9 +92,6 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 	b := Binding{route: route{runtime: rt, scope: scope, connection: c, target: g, profile: p, feature: feature, revision: rev, monthly: s.MonthlyMicros}, data: s.Assignments[feature].Data}
 	if _, err := b.endpoint(); err != nil {
 		return Binding{}, err
-	}
-	if g.Provider == providerGemini && p.Model != "google/gemini-embedding-2" || g.Provider == providerWorkers && (p.Operation == opRegions && p.Model != config.WorkersAIGroundingModel || p.Operation == opImage && p.Model != config.WorkersAIImageModel) {
-		return Binding{}, ErrPolicy
 	}
 	return b, nil
 }
@@ -180,11 +176,18 @@ func (rt *Runtime) Compare(ctx context.Context, scope Scope, version int64, feat
 	return out, nil
 }
 
-func synthetic() []byte {
+func synthetic() []byte { return square(color.Black, color.White) }
+
+// square draws a centred square. Probes compare two different images.
+func square(ground, fill color.Color) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, 96, 96))
-	for y := 24; y < 72; y++ {
-		for x := 24; x < 72; x++ {
-			img.Set(x, y, color.White)
+	for y := range 96 {
+		for x := range 96 {
+			c := ground
+			if x >= 24 && x < 72 && y >= 24 && y < 72 {
+				c = fill
+			}
+			img.Set(x, y, c)
 		}
 	}
 	var buf bytes.Buffer
@@ -247,20 +250,64 @@ func (b Binding) test(ctx context.Context) ([]string, error) {
 	return signals, nil
 }
 
+// testImages proves that each claimed input changes the result. A model
+// that ignores images, text or one half of a joint input returns the same
+// vector twice and must not earn the signal.
 func (b Binding) testImages(ctx context.Context, signals []string) ([]string, error) {
 	enc := b.Images()
-	img := synthetic()
-	if _, err := enc.EmbedImage(ctx, img); err != nil {
+	first, second := synthetic(), square(color.White, color.Black)
+	const query, other = "white square", "blue circle"
+	distinct := func(pairs ...[2][]float32) error {
+		for _, pair := range pairs {
+			var dot float64
+			for i, x := range pair[0] {
+				dot += float64(x) * float64(pair[1][i])
+			}
+			if dot >= 0.999 {
+				return errProtocol
+			}
+		}
+		return nil
+	}
+	image1, err := enc.EmbedImage(ctx, first)
+	if err != nil {
+		return nil, err
+	}
+	image2, err := enc.EmbedImage(ctx, second)
+	if err != nil {
+		return nil, err
+	}
+	if err := distinct([2][]float32{image1, image2}); err != nil {
 		return nil, err
 	}
 	if b.profile.CrossModal {
-		if _, err := enc.EmbedText(ctx, "white square"); err != nil {
+		text1, err := enc.EmbedText(ctx, query)
+		if err != nil {
+			return nil, err
+		}
+		text2, err := enc.EmbedText(ctx, other)
+		if err != nil {
+			return nil, err
+		}
+		if err := distinct([2][]float32{text1, text2}, [2][]float32{text1, image1}); err != nil {
 			return nil, err
 		}
 		signals = append(signals, opCrossModal)
 	}
 	if b.profile.Joint {
-		if _, err := enc.EmbedJoint(ctx, "white square", img); err != nil {
+		joint, err := enc.EmbedJoint(ctx, query, first)
+		if err != nil {
+			return nil, err
+		}
+		text, err := enc.EmbedJoint(ctx, other, first)
+		if err != nil {
+			return nil, err
+		}
+		picture, err := enc.EmbedJoint(ctx, query, second)
+		if err != nil {
+			return nil, err
+		}
+		if err := distinct([2][]float32{joint, text}, [2][]float32{joint, picture}); err != nil {
 			return nil, err
 		}
 		signals = append(signals, opJoint)
