@@ -1,0 +1,63 @@
+backend/internal/ai/tools_chat.go
+  s_05f027980c6f1a::t_0d5dbcd324015c 1-13,15,17,19-22,24-29,31-36,38-51,53-56,58-104
+  s_05f027980c6f1a::t_94cadb7660da7e 14,16,18,23,30,37,52,57
+docs/public/api/openapi-3.0.json
+  s_05f027980c6f1a::t_ae3ad30da7852f 17263-17266
+docs/public/api/swagger-2.0.yaml
+  s_05f027980c6f1a::t_ae3ad30da7852f 419-424
+backend/app/api/static/docs/swagger.yaml
+  s_05f027980c6f1a::t_ae3ad30da7852f 419-424
+backend/app/api/static/docs/swagger.json
+  s_05f027980c6f1a::t_ae3ad30da7852f 15868-15871
+backend/internal/ai/usage.go
+  s_05f027980c6f1a::t_0d5dbcd324015c 240-247,262-265
+  s_05f027980c6f1a::t_9c2463b94e726a 266-267
+backend/internal/ai/transport.go
+  s_05f027980c6f1a::t_94cadb7660da7e 321,357-371,540-541,543-546,548-552,563-565
+  s_05f027980c6f1a::t_0d5dbcd324015c 8,16,264-271,346-353,372-402,443-448,531-539,542,547,553-562
+backend/internal/ai/tools_test.go
+  s_05f027980c6f1a::t_372762a67cd42d 1-4,7-13,16-226,284
+  s_05f027980c6f1a::t_bf85d34369ab1e 5-6,14-15,227-283
+backend/internal/ai/adapters.go
+  s_05f027980c6f1a::t_44833a6eb9a8de 69-73,77-85,103
+backend/app/api/static/docs/docs.go
+  s_05f027980c6f1a::t_ae3ad30da7852f 15871-15874
+backend/internal/ai/tools_chat_test.go
+  s_05f027980c6f1a::t_bf85d34369ab1e 1-13,16-65,67-71,73-87,89-101,104-148,150-163,165-193,195-236,238-279,282-325,327-424
+  s_05f027980c6f1a::t_280d0ee37eb72c 149
+  s_05f027980c6f1a::t_9b52c28e7b9931 164,194
+  s_05f027980c6f1a::t_94cadb7660da7e 14-15,66,72,88,102-103,280-281
+  s_05f027980c6f1a::t_9d53878cd9fde1 237,326
+backend/app/api/static/docs/openapi-3.json
+  s_05f027980c6f1a::t_ae3ad30da7852f 17263-17266
+docs/public/api/openapi-3.0.yaml
+  s_05f027980c6f1a::t_ae3ad30da7852f 10472-10477
+backend/app/api/static/docs/openapi-3.yaml
+  s_05f027980c6f1a::t_ae3ad30da7852f 10472-10477
+backend/internal/ai/tools.go
+  s_05f027980c6f1a::t_44833a6eb9a8de 1-10,12,14-20,22-72,77-183,186-208,210-221,223-229,240-250
+  s_05f027980c6f1a::t_0d5dbcd324015c 184-185,209,222,230-239
+  s_05f027980c6f1a::t_81aa4549c8a2b8 11,13,21
+  s_05f027980c6f1a::t_94cadb7660da7e 73-76
+docs/public/api/swagger-2.0.json
+  s_05f027980c6f1a::t_ae3ad30da7852f 15868-15871
+backend/internal/ai/policy.go
+  s_05f027980c6f1a::t_0d5dbcd324015c 92-95,174-177
+  s_05f027980c6f1a::t_341b467a5d9ac8 178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54918001e2e614bf1844963bf3dc5243ceb35ea9",
+  "prompts": {},
+  "sessions": {
+    "s_05f027980c6f1a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83d52b67-7e02-4888-85d2-8bdb8ec47514",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
