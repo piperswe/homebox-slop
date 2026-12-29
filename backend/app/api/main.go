@@ -204,6 +204,7 @@ func run(cfg *config.Config) error {
 		}()
 	}
 	app.repos = repo.New(c, app.bus, cfg.Storage, cfg.Database.PubSubConnString, cfg.Thumbnail, searchEngine)
+	app.repos.Groups.EnableStatsCache()
 
 	// Attachment-key escaping in fileblob only flattens paths on Windows
 	// (where os.PathSeparator is "\"), so the legacy-path rename is a Windows-

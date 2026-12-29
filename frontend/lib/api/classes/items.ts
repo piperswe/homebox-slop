@@ -1,3 +1,4 @@
+import { exactSum } from "../../value/sum";
 import { BaseAPI, route } from "../base";
 import type {
   CableDefinitionInput,
@@ -23,6 +24,8 @@ import type {
   EntityCreate,
   EntityDeletionPreview,
   EntityListResult,
+  EntityIDPage,
+  EntitySelection,
   EntityOut,
   EntityPatch,
   EntityPath,
@@ -297,13 +300,64 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<EntityPath[]>({ url: route(`/entities/${id}/path`) });
   }
 
-  async getAll(q: ItemsQuery = {}, tenant?: string, signal?: AbortSignal) {
-    const payload = await this.http.get<EntityListResult>({
-      url: route("/entities", q),
-      signal,
-      headers: tenant ? { "X-Tenant": tenant } : undefined,
+  ids(q: ItemsQuery) {
+    return this.http.get<EntityIDPage>({
+      url: route("/entities/ids", q),
     });
-    return payload;
+  }
+
+  selectMatching(q: ItemsQuery, image?: File, roi?: string) {
+    if (!image)
+      return this.http.get<EntitySelection[]>({
+        url: route("/entities/selection", { ...q, live: 1 }),
+      });
+    const data = new FormData();
+    data.append("file", image);
+    if (roi) data.append("roi", roi);
+    return this.http.post<FormData, EntitySelection[]>({
+      url: route("/entities/search/image/selection", { ...q, q: undefined }),
+      data,
+    });
+  }
+
+  async getAll(q: ItemsQuery = {}, tenant?: string, signal?: AbortSignal) {
+    const load = (params: ItemsQuery) =>
+      this.http.get<EntityListResult>({
+        url: route("/entities", params),
+        signal,
+        headers: tenant ? { "X-Tenant": tenant } : undefined,
+      });
+    if (q.page !== undefined || q.pageSize !== undefined) return load(q);
+    // Legacy collection views need every child. Fetch bounded pages and reject
+    // a changing result set instead of silently dropping entries.
+    return this.collectPages(page => load({ ...q, page, pageSize: 500 }));
+  }
+
+  async collectPages<T extends { data?: EntityListResult | null; error?: unknown }>(
+    load: (page: number) => Promise<T>
+  ): Promise<T> {
+    const first = await load(1);
+    if (first.error || !Array.isArray(first.data?.items)) return first;
+    const items = [...first.data.items];
+    for (let page = 2; items.length < first.data.total; page++) {
+      const next = await load(page);
+      if (next.error || !next.data) return next;
+      if (next.data.total !== first.data.total || !next.data.items.length)
+        throw new Error("Inventory changed while paging");
+      items.push(...next.data.items);
+    }
+    if (items.length !== first.data.total || new Set(items.map(item => item.id)).size !== first.data.total)
+      throw new Error("Inventory changed while paging");
+    if (items.length === first.data.items.length) return first;
+    // Match repo.OwnedValue: never add already rounded page subtotals.
+    const totalPrice = exactSum(
+      items.map(item => {
+        if (item.entityType?.isLocation || item.dispositionRecorded || new Date(item.soldDate).getUTCFullYear() >= 100)
+          return null;
+        return item.estimatedMarketValue ?? item.purchasePrice;
+      })
+    );
+    return { ...first, data: { ...first.data, items, totalPrice } };
   }
 
   imageSearchCapability() {
@@ -547,9 +601,7 @@ export class ItemsApi extends BaseAPI {
   // =========================================================================
 
   async getLocations(q: LocationsQuery = { filterChildren: false }) {
-    const resp = await this.http.get<{ items: EntitySummary[] }>({
-      url: route("/entities", { ...q, isLocation: true }),
-    });
+    const resp = await this.getAll({ ...q, isLocation: true });
     // Unwrap paginated response to flat array for backward compat
     return {
       ...resp,

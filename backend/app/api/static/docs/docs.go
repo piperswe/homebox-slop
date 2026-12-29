@@ -1347,6 +1347,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/ids": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "List matching inventory IDs with the filters supported by GET /entities",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "One-based page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size (default 50, maximum 500)",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EntityIDPage"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/import": {
             "post": {
                 "security": [
@@ -1381,6 +1416,42 @@ const docTemplate = `{
                         "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/selection": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Select all matching entities using GET /entities filters",
+                "parameters": [
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Excluded UUIDs",
+                        "name": "exclude",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.EntitySelection"
+                            }
                         }
                     }
                 }
@@ -25339,6 +25410,20 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.EntityIDPage": {
+            "type": "object",
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.EntityListResult": {
             "type": "object",
             "properties": {
@@ -25656,6 +25741,20 @@ const docTemplate = `{
                 "EntityPathTypeLocation",
                 "EntityPathTypeItem"
             ]
+        },
+        "repo.EntitySelection": {
+            "type": "object",
+            "properties": {
+                "archived": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isLocation": {
+                    "type": "boolean"
+                }
+            }
         },
         "repo.EntitySummary": {
             "type": "object",

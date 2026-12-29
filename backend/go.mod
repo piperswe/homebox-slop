@@ -29,6 +29,7 @@ require (
 	github.com/gorilla/schema v1.4.1
 	github.com/hay-kot/httpkit v0.0.15
 	github.com/jackc/pgx/v5 v5.14.1
+	github.com/m8rge/go-scaled-jpeg v1.2.0
 	github.com/maximhq/bifrost/core v1.22.0
 	github.com/meilisearch/meilisearch-go v0.36.3
 	github.com/modelcontextprotocol/go-sdk v1.9.1

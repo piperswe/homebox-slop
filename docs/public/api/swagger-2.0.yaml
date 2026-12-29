@@ -6823,6 +6823,15 @@ definitions:
     required:
     - name
     type: object
+  repo.EntityIDPage:
+    properties:
+      ids:
+        items:
+          type: string
+        type: array
+      total:
+        type: integer
+    type: object
   repo.EntityListResult:
     properties:
       items:
@@ -7064,6 +7073,15 @@ definitions:
     x-enum-varnames:
     - EntityPathTypeLocation
     - EntityPathTypeItem
+  repo.EntitySelection:
+    properties:
+      archived:
+        type: boolean
+      id:
+        type: string
+      isLocation:
+        type: boolean
+    type: object
   repo.EntitySummary:
     properties:
       archived:
@@ -20777,6 +20795,27 @@ paths:
       summary: Get All Custom Field Values
       tags:
       - Entities
+  /v1/entities/ids:
+    get:
+      parameters:
+      - description: One-based page
+        in: query
+        name: page
+        type: integer
+      - description: Page size (default 50, maximum 500)
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EntityIDPage'
+      security:
+      - Bearer: []
+      summary: List matching inventory IDs with the filters supported by GET /entities
+      tags:
+      - Entities
   /v1/entities/import:
     post:
       consumes:
@@ -20799,6 +20838,28 @@ paths:
       security:
       - Bearer: []
       summary: Import Entities
+      tags:
+      - Entities
+  /v1/entities/selection:
+    get:
+      parameters:
+      - collectionFormat: multi
+        description: Excluded UUIDs
+        in: query
+        items:
+          type: string
+        name: exclude
+        type: array
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.EntitySelection'
+            type: array
+      security:
+      - Bearer: []
+      summary: Select all matching entities using GET /entities filters
       tags:
       - Entities
   /v1/entities/tree:

@@ -1142,15 +1142,15 @@ func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.E
 
 	desc := q.OrderDirection == "desc" || (q.OrderDirection == "" && defaultDesc)
 	if desc {
-		return qb.Order(ent.Desc(orderBy)), orderBy
+		return qb.Order(ent.Desc(orderBy), ent.Asc(entity.FieldID)), orderBy
 	}
-	return qb.Order(ent.Asc(orderBy)), orderBy
+	return qb.Order(ent.Asc(orderBy), ent.Asc(entity.FieldID)), orderBy
 }
 
-// QueryByGroup returns a list of entities that belong to a specific group based on the provided query.
+// matchingEntities shares the exact filters and ordering across all projections.
 //
 //nolint:gocyclo // Existing filtering and validation branches remain explicit.
-func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q EntityQuery) (PaginationResult[EntitySummary], error) {
+func (r *EntityRepository) matchingEntities(ctx context.Context, gid uuid.UUID, q EntityQuery) (*entityMatches, error) {
 	if q.Search != "" || len(q.ImageQuery) > 0 {
 		r = r.scopedSearch(ctx, gid)
 	}
@@ -1172,11 +1172,11 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	if attachmentFilter != (AttachmentSearch{}) {
 		metadata, err := attachmentSearchPredicates(attachmentFilter)
 		if err != nil {
-			return PaginationResult[EntitySummary]{}, err
+			return nil, err
 		}
 		category, err := attachmentCategoryPredicates(attachmentFilter)
 		if err != nil {
-			return PaginationResult[EntitySummary]{}, err
+			return nil, err
 		}
 		matchingAttachmentPredicates = append([]predicate.Attachment{attachment.TypeNEQ(attachment.TypeThumbnail)}, metadata...)
 		matchingAttachmentPredicates = append(matchingAttachmentPredicates, category...)
@@ -1262,7 +1262,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 			if r.RobustSearchEnabled() && (q.Search != "" || !q.AssetID.Nil()) {
 				descendants, err := r.robustPhysicalDescendants(ctx, gid, q.ParentIDs)
 				if err != nil {
-					return PaginationResult[EntitySummary]{}, err
+					return nil, err
 				}
 				andPredicates = append(andPredicates, entity.IDIn(descendants...))
 			} else {
@@ -1300,7 +1300,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	} else if ranker, ok := r.search.(*search.EmbeddingEngine); ok && ranker.Experimental() && q.Search != "" {
 		eligible, eligibleErr := qb.Clone().IDs(ctx)
 		if eligibleErr != nil {
-			return PaginationResult[EntitySummary]{}, eligibleErr
+			return nil, eligibleErr
 		}
 		if eligible == nil {
 			eligible = []uuid.UUID{}
@@ -1312,7 +1312,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		searchPred, rankedIDs, err = r.resolveSearchPredicate(ctx, gid, q)
 	}
 	if err != nil {
-		return PaginationResult[EntitySummary]{}, err
+		return nil, err
 	}
 	if searchPred != nil {
 		qb = qb.Where(searchPred)
@@ -1327,17 +1327,20 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		qb = qb.Where(nameBefore(q.NameBefore))
 	}
 
-	countCtx, countSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.count")
-	count, err := qb.Count(countCtx)
-	if err != nil {
-		recordSpanError(countSpan, err)
-		countSpan.End()
-		recordSpanError(span, err)
-		return PaginationResult[EntitySummary]{}, err
-	}
-	countSpan.SetAttributes(attribute.Int("query.total.count", count))
-	countSpan.End()
+	return &entityMatches{qb, matchingAttachmentPredicates, rankedIDs, gid, q}, nil
+}
 
+type entityMatches struct {
+	query       *ent.EntityQuery
+	attachments []predicate.Attachment
+	rankedIDs   []uuid.UUID
+	gid         uuid.UUID
+	filters     EntityQuery
+}
+
+// Apply ordering after counting: location ordering installs a recursive join.
+func (m *entityMatches) ordered() *ent.EntityQuery {
+	qb, rankedIDs, gid, q := m.query, m.rankedIDs, m.gid, m.filters
 	var orderBy string
 	if len(rankedIDs) > 0 && (q.OrderBy == "" || q.OrderBy == "relevance") {
 		qb = qb.Order(orderByRankedIDs(rankedIDs))
@@ -1352,7 +1355,30 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		Str("orderDirection", q.OrderDirection).
 		Msg("QueryByGroup order")
 
-	qb = withEntitySummaryEdges(qb)
+	return qb
+}
+
+// QueryByGroup loads summary edges only for the requested page.
+func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q EntityQuery) (PaginationResult[EntitySummary], error) {
+	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.fetchPage")
+	defer span.End()
+	matches, err := r.matchingEntities(ctx, gid, q)
+	if err != nil {
+		return PaginationResult[EntitySummary]{}, err
+	}
+	countCtx, countSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.count")
+	count, err := matches.query.Count(countCtx)
+	if err != nil {
+		recordSpanError(countSpan, err)
+		countSpan.End()
+		recordSpanError(span, err)
+		return PaginationResult[EntitySummary]{}, err
+	}
+	countSpan.SetAttributes(attribute.Int("query.total.count", count))
+	countSpan.End()
+
+	matchingAttachmentPredicates := matches.attachments
+	qb := withEntitySummaryEdges(matches.ordered())
 
 	if q.PageSize >= 0 {
 		qb = qb.

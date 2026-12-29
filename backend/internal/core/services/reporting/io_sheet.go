@@ -2,6 +2,7 @@ package reporting
 
 import (
 	"context"
+	"encoding/csv"
 	"fmt"
 	"io"
 	"math"
@@ -399,13 +400,97 @@ func resolvePhysicalLocationID(
 
 // ReadItems writes the sheet to a writer.
 func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid uuid.UUID, repos *repo.AllRepos, hbURL string) error {
+	s.Rows = make([]ExportCSVRow, len(entities))
+	return s.visitItems(ctx, entities, gid, repos, hbURL, func(i int, row *ExportCSVRow) error { s.Rows[i] = *row; return nil })
+}
+
+func exportField(f repo.EntityFieldData) ExportItemFields {
+	field := ExportItemFields{Name: f.Name}
+	switch f.Type {
+	case "number", "boolean", "time":
+		field.Type = f.Type
+	}
+	return field
+}
+
+func (s *IOSheet) prepareHeaders(entities []repo.EntityOut) {
+	maxFieldCounts := map[string]int{}
+	counts := map[string]int{}
+	for i := range entities {
+		clear(counts)
+		for _, f := range entities[i].Fields {
+			name := customFieldHeader(exportField(f))
+			counts[name]++
+			maxFieldCounts[name] = max(maxFieldCounts[name], counts[name])
+		}
+	}
+	// Extract and sort additional headers for deterministic output
+	customHeaders := lo.Keys(maxFieldCounts)
+
+	sort.Strings(customHeaders)
+
+	st := reflect.TypeOf(ExportCSVRow{})
+
+	s.headers = nil
+	// Write headers (use the primary tag when alternatives are provided)
+	for i := 0; i < st.NumField(); i++ {
+		field := st.Field(i)
+		tag := field.Tag.Get("csv")
+		if tag == "" || tag == "-" {
+			continue
+		}
+
+		s.headers = append(s.headers, primaryCSVTag(tag))
+	}
+
+	s.headers = append(s.headers, CSVLocationPathJSON, CSVTagsJSON)
+
+	// Repeated columns retain the original field name. The importer already
+	// reads custom fields by column position, ignoring unused cells.
+	for _, name := range customHeaders {
+		for range maxFieldCounts[name] {
+			s.headers = append(s.headers, name)
+		}
+	}
+	s.indexHeaders()
+}
+
+// WriteItemsCSV emits one record at a time. The entity graph is still needed
+// to resolve parent references, inherited locations and repeated field headers.
+func WriteItemsCSV(ctx context.Context, dst io.Writer, entities []repo.EntityOut, gid uuid.UUID, repos *repo.AllRepos, hbURL string) error {
+	var sheet IOSheet
+	writer := csv.NewWriter(dst)
+	var encode func(int, *ExportCSVRow) ([]string, error)
+	err := sheet.visitItems(ctx, entities, gid, repos, hbURL, func(i int, row *ExportCSVRow) error {
+		if i == 0 {
+			if err := writer.Write(sheet.headers); err != nil {
+				return err
+			}
+			encode = sheet.rowEncoder()
+		}
+		record, err := encode(i, row)
+		if err != nil {
+			return err
+		}
+		return writer.Write(record)
+	})
+	if err != nil {
+		return err
+	}
+	if len(entities) == 0 {
+		if err := writer.Write(sheet.headers); err != nil {
+			return err
+		}
+	}
+	writer.Flush()
+	return writer.Error()
+}
+
+func (s *IOSheet) visitItems(ctx context.Context, entities []repo.EntityOut, gid uuid.UUID, repos *repo.AllRepos, hbURL string, emit func(int, *ExportCSVRow) error) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	s.Rows = make([]ExportCSVRow, len(entities))
-
-	maxFieldCounts := map[string]int{}
-	fieldCounts := map[string]int{}
+	s.prepareHeaders(entities)
 	entitiesByID := lo.SliceToMap(entities, func(item repo.EntityOut) (uuid.UUID, repo.EntityOut) {
 		return item.ID, item
 	})
@@ -454,25 +539,17 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 
 		url := generateEntityURL(item, hbURL)
 
-		clear(fieldCounts)
 		orderFields(item.Fields)
 		customFields := lo.Map(item.Fields, func(f repo.EntityFieldData, _ int) ExportItemFields {
-			field := ExportItemFields{Name: f.Name, Value: fieldValue(f)}
-			switch f.Type {
-			case "number", "boolean", "time":
-				field.Type = f.Type
-			}
-			header := customFieldHeader(field)
-			fieldCounts[header]++
-			maxFieldCounts[header] = max(maxFieldCounts[header], fieldCounts[header])
+			field := exportField(f)
+			field.Value = fieldValue(f)
 			return field
 		})
-
 		kind := "item"
 		if item.EntityType != nil && item.EntityType.IsLocation {
 			kind = "location"
 		}
-		s.Rows[i] = ExportCSVRow{
+		row := ExportCSVRow{
 			ID:         item.ID.String(),
 			EntityKind: kind,
 			// fill struct
@@ -516,38 +593,11 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 			Notes:  item.Notes,
 			Fields: customFields,
 		}
-	}
 
-	// Extract and sort additional headers for deterministic output
-	customHeaders := lo.Keys(maxFieldCounts)
-
-	sort.Strings(customHeaders)
-
-	st := reflect.TypeOf(ExportCSVRow{})
-
-	s.headers = nil
-	// Write headers (use the primary tag when alternatives are provided)
-	for i := 0; i < st.NumField(); i++ {
-		field := st.Field(i)
-		tag := field.Tag.Get("csv")
-		if tag == "" || tag == "-" {
-			continue
-		}
-
-		s.headers = append(s.headers, primaryCSVTag(tag))
-	}
-
-	s.headers = append(s.headers, CSVLocationPathJSON, CSVTagsJSON)
-
-	// Repeated columns retain the original field name. The importer already
-	// reads custom fields by column position, ignoring unused cells.
-	for _, name := range customHeaders {
-		for range maxFieldCounts[name] {
-			s.headers = append(s.headers, name)
+		if err := emit(i, &row); err != nil {
+			return err
 		}
 	}
-	s.indexHeaders()
-
 	return nil
 }
 
@@ -567,36 +617,47 @@ func (s *IOSheet) CSV() ([][]string, error) {
 	memcsv := make([][]string, len(s.Rows)+1)
 
 	memcsv[0] = s.headers
+	encode := s.rowEncoder()
+	for i := range s.Rows {
+		record, err := encode(i, &s.Rows[i])
+		if err != nil {
+			return nil, err
+		}
+		memcsv[i+1] = record
+	}
+	return memcsv, nil
+}
+
+func (s *IOSheet) rowEncoder() func(int, *ExportCSVRow) ([]string, error) {
 	if s.index == nil {
 		s.indexHeaders()
 	}
+	type column struct {
+		index, col int
+		typ        reflect.Type
+	}
+	var columns []column
+	st := reflect.TypeOf(ExportCSVRow{})
+	for i := 0; i < st.NumField(); i++ {
+		field := st.Field(i)
+		tag := field.Tag.Get("csv")
+		if tag == "" || tag == "-" {
+			continue
+		}
+		if col, ok := s.findColumnForTag(tag); ok {
+			columns = append(columns, column{i, col, field.Type})
+		}
+	}
 	fieldPositions := map[string]int{}
-
-	// use struct tags in rows to dertmine column order
-	for i, row := range s.Rows {
+	return func(i int, row *ExportCSVRow) ([]string, error) {
 		rowIdx := i + 1
-
-		memcsv[rowIdx] = make([]string, len(s.headers))
-
-		st := reflect.TypeOf(row)
-
-		for i := 0; i < st.NumField(); i++ {
-			field := st.Field(i)
-			tag := field.Tag.Get("csv")
-			if tag == "" || tag == "-" {
-				continue
-			}
-
-			col, ok := s.findColumnForTag(tag)
-			if !ok {
-				continue
-			}
-
-			val := reflect.ValueOf(row).Field(i)
-
+		record := make([]string, len(s.headers))
+		rv := reflect.ValueOf(row).Elem()
+		for _, field := range columns {
+			val := rv.Field(field.index)
 			var v string
 
-			switch field.Type {
+			switch field.typ {
 			case reflect.TypeOf(""):
 				v = neutralizeCSVCell(val.String())
 			case reflect.TypeOf(int(0)):
@@ -622,10 +683,10 @@ func (s *IOSheet) CSV() ([][]string, error) {
 			case reflect.TypeOf(TagString{}):
 				v = neutralizeCSVCell(val.Interface().(TagString).String())
 			default:
-				log.Debug().Str("type", field.Type.String()).Msg("unknown type")
+				log.Debug().Str("type", field.typ.String()).Msg("unknown type")
 			}
 
-			memcsv[rowIdx][col] = v
+			record[field.col] = v
 		}
 
 		for _, cell := range []struct {
@@ -644,7 +705,7 @@ func (s *IOSheet) CSV() ([][]string, error) {
 				if err != nil {
 					return nil, fmt.Errorf("%w: CSV row %d %s: %w", ErrInvalidCSV, rowIdx+1, cell.header, err)
 				}
-				memcsv[rowIdx][col] = encoded
+				record[col] = encoded
 			}
 		}
 
@@ -657,12 +718,11 @@ func (s *IOSheet) CSV() ([][]string, error) {
 				continue
 			}
 
-			memcsv[rowIdx][columns[pos]] = neutralizeCSVCell(f.Value)
+			record[columns[pos]] = neutralizeCSVCell(f.Value)
 			fieldPositions[header] = pos + 1
 		}
+		return record, nil
 	}
-
-	return memcsv, nil
 }
 
 func (s *IOSheet) readPreciseNames(raw []string, rowNumber int, row *ExportCSVRow) error {

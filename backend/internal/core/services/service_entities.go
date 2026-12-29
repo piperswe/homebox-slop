@@ -831,6 +831,15 @@ func (svc *EntityService) resolveCSVInheritedLocation(
 	}
 }
 
+// WriteCSV streams inventory records without retaining a second copy of the export.
+func (svc *EntityService) WriteCSV(ctx context.Context, gid uuid.UUID, hbURL string, dst io.Writer) error {
+	items, err := svc.repo.Entities.GetAll(ctx, gid)
+	if err != nil {
+		return err
+	}
+	return reporting.WriteItemsCSV(ctx, dst, items, gid, svc.repo, hbURL)
+}
+
 func (svc *EntityService) ExportCSV(ctx context.Context, gid uuid.UUID, hbURL string) ([][]string, error) {
 	ctx, span := entityServiceTracer().Start(ctx, "service.EntityService.ExportCSV",
 		trace.WithAttributes(attribute.String("group.id", gid.String())))

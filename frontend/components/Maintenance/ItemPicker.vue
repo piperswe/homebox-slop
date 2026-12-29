@@ -14,6 +14,7 @@
   onScopeDispose(() => closed.abort());
   const { results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
     immediate: true,
+    localSearch: true,
     liveScope: { tenant: props.collection, signal: closed.signal, current: () => true },
   });
   const failed = computed(() => searchOutcome.value?.success === false);

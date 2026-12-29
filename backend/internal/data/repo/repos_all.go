@@ -39,7 +39,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		searchEngine = search.NewDatabaseEngine(db)
 	}
 	RegisterHistory(db)
-	attachments := &AttachmentRepo{db, storage, pubSubConn, thumbnail, bus}
+	attachments := &AttachmentRepo{thumbnails: new(thumbnailCache), db: db, storage: storage, pubSubConn: pubSubConn, thumbnail: thumbnail, bus: bus}
 	entities := &EntityRepository{db, bus, attachments, searchEngine}
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
 		embedding.SetPhotoIndexer(entities.IndexGroupPhotos)

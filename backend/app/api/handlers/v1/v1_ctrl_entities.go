@@ -3,7 +3,7 @@ package v1
 import (
 	"context"
 	"database/sql"
-	"encoding/csv"
+
 	"errors"
 	"fmt"
 	"io"
@@ -102,6 +102,10 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Router		/v1/entities [GET]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
+	return ctrl.entityResults("")
+}
+
+func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc {
 	extractQuery := func(r *http.Request) repo.EntityQuery {
 		params := r.URL.Query()
 
@@ -164,6 +168,9 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) error {
 		query := extractQuery(r)
+		if err := entityPage(r, &query, projection); err != nil {
+			return validate.NewRequestError(err, http.StatusBadRequest)
+		}
 		if err := applyAssetSearch(r.Method, &query); err != nil {
 			return err
 		}
@@ -234,6 +241,9 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 		ctx := services.NewContext(spanCtx)
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
+		if projection != "" {
+			return ctrl.writeEntityProjection(w, r, ctx.GID, query, projection)
+		}
 		items, err := ctrl.repo.Entities.QueryByGroup(ctx, ctx.GID, query)
 		if err != nil {
 			if errors.Is(err, repo.ErrInvalidAttachmentDetails) {
@@ -763,28 +773,21 @@ func (ctrl *V1Controller) HandleEntitiesExport() errchain.HandlerFunc {
 		span.SetAttributes(attribute.String("group.id", ctx.GID.String()))
 
 		allowSlowResponse(w, r)
-		csvData, err := ctrl.svc.Entities.ExportCSV(spanCtx, ctx.GID, ctrl.appURL(r))
-		if err != nil {
-			recordCtrlSpanError(span, err)
-			log.Err(err).Msg("failed to export entities")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
-		}
-		span.SetAttributes(attribute.Int("csv.rows.count", len(csvData)))
-
 		timestamp := time.Now().Format("2006-01-02_15-04-05")
 		filename := fmt.Sprintf("homebox-entities_%s.csv", timestamp)
 
 		w.Header().Set("Content-Type", "text/csv")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment;filename=%s", filename))
 
-		_, writeSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesExport.write",
-			attribute.Int("csv.rows.count", len(csvData)))
-		defer writeSpan.End()
-		writer := csv.NewWriter(w)
-		if err := writer.WriteAll(csvData); err != nil {
-			recordCtrlSpanError(writeSpan, err)
-			log.Err(err).Msg("failed to write CSV export response")
-			return err
+		dst := &exportResponse{Writer: w}
+		if err := ctrl.svc.Entities.WriteCSV(spanCtx, ctx.GID, ctrl.appURL(r), dst); err != nil {
+			recordCtrlSpanError(span, err)
+			if dst.started {
+				panic(http.ErrAbortHandler)
+			}
+			w.Header().Del("Content-Disposition")
+			w.Header().Del("Content-Type")
+			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		return nil
 	}
@@ -795,4 +798,14 @@ func (ctrl *V1Controller) HandleImageSearchCapability() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		return server.JSON(w, http.StatusOK, map[string]bool{"enabled": ctrl.repo.Entities.GroupImageSearchEnabled(r.Context(), services.NewContext(r.Context()).GID)})
 	}
+}
+
+type exportResponse struct {
+	io.Writer
+	started bool
+}
+
+func (w *exportResponse) Write(p []byte) (int, error) {
+	w.started = true
+	return w.Writer.Write(p)
 }
