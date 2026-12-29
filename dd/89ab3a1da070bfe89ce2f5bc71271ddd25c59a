@@ -1,0 +1,34 @@
+frontend/layouts/default.vue
+  s_116e6ad612fba9::t_b06ddbb54d632b 189,201
+  s_116e6ad612fba9::t_590f4c004dac2e 487-488
+frontend/pages/assets/[id].vue
+  s_116e6ad612fba9::t_b06ddbb54d632b 18-19,29,43,53,83,87-88,91
+frontend/pages/location/[id]/index/index.vue
+  s_116e6ad612fba9::t_b06ddbb54d632b 50,70-73,85,109
+frontend/pages/location/[id]/index/edit.vue
+  s_116e6ad612fba9::t_b06ddbb54d632b 47,93-96,111
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_116e6ad612fba9::t_ae7b84bd48c285 454-462,464-472
+  s_116e6ad612fba9::t_5f18d271feda65 463
+frontend/lib/record-state.ts
+  s_116e6ad612fba9::t_b06ddbb54d632b 1-2,68-71
+  s_116e6ad612fba9::t_f7cf899c7ab298 72-73
+frontend/test/e2e/navigation.browser.spec.ts
+  s_116e6ad612fba9::t_ae7b84bd48c285 1281-1320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd89ab3a1da070bfe89ce2f5bc71271ddd25c59a",
+  "prompts": {},
+  "sessions": {
+    "s_116e6ad612fba9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d562ec8-8e3f-4e96-9c97-62cf8ea9376c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
