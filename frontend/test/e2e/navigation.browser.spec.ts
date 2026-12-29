@@ -254,12 +254,29 @@ test.describe("sidebar", () => {
     const colors = (element: typeof signOut) =>
       element.evaluate(node => [getComputedStyle(node).backgroundColor, getComputedStyle(node).color]);
     expect(await colors(signOut)).toEqual(await colors(profile));
+    // The optional entries move the ones below them when they arrive.
+    await expect(sidebar(page).locator('a[href="/garage"]')).toBeVisible();
+    await expect(sidebar(page).locator('a[href="/cables"]')).toBeVisible();
     await hover(page, signOut);
     await expect(tooltip(page)).toContainText("Sign Out");
     await hover(page, sidebar(page).locator('a[href="/insurance"]'));
     await expect(tooltip(page)).toContainText("Insurance");
     await hover(page, page.getByRole("combobox", { name: "Select Collection", exact: true }));
     await expect(tooltip(page)).toContainText(longCollection);
+  });
+
+  test("a tooltip opened before the collection is known names it once it is", async ({ page }) => {
+    await signIn(page);
+    const release = Promise.withResolvers<void>();
+    await page.route("**/api/v1/groups/all", async route => {
+      await release.promise;
+      await route.continue().catch(() => undefined);
+    });
+    await page.goto("/home");
+    await hover(page, page.getByRole("combobox", { name: "Select Collection", exact: true }));
+    await expect(tooltip(page)).toHaveText("Select Collection");
+    release.resolve();
+    await expect(tooltip(page)).toHaveText(longCollection);
   });
 });
 

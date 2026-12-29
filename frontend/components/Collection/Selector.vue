@@ -32,7 +32,13 @@
             </PopoverTrigger>
           </TooltipTrigger>
           <!-- The phone sheet focuses this button as it opens, which would show the tooltip each time. -->
-          <TooltipContent v-if="!open && !isMobile" side="right" class="max-w-xs [overflow-wrap:anywhere]">
+          <!-- Without the label, screen readers keep the text it had when it opened. -->
+          <TooltipContent
+            v-if="!open && !isMobile"
+            side="right"
+            :aria-label="name"
+            class="max-w-xs [overflow-wrap:anywhere]"
+          >
             {{ name }}
           </TooltipContent>
         </Tooltip>

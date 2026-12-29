@@ -52,7 +52,9 @@
                   {{ greeting }}
                 </p>
               </TooltipTrigger>
-              <TooltipContent side="right" class="max-w-xs [overflow-wrap:anywhere]">{{ greeting }}</TooltipContent>
+              <TooltipContent side="right" :aria-label="greeting" class="max-w-xs [overflow-wrap:anywhere]">
+                {{ greeting }}
+              </TooltipContent>
             </Tooltip>
 
             <CollectionSelector />
