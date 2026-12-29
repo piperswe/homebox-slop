@@ -326,6 +326,7 @@
   } from "~~/lib/product-barcode";
   import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
+  import { canonicalRecordId } from "~~/lib/record-state";
   import EntitySelector from "~/components/Entity/Selector.vue";
 
   const { t } = useI18n();
@@ -359,14 +360,14 @@
 
   const tagId = computed(() => {
     if (route.fullPath.includes("/tag/")) {
-      return route.params.id;
+      return canonicalRecordId(String(route.params.id));
     }
     return null;
   });
 
   const locationId = computed(() => {
     if (route.fullPath.includes("/location/")) {
-      return route.params.id;
+      return canonicalRecordId(String(route.params.id));
     }
     return null;
   });

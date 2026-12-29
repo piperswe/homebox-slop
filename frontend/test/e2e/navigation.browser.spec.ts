@@ -547,6 +547,23 @@ test.describe("missing records", () => {
     }
   });
 
+  test("a new item starts out in the place or with the tag of the page, however its ID is written", async ({ page }) => {
+    const ids = await signIn(page);
+    const dialog = page.getByRole("dialog");
+    const create = async (path: string, name: string) => {
+      await page.goto(path);
+      await expect(title(page, name)).toBeVisible();
+      await page.getByRole("button", { name: "Create", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: /^Item/ }).first().click();
+    };
+    for (const spelled of [(id: string) => id.toUpperCase(), (id: string) => id.replaceAll("-", "")]) {
+      await create(`/location/${spelled(ids.location)}`, "Tool cupboard");
+      await expect(dialog.getByRole("combobox", { name: "Parent Location" })).toHaveText("Tool cupboard");
+      await create(`/tag/${spelled(ids.tag)}`, "Workshop");
+      await expect(dialog.getByText("Workshop", { exact: true })).toBeVisible();
+    }
+  });
+
   test("an item the server refuses is missing, also when only its saved copy was asked for", async ({ page }) => {
     const ids = await signIn(page);
     await page.goto("/search?q=drill");
