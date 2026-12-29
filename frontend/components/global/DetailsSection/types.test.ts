@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { filterZeroValues, type Details, type StringLike } from "./types";
 
-it("keeps valid nonzero amounts without treating invalid strings as currency", () => {
-  const amounts = ["0", "-0.00", "", "  ", "undefined", "NaN", "Infinity", "0.00", "0.25", "-2"];
+it("keeps every known amount, zero too, and leaves out one that is not known", () => {
+  const amounts = [0, null, NaN, 0.25, -2];
   const details: Details = amounts.map(text => ({ type: "currency", name: "Price", text }));
-  expect(filterZeroValues(details).map(detail => detail.text)).toEqual(["0.25", "-2"]);
+  expect(filterZeroValues(details).map(detail => detail.text)).toEqual([0, 0.25, -2]);
 });
 
 it("elides zero, false, and nonfinite text values but keeps literal zero and true", () => {

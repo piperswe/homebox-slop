@@ -82,7 +82,7 @@
       target: { kind: "coverage", id: row.id, expectedRevision: row.revision },
     })),
     ...props.ownership.terms.map(row => ({
-      label: `${t(`garage.ownership.categories.${row.kind}`)} · ${row.effectiveOn}`,
+      label: `${t(`garage.ownership.categories.${row.kind}`)} · ${fmtDate(row.effectiveOn)}`,
       target: { kind: "renewal", id: row.id, expectedRevision: row.revision },
     })),
     ...props.ownership.provenance.map(row => ({
@@ -90,7 +90,7 @@
       target: { kind: "provenance", id: row.id, expectedRevision: row.revision },
     })),
     ...(props.ownership.modelEvidenceTargets ?? []).map(row => ({
-      label: `${row.make} ${row.model} · ${row.observedOn}`,
+      label: `${row.make} ${row.model} · ${fmtDate(row.observedOn)}`,
       target: { kind: "component_observation", id: row.id, expectedRevision: row.revision },
     })),
     ...eventTargets.value,

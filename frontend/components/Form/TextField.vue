@@ -1,73 +1,48 @@
 <template>
-  <div v-if="!inline" v-bind="wrapperAttrs()" class="flex w-full flex-col gap-1.5" :class="wrapperClass()">
-    <Label :for="fieldId" class="flex w-full px-1">
-      <span> {{ label }} </span>
-      <span class="grow" />
-      <span
-        :class="{
-          'text-destructive': hasLengthError,
-        }"
-      >
-        {{ characterCountText }}
-      </span>
-    </Label>
-    <Input
-      v-bind="inputAttrs()"
-      :id="fieldId"
-      ref="input"
-      v-model="value"
-      :name="name"
-      :placeholder="placeholder"
-      :type="type"
-      :autocomplete="autocomplete"
-      :min="min"
-      :max="max"
-      :step="step"
-      :maxlength="nativeMaxLength"
-      :passwordrules="passwordrules"
-      :required="required"
-      class="w-full"
-      @input="handleInput"
+  <div
+    v-bind="wrapperAttrs()"
+    :class="[
+      inline ? 'sm:grid sm:grid-cols-4 sm:items-start sm:gap-4' : 'flex w-full flex-col gap-1.5',
+      wrapperClass(),
+    ]"
+  >
+    <FieldLabel
+      :for="fieldId"
+      :class="{ 'py-2': inline }"
+      :label="label"
+      :counter="counter"
+      :counter-id="counterId"
+      :invalid="!!message"
     />
-  </div>
-  <div v-else v-bind="wrapperAttrs()" class="sm:grid sm:grid-cols-4 sm:items-start sm:gap-4" :class="wrapperClass()">
-    <Label class="flex w-full px-1 py-2" :for="fieldId">
-      <span> {{ label }} </span>
-      <span class="grow" />
-      <span
-        :class="{
-          'text-destructive': hasLengthError,
-        }"
-      >
-        {{ characterCountText }}
-      </span>
-    </Label>
-    <Input
-      v-bind="inputAttrs()"
-      :id="fieldId"
-      ref="input"
-      v-model="value"
-      :name="name"
-      :placeholder="placeholder"
-      :type="type"
-      :autocomplete="autocomplete"
-      :min="min"
-      :max="max"
-      :step="step"
-      :maxlength="nativeMaxLength"
-      :passwordrules="passwordrules"
-      :required="required"
-      class="col-span-3 mt-2 w-full"
-      @input="handleInput"
-    />
+    <div :class="inline ? 'col-span-3 mt-2 flex w-full flex-col gap-1.5' : 'contents'">
+      <Input
+        v-bind="mergeProps(inputAttrs(), control)"
+        :id="fieldId"
+        ref="input"
+        v-model="value"
+        :name="name"
+        :placeholder="placeholder"
+        :type="type"
+        :autocomplete="autocomplete"
+        :min="min"
+        :max="max"
+        :step="step"
+        :maxlength="nativeMaxLength"
+        :passwordrules="passwordrules"
+        :required="required"
+        class="w-full"
+      />
+      <FieldMessage :id="messageId" :message="message" />
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { useI18n } from "vue-i18n";
-  import { fieldLengthIndicator, fieldLengthIssue } from "./field-length";
+  import { mergeProps } from "vue";
+  import FieldLabel from "./FieldLabel.vue";
+  import FieldMessage from "./FieldMessage.vue";
+  import { useFieldLength } from "./field-length";
   import { countPasswordCharacters } from "~/lib/passwords";
-  import { Label } from "~/components/ui/label";
   import { Input } from "~/components/ui/input";
 
   defineOptions({
@@ -146,8 +121,6 @@
     passwordLength: Boolean,
   });
 
-  const { t } = useI18n();
-
   const generatedId = useId();
   const fieldId = computed(() => props.id ?? generatedId);
 
@@ -168,58 +141,20 @@
   const input = useTemplateRef<InstanceType<typeof Input>>("input");
   const emit = defineEmits<{ "update:modelValue": [value: string | number | null] }>();
   const value = useVModel(props, "modelValue", emit);
-  const isDirty = ref(false);
   const isText = computed(() => ["text", "search", "tel", "url", "email", "password"].includes(props.type));
   const nativeMaxLength = computed(() =>
     isText.value && !props.passwordLength && props.maxLength >= 0 ? props.maxLength : undefined
   );
-  const measure = computed(() => (props.passwordLength ? countPasswordCharacters : undefined));
-
-  function updateValidity(element: HTMLInputElement | null | undefined, text: string | number | null) {
-    const issue =
-      isText.value && typeof text === "string"
-        ? fieldLengthIssue(text, props.minLength, props.maxLength, measure.value)
-        : undefined;
-    let message = "";
-    if (issue === "min") {
-      message = t(props.passwordLength ? "components.form.too_short_characters" : "components.form.too_short_bytes", {
-        min: props.minLength,
-      });
-    }
-    if (issue === "max") {
-      message = t(props.passwordLength ? "components.form.too_long_characters" : "components.form.too_long_bytes", {
-        max: props.maxLength,
-      });
-    }
-    element?.setCustomValidity(message);
-  }
-
-  function handleInput(event: Event) {
-    isDirty.value = true;
-    if (event.target instanceof HTMLInputElement) {
-      updateValidity(event.target, event.target.value);
-    }
-  }
+  const { counter, counterId, message, messageId, control } = useFieldLength({
+    text: () => (isText.value ? value.value : null),
+    min: () => props.minLength,
+    max: () => props.maxLength,
+    measure: () => (props.passwordLength ? countPasswordCharacters : undefined),
+    element: () => input.value?.element,
+    describedBy: () => attrs["aria-describedby"] as string | undefined,
+  });
 
   watchPostEffect(() => {
     if (props.triggerFocus) input.value?.element?.focus();
-  });
-  watchPostEffect(() => updateValidity(input.value?.element, value.value));
-
-  const hasLengthError = computed(() => {
-    return (
-      isDirty.value &&
-      isText.value &&
-      typeof value.value === "string" &&
-      Boolean(fieldLengthIssue(value.value, props.minLength, props.maxLength, measure.value))
-    );
-  });
-
-  const characterCountText = computed(() => {
-    if (!isText.value || typeof value.value !== "string") {
-      return "";
-    }
-    const minLabel = props.minLength >= 0 ? t("components.form.min_length", { min: props.minLength }) : "";
-    return fieldLengthIndicator(value.value, props.maxLength, minLabel, measure.value);
   });
 </script>

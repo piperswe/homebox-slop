@@ -36,7 +36,7 @@ export type ThemeOption = {
 
 export const themes: ThemeOption[] = [
   {
-    label: "Homebox",
+    label: "HomeBox",
     value: "homebox",
   },
   {

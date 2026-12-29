@@ -43,13 +43,13 @@ test("editing a tag while its list is loading preserves the parent until explici
     await requested.promise;
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("combobox", { name: "Parent Tag" })).toContainText(parent.name);
-    await dialog.getByLabel("Tag Name").fill("Renamed hierarchy child");
+    await expect(dialog.getByRole("combobox", { name: "Parent tag" })).toContainText(parent.name);
+    await dialog.getByLabel("Tag name").fill("Renamed hierarchy child");
     const submitted = page.waitForResponse(
       response =>
         new URL(response.url()).pathname === `/api/v1/tags/${child.id}` && response.request().method() === "PUT"
     );
-    await dialog.getByRole("button", { name: "Update", exact: true }).click();
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
     const response = await submitted;
     expect(response.ok()).toBe(true);
     expect(response.request().postDataJSON().parentId).toBe(parent.id);
@@ -63,13 +63,13 @@ test("editing a tag while its list is loading preserves the parent until explici
   await expect(breadcrumb.getByRole("link", { name: parent.name })).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const parentSelector = dialog.getByRole("combobox", { name: "Parent Tag" });
+  const parentSelector = dialog.getByRole("combobox", { name: "Parent tag" });
   await expect(parentSelector).toContainText(parent.name);
   await parentSelector.getByRole("button", { name: "Clear", exact: true }).click();
   const submitted = page.waitForResponse(
     response => new URL(response.url()).pathname === `/api/v1/tags/${child.id}` && response.request().method() === "PUT"
   );
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   const response = await submitted;
   expect(response.ok()).toBe(true);
   expect(response.request().postDataJSON().parentId).toBeNull();
@@ -83,13 +83,13 @@ test("editing a tag while its list is loading preserves the parent until explici
   // tag returned by the API as an empty UUID.
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(parentSelector).toContainText("Select Tags");
+  await expect(parentSelector).toContainText("Select tags");
   await parentSelector.click();
   await page.getByRole("option", { name: parent.name, exact: true }).click();
   const reattached = page.waitForResponse(
     response => new URL(response.url()).pathname === `/api/v1/tags/${child.id}` && response.request().method() === "PUT"
   );
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   const attached = await reattached;
   expect(attached.ok()).toBe(true);
   expect(attached.request().postDataJSON().parentId).toBe(parent.id);
@@ -124,7 +124,7 @@ test("expanded table rows link item and location parents to their matching route
   ] as const) {
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: item.name, exact: true }) });
     await row.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("menuitem", { name: "Toggle Expand" }).click();
+    await page.getByRole("menuitem", { name: "Expand or collapse" }).click();
     const expanded = page.getByRole("heading", { name: item.name, exact: true }).locator("..");
     await expect(expanded.getByRole("link", { name: parent.name, exact: true })).toHaveAttribute("href", path);
   }

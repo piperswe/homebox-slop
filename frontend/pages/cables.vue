@@ -28,6 +28,7 @@
   import CableObservations from "~/components/Item/CableObservations.vue";
   import CableFinder from "~/components/Item/CableFinder.vue";
   const { t } = useI18n();
+  usePageTitle(() => t("cables.settings.title"));
   const { optionLabel, propertyLabel, connectorLabel, length } = useCableDisplay();
   definePageMeta({ middleware: ["auth"] });
   const { session } = useGarageContext();

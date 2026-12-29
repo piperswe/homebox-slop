@@ -32,9 +32,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: "HomeBox | " + t("menu.locations"),
-  });
+  usePageTitle(() => t("menu.locations"));
 
   const api = useUserApi();
 
@@ -160,7 +158,7 @@
       <template #actions>
         <Button v-write-guard @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'location' } })">
           <MdiPlus />
-          {{ $t("global.create") }}
+          {{ $t("global.add") }}
         </Button>
       </template>
     </AppPageHeader>

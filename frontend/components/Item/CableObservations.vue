@@ -35,7 +35,7 @@
         </div>
         <p class="text-sm text-muted-foreground">
           {{ optionLabel(e.source) }} ·
-          <time :datetime="e.observedAt">{{ fmtDate(e.observedAt, "short", "datetime") }}</time>
+          <time :datetime="e.observedAt">{{ fmtDate(e.observedAt, "human", "datetime") }}</time>
         </p>
         <p v-if="!shared && e.conditions?.trim()" class="whitespace-pre-wrap text-sm">{{ e.conditions }}</p>
       </li>

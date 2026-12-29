@@ -347,7 +347,7 @@
         </p>
         <p v-if="physical.manufactureCode || physical.manufacturedOn">
           {{ t("garage_wheels.fields.manufactureCode") }} ·
-          {{ [physical.manufactureCode, physical.manufacturedOn].filter(Boolean).join(" · ") }}
+          {{ [physical.manufactureCode, fmtDate(physical.manufacturedOn)].filter(Boolean).join(" · ") }}
         </p>
         <dl
           v-if="

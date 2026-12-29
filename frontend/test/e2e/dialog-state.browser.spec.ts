@@ -1,4 +1,5 @@
 import { expect, test } from "../playwright";
+import { pickMiddleOfMonth } from "./form-controls";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -13,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 test("cancelled password change never restores typed passwords", async ({ page }) => {
   await page.goto("/profile");
-  const button = page.getByRole("button", { name: "Change Password", exact: true });
+  const button = page.getByRole("button", { name: "Change password", exact: true });
   await button.click();
   const dialog = page.getByRole("dialog");
   await dialog.locator("#current-password").fill("not-the-current-password");
@@ -27,15 +28,15 @@ test("cancelled password change never restores typed passwords", async ({ page }
 
 test("cancelled template creation starts with empty defaults", async ({ page }) => {
   await page.goto("/templates");
-  const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+  const create = page.getByRole("main").getByRole("button", { name: "Add", exact: true });
   await create.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Template Name").fill("Discard me");
+  await dialog.getByLabel("Template name").fill("Discard me");
   await dialog.locator("#defaultInsured").click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await create.click();
-  await expect(dialog.getByLabel("Template Name")).toHaveValue("");
+  await expect(dialog.getByLabel("Template name")).toHaveValue("");
   await expect(dialog.locator("#defaultInsured")).toHaveAttribute("aria-checked", "false");
 });
 
@@ -57,13 +58,13 @@ test("template creation validates values and a late result leaves the new form o
   });
   try {
     await page.goto("/templates");
-    const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+    const create = page.getByRole("main").getByRole("button", { name: "Add", exact: true });
     await create.click();
     const dialog = page.getByRole("dialog");
-    const submit = dialog.getByRole("button", { name: "Create", exact: true });
-    const name = dialog.getByLabel("Template Name");
+    const submit = dialog.getByRole("button", { name: "Add", exact: true });
+    const name = dialog.getByLabel("Template name");
     const quantity = dialog.getByLabel("Quantity");
-    await expect(dialog.getByRole("combobox", { name: "Default Location" })).toBeVisible();
+    await expect(dialog.getByRole("combobox", { name: "Default location" })).toBeVisible();
     await name.fill(" ");
     await submit.click();
     await expect(page.getByText(/enter a template name/i)).toBeVisible();
@@ -101,12 +102,12 @@ test("failed notifier creation retains the entered form for retry", async ({ pag
     }
   });
   await page.goto("/collection/notifiers");
-  await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Create Notifier" });
+  await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Add notifier" });
   await dialog.getByLabel("Name", { exact: true }).fill("Retry notifier");
   await dialog.getByLabel("URL", { exact: true }).fill("https://example.invalid/notifier");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(page.getByText("Failed to create notifier", { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Could not add the notifier", { exact: false })).toBeVisible();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Retry notifier");
   await expect(dialog.getByLabel("URL", { exact: true })).toHaveValue("https://example.invalid/notifier");
@@ -116,16 +117,16 @@ test("cancelled tag creation starts empty", async ({ page }) => {
   await page.goto("/tags");
   await page.getByRole("heading", { name: "Tags", exact: true }).waitFor();
   const openTag = async () => {
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Tag" }).click();
   };
   await openTag();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Tag Name").fill("Discard tag");
+  await dialog.getByLabel("Tag name").fill("Discard tag");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await openTag();
-  await expect(dialog.getByLabel("Tag Name")).toHaveValue("");
+  await expect(dialog.getByLabel("Tag name")).toHaveValue("");
 });
 
 test("tag form focuses its name, validates bytes, and accepts one submit shortcut", async ({ page }) => {
@@ -136,11 +137,11 @@ test("tag form focuses its name, validates bytes, and accepts one submit shortcu
     return route.fulfill({ status: 400, json: { error: "Test submission" } });
   });
   await page.goto("/tags");
-  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: "Tag" }).click();
   const dialog = page.getByRole("dialog");
-  const name = dialog.getByLabel(/^Tag Name/);
-  const description = dialog.getByLabel(/^Tag Description/);
+  const name = dialog.getByLabel(/^Tag name/);
+  const description = dialog.getByLabel(/^Tag description/);
   await expect(name).toBeFocused();
   await expect(description).toHaveAttribute("maxlength", "1000");
   await name.fill("é".repeat(26));
@@ -170,12 +171,12 @@ test("an invite response from a dismissed dialog cannot close its replacement", 
     });
   });
   await page.goto("/collection/invites");
-  const inviteButton = page.getByRole("button", { name: "Create Invite", exact: true });
-  const dialog = page.getByRole("dialog", { name: "Create Invite" });
+  const inviteButton = page.getByRole("button", { name: "Add invite", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Add invite" });
   try {
     await inviteButton.click();
     const uses = dialog.getByRole("spinbutton");
-    const submit = dialog.getByRole("button", { name: "Create", exact: true });
+    const submit = dialog.getByRole("button", { name: "Add", exact: true });
     await uses.fill("1.5");
     expect(await uses.evaluate(element => (element as HTMLInputElement).checkValidity())).toBe(false);
     await uses.fill("2");
@@ -220,7 +221,7 @@ test("collection member errors and successful removal update the header and tabl
   await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
   fail = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Leave Collection" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Leave collection" })).toBeEnabled();
 
   const otherRow = page.getByRole("row", { name: /Another owner/ });
   await otherRow.getByRole("button", { name: "Delete" }).click();
@@ -267,11 +268,11 @@ test("the mounted member list ignores an earlier collection's response", async (
   try {
     await page.goto("/collection/members");
     await expect.poll(() => requested).toContain(original);
-    const selector = page.getByRole("combobox", { name: "Select Collection", exact: true });
+    const selector = page.getByRole("combobox", { name: "Select collection", exact: true });
     await selector.click();
-    await page.getByRole("button", { name: "Create New Collection" }).click();
+    await page.getByRole("button", { name: "Add collection" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Collection Name").fill("Reload available collections");
+    await dialog.getByLabel("Collection name").fill("Reload available collections");
     await page.evaluate(tenant => {
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);
@@ -280,7 +281,7 @@ test("the mounted member list ignores an earlier collection's response", async (
         new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
       );
     }, id);
-    await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+    await dialog.getByRole("button", { name: "Add and start another" }).click();
     await expect.poll(() => requested).toContain(id);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("row").filter({ hasText: user.email })).toBeVisible();
@@ -323,8 +324,8 @@ test("used and expired collection invites hide and the one-time warning follows 
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(page.getByText("No invites", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Create Invite", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Add invite", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
   const warning = page.getByText(/Invite tokens are only shown once/);
   await expect(warning).toBeVisible();
   await expect(page.getByText(token, { exact: true })).toBeVisible();
@@ -346,14 +347,14 @@ test("a live invitation refresh retires an omitted local token", async ({ page }
     return route.fulfill({ headers: cache ? { "X-HB-Cache": "hit" } : {}, json: [] });
   });
   await page.goto("/collection/invites");
-  await page.getByRole("button", { name: "Create Invite", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Add invite", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
   const displayedToken = page.getByText(token, { exact: true });
   await expect(displayedToken).toBeVisible();
   const beforeRefresh = finished;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect.poll(() => finished).toBeGreaterThan(beforeRefresh);
-  await expect(page.getByRole("button", { name: "Create Invite", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Add invite", exact: true })).toBeEnabled();
   await expect(displayedToken).toBeVisible();
   cache = false;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -368,11 +369,11 @@ test("collection search reports no match and Enter selects the filtered collecti
   const { id } = await created.json();
   try {
     await page.goto("/home");
-    const trigger = page.getByRole("combobox", { name: "Select Collection", exact: true });
+    const trigger = page.getByRole("combobox", { name: "Select collection", exact: true });
     await trigger.click();
     const search = page.getByPlaceholder(/Search collections/i);
     await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Create New Collection" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add collection" })).toBeVisible();
     await search.fill("a collection that does not exist");
     await expect(page.getByText("No collection found")).toBeVisible();
     await search.fill(" ");
@@ -415,9 +416,9 @@ test("version warning ignores invalid and dismissed versions, then shows a newer
 
 test("cancelled entity type creation starts empty", async ({ page }) => {
   await page.goto("/collection/entity-types");
-  const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+  const create = page.getByRole("main").getByRole("button", { name: "Add", exact: true });
   await create.click();
-  const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
+  const dialog = page.getByRole("dialog", { name: "Add item type" });
   // The accessible name includes the live character count; role matching
   // normalizes the whitespace around the label's separate spans.
   const name = dialog.getByRole("textbox", { name: /^Name\b/ });
@@ -492,17 +493,17 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   expect(created.ok(), await created.text()).toBeTruthy();
   const { id } = await created.json();
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Duplicate Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Duplicate settings", exact: true }).click();
   const profile = page.getByRole("dialog");
   const profileSwitch = profile.getByRole("switch", {
-    name: "Enable Custom Prefix",
+    name: "Enable custom prefix",
   });
   if (!(await profileSwitch.isChecked())) await profileSwitch.click();
-  await profile.getByRole("textbox", { name: "Copy Prefix" }).fill("PROFILE ");
+  await profile.getByRole("textbox", { name: "Copy prefix" }).fill("PROFILE ");
   await profileSwitch.click();
-  await expect(profile.getByRole("textbox", { name: "Copy Prefix" })).toBeDisabled();
+  await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toBeDisabled();
   await profileSwitch.click();
-  await expect(profile.getByRole("textbox", { name: "Copy Prefix" })).toHaveValue("PROFILE ");
+  await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toHaveValue("PROFILE ");
   await page.keyboard.press("Escape");
 
   await page.route(`**/api/v1/entities/${id}/duplicate`, route =>
@@ -513,13 +514,13 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   await page.getByRole("menuitem", { name: "Duplicate", exact: true }).click({ modifiers: ["Shift"] });
   const draft = page.getByRole("dialog");
   const prefixSwitch = draft.getByRole("switch", {
-    name: "Enable Custom Prefix",
+    name: "Enable custom prefix",
   });
   if (!(await prefixSwitch.isChecked())) await prefixSwitch.click();
-  const prefix = draft.getByRole("textbox", { name: "Copy Prefix" });
+  const prefix = draft.getByRole("textbox", { name: "Copy prefix" });
   await draft
     .locator("label")
-    .filter({ hasText: /^Copy Prefix$/ })
+    .filter({ hasText: /^Copy prefix$/ })
     .click();
   await expect(prefix).toBeFocused();
   await prefix.fill("DUP ");
@@ -564,11 +565,11 @@ test("collection recovery preserves a surviving selection made during the reload
 
   try {
     await page.goto("/collection/members");
-    const action = page.getByRole("button", { name: "Delete Collection" });
+    const action = page.getByRole("button", { name: "Delete collection" });
     await expect(action).toBeEnabled();
     await page.evaluate(() => (document.body.dataset.recoveryFixture = "current-document"));
     await action.click();
-    await page.getByRole("button", { name: "Delete Collection" }).click();
+    await page.getByRole("button", { name: "Delete collection" }).click();
     await expect.poll(() => recovering).toBe(true);
     await page.evaluate(tenant => {
       const key = "homebox/active-collection";
@@ -579,7 +580,7 @@ test("collection recovery preserves a surviving selection made during the reload
       );
     }, survivor);
     release();
-    await expect(page.getByRole("combobox", { name: "Select Collection", exact: true })).toContainText(
+    await expect(page.getByRole("combobox", { name: "Select collection", exact: true })).toContainText(
       "Selected survivor"
     );
     await expect(page.locator("body")).toHaveAttribute("data-recovery-fixture", "current-document");
@@ -623,7 +624,7 @@ test("maintenance uses completed calendar months and preserves rows during a fai
   await expect(page.getByText(/create your first entry/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("First January service")).toBeVisible();
-  await expect(page.getByText("Monthly Average", { exact: true }).locator("../..")).toContainText("90");
+  await expect(page.getByText("Monthly average", { exact: true }).locator("../..")).toContainText("90");
   fail = true;
   await page.getByRole("button", { name: "Scheduled", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
@@ -676,10 +677,10 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
   try {
     await page.goto("/insurance");
     await expect.poll(() => calls).toContain(user.defaultGroupId);
-    await page.getByRole("combobox", { name: "Select Collection", exact: true }).click();
-    await page.getByRole("button", { name: "Create New Collection" }).click();
+    await page.getByRole("combobox", { name: "Select collection", exact: true }).click();
+    await page.getByRole("button", { name: "Add collection" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Collection Name").fill("Reload coverage collections");
+    await dialog.getByLabel("Collection name").fill("Reload coverage collections");
     await page.evaluate(tenant => {
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);
@@ -688,7 +689,7 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
         new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
       );
     }, alternate);
-    await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+    await dialog.getByRole("button", { name: "Add and start another" }).click();
     await expect.poll(() => calls).toContain(alternate);
     await page.keyboard.press("Escape");
     await expect(page.getByText("Current coverage fixture")).toBeVisible();
@@ -726,19 +727,21 @@ test("maintenance creation retries only the definitively rejected target", async
   await page.goto("/search?q=" + encodeURIComponent(search));
   await page.getByRole("button", { name: "Table", exact: true }).click();
   const table = page.getByRole("table");
-  const selections = table.getByRole("checkbox", { name: "Select Row" });
+  const selections = table.getByRole("checkbox", { name: "Select row" });
   await expect(selections).toHaveCount(3);
   for (const checkbox of await selections.all()) await checkbox.click();
   await table.getByRole("row").first().getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("menuitem", { name: "Create Maintenance Entry for Selected Items" }).click();
-  const dialog = page.getByRole("dialog", { name: "New Entry" });
-  await dialog.getByLabel("Entry Name").fill("Maintenance retry test");
+  await page.getByRole("menuitem", { name: "Add maintenance entry to selected items" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  await dialog.getByLabel("Entry name").fill("Maintenance retry test");
   await dialog.getByLabel("Estimated cost", { exact: true }).fill("2 invalid");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("valid decimal");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog.getByRole("alert").filter({ hasText: "valid decimal" })).toBeVisible();
+  await expect(dialog.getByText("Enter a completed date or a scheduled date.")).toBeVisible();
   expect(writes).toHaveLength(0);
+  await pickMiddleOfMonth(dialog.getByRole("textbox", { name: "Scheduled date", exact: true }));
   await dialog.getByLabel("Estimated cost", { exact: true }).fill(" 2.50 ");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Could not confirm");
   expect(writes.toSorted()).toEqual([saved, rejected, unknown].toSorted());
   await dialog.getByRole("button", { name: "Retry", exact: true }).click();
@@ -768,20 +771,21 @@ test("a dispatched maintenance response cannot close a reopened editor", async (
 
   try {
     await page.goto(`/item/${id}/maintenance`);
-    const add = page.getByRole("button", { name: "New", exact: true });
+    const add = page.getByRole("main").getByRole("button", { name: "Add", exact: true });
     await add.click();
-    const dialog = page.getByRole("dialog", { name: "New Entry" });
-    await dialog.getByLabel("Entry Name").fill("First invocation");
-    await dialog.getByRole("button", { name: "Create", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Add entry" });
+    await dialog.getByLabel("Entry name").fill("First invocation");
+    await pickMiddleOfMonth(dialog.getByRole("textbox", { name: "Scheduled date", exact: true }));
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
     await dispatched.promise;
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await add.click();
-    await dialog.getByLabel("Entry Name").fill("Second invocation");
+    await dialog.getByLabel("Entry name").fill("Second invocation");
     release.resolve();
     await answered.promise;
-    await expect(dialog.getByLabel("Entry Name")).toHaveValue("Second invocation");
-    await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeEnabled();
+    await expect(dialog.getByLabel("Entry name")).toHaveValue("Second invocation");
+    await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeEnabled();
   } finally {
     release.resolve();
   }
@@ -808,10 +812,10 @@ test("maintenance edits preserve stored costs formatted in exponent notation", a
   await page.goto(`/item/${id}/maintenance`);
   const row = page.locator("div").filter({ has: page.getByText("Small stored cost", { exact: true }) });
   await row.getByRole("button", { name: "Edit", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
+  const dialog = page.getByRole("dialog", { name: "Edit entry" });
   await expect(dialog.getByLabel("Cost", { exact: true })).toHaveValue("1e-7");
-  await dialog.getByLabel("Entry Name").fill("Renamed small stored cost");
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await dialog.getByLabel("Entry name").fill("Renamed small stored cost");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Renamed small stored cost", { exact: true })).toBeVisible();
 });
@@ -856,10 +860,10 @@ test("template updates preserve typed custom fields and submit numeric quantity 
         .locator("dd")
     ).toHaveText("No");
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Edit Template" });
-    await expect(dialog.getByRole("combobox", { name: "Default Location" })).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "Edit template" });
+    await expect(dialog.getByRole("combobox", { name: "Default location" })).toBeVisible();
     await dialog.getByLabel("Quantity").fill("0.25");
-    const submit = dialog.getByRole("button", { name: "Update", exact: true });
+    const submit = dialog.getByRole("button", { name: "Save", exact: true });
     await submit.click();
     await expect.poll(() => submissions.length).toBe(1);
     await expect(submit).toBeDisabled();
@@ -886,8 +890,8 @@ test("template updates preserve typed custom fields and submit numeric quantity 
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await dialog.locator('input[type="date"]').fill("2025-04-03");
-    await dialog.getByRole("spinbutton", { name: "Default Value" }).fill("");
-    await dialog.getByRole("switch", { name: "Default Value" }).click();
+    await dialog.getByRole("spinbutton", { name: "Default value" }).fill("");
+    await dialog.getByRole("switch", { name: "Default value" }).click();
     await submit.click();
     await expect(dialog).toBeHidden();
     const changed = await (await page.request.get(`/api/v1/templates/${id}`)).json();
@@ -928,9 +932,9 @@ test("tag search preserves rejected text and selects only real catalog entries",
 
   try {
     await page.goto("/templates");
-    await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-    await page.getByRole("dialog").getByLabel("Template Name").fill("This template must stay a draft");
-    const field = page.getByPlaceholder("Select Tags");
+    await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Template name").fill("This template must stay a draft");
+    const field = page.getByPlaceholder("Select tags");
     await field.fill(id);
     await field.press("Enter");
     await expect(field).toHaveValue(id);
@@ -940,15 +944,15 @@ test("tag search preserves rejected text and selects only real catalog entries",
     await field.press(",");
     await expect(field).toHaveValue("unmatched,");
     await field.press("Escape");
-    await expect(page.getByRole("option", { name: "Create unmatched," })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Add unmatched," })).toHaveCount(0);
     await field.click();
-    await expect(page.getByRole("option", { name: "Create unmatched," })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Add unmatched," })).toBeVisible();
     await field.fill("  Retry scoped tag  ");
-    await page.getByRole("option", { name: "Create Retry scoped tag" }).click();
-    await expect(page.getByText("Couldn't create tag", { exact: false })).toBeVisible();
+    await page.getByRole("option", { name: "Add Retry scoped tag" }).click();
+    await expect(page.getByText("Could not add the tag", { exact: false })).toBeVisible();
     await expect(field).toHaveValue("  Retry scoped tag  ");
     await field.click();
-    await page.getByRole("option", { name: "Create Retry scoped tag" }).click();
+    await page.getByRole("option", { name: "Add Retry scoped tag" }).click();
     await expect(field).toHaveValue("");
     await expect(page.getByText("Retry scoped tag", { exact: true })).toBeVisible();
     expect(calls).toEqual(["Retry scoped tag", "Retry scoped tag"]);

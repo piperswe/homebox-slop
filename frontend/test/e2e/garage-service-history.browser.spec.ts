@@ -191,23 +191,21 @@ test("lists completed visits and evidence in one history, newest first, without 
 
   await open(page, car);
   await expect(titlesOf(page)).toHaveCount(8);
-  // The two of 1 August 2024 are ordered by their random ids.
+  // The two of 1 Aug 2024 are ordered by their random ids.
   expect(
     (await titlesOf(page).allTextContents()).filter(title => !["Tires rotated", "Brake check"].includes(title))
   ).toEqual(["Major service", "State inspection", "Wash", "Coolant flush", "Struts", "Gearbox oil"]);
 
   const major = rowOf(page, "Major service");
   await expect(major).toContainText("Confirmed visit");
-  await expect(major).toContainText(/June 14th, 2025 · North Loop Auto · Current owner · \$185\.00 paid/);
+  await expect(major).toContainText(/Jun 14, 2025 · North Loop Auto · Current owner · \$185\.00 paid/);
   await expect(major.getByRole("listitem")).toHaveCount(1);
   const inspection = rowOf(page, "State inspection");
   await expect(inspection).toContainText("Verified evidence");
   await expect(inspection).toContainText("Invoice · 57,310 mi reported · Current owner · $45.00 paid");
   await expect(rowOf(page, "Wash")).toContainText("Completed task");
   await expect(rowOf(page, "Tires rotated")).toContainText("Reported evidence");
-  await expect(rowOf(page, "Tires rotated")).toContainText(
-    "August 2024 · Service book · Previous owner · Unknown cost"
-  );
+  await expect(rowOf(page, "Tires rotated")).toContainText("Aug 2024 · Service book · Previous owner · Unknown cost");
   await expect(rowOf(page, "Struts")).toContainText(/2023 · Seller report · Unknown payer · Unknown cost/);
   await expect(rowOf(page, "Struts")).not.toContainText("January");
   const gearbox = rowOf(page, "Gearbox oil");
@@ -247,7 +245,7 @@ test("lists completed visits and evidence in one history, newest first, without 
   await dialog.getByRole("button", { name: "Undo reconciliation" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Undo reconciliation", exact: true }).click();
   await expect(flush).toContainText("Verified evidence");
-  await expect(flush).toContainText("February 2024");
+  await expect(flush).toContainText("Feb 2024");
   await expect(titlesOf(page)).toHaveCount(8);
   await expect(stats).toContainText("$350.00");
   // The cost still counts once, and the interval starts from what the evidence knows.
@@ -508,7 +506,7 @@ test("shows totals with the digits of the collection's currency", async ({ page,
     await car.visit({ title: date, date, totalMinor, ...paid });
   await open(page, car);
   await expect(page.getByTestId("service-history-stats")).toContainText(/IQD\s0\.750/);
-  await expect(page.getByTestId("service-history-stats")).toContainText(/Average.*IQD\s0\.250/);
+  await expect(page.getByTestId("service-history-stats")).toContainText(/average.*IQD\s0\.250/);
 });
 
 test("filters only the history, and tasks can still be completed and deleted", async ({ page, request }) => {
@@ -786,7 +784,7 @@ test("keeps setup closed, and starts everything from one described menu", async 
     "A simple reminder or to-do for a date you choose."
   );
   await page.getByRole("menuitem", { name: "Add task", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "New Entry" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Providers, roles and operations" }).click();
@@ -1180,18 +1178,18 @@ test.describe("bookings", () => {
     const upcoming = upcomingOf(page);
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
     await expect(upcoming.getByText("Bring the key")).toHaveCount(1);
-    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Jan 10, 2098")).toBeVisible();
 
     const moved = await reschedule("2098-02-20");
     await returnToPage(page);
-    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
-    await expect(upcoming.getByText("January 10th, 2098")).toHaveCount(0);
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Jan 10, 2098")).toHaveCount(0);
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
 
     await car.post(`/appointments/${booking.id}/cancel`, { expectedRevision: moved.revision });
     await returnToPage(page);
     await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
-    await expect(upcoming.getByText("February 20th, 2098")).toBeHidden();
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeHidden();
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toHaveCount(0);
   });
 
@@ -1673,24 +1671,24 @@ test.describe("bookings", () => {
     });
     await open(page, car);
     const upcoming = upcomingOf(page);
-    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Jan 10, 2098")).toBeVisible();
     await expect.poll(() => requests).toBe(1);
     await reschedule("2098-02-20");
     await returnToPage(page);
-    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeVisible();
     first.resolve();
     await expect.poll(() => requests).toBe(2);
-    await expect(upcoming.getByText("January 10th, 2098")).toHaveCount(0);
+    await expect(upcoming.getByText("Jan 10, 2098")).toHaveCount(0);
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
     second.resolve();
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
-    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeVisible();
 
     await page.unroute(isBookings(car.root));
     await page.route(isBookings(car.root), route => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
     await returnToPage(page);
     await expect(upcoming.getByText("Could not load service appointments.")).toBeVisible();
-    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeVisible();
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
   });
 
@@ -1765,12 +1763,12 @@ test.describe("bookings", () => {
     );
     await open(page, car);
     const upcoming = upcomingOf(page);
-    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Jan 10, 2098")).toBeVisible();
     await reschedule("2098-02-20");
     release.resolve();
     await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
-    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
-    await expect(upcoming.getByText("January 10th, 2098")).toHaveCount(0);
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Jan 10, 2098")).toHaveCount(0);
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
   });
@@ -1784,7 +1782,7 @@ test.describe("bookings", () => {
     );
     await open(page, car);
     const upcoming = upcomingOf(page);
-    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Jan 10, 2098")).toBeVisible();
     await reschedule("2098-02-20");
     await page.route(
       url => url.pathname === `${car.root}/maintenance`,
@@ -1793,7 +1791,7 @@ test.describe("bookings", () => {
     fail = false;
     await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(page.getByText("Service records could not be refreshed.")).toBeVisible();
-    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Feb 20, 2098")).toBeVisible();
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
     await expect(upcoming.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
@@ -1861,12 +1859,12 @@ test("leaves the global page and an ordinary item's Maintenance tab as they were
   await expect(page.getByText("Cleaned", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Both", exact: true }).click();
   await expect(page.getByText("Cleaned", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("button", { name: "Add", exact: true })).toBeVisible();
   await expect(page.getByTestId("service-upcoming")).toHaveCount(0);
 
   await page.goto("/maintenance");
   await expect(page.getByText("Oil the hinges")).toBeVisible();
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("Cleaned")).toBeVisible();
-  await expect(page.getByText("Total Entries")).toBeVisible();
+  await expect(page.getByText("Total entries")).toBeVisible();
 });

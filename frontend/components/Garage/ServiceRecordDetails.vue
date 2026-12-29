@@ -10,8 +10,7 @@
     ServiceLineView,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
-  import { formattedServiceAmount } from "~/lib/garage-service";
-  import { usageDate, usageDecimal } from "~/lib/garage-usage";
+  import { usageDecimal } from "~/lib/garage-usage";
 
   const props = defineProps<{
     record: ServiceVisit | HistoricalService;
@@ -131,26 +130,10 @@
     { immediate: true, flush: "sync" }
   );
 
-  function day(value: string | Date) {
-    return usageDate(value, getLocaleCode());
-  }
-
-  const reportedDate = computed(() => {
-    const entry = history.value;
-    if (!entry?.dateFrom) return t("service_log.precisions.unknown");
-    if (entry.precision === "year" || entry.precision === "month") {
-      return new Intl.DateTimeFormat(getLocaleCode(), {
-        year: "numeric",
-        month: entry.precision === "month" ? "long" : undefined,
-        timeZone: "UTC",
-      }).format(new Date(entry.dateFrom + "T00:00:00Z"));
-    }
-    const first = day(entry.dateFrom);
-    return entry.dateTo && entry.dateTo !== entry.dateFrom ? `${first} – ${day(entry.dateTo)}` : first;
-  });
+  const reportedDate = computed(() => fmtKnownDate(history.value ?? {}) || t("service_log.precisions.unknown"));
 
   function amount(value: number, digits = exponent.value, code = currency.value) {
-    return formattedServiceAmount(value, digits, code, getLocaleCode());
+    return fmtMinorMoney(value, digits, code);
   }
 
   function decimal(value: string) {
@@ -175,7 +158,9 @@
             ? decimal(answer.value)
             : field?.type === "boolean" && ["true", "false"].includes(answer.value)
               ? t(answer.value === "true" ? "service_log.answer_yes" : "service_log.answer_no")
-              : answer.value;
+              : field?.type === "date"
+                ? fmtWrittenDate(answer.value)
+                : answer.value;
         return { id, label, value, unit: answer.unit };
       });
   }
@@ -189,7 +174,7 @@
     [
       visit.value && {
         label: t("service_log.date"),
-        value: day(visit.value.date),
+        value: fmtDate(visit.value.date),
       },
       history.value && {
         label: t("service_log.reported_date"),

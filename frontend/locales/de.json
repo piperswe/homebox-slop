@@ -14,7 +14,6 @@
         "leave_collection": "Sammlung verlassen",
         "leave_confirm": "Wollen Sie diese Sammlung wirklich verlassen?",
         "left_collection": "Sie haben die Sammlung verlassen.",
-        "manage_collection": "Sammlung verwalten",
         "members": {
             "cannot_remove_last": "Sie können das letzte Mitglied nicht entfernen.",
             "email": "E-Mail",
@@ -35,11 +34,9 @@
         "no_invites": "Keine Einladungen",
         "remaining_uses": "Verbleibende Nutzungen",
         "tabs": {
-            "entity_types": "Entitätstypen",
             "invites": "Einladungen",
             "members": "Mitglieder",
             "notifiers": "Benachrichtigungen",
-            "settings": "Einstellungen",
             "tools": "Werkzeuge"
         },
         "uses": "Nutzungen"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Das Verhalten beim Importieren mit bestehenden import_refs hat sich geändert. Wenn ein import_ref in der CSV-Datei vorhanden ist, \nwird der Artikel mit den Werten in der CSV-Datei aktualisiert.",
-                "description": "Importieren Sie eine CSV-Datei, die Ihre Artikel, Labels und Lagerorte enthält. Schauen Sie in die Dokumentation für weitere Informationen\nzum erforderlichen Format.",
                 "title": "CSV-Datei importieren",
                 "toast": {
                     "import_failed": "Import fehlgeschlagen. Bitte versuchen Sie es später erneut.",
@@ -105,7 +100,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Sammlungsoptionen",
                 "create_collection": "Neue Sammlung erstellen",
                 "join_collection": "Bestehender Sammlung beitreten",
                 "no_collection_found": "Keine Sammlung gefunden",
@@ -137,12 +131,10 @@
                 "rotate_photo": "Foto drehen",
                 "set_as_primary_photo": "Als { isPrimary, select, true {non-} false {} other {}}primäres Foto auswählen",
                 "toast": {
-                    "already_creating": "Es wird bereits ein {type} erstellt",
                     "create_failed": "Konnte {type} nicht erstellen",
                     "create_success": "{type} erstellt",
                     "failed_load_parent": "Übergeordnetes Element konnte nicht geladen werden - Bitte manuell auswählen",
                     "no_canvas_support": "Ihr Browser unterstützt Canvas-Operationen nicht",
-                    "please_select_entity_type": "Bitte einen Typ auswählen.",
                     "please_select_location": "Bitte einen Ort auswählen.",
                     "rotate_failed": "Drehen des Bildes fehlgeschlagen: {error}",
                     "rotate_process_failed": "Das gedrehte Bild konnte nicht verarbeitet werden",
@@ -163,7 +155,6 @@
                 "actions": {
                     "delete": "Entfernen"
                 },
-                "badge_container": "Container",
                 "default_template": "Standardvorlage: {name}",
                 "tooltip": {
                     "delete": "Entfernen",
@@ -171,39 +162,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Die Umwandlung eines Artikel-Typs in einen Lagerort-Typ führt zum Verlust von Feldern bei Objekten, die diesen Typ verwenden. Möchten Sie wirklich fortfahren?",
                 "delete_entity_type": "Sind Sie sicher, dass Sie \"{name}\" löschen möchten?"
             },
             "create_dialog": {
-                "button": "Erstellen",
-                "is_container_location_type_label": "Ist ein Container/Lagerort",
-                "name_label": "Name",
-                "title": "Objekttyp erstellen"
-            },
-            "page": {
-                "create": "Erstellen",
-                "empty_button": "Objekttyp erstellen",
-                "empty_title": "Noch keine Objekttypen definiert.",
-                "title": "Objekttypen"
+                "name_label": "Name"
             },
             "toasts": {
-                "create_failed": "Objekttyp konnte nicht erstellt werden",
-                "create_success": "Objekttyp erstellt",
-                "delete_confirm_failed": "Objekttyp konnte nicht gelöscht werden. Stellen Sie sicher, dass er nicht verwendet wird.",
-                "delete_success": "Objekttyp gelöscht",
-                "name_required": "Name benötigt",
-                "update_failed": "Objekttyp konnte nicht aktualisiert werden",
-                "update_success": "Objekttyp aktualisiert"
+                "name_required": "Name benötigt"
             },
             "update_dialog": {
-                "button": "Aktualisieren",
-                "is_container_location_type_label": "Ist ein Container/Lagerort",
-                "name_label": "Name",
-                "title": "Aktualisiere Objekttyp"
+                "name_label": "Name"
             }
         },
         "form": {
-            "min_length": "mind. {min}",
             "password": {
                 "toggle_show": "Passwort anzeigen"
             }
@@ -362,7 +333,6 @@
                 },
                 "barcode_sources": {
                     "asset_id": "Asset ID",
-                    "asset_url": "Asset URL",
                     "digits_only": "Nur Zahlen",
                     "fixed_value": "Fester Wert …",
                     "fixed_value_hint": "Wird wie eingegeben auf jedem Etikett gedruckt",
@@ -378,7 +348,6 @@
                 },
                 "data_fields": {
                     "asset_id": "Asset-ID",
-                    "asset_url": "Asset URL",
                     "current_date": "Aktuelles Datum",
                     "current_time": "Aktuelle Zeit",
                     "description": "Beschreibung",
@@ -417,7 +386,6 @@
                     "type_text": "Text"
                 },
                 "header": {
-                    "back": "Zurück zu Etikettenvorlagen",
                     "name_label": "Vorlagenname",
                     "test_print": "Testdruck",
                     "units": "Einheiten",
@@ -442,7 +410,6 @@
                     "text": "Text",
                     "title": "Ebenen"
                 },
-                "not_found": "Vorlage nicht gefunden",
                 "preview": {
                     "no_item_selected": "Kein Artikel ausgewählt",
                     "pick_item": "Artikel auswählen…",
@@ -609,9 +576,6 @@
                 "parent_location": "Übergeordneter Lagerort",
                 "search_location": "Lagerorte suchen",
                 "select_location": "Lagerort wählen"
-            },
-            "tree": {
-                "no_locations": "Keine Lagerorte verfügbar. Fügen Sie neue Lagerorte über die Schaltfläche `<span class=\"link-primary\">`Erstellen`</span>` hinzu."
             }
         },
         "quick_menu": {
@@ -705,17 +669,12 @@
             "using_template": "Verwendet Vorlage: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Backend-API-Aufruf fehlgeschlagen: "
-    },
     "global": {
         "add": "Hinzufügen",
         "archived": "Archiviert",
-        "build": "Erstellt: { build }",
         "cancel": "Abbrechen",
         "close": "Schließen",
         "confirm": "Bestätigen",
-        "create": "Erstellen",
         "create_and_add": "Erstellen und weiteren hinzufügen",
         "create_subitem": "Untergeordneten Artikel erstellen",
         "created": "Erstellt",
@@ -729,14 +688,7 @@
         "duplicate": "Duplizieren",
         "edit": "Bearbeiten",
         "email": "E-Mail",
-        "entity": "Objekt",
-        "entity_type": "Objekttyp",
-        "entity_types": "Objekttypen",
         "follow_dev": "Dem Entwickler folgen",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Version: { version } Erstellt: { build } '</a>'"
-        },
         "github": "GitHub-Projekt",
         "insured": "Versichert",
         "item": "Artikel",
@@ -767,12 +719,9 @@
         "show_less": "Weniger anzeigen",
         "show_more": "Mehr anzeigen",
         "sign_out": "Abmelden",
-        "submit": "Einreichen",
         "tags": "Tags",
         "type": "Typ",
         "unknown": "Unbekannt",
-        "update": "Aktualisieren",
-        "updating": "Aktualisiere",
         "value": "Wert",
         "version": "Version: { version }",
         "welcome": "Willkommen, { username }",
@@ -791,13 +740,11 @@
     "index": {
         "back_to_login": "Zurück zur Anmeldung",
         "disabled_registration": "Registrierung deaktiviert",
-        "dont_join_group": "Möchtest du keiner Gruppe beitreten?",
         "forgot_password": "Passwort vergessen?",
         "forgot_password_check_email": "Wenn diese E-Mail-Adresse mit einem Konto verknüpft ist, wird dir ein Link zum Zurücksetzen zugesendet. Der Link läuft in einer Stunde ab.",
         "forgot_password_send": "Zurücksetzungslink senden",
         "forgot_password_subtitle": "Gebe die E-Mail-Adresse deines Kontos ein, und wir senden dir einen Link zum Zurücksetzen deines Passworts.",
         "forgot_password_title": "Setze dein Passwort zurück",
-        "joining_group": "Du trittst einer bereits bestehenden Gruppe bei!",
         "login": "Anmelden",
         "or": "oder",
         "register": "Registrieren",
@@ -823,8 +770,6 @@
             "oidc_provider_error": "OIDC-Anbieter hat einen Fehler zurückgegeben",
             "oidc_security_error": "OIDC-Sicherheitsfehler - möglicher CSRF-Angriff",
             "oidc_session_expired": "OIDC-Sitzung ist abgelaufen",
-            "oidc_token_expired": "OIDC-Token ist abgelaufen",
-            "oidc_token_invalid": "OIDC-Token-Signatur ist ungültig",
             "problem_registering": "Problem bei der Benutzerregistrierung",
             "user_registered": "Benutzer registriert"
         }
@@ -862,7 +807,6 @@
             "title": "Einstellungen duplizieren"
         },
         "edit": {
-            "change_entity_type_confirm": "Das Ändern des Objekttyps kann zu Datenverlusten in Feldern führen, die im neuen Objekttyp nicht mehr vorhanden sind. Sind Sie sicher, dass Sie den Objekttyp ändern möchten?",
             "edit_attachment_dialog": {
                 "attachment_title": "Anhangsüberschrift",
                 "attachment_type": "Anhangstyp",
@@ -882,7 +826,6 @@
         "include_archive": "Archivierte Artikel einschließen",
         "increase_quantity": "Menge erhöhen",
         "insured": "Versichert",
-        "invalid_asset_id": "Ungültige Asset-ID",
         "last": "Letzte",
         "lifetime_warranty": "Lebenslange Garantie",
         "location": "Lagerort",
@@ -932,9 +875,6 @@
         "sold_price": "Verkaufspreis",
         "sold_to": "Verkauft an",
         "sync_child_locations": "Lagerorte von untergeordneten Artikeln synchronisieren",
-        "tip_1": "Lagerort- und Tag-Filter verwenden die 'ODER'-Operation. Wenn mehrere ausgewählt sind, wird\n nur eines für Übereinstimmungen benötigt.",
-        "tip_2": "Suchen, die mit '#' beginnen, fragen nach einer Asset-ID (Beispiel '#000-001')",
-        "tip_3": "Feldfilter verwenden die 'ODER'-Operation. Wenn mehr als eines ausgewählt ist, wird nur eines\n für eine Übereinstimmung benötigt.",
         "tip_4": "Die Suche durchsucht Namen, Beschreibungen, Serien- und Modellnummern, Hersteller, Notizen, Bezugsquellen, Tag-Namen und Werte benutzerdefinierter Felder. Jedes Wort muss irgendwo vorkommen; setzen Sie Wörter in doppelte Anführungszeichen, um nach einer exakten Wortfolge zu suchen.",
         "tips": "Tipps",
         "tips_sub": "Suchtipps",
@@ -952,13 +892,11 @@
             "failed_delete_attachment": "Löschen des Anhangs ist fehlgeschlagen",
             "failed_delete_item": "Löschen des Artikels ist fehlgeschlagen",
             "failed_duplicate_item": "Das Duplizieren des Artikels ist fehlgeschlagen",
-            "failed_load_asset": "Laden des Assets ist fehlgeschlagen",
             "failed_load_item": "Laden des Artikels ist fehlgeschlagen",
             "failed_load_items": "Laden der Artikel ist fehlgeschlagen",
             "failed_save": "Speichern des Artikels ist fehlgeschlagen",
             "failed_save_no_location": "Speichern des Artikels ist fehlgeschlagen: Es wurde kein Lagerort ausgewählt",
             "failed_search_items": "Das Suchen der Artikel ist fehlgeschlagen",
-            "failed_to_load_asset": "Asset konnte nicht geladen werden",
             "failed_update_attachment": "Aktualisieren des Anhangs ist fehlgeschlagen",
             "failed_upload_attachment": "Hochladen des Anhangs ist fehlgeschlagen",
             "item_deleted": "Artikel gelöscht",
@@ -967,8 +905,7 @@
             "quantity_cannot_negative": "Die Anzahl darf nicht negativ sein",
             "saved_search_deleted": "Gespeicherte Suche gelöscht",
             "saved_search_name_required": "Name der gespeicherten Suche ist erforderlich",
-            "saved_search_saved": "Suche gespeichert",
-            "sync_child_location": "Das ausgewählte übergeordnete Element synchronisiert die Lagerorte seiner untergeordneten Elemente mit seinen eigenen. Der Lagerort wurde aktualisiert."
+            "saved_search_saved": "Suche gespeichert"
         },
         "updated_at": "Aktualisiert am",
         "warranty": "Gewährleistung",
@@ -1043,17 +980,14 @@
             "create_first": "Erstellen Sie Ihren ersten Eintrag",
             "delete": "Entfernen",
             "duplicate": "Duplizieren",
-            "edit": "Bearbeiten",
-            "new": "Neu"
+            "edit": "Bearbeiten"
         },
         "modal": {
             "completed_date": "Fertigstellungsdatum",
             "cost": "Kosten",
             "delete_confirmation": "Sind Sie sicher, dass Sie diesen Eintrag löschen wollen?",
-            "edit_action": "Aktualisieren",
             "edit_title": "Eintrag bearbeiten",
             "entry_name": "Eingabename",
-            "new_action": "Erstellen",
             "new_title": "Neuer Eintrag",
             "notes": "Anmerkungen",
             "scheduled_date": "Geplantes Datum"
@@ -1069,8 +1003,6 @@
     },
     "menu": {
         "collection": "Sammlung",
-        "collection_options": "Sammlungsoptionen",
-        "create_item": "Artikel / Asset",
         "create_location": "Lagerort",
         "create_tag": "Tag",
         "home": "Home",
@@ -1120,22 +1052,15 @@
         "api_key_token_label": "Ihr neuer API-Key",
         "api_key_token_warning": "Kopieren Sie diesen Token jetzt. Er wird aus Sicherheitsgründen nicht erneut angezeigt.",
         "api_keys": "API-Keys",
-        "api_keys_sub": "Statische Token für den programmatischen Zugriff. Jeder Schlüssel verfügt über dieselben Berechtigungen wie Ihr Konto.",
         "change_password": "Passwort ändern",
         "currency_format": "Währungsformat",
         "current_password": "Aktuelles Passwort",
         "delete_account": "Konto löschen",
-        "delete_account_confirm": "Möchten Sie Ihr Konto wirklich löschen? Wenn Sie das letzte Mitglied Ihrer Gruppe sind, werden alle Ihre Daten gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
-        "delete_account_sub": "Lösche dein Konto und alle zugehörigen Daten. Dies kann nicht rückgängig gemacht werden.",
         "delete_notifier_confirm": "Möchten Sie diesen Notifier wirklich löschen?",
-        "display_legacy_header": "{ currentValue, select, true {Legacy-Header deaktivieren} false {Legacy-Header aktivieren} other {Nicht getroffen}}",
         "enabled": "Aktiviert",
         "example": "Beispiel",
-        "group_settings": "Gruppeneinstellungen",
-        "group_settings_sub": "Gemeinsame Gruppeneinstellungen. Möglicherweise müssen Sie Ihren Browser aktualisieren, damit die Einstellungen wirksam werden.",
         "inactive": "Inaktiv",
         "language": "Sprache",
-        "legacy_image_fit": "{ currentValue, select, true {Legacy-Anpassung deaktivieren: Bild mit Balken anpassen} false {Legacy-Anpassung aktivieren: Bild mit Zuschneiden füllen} other {Nicht getroffen}}",
         "logout_all_confirm": "Dies meldet Sie auf jedem Gerät ab, einschließlich diesem. Sie müssen sich erneut anmelden. Fortfahren?",
         "logout_all_devices": "Von allen Geräten abmelden",
         "moved_notice_body": "Benachrichtigungen, Einladungen und Währungseinstellungen wurden auf die Sammlungsseiten verschoben.",
@@ -1148,7 +1073,6 @@
         "no_api_keys": "Keine API-Keys vorhanden",
         "no_notifiers": "Keine Benachrichtigungen konfiguriert",
         "no_override": "Kein Überschreiben",
-        "notifier_modal": "{ type, select, true {Bearbeiten} false {Erstellen} other {Andere}} Notifier",
         "notifiers": "Benachrichtigungen",
         "notifiers_sub": "Erhalte Benachrichtigungen über bevorstehende Wartungserinnerungen",
         "override_locale": "Datum und Währungssprache überschreiben",
@@ -1170,23 +1094,17 @@
             "failed_get_currencies": "Währungen konnten nicht abgerufen werden",
             "failed_logout_all": "Das Abmelden von allen Geräten hat nicht geklappt.",
             "failed_test_notifier": "Der Test des Notifiers ist fehlgeschlagen.",
-            "failed_update_group": "Aktualisierung der Gruppe fehlgeschlagen",
             "failed_update_notifier": "Die Aktualisierung des Notifiers ist fehlgeschlagen.",
-            "group_updated": "Gruppe aktualisiert",
             "logout_all_success": "Von allen Geräten abgemeldet.",
             "notifier_test_success": "Notifier-Test erfolgreich.",
             "password_changed": "Passwort erfolgreich geändert."
         },
-        "update_group": "Gruppe aktualisieren",
-        "update_language": "Sprache aktualisieren",
         "url": "URL",
         "user_profile": "Benutzerprofil",
         "user_profile_sub": "Lade Benutzer ein und verwalte dein Konto."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Ende des Assets",
-            "asset_start": "Beginn des Assets",
             "download_pdf": "PDF herunterladen",
             "errors": {
                 "too_many": "Es können maximal {max} Etiketten auf einmal generiert werden"
@@ -1240,38 +1158,18 @@
             "create_missing_thumbnails": "Fehlende Miniaturansichten erstellen",
             "create_missing_thumbnails_button": "Miniaturansichten erstellen",
             "create_missing_thumbnails_confirm": "Sind Sie sicher, dass Sie fehlende Miniaturansichten erstellen möchten? Dies kann eine Weile dauern und kann nicht unterbrochen werden.",
-            "create_missing_thumbnails_sub": "Erstellt Miniaturansichten für alle Anhänge, die von der aktuellen Konfiguration unterstützt werden. Dies ist nützlich für Anhänge, die zu Homebox vor der Version v0.20.0 hochgeladen wurden. Es werden keine Miniaturansichten überschrieben, nur für Anhänge, die aktuell keine Miniaturansicht besitzen.",
-            "ensure_ids": "Sicherstellen von Asset-IDs",
-            "ensure_ids_button": "Sicherstellen von Asset-IDs",
-            "ensure_ids_confirm": "Möchten Sie wirklich sicherstellen, dass alle Assets eine ID haben? Dies kann eine Weile dauern und kann nicht rückgängig gemacht werden.",
-            "ensure_ids_sub": "Stellt sicher, dass alle Artikel eine gültige asset_id haben. Dazu wird die höchste aktuelle asset_id in der Datenbank ermittelt und der nächste Wert auf jeden Artikel mit einer nicht gesetzten asset_id angewendet. Dies geschieht in der Reihenfolge des Feldes created_at.",
-            "ensure_import_refs": "Sicherstellen, dass Import-Referenzen importiert wurden",
-            "ensure_import_refs_button": "Sicherstellen, dass Referenzen importiert werden",
-            "ensure_import_refs_sub": "Stellt sicher, dass alle Artikel in deinem Inventar ein gültiges import_ref-Feld haben. Dazu wird nach dem Zufallsprinzip eine 8-stellige Zeichenkette für jeden Artikel mit einem leeren import_ref-Feld erzeugt.",
-            "set_primary_photo": "Primäres Bild festlegen",
-            "set_primary_photo_button": "Primäres Bild festlegen",
-            "set_primary_photo_confirm": "Möchten Sie wirklich primäre Bilder festlegen? Dies kann eine Weile dauern und kann nicht rückgängig gemacht werden.",
-            "set_primary_photo_sub": "In Homebox Version v0.10.0 wurde die Auswahl des primären Bildes unter den angehängten Bildern hinzugefügt. Mit dieser Funktion wird für jeden Artikel ohne primäres Bild das erste angehängte Bild als solches definiert. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'See GitHub PR #576'</a>'",
             "wipe_inventory": "Lagerbestand löschen",
             "wipe_inventory_button": "Lagerbestand löschen",
             "wipe_inventory_confirm": "Sind Sie sicher, dass Sie Ihr gesamtes Inventar löschen möchten? Dadurch werden alle Elemente gelöscht und können nicht rückgängig gemacht werden.",
             "wipe_inventory_locations": "Auch alle Lagerorte löschen",
             "wipe_inventory_maintenance": "Auch alle Wartungen löschen",
-            "wipe_inventory_note": "Hinweis: Nur Gruppenbesitzer können diese Aktion ausführen.",
             "wipe_inventory_sub": "Löscht dauerhaft alle Artikel in Ihrem Inventar. Diese Aktion ist irreversibel und entfernt alle Artikeldaten, einschließlich Anhänge und Fotos.",
-            "wipe_inventory_tags": "Auch alle Tags löschen",
-            "zero_datetimes": "Leeren der Datum & Zeiten der Artikel",
-            "zero_datetimes_button": "Artikel-Datum/Zeit zurücksetzen",
-            "zero_datetimes_confirm": "Möchten Sie wirklich alle Datums- und Zeitwerte zurücksetzen? Dies kann einige Zeit dauern und kann nicht rückgängig gemacht werden.",
-            "zero_datetimes_sub": "Setzt den Zeitwert für alle Datums-Zeit-Felder in Ihrem Inventar auf den Anfang des Datums zurück. Damit wird ein Fehler behoben, der zu Beginn der Entwicklung der Website eingeführt wurde und dazu führte, dass das Datum zusammen mit der Uhrzeit gespeichert wurde, was zu Problemen bei der Anzeige von genauen Werten in Datumsfeldern führte. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'See Github Issue #236 for more details.'</a>'"
+            "wipe_inventory_tags": "Auch alle Tags löschen"
         },
-        "actions_sub": "Aktionen in großen Mengen auf das Inventar anwenden. Diese Aktionen sind unumkehrbar. '<b>'Sei vorsichtig.'</b>'",
         "backups": "Sicherung & Wiederherstellung",
         "backups_set": {
             "create": "Sicherung erstellen",
             "create_button": "Sicherung starten",
-            "create_sub": "Erstellt eine ZIP-Datei mit allen Objekten, Tags, benutzerdefinierten Feldern, Anhängen und Wartungseinträgen dieser Sammlung. Der Vorgang läuft im Hintergrund; die Datei erscheint in der untenstehenden Tabelle, sobald sie fertiggestellt ist.",
-            "delete_confirm": "Diese Sicherungsdatei löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
             "download": "Herunterladen",
             "failed": "Sicherung fehlgeschlagen. Überprüfen Sie die Serverprotokolle für Details.",
             "list_empty": "Keine Sicherungen vorhanden.",
@@ -1285,43 +1183,21 @@
                 "status": "Status"
             }
         },
-        "backups_sub": "Exportieren Sie Ihre gesamte Sammlung – Objekte, Tags, Anhänge und Metadaten – in ein portables ZIP-Archiv. Stellen Sie das Archiv in einer neu registrierten, leeren Sammlung auf diesem oder einem anderen Server wieder her.",
-        "demo_mode_error": {
-            "wipe_inventory": "Inventar, Tags, Standorte und Wartungsmeldungen können nicht gelöscht werden, solange sich Homebox im Demo-Modus befindet. Bitte stellen Sie sicher, dass Sie sich nicht im Demo-Modus befinden, und versuchen Sie es erneut."
-        },
         "import_export": "Import/Export",
         "import_export_set": {
             "export": "Gesamten Bestand exportieren",
             "export_button": "Gesamten Bestand exportieren",
-            "export_sub": "Exportiert das Standard-CSV-Format für Homebox. Diese Aktion exportiert alle Artikel in ihrem Inventar.",
             "import": "Inventar importieren",
-            "import_button": "Inventar importieren",
-            "import_ref_confirm": "Möchten Sie wirklich, dass alle Assets über eine Importreferenz verfügen? Dies kann eine Weile dauern und kann nicht rückgängig gemacht werden.",
-            "import_sub": "Importiert das Standard-CSV-Format für Homebox. Ohne eine '<code>'HB.import_ref'</code>' Spalte werden vorhandenen Artikel in Ihrem Bestand '<b>'nicht'</b>' überschrieben, sondern nur neue Artikel hinzugefügt. Zeilen mit einer '<code>'HB.import_ref'</code>' Spalte werden mit vorhandenen Artikeln mit der gleichen import_ref zusammengeführt, sofern vorhanden."
-        },
-        "import_export_sub": "Importieren und exportieren Sie Ihren Lagerbestand in und aus einer CSV-Datei. Dies ist nützlich zum migrieren ihres Inventars zu einer neuen Instanz von Homebox.",
-        "labels_set": {
-            "batch_button": "Stapeldruck",
-            "batch_sub": "Wählen Sie mehrere Elemente oder Lagerorte aus, wähle eine Vorlage und drucke auf ein Etikett, ein PDF oder auf einem Blatt Papier aus."
+            "import_button": "Inventar importieren"
         },
         "reports": "Berichte",
-        "reports_set": {
-            "bill_of_materials": "Stücklisten",
-            "bill_of_materials_button": "Stückliste generieren",
-            "bill_of_materials_sub": "Generiert eine CSV-Datei (Comma Separated Values), die in ein Tabellenkalkulationsprogramm importiert werden kann. Diese ist eine Zusammenfasung ihres Inventars mit einfachen Artikel- und Preisinformationen."
-        },
         "reports_sub": "Erstellen Sie verschiedene Berichte für Ihr Inventar.",
         "toast": {
-            "asset_success": "{ results } Assets wurden aktualisiert.",
             "backup_delete_failed": "Löschen der Sicherung fehlgeschlagen.",
             "backup_start_failed": "Start der Sicherung fehlgeschlagen.",
             "backup_started": "Sicherung gestartet — sie erscheint in der Tabelle, sobald sie abgeschlossen ist.",
             "failed_create_missing_thumbnails": "Fehlende Miniaturbilder konnten nicht erstellt werden.",
-            "failed_ensure_ids": "Fehler beim Sicherstellen von Asset-IDs.",
-            "failed_ensure_import_refs": "Fehler beim Sicherstellen der Import-Referenzen.",
-            "failed_set_primary_photos": "Das Festlegen der primären Bilder ist fehlgeschlagen.",
             "failed_wipe_inventory": "Inventar konnte nicht gelöscht werden.",
-            "failed_zero_datetimes": "Datums- und Uhrzeitwerte konnten nicht zurückgesetzt werden.",
             "restore_failed": "Wiederherstellung fehlgeschlagen.",
             "restore_requires_empty": "Für die Wiederherstellung ist eine Sammlung ohne Elemente erforderlich. Wechseln Sie zu einer neu registrierten Sammlung (Standard-Lagerorte und -Tags sind in Ordnung) und versuchen Sie es erneut.",
             "restore_started": "Wiederherstellung gestartet — Seite aktualisieren, um die importierten Elemente zu sehen.",

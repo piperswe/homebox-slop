@@ -1,6 +1,7 @@
 package cables
 
 import (
+	"encoding/json"
 	"math"
 	"testing"
 
@@ -8,12 +9,16 @@ import (
 )
 
 func TestCableAllocation(t *testing.T) {
-	a := Allocation{Purchase: 100, Market: new(int64(101)), Sold: 98}
+	a := Allocation{Purchase: 100, Market: new(int64(101)), Sold: 98, PurchaseKnown: true}
 	rows, err := a.Allocate([]int64{1, 1, 1})
 	require.NoError(t, err)
 	require.Equal(t, []int64{33, 34, 33}, []int64{rows[0].Purchase, rows[1].Purchase, rows[2].Purchase})
 	require.Equal(t, *a.Market, *rows[0].Market+*rows[1].Market+*rows[2].Market)
 	require.Equal(t, a.Sold, rows[0].Sold+rows[1].Sold+rows[2].Sold)
+	for _, row := range rows {
+		require.True(t, row.PurchaseKnown)
+		require.False(t, row.SoldKnown)
+	}
 	for _, bad := range [][]int64{nil, {0}, {1, -1}, {math.MaxInt64, 1}} {
 		_, err = a.Allocate(bad)
 		require.ErrorIs(t, err, ErrInvalid)
@@ -25,6 +30,17 @@ func TestCableAllocation(t *testing.T) {
 		_, err = MinorUnits(bad, 2)
 		require.ErrorIs(t, err, ErrInvalid)
 	}
+}
+
+// A repeated request is found by the digest of its JSON, for a day after it.
+func TestCableAllocationKeepsItsOldForm(t *testing.T) {
+	const old = `{"purchase":100,"market":null,"sold":0}`
+	var a Allocation
+	require.NoError(t, json.Unmarshal([]byte(old), &a))
+	raw, err := json.Marshal(a)
+	require.NoError(t, err)
+	require.JSONEq(t, old, string(raw))
+	require.Equal(t, old, string(raw))
 }
 
 func TestCableCutAllocation(t *testing.T) {

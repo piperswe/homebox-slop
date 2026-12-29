@@ -10,10 +10,10 @@ describe("form field length", () => {
     expect(fieldLengthIssue("plain", 5, 5)).toBeUndefined();
   });
 
-  it("shows a minimum on its own and alongside a maximum", () => {
-    expect(fieldLengthIndicator("é", -1, "min 3")).toBe("2 (min 3)");
-    expect(fieldLengthIndicator("é", 7, "min 3")).toBe("2/7 (min 3)");
-    expect(fieldLengthIndicator("é", 7, "")).toBe("2/7");
-    expect(fieldLengthIndicator("é", -1, "")).toBe("");
+  it("counts only from 90% of the limit", () => {
+    expect(fieldLengthIndicator("a".repeat(229), 255)).toBe("");
+    expect(fieldLengthIndicator("a".repeat(230), 255)).toBe("230/255");
+    expect(fieldLengthIndicator("é".repeat(130), 255)).toBe("260/255");
+    expect(fieldLengthIndicator("é", -1)).toBe("");
   });
 });

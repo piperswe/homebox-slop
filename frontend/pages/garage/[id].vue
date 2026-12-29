@@ -28,7 +28,7 @@
       const target = resolveItemLink(path, {
         profile: detail.profile,
         issues: detail.canCreateIssue || detail.garage.hasIssueHistory,
-        inventory: ["financial", "equipment", "ownership", "contents"],
+        inventory: ["ownership", "equipment", "contents"],
       });
       await router.replace(itemPath(path, id, target, target.record));
     },

@@ -1,5 +1,6 @@
 import type { InjectionKey, Ref } from "vue";
 import type { GroupMemberSummary } from "~/lib/api/types/data-contracts";
+import { withReason } from "~/lib/request-error";
 
 export const collectionMembersKey: InjectionKey<{
   members: Readonly<Ref<GroupMemberSummary[]>>;
@@ -11,9 +12,5 @@ export const collectionMembersKey: InjectionKey<{
 }> = Symbol("collection-members");
 
 export function collectionRequestError(response: { data: unknown; status: number }, fallback: string): string {
-  const body = response.data;
-  if (body && typeof body === "object" && "error" in body && typeof body.error === "string" && body.error) {
-    return body.error;
-  }
-  return response.status > 0 ? `${fallback.trimEnd()} ${response.status}` : fallback.trimEnd();
+  return withReason(fallback, response.data);
 }

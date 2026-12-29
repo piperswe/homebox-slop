@@ -66,6 +66,7 @@
   const pageContext = useItemDetailContext(locationId);
   const viewerDeletedIds = new Set<string>();
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  usePageTitle(() => (item.value ? `${t("global.edit")}: ${item.value.name}` : null));
   const parent = ref<EntitySummary | null>(null);
   const saving = ref(false);
   const formToken = shallowRef(Symbol("location-edit"));
@@ -331,7 +332,7 @@
   function addField() {
     item.value.fields.push({
       id: null,
-      name: "Field Name",
+      name: t("components.template.form.field_name"),
       type: "text",
       textValue: "",
       numberValue: 0,
@@ -362,7 +363,6 @@
     <ItemImageDialog />
     <ItemDocumentDialog />
     <ItemVideoDialog />
-    <Title>{{ $t("global.edit") }}: {{ item.name }}</Title>
     <AppPageHeader
       :title="`${$t('global.edit')}: ${item.name}`"
       :back="{ to: `/location/${locationId}`, label: nullableItem?.name ?? item.name }"
@@ -403,7 +403,11 @@
         <BaseCard class="overflow-visible">
           <template #title> {{ $t("locations.update_location") }} </template>
           <div class="mb-6 grid gap-4 border-t px-5 pt-2 md:grid-cols-2">
-            <LocationSelector v-model="parent" label="Parent Location" :current-location="item" />
+            <LocationSelector
+              v-model="parent"
+              :label="$t('components.location.selector.parent_location')"
+              :current-location="item"
+            />
             <TagSelector v-model="item.tagIds" :tags="tags" />
             <div class="flex flex-col gap-1">
               <Label class="px-1">{{ $t("global.entity_type") }}</Label>
@@ -493,7 +497,7 @@
           </div>
           <div class="mt-4 flex justify-end px-5 pb-4">
             <Button size="sm" @click="addField">
-              {{ $t("global.add") }}
+              {{ $t("components.template.form.add_field") }}
             </Button>
           </div>
         </BaseCard>

@@ -11,8 +11,6 @@
                 "shift": "Nhấn Shift"
             },
             "import_dialog": {
-                "change_warning": "Thiết lập của import_refs trước đó đã có sự thay đổi. Nếu một giá trị trong import_ref đã tồn tại trong CSV, giá trị đã có sẽ được giữ nguyên",
-                "description": "Nhập một tệp CSV chứa những món đồ, nhãn, và vị trí. Xem tài liệu để biết thêm thông tin về \nkhuôn dạng dữ liệu được yêu cầu.",
                 "title": "Nhập tệp CSV",
                 "toast": {
                     "import_failed": "Nhập thất bại. Xin hãy thử lại sau.",

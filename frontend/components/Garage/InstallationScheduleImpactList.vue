@@ -25,7 +25,7 @@
           }}
         </li>
         <li v-for="booking in item.appointments" :key="booking.targetId">
-          {{ booking.name }} · {{ booking.targetName }} · {{ booking.date }}
+          {{ booking.name }} · {{ booking.targetName }} · {{ fmtDate(booking.date) }}
           <span v-if="!item.projectionLimited && booking.wasAvailable && !booking.available"
             >· {{ t("garage_parts.booking_review") }}</span
           >

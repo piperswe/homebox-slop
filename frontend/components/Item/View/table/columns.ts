@@ -9,6 +9,7 @@ import type { EntitySummary } from "~/lib/api/types/data-contracts";
 import Currency from "~/components/global/Currency.vue";
 import DateTime from "~/components/global/DateTime.vue";
 import { cn } from "~/lib/utils";
+import { knownAmount } from "~/lib/money";
 import { getSelectedItems, isSelectionPending } from "~/lib/item-selection";
 import { timestampSortValue } from "~/lib/item-table-values";
 
@@ -147,7 +148,8 @@ export function makeColumns({
     },
     {
       id: "purchasePrice",
-      accessorKey: "purchasePrice",
+      accessorFn: row => knownAmount(row.purchasePrice, row.purchasePriceKnown) ?? undefined,
+      sortUndefined: "last",
       header: ({ column }) =>
         h(
           Button,
@@ -158,7 +160,7 @@ export function makeColumns({
           () => sortable(column, "items.purchase_price")
         ),
       cell: ({ row }) =>
-        h("div", { class: "text-center" }, h(Currency, { amount: Number(row.getValue("purchasePrice")) })),
+        h("div", { class: "text-center" }, h(Currency, { amount: row.getValue<number | undefined>("purchasePrice") })),
     },
     {
       id: "estimatedMarketValue",
@@ -174,8 +176,8 @@ export function makeColumns({
           () => sortable(column, "items.estimated_market_value")
         ),
       cell: ({ row }) => {
-        const val = row.getValue("estimatedMarketValue") as number | undefined;
-        return h("div", { class: "text-center" }, val != null ? h(Currency, { amount: Number(val) }) : "—");
+        const amount = row.getValue<number | undefined>("estimatedMarketValue");
+        return h("div", { class: "text-center" }, h(Currency, { amount }));
       },
     },
     {

@@ -15,8 +15,8 @@ import (
 type ErrorResponse struct {
 	Error  string            `json:"error"`
 	Fields map[string]string `json:"fields,omitempty"`
-	// Code, Field and Params name one rejected setting. They are present
-	// only for errors that implement validate.Problem.
+	// Code names the reason for clients that choose their own message. Field
+	// and Params come with it for errors that implement validate.Problem.
 	Code   string            `json:"code,omitempty"`
 	Field  string            `json:"field,omitempty"`
 	Params map[string]string `json:"params,omitempty"`
@@ -72,8 +72,11 @@ func Errors(log zerolog.Logger) errchain.ErrorHandler {
 					default:
 						resp.Error = requestError.Error()
 						var p validate.Problem
+						var coded interface{ ErrorCode() string }
 						if errors.As(requestError.Err, &p) {
 							resp.Code, resp.Field, resp.Params = p.ProblemCode(), p.ProblemPath(), p.ProblemParams()
+						} else if errors.As(requestError.Err, &coded) {
+							resp.Code = coded.ErrorCode()
 						}
 					}
 				case ent.IsNotFound(err):

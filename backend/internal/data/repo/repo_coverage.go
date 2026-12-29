@@ -16,12 +16,14 @@ import (
 type (
 	// CoverageItem is what the insurance and warranty overviews need of one
 	// owned item. Value is the estimate if there is one, else the purchase
-	// price, for the whole record.
+	// price, for the whole record. It is 0 when neither is known, which
+	// ValueKnown tells from a real 0.
 	CoverageItem struct {
 		ID               uuid.UUID  `json:"id"`
 		Name             string     `json:"name"`
 		Quantity         float64    `json:"quantity"`
 		Value            float64    `json:"value"`
+		ValueKnown       bool       `json:"valueKnown"`
 		Insured          bool       `json:"insured"`
 		LifetimeWarranty bool       `json:"lifetimeWarranty"`
 		WarrantyExpires  types.Date `json:"warrantyExpires"`
@@ -64,6 +66,7 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 			Name:             e.Name,
 			Quantity:         e.Quantity,
 			Value:            orDefault(value, 0),
+			ValueKnown:       value != nil,
 			Insured:          e.Insured,
 			LifetimeWarranty: e.LifetimeWarranty,
 			WarrantyExpires:  types.DateFromDBTime(e.WarrantyExpires),

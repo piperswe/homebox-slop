@@ -8,7 +8,13 @@
   import { ServerEvent, onServerEvent } from "~/composables/use-server-events";
   import type { GarageOwnershipSnapshot } from "~~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ itemId: string; showOffline?: boolean; mode?: "documents" | "coverage" }>();
+  const props = defineProps<{
+    itemId: string;
+    showOffline?: boolean;
+    mode?: "documents" | "coverage";
+    /** The section that the address asks for. */
+    requested?: string;
+  }>();
   /** A renewed or linked item warranty changes the item itself. */
   const emit = defineEmits<{ itemChanged: [] }>();
   const api = useUserApi();
@@ -21,8 +27,9 @@
   const options = ["documents", "warranties", "renewals", "provenance"] as const;
   const sections = computed(() => options.filter(option => props.mode !== "coverage" || option !== "documents"));
   const files = computed(() => props.mode === "documents");
+  const warrantiesRequested = () => route.hash === "#garage-ownership" || props.requested === "warranties";
   const section = ref<(typeof options)[number]>(
-    props.mode === "coverage" || (!files.value && route.hash === "#garage-ownership") ? "warranties" : "documents"
+    props.mode === "coverage" || (!files.value && warrantiesRequested()) ? "warranties" : "documents"
   );
   let controller: AbortController | undefined;
   let current = true;
@@ -107,12 +114,9 @@
     throw new Error("Could not refresh ownership records.");
   });
   watch([tenant, session, readOnly, () => props.itemId], () => load(true), { immediate: true, flush: "sync" });
-  watch(
-    () => route.hash,
-    hash => {
-      if (!files.value && hash === "#garage-ownership") section.value = "warranties";
-    }
-  );
+  watch(warrantiesRequested, requested => {
+    if (!files.value && requested) section.value = "warranties";
+  });
   onBeforeUnmount(() => {
     current = false;
     controller?.abort();

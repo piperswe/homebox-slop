@@ -67,7 +67,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Archive" }).click();
   await expect(banner).toBeVisible();
-  await banner.getByRole("button", { name: "Restore from Archive" }).click();
+  await banner.getByRole("button", { name: "Restore from archive" }).click();
   await expect(banner).toBeHidden();
 
   // The edit form loads only once pending changes are saved, so it is never stale.
@@ -102,7 +102,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
     await held;
     await route.abort();
   });
-  await banner.getByRole("button", { name: "Restore from Archive" }).click();
+  await banner.getByRole("button", { name: "Restore from archive" }).click();
   await increase.click();
   await page.getByRole("link", { name: "Home" }).first().click();
   await expect(page).toHaveURL("/home");
@@ -113,7 +113,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
     .toMatchObject({ archived: true, quantity: 3 });
   await page.unroute(itemApi);
   await page.goto(`/item/${firstId}`);
-  await banner.getByRole("button", { name: "Restore from Archive" }).click();
+  await banner.getByRole("button", { name: "Restore from archive" }).click();
   await expect(banner).toBeHidden();
 
   await page.route(itemApi, route => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
@@ -131,7 +131,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   const bar = page.getByRole("region", { name: "Selected items" });
   const confirmDialog = page.getByRole("alertdialog");
   const selectAll = async () => {
-    await page.getByRole("checkbox", { name: "Select Card" }).first().click();
+    await page.getByRole("checkbox", { name: "Select card" }).first().click();
     await expect(bar).toContainText("1 selected");
     await bar.getByRole("button", { name: `Select all ${total} matching` }).click();
     await expect(bar).toContainText(`${total} selected`);
@@ -151,7 +151,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
     await held;
     await route.continue();
   });
-  await page.getByRole("checkbox", { name: "Select Card" }).first().click();
+  await page.getByRole("checkbox", { name: "Select card" }).first().click();
   await bar.getByRole("button", { name: `Select all ${total} matching` }).click();
   await expect(bar.getByRole("button", { name: "Archive" })).toBeDisabled();
   await expect(bar.getByRole("button", { name: "Delete" })).toBeDisabled();
@@ -174,7 +174,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   await dialog.getByRole("combobox").click();
   await page.getByRole("option", { name: /Garage/ }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Location Changed")).toBeVisible();
+  await expect(page.getByText("Location changed")).toBeVisible();
   await expect(bar).toBeHidden();
   const moved = await (await page.request.get("/api/v1/entities?q=Widget")).json();
   expect(moved.items.map((i: { parent?: { name: string } }) => i.parent?.name)).toEqual(Array(total).fill("Garage"));
@@ -188,7 +188,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
     await route.continue();
   });
   await bar.getByRole("button", { name: "Archive" }).click();
-  await confirmDialog.getByRole("button", { name: "Archive Selected Items" }).click();
+  await confirmDialog.getByRole("button", { name: "Archive selected items" }).click();
   await page.getByRole("link", { name: /Widget 12/ }).click();
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(/\/edit$/);
@@ -202,7 +202,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   await page.goto("/search?q=Widget&archived=true");
   await selectAll();
   await bar.getByRole("button", { name: "Restore" }).click();
-  await confirmDialog.getByRole("button", { name: "Restore Selected Items" }).click();
+  await confirmDialog.getByRole("button", { name: "Restore selected items" }).click();
   await expect(page.getByText(`Restored ${total} entries`)).toBeVisible();
   expect(await archivedCount()).toBe(0);
 
@@ -232,10 +232,10 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   }
 
   await bar.getByRole("button", { name: "Tag" }).click();
-  await dialog.getByRole("combobox", { name: "Add Tags" }).click();
+  await dialog.getByRole("combobox", { name: "Add tags" }).click();
   await page.getByRole("option", { name: "Added now" }).click();
   await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Tags Changed")).toBeVisible();
+  await expect(page.getByText("Tags changed")).toBeVisible();
   expect(await tagNames()).toEqual(Array(total).fill(["Added meanwhile", "Added now"]));
 });

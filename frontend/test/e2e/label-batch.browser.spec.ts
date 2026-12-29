@@ -81,11 +81,11 @@ test("batch print pages through matching assets and keeps selected copies across
   await page.getByText("Skip first", { exact: true }).locator("input").fill("2");
   await skipRender;
 
-  await page.getByRole("button", { name: "Next Page" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
   await expect(page.getByRole("checkbox", { name: "Fixture cable 101" })).toBeVisible();
   await page.getByRole("checkbox", { name: "Fixture cable 101" }).click();
   await expect(page.getByText("101 results, 2 selected")).toBeVisible();
-  await page.getByRole("button", { name: "Previous Page" }).click();
+  await page.getByRole("button", { name: "Previous page" }).click();
   await expect(page.getByRole("checkbox", { name: "Fixture cable 1", exact: true })).toBeChecked();
 });
 
@@ -194,7 +194,7 @@ test("batch labels preserve hidden copies, follow late preferences, and enforce 
   const search = page.getByPlaceholder("Search", { exact: true }).last();
   await search.fill("cable 6");
   await expect(select(1)).toHaveCount(0);
-  const selectAll = page.getByRole("checkbox", { name: "Select All", exact: true });
+  const selectAll = page.getByRole("checkbox", { name: "Select all", exact: true });
   await selectAll.click();
   await expect(select(6)).toBeChecked();
   await selectAll.click();

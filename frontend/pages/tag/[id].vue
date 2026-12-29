@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { initialTagParent, tagParentId } from "~~/lib/hierarchy-ui";
+  import { knownAmount } from "~~/lib/money";
   import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
@@ -270,6 +271,11 @@
       return result.data;
     }
   );
+  usePageTitle(() => tag.value?.name);
+
+  // Hidden when none of the items has a known value.
+  const totalValue = computed(() => knownAmount(items.value?.totalPrice, items.value?.totalPriceKnown));
+
   /** What took the tag down usually took its items too. */
   function reload() {
     return Promise.allSettled([refreshTag(), refreshItems()]);
@@ -328,7 +334,7 @@
         <TagVehicleField v-model="updateData.isVehicle" />
         <DialogFooter>
           <Button v-write-guard type="submit" :loading="updating" :disabled="updating">
-            {{ $t("global.update") }}
+            {{ $t("global.save") }}
           </Button>
         </DialogFooter>
       </form>
@@ -336,9 +342,6 @@
   </Dialog>
 
   <BaseContainer v-if="tag">
-    <!-- set page title -->
-    <Title>{{ tag.name }}</Title>
-
     <AppPageHeader :title="tag.name" :back="{ to: '/tags', label: $t('global.tags') }">
       <template #leading>
         <div
@@ -361,8 +364,8 @@
           <TagChip v-for="parent in breadcrumbPath" :key="parent.id" :tag="parent" size="sm" />
         </nav>
       </template>
-      <Badge v-if="items && items.totalPrice" variant="secondary">
-        {{ $t("global.value") }}:&nbsp;<Currency :amount="items.totalPrice" />
+      <Badge v-if="totalValue != null" variant="secondary">
+        {{ $t("global.value") }}:&nbsp;<Currency :amount="totalValue" />
       </Badge>
       <template #description>
         <span class="text-xs">{{ $t("global.created") }} <DateTime :date="tag.createdAt" /></span>

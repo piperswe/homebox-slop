@@ -70,7 +70,7 @@
         </h3>
         <Button type="button" size="sm" variant="outline" @click="addField">
           <MdiPlus class="mr-1 size-4" />
-          {{ $t("global.add") }}
+          {{ $t("components.template.form.add_field") }}
         </Button>
       </div>
       <div v-if="form.fields.length > 0" class="flex flex-col gap-2">
@@ -103,7 +103,7 @@
       </p>
 
       <div class="mt-4 flex justify-end">
-        <Button type="submit" :disabled="loading" :aria-busy="loading">{{ $t("global.create") }}</Button>
+        <Button type="submit" :disabled="loading" :aria-busy="loading">{{ $t("global.add") }}</Button>
       </div>
     </form>
   </BaseModal>

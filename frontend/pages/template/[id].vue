@@ -94,6 +94,7 @@
     return { key: target.key, template: result.data };
   });
   const template = computed(() => (loaded.value?.key === scopeKey.value ? loaded.value.template : undefined));
+  usePageTitle(() => template.value?.name);
 
   async function confirmDelete() {
     const target = capture();
@@ -351,7 +352,7 @@
             "
           >
             <MdiPlus class="mr-1 size-4" />
-            {{ $t("global.add") }}
+            {{ $t("components.template.form.add_field") }}
           </Button>
         </div>
         <div v-if="updateData.fields.length > 0" class="flex flex-col gap-2">
@@ -407,7 +408,7 @@
 
         <DialogFooter>
           <Button v-write-guard type="submit" :disabled="updating" :aria-busy="updating">{{
-            $t("global.update")
+            $t("global.save")
           }}</Button>
         </DialogFooter>
       </form>
@@ -415,8 +416,6 @@
   </Dialog>
 
   <BaseContainer v-if="template">
-    <Title>{{ template.name }}</Title>
-
     <AppPageHeader :title="template.name" :back="{ to: '/templates', label: $t('menu.templates') }">
       <template #description>
         <div class="flex flex-wrap gap-1 text-xs">

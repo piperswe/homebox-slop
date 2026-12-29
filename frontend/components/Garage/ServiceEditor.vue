@@ -9,7 +9,6 @@
   import {
     convertedPriceExponent,
     decimalAmount,
-    formattedServiceAmount,
     historicalBounds,
     minorUnits,
     newServiceLineDraft,
@@ -32,6 +31,7 @@
     VisitReading,
   } from "~/lib/api/types/data-contracts";
   import { wholeItemRole } from "~/lib/garage-schedules";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     itemId: string;
@@ -182,7 +182,7 @@
         remainder -= cost;
       }
       if (Number.isSafeInteger(remainder)) {
-        return formattedServiceAmount(remainder, priceExponent.value, transactionCurrency.value, locale.value);
+        return fmtMinorMoney(remainder, priceExponent.value, transactionCurrency.value);
       }
     } catch {
       // Invalid amounts are handled by the form and the save endpoint.
@@ -434,7 +434,7 @@
           : await api.garage.saveServiceVisit(props.groupId, props.itemId, props.visit?.id, visit, check);
       if (!current.value) return;
       if (result.error) {
-        error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+        error.value = withReason(t("service_log.save_error"), result.data);
       } else if (!check) {
         emit("saved");
       } else {
@@ -688,6 +688,7 @@
         :item-id="itemId"
         :day="date"
         :price-exponent="priceExponent"
+        :price-currency="transactionCurrency"
         :price-lines="costKind !== 'unknown' && costKind !== 'no_charge'"
         :operations="operations"
         :roles="roles"
@@ -834,7 +835,7 @@
         <p v-if="preview.unallocatedMinor != null">
           {{
             t("service_log.unallocated", {
-              amount: decimalAmount(preview.unallocatedMinor, preview.currencyExponent),
+              amount: fmtMinorMoney(preview.unallocatedMinor, preview.currencyExponent, transactionCurrency),
             })
           }}
         </p>

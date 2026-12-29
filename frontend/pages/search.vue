@@ -54,9 +54,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: "HomeBox | " + t("global.items"),
-  });
+  usePageTitle(() => t("menu.search"));
 
   const searchLocked = ref(false);
 
@@ -125,7 +123,7 @@
     const file = input.files?.[0];
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
-      toast.error("Choose an image smaller than 8 MiB");
+      toast.error(t("items.image_search.too_large", { size: 8 }));
       input.value = "";
       return;
     }
@@ -1042,16 +1040,18 @@
           />
           <div v-if="imageSearchEnabled" class="flex items-center gap-2">
             <label class="cursor-pointer rounded border p-2">
-              Similar image (experimental)
+              {{ $t("items.image_search.choose") }}
               <input class="sr-only" type="file" accept="image/png,image/jpeg,image/gif" @change="chooseImage" />
             </label>
-            <Button v-if="queryImage" variant="outline" @click="clearImage">Clear image</Button>
+            <Button v-if="queryImage" variant="outline" @click="clearImage">{{
+              $t("items.image_search.clear")
+            }}</Button>
           </div>
           <div v-if="queryImage" class="space-y-1">
             <div class="relative inline-block">
               <img
                 :src="imagePreview"
-                alt="Search image; drag to focus on an object"
+                :alt="$t('items.image_search.alt')"
                 draggable="false"
                 class="block max-h-48 max-w-full cursor-crosshair touch-none"
                 @pointerdown="startCrop"
@@ -1071,8 +1071,10 @@
               />
             </div>
             <div class="flex items-center gap-2 text-xs">
-              <span>Drag over the object to focus search.</span>
-              <Button v-if="queryROI" size="sm" variant="outline" @click="clearCrop">Whole photo</Button>
+              <span>{{ $t("items.image_search.hint") }}</span>
+              <Button v-if="queryROI" size="sm" variant="outline" @click="clearCrop">{{
+                $t("items.image_search.whole")
+              }}</Button>
             </div>
           </div>
           <div v-if="lookedUpAssetId !== null" class="pl-2 pt-2 text-sm">
@@ -1165,7 +1167,7 @@
                   </SelectItem>
                   <SelectItem value="name"> {{ $t("items.name") }} </SelectItem>
                   <SelectItem value="createdAt">
-                    {{ $t("items.created_at") }}
+                    {{ $t("global.created") }}
                   </SelectItem>
                   <SelectItem value="updatedAt">
                     {{ $t("items.updated_at") }}

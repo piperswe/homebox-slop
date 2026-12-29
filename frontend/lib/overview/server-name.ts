@@ -6,5 +6,5 @@ export type ServerNamePreference = { mode: "hostname" | "custom"; name: string }
  */
 export function serverDisplayName(preference: ServerNamePreference, hostname: string): string {
   if (preference.mode === "hostname") return hostname;
-  return preference.name.trim() || "Homebox";
+  return preference.name.trim() || "HomeBox";
 }

@@ -14,7 +14,6 @@
         "leave_collection": "Gyűjtemény elhagyása",
         "leave_confirm": "Biztosan ki akar lépni a gyűjteményből?",
         "left_collection": "Elhagyta a gyűjteményt.",
-        "manage_collection": "Gyűjtemények kezelése",
         "members": {
             "cannot_remove_last": "Nem törölheti az utolsó tagot.",
             "email": "Email",
@@ -37,7 +36,6 @@
             "invites": "Meghívások",
             "members": "Tagok",
             "notifiers": "Értesítők",
-            "settings": "Beállítások",
             "tools": "Eszközök"
         },
         "uses": "Használja"
@@ -50,8 +48,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "A meglévő import_ref-fel rendelkező tételek importálásának menete megváltozott. Ha a CSV fájlban van import_ref, \nakkor a tételt felülírják a CSV fájlban található értékek.",
-                "description": "Importálj egy CSV fájlt, amely tartalmazza a tételeidet, címkéidet és helyeidet. A szükséges formátumról bővebben \na dokumentációban olvashatsz.",
                 "title": "Importálás CSV-fájlból",
                 "toast": {
                     "import_failed": "Sikertelen importálás. Kérlek próbáld újra később.",
@@ -99,7 +95,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Gyűjtemény beállítások",
                 "create_collection": "Új gyűjtemény létrehozása",
                 "join_collection": "Csatlakozás meglévő gyűjteményhez",
                 "no_collection_found": "Gyűjtemény nem található",
@@ -130,24 +125,16 @@
                 "rotate_photo": "Kép elforgatása",
                 "set_as_primary_photo": "Beállítás { isPrimary, select, true {másodlagos} false {elsődleges} other {}}fotó ként",
                 "toast": {
-                    "already_creating": "Már létrehozol egy {type}",
                     "create_failed": "Nem sikerült létrehozni {type}",
                     "create_success": "{type} létrehozva",
                     "failed_load_parent": "Szülő tételt nem sikerült betölteni - kérlek add meg manuálisan",
                     "no_canvas_support": "A böngésződ nem támogatja a canvas műveleteket",
-                    "please_select_entity_type": "Kérlek válassz egy típust.",
                     "please_select_location": "Válassz egy helyszínt.",
                     "rotate_failed": "Nem sikerült elforgatni a képet: { error }"
                 }
             }
         },
-        "entityTypes": {
-            "update_dialog": {
-                "title": "Tétel típusának frissítése"
-            }
-        },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Jelszó megjelenítése"
             }
@@ -299,7 +286,6 @@
                 "height": "Magasság",
                 "label_preset": "Címke Méret",
                 "name": "Sablon neve",
-                "name_placeholder": "pl., leltári címke",
                 "preset": "Címke Méret Beállítás",
                 "preset_custom": "Egyedi Méretek",
                 "preset_hint": "Válassz ki egy előbeállítást az automatikus méretezéshez, vagy használj egyedit hogy létrehozd a sajátodat",
@@ -348,9 +334,6 @@
                 "parent_location": "Ezt tartalmazó hely",
                 "search_location": "Helyek keresése",
                 "select_location": "Válassz egy helyet"
-            },
-            "tree": {
-                "no_locations": "Nincs elérhető hely. Adj hozzá új helyet a\n '<span class=\"link-primary\">'Létrehozás'</span>' gombbal a navigációs sávon."
             }
         },
         "quick_menu": {
@@ -444,16 +427,11 @@
             "using_template": "Következő sablon használata: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Backend API hívás sikertelen: "
-    },
     "global": {
         "add": "Hozzáadás",
         "archived": "Archivált",
-        "build": "Build: { build }",
         "cancel": "Mégse",
         "confirm": "Megerősítés",
-        "create": "Létrehozás",
         "create_and_add": "Létrehozás és újabb hozzáadása",
         "create_subitem": "Alelem létrehozása",
         "created": "Létrehozva",
@@ -465,10 +443,6 @@
         "edit": "Szerkesztés",
         "email": "Email",
         "follow_dev": "Kövesd a fejlesztőt",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/{ version }\" target=\"_blank\"'>' Verzió: { version } Build: { build } '</a>'"
-        },
         "github": "Github projekt",
         "insured": "Biztosítva",
         "items": "Tételek",
@@ -487,10 +461,7 @@
         "save": "Mentés",
         "search": "Keresés",
         "sign_out": "Kijelentkezés",
-        "submit": "Elküldés",
         "unknown": "Ismeretlen",
-        "update": "Módosítás",
-        "updating": "Frissítés",
         "value": "Érték",
         "version": "Verzió: { version }",
         "welcome": "Üdv, { username }",
@@ -506,8 +477,6 @@
     },
     "index": {
         "disabled_registration": "Regisztráció kikapcsolva",
-        "dont_join_group": "Nem szeretnél csatlakozni egy csoporthoz?",
-        "joining_group": "Meglévő csoporthoz csatlakozol!",
         "login": "Bejelentkezés",
         "or": "vagy",
         "register": "Regisztráció",
@@ -565,7 +534,6 @@
         "first": "Első",
         "include_archive": "Archivált elemek belefoglalása",
         "insured": "Biztosítva",
-        "invalid_asset_id": "Érvénytelen eszközazonosító",
         "last": "Utolsó",
         "lifetime_warranty": "Élettartam garancia",
         "location": "Hely",
@@ -605,9 +573,6 @@
         "sold_price": "Eladási ár",
         "sold_to": "Vevő",
         "sync_child_locations": "Gyermekelemek helyeinek szinkronizálása",
-        "tip_1": "A hely- és címkeszűrők a „vagy” műveletet használják. Ha egynél többet választasz ki,\n bármelyik egyezése esetén megjelenik a tétel.",
-        "tip_2": "A '#' előtaggal ellátott keresések egy eszközazonosítót fognak lekérdezni (például '#000-001')",
-        "tip_3": "A mezőszűrők a „vagy” műveletet használják. Ha egynél többet választasz ki,\n bármelyik egyezése esetén megjelenik a tétel.",
         "tips": "Tippek",
         "tips_sub": "Tippek a kereséshez",
         "toast": {
@@ -622,7 +587,6 @@
             "failed_delete_attachment": "Melléklet törlése sikertelen",
             "failed_delete_item": "Tétel törlése sikertelen",
             "failed_duplicate_item": "Tétel másolása sikertelen",
-            "failed_load_asset": "Eszköz betöltése sikertelen",
             "failed_load_item": "Tétel betöltése sikertelen",
             "failed_load_items": "Tételek betöltése sikertelen",
             "failed_save": "Tétel mentése sikertelen",
@@ -632,8 +596,7 @@
             "failed_upload_attachment": "Melléklet feltöltése sikertelen",
             "item_deleted": "Tétel törölve",
             "item_saved": "Tétel mentve",
-            "quantity_cannot_negative": "A mennyiség nem lehet negatív",
-            "sync_child_location": "A kiválasztott szülő szinkronizálja gyermekei tartózkodási helyét a sajátjával. Hely frissítve."
+            "quantity_cannot_negative": "A mennyiség nem lehet negatív"
         },
         "updated_at": "Változtatás dátuma",
         "warranty": "Garancia",
@@ -701,17 +664,14 @@
             "create_first": "Hozd létre az első bejegyzést",
             "delete": "Törlés",
             "duplicate": "Másolás",
-            "edit": "Szerkesztés",
-            "new": "Új"
+            "edit": "Szerkesztés"
         },
         "modal": {
             "completed_date": "Teljesítés dátuma",
             "cost": "Költség",
             "delete_confirmation": "Biztosan törli ezt a bejegyzést?",
-            "edit_action": "Módosítás",
             "edit_title": "Bejegyzés szerkesztése",
             "entry_name": "Bejegyzés neve",
-            "new_action": "Létrehozás",
             "new_title": "Új bejegyzés",
             "notes": "Megjegyzések",
             "scheduled_date": "Ütemezett dátum"
@@ -726,7 +686,6 @@
         "total_entries": "Összes bejegyzés"
     },
     "menu": {
-        "create_item": "Tétel / Eszköz",
         "create_location": "Hely",
         "home": "Kezdőlap",
         "locations": "Helyek",
@@ -747,14 +706,9 @@
         "currency_format": "Pénz formátum",
         "current_password": "Jelenlegi jelszó",
         "delete_account": "Fiók törlése",
-        "delete_account_confirm": "Biztosan törlöd a fiókodat? Ha te vagy az utolsó tag a csoportodban, minden adatod törlődik. Ez a művelet nem visszafordítható.",
-        "delete_account_sub": "Törlöd a fiókodat és az összes kapcsolódó adatot. Ezt a műveletet nem lehet visszavonni.",
         "delete_notifier_confirm": "Biztos, hogy törölni akarod ezt az értesítőt?",
-        "display_legacy_header": "{ currentValue, select, true {Legacy fejléc letiltása} false {Legacy fejléc engedélyezése} other {Nincs találat}}",
         "enabled": "Engedélyezve",
         "example": "Példa",
-        "group_settings": "Csoport beállításai",
-        "group_settings_sub": "Ezek a csoport közös beállításai. Lehet hogy frissítened kell az oldalt a böngésződben a beállítások megváltoztatása után.",
         "inactive": "Inaktív",
         "language": "Nyelv",
         "moved_notice_description": "Ezeket a beállításokat már a gyűjteményekben kezeljük.",
@@ -764,7 +718,6 @@
         "new_password": "Új jelszó",
         "no_notifiers": "Nincs értesítő beállítva",
         "no_override": "Nincs felülírás",
-        "notifier_modal": "Értesítő { type, select, true {szerkesztése} false {létrehozása} other {egyéb}}",
         "notifiers": "Értesítők",
         "notifiers_sub": "Értesítések kérése a közelgő karbantartási emlékeztetőkről",
         "override_locale": "Dátum és pénznem nyelvének felülbírálása",
@@ -779,22 +732,16 @@
             "failed_delete_notifier": "Értesítő törlése sikertelen.",
             "failed_get_currencies": "Pénznemek lekérése sikertelen",
             "failed_test_notifier": "Nem sikerült tesztelni az értesítőt.",
-            "failed_update_group": "Csoport frissítése sikertelen",
             "failed_update_notifier": "Nem sikerült frissíteni az értesítőt.",
-            "group_updated": "Csoport frissítve",
             "notifier_test_success": "Az értesítő tesztje sikeres volt.",
             "password_changed": "A jelszóváltoztatás sikeres volt."
         },
-        "update_group": "Csoport módosítása",
-        "update_language": "Nyelv átállítása",
         "url": "URL",
         "user_profile": "Felhasználói profil",
         "user_profile_sub": "Hívj meg felhasználókat, és kezeld a fiókodat."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Utolsó eszköz",
-            "asset_start": "Első eszköz",
             "title": "Címkegenerátor"
         }
     },
@@ -814,50 +761,19 @@
         "actions_set": {
             "create_missing_thumbnails": "Hiányzó bélyegképek létrehozása",
             "create_missing_thumbnails_button": "Bélyegképek létrehozása",
-            "create_missing_thumbnails_confirm": "Biztosan létrehozod a hiányzó bélyegképeket? Ez eltarthat egy ideig, és nem lehet szüneteltetni.",
-            "create_missing_thumbnails_sub": "Bélyegképeket hoz létre minden olyan melléklethez, melyet a jelenlegi konfiguráció támogat. Ez abban az esetben lehet hasznos, ha a mellékletek a Homebox v0.20.0 verziója előtt lettek feltöltve. A folyamat nem ír felül már létező bélyegképeket, csak újakat készít, ha a melléklet még nem rendelkezik ilyennel. Figyelem, a bélyegképeket egy háttérfolyamat generálja, és egy ideig eltarthat, amíg mind elkészülnek.",
-            "ensure_ids": "Eszközazonosítók meglétének biztosítása",
-            "ensure_ids_button": "Eszközazonosítók generálása",
-            "ensure_ids_confirm": "Biztos elindítod az eszközazonosítók generálását? Ez eltarthat egy ideig, és nem lehet visszavonni.",
-            "ensure_ids_sub": "Biztosítja, hogy a készletben lévő összes tétel rendelkezzen érvényes asset_id (eszközazonosító) mezővel. Ehhez megkeresi a legmagasabb asset_id mezőértéket az adatbázisban és minden olyan tételhez, amelynek nem beállított az asset_id mezője, rendre eggyel növelt értéket állít be. Ezt a created_at mezők értékének (a tétel létrehozásának dátuma) sorrendjében teszi.",
-            "ensure_import_refs": "Importálási hivatkozások meglétének biztosítása",
-            "ensure_import_refs_button": "Hivatkozások generálása",
-            "ensure_import_refs_sub": "Biztosítja, hogy a készletben lévő összes tétel rendelkezzen érvényes import_ref mezővel. Véletlenszerűen generál egy 8 hosszúságú karakterláncot minden olyan tételhez, amelynél az import_ref mező üres.",
-            "set_primary_photo": "Elsődleges fénykép hozzárendelése",
-            "set_primary_photo_button": "Hozzárendelés",
-            "set_primary_photo_confirm": "Biztosan elindítod az elsődleges fényképek hozzárendelését? Ez eltarthat egy ideig, és nem lehet visszavonni.",
-            "set_primary_photo_sub": "A Homebox v0.10.0 verziójában hozzáadtuk a fénykép típusú mellékletekhez az elsődleges fényképként történő megjelölés lehetőségét. Ezzel a művelettel a mellékletekben található első fényképet állítod be elsődleges fényképnek, ha ilyen a tételhez még nincs kiválasztva. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Lásd az #576 GitHub PR-t'</a>'",
-            "zero_datetimes": "Idő törlése a tételek dátummezőiből",
-            "zero_datetimes_button": "Dátummezők javítása",
-            "zero_datetimes_confirm": "Biztosan elindítod az összes dátummező időértékének törlését? Ez eltarthat egy ideig, és nem lehet visszavonni.",
-            "zero_datetimes_sub": "Visszaállítja a dátumot és időt tartalmazó mezők értékét a dátum kezdetére a teljes készletben. Ezzel javíthatsz egy olyan bugot, mely során az oldal fejlesztésének korai szakaszában az időértékek mentése a dátumok pontos megjelenítésében hibát okozott. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Lásd a #236 Github Issue-t további részletekért.'</a>'"
+            "create_missing_thumbnails_confirm": "Biztosan létrehozod a hiányzó bélyegképeket? Ez eltarthat egy ideig, és nem lehet szüneteltetni."
         },
-        "actions_sub": "Műveletek tömeges alkalmazása a készletre. Ezeket a vissza nem vonható műveleteket csak '<b>'kellő körültekintés mellett használd'</b>'.",
         "import_export": "Import/Export",
         "import_export_set": {
             "export": "Készlet exportálása",
             "export_button": "Készlet exportálása",
-            "export_sub": "Exportálja a Homebox szabványos CSV formátumát. Ez minden készletedben található tételt exportál.",
             "import": "Készlet importálása",
-            "import_button": "Készlet importálása",
-            "import_ref_confirm": "Biztos elindítod az importálási hivatkozások meglétének biztosítását? Ez eltarthat egy ideig, és nem lehet visszavonni.",
-            "import_sub": "Importálja a Homebox szabványos CSV formátumát. Amennyiben nem található '<code>'HB.import_ref'</code>' oszlop a fájlban, ez '<b>'nem'</b>' ír felül létező tételeket a készletedben, csak újakat ad hozzá. Azon sorok, melyeknél a '<code>'HB.import_ref'</code>' oszlop értéke megegyezik egy létező tétel import_ref mezőjének értékével, a sor tartalma beolvad a létező tételbe."
+            "import_button": "Készlet importálása"
         },
-        "import_export_sub": "Készlet importálása és exportálása CSV-fájlba és CSV-fájlból. Ez hasznos lehet a készleted átmozgatásához a Homebox egy új példányába.",
         "reports": "Jelentések",
-        "reports_set": {
-            "bill_of_materials": "Anyagjegyzék",
-            "bill_of_materials_button": "Jegyzék létrehozása",
-            "bill_of_materials_sub": "Létrehoz egy CSV (vesszővel elválasztott értékek) fájlt, amely importálható egy táblázatkezelő programba. Ez a készleted összesítése a tételek alap és árra vonatkozó információival."
-        },
         "reports_sub": "Hozz létre különböző jelentéseket a készletedhez.",
         "toast": {
-            "asset_success": "{ results } eszköz frissítve.",
-            "failed_create_missing_thumbnails": "Hiányzó bélyegképek létrehozása sikertelen.",
-            "failed_ensure_ids": "Nem sikerült biztosítani az eszközazonosítók létezését.",
-            "failed_ensure_import_refs": "Importálási hivatkozások meglétének biztosítása sikertelen.",
-            "failed_set_primary_photos": "Nem sikerült beállítani az elsődleges fényképeket.",
-            "failed_zero_datetimes": "Nem sikerült visszaállítani a dátum- és időértékeket."
+            "failed_create_missing_thumbnails": "Hiányzó bélyegképek létrehozása sikertelen."
         }
     }
 }

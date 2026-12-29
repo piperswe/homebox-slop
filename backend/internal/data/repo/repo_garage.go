@@ -43,10 +43,10 @@ type GarageSettingsUpdate struct {
 
 func ValidateGarageTimeZone(zone string) error {
 	if zone == "" || zone == "Local" || len(zone) > 128 {
-		return errors.New("garage time zone must be an IANA time zone, such as America/Chicago or UTC")
+		return errors.New("choose a time zone by region and city, such as America/Chicago, or UTC")
 	}
 	if _, err := time.LoadLocation(zone); err != nil {
-		return errors.New("garage time zone must be an IANA time zone, such as America/Chicago or UTC")
+		return errors.New("choose a time zone by region and city, such as America/Chicago, or UTC")
 	}
 	return nil
 }
@@ -54,7 +54,7 @@ func ValidateGarageTimeZone(zone string) error {
 var (
 	ErrGarageDisabled        = errors.New("enable Garage in collection settings before writing Garage records")
 	ErrGarageEmergencyStop   = errors.New("garage writes and reminder jobs are paused by the server administrator")
-	ErrGarageRequestConflict = errors.New("this Garage request key was already used with a different payload")
+	ErrGarageRequestConflict = errors.New("this change was already sent with other values; reload before trying again")
 	ErrGarageCurrencyLocked  = errors.New("currency cannot change while the collection contains priced Garage records")
 	ErrGarageIdentity        = errors.New("this item has Garage history and must remain a single non-location item")
 	ErrGarageMerge           = errors.New("items with Garage history cannot be merged")

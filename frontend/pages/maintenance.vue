@@ -27,9 +27,7 @@
   definePageMeta({
     middleware: ["auth"],
   });
-  useHead({
-    title: "HomeBox | " + t("menu.maintenance"),
-  });
+  usePageTitle(() => t("menu.maintenance"));
 </script>
 
 <template>
@@ -39,7 +37,7 @@
         <template #actions>
           <Button v-write-guard :disabled="!tenant" @click="createEntry">
             <MdiPlus />
-            {{ $t("global.create") }}
+            {{ $t("global.add") }}
           </Button>
         </template>
       </AppPageHeader>

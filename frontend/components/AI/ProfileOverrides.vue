@@ -2,7 +2,7 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
-  import { factFields, factKind, fromMicros } from "~/lib/ai-settings";
+  import { factFields, factKind, formatMicros } from "~/lib/ai-settings";
   import MoneyInput from "~/components/AI/MoneyInput.vue";
   import type { AiAnnotation } from "~/lib/api/types/data-contracts";
 
@@ -26,11 +26,12 @@
   const name = (k: string) => (te("ai.facts_labels." + k) ? t("ai.facts_labels." + k) : k);
   function shown(k: string, v: string) {
     if (factKind(k) === "capability" && te("ai.capability." + v)) return t("ai.capability." + v);
-    if (k.endsWith("Micros") && /^\d+$/.test(v)) return "$" + fromMicros(Number(v));
+    if (k.endsWith("Micros") && /^\d+$/.test(v)) return formatMicros(Number(v));
+    if (factKind(k) === "date") return fmtWrittenDate(v);
     return v;
   }
   function time(unix?: number) {
-    return unix ? new Date(unix * 1000).toLocaleString() : "";
+    return unix ? fmtDate(unix * 1000, "human", "datetime") : "";
   }
   function send(next: string) {
     emit("set", field.value, next, reason.value.trim(), () => {

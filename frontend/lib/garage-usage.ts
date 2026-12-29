@@ -3,11 +3,6 @@ import type { GarageUsagePoint } from "./api/types/data-contracts";
 
 export const itemMeterRevision: InjectionKey<Readonly<Ref<number>>> = Symbol("itemMeterRevision");
 
-export function usageDate(date: string | Date, locale: string) {
-  const value = typeof date === "string" ? new Date(`${date}T00:00:00Z`) : date;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(value);
-}
-
 function symbols(locale: string) {
   const formatter = new Intl.NumberFormat(locale);
   return {

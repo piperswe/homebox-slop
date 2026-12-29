@@ -494,7 +494,7 @@
                       : []),
                     ...readings.map(reading => ({
                       value: reading.id,
-                      label: `${reading.at.date} · ${reading.rawValue} ${reading.unit}`,
+                      label: `${fmtDate(reading.at.date)} · ${reading.rawValue} ${reading.unit}`,
                     })),
                   ]"
                 />
@@ -565,7 +565,7 @@
         {{ $t("garage.ownership.known_usage", { value: row.status.knownUsage, unit: row.usageUnit }) }}
       </p>
       <p v-if="row.status.measuredThrough" class="text-sm">
-        {{ $t("garage.ownership.measured_through", { date: row.status.measuredThrough }) }}
+        {{ $t("garage.ownership.measured_through", { date: fmtDate(row.status.measuredThrough) }) }}
       </p>
       <ul v-if="row.status.reasons.length" class="list-inside list-disc text-sm text-muted-foreground">
         <li v-for="reason in row.status.reasons" :key="reason">{{ $t(`garage.ownership.reasons.${reason}`) }}</li>
