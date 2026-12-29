@@ -13,7 +13,7 @@ import (
 // revision keeps its credential until publication. The key is stored directly in the database.
 func (s *Store) SetCredential(ctx context.Context, scope Scope, expected int64, id, value string) (int64, error) {
 	if value == "" || len(value) > 8192 || strings.TrimSpace(value) != value || strings.ContainsAny(value, "\r\n\x00") {
-		return 0, ErrInvalid
+		return 0, problem(ErrInvalid, "credential.format", "")
 	}
 	return s.edit(ctx, scope, expected, "credential", []string{id}, func(tx *sql.Tx, st *State) error {
 		for i, c := range st.Draft.Connections {
