@@ -449,6 +449,10 @@ func reconcileChildLocationOverrides(ctx context.Context, c *ent.EntityClient, t
 // location ancestor, without inheriting an intermediate item's override.
 // Scoped to one collection and bounded for corrupted legacy parent cycles.
 // The following query may join effective_location(item_id, location_id).
+//
+// SQLite never reorders a CROSS JOIN, so it looks up each ancestor by its ID.
+// With a plain JOIN it may read the whole collection for every placement
+// instead, because an index on group_entities looks selective without ANALYZE.
 const effectiveLocationCTE = `
 WITH RECURSIVE placement(item_id, ancestor_id, depth) AS (
 	SELECT e.id, COALESCE(override.id, e.entity_children), 0
@@ -459,14 +463,15 @@ WITH RECURSIVE placement(item_id, ancestor_id, depth) AS (
 	UNION ALL
 	SELECT p.item_id, e.entity_children, p.depth + 1
 	FROM placement p
-	JOIN entities e ON e.id = p.ancestor_id AND e.group_entities = $1
+	CROSS JOIN entities e
 	JOIN entity_types et ON et.id = e.entity_type_entities AND et.is_location = false
-	WHERE e.entity_children IS NOT NULL AND p.depth < 63
+	WHERE e.id = p.ancestor_id AND e.group_entities = $1 AND e.entity_children IS NOT NULL AND p.depth < 63
 ),
 effective_location(item_id, location_id) AS (
 	SELECT p.item_id, e.id
 	FROM placement p
-	JOIN entities e ON e.id = p.ancestor_id AND e.group_entities = $1
+	CROSS JOIN entities e
 	JOIN entity_types et ON et.id = e.entity_type_entities AND et.is_location = true
+	WHERE e.id = p.ancestor_id AND e.group_entities = $1
 )
 `

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -866,4 +867,35 @@ func TestLocationShapeAcrossMutationPaths(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, restored.Parent)
 	assert.Equal(t, f.basement.ID, restored.Parent.ID)
+}
+
+// An index that starts with group_entities once made SQLite read the whole
+// collection for every item, which took seconds from about 1,000 items.
+func TestEffectiveLocationLooksUpAncestorsByID(t *testing.T) {
+	ctx := context.Background()
+	// From migration 20261231000047. This schema comes from ent, without it.
+	_, err := tClient.Sql().ExecContext(ctx, `CREATE INDEX test_group_active_prices ON entities
+		(group_entities, archived, purchase_price, estimated_market_value, entity_type_entities, garage_disposition_kind, sold_date)`)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = tClient.Sql().ExecContext(context.Background(), `DROP INDEX test_group_active_prices`)
+	})
+
+	rows, err := tClient.Sql().QueryContext(ctx,
+		"EXPLAIN QUERY PLAN "+effectiveLocationCTE+"SELECT item_id, location_id FROM effective_location", uuid.New())
+	require.NoError(t, err)
+	defer func() { _ = rows.Close() }()
+	var plan []string
+	byID := 0
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		require.NoError(t, rows.Scan(&id, &parent, &unused, &detail))
+		plan = append(plan, detail)
+		if strings.HasPrefix(detail, "SEARCH e ") && strings.HasSuffix(detail, "(id=?)") {
+			byID++
+		}
+	}
+	require.NoError(t, rows.Err())
+	assert.Equal(t, 2, byID, "the recursive step and the final join: %s", strings.Join(plan, "\n"))
 }
