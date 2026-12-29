@@ -285,7 +285,7 @@
               @duplicate="duplicateEntry"
               @delete="deleteEntry"
             />
-            <p v-else-if="history.length || records.complete" class="text-sm text-muted-foreground">
+            <p v-else-if="records.complete" class="text-sm text-muted-foreground">
               {{ t(history.length ? "service_log.no_matches" : "service_log.no_history") }}
             </p>
           </template>

@@ -128,6 +128,7 @@
   let followed: typeof props.log;
   let compared: typeof props.log;
   let readAt = -Infinity;
+  const cursors = new Set<string>();
   const relogged = new Set<string>();
   /**
    * Brings the bookings, the log and the schedule to the same state after one of them was
@@ -186,15 +187,21 @@
         controller.signal
       );
       if (!current.value || request !== controller || controller.signal.aborted || !result) return true;
-      loadFailed.value = !!result.error;
-      if (!result.error) {
-        rows.value = cursor ? [...rows.value, ...result.data.items] : result.data.items;
+      // A response that is cut short is read as an empty object.
+      loadFailed.value = !!result.error || !Array.isArray(result.data?.items);
+      if (!loadFailed.value) {
+        const { items } = result.data;
+        rows.value = cursor ? [...new Map([...rows.value, ...items].map(row => [row.id, row])).values()] : items;
         if (!cursor) {
           readAt = startedAt;
           bookedTargets.value = result.data.bookedTargets ?? [];
           bookingSummaryReady.value = true;
         }
-        nextCursor.value = result.data.nextCursor ?? undefined;
+        if (!cursor) cursors.clear();
+        // Pages are followed without a click, so a cursor that comes back must end them.
+        const next = result.data.nextCursor ?? undefined;
+        nextCursor.value = next && !cursors.has(next) ? next : undefined;
+        if (next) cursors.add(next);
       }
       return !loadFailed.value;
     } catch {
@@ -353,9 +360,12 @@
         {{ t("garage.appointments.book") }}
       </Button>
     </div>
-    <p v-if="error || loadFailed" role="alert" class="text-sm text-destructive">
-      {{ error || t("garage.appointments.load_error") }}
-    </p>
+    <div v-if="error || loadFailed" class="flex flex-wrap items-center gap-2">
+      <p role="alert" class="text-sm text-destructive">{{ error || t("garage.appointments.load_error") }}</p>
+      <Button v-if="loadFailed" type="button" size="sm" variant="outline" :disabled="loading" @click="load()">
+        {{ t("garage.retry") }}
+      </Button>
+    </div>
     <p v-if="loading" role="status" class="text-sm">
       {{ t("global.loading") }}
     </p>

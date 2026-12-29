@@ -402,12 +402,18 @@
     clearPreview();
     closeRevisions();
   });
-  /** Runs a command of the vehicle's menu, and moves the focus to the editor it opens. */
-  async function openInSetup(open: () => void) {
+  /**
+   * Runs a command of the vehicle's menu, and moves the focus to the editor it opens. The
+   * same command again returns to the draft, unless that one is being saved.
+   */
+  async function openInSetup(drafted: boolean, open: () => void) {
     openSetup();
-    open();
+    if (!drafted || busy.value) open();
     await nextTick();
-    setup.value?.querySelector<HTMLElement>("[data-setup-editor] :is(input, select, textarea)")?.focus();
+    const field = setup.value?.querySelector<HTMLElement>("[data-setup-editor] :is(input, select, textarea)");
+    // The user can have closed the list that the editor is in.
+    for (let list = field?.closest("details"); list; list = list.parentElement?.closest("details")) list.open = true;
+    field?.focus();
   }
   const canAdd = computed(() => !!data.value?.enabled && canWrite.value && !data.value.projectionLimited);
   defineExpose({
@@ -421,14 +427,14 @@
     rescheduling: computed(() => !!appointments.value?.rescheduling),
     shownAppointments: computed(() => appointments.value?.shown),
     openSetup,
-    addPlan: () => openInSetup(() => editPlan()),
+    addPlan: () => openInSetup(!!planDraft.value && !planEditId.value, () => editPlan()),
     addRule: () => {
       const list = data.value?.plans ?? [];
       const plan = list.find(row => row.enabled) ?? list[0];
-      return plan && openInSetup(() => editRule(plan));
+      return plan && openInSetup(!!ruleDraft.value && !ruleEditId.value, () => editRule(plan));
     },
-    addEvent: () => openInSetup(() => editContext()),
-    addCondition: () => openInSetup(() => editCondition()),
+    addEvent: () => openInSetup(!!contextDraft.value && !contextEditId.value, () => editContext()),
+    addCondition: () => openInSetup(!!conditionDraft.value && !conditionEditId.value, () => editCondition()),
     async findRecommendations() {
       openSetup();
       await nextTick();

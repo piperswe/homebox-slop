@@ -337,13 +337,27 @@ function knownSpend(
   return { amount: totalMinor / 10 ** currencyExponent, month: month === dateTo?.slice(0, 7) ? month : "" };
 }
 
-/** Garage amounts have at most this many decimals. */
-const SUM_UNITS = 10 ** GARAGE_MAX_CURRENCY_EXPONENT;
+const DECIMALS = GARAGE_MAX_CURRENCY_EXPONENT;
+
+/** An amount as a whole number of its smallest unit. Intl reads it as it is written, 0.1 as 0.1. */
+function units(amount: number): bigint {
+  const text = amount.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: DECIMALS });
+  const [whole = "0", fraction = ""] = text.split(".");
+  return BigInt(whole + fraction.padEnd(DECIMALS, "0"));
+}
+
+/**
+ * The sum of the amounts, or that divided by a count. Exact until the last step, because
+ * the order of the records must not change how it is rounded.
+ */
+function sumOf(rows: { amount: number }[], count = 1): number {
+  const sum = rows.reduce((total, row) => total + units(row.amount), BigInt(0));
+  const digits = String((sum * BigInt(2) + BigInt(count)) / BigInt(2 * count)).padStart(DECIMALS + 1, "0");
+  return Number(`${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`);
+}
 
 export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string, today: string) {
   const spend = records.flatMap(record => knownSpend(record, currency, today) ?? []);
-  // Whole units, because the order of the records must not change how a sum is rounded.
-  const sum = (rows: typeof spend) => rows.reduce((total, row) => total + Math.round(row.amount * SUM_UNITS), 0);
   const dated = spend.filter(row => row.month);
   const months = new Set(dated.map(row => row.month)).size;
   const evidence = records.filter(record => record.kind === "evidence").length;
@@ -353,7 +367,7 @@ export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: s
     evidence,
     /** Records with a cost that counts. The rest are unknown, estimates, or paid by others. */
     priced: spend.length,
-    total: spend.length ? sum(spend) / SUM_UNITS : null,
-    average: months >= MIN_AVERAGE_MONTHS ? sum(dated) / (SUM_UNITS * months) : null,
+    total: spend.length ? sumOf(spend) : null,
+    average: months >= MIN_AVERAGE_MONTHS ? sumOf(dated, months) : null,
   };
 }

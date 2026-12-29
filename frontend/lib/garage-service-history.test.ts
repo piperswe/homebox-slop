@@ -543,10 +543,14 @@ describe("serviceHistoryStats", () => {
     expect(stats({ log: two, historical: vague })).toMatchObject({ total: 430, average: null });
   });
 
-  test("the order of the records does not change the sums", () => {
-    const costs = [10.2, 21.9, 1.3, 6.9];
-    const log = costs.map((cost, index) => paid(String(index), `2025-0${index + 1}-01`, cost));
-    const newestLast = costs.map((cost, index) => paid(String(index), `2025-0${4 - index}-01`, cost));
-    for (const rows of [log, newestLast]) expect(stats({ log: rows })).toMatchObject({ total: 40.3, average: 10.075 });
+  test.each([
+    [[10.2, 21.9, 1.3, 6.9], 40.3, 10.075],
+    [[1e9, 1e9, 4000000000.01, 1000000000.01], 7000000000.02, 1750000000.005],
+    [[1e22, 0.1, 0.2, 0], 1e22, 2.5e21],
+  ])("the order of the records does not change the sums: %j", (costs, total, average) => {
+    const inOrder = (month: (index: number) => number) =>
+      costs.map((cost, index) => paid(String(index), `2025-0${month(index)}-01`, cost));
+    for (const log of [inOrder(index => index + 1), inOrder(index => 4 - index)])
+      expect(stats({ log })).toMatchObject({ total, average });
   });
 });

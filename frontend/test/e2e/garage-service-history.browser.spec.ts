@@ -528,7 +528,7 @@ test("reads more than a page of each kind in order, and recovers from a failed p
 
 test("does not claim that there is no work when the evidence cannot be read", async ({ page, request }) => {
   const car = await vehicle(request);
-  await car.evidence({ title: "Unread evidence", precision: "unknown" });
+  await car.evidence({ title: "Unread evidence", precision: "day", dateFrom: "2025-05-01", dateTo: "2025-05-01" });
   await page.route(
     url => url.pathname === `${car.root}/service-history` && !url.searchParams.get("historicalCursor"),
     route =>
@@ -539,6 +539,15 @@ test("does not claim that there is no work when the evidence cannot be read", as
   await open(page, car);
   await expect(page.getByRole("alert").filter({ hasText: "history and its totals are incomplete" })).toBeVisible();
   await expect(historyOf(page)).not.toContainText("No completed work yet.");
+  await car.visit({ title: "Read visit", date: "2024-02-01" });
+  await returnToPage(page);
+  // Nor that nothing matches, because the unread record can.
+  await expect(titlesOf(page)).toHaveText(["Read visit"]);
+  await historyOf(page).getByText("Service filters", { exact: true }).click();
+  await page.getByLabel("From date").fill("2025-01-01");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(rowsOf(page)).toHaveCount(0);
+  await expect(historyOf(page)).not.toContainText("No record matches these filters");
 });
 
 test("keeps the history readable when its record metadata or the schedule is unavailable", async ({
@@ -634,6 +643,13 @@ test("keeps setup closed, and starts everything from one described menu", async 
   await expect(setup.getByLabel("Start date")).toBeVisible();
   await addService(page, "Record condition");
   await expect(setup.getByLabel("Observed on")).toBeVisible();
+  // The same choice again leads back to the draft, also when its list was closed.
+  await setup.getByLabel("Condition or measurement name").fill("Unsaved signal");
+  await setup.getByText("Condition reports", { exact: true }).click();
+  await expect(setup.getByLabel("Condition or measurement name")).toBeHidden();
+  await addService(page, "Record condition");
+  await expect(setup.getByLabel("Condition or measurement name")).toBeVisible();
+  await expect(setup.getByLabel("Condition or measurement name")).toHaveValue("Unsaved signal");
   await addService(page, "Find recommendations");
   await expect(page.getByTestId("garage-catalog")).toBeFocused();
   // The recommendations stay open, above the editor.
@@ -930,6 +946,48 @@ test.describe("bookings", () => {
     });
     release.resolve();
     await expect(upcomingOf(page).getByText("Read once", { exact: true })).toHaveCount(1);
+
+    // The failed read can be tried again, and then the booking can be changed.
+    await expect(upcomingOf(page).getByText("Could not load service appointments.")).toBeVisible();
+    reads = 0;
+    await upcomingOf(page).getByRole("button", { name: "Try again", exact: true }).click();
+    await upcomingOf(page).getByRole("button", { name: "Reschedule" }).click();
+    await expect(upcomingOf(page).getByRole("button", { name: "Save appointment" })).toBeEnabled();
+  });
+
+  test("keeps a booking when a later answer is cut short, and recovers", async ({ page, request }) => {
+    const { car } = await booked(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    let cut = true;
+    await page.route(isBookings(car.root), route =>
+      cut ? route.fulfill({ contentType: "application/json", body: "[" }) : route.continue()
+    );
+    await returnToPage(page);
+    await expect(upcoming.getByText("Could not load service appointments.")).toBeVisible();
+    await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+    cut = false;
+    await returnToPage(page);
+    await expect(upcoming.getByText("Could not load service appointments.")).toHaveCount(0);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+  });
+
+  test("stops reading bookings when a page leads back to itself", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    const { items } = await car.read(`${car.root}/appointments`);
+    const past = { ...items[0], id: crypto.randomUUID(), state: "cancelled", name: "Past booking" };
+    let reads = 0;
+    await page.route(isBookings(car.root), route => {
+      reads++;
+      return route.fulfill({ json: { items: [past], bookedTargets: [], nextCursor: booking.id } });
+    });
+    await open(page, car);
+    await expect(upcomingOf(page).getByText("Past appointments (1)")).toBeVisible();
+    // The booking that is on no page is still shown from the log.
+    await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(reads).toBeLessThanOrEqual(3);
   });
 
   test("lists a saved visit although its form was left while saving", async ({ page, request }) => {
