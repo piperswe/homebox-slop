@@ -51,6 +51,12 @@ Fix: on a reload the line stays for screen readers but takes no room. `Appointme
 
 `garage-settings:1272` ("a collection feature response cannot enable Garage after switching collections") is repeated on builds from before #1575, with #1575, and of current `main`, each with the spec of its own revision, chosen by title, and with `--retries=0`.
 
+Results in Firefox, first attempts only, with the pointer events recorded: 18 of 300 clicks lost on `main` (`c77036b72`), 5 of 300 before #1575, 0 of 300 with the fix. The collection switch: 37 to 40 of 40 passed per browser before #1575, 40 of 40 in every browser with it and on `main`.
+
+## A required list that Firefox kept invalid
+
+Found while testing the shared invoice in Firefox, and already on `main` since #1575: press Save without an operation, choose one, press Save again, and nothing happens. The hidden select in `Form/Select.vue` changed the value of its only option. Firefox then reports the select as valid but still matches `:invalid`, and `validateServiceForm` asks with that selector. The option is now replaced instead, which all three browsers follow.
+
 ## Tests
 
 - Existing Garage specs: `selectOption` becomes `choose`, with assertions as strict as before. `choose` expects the new value at once, so choices that ask first, or that remove their own control, use a new helper `pick`, which only clicks the option. Where a spec counts `<option>` elements it reads the offered list. The draft and concurrency tests in `garage-service-history.browser.spec.ts` are not changed, but it gains the test of the held button.
