@@ -117,7 +117,7 @@
           {{ $t("pages.label_templates.subtitle", { count: templates.length, shared: sharedCount }) }}
         </p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <Button variant="outline" as-child>
           <NuxtLink to="/label-templates/queue">
             <MdiPrinterPos class="mr-2" />
