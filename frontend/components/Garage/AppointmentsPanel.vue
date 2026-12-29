@@ -165,6 +165,7 @@
         ]
       : [{ past: false, rows: rows.value }]
   );
+  const editing = computed(() => !!draft.value && props.canWrite && !!current.value && !props.projectionLimited);
   const bookable = computed(() => new Set(candidates.value.map(status => key(status.occurrence))));
   let followed: typeof props.log;
   const cursors = new Set<string>();
@@ -429,14 +430,14 @@
       </Button>
     </div>
     <!-- On a reload it takes no room, or the page would move under a pointer that is pressing a button. -->
-    <p v-if="loading" role="status" :class="nothingListed || !(rows.length || draft) ? 'text-sm' : 'sr-only'">
+    <p
+      v-if="loading"
+      role="status"
+      :class="!nothingListed && (editing || groups.some(group => group.rows.length)) ? 'sr-only' : 'text-sm'"
+    >
       {{ t("global.loading") }}
     </p>
-    <form
-      v-if="draft && canWrite && current && !projectionLimited"
-      class="space-y-3 rounded-md border p-3"
-      @submit.prevent="save"
-    >
+    <form v-if="draft && editing" class="space-y-3 rounded-md border p-3" @submit.prevent="save">
       <fieldset :disabled="busy" class="space-y-3">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">

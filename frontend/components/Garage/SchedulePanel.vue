@@ -67,6 +67,11 @@
   const history = shallowRef<ServiceHistoryPage>();
   const historyLoading = ref(false);
   const historyError = ref(false);
+  /** Whether older work can be read. A reload leaves it as it was until it has an answer. */
+  const moreWork = ref(false);
+  watch(history, page => {
+    if (page) moreWork.value = !!(page.nextVisit || page.nextHistorical);
+  });
   const loading = ref(false);
   const loadError = ref(false);
   const busy = ref(false);
@@ -1073,12 +1078,12 @@
           />
         </label>
         <template v-if="occurrenceDecision === 'complete'">
-          <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">
+          <p v-if="historyLoading" role="status" :class="loading ? 'sr-only' : 'text-sm text-muted-foreground'">
             {{ t("service_log.loading") }}
           </p>
           <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
           <Button
-            v-if="historyError || history?.nextVisit || history?.nextHistorical"
+            v-if="historyError || moreWork"
             type="button"
             variant="outline"
             class="w-fit"
