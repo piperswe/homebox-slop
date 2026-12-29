@@ -17,6 +17,7 @@ type EntitySelection struct {
 	IsLocation bool      `json:"isLocation" sql:"is_location"`
 }
 
+// EntityIDPage contains a bounded page of matching IDs and the full match count.
 type EntityIDPage struct {
 	IDs   []uuid.UUID `json:"ids"`
 	Total int         `json:"total"`
