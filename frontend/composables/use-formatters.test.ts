@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fmtActivityDate,
+  isRecordedDate,
   fmtDate,
   fmtDateRange,
   fmtDayTime,
@@ -54,6 +55,10 @@ describe.each(["America/Los_Angeles", "UTC", "Pacific/Kiritimati"])("dates in %s
     expect(show("disposition", "unknown")).toBe("Apr 15, 2020");
     expect(show("reading", "day")).toBe("Apr 15, 2020");
     expect(show("enabled", "instant")).toBe("Apr 15, 2020");
+    expect(isRecordedDate({ kind: "sold", precision: "unknown" })).toBe(true);
+    expect(isRecordedDate({ kind: "reading", precision: "instant" })).toBe(true);
+    expect(isRecordedDate({ kind: "sold", precision: "day" })).toBe(false);
+    expect(isRecordedDate({ kind: "enabled", precision: "instant" })).toBe(false);
   });
 });
 

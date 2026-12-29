@@ -296,9 +296,6 @@
         "parent_location": "Üst Konum",
         "search_location": "Konumları Ara",
         "select_location": "Konumu Seç"
-      },
-      "tree": {
-        "no_locations": "Henüz konum yok. Yeni bir konum eklemek için Oluştur düğmesini kullanın."
       }
     },
     "quick_menu": {

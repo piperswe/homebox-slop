@@ -669,9 +669,6 @@
         "parent_location": "Overordnet placering",
         "search_location": "Søg efter placeringer",
         "select_location": "Vælg en placering / rum"
-      },
-      "tree": {
-        "no_locations": "Ingen tilgængelige placeringer. Brug opret-knappen for at tilføje en placering."
       }
     },
     "quick_menu": {

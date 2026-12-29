@@ -193,6 +193,14 @@ describe("the other languages", () => {
         ([key, message]) => !parse(message).args.every(name => parse(english[key]!).args.includes(name))
       );
       expect(wrong.map(([key, message]) => `${key}: ${message}`).join("\n")).toBe("");
+      // The code gives text for a plain argument, and text formatted as a number is "NaN".
+      const formats = (message: string) => message.match(/\{\s*\w+\s*,\s*(number|date|time)\b/g) ?? [];
+      const squash = (text: string) => text.replace(/\s/g, "");
+      const formatted = Object.entries(messages).filter(
+        ([key, message]) =>
+          !formats(message).every(format => formats(english[key]!).map(squash).includes(squash(format)))
+      );
+      expect(formatted.map(([key, message]) => `${key}: ${message}`).join("\n")).toBe("");
     });
   }
 });

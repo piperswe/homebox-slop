@@ -236,9 +236,6 @@
                 "parent_location": "الموقع الأب",
                 "search_location": "البحث في المواقع",
                 "select_location": "اختر موقعًا"
-            },
-            "tree": {
-                "no_locations": "لا توجد مواقع متاحة. استخدم زر الإنشاء لإضافة موقع جديد."
             }
         },
         "quick_menu": {

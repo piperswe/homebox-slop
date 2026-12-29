@@ -48,6 +48,14 @@ async function newLocation(request: APIRequestContext, headers: Headers, name: s
   return create(request, headers, { name, entityTypeId: types.find(type => type.isLocation)!.id });
 }
 
+async function makeVehicle(request: APIRequestContext, headers: Headers, id: string) {
+  const vehicle = await request.put(`/api/v1/entities/${id}/vehicle`, {
+    headers,
+    data: { kind: "automobile", requestKey: crypto.randomUUID() },
+  });
+  expect(vehicle.ok(), await vehicle.text()).toBeTruthy();
+}
+
 /** A plain cable with a USB-C plug at each end. */
 const cableProfile = () => ({
   kind: "cable",
@@ -73,11 +81,7 @@ test("every kind of item has the shared tabs first and old links open the same d
   });
   expect(profile.ok(), await profile.text()).toBeTruthy();
   const car = await create(request, headers, { name: "Estate car" });
-  const vehicle = await request.put(`/api/v1/entities/${car}/vehicle`, {
-    headers,
-    data: { kind: "automobile", requestKey: crypto.randomUUID() },
-  });
-  expect(vehicle.ok(), await vehicle.text()).toBeTruthy();
+  await makeVehicle(request, headers, car);
 
   const shared = ["Overview", "Attachments", "Maintenance"];
   const selected = page.getByRole("tab", { selected: true }).first();
@@ -151,13 +155,14 @@ test.describe("west of UTC", () => {
     await expect(panel.getByText("$0.00").first()).toBeVisible();
     await page.goto(`/item/${unknown}?tab=financial`);
     await expect(panel.getByText("05.03.2024")).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Purchase price", exact: true })).toBeVisible();
     await expect(panel).not.toContainText("$0.00");
 
     await page.goto(`/location/${room}`);
     await page.getByRole("button", { name: "Table", exact: true }).click();
     const row = (name: string) => page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
     await expect(row("Gift vase")).toContainText("$0.00");
-    await expect(row("Old lamp")).toBeVisible();
+    await expect(row("Old lamp")).toContainText("—");
     await expect(row("Old lamp")).not.toContainText("$0.00");
 
     await page.goto("/profile");
@@ -213,11 +218,7 @@ test("a service rule without an interval and maintenance without a date say what
 }) => {
   const headers = await signIn(page, request);
   const id = await create(request, headers, { name: "Generator" });
-  const vehicle = await request.put(`/api/v1/entities/${id}/vehicle`, {
-    headers,
-    data: { kind: "automobile", requestKey: crypto.randomUUID() },
-  });
-  expect(vehicle.ok(), await vehicle.text()).toBeTruthy();
+  await makeVehicle(request, headers, id);
   await page.goto(`/item/${id}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await addService(page, "Add plan");
@@ -292,7 +293,7 @@ test("a cable with tests says why its connectors cannot change", async ({ page, 
   await expect(page.getByText(/topology/i)).toHaveCount(0);
 });
 
-test("a field shows its limit only near the end and says when a value is too short", async ({ page, request }) => {
+test("a field shows its limit only near the end, and says when a value is too short", async ({ page, request }) => {
   await signIn(page, request);
   await page.goto("/home");
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
@@ -303,6 +304,15 @@ test("a field shows its limit only near the end and says when a value is too sho
   await expect(dialog.getByText(/\d+\/255/)).toHaveCount(0);
   await name.fill("x".repeat(240));
   await expect(dialog.getByText("240/255")).toBeVisible();
+
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Change password", exact: true }).click();
+  const password = page.getByRole("dialog").getByLabel("New password", { exact: true });
+  await expect(page.getByText(/^Enter at least/)).toHaveCount(0);
+  await password.fill("abc");
+  await expect(page.getByText("Enter at least 6 characters.", { exact: true })).toBeVisible();
+  await password.fill("abcdefgh");
+  await expect(page.getByText(/^Enter at least/)).toHaveCount(0);
 });
 
 test("the browser tab names the page, also after moving between pages", async ({ page, request }) => {
@@ -312,7 +322,7 @@ test("the browser tab names the page, also after moving between pages", async ({
   for (const [path, title] of [
     ["/home", "Home"],
     ["/search", "Search"],
-    ["/collection/settings", "General"],
+    ["/collection/settings", "Collection settings"],
     ["/collection/entity-types", "Item types"],
     [`/item/${id}`, "Kettle"],
     [`/item/${id}/edit`, "Edit: Kettle"],
@@ -341,4 +351,95 @@ test("Diagnostics shows the version to a visitor and copes without a server", as
   await page.route("**/api/v1/status*", route => route.abort());
   await page.reload();
   await expect(card.locator("dd").first()).toHaveText("—");
+});
+
+test("a vehicle sold on an unknown date does not show the day of the last edit as the sale", async ({
+  page,
+  request,
+}) => {
+  const headers = await signIn(page, request);
+  const car = await create(request, headers, { name: "Sold car" });
+  await makeVehicle(request, headers, car);
+  const { updatedAt } = await (await request.get(`/api/v1/entities/${car}`, { headers })).json();
+  const sold = await request.put(`/api/v1/entities/${car}/ownership-costs/disposition`, {
+    headers,
+    data: {
+      kind: "sale",
+      precision: "unknown",
+      expectedUpdatedAt: updatedAt,
+      requestKey: crypto.randomUUID(),
+      reviewDisposition: true,
+    },
+  });
+  expect(sold.ok(), await sold.text()).toBeTruthy();
+  await page.goto(`/item/${car}`);
+  await expect(page.getByRole("button", { name: /^Recent activity/ })).toHaveText(/ · Recorded \w{3} \d{1,2}, \d{4}$/);
+});
+
+test("Back returns to the warranties of a vehicle", async ({ page, request }) => {
+  const headers = await signIn(page, request);
+  const car = await create(request, headers, { name: "Estate car" });
+  await makeVehicle(request, headers, car);
+  await page.goto(`/item/${car}?tab=ownership&section=warranties`);
+  const warranties = page.getByRole("button", { name: "Warranties", exact: true });
+  await expect(warranties).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Registration and inspections", exact: true }).click();
+  await expect(warranties).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("tab", { name: "Overview", exact: true }).click();
+  await expect(page).not.toHaveURL(/section=/);
+  await page.goBack();
+  await expect(warranties).toHaveAttribute("aria-pressed", "true");
+});
+
+test("reversing a cut shows the price that goes back to an empty spool", async ({ page, request }) => {
+  const headers = await signIn(page, request);
+  const id = await create(request, headers, { name: "Wire spool" }, { purchasePrice: 10 });
+  const url = `/api/v1/entities/${id}`;
+  const send = async (path: string, data: object) => {
+    const response = await request.fetch(url + path, {
+      method: path === "/cable-profile" ? "PUT" : "POST",
+      headers,
+      data: { requestKey: crypto.randomUUID(), ...data },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const revision = async () => (await (await request.get(`${url}/wire-stock`, { headers })).json()).revision;
+  await send("/cable-profile", {
+    expectedRevision: 0,
+    profile: { ...cableProfile(), kind: "bulk_wire_spool", endpoints: [] },
+  });
+  await send("/wire-stock", {
+    expectedRevision: await revision(),
+    restock: false,
+    remainingMm: 1000,
+    correctsId: null,
+    source: "Tape",
+  });
+  const cut = {
+    requestKey: crypto.randomUUID(),
+    expectedRevision: await revision(),
+    leadId: crypto.randomUUID(),
+    reverseId: null,
+    shareBps: null,
+    name: "Lead",
+    lengthMm: 1000,
+    wasteMm: 0,
+    source: "Ruler",
+    confirm: null,
+  };
+  await send("/wire-cuts", { ...cut, confirm: await send("/wire-cuts", cut) });
+
+  // An older cut left a 0 that nobody confirmed.
+  const { parent: _parent, tags: _tags, ...full } = await (await request.get(url, { headers })).json();
+  expect(full).toMatchObject({ purchasePrice: 0, purchasePriceKnown: true });
+  const forgot = await request.put(url, { headers, data: { ...full, tagIds: [], setPurchasePriceKnown: false } });
+  expect(forgot.ok(), await forgot.text()).toBeTruthy();
+
+  await page.goto(`/item/${id}?tab=stock`);
+  await page.getByText("Cut wire", { exact: true }).click();
+  await page.getByText("Reverse the latest cut recorded in error").click();
+  await page.getByLabel("Reason for reversal").fill("Never cut");
+  await page.getByRole("button", { name: "Preview reversal" }).click();
+  await expect(page.getByText(/Purchase price · lead \$0\.00 · spool \$10\.00/)).toBeVisible();
 });

@@ -150,6 +150,11 @@ export function fmtKnownDate({ precision, dateFrom, dateTo }: KnownDate): string
 
 type ActivityEvent = { kind: string; at: string | Date; precision?: string | null };
 
+/** Whether an activity's own date is only the day on which it was recorded. */
+export function isRecordedDate({ kind, precision }: Pick<ActivityEvent, "kind" | "precision">): boolean {
+  return kind === "historical" || kind === "reading" || !["instant", "day"].includes(precision ?? "");
+}
+
 /**
  * Garage activity has calendar days and instants in the same field. A purchase,
  * finished work and a sale on a known day are days. The rest say when something was

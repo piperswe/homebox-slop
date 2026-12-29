@@ -288,9 +288,6 @@
                 "parent_location": "母位置",
                 "search_location": "搜尋位置",
                 "select_location": "選擇一個位置"
-            },
-            "tree": {
-                "no_locations": "無可用位置。點選「建立」以建立新位置。"
             }
         },
         "quick_menu": {

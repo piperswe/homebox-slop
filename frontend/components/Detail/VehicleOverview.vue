@@ -165,7 +165,11 @@
       <span v-if="context.activityUnavailable">{{ t("garage.load_error") }}</span>
       <span v-for="event in detail.activity.slice(0, 1)" :key="event.at.toString()">
         {{ event.name || t("garage.events." + event.kind) }} ·
-        {{ fmtKnownDate(event) || fmtActivityDate(event, detail.timeZone) }}
+        <template v-if="fmtKnownDate(event)">{{ fmtKnownDate(event) }}</template>
+        <template v-else>
+          <template v-if="isRecordedDate(event)">{{ t("detail_tabs.recorded") }}</template>
+          {{ fmtActivityDate(event, detail.timeZone) }}
+        </template>
       </span>
     </button>
     <p v-if="privateError" role="alert">{{ $t("garage.load_error") }}</p>

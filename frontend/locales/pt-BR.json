@@ -297,9 +297,6 @@
                 "parent_location": "Local Pai",
                 "search_location": "Procurar Locais",
                 "select_location": "Selecionar um Local"
-            },
-            "tree": {
-                "no_locations": "Nenhum local disponível. Use o botão criar para adicionar um novo local."
             }
         },
         "quick_menu": {

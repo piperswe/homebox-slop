@@ -314,9 +314,6 @@
                 "parent_location": "Localização principal",
                 "search_location": "Pesquisar Localizações",
                 "select_location": "Selecionar uma Localização"
-            },
-            "tree": {
-                "no_locations": "Sem localizações disponíveis. Utilize o botão Criar para adicionar um novo local."
             }
         },
         "quick_menu": {

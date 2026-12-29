@@ -105,9 +105,6 @@
                 "parent_location": "Glavna lokacija",
                 "search_location": "Iskanje po lokacijah",
                 "select_location": "Izberite lokacijo"
-            },
-            "tree": {
-                "no_locations": "Ni razpoložljivih lokacij. Dodaj novo lokacije preko \n `<`span class=\"link-primary\"`>`Ustvari`<`/span`>` gumba v navigacijski vrstici."
             }
         },
         "quick_menu": {

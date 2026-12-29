@@ -292,9 +292,6 @@
                 "parent_location": "Lleoliad Rhiant",
                 "search_location": "Lleoliadau Chwilio",
                 "select_location": "Dewis Lleoliad"
-            },
-            "tree": {
-                "no_locations": "Dim Lleoliadau ar gael. Defnyddiwch y botwm Creu i ychwanegu lleoliad newydd."
             }
         },
         "quick_menu": {

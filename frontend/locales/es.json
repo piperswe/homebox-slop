@@ -323,9 +323,6 @@
         "parent_location": "Ubicación Principal",
         "search_location": "Buscar Ubicaciones",
         "select_location": "Elegir una Ubicación"
-      },
-      "tree": {
-        "no_locations": "No hay ubicaciones disponibles. Utiliza el botón Crear para añadir una nueva ubicación."
       }
     },
     "quick_menu": {

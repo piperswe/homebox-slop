@@ -975,7 +975,7 @@
         "select_location": "Select a location"
       },
       "tree": {
-        "no_locations": "No locations yet. Use “Add” to make one."
+        "no_locations": "No locations yet."
       }
     },
     "quick_menu": {

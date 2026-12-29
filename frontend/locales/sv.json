@@ -296,9 +296,6 @@
                 "parent_location": "Överordnad Plats",
                 "search_location": "Sök Platser",
                 "select_location": "Välj en plats"
-            },
-            "tree": {
-                "no_locations": "Inga platser tillgängliga. Lägg till nya platser via Skapa-knappen."
             }
         },
         "quick_menu": {

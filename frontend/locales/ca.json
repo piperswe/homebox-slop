@@ -378,9 +378,6 @@
                 "parent_location": "Ubicació pare",
                 "search_location": "Buscar Ubicacions",
                 "select_location": "Escollir una Ubicació"
-            },
-            "tree": {
-                "no_locations": "No hi ha ubicacions disponibles. Afegiu ubicacions amb el botó'<span class=\"link-primary\">'Crea'</span>' a la barra de navegació."
             }
         },
         "quick_menu": {

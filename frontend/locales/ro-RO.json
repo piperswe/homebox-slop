@@ -192,9 +192,6 @@
         "location": {
             "selector": {
                 "parent_location": "Locație Părinte"
-            },
-            "tree": {
-                "no_locations": "Nu există locații disponibile. Folosește butonul 'Crează' pentru a adăuga o locație nouă."
             }
         }
     },

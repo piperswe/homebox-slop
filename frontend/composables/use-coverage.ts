@@ -10,7 +10,7 @@ export function useCoverage(includeGarage = false) {
   const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<CoverageItem[] | null>(null);
   const failed = ref(false);
-  const money = shallowRef<(value: MoneyAmount) => string>(value => String(value));
+  const money = shallowRef<(value: MoneyAmount) => string>(value => fmtMoney(value, ""));
   const { today, refresh: refreshToday } = useToday();
   const garage = shallowRef<GarageWarrantyOverview | null>(null);
 
@@ -81,7 +81,7 @@ export function useCoverage(includeGarage = false) {
       items.value = null;
       garage.value = null;
       failed.value = false;
-      money.value = value => String(value);
+      money.value = value => fmtMoney(value, "");
       reload();
     },
     { flush: "sync" }

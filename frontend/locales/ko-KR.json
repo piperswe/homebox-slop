@@ -284,9 +284,6 @@
                 "parent_location": "상위 위치",
                 "search_location": "위치 검색",
                 "select_location": "위치 선택"
-            },
-            "tree": {
-                "no_locations": "사용 가능한 위치가 없습니다. [생성] 버튼을 클릭하여 새로운 위치를 추가해 주세요."
             }
         },
         "quick_menu": {

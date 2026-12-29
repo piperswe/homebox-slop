@@ -665,9 +665,6 @@
                 "parent_location": "父位置",
                 "search_location": "搜索位置",
                 "select_location": "选择一个位置"
-            },
-            "tree": {
-                "no_locations": "没有可用的位置。点击创建按钮新增位置。"
             }
         },
         "quick_menu": {

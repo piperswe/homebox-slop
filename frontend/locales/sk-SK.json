@@ -665,9 +665,6 @@
                 "parent_location": "Miesto nadradenej položky",
                 "search_location": "Prehľadávať miesta",
                 "select_location": "Vyberte miesto"
-            },
-            "tree": {
-                "no_locations": "Nie sú k dispozícii žiadne miesta. Na pridanie nového miesta použite tlačidlo Vytvoriť."
             }
         },
         "quick_menu": {

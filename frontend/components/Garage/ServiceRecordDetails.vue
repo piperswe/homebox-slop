@@ -158,7 +158,9 @@
             ? decimal(answer.value)
             : field?.type === "boolean" && ["true", "false"].includes(answer.value)
               ? t(answer.value === "true" ? "service_log.answer_yes" : "service_log.answer_no")
-              : answer.value;
+              : field?.type === "date"
+                ? fmtDate(answer.value) || answer.value
+                : answer.value;
         return { id, label, value, unit: answer.unit };
       });
   }

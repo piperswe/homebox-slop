@@ -341,9 +341,6 @@
                 "parent_location": "Ubicazione padre",
                 "search_location": "Cerca posizioni",
                 "select_location": "Seleziona una posizione"
-            },
-            "tree": {
-                "no_locations": "Nessuna posizione disponibile. Usa il tasto Crea per aggiungere una nuova posizione."
             }
         },
         "quick_menu": {

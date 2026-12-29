@@ -406,9 +406,6 @@
                 "parent_location": "Hoofd locatie",
                 "search_location": "Zoek locaties",
                 "select_location": "Selecteer een locatie"
-            },
-            "tree": {
-                "no_locations": "Geen locaties beschikbaar. Gebruik de Maak knop om een nieuwe locatie toe te voegen."
             }
         },
         "quick_menu": {

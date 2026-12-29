@@ -85,9 +85,6 @@
             }
         },
         "location": {
-            "tree": {
-                "no_locations": "ไม่มีตำแหน่งที่ตั้ง โปรดเพิ่มตำแหน่งที่ตั้งใหม่โดยคลิกปุ่ม\n'<span class=\"link-primary\">'สร้าง'</span>'บนแถบนำทาง"
-            }
         },
         "quick_menu": {
             "no_results": "ไม่พบผลลัพธ์",

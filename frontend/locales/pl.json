@@ -655,9 +655,6 @@
                 "parent_location": "Nadrzędna lokalizacja",
                 "search_location": "Szukaj Lokalizacji",
                 "select_location": "Wybierz lokalizację"
-            },
-            "tree": {
-                "no_locations": "Brak dostępnych lokalizacji. Kliknij przycisk Utwórz, aby dodać nową lokalizację."
             }
         },
         "quick_menu": {

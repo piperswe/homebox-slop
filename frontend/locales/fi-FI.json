@@ -243,9 +243,6 @@
                 "parent_location": "Sijainti",
                 "search_location": "Etsi sijaintia",
                 "select_location": "Valitse sijainti"
-            },
-            "tree": {
-                "no_locations": "Sijainteja ei saatavilla. Klikkaa Luo-painiketta lisätäksesi uuden sijainnin."
             }
         },
         "quick_menu": {

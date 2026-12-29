@@ -520,9 +520,6 @@
         "parent_location": "Overordnet plassering",
         "search_location": "Søk etter lokasjoner",
         "select_location": "Velg en plassering"
-      },
-      "tree": {
-        "no_locations": "Ingen lokasjoner tilgjengelig. Trykk på Opprett for å legge til en lokasjon."
       }
     },
     "quick_menu": {
@@ -1336,7 +1333,6 @@
       "load_details": "Kunne ikke laste kabeldetaljene.",
       "edit_profile": "Rediger kabelprofil",
       "add_profile": "Legg til kabelprofil",
-      "item_summary": "{name} · Antall {count, number} · Kjøpspris {price, number}",
       "ambiguous_template": "Fant flere kontakttyper. Velg en mal.",
       "hint_template": "Fant bare en antydning om kontakt. Sjekk den andre enden.",
       "possible_template": "Mulig mal · {name}",

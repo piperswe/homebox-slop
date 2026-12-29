@@ -176,9 +176,6 @@
                 "parent_location": "Lokasi Induk",
                 "search_location": "Mencari Lokasi",
                 "select_location": "Pilih lokasi"
-            },
-            "tree": {
-                "no_locations": "Tidak ada lokasi yang tersedia. Tambahkan lokasi melalui tombol\n'<span class=\"link-primary\">'Buat'</span>' menu navigasi."
             }
         },
         "quick_menu": {

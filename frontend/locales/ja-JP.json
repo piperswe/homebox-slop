@@ -669,9 +669,6 @@
         "parent_location": "親ロケーション",
         "search_location": "ロケーションを検索",
         "select_location": "ロケーションを選択"
-      },
-      "tree": {
-        "no_locations": "利用可能なロケーションがありません。「作成」ボタンから新しいロケーションを追加してください。"
       }
     },
     "quick_menu": {

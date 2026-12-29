@@ -296,9 +296,6 @@
                 "parent_location": "Pirminė vieta",
                 "search_location": "Ieškoti vietų",
                 "select_location": "Pasirinkti vietą"
-            },
-            "tree": {
-                "no_locations": "Nėra pasiekiamų vietų. Norėdami pridėti naują vietą, naudokite mygtuką „Sukurti“."
             }
         },
         "quick_menu": {

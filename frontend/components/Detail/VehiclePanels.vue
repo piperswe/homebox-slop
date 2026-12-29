@@ -178,7 +178,14 @@
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('ownership')" value="ownership" class="space-y-4">
     <slot name="financial" />
-    <OwnershipPanel ref="coverage" mode="coverage" :item-id="id" show-offline @item-changed="emit('refresh')" />
+    <OwnershipPanel
+      ref="coverage"
+      mode="coverage"
+      :item-id="id"
+      :requested="activeTab === 'ownership' ? section : undefined"
+      show-offline
+      @item-changed="emit('refresh')"
+    />
     <OwnershipCostPanel
       ref="ownershipPanel"
       :item-id="id"

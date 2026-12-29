@@ -129,6 +129,10 @@
     const { plan } = pending.value!;
     return fmtMinorMoney(minor, plan.decimals, plan.currency);
   }
+  // A recorded price stays recorded when it is shared out or put back, also where the share is 0.
+  const priceRecorded = computed(
+    () => props.priceKnown || !!pending.value?.plan.output.purchase || !!pending.value?.plan.spool.purchase
+  );
   const cableDestination = useCableDestination();
 </script>
 <template>
@@ -232,8 +236,8 @@
           </p>
           <p v-if="!reverse">The new bare lead includes the cost of trimming waste.</p>
           <p>
-            Purchase price · lead {{ amount(priceKnown ? pending.plan.output.purchase : null) }} · spool
-            {{ amount(priceKnown ? pending.plan.spool.purchase : null) }}
+            Purchase price · lead {{ amount(priceRecorded ? pending.plan.output.purchase : null) }} · spool
+            {{ amount(priceRecorded ? pending.plan.spool.purchase : null) }}
           </p>
           <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
             Market value · lead {{ amount(pending.plan.output.market) }} · spool

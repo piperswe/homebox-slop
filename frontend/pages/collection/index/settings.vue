@@ -11,6 +11,7 @@
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import type { CurrenciesCurrency, Group } from "~~/lib/api/types/data-contracts";
+  import { collectionRequestError } from "~/composables/use-collection-members";
   import { loadCurrencyDecimals } from "~/composables/utils";
 
   definePageMeta({
@@ -19,7 +20,7 @@
 
   const { t } = useI18n();
 
-  usePageTitle(() => t("collection.tabs.settings"));
+  usePageTitle(() => t("collection.manage_collection"));
 
   const api = useUserApi();
   const garageNavigation = useGarageNavigation();
@@ -92,7 +93,7 @@
       const res = await api.group.get(collectionId, false, signal);
       if (signal.aborted) return;
       if (res.error || !res.data) {
-        const msg = t("errors.api_failure") + String(res.error ?? "");
+        const msg = collectionRequestError(res, t("errors.api_failure"));
         error.value = msg;
         toast.error(msg);
         return;

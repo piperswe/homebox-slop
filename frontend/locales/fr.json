@@ -586,9 +586,6 @@
                 "parent_location": "Emplacement parent",
                 "search_location": "Rechercher des emplacements",
                 "select_location": "Choisir un emplacement"
-            },
-            "tree": {
-                "no_locations": "Aucun emplacement disponible. Utilisez le bouton Créer pour ajouter un nouvel emplacement."
             }
         },
         "quick_menu": {

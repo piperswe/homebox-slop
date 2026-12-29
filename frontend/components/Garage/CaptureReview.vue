@@ -4,7 +4,7 @@
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
-  import { inputUsageDecimal } from "~/lib/garage-usage";
+  import { inputUsageDecimal, usageDecimal } from "~/lib/garage-usage";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
   import { GarageDispositionKind } from "~/lib/api/types/data-contracts";
@@ -186,6 +186,12 @@
             existing.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "")
           : incoming.trim().toLowerCase() !== existing.trim().toLowerCase()),
     }));
+  }
+  /** A value as this page shows it. What is compared and sent stays as it is. */
+  function written(kind = "", value = "") {
+    if (kind === "date") return fmtDate(value) || value;
+    if (kind === "total" && /^\d+(\.\d+)?$/.test(value)) return usageDecimal(value, getLocaleCode());
+    return value;
   }
   const reuseKeys = new Map<string, string>();
   function reuse(candidate: InvoiceCandidate) {
@@ -601,7 +607,7 @@
           <div v-for="(suggestion, index) in draft.fields" :key="index" class="grid gap-1 border-b py-1 sm:grid-cols-2">
             <dt>{{ t(`capture.fields.${suggestion.kind}`) }} · {{ t("capture.page", { page: suggestion.page }) }}</dt>
             <dd class="break-words">
-              {{ suggestion.value }}
+              {{ written(suggestion.kind, suggestion.value) }}
               <span v-if="suggestion.uncertain" class="font-medium">({{ t("capture.uncertain") }})</span>
             </dd>
           </div>
@@ -631,7 +637,7 @@
                 { value: '', label: t('capture.choose_appointment') },
                 ...appointments.map(booking => ({
                   value: booking.id,
-                  label: `${booking.name} · ${booking.scheduledDate}`,
+                  label: `${booking.name} · ${fmtDate(booking.scheduledDate)}`,
                 })),
               ]"
             />
@@ -797,8 +803,12 @@
                   {{ t("capture.fields." + pair.key) }}
                   <strong v-if="pair.different"> · {{ t("capture.matches.check") }}</strong>
                 </dt>
-                <dd class="min-w-0 break-words">{{ pair.incoming || t("capture.matches.missing") }}</dd>
-                <dd class="min-w-0 break-words">{{ pair.existing || t("capture.matches.missing") }}</dd>
+                <dd class="min-w-0 break-words">
+                  {{ written(pair.key, pair.incoming) || t("capture.matches.missing") }}
+                </dd>
+                <dd class="min-w-0 break-words">
+                  {{ written(pair.key, pair.existing) || t("capture.matches.missing") }}
+                </dd>
               </div>
             </dl>
             <p>{{ t(candidate.linked ? "capture.matches.linked" : "capture.matches.link") }}</p>

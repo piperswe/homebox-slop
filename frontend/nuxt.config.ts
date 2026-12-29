@@ -219,8 +219,8 @@ export default defineNuxtConfig({
       enabled: false,
     },
     manifest: {
-      name: "Homebox",
-      short_name: "Homebox",
+      name: "HomeBox",
+      short_name: "HomeBox",
       description: "Home Inventory App",
       theme_color: "#5b7f67",
       start_url: "./home",

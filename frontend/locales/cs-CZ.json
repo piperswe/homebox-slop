@@ -665,9 +665,6 @@
                 "parent_location": "Nadřazené umístění",
                 "search_location": "Hledat umístění",
                 "select_location": "Vybrat umístění"
-            },
-            "tree": {
-                "no_locations": "Nejsou dostupná žádná umístění. Pomocí tlačítka Vytvořit přidejte nové umístění."
             }
         },
         "quick_menu": {
