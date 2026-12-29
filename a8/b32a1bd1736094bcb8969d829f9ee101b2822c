@@ -1,0 +1,42 @@
+frontend/lib/garage-service-history.ts
+  s_07a18cadcf9dc4::t_5793e76ea19846 31-32,91,201
+  s_07a18cadcf9dc4::t_f883d68ea5f3ca 202
+  s_07a18cadcf9dc4::t_8b549914ff98f8 40,110,185-188,196-198,311-315,325-326,334-335
+  s_07a18cadcf9dc4::t_efd4d545c4335a 53-61
+frontend/components/Garage/AppointmentsPanel.vue
+  s_07a18cadcf9dc4::t_8b549914ff98f8 120-135,165-168
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_07a18cadcf9dc4::t_efd4d545c4335a 11-12,68,71,75,154-159,175-182,184,224-225,248,251,253,268-269,328-335,352-366,369-376,522-524,544-554,628-651,653-661,666-673
+  s_07a18cadcf9dc4::t_52aa1017d5e660 185-189,226-231,233-234,252,256-259,270-275,367-368,652,662-665
+  s_07a18cadcf9dc4::t_4786a661f2b7b6 254-255
+  s_07a18cadcf9dc4::t_e2b3551c400ac7 674
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_07a18cadcf9dc4::t_efd4d545c4335a 780-782,784-800
+frontend/components/Garage/VehicleService.vue
+  s_07a18cadcf9dc4::t_5793e76ea19846 72
+  s_07a18cadcf9dc4::t_8b549914ff98f8 35,71,73,98-99,135,152-158,183,232-244
+frontend/components/Maintenance/ListView.vue
+  s_07a18cadcf9dc4::t_8b549914ff98f8 250-251
+frontend/lib/garage-service-history.test.ts
+  s_07a18cadcf9dc4::t_8b549914ff98f8 102,127,298,300-322,492,517,520
+  s_07a18cadcf9dc4::t_f883d68ea5f3ca 135,182,373
+  s_07a18cadcf9dc4::t_14ccefb08ded1e 299
+frontend/components/Garage/SchedulePanel.vue
+  s_07a18cadcf9dc4::t_8b549914ff98f8 408,414,1095-1100,1135-1140,1154-1158,1259,1297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a8b32a1bd1736094bcb8969d829f9ee101b2822c",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
