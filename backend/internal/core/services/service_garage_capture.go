@@ -34,10 +34,13 @@ func WithCaptureResponseDeadline(ctx context.Context, extend func(time.Time)) co
 }
 
 type garageCapture struct {
-	models   map[string][]config.CaptureModel
-	clients  map[config.CaptureModel]capture.Extractor
-	maxDaily int
+	models  map[string][]config.CaptureModel
+	clients map[config.CaptureModel]capture.Extractor
+	*inferenceBudget
+}
 
+type inferenceBudget struct {
+	maxDaily      int
 	preparationMu sync.Mutex
 	preparations  [2]struct{ tenant, principal uuid.UUID }
 
@@ -52,14 +55,9 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 	if limits == nil {
 		limits = embed.NewInferenceLimits(2)
 	}
-	budget := cfg.RequestsPerDay
-	if budget <= 0 {
-		budget = 60
-	}
 	c := &garageCapture{
 		models: make(map[string][]config.CaptureModel), clients: make(map[config.CaptureModel]capture.Extractor),
-		maxDaily:       min(budget, 1000),
-		tenantRequests: make(map[uuid.UUID]int), principalRequests: make(map[uuid.UUID]int),
+		inferenceBudget: newInferenceBudget(cfg.RequestsPerDay),
 	}
 	for _, task := range []string{config.CaptureInvoice, config.CaptureOdometer} {
 		for _, model := range cfg.TaskModels(task) {
@@ -76,7 +74,7 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 	return c
 }
 
-func (c *garageCapture) acquire(ctx Context) (context.Context, func(), error) {
+func (c *inferenceBudget) acquire(ctx Context) (context.Context, func(), error) {
 	slot, err := c.claimPreparation(ctx)
 	if err != nil {
 		return ctx.Context, nil, err
@@ -96,7 +94,7 @@ func (c *garageCapture) acquire(ctx Context) (context.Context, func(), error) {
 	return bounded, release, nil
 }
 
-func (c *garageCapture) claimPreparation(ctx Context) (int, error) {
+func (c *inferenceBudget) claimPreparation(ctx Context) (int, error) {
 	c.preparationMu.Lock()
 	defer c.preparationMu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -125,7 +123,17 @@ func (c *garageCapture) claimPreparation(ctx Context) (int, error) {
 	return slot, nil
 }
 
-func (c *garageCapture) spend(tenant, principal uuid.UUID, now time.Time) error {
+func (c *inferenceBudget) spend(tenant, principal uuid.UUID, now time.Time) error {
+	return c.reserve(tenant, principal, now, 1)
+}
+
+// ErrDecisionCapacity means a single run exceeds the configured allowance.
+var ErrDecisionCapacity = errors.New("too many tag batches for the daily allowance")
+
+func (c *inferenceBudget) reserve(tenant, principal uuid.UUID, now time.Time, n int) error {
+	if n < 1 || n > max(1, c.maxDaily/4) {
+		return ErrDecisionCapacity
+	}
 	if tenant == uuid.Nil || principal == uuid.Nil {
 		return capture.ErrBusy
 	}
@@ -139,16 +147,16 @@ func (c *garageCapture) spend(tenant, principal uuid.UUID, now time.Time) error 
 		clear(c.tenantRequests)
 		clear(c.principalRequests)
 	}
-	if c.requests >= c.maxDaily ||
-		c.tenantRequests[tenant] >= max(1, c.maxDaily/2) ||
-		c.principalRequests[principal] >= max(1, c.maxDaily/4) {
+	if c.requests+n > c.maxDaily ||
+		c.tenantRequests[tenant]+n > max(1, c.maxDaily/2) ||
+		c.principalRequests[principal]+n > max(1, c.maxDaily/4) {
 		return capture.ErrBusy
 	}
 	// Only admitted attempts create entries, so the daily process limit also
 	// bounds the number of principals and tenants retained in memory.
-	c.requests++
-	c.tenantRequests[tenant]++
-	c.principalRequests[principal]++
+	c.requests += n
+	c.tenantRequests[tenant] += n
+	c.principalRequests[principal] += n
 	return nil
 }
 
@@ -500,4 +508,11 @@ func captureKey(input any) (string, error) {
 		return "", err
 	}
 	return captureDigest(data), nil
+}
+
+func newInferenceBudget(limit int) *inferenceBudget {
+	if limit <= 0 {
+		limit = 60
+	}
+	return &inferenceBudget{maxDaily: min(limit, 1000), tenantRequests: make(map[uuid.UUID]int), principalRequests: make(map[uuid.UUID]int)}
 }

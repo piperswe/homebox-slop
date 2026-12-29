@@ -43,6 +43,7 @@
   import FormCustomFieldValue from "~/components/Form/CustomFieldValue.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import ItemSelector from "~/components/Item/Selector.vue";
+  import TagSuggestions from "~/components/Tag/Suggestions.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import { Card } from "~/components/ui/card";
@@ -1125,7 +1126,16 @@
                 @update:model-value="syncChildEntityLocations"
               />
             </div>
-            <TagSelector v-model="item.tagIds" :tags="tags" />
+            <div class="flex min-w-0 flex-col gap-2">
+              <TagSelector v-model="item.tagIds" :tags="tags" />
+              <TagSuggestions
+                v-if="!item.entityType?.isLocation"
+                v-model="item.tagIds"
+                :item="item"
+                :item-id="item.id"
+                :attachments="item.attachments"
+              />
+            </div>
             <div class="flex flex-col gap-1">
               <Label class="px-1">{{ $t("global.entity_type") }}</Label>
               <EntitySelector

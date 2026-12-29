@@ -216,6 +216,13 @@
         :max-length="1000"
       />
       <TagSelector v-model="form.tags" :tags="tags ?? []" @update:model-value="tagsChosen = true" />
+      <TagSuggestions
+        v-if="activeDialog === DialogID.CreateEntity && selectedEntityType && !selectedEntityType.isLocation"
+        v-model="form.tags"
+        :item="form"
+        :photos="form.photos"
+        @update:model-value="tagsChosen = true"
+      />
       <PhotoUploader
         :label="
           $t('components.entity.create_modal.entity_photo', {
@@ -285,6 +292,7 @@
   import MdiClose from "~icons/mdi/close";
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useDialog, useDialogHotkey } from "~/components/ui/dialog-provider";
+  import TagSuggestions from "~/components/Tag/Suggestions.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import ItemSelector from "~/components/Item/Selector.vue";
   import TemplateSelector from "~/components/Template/Selector.vue";

@@ -21527,6 +21527,48 @@ paths:
       summary: Update Tag
       tags:
       - Tags
+  /v1/tags/suggestions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/config.CaptureModel'
+      security:
+      - Bearer: []
+      summary: Get the configured tag decision model
+      tags:
+      - Tags
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: JSON with name, description, manufacturer, modelNumber, selected
+          tag IDs and optional itemId
+        in: formData
+        name: draft
+        required: true
+        type: string
+      - description: Up to three draft photos for a vision model
+        in: formData
+        name: photos
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: string
+            type: array
+      security:
+      - Bearer: []
+      summary: Suggest existing collection tags without changing the item
+      tags:
+      - Tags
   /v1/templates:
     get:
       produces:
