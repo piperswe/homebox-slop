@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
@@ -128,11 +129,6 @@
   const ruleDraft = ref<ScheduleRuleUpdate>();
   const rulePlanId = ref("");
   const ruleEditId = ref<string>();
-  /** The plan of a new rule is a choice, also when the chosen one has been deleted. */
-  const rulePlanOpen = computed(() => {
-    const list = data.value?.plans ?? [];
-    return list.length > 1 || !list.some(plan => plan.id === rulePlanId.value);
-  });
   const rulePreview = shallowRef<GarageServicePlanProgress[]>();
   const previewRuleNames = shallowRef<Record<string, string>>({});
   const previewPlanNames = shallowRef<Record<string, string>>({});
@@ -433,7 +429,9 @@
     openSetup();
     if (!drafted || savingDraft.value) open();
     await nextTick();
-    const field = setup.value?.querySelector<HTMLElement>("[data-setup-editor] :is(input, select, textarea)");
+    const field = setup.value?.querySelector<HTMLElement>(
+      "[data-setup-editor] :is(input, select, textarea, [role='combobox']):not([aria-hidden])"
+    );
     // The user can have closed the list that the editor is in.
     for (let list = field?.closest("details"); list; list = list.parentElement?.closest("details")) list.open = true;
     field?.focus();
@@ -975,12 +973,16 @@
         <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
         <label v-if="vehicle && data?.statuses.length" class="mt-3 flex items-center gap-2 text-sm"
           >{{ t("garage.schedules.filter_plans") }}
-          <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
-            <option value="">{{ t("garage.schedules.all_plans") }}</option>
-            <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
-              {{ t(`garage.schedules.basis.${basis}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="basisFilter"
+            :options="[
+              { value: '', label: t('garage.schedules.all_plans') },
+              ...Object.values(GarageServicePlanBasis).map(basis => ({
+                value: basis,
+                label: t(`garage.schedules.basis.${basis}`),
+              })),
+            ]"
+          />
         </label>
         <ScheduleStatusList
           v-if="statuses.length"
@@ -1212,20 +1214,15 @@
             >
           </div>
         </form>
-        <!-- The operation names are longer than a phone is wide. -->
-        <div
-          v-if="ruleDraft && canWrite"
-          data-setup-editor
-          :inert="savingDraft"
-          class="space-y-3 [&_:is(label,fieldset,select)]:min-w-0 [&_select]:w-full"
-        >
-          <label v-if="vehicle && !ruleEditId && data && rulePlanOpen" class="grid gap-1">
+        <div v-if="ruleDraft && canWrite" data-setup-editor :inert="savingDraft" class="space-y-3">
+          <label v-if="vehicle && !ruleEditId && data" class="grid gap-1">
             {{ t("garage.schedules.rule_plan") }}
-            <select v-model="rulePlanId" class="h-9 rounded-md border bg-background px-2">
-              <option v-for="plan in data.plans" :key="plan.id" :value="plan.id">
-                {{ [plan.name, ...planFacts(plan)].join(" · ") }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="rulePlanId"
+              :options="
+                data.plans.map(plan => ({ value: plan.id, label: [plan.name, ...planFacts(plan)].join(' · ') }))
+              "
+            />
           </label>
           <ScheduleRuleForm
             v-model="ruleDraft"

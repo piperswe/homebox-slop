@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { choose, offered } from "./form-controls";
 import { addService, setupGarage } from "./garage-fixture";
 import { setSessionCookies } from "./session";
 
@@ -636,8 +637,10 @@ test("keeps setup closed, and starts everything from one described menu", async 
   await setup.getByRole("button", { name: "Save", exact: true }).click();
   await expect(setup.getByText("Factory plan", { exact: true })).toBeVisible();
   await addService(page, "Add rule");
-  await expect(setup.locator("form").getByRole("textbox").first()).toBeVisible();
-  const right = await setup.locator("form select").evaluateAll(all => all.map(el => el.getBoundingClientRect().right));
+  await expect(setup.getByLabel("Plan for this rule")).toBeFocused();
+  const controls = setup.locator("[data-setup-editor]").getByRole("combobox");
+  await expect.poll(() => controls.count()).toBeGreaterThan(3);
+  const right = await controls.evaluateAll(all => all.map(el => el.getBoundingClientRect().right));
   expect(Math.max(...right)).toBeLessThan(390);
   await addService(page, "Add event or storage period");
   await expect(setup.getByLabel("Start date")).toBeVisible();
@@ -836,7 +839,7 @@ test("keeps a rule locked while it is saved, although a reload ends", async ({ p
   const setup = page.getByTestId("service-setup");
   await addService(page, "Add rule");
   await setup.getByLabel("Name", { exact: true }).fill("Yearly check");
-  await setup.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await choose(setup.getByLabel("Service operation"), "vehicle.inspect");
   await setup
     .getByRole("group", { name: "Recurring interval" })
     .getByRole("spinbutton", { name: "Months", exact: true })
@@ -886,9 +889,9 @@ test("asks which plan a new rule is for, and drops the other plan's preview", as
   await addService(page, "Add rule");
   const setup = page.getByTestId("service-setup");
   const plan = setup.getByLabel("Plan for this rule");
-  await expect(plan).toHaveValue(first.id);
+  await expect(plan).toHaveAttribute("data-value", first.id);
   await setup.getByLabel("Name", { exact: true }).fill("Yearly check");
-  await setup.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await choose(setup.getByLabel("Service operation"), "vehicle.inspect");
   await setup
     .getByRole("group", { name: "Recurring interval" })
     .getByRole("spinbutton", { name: "Months", exact: true })
@@ -897,7 +900,7 @@ test("asks which plan a new rule is for, and drops the other plan's preview", as
   await setup.getByRole("button", { name: "Preview rule" }).click();
   const preview = setup.locator('section[aria-live="polite"]');
   await expect(preview).toContainText("First plan");
-  await plan.selectOption(second.id);
+  await choose(plan, second.id);
   await expect(preview).toHaveCount(0);
   await setup.getByRole("button", { name: "Save", exact: true }).click();
   await expect(setup.locator("article").filter({ hasText: "Second plan" })).toContainText("Yearly check");
@@ -917,11 +920,14 @@ test("tells plans of one name apart, and asks again when the chosen one is delet
   await addService(page, "Add rule");
   const setup = page.getByTestId("service-setup");
   const plan = setup.getByLabel("Plan for this rule");
-  for (const name of ["Annual · Manufacturer · Enabled", "Annual · Personal preventive · Paused"])
-    await expect(plan.getByRole("option", { name, exact: true })).toHaveCount(1);
-  await expect(plan).toHaveValue(kept.id);
+  await expect(plan).toHaveText("Annual · Manufacturer · Enabled");
+  expect((await offered(plan, "label")).sort()).toEqual([
+    "Annual · Manufacturer · Enabled",
+    "Annual · Personal preventive · Paused",
+  ]);
+  await expect(plan).toHaveAttribute("data-value", kept.id);
   await setup.getByLabel("Name", { exact: true }).fill("Yearly check");
-  await setup.getByLabel("Service operation").selectOption("vehicle.inspect");
+  await choose(setup.getByLabel("Service operation"), "vehicle.inspect");
   await setup
     .getByRole("group", { name: "Recurring interval" })
     .getByRole("spinbutton", { name: "Months", exact: true })
@@ -942,11 +948,11 @@ test("tells plans of one name apart, and asks again when the chosen one is delet
   await card.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete service plan", exact: true }).click();
   await reading;
-  await plan.selectOption(other.id);
+  await choose(plan, other.id);
   release.resolve();
   await expect(card).toHaveCount(0);
-  await expect(plan).toHaveValue("");
-  await plan.selectOption(kept.id);
+  await expect(plan).toHaveText("");
+  await choose(plan, kept.id);
   await setup.getByRole("button", { name: "Save", exact: true }).click();
   await expect(setup.locator("article")).toContainText("Yearly check");
 });
