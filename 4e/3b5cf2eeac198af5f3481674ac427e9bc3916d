@@ -1,0 +1,71 @@
+frontend/composables/use-maintenance-writes.ts
+  s_07a18cadcf9dc4::t_e4858c672efe00 1-45,51-102
+  s_07a18cadcf9dc4::t_91cc885474fbd0 46-50
+frontend/locales/en.json
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 2603-2604,2792,2794,6310-6342,6344-6363
+  s_07a18cadcf9dc4::t_addd5e9199702f 6343
+  s_07a18cadcf9dc4::t_901a4aed186e0f 2793
+frontend/components/Maintenance/EntryCard.vue
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 43
+  s_07a18cadcf9dc4::t_303b4403d87921 1-42,44-168
+frontend/lib/garage-service-history.test.ts
+  s_07a18cadcf9dc4::t_3ad3eaa8bf8968 1-221,233-321,336-401,404-502
+  s_07a18cadcf9dc4::t_901a4aed186e0f 222-232,402-403
+  s_07a18cadcf9dc4::t_933492ffca7dfc 322-335
+frontend/components/Garage/VehicleService.vue
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 1-171,173-275
+  s_07a18cadcf9dc4::t_901a4aed186e0f 172
+frontend/components/Maintenance/Filters.vue
+  s_07a18cadcf9dc4::t_303b4403d87921 1-37
+  s_07a18cadcf9dc4::t_a7ba859f33517f 38-49
+frontend/components/Garage/AppointmentsPanel.vue
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 177,297,379-382,439-441
+  s_07a18cadcf9dc4::t_10e6ef59d3c42d 10,14-16,27-30,51-52,95-126,172-176,178-185,219,315,383,385-438,442-444,447-448
+frontend/lib/garage-service-history.ts
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 228-234
+  s_07a18cadcf9dc4::t_e4858c672efe00 1-66,74-227,235-326
+  s_07a18cadcf9dc4::t_933492ffca7dfc 67-73
+frontend/components/Garage/ServicePanel.vue
+  s_07a18cadcf9dc4::t_933492ffca7dfc 360-364
+  s_07a18cadcf9dc4::t_10e6ef59d3c42d 33-36,43,80,216,358-359,365-373,380,484-489,587,615,743,747,749-751,762,800-803,863,949,961
+  s_07a18cadcf9dc4::t_127a823ed5eae3 791
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 746,804-807,810-820,823,826,830-862
+frontend/components/Garage/ServiceAddMenu.vue
+  s_07a18cadcf9dc4::t_c101736209ab1c 1-45,47-61,63-65,70,81-85
+  s_07a18cadcf9dc4::t_db73f1ae03e0ff 62,66-69,71-80
+  s_07a18cadcf9dc4::t_addd5e9199702f 46
+frontend/components/Garage/CatalogPanel.vue
+  s_07a18cadcf9dc4::t_10e6ef59d3c42d 46-47,55,291-296,409-415,418
+frontend/components/Detail/VehiclePanels.vue
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 16,65,100-103,106,109-117
+frontend/components/Maintenance/ListView.vue
+  s_07a18cadcf9dc4::t_303b4403d87921 8-9,28,142,171-176,255-257,259-271,277
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 230,237,249-254
+frontend/composables/use-vehicle-service-records.ts
+  s_07a18cadcf9dc4::t_c101736209ab1c 1-74
+frontend/components/Garage/SchedulePanel.vue
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 17,44-53,80-104,191,403-434,513-522,524,537,543,560,666,707,757,783,797,854,865-867,870-876,878-901,903-906,909-910,913,923-934,938-956,958-963,966-967,969-981,983-984,986-995,997-1017,1019-1040,1042-1122,1124-1125,1128-1135,1137-1138,1141,1144-1253,1255-1303,1305-1307
+  s_07a18cadcf9dc4::t_ec56647fa21308 1142-1143
+  s_07a18cadcf9dc4::t_901a4aed186e0f 877,912,914-920,935-937
+frontend/components/Garage/ServiceHistoryList.vue
+  s_07a18cadcf9dc4::t_074240394c27a5 134-135
+  s_07a18cadcf9dc4::t_c101736209ab1c 1-37,40-76,79-133,136-141,157-195
+  s_07a18cadcf9dc4::t_985b1ad8f3d467 38-39,77-78
+  s_07a18cadcf9dc4::t_901a4aed186e0f 142-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e3b5cf2eeac198af5f3481674ac427e9bc3916d",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
