@@ -90,6 +90,19 @@ async function hover(page: Page, target: Locator) {
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const destinations = [...navigationGroups.flatMap(group => group.sections), ...settingsSections].map(({ to }) => to);
 
+async function fillMaintenance(page: Page, item: string, name: string) {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Entry Name").fill(name);
+  const save = dialog.getByRole("button", { name: "Create", exact: true });
+  await expect(save).toBeDisabled();
+  await dialog.getByRole("combobox", { name: "Item" }).click();
+  await page.getByRole("option", { name: item }).click();
+  await dialog.getByRole("textbox", { name: "Datepicker input" }).last().click();
+  await page.locator(".dp__menu").getByText("15", { exact: true }).click();
+  await page.locator(".dp__menu .dp__action_select").click();
+  await save.click();
+}
+
 /** What the collection picker leaves behind for a page that is not loaded again. */
 async function switchCollection(page: Page, collection: string) {
   await page.evaluate(value => {
@@ -344,7 +357,7 @@ test("the Search page has one search box, and the header offers one elsewhere", 
   await expect(appHeader(page).getByRole("button", { name: "Scanner" })).toBeVisible();
 
   // Also at the address with a slash at the end, and on the way back to it.
-  await page.goto("/search/?q=drill");
+  await page.goto("/Search/?q=drill");
   const results = page.locator("[data-list-row] h2");
   await expect(results).toHaveText(["Cordless drill"]);
   await expect(header).toHaveCount(0);
@@ -470,6 +483,35 @@ test.describe("missing records", () => {
     await page.goto(`/tag/${missing}`);
     await page.getByRole("link", { name: "Go to Tags", exact: true }).click();
     await expect(title(page, "Tags")).toBeVisible();
+  });
+
+  test("an ID written in capitals or without hyphens finds its record", async ({ page }) => {
+    const ids = await signIn(page);
+    for (const [path, id, name] of [
+      ["/template/", ids.template, "Power tool"],
+      ["/tag/", ids.tag, "Workshop"],
+      ["/location/", ids.location, "Tool cupboard"],
+    ] as const) {
+      for (const spelling of [id.toUpperCase(), id.replaceAll("-", "")]) {
+        await page.goto(path + spelling);
+        await expect(title(page, name), path + spelling).toBeVisible();
+      }
+    }
+  });
+
+  test("an item the server refuses is missing, also when only its saved copy was asked for", async ({ page }) => {
+    const ids = await signIn(page);
+    await page.goto("/search?q=drill");
+    const item = page.locator("[data-list-row] h2").getByText("Cordless drill");
+    await expect(item).toBeVisible();
+    // Out of reach, but for the request for the copy kept for offline use.
+    await page.route("**/api/**", route => route.abort("failed"));
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await expect(page.getByTestId("offline-banner")).toBeVisible();
+    await page.route(url => url.pathname === `/api/v1/entities/${ids.item}`, refuse(404));
+    await item.click();
+    await expect(title(page, "Item not found")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
   });
 
   test("an address the app does not have keeps the app around it", async ({ page }) => {
@@ -634,6 +676,70 @@ test.describe("a collection that changes under the page", () => {
     await expect(title(page, "Template not found")).toBeVisible();
   });
 
+  test("a template saved as the collection changes is not shown in the next one", async ({ page }) => {
+    const { session, first, second } = await twoCollections(page);
+    const { id } = await send(page, session, "POST", "/templates", { name: "First's template", defaultQuantity: 1 });
+    const saving = Promise.withResolvers<string | undefined>();
+    const release = Promise.withResolvers<void>();
+    await page.route(`**/api/v1/templates/${id}`, async route => {
+      if (route.request().method() !== "PUT") return route.continue();
+      saving.resolve(route.request().headers()["x-tenant"]);
+      const response = await route.fetch();
+      await release.promise;
+      await route.fulfill({ response }).catch(() => undefined);
+    });
+    await page.goto(`/template/${id}`);
+    await expect(title(page, "First's template")).toBeVisible();
+    await expect.poll(() => activeCollection(page)).toBe(first);
+    await page.getByRole("main").getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit Template" });
+    await dialog.getByRole("textbox", { name: "Template Name" }).fill("Renamed in the first");
+    await dialog.getByRole("button", { name: "Update", exact: true }).click();
+    expect(await saving.promise).toBe(first);
+    await switchCollection(page, second);
+    await expect(dialog).toHaveCount(0);
+    await expect(title(page, "Template not found")).toBeVisible();
+    release.resolve();
+    await page.waitForTimeout(500);
+    await expect(title(page, "Template not found")).toBeVisible();
+    await switchCollection(page, first);
+    await expect(title(page, "Renamed in the first")).toBeVisible();
+  });
+
+  test("a maintenance entry is created where its item was looked up", async ({ page }) => {
+    const { session, first, second } = await twoCollections(page);
+    const inSecond = { Authorization: session.token, "X-Tenant": second };
+    const types: { id: string; isLocation: boolean }[] = await (
+      await page.request.get("/api/v1/entity-types", { headers: inSecond })
+    ).json();
+    const added = await page.request.post("/api/v1/entities", {
+      headers: inSecond,
+      data: { name: "Second's boiler", quantity: 1, entityTypeId: types.find(type => !type.isLocation)!.id },
+    });
+    expect(added.ok(), await added.text()).toBeTruthy();
+    await page.goto("/maintenance");
+    await expect.poll(() => activeCollection(page)).toBe(first);
+    await expect(page.getByRole("combobox", { name: "Select Collection" })).toContainText("Switcher's Home");
+    const create = page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true });
+    const dialog = page.getByRole("dialog");
+    await create.click();
+    await expect(dialog).toBeVisible();
+    await switchCollection(page, second);
+    await expect(dialog).toHaveCount(0);
+
+    const tenants: Record<string, string | undefined> = {};
+    page.on("request", request => {
+      const { pathname, searchParams } = new URL(request.url());
+      if (pathname === "/api/v1/entities" && searchParams.has("q")) tenants.search = request.headers()["x-tenant"];
+      if (request.method() === "POST" && pathname.endsWith("/maintenance"))
+        tenants.create = request.headers()["x-tenant"];
+    });
+    await create.click();
+    await fillMaintenance(page, "Second's boiler", "Bleed the boiler");
+    await expect(dialog).toHaveCount(0);
+    expect(tenants).toEqual({ search: second, create: second });
+  });
+
   for (const kind of ["tag", "location"] as const) {
     test(`a ${kind}'s page can still be opened again from "Try again"`, async ({ page }) => {
       const { session, second } = await twoCollections(page);
@@ -737,6 +843,18 @@ test("a label template or asset lookup that fails can be tried again where it is
     await page.unroute(api);
     await alert.getByRole("button", { name: "Try again" }).click();
     await expect(title(page, heading)).toBeVisible();
+  }
+});
+
+test("an asset lookup answered with nonsense can be tried again", async ({ page }) => {
+  await signIn(page);
+  for (const json of [{ items: {} }, { items: [{ id: "undefined" }] }]) {
+    await page.route("**/api/v1/assets/**", route => route.fulfill({ json }));
+    await page.goto("/assets/000-001");
+    const alert = page.getByRole("alert").filter({ hasText: "Failed to load asset" });
+    await expect(alert).toBeVisible();
+    await expect(page).toHaveURL(/\/assets\/000-001$/);
+    await page.unrouteAll();
   }
 });
 
@@ -848,32 +966,33 @@ test.describe("a feature that is turned off", () => {
   });
 });
 
-test("Maintenance entries can be created from the Maintenance page", async ({ page }) => {
-  const session = await register(page, "Maintainer");
-  await setSessionCookies(page, session);
-  const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
-  const entityTypeId = types.find(type => !type.isLocation)!.id;
-  await send(page, session, "POST", "/entities", { name: "Water heater", quantity: 1, entityTypeId });
-  await page.goto("/maintenance");
-  const main = page.getByRole("main");
-  await expect(title(page, "Maintenance")).toBeVisible();
-  // Dialogs close when the collection changes, which includes becoming known.
-  await expect(page.getByRole("combobox", { name: "Select Collection" })).toContainText("Maintainer's Home");
-  await main.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Entry Name").fill("Flush the tank");
-  const save = dialog.getByRole("button", { name: "Create", exact: true });
-  await expect(save).toBeDisabled();
-  await dialog.getByRole("combobox", { name: "Item" }).click();
-  await page.getByRole("option", { name: "Water heater" }).click();
-  await dialog.getByRole("textbox", { name: "Datepicker input" }).last().click();
-  await page.locator(".dp__menu").getByText("15", { exact: true }).click();
-  await page.locator(".dp__menu .dp__action_select").click();
-  await save.click();
-  await expect(dialog).toHaveCount(0);
-  await expect(main.getByText("Flush the tank")).toBeVisible();
-  await expect(main.getByText("Water heater")).toBeVisible();
-});
+for (const [width, height] of [
+  [1440, 900],
+  [640, 320],
+] as const) {
+  test(`Maintenance entries can be created from the Maintenance page at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const session = await register(page, "Maintainer");
+    await setSessionCookies(page, session);
+    const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+    const entityTypeId = types.find(type => !type.isLocation)!.id;
+    await send(page, session, "POST", "/entities", { name: "Water heater", quantity: 1, entityTypeId });
+    await page.goto("/maintenance");
+    const main = page.getByRole("main");
+    await expect(title(page, "Maintenance")).toBeVisible();
+    // Dialogs close when the collection changes, which includes becoming known.
+    await expect.poll(() => activeCollection(page)).toBeTruthy();
+    await main.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const box = (await dialog.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    await fillMaintenance(page, "Water heater", "Flush the tank");
+    await expect(dialog).toHaveCount(0);
+    await expect(main.getByText("Flush the tank")).toBeVisible();
+    await expect(main.getByText("Water heater")).toBeVisible();
+  });
+}
 
 test("Diagnostics opened from the app stays in it, and opened directly depends on nothing", async ({ page }) => {
   await signIn(page);

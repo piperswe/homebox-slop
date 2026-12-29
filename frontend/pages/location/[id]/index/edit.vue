@@ -44,6 +44,7 @@
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
+  import { canonicalRecordId } from "~~/lib/record-state";
   import { itemWrites } from "~~/lib/serial-queue";
   import { invalidNumberField } from "~/lib/custom-fields";
 
@@ -61,7 +62,7 @@
 
   const entityTypeStore = useEntityTypeStore();
 
-  const locationId = computed<string>(() => route.params.id as string);
+  const locationId = computed(() => canonicalRecordId(route.params.id as string));
   const pageContext = useItemDetailContext(locationId);
   const viewerDeletedIds = new Set<string>();
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);

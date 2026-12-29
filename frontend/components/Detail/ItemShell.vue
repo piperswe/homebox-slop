@@ -119,7 +119,8 @@
   const FileUses = defineAsyncComponent(() => import("./FileUses.vue"));
   const VehiclePanels = defineAsyncComponent(() => import("./VehiclePanels.vue"));
   const snapshot = ref(false);
-  let denied = false;
+  // The last answer that this item is not to be shown. Losing the connection afterwards does not undo it.
+  let refusal: { status: number } | null = null;
   const cachedGroup = useCachedGroupScope();
   const { tenant, session, readOnly } = useGarageContext();
   const groupAtMount = tenant.value;
@@ -230,7 +231,7 @@
   function recordMissing() {
     failed.value = true;
     failure.value = "missing";
-    denied = true;
+    refusal = { status: 404 };
     snapshot.value = false;
     context.value = undefined;
   }
@@ -252,7 +253,8 @@
     const networkError = !response || response.networkError;
     // The server is back, so this load need not be repeated once a probe says so.
     if (!networkError) unavailable({});
-    if (!context.value && networkError && !denied) {
+    if (response && isRefusal(response)) refusal = response;
+    if (!context.value && networkError && !refusal) {
       const cached = cachedGroup.value;
       if (readOnly.value || (cached?.tenant === group && cached.session === session.value)) {
         const saved = await boundedRead(signal => api.items.inventorySnapshot(id, group, signal), snapshotReadTimeout);
@@ -263,23 +265,23 @@
           // A pre-upgrade worker may have stored a full entity under this key.
           return { ...saved, data: { ...saved.data, serialNumber: "" } };
         }
-        if (saved && isRefusal(saved)) denied = true;
+        if (saved && isRefusal(saved)) {
+          refusal = saved;
+          unavailable({});
+        }
       }
     }
     if (!response || response.error || response.data.garage?.groupId !== group || response.data.item?.id !== id) {
       failed.value = true;
-      failure.value = recordFailure(response, isRecordId(id));
-      missingNetwork.value = networkError && !denied;
+      failure.value = recordFailure(networkError ? (refusal ?? response) : response, isRecordId(id));
+      if (refusal) context.value = undefined;
+      missingNetwork.value = networkError && !refusal;
       snapshot.value = false;
-      if (response && isRefusal(response)) {
-        denied = true;
-        context.value = undefined;
-      }
       if (!context.value && missingNetwork.value) unavailable({ networkError });
       throw new Error(t("items.toast.failed_load_item"));
     }
     snapshot.value = false;
-    denied = false;
+    refusal = null;
     context.value = response.data;
     if (!isEditing.value) itemPending.value = false;
     // Prime only the redacted inventory URL under the ordinary scoped key.

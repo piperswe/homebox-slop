@@ -46,7 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
-  import { isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
     middleware: ["auth"],
@@ -59,7 +59,7 @@
   const route = useRoute();
   const api = useUserApi();
 
-  const locationId = computed<string>(() => route.params.id as string);
+  const locationId = computed(() => canonicalRecordId(route.params.id as string));
   const pageContext = useItemDetailContext(locationId);
   const viewKey = computed(() => `${pageContext.scopeKey}:${locationId.value}:${pageContext.scopeCurrent.value}`);
   const viewerDeletedIds = new Set<string>();

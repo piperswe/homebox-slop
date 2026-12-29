@@ -6,7 +6,7 @@
   import DetailStatus from "~/components/Detail/Status.vue";
   import ItemCard from "~/components/Item/Card.vue";
   import { onVerifiedReachability } from "~/composables/use-connectivity";
-  import { isAssetId } from "~~/lib/record-state";
+  import { isAssetId, isRecordId } from "~~/lib/record-state";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
   definePageMeta({
@@ -61,6 +61,7 @@
         return;
       }
       const rows = result.data.items;
+      if (!Array.isArray(rows) || !rows.every(row => isRecordId(row?.id))) throw new Error("Malformed asset response");
       if (rows.length === 0) {
         // An unknown asset ID is answered with an empty list, not a 404.
         lost(id, { status: 404 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isAssetId, isRecordId, isRefusal, recordFailure, RecordError } from "./record-state";
+import { canonicalRecordId, isAssetId, isRecordId, isRefusal, recordFailure, RecordError } from "./record-state";
 
 test.each([
   [{ status: 404 }, "missing"],
@@ -29,6 +29,13 @@ describe("ids", () => {
     // uuid.Parse wants every hyphen or none.
     expect(isRecordId("0d562ec88e3f-4e96-9c97-62cf8ea9376c")).toBe(false);
     expect(isRecordId("0d562ec8-8e3f4e969c9762cf8ea9376c")).toBe(false);
+  });
+
+  test("every accepted spelling of an ID is compared as the server writes it", () => {
+    const id = "0d562ec8-8e3f-4e96-9c97-62cf8ea9376c";
+    for (const spelling of [id, id.toUpperCase(), id.replaceAll("-", ""), id.replaceAll("-", "").toUpperCase()])
+      expect(canonicalRecordId(spelling)).toBe(id);
+    expect(canonicalRecordId("Undefined")).toBe("Undefined");
   });
 
   test("assets use numbers, as ParseAssetID reads them", () => {

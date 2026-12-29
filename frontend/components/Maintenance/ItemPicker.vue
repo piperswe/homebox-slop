@@ -2,11 +2,13 @@
   import ItemSelector from "~/components/Item/Selector.vue";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
-  // Mounted with the dialog, so that its client belongs to the current collection.
-  defineProps<{ disabled?: boolean }>();
+  // Mounted with the dialog, for the collection the entry will be created in.
+  const props = defineProps<{ collection: string; disabled?: boolean }>();
   const emit = defineEmits<{ select: [id: string | null] }>();
 
-  const { query, results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(), { immediate: true });
+  const { query, results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
+    immediate: true,
+  });
   const items = computed(() => results.value.filter(item => !item.entityType?.isLocation));
   const item = ref<EntitySummary | null>(null);
   watch(item, chosen => emit("select", chosen?.id ?? null));

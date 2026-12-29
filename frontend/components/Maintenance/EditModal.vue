@@ -1,6 +1,6 @@
 <template>
   <Dialog :dialog-id="DialogID.EditMaintenance">
-    <DialogContent>
+    <DialogContent class="max-h-[90dvh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>
           {{ entry.id ? $t("maintenance.modal.edit_title") : $t("maintenance.modal.new_title") }}
@@ -10,7 +10,8 @@
       <form class="flex flex-col gap-2" @submit.prevent="dispatchFormSubmit">
         <!-- Not again after an unknown outcome: the entry may already exist. -->
         <MaintenanceItemPicker
-          v-if="choosesItem"
+          v-if="itemCollection"
+          :collection="itemCollection"
           :disabled="busy || unknownCount > 0"
           @select="id => (entry.itemIds = id ? [id] : [])"
         />
@@ -70,6 +71,9 @@
   const nuxt = useNuxtApp();
   const auth = useAuthContext();
   const { tenant, readOnly } = useGarageContext();
+  const preferences = useViewPreferences();
+  // What the page's own requests go to. It changes at once when another collection is chosen, `tenant` may not.
+  const active = computed(() => preferences.value.collectionId ?? tenant.value);
   const busy = ref(false);
   const unknownCount = ref(0);
   const validationError = ref("");
@@ -77,8 +81,17 @@
   const estimateTouched = ref(false);
   const actualTouched = ref(false);
   const showLegacyCost = ref(false);
-  const choosesItem = ref(false);
-  let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
+  /** The collection to choose an item from; null where the caller has chosen. */
+  const itemCollection = ref<string | null>(null);
+  let invocation:
+    | {
+        controller: AbortController;
+        group: string;
+        tenant: string | null;
+        active: string | null;
+        sessionVersion: number;
+      }
+    | undefined;
 
   const entry = reactive({
     id: null as string | null,
@@ -100,7 +113,10 @@
     busy.value = false;
   }
 
-  const scopeCurrent = () => invocation?.group === tenant.value && invocation?.sessionVersion === auth.sessionVersion;
+  const scopeCurrent = () =>
+    invocation?.tenant === tenant.value &&
+    invocation?.active === active.value &&
+    invocation?.sessionVersion === auth.sessionVersion;
 
   watch(
     activeDialog,
@@ -111,7 +127,7 @@
   );
 
   watch(
-    [tenant, () => auth.sessionVersion],
+    [tenant, active, () => auth.sessionVersion],
     () => {
       if (activeDialog.value === DialogID.EditMaintenance && !scopeCurrent()) {
         cancel();
@@ -212,13 +228,16 @@
       estimateTouched.value = false;
       actualTouched.value = false;
       showLegacyCost.value = false;
-      choosesItem.value = params.type === "create" && params.itemId === undefined;
+      itemCollection.value = params.type === "create" && params.itemId === undefined ? active.value : null;
       entry.estimatedCost = "";
       entry.actualCost = "";
-      if (tenant.value)
+      const group = itemCollection.value ?? tenant.value;
+      if (group)
         invocation = {
           controller: new AbortController(),
-          group: tenant.value,
+          group,
+          tenant: tenant.value,
+          active: active.value,
           sessionVersion: auth.sessionVersion,
         };
       switch (params.type) {

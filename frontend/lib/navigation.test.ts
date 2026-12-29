@@ -114,7 +114,11 @@ test("aria-current tells the page itself from one below it", () => {
   expect(ariaCurrent(false, "/tags", "/home")).toBeUndefined();
 });
 
-test("a slash at the end does not make it another page", () => {
+test("a slash at the end or capitals do not make it another page", () => {
+  expect(samePath("/Search/", "/search")).toBe(true);
+  expect(sectionFor("/Search/")).toBe("search");
+  expect(sectionFor("/Tag/1B2C")).toBe("tags");
+  expect(collectionTabFor("/Collection/Members/")).toBe("members");
   expect(samePath("/search/", "/search")).toBe(true);
   expect(samePath("/", "/")).toBe(true);
   expect(samePath("/tags", "/tag")).toBe(false);

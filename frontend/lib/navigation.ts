@@ -124,15 +124,16 @@ export const collectionTabs: CollectionTab[] = [
   },
 ];
 
-/** The router also accepts a page's address with a slash at the end. */
+/** The router also accepts a page's address with capitals or a slash at the end. */
+const bare = (path: string) => path.replace(/(?!^)\/+$/, "").toLowerCase();
+
 export function samePath(a: string, b: string) {
-  const bare = (path: string) => path.replace(/(?!^)\/+$/, "");
   return bare(a) === bare(b);
 }
 
 /** Compares whole path segments, so that /tag does not cover /tags. */
 function within(path: string, base: string) {
-  return path === base || path.startsWith(base + "/");
+  return samePath(path, base) || bare(path).startsWith(base + "/");
 }
 
 function covers(entry: { to: string; covers?: string[] }, path: string) {

@@ -25,8 +25,9 @@
   import { fieldCalendarDay } from "~/lib/custom-fields";
   import { fieldLengthIssue } from "~/components/Form/field-length";
   import { templateQuantity } from "~/lib/template-input";
+  import { canonicalRecordId } from "~~/lib/record-state";
   import { useTagStore } from "~/stores/tags";
-  import type { EntityOut, TemplateField } from "~~/lib/api/types/data-contracts";
+  import type { EntityOut, EntityTemplateOut, TemplateField } from "~~/lib/api/types/data-contracts";
 
   definePageMeta({
     middleware: ["auth"],
@@ -39,7 +40,7 @@
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
 
-  const templateId = computed<string>(() => route.params.id as string);
+  const templateId = computed(() => canonicalRecordId(route.params.id as string));
 
   const { t } = useI18n();
 
@@ -66,6 +67,9 @@
     };
   }
 
+  const isTemplate = (data: EntityTemplateOut | null | undefined, id: string) =>
+    data?.id === id && Array.isArray(data.fields);
+
   const unavailable = useUnavailableOffline(() => refresh());
   const { state, read, lost } = useRecordState();
   const { data: loaded, refresh } = useAsyncData(scopeKey, async () => {
@@ -73,7 +77,7 @@
     const result = await read(target.id, async () => (await target.client()).templates.get(target.id));
     if (!target.current()) return;
     if (result) unavailable(result);
-    if (!result || result.error || result.data?.id !== target.id || !Array.isArray(result.data.fields)) {
+    if (!result || result.error || !isTemplate(result.data, target.id)) {
       lost(target.id, result);
       return;
     }
@@ -109,7 +113,7 @@
   };
 
   const updating = ref(false);
-  const { tenant, readOnly } = useGarageContext();
+  const { readOnly } = useConnectivity();
   let updateRevision = 0;
   watch(
     activeDialog,
@@ -121,7 +125,7 @@
     { flush: "sync" }
   );
   watch(
-    [tenant, () => auth.sessionVersion, templateId],
+    scopeKey,
     () => {
       if (activeDialog.value === DialogID.UpdateTemplate) closeDialog(DialogID.UpdateTemplate);
     },
@@ -189,17 +193,11 @@
   }
 
   async function update() {
-    const group = tenant.value;
-    const session = auth.sessionVersion;
-    if (!group || readOnly.value || updating.value || updateData.id !== templateId.value) return;
+    const target = capture();
+    if (readOnly.value || updating.value || updateData.id !== target.id) return;
     const revision = updateRevision;
-    const id = updateData.id;
     const current = () =>
-      revision === updateRevision &&
-      activeDialog.value === DialogID.UpdateTemplate &&
-      tenant.value === group &&
-      auth.sessionVersion === session &&
-      templateId.value === id;
+      revision === updateRevision && activeDialog.value === DialogID.UpdateTemplate && target.current();
     const quantity = templateQuantity(updateData.defaultQuantity);
     const name = updateData.name.trim();
     const fields = updateData.fields.map(field => ({
@@ -229,15 +227,15 @@
     };
     updating.value = true;
     try {
-      const client = await nuxt.runWithContext(() => useUserApi(group));
+      const client = await target.client();
       if (!current()) return;
-      const { error, data } = await client.templates.update(id, payload);
+      const { error, data } = await client.templates.update(target.id, payload);
       if (!current()) return;
-      if (error) {
+      if (error || !isTemplate(data, target.id)) {
         toast.error(t("components.template.toast.update_failed"));
         return;
       }
-      loaded.value = { key: scopeKey.value, template: data };
+      loaded.value = { key: target.key, template: data };
       toast.success(t("components.template.toast.updated"));
       closeDialog(DialogID.UpdateTemplate);
     } catch {

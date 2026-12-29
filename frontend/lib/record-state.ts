@@ -24,6 +24,15 @@ export function isRecordId(id: string): boolean {
   return /^([\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}|[\da-f]{32})$/i.test(id);
 }
 
+/** An ID as the server writes it in its answers. It accepts capitals and an ID without hyphens too. */
+export function canonicalRecordId(id: string): string {
+  if (!isRecordId(id)) return id;
+  return id
+    .replaceAll("-", "")
+    .toLowerCase()
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
 /** The asset IDs the server can parse: digits, with at most one hyphen between them. */
 export function isAssetId(id: string): boolean {
   return /^\d+(-\d+)?$/.test(id) && BigInt(id.replace("-", "")) < 2n ** 63n;

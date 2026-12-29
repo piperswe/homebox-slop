@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { initialTagParent, tagParentId } from "~~/lib/hierarchy-ui";
-  import { isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
@@ -44,7 +44,7 @@
   const route = useRoute();
   const api = useUserApi();
 
-  const tagId = computed<string>(() => route.params.id as string);
+  const tagId = computed(() => canonicalRecordId(route.params.id as string));
   const context = useItemDetailContext(tagId);
   const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 

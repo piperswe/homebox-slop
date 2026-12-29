@@ -15,7 +15,7 @@
   import { Badge } from "@/components/ui/badge";
   import AppBackLink from "~/components/App/BackLink.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
-  import { asRecordError, isRecordId, recordFailure } from "~~/lib/record-state";
+  import { asRecordError, canonicalRecordId, isRecordId, recordFailure } from "~~/lib/record-state";
   import BaseContainer from "@/components/Base/Container.vue";
   import LabelTemplateEditorCanvas from "~/components/LabelTemplate/Editor/Canvas.vue";
   import LabelTemplateEditorToolRail, { type AlignTarget } from "~/components/LabelTemplate/Editor/ToolRail.vue";
@@ -48,7 +48,7 @@
 
   const { t } = useI18n();
   const route = useRoute();
-  const templateId = computed(() => route.params.id as string);
+  const templateId = computed(() => canonicalRecordId(route.params.id as string));
 
   useHead({
     title: computed(() => `HomeBox | ${t("components.label_template.editor.title")}`),
