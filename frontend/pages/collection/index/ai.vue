@@ -609,6 +609,21 @@
         alternatives: [],
       };
   }
+  /** Takes a card out of the draft. A saved one asks first, because nothing brings just that card back. */
+  async function remove(list: { name: string }[], index: number, kept: boolean) {
+    const item = list[index];
+    if (!item) return;
+    if (kept) {
+      const { isCanceled } = await confirm.open({
+        title: t("ai.remove"),
+        message: t("ai.remove_warning", { name: item.name || t("ai.unnamed") }),
+        tone: "destructive",
+      });
+      if (isCanceled) return;
+    }
+    const at = list.indexOf(item);
+    if (at >= 0) list.splice(at, 1);
+  }
   async function disable(connection: AiConnection) {
     const c = client;
     const v = version.value;
@@ -970,7 +985,7 @@
                 size="sm"
                 variant="outline"
                 :disabled="draft.profiles.some(p => p.connection === c.id)"
-                @click="draft.connections.splice(i, 1)"
+                @click="remove(draft.connections, i, everSaved(c.id))"
                 >{{ t("ai.remove") }}</Button
               >
               <Button
@@ -1058,9 +1073,12 @@
             />
             <div class="flex flex-wrap items-center gap-2">
               <Button variant="outline" @click="addProfile(p)">{{ t("ai.duplicate") }}</Button>
-              <Button variant="outline" :disabled="usedBy(p).length > 0" @click="draft.profiles.splice(i, 1)">{{
-                t("ai.remove")
-              }}</Button>
+              <Button
+                variant="outline"
+                :disabled="usedBy(p).length > 0"
+                @click="remove(draft.profiles, i, view.state.draft.profiles?.some(x => x.id === p.id) === true)"
+                >{{ t("ai.remove") }}</Button
+              >
               <small v-if="usedBy(p).length">{{ t("ai.remove_profile_in_use") }}</small>
             </div>
           </Card>

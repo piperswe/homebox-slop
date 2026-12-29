@@ -6955,6 +6955,7 @@
     "reason_needed": "Enter a reason to save or remove a correction.",
     "refused": "This is not possible with the current settings. Reload the saved settings and try again.",
     "draft_differs": "The saved draft is different and is not published yet. Use Review changes to see what would change.",
-    "money_blocked": "An amount on the Usage and costs tab is not valid. Correct it or clear the box before saving."
+    "money_blocked": "An amount on the Usage and costs tab is not valid. Correct it or clear the box before saving.",
+    "remove_warning": "Remove “{name}” from the draft? It is gone for good once you save. Before that, only “Reload saved settings” brings it back, and that also discards your other unsaved edits."
   }
 }

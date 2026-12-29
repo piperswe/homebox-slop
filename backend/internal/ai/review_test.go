@@ -33,17 +33,18 @@ func TestReviewExplainsItself(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, 3, admin.Unpublished)
 
-			// The query alone is not enough data for reranking.
+			// The query alone is not enough data for reranking. Everything else
+			// that is missing is listed with it, so that one review shows it all.
 			impact, err := rt.Plan(ctx, scope, 1, false)
 			require.NoError(t, err)
-			require.Equal(t, []string{"rerank/p1/data"}, impact.Blocked)
+			require.Equal(t, []string{"rerank/p1/data", "rerank/p1/key", "rerank/p1/probe"}, impact.Blocked)
 
 			d.Assignments[FeatureRerank] = Assignment{Mode: ModeAssigned, Profile: "p1", Data: []string{fieldQuery, "name"}}
 			_, err = rt.SaveDraft(ctx, scope, 1, d)
 			require.NoError(t, err)
 			impact, err = rt.Plan(ctx, scope, 2, false)
 			require.NoError(t, err)
-			require.Equal(t, []string{"rerank/p1/key"}, impact.Blocked)
+			require.Equal(t, []string{"rerank/p1/key", "rerank/p1/probe"}, impact.Blocked)
 
 			_, err = rt.SetCredential(ctx, scope, 2, "one", "secret")
 			require.NoError(t, err)

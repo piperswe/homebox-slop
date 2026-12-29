@@ -137,6 +137,33 @@ func (b Binding) validData() bool {
 
 // blocker words a ready failure for the review. It decides nothing: it only
 // tells apart the two causes that ready reports as the same policy error.
+// blockers lists everything that keeps this route from being published, so
+// that one review shows all of it instead of one cause per attempt.
+func (b Binding) blockers(ctx context.Context, q reader) []string {
+	var out []string
+	add := func(code string) {
+		if !slices.Contains(out, code) {
+			out = append(out, code)
+		}
+	}
+	if !b.permittedData() {
+		add("data")
+	}
+	if b.target.Source == sourceSecret {
+		if _, err := b.runtime.secret(ctx, q, b.scope.Group, b.connection, b.target); err != nil {
+			code := failureCode(err)
+			if code == "access" {
+				code = "key"
+			}
+			add(code)
+		}
+	}
+	if err := b.verifyEvidence(ctx, q); err != nil {
+		add(b.blocker(err))
+	}
+	return out
+}
+
 func (b Binding) blocker(err error) string {
 	code := failureCode(err)
 	if code != "access" {
@@ -225,8 +252,8 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 			if err != nil {
 				return plan, s, at("profiles["+strconv.Itoa(slices.IndexFunc(s.Profiles, func(p Profile) bool { return p.ID == id }))+"]", err)
 			}
-			if err = b.ready(ctx, q); err != nil {
-				plan.Blocked = append(plan.Blocked, f+"/"+id+"/"+b.blocker(err))
+			for _, code := range b.blockers(ctx, q) {
+				plan.Blocked = append(plan.Blocked, f+"/"+id+"/"+code)
 			}
 			key := f + "/" + id
 			flow := b.FlowID()
