@@ -185,6 +185,7 @@
       :item-revision="String(context.item.updatedAt)"
       :item-pending="itemPending"
       :requested="activeTab === 'ownership' && section === 'costs'"
+      @closed="router.replace(itemPath(route.fullPath, id, { tab: 'ownership' }))"
       @item-changed="runPageRefresh"
       @expense-changed="energyPanel?.refresh()"
     />

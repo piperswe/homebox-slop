@@ -821,6 +821,13 @@
       }
       if (dialog !== dialogGeneration) return;
 
+      // Before any template, whose loading the user may cut short. A draft keeps
+      // the location it has.
+      const pageLocation = String(locationId.value ?? "");
+      if (pageLocation && !(draft && form.location?.id)) {
+        void applyDefaultLocation(pageLocation, () => locationId.value === pageLocation);
+      }
+
       if (params.baseType === "item") {
         const keptType = entityTypes.value.find(type => type.id === previousTypeId);
         selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
@@ -911,12 +918,6 @@
         }
       } else {
         selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
-      }
-
-      // A draft keeps the location it has.
-      const pageLocation = String(locationId.value ?? "");
-      if (pageLocation && !(draft && form.location?.id)) {
-        void applyDefaultLocation(pageLocation, () => locationId.value === pageLocation);
       }
 
       const tag = routeTag();

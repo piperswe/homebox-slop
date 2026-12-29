@@ -5134,6 +5134,8 @@ export interface OwnershipReport {
   purchaseDate: Date | string;
   /** The stored sale price, also when no sale is recorded yet. */
   recordedSalePrice?: GarageCostAmount | null;
+  /** The stored price cannot be part of a sale, so saving one needs another amount. */
+  recordedSalePriceInvalid: boolean;
   sale?: GarageCostAmount | null;
   saleDate: string;
   today: string;

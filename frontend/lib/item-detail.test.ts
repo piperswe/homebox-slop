@@ -153,13 +153,25 @@ describe("sections an ordinary item shows only when asked", () => {
   });
   it("says when an item cannot have the service plans a link asks for", () => {
     const link = "/item/i?tab=maintenance&section=plans";
-    expect(resolveItemLink(link, { ...ordinary, plans: false })).toMatchObject({
+    expect(resolveItemLink(link, { ...ordinary, missingSections: ["plans"] })).toMatchObject({
       tab: "maintenance",
       section: undefined,
       unavailable: true,
     });
-    expect(resolveItemLink(link, { ...ordinary, plans: true }).unavailable).toBe(false);
+    expect(resolveItemLink(link, { ...ordinary, missingSections: ["wheels"] }).unavailable).toBe(false);
   });
+  it.each(["/item/i?tab=equipment&section=cable", "/item/i#cable-profile"])(
+    "says when %s leads to an item that cannot become a cable",
+    link => {
+      const equipment = { ...ordinary, inventory: ["equipment"] as const };
+      expect(resolveItemLink(link, equipment)).toMatchObject({ section: "cable", unavailable: false });
+      expect(resolveItemLink(link, { ...equipment, missingSections: ["cable"] })).toMatchObject({
+        tab: "equipment",
+        section: undefined,
+        unavailable: true,
+      });
+    }
+  );
   it("opens service plans on ordinary items and keeps the section in the address", () => {
     const link = resolveItemLink("/item/i?tab=maintenance&section=plans", ordinary);
     expect(link).toMatchObject({ tab: "maintenance", section: "plans", unavailable: false });

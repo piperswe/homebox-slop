@@ -14,8 +14,8 @@ export type ItemTab =
 export type DetailFeatures = {
   profile: ItemDetailContext["profile"];
   issues: boolean;
-  /** False when a link to the service plans leads nowhere. */
-  plans?: boolean;
+  /** Sections of a shown tab that this item cannot have. */
+  missingSections?: readonly string[];
   inventory: readonly (typeof inventoryTabs)[number][];
   cable?: { spool: boolean; testing: boolean; compatibility: boolean };
 };
@@ -110,15 +110,14 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     explicit ?? (record || /\/maintenance\/?$/.test(path) ? { tab: service } : (hint ?? fallback));
   const tab = tabs.includes(target.tab) ? target.tab : "overview";
   const supplied = query.getAll("section");
-  const allowed = tab === "maintenance" && features.plans === false ? [] : sections[tab];
-  const section =
-    supplied.length === 1 && allowed?.includes(supplied[0]!)
-      ? supplied[0]
-      : (target.section ?? (hint?.tab === tab ? hint.section : undefined));
+  const allowed = sections[tab]?.filter(name => !features.missingSections?.includes(name));
+  const implied = target.section ?? (hint?.tab === tab ? hint.section : undefined);
+  const section = supplied.length === 1 && allowed?.includes(supplied[0]!) ? supplied[0] : implied;
   const unavailable =
     (!!requested.length && !explicit) ||
     tab !== target.tab ||
     (!!records.length && (!record || tab !== service)) ||
+    (!supplied.length && !!implied && tab === target.tab && !allowed?.includes(implied)) ||
     (!!supplied.length && (supplied.length !== 1 || !allowed?.includes(supplied[0]!)));
   return {
     tab,

@@ -32,7 +32,8 @@
     }>(),
     { itemId: undefined, itemRevision: undefined }
   );
-  const emit = defineEmits<{ itemChanged: []; expenseChanged: [] }>();
+  const emit = defineEmits<{ itemChanged: []; expenseChanged: []; closed: [] }>();
+  const panel = useTemplateRef("panel");
   const route = useRoute();
   const { t } = useI18n();
   const { garage } = useUserApi();
@@ -99,6 +100,16 @@
     },
     { immediate: true }
   );
+  // The figures give the panel its height, so a link can only lead to it then.
+  watch(
+    () => !!props.requested && !!report.value,
+    (ready, _, onCleanup) => {
+      if (!ready) return;
+      const frame = requestAnimationFrame(() => panel.value?.scrollIntoView({ block: "start" }));
+      onCleanup(() => cancelAnimationFrame(frame));
+    },
+    { flush: "post" }
+  );
 
   function toggle() {
     open.value = !open.value;
@@ -107,6 +118,8 @@
       controller?.abort();
       clearEditor();
       report.value = undefined;
+      // The address must stop asking for it, or the same link could not open it again.
+      if (props.requested) emit("closed");
     }
   }
 
@@ -231,7 +244,11 @@
 </script>
 
 <template>
-  <section class="space-y-4 rounded-lg border bg-card p-4 sm:p-5" aria-labelledby="garage-ownership-title">
+  <section
+    ref="panel"
+    class="scroll-mt-24 space-y-4 rounded-lg border bg-card p-4 sm:p-5"
+    aria-labelledby="garage-ownership-title"
+  >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 id="garage-ownership-title" class="text-lg font-semibold">
         {{ t("ownership.title") }}

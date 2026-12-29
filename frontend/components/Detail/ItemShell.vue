@@ -996,23 +996,35 @@
   const records = computed(() => context.value?.records);
   // Meters, parts, wheels and ownership records belong to one physical thing.
   const single = computed(() => item.value?.quantity === 1 && !isLocation.value);
-  // A lot of cables, unlike those, is set up as a whole and without Garage.
+  // An archived or sold item keeps its records but starts no new work.
+  const active = computed(
+    () => !item.value?.archived && !validDate(item.value?.soldDate) && !item.value?.dispositionRecorded
+  );
+  // A lot of cables, unlike those, is set up as a whole and without Garage. It
+  // splits into one item each, at most 500 at a time.
   const cableEligible = computed(
     () =>
       !!context.value &&
       !!item.value &&
+      Number.isInteger(item.value.quantity) &&
       item.value.quantity >= 1 &&
+      item.value.quantity <= 500 &&
       !isLocation.value &&
       !cablePage.value &&
       (context.value.cableAccess === "write" || context.value.cableAccess === "read") &&
       !context.value.identityLocked
+  );
+  // Reading the library shows the ports of a single item; only a writer can split a lot.
+  const cableSetup = computed(() => cableEligible.value && context.value?.cableAccess === "write");
+  const cablePanelShown = computed(
+    () => (single.value && cableEligible.value) || (cableSetup.value && asked.has("cable"))
   );
   const equipmentShown = computed(() => {
     if (!context.value || vehicle.value) return false;
     const tracked = single.value && (garageEnabled.value || !!records.value?.equipment);
     if (cablePage.value) return spool.value || tracked;
     if (!asked.has("equipment") && !records.value?.equipment) return false;
-    return tracked || (cableEligible.value && (single.value || asked.has("cable")));
+    return tracked || cablePanelShown.value;
   });
   const ownershipShown = computed(() => {
     if (!context.value || vehicle.value || !single.value) return false;
@@ -1028,7 +1040,7 @@
     () =>
       context.value?.profile !== "ordinary" ||
       !!records.value?.schedules ||
-      (asked.has("plans") && single.value && garageEnabled.value)
+      (asked.has("plans") && single.value && active.value && garageEnabled.value)
   );
 
   const setupChoices = computed<SetupChoice[]>(() => {
@@ -1037,15 +1049,15 @@
     const ordinary = detail.profile === "ordinary";
     const garage = ordinary && garageEnabled.value && detail.garage.canWrite && !isLocation.value;
     // Splitting a lot into cables starts from the same place as describing one.
-    const lot = ordinary && cableEligible.value && detail.cableAccess === "write" && item.value.quantity > 1;
+    const lot = ordinary && cableSetup.value && item.value.quantity > 1;
     const allowed: Record<SetupChoice, boolean> = {
       vehicle: detail.garage.canWrite && detail.garage.canEnable,
       cable: detail.canSetupCable || lot,
-      wheels: garage && single.value && !wheels.value?.panelVisible,
+      wheels: garage && single.value && active.value && !wheels.value?.panelVisible,
       equipment: garage && single.value && !equipmentShown.value,
       ownership: garage && single.value && !ownershipShown.value,
       issues: ordinary && detail.canCreateIssue && !issuesShown.value,
-      plans: garage && single.value && !plansShown.value,
+      plans: garage && single.value && active.value && !plansShown.value,
     };
     return (Object.keys(allowed) as SetupChoice[]).filter(choice => allowed[choice]);
   });
@@ -1064,11 +1076,21 @@
     return result;
   });
 
+  // Sections a link can name although this item has nothing to show there.
+  const missingSections = computed<SetupChoice[]>(() => {
+    if (context.value?.profile !== "ordinary") return [];
+    const missing: SetupChoice[] = [];
+    if (!plansShown.value) missing.push("plans");
+    // A reader still finds the ports that a device already has.
+    if (!cableSetup.value && !(cablePanelShown.value && records.value?.equipment)) missing.push("cable");
+    if (wheels.value && !wheels.value.panelVisible) missing.push("wheels");
+    return missing;
+  });
   const features = computed<DetailFeatures>(() => ({
     profile: context.value?.profile ?? "ordinary",
     cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
     issues: issuesShown.value,
-    plans: plansShown.value,
+    missingSections: missingSections.value,
     inventory: baseTabs.value
       .map(tab => tab.id)
       .filter((tab): tab is DetailFeatures["inventory"][number] =>
@@ -1899,9 +1921,9 @@
 
       <TabsContent v-if="equipmentShown && opened.has('equipment')" value="equipment" class="space-y-4">
         <CablePanel
-          v-if="cableEligible && (item.quantity === 1 || asked.has('cable'))"
+          v-if="cablePanelShown"
           ref="cable"
-          :key="`cable-${itemId}`"
+          :key="`cable-${itemId}-${item.quantity}`"
           :ports-only="context?.cableAccess === 'read' || !asked.has('cable')"
           :readonly="context?.cableAccess !== 'write'"
           :can-setup="context?.canSetupCable"

@@ -444,6 +444,64 @@ test("an unfinished port survives a visit to the edit form", async ({ page, requ
   await expect(page.getByLabel("Port label")).toHaveValue("Front USB");
 });
 
+test("a cable lot is split by the quantity it has now", async ({ page, request }) => {
+  const data = await setup(page, request, { garage: false, cables: true });
+  const id = await data.create("Patch leads");
+  await page.goto(`/item/${id}?tab=equipment&section=cable`);
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await expect(panel.getByRole("combobox", { name: "Template" })).toBeVisible();
+  for (const quantity of [3, 4]) {
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.getByLabel("Quantity", { exact: true }).fill(String(quantity));
+    await save(page);
+    await edited(page, id);
+    const batch = panel.getByLabel("Physical unit count");
+    // The form starts over, closed, once the page has the new quantity.
+    await expect(async () => {
+      if (!(await batch.isVisible())) await panel.getByText("Batch creation and lot conversion").click();
+      await expect(batch).toHaveValue(String(quantity), { timeout: 500 });
+      await expect(batch).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+  }
+  await panel.getByText("Prepare units").click();
+  await panel.getByText("Preview batch").click();
+  await panel.getByText("Confirm batch").click();
+  await expect(panel.getByText("Edit cable profile")).toBeVisible();
+  expect(await data.read(id)).toMatchObject({ quantity: 1 });
+});
+
+test("setup that an item cannot take is neither offered nor opened by a link", async ({ page, request }) => {
+  const data = await setup(page, request, { cables: true });
+  const unavailable = page.getByText("This section or record is unavailable.");
+  const offers = async () => {
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
+    await expect(page.getByRole("menuitem").first()).toBeVisible();
+    const entry = page.getByRole("menuitem", { name: "Set up this item as" });
+    if (!(await entry.count())) return [];
+    await entry.click();
+    const choices = page.getByRole("dialog").getByRole("button", { name: /^(Cable|Wheel|Service)/ });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    return choices.allInnerTexts();
+  };
+
+  const archived = await data.create("Old rims");
+  await data.update(archived, { archived: true });
+  for (const link of ["tab=maintenance&section=plans", "tab=equipment&section=wheels"]) {
+    await page.goto(`/item/${archived}?${link}`);
+    await expect(unavailable).toBeVisible();
+  }
+  expect((await offers()).filter(text => /^(Wheel|Service)/.test(text.trim()))).toEqual([]);
+
+  // A lot splits into whole units, and at most 500 of them.
+  for (const quantity of [2.5, 501]) {
+    const lot = await data.create(`Lot of ${quantity}`);
+    await data.update(lot, { quantity });
+    await page.goto(`/item/${lot}?tab=equipment&section=cable`);
+    await expect(unavailable).toBeVisible();
+    expect(await offers()).toEqual([]);
+  }
+});
+
 test("service plans are offered only where they can be kept", async ({ page, request }) => {
   const data = await setup(page, request);
   const id = await data.create("Filters", { quantity: 3 });
@@ -468,6 +526,13 @@ test("a vehicle's missing sale facts lead to Ownership, where they are entered",
   await sold.getByRole("link", { name: "Sold Price" }).click();
   await expect(page).toHaveURL(`/item/${id}?tab=ownership&section=costs`);
   await expect(page.getByRole("button", { name: "Record sale or other disposal" })).toBeEnabled();
+
+  // The same link opens the costs again after they were hidden.
+  const costs = page.getByRole("region", { name: "Ownership costs" });
+  await costs.getByRole("button", { name: "Hide costs" }).click();
+  await expect(page).toHaveURL(`/item/${id}?tab=ownership`);
+  await sold.getByRole("link", { name: "Sold Price" }).click();
+  await expect(costs.getByRole("button", { name: "Record sale or other disposal" })).toBeInViewport();
 
   // Without Garage these facts are the item's own again.
   await data.configure(false);
@@ -530,6 +595,19 @@ test("the buyer belongs to the item and the sale to Ownership, and neither loses
   await costs.getByRole("button", { name: "Clear disposition" }).click();
   await expect(costs.getByRole("button", { name: "Record sale or other disposal" })).toBeVisible();
   expect(await data.read(id)).toMatchObject({ soldTo: "Corrected buyer", soldNotes: "Paid in cash" });
+});
+
+test("a stored sale price that no sale can have is replaced or removed, not kept", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.vehicle("Van", { soldPrice: -5 });
+  const costs = page.getByRole("region", { name: "Ownership costs" });
+  await page.goto(`/item/${id}?tab=ownership&section=costs`);
+  await costs.getByRole("button", { name: "Record sale or other disposal" }).click();
+  await expect(costs.getByText("The recorded price is not a valid amount.")).toBeVisible();
+  await costs.getByRole("checkbox", { name: /retained parts/ }).check();
+  await costs.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(costs.getByRole("button", { name: "Edit sale or disposal" })).toBeVisible();
+  expect(await data.read(id)).toMatchObject({ soldPrice: 0 });
 });
 
 test("undoing an inventory sale keeps its price, buyer and notes", async ({ page, request }) => {
@@ -756,4 +834,31 @@ test("default locations wait for the list and belong to the parent that is chose
   await expect(dialog.getByRole("button", { name: "Create", exact: true })).toBeDisabled();
   release();
   await expect(location).toHaveText("Cellar");
+
+  // On a location page the page decides, also when another template is chosen
+  // before the last used one has loaded.
+  const other = await request.post("/api/v1/templates", {
+    headers: data.headers,
+    data: { name: "Jar", defaultQuantity: 1, defaultLocationId: cellar, defaultTagIds: [], fields: [] },
+  });
+  expect(other.ok(), await other.text()).toBeTruthy();
+  let releaseTemplate = () => {};
+  const templateHeld = new Promise<void>(resolve => (releaseTemplate = resolve));
+  await page.route(`**/api/v1/templates/${template.id}`, async route => {
+    await templateHeld;
+    await route.continue();
+  });
+  await page.goto(`/location/${loft}`);
+  const asked = page.waitForRequest(`**/api/v1/templates/${template.id}`);
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: /^Item/ }).first().click();
+  await asked;
+  const jar = page.getByRole("option", { name: /Jar/ });
+  await expect(async () => {
+    if (!(await jar.isVisible())) await dialog.getByRole("combobox", { name: "Apply a template" }).click();
+    await jar.click({ timeout: 2000 });
+  }).toPass();
+  await expect(dialog.getByText("Using template: Jar")).toBeVisible();
+  releaseTemplate();
+  await expect(location).toHaveText("Loft");
 });

@@ -29525,6 +29525,10 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "recordedSalePriceInvalid": {
+                    "description": "The stored price cannot be part of a sale, so saving one needs another amount.",
+                    "type": "boolean"
+                },
                 "sale": {
                     "allOf": [
                         {

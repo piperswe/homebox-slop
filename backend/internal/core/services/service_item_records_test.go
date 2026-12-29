@@ -188,6 +188,7 @@ func TestVehicleSaleKeepsIndependentFacts(t *testing.T) {
 			require.NoError(t, err)
 			require.Nil(t, report.Sale)
 			require.False(t, report.DispositionRecorded)
+			require.False(t, report.RecordedSalePriceInvalid, name)
 			require.Equal(t, price.known || price.stored > 0, report.RecordedSalePrice != nil, name)
 			require.NoError(t, dispose(id, garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionMonth, Date: "2025-06"}, nil, true))
 			want.Kind = "sale"
@@ -198,12 +199,19 @@ func TestVehicleSaleKeepsIndependentFacts(t *testing.T) {
 		broken := car("Broken price")
 		for _, price := range []float64{-5, 1e18} {
 			require.NoError(t, f.client.Entity.UpdateOneID(broken).SetSoldPrice(price).Exec(sc))
+			report, err := g.OwnershipCosts(sc, broken, repo.OwnershipFilter{}, usageTestNow)
+			require.NoError(t, err)
+			require.True(t, report.RecordedSalePriceInvalid)
 			require.ErrorIs(t, sell(broken, "2025-06-01", nil, true), garage.ErrOwnershipCost)
 			require.ErrorIs(t, dispose(broken, garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionUndated}, nil, true), garage.ErrOwnershipCost)
 			require.InDelta(t, price, readSale(t, f, sc, broken).Price, 0)
 		}
 		require.ErrorIs(t, sell(broken, "2025-06-01", new(int64(100)), true), garage.ErrOwnershipCost, "a new and a kept amount contradict each other")
 		require.NoError(t, sell(broken, "2025-06-01", new(int64(100)), false))
+		cleared := car("Cleared price")
+		require.NoError(t, f.client.Entity.UpdateOneID(cleared).SetSoldPrice(-5).Exec(sc))
+		require.NoError(t, sell(cleared, "2025-06-01", nil, false))
+		require.Zero(t, readSale(t, f, sc, cleared).Price)
 	})
 }
 

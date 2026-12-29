@@ -54,6 +54,8 @@
     initialPrice?.currencyExponent ?? props.report.currencyExponent
   );
   const amount = ref(initialAmount);
+  // A negative or enormous price cannot be part of a sale, so it is replaced or removed.
+  const unusableAmount = isDisposition && props.report.recordedSalePriceInvalid;
   const source = ref(props.valuation?.source ?? "");
   const reviewSale = ref(false);
   const busy = ref(false);
@@ -109,7 +111,7 @@
     error.value = "";
     try {
       // An untouched amount stays as stored, even one this form can only round.
-      const keepAmount = isDisposition && amount.value === initialAmount;
+      const keepAmount = isDisposition && !unusableAmount && amount.value === initialAmount;
       const amountMinor = keepAmount ? null : minorUnits(amount.value, exponent, locale.value);
       let result: SaveResult | undefined;
       if (retryConfirmed.value) {
@@ -274,7 +276,11 @@
           inputmode="decimal"
           :required="kind === 'valuation'"
           :placeholder="kind === 'valuation' ? '' : t('ownership.missing_amount')"
+          :aria-describedby="unusableAmount ? 'unusable-amount' : undefined"
         />
+        <span v-if="unusableAmount" id="unusable-amount" class="text-destructive">{{
+          t("ownership.disposition.unusable_amount")
+        }}</span>
       </label>
       <label v-if="kind === 'valuation'" class="grid gap-1 text-sm sm:col-span-2"
         >{{ t("ownership.valuation_source") }}

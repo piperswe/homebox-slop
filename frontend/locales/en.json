@@ -4785,6 +4785,7 @@
     "record_sale": "Record sale",
     "record_disposition": "Record sale or other disposal",
     "disposition": {
+      "unusable_amount": "The recorded price is not a valid amount. Enter one, or leave this empty to remove the price.",
       "type": "Disposition type",
       "precision": "Date precision",
       "notes": "Source notes",
