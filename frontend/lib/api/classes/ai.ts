@@ -53,9 +53,8 @@ export class AISettingsAPI extends BaseAPI {
         this.write<AICredential, AIVersion>(connection(id) + "/credentials", body, tenant, signal),
       disable: (id: string, body: AIVersion) =>
         this.write<AIVersion, AIVersion>(connection(id) + "/disable", body, tenant, signal),
-      models: (id: string, key: number, draft: boolean, offset = 0) =>
+      models: (id: string, draft: boolean, offset = 0) =>
         this.read<AiCatalog>(connection(id) + "/models", tenant, signal, {
-          key,
           draft,
           offset,
           limit: 200,

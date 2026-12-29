@@ -82,10 +82,12 @@ func (e *EmbeddingEngine) ForGroup(ctx context.Context, gid uuid.UUID) *Embeddin
 	}
 	actor, _ := ctx.Value(actorKey{}).(uuid.UUID)
 	s, err := e.runtime.Resolve(ctx, ai.Scope{Group: gid, Actor: actor})
-	if err == nil && !s.Managed && !e.runtime.ManagedOnly() {
+	// Until the first publication, keep every deployment feature, including
+	// local visual search on instances without a text API key.
+	if err == nil && !s.Managed {
 		return e
 	}
-	return e.scoped(ctx, s, actor, err == nil && s.Managed)
+	return e.scoped(ctx, s, actor, err == nil)
 }
 
 func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot, actor uuid.UUID, reuse bool) *EmbeddingEngine {
@@ -99,7 +101,7 @@ func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot, actor uuid.
 			*dst = &b
 		}
 	}
-	// Recheck grants and probe evidence before a cache hit. A revision
+	// Recheck connections and probe evidence before a cache hit. A revision
 	// identifies immutable spaces, but revocation can change availability
 	// independently. A build always gets its own worker and lease.
 	key := engineKey{s.Group(), actor, s.Revision, m.text != nil, m.photo != nil, m.region != nil, m.rerank != nil}

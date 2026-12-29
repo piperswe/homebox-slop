@@ -31,7 +31,7 @@ type JobCommand struct {
 // Job reports the latest generation without disclosing endpoint or profile information.
 func (rt *Runtime) Job(ctx context.Context, gid uuid.UUID) (JobProgress, error) {
 	var p JobProgress
-	if rt == nil || rt.legacyOnly {
+	if rt == nil {
 		return p, nil
 	}
 	var raw string
@@ -206,7 +206,7 @@ type Build func(context.Context, Snapshot) (JobProgress, error)
 
 // RunBuilds recovers queued work and expired leases after a restart.
 func (rt *Runtime) RunBuilds(ctx context.Context, build Build) {
-	if rt == nil || !rt.policy.Enabled || rt.policy.Offline || rt.index == nil {
+	if rt == nil || rt.index == nil {
 		return
 	}
 	ticker := time.NewTicker(3 * time.Second)
@@ -239,7 +239,7 @@ func (rt *Runtime) runBuild(ctx context.Context, s Snapshot, epoch int64, build 
 	if errors.Is(err, ErrConflict) || err == nil {
 		delay, reason = 2, "reconciling"
 	}
-	if errors.Is(err, ErrPolicy) || errors.Is(err, ErrBudget) || errors.Is(err, ErrProbe) || errors.Is(err, ErrKey) || errors.Is(err, ErrQuota) {
+	if errors.Is(err, ErrPolicy) || errors.Is(err, ErrBudget) || errors.Is(err, ErrProbe) || errors.Is(err, ErrQuota) {
 		status = "paused"
 		delay = 0
 	}

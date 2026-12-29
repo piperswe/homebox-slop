@@ -97,11 +97,11 @@ func TestResponsesCaptureProbe(t *testing.T) {
 			})
 			ctx := t.Context()
 			scope := addScope(t, rt.db)
-			grant := &rt.policy.Grants[0]
-			grant.Source, grant.Features, grant.Data = sourceKeyless, []string{FeatureInvoice}, []string{"documents", "photos"}
+			target := &rt.options.TestTargets[0]
+			target.Source, target.Features, target.Data = sourceKeyless, []string{FeatureInvoice}, []string{"documents", "photos"}
 			d := testDraft()
 			d.Profiles[0] = Profile{ID: "p1", Name: "Receipt", Connection: "one", Model: "private/reader", Operation: opResponses, OutputMode: mode, OutputLimit: 2000}
-			d.Assignments = map[string]Assignment{FeatureInvoice: {Mode: ModeAssigned, Profile: "p1", Data: grant.Data}}
+			d.Assignments = map[string]Assignment{FeatureInvoice: {Mode: ModeAssigned, Profile: "p1", Data: target.Data}}
 			version, err := rt.SaveDraft(ctx, scope, 0, d)
 			require.NoError(t, err)
 			result, err := rt.Probe(ctx, scope, version, FeatureInvoice, "p1", true)
