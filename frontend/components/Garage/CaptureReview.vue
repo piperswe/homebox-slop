@@ -605,7 +605,7 @@
           </div>
         </dl>
         <label class="flex gap-2">
-          <Checkbox v-model="reading" />
+          <Checkbox v-model="reading" class="mt-1" />
           {{ t("capture.reading") }}
         </label>
         <label v-if="draft.task === 'invoice'" class="grid gap-1"
@@ -812,11 +812,13 @@
               t("capture.matches.next")
             }}</Button>
           </div>
-          <label class="flex gap-2"><Checkbox v-model="rejected" />{{ t("capture.matches.reject") }}</label>
+          <label class="flex gap-2"
+            ><Checkbox v-model="rejected" class="mt-1" />{{ t("capture.matches.reject") }}</label
+          >
         </template>
       </section>
       <label class="flex gap-2">
-        <Checkbox v-model="reviewed" />
+        <Checkbox v-model="reviewed" class="mt-1" />
         {{ t("capture.reviewed") }}
       </label>
       <p v-if="error" role="alert">{{ error }}</p>

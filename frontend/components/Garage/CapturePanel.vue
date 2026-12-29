@@ -493,7 +493,7 @@
           <p v-if="preview.imagePages.length">
             {{ t("capture.image_pages", { pages: preview.imagePages.join(", ") }) }}
           </p>
-          <label class="flex gap-2"><Checkbox v-model="consent" />{{ t("capture.consent") }}</label>
+          <label class="flex gap-2"><Checkbox v-model="consent" class="mt-1" />{{ t("capture.consent") }}</label>
           <Button type="button" :disabled="!consent" @click="run">{{ t("capture.extract") }}</Button>
         </div>
         <p v-else-if="pageCount" role="status">

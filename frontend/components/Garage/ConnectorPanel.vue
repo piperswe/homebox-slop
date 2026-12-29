@@ -419,11 +419,11 @@
       <template v-if="requiresMeter && primary">
         <p class="text-sm">{{ t("garage.connectors.meter_target", { name: primary.name }) }}</p>
         <label class="flex items-start gap-2 text-sm">
-          <Checkbox v-model="allowReadings" :disabled="!!rotation || busy" />
+          <Checkbox v-model="allowReadings" class="mt-0.5" :disabled="!!rotation || busy" />
           {{ t("garage.connectors.scope_readings") }}
         </label>
         <label class="flex items-start gap-2 text-sm">
-          <Checkbox v-model="allowSummary" :disabled="!!rotation || busy" />
+          <Checkbox v-model="allowSummary" class="mt-0.5" :disabled="!!rotation || busy" />
           {{ t("garage.connectors.scope_summary") }}
         </label>
       </template>
@@ -437,7 +437,7 @@
           />
         </label>
         <label class="flex items-start gap-2 text-sm">
-          <Checkbox v-model="consent" :disabled="busy" />
+          <Checkbox v-model="consent" class="mt-0.5" :disabled="busy" />
           {{ t("garage.connectors.consent") }}
         </label>
       </template>
@@ -501,7 +501,7 @@
               >{{ t("garage.connectors.more_issues") }}</Button
             >
             <label v-if="review.issueId" class="flex items-start gap-2 text-sm">
-              <Checkbox v-model="review.confirmed" :disabled="busy" />
+              <Checkbox v-model="review.confirmed" class="mt-0.5" :disabled="busy" />
               {{ t("garage.connectors.approve_codes") }}
             </label>
             <div class="flex flex-wrap gap-2">

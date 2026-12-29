@@ -306,7 +306,9 @@
   <fieldset :disabled="!current" class="min-w-0 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h4 class="font-medium">{{ t("service_log.operations") }}</h4>
-      <label class="flex gap-2 text-sm"><Checkbox v-model="includeAll" />{{ t("service_log.all_operations") }}</label>
+      <label class="flex items-center gap-2 text-sm"
+        ><Checkbox v-model="includeAll" />{{ t("service_log.all_operations") }}</label
+      >
     </div>
     <label class="grid min-w-0 gap-1 text-sm">
       {{ t("service_log.search_operations") }}
