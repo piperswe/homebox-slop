@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	beforeEntityAIFields = int64(20261231000044)
-	entityAIFields       = int64(20261231000045)
+	beforeEntityAIFields = int64(20261231000046)
+	entityAIFields       = int64(20261231000047)
 )
 
 func openMigrationDB(t *testing.T, dialect string) *sql.DB {

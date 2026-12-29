@@ -12,7 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
-const itemHistoryMigration = int64(20261231000046)
+const itemHistoryMigration = int64(20261231000048)
 
 func insertMigrationHistory(t *testing.T, db *sql.DB, groupID, itemID uuid.UUID) uuid.UUID {
 	t.Helper()

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	enrichSettingsMigration = 20261231000047
+	enrichSettingsMigration = 20261231000049
 	// The newest migration on the baseline. Starting below the two migrations
 	// that precede this one keeps the upgrade test valid with or without them.
 	beforeEnrichment = 20261231000044
