@@ -1,0 +1,41 @@
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_a22b5dc46efad1::t_317d57fbb34bc9 188,192
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_a22b5dc46efad1::t_317d57fbb34bc9 160-165,167
+frontend/components/Item/CableTests.vue
+  s_a22b5dc46efad1::t_4fd4298dced057 346
+frontend/components/Form/Select.vue
+  s_a22b5dc46efad1::t_4fd4298dced057 37-38,41,44
+frontend/locales/en.json
+  s_a22b5dc46efad1::t_4fd4298dced057 1897-1898
+frontend/locales/nb-NO.json
+  s_a22b5dc46efad1::t_4fd4298dced057 1430-1431
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_a22b5dc46efad1::t_1d7b8509385478 48,70,436-437,526
+  s_a22b5dc46efad1::t_317d57fbb34bc9 386-430,432-435,438-466,562,564-580
+  s_a22b5dc46efad1::t_05b34b713c7f41 431
+  s_a22b5dc46efad1::t_65178a98b89f96 563
+frontend/components/Item/CablePanel.vue
+  s_a22b5dc46efad1::t_4fd4298dced057 159-162,515
+frontend/components/Item/CableBatchForm.vue
+  s_a22b5dc46efad1::t_4fd4298dced057 114
+frontend/pages/cables.vue
+  s_a22b5dc46efad1::t_4fd4298dced057 46-55,256,432
+  s_a22b5dc46efad1::t_d1e7b8fad197c3 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ced3b79218179888af2be6830d01df66f7faebca",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
