@@ -564,6 +564,29 @@ test.describe("missing records", () => {
     }
   });
 
+  test("a search for the address of a location does not count as its page", async ({ page }) => {
+    const session = await register(page, "Owner");
+    await setSessionCookies(page, session);
+    const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+    const cellar = await send(page, session, "POST", "/entities", {
+      name: "Cellar",
+      quantity: 1,
+      entityTypeId: types.find(type => type.isLocation)!.id,
+    });
+    const template = await send(page, session, "POST", "/templates", {
+      name: "Bottle",
+      defaultQuantity: 1,
+      defaultLocationId: cellar.id,
+    });
+    await page.goto("/search?q=/location/shelf");
+    await page.evaluate(id => localStorage.setItem("homebox:lastUsedTemplate", id), template.id);
+    await page.getByRole("button", { name: "Create", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: /^Item/ }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    await expect(dialog.getByRole("combobox", { name: "Parent Location" })).toHaveText("Cellar");
+  });
+
   test("an item the server refuses is missing, also when only its saved copy was asked for", async ({ page }) => {
     const ids = await signIn(page);
     await page.goto("/search?q=drill");
