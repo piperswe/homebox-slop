@@ -953,3 +953,14 @@ func checkManualHistoryEvidence(t *testing.T, f garageFixture, ctx Context, item
 	require.Equal(t, before.Totals, after.Totals)
 	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, draft.ID))
 }
+
+func TestDecisionBudgetAtomic(t *testing.T) {
+	b := newInferenceBudget(60)
+	tenant, user := uuid.New(), uuid.New()
+	now := time.Now()
+	require.NoError(t, b.reserve(tenant, user, now, 8))
+	require.ErrorIs(t, b.reserve(tenant, user, now, 8), capture.ErrBusy)
+	require.ErrorIs(t, b.reserve(tenant, user, now, 16), ErrDecisionCapacity)
+	require.Equal(t, 8, b.requests)
+	require.NoError(t, b.reserve(tenant, user, now, 7))
+}

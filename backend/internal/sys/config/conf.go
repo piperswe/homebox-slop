@@ -91,6 +91,7 @@ type Config struct {
 	Notifier   NotifierConf   `yaml:"notifier"`
 	Search     SearchConf     `yaml:"search"`
 	MCP        MCPConf        `yaml:"mcp"`
+	Decisions  DecisionsConf  `yaml:"decisions"`
 	Garage     GarageConf     `yaml:"garage"`
 }
 

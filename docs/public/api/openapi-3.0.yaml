@@ -8518,6 +8518,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.TagOut"
+  /v1/tags/suggestions:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Tags
+      summary: Get the configured tag decision model
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/config.CaptureModel"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Tags
+      summary: Suggest existing collection tags without changing the item
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                draft:
+                  description: JSON with name, description, manufacturer, modelNumber, selected
+                    tag IDs and optional itemId
+                  type: string
+                photos:
+                  description: Up to three draft photos for a vision model
+                  type: string
+                  format: binary
+              required:
+                - draft
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
   "/v1/tags/{id}":
     get:
       security:

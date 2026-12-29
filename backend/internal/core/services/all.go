@@ -13,6 +13,7 @@ import (
 )
 
 type AllServices struct {
+	TagSuggestions    *TagSuggestions
 	User              *UserService
 	Group             *GroupService
 	Entities          *EntityService
@@ -27,6 +28,7 @@ type AllServices struct {
 type OptionsFunc func(*options)
 
 type options struct {
+	decisions            config.DecisionsConf
 	autoIncrementAssetID bool
 	currencies           []currencies.Currency
 	notifierConfig       *config.NotifierConf
@@ -56,6 +58,11 @@ func WithCurrencies(v []currencies.Currency) func(*options) {
 	return func(o *options) {
 		o.currencies = v
 	}
+}
+
+// WithDecisions configures opt-in item tag suggestions.
+func WithDecisions(cfg config.DecisionsConf) OptionsFunc {
+	return func(o *options) { o.decisions = cfg }
 }
 
 func WithCaptureProviderConfig(auth config.EmbeddingConf, limits *embed.InferenceLimits) OptionsFunc {
@@ -157,11 +164,15 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 		opt(options)
 	}
 
+	if options.captureLimits == nil {
+		options.captureLimits = embed.NewInferenceLimits(2)
+	}
 	userSvc := &UserService{repos: repos, mailer: options.mailer}
 	currencyRegistry := currencies.NewCurrencyService(options.currencies)
 	return &AllServices{
-		User:  userSvc,
-		Group: &GroupService{repos},
+		TagSuggestions: newTagSuggestions(repos, options.decisions, options.captureAuth, options.captureLimits),
+		User:           userSvc,
+		Group:          &GroupService{repos},
 		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
 			autoIncrementAssetID: options.autoIncrementAssetID,
 			capture:              newGarageCapture(options.garage.Capture, options.captureAuth, options.captureLimits)},

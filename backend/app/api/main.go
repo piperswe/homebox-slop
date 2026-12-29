@@ -223,6 +223,7 @@ func run(cfg *config.Config) error {
 		services.WithCurrencies(currencyData),
 		services.WithNotifierConfig(&cfg.Notifier),
 		services.WithGarageConfig(cfg.Garage),
+		services.WithDecisions(cfg.Decisions),
 		services.WithCaptureProviderConfig(cfg.Search.Embedding, captureLimits),
 		services.WithScheduleCatalog(maintenanceCatalog),
 		services.WithExportPlumbing(app.bus, app.db, cfg.Storage, cfg.Database.PubSubConnString, sqlDialect),

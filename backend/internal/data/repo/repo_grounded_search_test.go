@@ -90,3 +90,23 @@ func TestAttachmentRepoPublishesAttachmentMutationWithExactGID(t *testing.T) {
 	require.NoError(t, attRepo.DeleteForEntity(ctx, tGroup.ID, entRow.ID, created.ID))
 	require.Equal(t, tGroup.ID, waitEvent("DeleteForEntity"))
 }
+
+func TestDecisionPhotos(t *testing.T) {
+	ctx := t.Context()
+	item := useEntities(t, 1)[0]
+	for i := 0; i < 4; i++ {
+		_, err := tRepos.Attachments.Create(ctx, item.ID, ItemCreateAttachment{Title: "view.png", Content: bytes.NewReader(testPNGBytes(t))}, attachment.TypePhoto, i == 3)
+		require.NoError(t, err)
+	}
+	for _, vision := range []bool{true, false} {
+		_, err := tRepos.Entities.DecisionPhotos(ctx, uuid.New(), item.ID, vision)
+		require.Error(t, err)
+		photos, err := tRepos.Entities.DecisionPhotos(ctx, tGroup.ID, item.ID, vision)
+		require.NoError(t, err)
+		if vision {
+			require.Len(t, photos, 3)
+		} else {
+			require.Empty(t, photos)
+		}
+	}
+}
