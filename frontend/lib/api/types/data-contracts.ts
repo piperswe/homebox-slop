@@ -408,6 +408,8 @@ export interface AiEvidence {
   signals: string[];
   status: string;
   testedAt: number;
+  /** Timeout is the connection timeout, in seconds, the test ran with. */
+  timeoutSeconds: number;
   unknownCost: boolean;
 }
 

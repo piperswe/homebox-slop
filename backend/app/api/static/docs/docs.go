@@ -15650,6 +15650,10 @@ const docTemplate = `{
                 "testedAt": {
                     "type": "integer"
                 },
+                "timeoutSeconds": {
+                    "description": "Timeout is the connection timeout, in seconds, the test ran with.",
+                    "type": "integer"
+                },
                 "unknownCost": {
                     "type": "boolean"
                 }

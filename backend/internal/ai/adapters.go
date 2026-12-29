@@ -21,6 +21,8 @@ type Binding struct {
 	route
 	data     []string
 	keyIndex int
+	// inherits lists the stages that follow the enrichment default.
+	inherits []string
 }
 
 // Allows reports whether this assignment permits a data category.

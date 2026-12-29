@@ -6419,6 +6419,17 @@
       "purchaseSeller": "Seller",
       "purchasePrice": "Purchase price",
       "condition": "Condition"
-    }
+    },
+    "enrichment": "Enrichment",
+    "enrichment_help": "Enrichment looks up details for your items with a model that can call tools. Each stage uses the enrichment default unless you give it a profile of its own or turn it off.",
+    "use_default": "Use the enrichment default",
+    "uses_default": "Uses the enrichment default",
+    "uses_default_profile": "Uses the enrichment default: {profile}",
+    "default_off": "The enrichment default is off, so this stage does not run.",
+    "off": "Off",
+    "escalate": "Escalate to",
+    "escalate_help": "A stronger model for one retry when the first attempt does not finish the stage.",
+    "no_escalation": "No retry model",
+    "photos_unbounded": "{profile} cannot send photos while a spending limit is set. The operator has to state the most input tokens one image can use (imageTokens) or a fixed request price for {model}."
   }
 }

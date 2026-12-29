@@ -187,6 +187,8 @@ func failureCode(err error) string {
 	switch {
 	case errors.Is(err, ErrProbe):
 		return "probe"
+	case errors.Is(err, ErrConnectionTimeout):
+		return "connection_timeout"
 	case errors.Is(err, ErrAuth):
 		return "authentication"
 	case errors.Is(err, ErrPolicy), errors.Is(err, ErrKey):
