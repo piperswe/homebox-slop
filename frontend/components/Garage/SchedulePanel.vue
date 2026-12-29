@@ -1075,7 +1075,7 @@
             :options="[
               {
                 value: '',
-                label: t(loading && !history ? 'service_log.loading' : 'garage.schedules.select_work'),
+                label: t(historyLoading && !history ? 'service_log.loading' : 'garage.schedules.select_work'),
                 disabled: true,
               },
               ...candidateLines.map(line => ({ value: line.id, label: line.label })),

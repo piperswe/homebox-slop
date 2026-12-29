@@ -1453,6 +1453,9 @@ test.describe("bookings", () => {
     await open(page, car);
     const upcoming = upcomingOf(page);
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    // The log and the bookings must agree first, or they are still being read when the booking is completed.
+    await expect(upcoming.getByText("No tasks planned.")).toBeVisible();
+    await expect(upcoming.getByRole("status")).toHaveCount(0);
     const before = await car.read(`${car.root}/schedules`);
     await complete(car, booking, [{ targetId: booking.targets[0].id, lineIndex: 0 }]);
     const after = await car.read(`${car.root}/schedules`);
