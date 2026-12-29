@@ -35,6 +35,19 @@ func validFact(k, v string) bool {
 	return false
 }
 
+// factKind names what validFact expects. Unknown fields get no hint.
+func factKind(k string) string {
+	switch {
+	case validFact(k, "1"):
+		return "number"
+	case validFact(k, "2026-01-01"):
+		return "date"
+	case validFact(k, "unknown"):
+		return "capability"
+	}
+	return "field"
+}
+
 // Maintain expires aggregate history and old revisions.
 func (s *Store) Maintain(ctx context.Context) {
 	ticker := time.NewTicker(time.Hour)
@@ -58,10 +71,17 @@ func (s *Store) Maintain(ctx context.Context) {
 // SetOverride changes exactly one draft field, keeping the reason and upstream
 // observation independent. Empty value resets to the current upstream fact.
 func (s *Store) SetOverride(ctx context.Context, scope Scope, version int64, id, field, value, reason string) (int64, error) {
-	if !validName(reason) || value != "" && !validFact(field, value) {
-		return 0, ErrInvalid
+	if !validName(reason) {
+		return 0, problem(ErrInvalid, "override.reason", "reason")
 	}
-	return s.edit(ctx, scope, version, "override", []string{id, field, reason}, func(_ *sql.Tx, st *State) error {
+	if value != "" && !validFact(field, value) {
+		return 0, problem(ErrInvalid, "override.value", "value", "expects", factKind(field))
+	}
+	action := "override"
+	if value == "" {
+		action = "override_reset"
+	}
+	return s.edit(ctx, scope, version, action, []string{id, field, reason}, func(_ *sql.Tx, st *State) error {
 		p, ok := st.Draft.profile(id)
 		if !ok {
 			return ErrMissing

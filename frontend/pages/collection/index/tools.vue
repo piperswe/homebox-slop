@@ -3,6 +3,22 @@
     <AppImportDialog />
     <BaseContainer class="m-0 flex flex-col gap-4 px-0">
       <AppPageHeader :level="2" :title="$t('collection.tabs.tools')" class="mb-0" />
+      <BaseCard v-if="aiOwner" plain-title data-ai-entry>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiShieldCheckOutline class="mr-2" />
+            <span>{{ t("ai.tools_title") }}</span>
+            <template #description>{{ t("ai.tools_subtitle") }}</template>
+          </BaseSectionHeader>
+        </template>
+        <div class="divide-y border-t px-6 pb-3">
+          <DetailAction to="/collection/ai">
+            <template #title>{{ t("ai.title") }}</template>
+            {{ t("ai.summary") }}
+            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
+        </div>
+      </BaseCard>
       <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
@@ -12,11 +28,6 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction v-if="aiOwner" to="/collection/ai">
-            <template #title>{{ t("ai.title") }}</template>
-            {{ t("ai.summary") }}
-            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
-          </DetailAction>
           <DetailAction to="/reports/search-index">
             <template #title>{{ $t("search_index.title") }}</template>
             {{ $t("search_index.description") }}
@@ -222,6 +233,7 @@
   import MdiFileChart from "~icons/mdi/file-chart";
   import MdiArrowRight from "~icons/mdi/arrow-right";
   import MdiDatabase from "~icons/mdi/database";
+  import MdiShieldCheckOutline from "~icons/mdi/shield-check-outline";
   import MdiAlert from "~icons/mdi/alert";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";

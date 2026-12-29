@@ -67,16 +67,27 @@ type AIPlan struct {
 }
 
 func aiError(err error) error {
+	// A named problem holds no submitted data, so it may reach the owner in
+	// place of the bare sentinel. The status still follows the sentinel.
+	var named *ai.Problem
+	problem := func(sentinel error) error {
+		if errors.As(err, &named) {
+			return named
+		}
+		return sentinel
+	}
 	switch {
 	case err == nil:
 		return nil
 	case errors.Is(err, ai.ErrConflict):
-		return validate.NewRequestError(ai.ErrConflict, http.StatusConflict)
+		return validate.NewRequestError(problem(ai.ErrConflict), http.StatusConflict)
 	case errors.Is(err, ai.ErrPolicy):
-		return validate.NewRequestError(ai.ErrPolicy, http.StatusForbidden)
+		return validate.NewRequestError(problem(ai.ErrPolicy), http.StatusForbidden)
 	case errors.Is(err, ai.ErrMissing):
-		return validate.NewRequestError(ai.ErrMissing, http.StatusNotFound)
-	case errors.Is(err, ai.ErrInvalid), errors.Is(err, ai.ErrProbe):
+		return validate.NewRequestError(problem(ai.ErrMissing), http.StatusNotFound)
+	case errors.Is(err, ai.ErrInvalid):
+		return validate.NewRequestError(problem(ai.ErrInvalid), http.StatusUnprocessableEntity)
+	case errors.Is(err, ai.ErrProbe):
 		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 	case errors.Is(err, ai.ErrQuota), errors.Is(err, ai.ErrCapacity), errors.Is(err, ai.ErrBudget):
 		return validate.NewRequestError(err, http.StatusTooManyRequests)
@@ -351,7 +362,7 @@ func (ctrl *V1Controller) HandleAIUsage() errchain.HandlerFunc {
 		if v := q.Get("principal"); v != "" {
 			parsed, err := uuid.Parse(v)
 			if err != nil {
-				return nil, ai.ErrInvalid
+				return nil, ai.InvalidMember()
 			}
 			scope.Actor = parsed
 		}

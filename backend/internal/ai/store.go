@@ -221,7 +221,7 @@ func (s *Store) checkDependencies(ctx context.Context, tx *sql.Tx, gid uuid.UUID
 			}
 			for _, p := range cfg.Profiles {
 				if p.Connection == c.ID {
-					return ErrConflict
+					return problem(ErrConflict, "connection.in_use", "")
 				}
 			}
 		}

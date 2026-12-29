@@ -547,7 +547,9 @@ test.describe("missing records", () => {
     }
   });
 
-  test("a new item starts out in the place or with the tag of the page, however its ID is written", async ({ page }) => {
+  test("a new item starts out in the place or with the tag of the page, however its ID is written", async ({
+    page,
+  }) => {
     const ids = await signIn(page);
     const dialog = page.getByRole("dialog");
     const create = async (path: string, name: string) => {

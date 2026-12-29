@@ -12,6 +12,8 @@
     saved: boolean;
     locked: boolean;
     localAllowed: boolean;
+    /** Switched off with "Disable now": its key is gone until one is stored again. */
+    revoked?: boolean;
   }>();
   const emit = defineEmits<{ credential: [secret: string] }>();
   const { t, te } = useI18n();
@@ -30,6 +32,14 @@
   );
   function label(f: AiField) {
     return te("ai.fields." + f.key) ? t("ai.fields." + f.key) : f.label;
+  }
+  const bound = ["endpoint", "account", "source"];
+  // A choice with a single option is nothing to decide, so it is not shown.
+  const shown = computed(() => visible.value.filter(f => !(f.type === "choice" && f.choices.length === 1)));
+  const binds = computed(() => shown.value.some(f => bound.includes(f.key) && !f.lock));
+  function hint(f: AiField) {
+    if (f.type === "number" && maximum(f)) return t("ai.range", { min: f.min || 1, max: maximum(f) });
+    return te("ai.hints." + f.key) ? t("ai.hints." + f.key) : "";
   }
   function maximum(f: AiField) {
     const k = f.key;
@@ -67,38 +77,39 @@
   }
 </script>
 <template>
-  <div v-if="valid" class="grid gap-3 sm:grid-cols-2">
+  <div v-if="valid" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div v-if="descriptor.supportsCustomEndpoints" class="sm:col-span-2">
       <label v-if="localAllowed || connection.local" class="flex items-center gap-2"
         ><Checkbox v-model="connection.local" :disabled="locked || !localAllowed" />{{ t("ai.local") }}</label
       >
       <small>{{ t(localAllowed ? "ai.local_help" : "ai.public_help") }}</small>
     </div>
-    <label
-      v-for="f in visible"
-      :key="f.key"
-      class="min-w-0"
-      :class="{ 'flex items-center gap-2': f.type === 'boolean' }"
-    >
+    <p v-if="binds" class="sm:col-span-2" data-ai-binding>
+      {{ t(locked ? "ai.bound_saved" : "ai.bound_new") }}
+    </p>
+    <label v-for="f in shown" :key="f.key" class="min-w-0" :class="{ 'flex items-center gap-2': f.type === 'boolean' }">
       <span>{{ label(f) }}</span>
       <span
-        v-if="
-          f.lock ||
-          (locked && ['endpoint', 'account', 'source'].includes(f.key)) ||
-          (f.type === 'choice' && f.choices.length === 1)
-        "
+        v-if="f.lock || (locked && bound.includes(f.key))"
         class="block break-all rounded bg-muted px-3 py-2"
-        >{{ f.key === "source" ? t("ai.auth_" + connection.source) : values[f.key] }} · {{ t("ai.locked") }}</span
+        :data-field="f.key"
+        >{{ f.key === "source" ? t("ai.auth_" + connection.source) : values[f.key] }}
+        <small>{{ t("ai.locked") }}</small></span
       >
       <template v-else-if="f.type === 'secret' || f.type === 'secret-json'">
+        <b class="block" data-ai-key-state>{{
+          t(connection.credentialVersion ? "ai.key_stored" : revoked ? "ai.key_revoked" : "ai.key_missing")
+        }}</b>
         <input
           :value="secret"
           type="password"
           autocomplete="new-password"
+          :placeholder="t(connection.credentialVersion ? 'ai.key_replace_placeholder' : 'ai.key_placeholder')"
           :disabled="!saved"
+          data-field="apiKey"
           @input="update(f, $event)"
         />
-        <Button size="sm" variant="outline" type="button" :disabled="!saved || !secret" @click="store">{{
+        <Button size="sm" variant="outline" type="button" class="mt-2" :disabled="!saved || !secret" @click="store">{{
           t(connection.credentialVersion ? "ai.rotate" : "ai.set_key")
         }}</Button>
         <small>{{ t(saved ? "ai.write_only" : "ai.save_first") }}</small>
@@ -120,6 +131,7 @@
         v-else-if="f.type === 'multi' || f.type === 'map'"
         :value="Array.isArray(values[f.key]) ? (values[f.key] as string[]).join(', ') : (values[f.key] as string)"
         rows="2"
+        :data-field="f.key"
         @change="update(f, $event)"
       />
       <input
@@ -129,9 +141,13 @@
         :min="f.min"
         :max="maximum(f)"
         :required="f.required"
-        :maxlength="f.type === 'text' ? f.max : undefined"
+        :maxlength="f.type === 'text' ? f.max || 256 : undefined"
+        :data-field="f.key"
         @input="update(f, $event)"
       />
+      <small v-if="f.type !== 'secret' && f.type !== 'secret-json' && f.type !== 'boolean' && hint(f)">{{
+        hint(f)
+      }}</small>
     </label>
   </div>
   <p v-else role="alert">{{ t("ai.unsupported") }}</p>

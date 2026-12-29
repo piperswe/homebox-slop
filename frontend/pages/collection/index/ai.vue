@@ -3,113 +3,102 @@
   import { Checkbox } from "~/components/ui/checkbox";
   import { toggled } from "~/lib/form-select";
   import { useI18n } from "vue-i18n";
+  import { useEventListener } from "@vueuse/core";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
   import { Badge } from "~/components/ui/badge";
   import ConnectionFields from "~/components/AI/ConnectionFields.vue";
   import ProfileFields from "~/components/AI/ProfileFields.vue";
+  import ProfileOverrides from "~/components/AI/ProfileOverrides.vue";
+  import ActionBar from "~/components/AI/ActionBar.vue";
+  import MoneyInput from "~/components/AI/MoneyInput.vue";
+  import ReviewPanel from "~/components/AI/ReviewPanel.vue";
+  import TestPanel from "~/components/AI/TestPanel.vue";
+  import UsagePanel from "~/components/AI/UsagePanel.vue";
+  import HistoryList from "~/components/AI/HistoryList.vue";
   import type {
     AiAdministration,
     AiSetup,
     AiSettings,
     AiProfile,
+    AiConnection,
     AiPrice,
     AiUsage,
     AiJobProgress,
     AiCatalog,
     AiImpact,
     AiEvidence,
-    AiCatalogEntry,
     AIVersion,
+    GroupMemberSummary,
   } from "~/lib/api/types/data-contracts";
   import type { TResponse } from "~/lib/requests";
   import type { AISettingsAPI } from "~/lib/api/classes/ai";
-  import { collectionRequestError } from "~/composables/use-collection-members";
+  import {
+    aiTabs,
+    describeProblem,
+    draftState,
+    formatDuration,
+    formatMicros,
+    describeCost,
+    describeListedPrice,
+    describeOutcome,
+    type AiTab,
+    type Described,
+    type Place,
+  } from "~/lib/ai-settings";
 
   definePageMeta({ middleware: ["auth"] });
-  const { t } = useI18n();
+  const { t, te } = useI18n();
   useHead({ title: computed(() => "HomeBox | " + t("ai.title")) });
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi(null);
+  const confirm = useConfirm();
   type Client = ReturnType<AISettingsAPI["forGroup"]>;
-  const tabs = ["overview", "connections", "profiles", "assignments", "usage", "jobs"] as const;
-  const section = ref<(typeof tabs)[number]>("overview");
+  const tabs = aiTabs;
+  const section = ref<AiTab>("overview");
   const view = ref<AiAdministration>();
   const setup = ref<AiSetup>();
   const draft = ref<AiSettings>();
+  const members = ref<GroupMemberSummary[]>([]);
   const version = computed(() => view.value?.state.version ?? 0);
   const baseline = ref("");
-  const dirty = computed(() => draft.value && JSON.stringify(draft.value) !== baseline.value);
+  const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== baseline.value);
   const usage = ref<AiUsage[]>([]);
+  const usageError = ref("");
   const job = ref<AiJobProgress>();
   const includeUnverified = ref(true);
   const catalogs = ref<Record<string, AiCatalog>>({});
+  const openLists = ref<string[]>([]);
+  /** Refreshes asked for here, with the last success seen before asking. */
+  const refreshing = ref<Record<string, number>>({});
   const impact = ref<AiImpact>();
-  const approved = ref<string[]>([]);
-  const clear = ref(false);
-  const confirmDisabled = ref(false);
   const busy = ref(false);
   const error = ref("");
+  /** The card the current error belongs to, so that it can repeat the message. */
+  const where = ref<Place>({});
   const notice = ref("");
   const provider = ref("");
-  const consent = ref(false);
-  const compare = ref<string[]>([]);
   const comparison = ref<AiEvidence[]>([]);
-  const feature = ref("search");
-  const field = ref("vision");
-  const value = ref("");
-  const reason = ref("");
-  const from = ref(""),
-    to = ref(""),
-    principal = ref("");
+  const tested = ref("");
   let controller: AbortController | undefined;
   let client: Client | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let marked: Element | undefined;
+
+  class Rejected extends Error {
+    constructor(readonly described: Described) {
+      super(described.message);
+    }
+  }
 
   function formatTime(unix?: number) {
     return unix ? new Date(unix * 1000).toLocaleString() : t("ai.never");
   }
-  function amount(n: number) {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 6,
-    }).format(n / 1000000);
-  }
   function label(key: string) {
     return t("ai.features." + key);
   }
-  // A cost is the provider's own figure, an estimate from a price, or unknown.
-  // Unknown is never shown as free.
-  function costLabel(e: AiEvidence) {
-    if (e.unknownCost && !e.costMicros) return t("ai.unknown");
-    const source = e.reportedCost ? "reported" : "estimated";
-    return t(`ai.cost_${e.unknownCost ? "partial_" : ""}${source}`, { amount: amount(e.costMicros) });
-  }
-  // The reason a test failed, in fixed words. Provider text is never shown.
-  function outcome(e: AiEvidence) {
-    const parts = [t("ai.status." + e.status)];
-    if (e.httpStatus) parts.push(t("ai.http_status", { status: e.httpStatus }));
-    if (e.detail) parts.push(t("ai.detail." + e.detail));
-    return parts.join(" · ");
-  }
-  function listedPrice(m: AiCatalogEntry) {
-    const p = m.price;
-    if (!p) return "";
-    const parts = (
-      [
-        ["rate_input", p.inputPerMillion],
-        ["rate_output", p.outputPerMillion],
-        ["rate_request", p.request],
-      ] as const
-    )
-      .filter(([, rate]) => rate)
-      .map(([key, rate]) => t("ai." + key, { amount: amount(rate!) }));
-    if (!parts.length) parts.push(t("ai.rate_free"));
-    if (p.imageInput || p.generation || p.opaque) parts.push(t("ai.rate_unmetered"));
-    return parts.join(" · ");
-  }
+  const words = (group: string, key: string) => (te(`ai.${group}.${key}`) ? t(`ai.${group}.${key}`) : key);
   function id() {
     return crypto.randomUUID();
   }
@@ -121,6 +110,8 @@
       p => p.id === destination(key)?.provider
     );
   }
+  const providerName = (key: string) =>
+    key === "openai" ? t("ai.compatible") : (descriptor(key)?.name ?? destination(key)?.id ?? key);
   function normalize(settings: AiSettings) {
     const s = JSON.parse(JSON.stringify(settings)) as AiSettings;
     s.connections ??= [];
@@ -143,42 +134,81 @@
     return s;
   }
   function cleanResponse<T>(r: TResponse<T>) {
-    if (r.error || r.fromCache)
-      throw new Error(r.status === 409 ? t("ai.conflict") : collectionRequestError(r, t("ai.failed")));
+    if (r.error || r.fromCache) throw new Rejected(describeProblem(r.status, r.data, draft.value, t, te));
     return r.data;
+  }
+  function unmark() {
+    marked?.removeAttribute("aria-invalid");
+    marked = undefined;
+  }
+  /** Opens the tab a message is about, brings its card into view and marks the control. */
+  async function go(place: Place, invalid = false) {
+    if (place.section) section.value = place.section;
+    await nextTick();
+    const card = place.anchor ? document.getElementById(place.anchor) : null;
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const control = place.field ? card?.querySelector(`[data-field="${CSS.escape(place.field)}"]`) : null;
+    if (control && invalid) {
+      control.setAttribute("aria-invalid", "true");
+      marked = control;
+    }
+    if (control instanceof HTMLElement && control.matches("input,textarea")) control.focus({ preventScroll: true });
   }
   async function perform(fn: (c: Client) => Promise<void>) {
     const c = client;
-    if (!c || busy.value) return;
+    if (!c || busy.value) return false;
     busy.value = true;
     error.value = "";
+    where.value = {};
     notice.value = "";
+    unmark();
     try {
       await fn(c);
+      return true;
     } catch (e) {
-      if (c === client) error.value = e instanceof Error ? e.message : t("ai.failed");
+      if (c !== client) return false;
+      error.value = e instanceof Error ? e.message : t("ai.failed");
+      if (e instanceof Rejected) {
+        where.value = e.described;
+        void go(e.described, true);
+      }
+      return false;
     } finally {
       if (c === client) busy.value = false;
     }
   }
+  const loads = ref(0);
+  const badAmounts = ref(0);
+  provide("ai-money-errors", badAmounts);
   async function load(c: Client) {
-    const [state, options, report, costs] = await Promise.all([c.state(), c.setup(), c.job(), c.usage()]);
+    const gid = tenant.value;
+    const [state, options, report, costs, people] = await Promise.all([
+      c.state(),
+      c.setup(),
+      c.job(),
+      c.usage(),
+      api.group.getMembers(gid ?? undefined, controller?.signal),
+    ]);
     if (client !== c) return;
     setup.value = cleanResponse(options);
     view.value = cleanResponse(state);
     draft.value = normalize(view.value.state.draft);
+    loads.value++;
+    // load() fetched the default report, so the filters go back to it as well.
+    usageFilter.value = wholeMonth();
+    usageError.value = "";
     baseline.value = JSON.stringify(draft.value);
     job.value = cleanResponse(report);
     usage.value = cleanResponse(costs) ?? [];
-    provider.value =
-      setup.value.destinations.find(d => d.id === "openrouter")?.id ?? setup.value.destinations[0]?.id ?? "";
+    usageError.value = "";
+    // Names in the history are a convenience. The page works without them.
+    members.value = people.error || !Array.isArray(people.data) ? [] : people.data;
+    if (!destination(provider.value))
+      provider.value =
+        setup.value.destinations.find(d => d.id === "openrouter")?.id ?? setup.value.destinations[0]?.id ?? "";
     impact.value = undefined;
-    consent.value = false;
-    approved.value = [];
-    clear.value = false;
-    confirmDisabled.value = false;
-    compare.value = [];
     catalogs.value = {};
+    refreshing.value = {};
     comparison.value = [];
     schedule(c);
   }
@@ -215,26 +245,20 @@
       view.value = undefined;
       draft.value = undefined;
       setup.value = undefined;
+      members.value = [];
       error.value = "";
+      where.value = {};
       notice.value = "";
       section.value = "overview";
       includeUnverified.value = true;
       catalogs.value = {};
+      openLists.value = [];
+      refreshing.value = {};
       comparison.value = [];
       impact.value = undefined;
-      reason.value = "";
-      principal.value = "";
       job.value = undefined;
       usage.value = [];
-      field.value = "vision";
-      value.value = "";
-      from.value = "";
-      to.value = "";
-      consent.value = false;
-      compare.value = [];
-      approved.value = [];
-      clear.value = false;
-      confirmDisabled.value = false;
+      usageError.value = "";
       if (!gid || !user || offline) {
         error.value = t("ai.session");
         return;
@@ -254,45 +278,98 @@
     draft,
     () => {
       impact.value = undefined;
-      consent.value = false;
+      // A message about the saved state says nothing about what is being typed now.
+      if (dirty.value) {
+        notice.value = "";
+        if (where.value.section) {
+          error.value = "";
+          where.value = {};
+        }
+        unmark();
+      }
     },
     { deep: true }
   );
-  function update(action: (c: Client) => Promise<TResponse<AIVersion>>) {
+
+  /** Asks before throwing away edits. Used by leaving, reloading and importing. */
+  async function mayDiscard() {
+    if (!dirty.value) return true;
+    return !(
+      await confirm.open({
+        title: t("confirm.discard_changes"),
+        message: t("ai.discard_message"),
+        tone: "destructive",
+      })
+    ).isCanceled;
+  }
+  onBeforeRouteLeave(mayDiscard);
+  useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
+    if (dirty.value) e.preventDefault();
+  });
+  async function reload() {
+    const c = client;
+    if ((await mayDiscard()) && c === client) await perform(load);
+  }
+
+  function update(action: (c: Client) => Promise<TResponse<AIVersion>>, done: string | (() => string)) {
     return perform(async c => {
       cleanResponse(await action(c));
       if (c !== client) return;
       await load(c);
-      if (c === client) notice.value = t("ai.saved");
+      if (c === client) notice.value = typeof done === "string" ? t(done) : done();
     });
   }
-  function setPrice(connection: string, model: string, event: Event) {
+  const save = () =>
+    update(
+      c => c.save({ version: version.value, draft: draft.value! }),
+      () =>
+        t(view.value?.unpublished || !view.value?.state.activeRevision ? "ai.notices.saved" : "ai.notices.saved_same")
+    );
+
+  function setPrice(connection: string, model: string, micros: number | undefined) {
     const c = draft.value?.connections.find(row => row.id === connection);
     if (!c) return;
-    const el = event.target as HTMLInputElement;
-    c.prices = { ...c.prices, [model]: { request: el.valueAsNumber } as AiPrice };
-    if (!el.value) c.prices = Object.fromEntries(Object.entries(c.prices).filter(([name]) => name !== model));
+    // Blank means the price is not known, which is different from free. Token rates are kept.
+    const { request: _request, ...rest } = c.prices?.[model] ?? {};
+    const entry = micros === undefined ? rest : { ...rest, request: micros };
+    const others = Object.fromEntries(Object.entries(c.prices ?? {}).filter(([name]) => name !== model));
+    c.prices = Object.keys(entry).length ? { ...others, [model]: entry as AiPrice } : others;
   }
-  function addConnection() {
-    const d = destination(provider.value);
+  async function added(anchor: string) {
+    await nextTick();
+    const card = document.getElementById(anchor);
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    card?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+  }
+  function addConnection(copy?: AiConnection) {
+    const d = destination(copy?.provider ?? provider.value);
     if (!d || !draft.value) return;
-    draft.value.connections.push({
-      id: id(),
-      name: descriptor(d.id)?.name ?? d.id,
-      provider: d.id,
-      endpoint: d.endpoint,
-      source: d.source,
-      account: "",
-      local: false,
-      prices: {},
-      enabled: true,
-      allow: [],
-      deny: [],
-      timeout: 25,
-      attempts: 1,
-      concurrency: 1,
-      credentialVersion: 0,
-    });
+    const next: AiConnection = copy
+      ? {
+          ...(JSON.parse(JSON.stringify(copy)) as AiConnection),
+          id: id(),
+          name: t("ai.copy", { name: copy.name }).slice(0, 256),
+          credentialVersion: 0,
+        }
+      : {
+          id: id(),
+          name: providerName(d.id),
+          provider: d.id,
+          endpoint: d.endpoint,
+          source: d.source,
+          account: "",
+          local: false,
+          prices: {},
+          enabled: true,
+          allow: [],
+          deny: [],
+          timeout: Math.min(25, d.timeout),
+          attempts: 1,
+          concurrency: 1,
+          credentialVersion: 0,
+        };
+    draft.value.connections.push(next);
+    void added("ai-connection-" + next.id);
   }
   async function list(c: Client, key: string, offset = 0) {
     const revision = version.value;
@@ -301,6 +378,15 @@
     cat.models ??= [];
     if (offset) cat.models = [...(catalogs.value[key]?.models ?? []), ...cat.models];
     catalogs.value[key] = cat;
+    const before = refreshing.value[key];
+    if (before === undefined || cat.running) return;
+    // Judged from what the server reports. Its times have whole seconds, so equal counts.
+    const { [key]: _done, ...rest } = refreshing.value;
+    refreshing.value = rest;
+    const name = draft.value?.connections.find(x => x.id === key)?.name ?? "";
+    if (cat.status === "complete" && cat.lastSuccess >= before)
+      notice.value = t("ai.notices.models", { name, n: cat.total }, cat.total);
+    else error.value = t("ai.catalog_state.failed", { reason: words("status", cat.status || "unavailable") });
   }
   async function openModels(key: string) {
     const c = client;
@@ -346,33 +432,51 @@
   }
   function discover(key: string) {
     return perform(async c => {
-      const result = cleanResponse(
-        await c.refresh(key, {
-          draft: true,
-          force: true,
-        })
-      );
+      const before = catalogs.value[key]?.lastSuccess ?? 0;
+      const result = cleanResponse(await c.refresh(key, { draft: true, force: true }));
       if (c !== client) return;
+      if (!openLists.value.includes(key)) openLists.value = [...openLists.value, key];
+      refreshing.value = { ...refreshing.value, [key]: before };
       await list(c, key);
       if (c !== client) return;
-      notice.value = t(result.queued ? "ai.queued" : "ai.coalesced");
+      if (refreshing.value[key] !== undefined) notice.value = t(result.queued ? "ai.queued" : "ai.coalesced");
       schedule(c);
     });
+  }
+  function toggleModels(key: string) {
+    if (openLists.value.includes(key)) {
+      openLists.value = openLists.value.filter(x => x !== key);
+      return;
+    }
+    openLists.value = [...openLists.value, key];
+    void perform(c => list(c, key));
+  }
+  function catalogLine(cat: AiCatalog) {
+    if (cat.running) return t("ai.catalog_state.running");
+    if (cat.status === "complete" || cat.lastSuccess)
+      return t(
+        cat.stale ? "ai.catalog_state.stale" : "ai.catalog_state.fresh",
+        { n: cat.total, when: formatTime(cat.lastSuccess) },
+        cat.total
+      );
+    if (!cat.status) return t("ai.catalog_state.never");
+    return t("ai.catalog_state.failed", { reason: words("status", cat.status) });
   }
   function addProfile(p?: AiProfile) {
     const s = draft.value;
     if (!s || !s.connections.length) return;
     const copy = p
-      ? { ...p, id: id(), name: t("ai.copy", { name: p.name }) }
+      ? { ...p, id: id(), name: t("ai.copy", { name: p.name }).slice(0, 256) }
       : ({
           id: id(),
           name: "",
-          connection: s.connections[0]!.id,
+          connection: (s.connections.find(c => c.enabled && !revoked(c.id)) ?? s.connections[0]!).id,
           model: "",
           operation: "",
           daily: 0,
         } as AiProfile);
     s.profiles.push(copy);
+    void added("ai-profile-" + copy.id);
   }
   function matchesSaved(p: AiProfile) {
     return JSON.stringify(view.value?.state.draft.profiles?.find(x => x.id === p.id)) === JSON.stringify(p);
@@ -423,30 +527,52 @@
       ) ?? []
     );
   }
-  function availableData(f: string, k: string) {
+  /** Why a kind of data cannot be ticked for a feature, or empty when it can. */
+  function dataBlocked(f: string, k: string) {
     const a = draft.value?.assignments[f];
-    if (!a) return false;
-    return [a.profile, ...a.alternatives].every(id => {
+    if (!a?.profile) return t("ai.data_blocked.no_profile");
+    for (const id of [a.profile, ...a.alternatives]) {
       const p = draft.value?.profiles.find(p => p.id === id);
       const g = destination(draft.value?.connections.find(c => c.id === p?.connection)?.provider ?? "");
-      return g?.data.includes(k) && (k !== "photos" || f !== "tags" || p?.vision);
-    });
+      if (!g?.data.includes(k)) return t("ai.data_blocked.provider", { profile: p?.name ?? "" });
+      if (k === "photos" && f === "tags" && !p?.vision) return t("ai.data_blocked.vision", { profile: p?.name ?? "" });
+    }
+    return "";
   }
-  function testProfiles(ids: string[], task: string) {
+  const dataLabel = (k: string) => t("ai.fields." + k);
+  const needs = (operations: string[]) => operations.map(op => words("operations", op)).join(t("ai.or"));
+  const endpointOf = (p: AiProfile) => draft.value?.connections.find(c => c.id === p.connection)?.endpoint ?? "";
+
+  /** Consent is asked for each run, for exactly the profiles and addresses listed. */
+  async function testProfiles(ids: string[], task: string) {
+    const c = client;
+    const v = version.value;
+    const chosen = ids.map(id => draft.value?.profiles.find(p => p.id === id)).filter(p => !!p);
+    if (!c || dirty.value || !chosen.length || chosen.length !== ids.length || ids.length > 5) return;
+    const { isCanceled } = await confirm.open({
+      title: t(ids.length > 1 ? "ai.compare" : "ai.probe"),
+      message: t("ai.consent", {
+        feature: label(task),
+        destinations: chosen.map(p => t("ai.consent_item", { profile: p.name, endpoint: endpointOf(p) })).join("; "),
+      }),
+      tone: "default",
+      confirmLabel: t("ai.consent_confirm"),
+    });
+    if (isCanceled || c !== client || v !== version.value || dirty.value) return;
     return perform(async c => {
-      const input = {
-        feature: task,
-        profiles: ids,
-        consent: consent.value,
-        version: version.value,
-      };
+      const input = { feature: task, profiles: ids, consent: true, version: v };
       const result =
         ids.length === 1 ? [cleanResponse(await c.probe(ids[0]!, input))] : cleanResponse(await c.compare(input));
       if (client !== c) return;
       comparison.value = result;
-      consent.value = false;
+      tested.value = task;
+      notice.value = t("ai.notices.tested", { feature: label(task) });
       // A test is a paid request, so the totals move without a reload.
-      const [latest, rows] = await Promise.all([c.state(), fetchUsage(c)]);
+      const f = usageFilter.value;
+      const [latest, rows] = await Promise.all([
+        c.state(),
+        c.usage(f.from || undefined, f.to || undefined, f.member || undefined),
+      ]);
       if (client !== c || !view.value) return;
       const { evidence, facts, costMicros, estimatedMicros, unknownCostRequests, spendMicros, warning } =
         cleanResponse(latest);
@@ -459,38 +585,38 @@
         spendMicros,
         warning,
       });
-      usage.value = rows;
+      usage.value = cleanResponse(rows) ?? [];
+      usageError.value = "";
     });
   }
   function plan(rollback = false) {
     return perform(async c => {
       const p = cleanResponse(await c.plan({ version: version.value, rollback }));
       if (c !== client) return;
-      approved.value = [];
-      clear.value = false;
-      confirmDisabled.value = false;
       impact.value = p;
       await nextTick();
-      document.getElementById("ai-impact")?.focus();
+      const panel = document.getElementById("ai-impact");
+      panel?.scrollIntoView({ block: "start", behavior: "smooth" });
+      panel?.focus({ preventScroll: true });
     });
   }
-  function publish() {
+  function publish(approve: string[], clear: boolean) {
     const p = impact.value;
     if (!p || dirty.value) return;
-    return update(c =>
-      c.apply(
-        {
-          version: p.version,
-          digest: p.digest,
-          approve: approved.value,
-          clear: clear.value,
-        },
-        p.rollback
-      )
+    return update(
+      c => c.apply({ version: p.version, digest: p.digest, approve, clear }, p.rollback),
+      // Read from the reloaded state. A publication that needs a new index only goes live later.
+      () => {
+        const st = view.value?.state;
+        if (st?.pendingRevision) return t("ai.notices.staged", { revision: st.pendingRevision });
+        if (p.rollback)
+          return t("ai.notices.rolled_back", { revision: p.rollbackRevision, next: st?.activeRevision ?? p.to });
+        return t("ai.notices.published", { revision: st?.activeRevision ?? p.to });
+      }
     );
   }
   function command(action: string) {
-    return update(c => c.command({ key: id(), version: version.value, action }));
+    return update(c => c.command({ key: id(), version: version.value, action }), "ai.notices.job_" + action);
   }
   function changeMode(f: string, mode: string) {
     if (draft.value)
@@ -501,43 +627,148 @@
         alternatives: [],
       };
   }
-  function auditOverride(profile: string, reset = false) {
-    return update(c =>
-      c.override(profile, {
-        version: version.value,
-        field: field.value,
-        value: reset ? "" : value.value,
-        reason: reason.value,
-      })
+  /** Takes a card out of the draft. A saved one asks first, because nothing brings just that card back. */
+  async function remove(list: { name: string }[], index: number, kept: boolean) {
+    const item = list[index];
+    if (!item) return;
+    if (kept) {
+      const { isCanceled } = await confirm.open({
+        title: t("ai.remove"),
+        message: t("ai.remove_warning", { name: item.name || t("ai.unnamed") }),
+        tone: "destructive",
+      });
+      if (isCanceled) return;
+    }
+    const at = list.indexOf(item);
+    if (at >= 0) list.splice(at, 1);
+  }
+  async function disable(connection: AiConnection) {
+    const c = client;
+    const v = version.value;
+    const { isCanceled } = await confirm.open({
+      title: t("ai.disable"),
+      message: t("ai.disable_warning", { name: connection.name }),
+      tone: "destructive",
+    });
+    if (isCanceled || c !== client || v !== version.value || dirty.value) return;
+    return update(
+      api => api.disable(connection.id, { version: v }),
+      () => t("ai.notices.disabled", { name: connection.name })
     );
   }
-  async function fetchUsage(c: Client) {
-    return (
-      cleanResponse(await c.usage(from.value || undefined, to.value || undefined, principal.value || undefined)) ?? []
+  async function setOverride(profile: string, field: string, value: string, reason: string, done: () => void) {
+    const ok = await update(
+      c => c.override(profile, { version: version.value, field, value, reason }),
+      value ? "ai.notices.override" : "ai.notices.override_reset"
     );
+    if (ok) done();
   }
-  function reloadUsage() {
+  async function importDefaults() {
+    if (!view.value || !(await mayDiscard())) return;
+    draft.value = normalize(view.value.migration);
+    section.value = "profiles";
+  }
+  // The server's default period is the current UTC month, so show exactly that.
+  function wholeMonth() {
+    const now = new Date();
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    return { from: day(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))), to: day(now), member: "" };
+  }
+  const usageFilter = ref(wholeMonth());
+  function reloadUsage(from: string, to: string, member: string) {
+    usageError.value = "";
     return perform(async c => {
-      const rows = await fetchUsage(c);
-      if (c === client) usage.value = rows;
+      try {
+        const rows = cleanResponse(await c.usage(from || undefined, to || undefined, member || undefined));
+        if (c === client) usage.value = rows ?? [];
+      } catch (e) {
+        // Rows of another period must not stay under a filter that failed.
+        usage.value = [];
+        usageError.value = e instanceof Error ? e.message : t("ai.failed");
+        throw e;
+      }
     });
   }
   const latest = computed(() =>
     Math.max(0, ...(view.value?.evidence ?? []).filter(e => e.status === "supported").map(e => e.testedAt))
   );
-  const canPublish = computed(
-    () =>
-      impact.value &&
-      !impact.value.blocked.length &&
-      (!impact.value.disabled.length || confirmDisabled.value) &&
-      (!impact.value.purge.length || clear.value) &&
-      impact.value.flows.every(f => !f.changed || approved.value.includes(f.digest))
-  );
   const chosen = computed(() => (provider.value ? destination(provider.value) : undefined));
   const saved = (key: string) => !dirty.value && view.value?.state.draft.connections?.some(c => c.id === key) === true;
+  const everSaved = (key: string) => view.value?.state.draft.connections?.some(c => c.id === key) === true;
+  const revoked = (key: string) => view.value?.state.disabled?.includes(key) === true;
+  /** What a connection switched off by "Disable now" still needs before it works again. */
+  function revokedStep(c: AiConnection) {
+    if (!c.enabled) return "enable";
+    if (c.source !== "keyless" && !c.credentialVersion) return "key";
+    return "publish";
+  }
+  const state = computed(() =>
+    draftState({
+      dirty: dirty.value,
+      version: version.value,
+      pending: view.value?.state.pendingRevision ?? 0,
+      unpublished: view.value?.unpublished ?? 0,
+    })
+  );
+  const reviewBlocked = computed(() => {
+    if (!view.value) return t("ai.review_blocked.loading");
+    if (dirty.value) return t("ai.review_blocked.unsaved");
+    if (!version.value) return t("ai.review_blocked.empty");
+    if (view.value.state.pendingRevision)
+      return t("ai.review_blocked.pending", { revision: view.value.state.pendingRevision });
+    return "";
+  });
+  const canRollback = computed(
+    () => !!view.value?.state.previousRevision && view.value.state.previousUntil > Date.now() / 1000
+  );
+  /** Connections that "Disable now" switched off and this publication would switch back on. */
+  const reactivated = computed(() => {
+    const ids = new Set(
+      (impact.value?.flows ?? []).map(f => draft.value?.profiles.find(p => p.id === f.profile)?.connection)
+    );
+    return (draft.value?.connections ?? []).filter(c => ids.has(c.id) && revoked(c.id)).map(c => c.name);
+  });
+  /** What the published settings do for a feature, for the overview badge. */
+  function published(f: string) {
+    const st = view.value?.state;
+    if (!st?.activeRevision)
+      return view.value?.legacy.routes.some(x => x.feature === f && x.available) ? "legacy" : "off";
+    const a = st.active.assignments?.[f];
+    if (a?.mode !== "assigned") return "off";
+    const p = st.active.profiles?.find(x => x.id === a.profile);
+    if (p && st.disabled?.includes(p.connection)) return a.alternatives?.length ? "default_stopped" : "stopped";
+    return "on";
+  }
+  const jobBlocked = computed(() => {
+    if (dirty.value) return t("ai.job_blocked.unsaved");
+    if (view.value?.state.pendingRevision || view.value?.canRebuild) return "";
+    const search = view.value?.state.active.assignments;
+    if (!view.value?.state.activeRevision || !["search", "photos"].some(f => search?.[f]?.mode === "assigned"))
+      return t("ai.job_blocked.none");
+    return t("ai.job_blocked.other");
+  });
+  function profileTests(p: AiProfile) {
+    return (setup.value?.requirements ?? [])
+      .filter(r => options(r.feature).some(x => x.id === p.id))
+      .map(r => ({
+        feature: r.feature,
+        evidence: matchesSaved(p)
+          ? view.value?.evidence?.find(e => e.profile === p.id && e.feature === r.feature && e.testedAt)
+          : undefined,
+      }));
+  }
+  const usedBy = (p: AiProfile) =>
+    (setup.value?.requirements ?? [])
+      .filter(r =>
+        [
+          draft.value?.assignments[r.feature]?.profile,
+          ...(draft.value?.assignments[r.feature]?.alternatives ?? []),
+        ].includes(p.id)
+      )
+      .map(r => label(r.feature));
 </script>
 <template>
-  <section data-ai-settings class="grid min-w-0 gap-4">
+  <section data-ai-settings class="grid min-w-0 grid-cols-1 gap-4">
     <AppPageHeader
       :level="2"
       :title="t('ai.title')"
@@ -546,95 +777,53 @@
     >
       <template #description>{{ t("ai.summary") }}</template>
       <template #actions>
-        <Button variant="outline" :disabled="busy || !tenant" @click="perform(load)">{{ t("ai.reload") }}</Button>
+        <Button variant="outline" :disabled="busy || !tenant" @click="reload">{{ t("ai.reload") }}</Button>
       </template>
     </AppPageHeader>
-    <Card class="grid gap-4 p-4 md:p-6">
+    <Card class="grid grid-cols-1 gap-4 p-4 md:p-6">
       <template v-if="view && setup">
-        <div class="grid grid-cols-2 gap-3 rounded-md bg-muted/60 p-3 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 rounded-md bg-muted/60 p-3 lg:grid-cols-4" data-ai-summary>
           <div>
-            <small>{{ t("ai.active") }}</small><b>{{ view.state.activeRevision || t("ai.legacy") }}</b>
+            <small>{{ t("ai.active") }}</small><b>{{
+              view.state.activeRevision ? t("ai.revision_n", { revision: view.state.activeRevision }) : t("ai.legacy")
+            }}</b>
           </div>
           <div>
-            <small>{{ t("ai.draft") }}</small><b
-              >{{ version }} {{ dirty ? t("ai.unsaved") : view.state.pendingRevision ? t("ai.pending") : "" }}</b
-            >
+            <small>{{ t("ai.draft") }}</small><b>{{ t("ai.state_short." + state) }}</b>
           </div>
           <div>
             <small>{{ t("ai.last_test") }}</small><b>{{ formatTime(latest) }}</b>
           </div>
           <div data-ai-month>
-            <small>{{ t("ai.month") }}</small><b>{{ amount(view.costMicros) }}</b>
+            <small>{{ t("ai.month") }}</small><b>{{ formatMicros(view.costMicros) }}</b>
             <small v-if="view.estimatedMicros">{{
-              t("ai.month_estimated", { amount: amount(view.estimatedMicros) })
+              t("ai.month_estimated", { amount: formatMicros(view.estimatedMicros) })
             }}</small>
             <small v-if="view.unknownCostRequests">{{
               t("ai.month_unknown", { count: view.unknownCostRequests }, view.unknownCostRequests)
             }}</small>
           </div>
         </div>
-        <p v-if="draft?.monthlyMicros || draft?.warningMicros || view.spendMicros !== view.costMicros">
-          <small>{{ t("ai.month_limit", { amount: amount(view.spendMicros) }) }}</small>
-        </p>
         <p v-if="blockedFeatures.length" role="status">
           {{ t("ai.needs_review", { features: blockedFeatures.join(", ") }) }}
         </p>
         <p v-if="view.warning" role="alert">{{ t("ai.warning") }}</p>
-        <div class="flex flex-wrap gap-2">
-          <Button :disabled="busy || !dirty" @click="update(c => c.save({ version, draft: draft! }))">{{
-            t("ai.save")
-          }}</Button>
-          <Button
-            variant="outline"
-            :disabled="busy || !!dirty || !version || !!view.state.pendingRevision"
-            @click="plan()"
-            >{{ t("ai.plan") }}</Button
-          >
-          <Button
-            v-if="view.state.previousRevision && view.state.previousUntil > Date.now() / 1000"
-            variant="outline"
-            :disabled="busy || !!dirty || !!view.state.pendingRevision"
-            @click="plan(true)"
-            >{{ t("ai.rollback") }}</Button
-          >
-        </div>
       </template>
-      <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>
-      <p v-else-if="busy || notice" role="status">
-        {{ busy ? t("ai.working") : notice }}
-      </p>
+      <p v-if="!view && error" class="text-destructive" role="alert">{{ error }}</p>
+      <p v-else-if="!view && busy" role="status">{{ t("ai.working") }}</p>
     </Card>
-    <Card v-if="impact" id="ai-impact" tabindex="-1" class="grid gap-3 p-5">
-      <h3>{{ t(impact.rollback ? "ai.rollback" : "ai.plan") }}</h3>
-      <p v-if="impact.blocked.length" role="alert">{{ t("ai.blocked") }} {{ impact.blocked.join(", ") }}</p>
-      <p v-if="impact.disabled.length">{{ t("ai.will_disable") }} {{ impact.disabled.map(label).join(", ") }}</p>
-      <label v-if="impact.disabled.length"><Checkbox v-model="confirmDisabled" /> {{ t("ai.confirm_disabled") }}</label>
-      <p v-if="impact.rebuild.length">{{ t("ai.rebuild") }} {{ impact.rebuild.map(label).join(", ") }}</p>
-      <p>{{ t("ai.sensitive") }}</p>
-      <label v-for="f in impact.flows" :key="f.digest" class="flex items-start gap-3 border-t pt-3">
-        <Checkbox
-          v-if="f.changed"
-          class="mt-0.5"
-          :model-value="approved.includes(f.digest)"
-          @update:model-value="approved = toggled(approved, f.digest, $event === true)"
-        />
-        <span
-          >{{ f.changed ? t("ai.approve") : t("ai.unchanged") }} · {{ label(f.feature) }} · {{ f.model
-          }}<small>{{ f.endpoint }}</small
-          ><small>{{ f.data.map(k => t("ai.fields." + k)).join(", ") }}</small></span
-        >
-      </label>
-      <label v-if="impact.purge.length"
-        ><Checkbox v-model="clear" /> {{ t("ai.purge") }} {{ impact.purge.map(label).join(", ") }}</label
-      >
-      <div class="flex flex-wrap gap-2">
-        <Button :disabled="busy || !canPublish" @click="publish">{{ t("ai.apply") }}</Button><Button
-          variant="outline"
-          @click="impact = undefined"
-          >{{ t("ai.cancel") }}</Button
-        >
-      </div>
-    </Card>
+    <ReviewPanel
+      v-if="impact && draft"
+      :key="impact.digest + String(impact.rollback)"
+      :impact="impact"
+      :draft="draft"
+      :published="view?.state.active"
+      :busy="busy"
+      :reactivated="reactivated"
+      @apply="publish"
+      @cancel="impact = undefined"
+      @go="go($event)"
+    />
     <template v-if="view && setup && draft">
       <nav :aria-label="t('ai.title')" class="flex flex-wrap gap-1">
         <Button
@@ -647,26 +836,37 @@
           >{{ t("ai." + tab) }}</Button
         >
       </nav>
-      <fieldset :disabled="busy" class="grid min-w-0 gap-4">
-        <Card v-if="section === 'overview'" class="grid gap-4 p-5">
-          <h3>{{ t("ai.current") }}</h3>
+      <fieldset :disabled="busy" class="grid min-w-0 grid-cols-1 gap-4">
+        <Card v-if="section === 'overview'" class="grid grid-cols-1 gap-4 p-5">
+          <div>
+            <h3>{{ t("ai.current") }}</h3>
+            <p>
+              {{
+                view.state.activeRevision
+                  ? t("ai.current_help", { revision: view.state.activeRevision })
+                  : t("ai.current_help_legacy")
+              }}
+            </p>
+            <p v-if="state === 'unpublished'" data-ai-differs>{{ t("ai.draft_differs") }}</p>
+          </div>
           <div
             v-for="r in setup.requirements"
             :key="r.feature"
             class="flex flex-wrap items-start justify-between gap-2 border-t pt-3"
+            :data-ai-feature="r.feature"
           >
             <div>
-              {{ label(r.feature)
-              }}<small v-if="setup.unavailable.includes(r.feature)">{{
+              {{ label(r.feature) }}
+              <small>{{ t("ai.feature_help." + r.feature) }}</small>
+              <small v-if="setup.unavailable.includes(r.feature)">{{
                 t("ai.driver", { driver: view.legacy.driver })
               }}</small>
               <template v-if="!view.state.activeRevision">
                 <p v-for="route in view.legacy.routes.filter(x => x.feature === r.feature)" :key="route.model">
                   {{ route.model }} · {{ route.origin || route.provider }}
                   <small
-                    >{{ route.source }} · {{ route.credential }} ·
-                    {{ t(route.vision ? "ai.images" : "ai.text") }}
-                    {{ route.available ? "" : t("ai.unavailable") }}</small
+                    >{{ t(route.vision ? "ai.images" : "ai.text") }}
+                    {{ route.available ? "" : "· " + t("ai.unavailable") }}</small
                   >
                 </p>
               </template>
@@ -682,10 +882,8 @@
                 </p></template
               >
             </div>
-            <Badge variant="secondary">{{
-              view.state.activeRevision
-                ? t("ai." + (view.state.active.assignments?.[r.feature]?.mode || "disabled"))
-                : t(view.legacy.routes.some(x => x.feature === r.feature && x.available) ? "ai.legacy" : "ai.disabled")
+            <Badge :variant="published(r.feature) === 'on' ? 'default' : 'secondary'">{{
+              t("ai.published_state." + published(r.feature))
             }}</Badge>
           </div>
           <p>
@@ -701,23 +899,14 @@
             v-if="!view.state.activeRevision && view.migration.profiles?.length"
             class="w-fit"
             variant="outline"
-            :disabled="!!view.blocked.length || !!dirty"
-            @click="
-              draft = normalize(view.migration);
-              section = 'profiles';
-            "
+            :disabled="!!view.blocked.length"
+            @click="importDefaults"
             >{{ t("ai.import") }}</Button
           >
-          <details>
-            <summary>{{ t("ai.history") }}</summary>
-            <p v-for="(a, index) in view.history" :key="index">
-              {{ formatTime(a.at) }} · {{ a.actor }} · {{ a.action }} #{{ a.revision }} · {{ a.changes }} ·
-              {{ a.result }}
-            </p>
-          </details>
+          <HistoryList :rows="view.history" :draft="draft" :members="members" />
         </Card>
         <template v-else-if="section === 'connections'">
-          <Card class="grid gap-3 p-5">
+          <Card class="grid grid-cols-1 gap-3 p-5">
             <h3>{{ t("ai.connections") }}</h3>
             <p>{{ t("ai.connection_help") }}</p>
             <div class="flex flex-wrap items-end gap-3">
@@ -725,29 +914,64 @@
                 >{{ t("ai.destination")
                 }}<FormSelect
                   v-model="provider"
-                  :options="
-                    setup.destinations.map(d => ({
-                      value: d.id,
-                      label: d.id === 'openai' ? t('ai.compatible') : (descriptor(d.id)?.name ?? d.id),
-                    }))
-                  "
+                  :options="setup.destinations.map(d => ({ value: d.id, label: providerName(d.id) }))"
               /></label>
-              <Button :disabled="!chosen || !descriptor(provider)?.ready" @click="addConnection">{{
+              <Button :disabled="!chosen || !descriptor(provider)?.ready" @click="addConnection()">{{
                 t("ai.add_connection")
               }}</Button>
             </div>
             <details>
               <summary>{{ t("ai.catalog") }}</summary>
-              <p v-for="d in [...setup.manifest.providers, ...setup.manifest.protocols]" :key="d.id + String(d.custom)">
-                {{ d.name }} · {{ d.custom ? t("ai.protocol") : d.protocol }} ·
-                {{ d.ready ? d.operations.join(", ") : d.reason }}
+              <ul class="grid grid-cols-1 gap-2 py-2 text-sm">
+                <li
+                  v-for="d in [...setup.manifest.providers, ...setup.manifest.protocols].filter(d => d.ready)"
+                  :key="d.id + String(d.custom)"
+                >
+                  <b>{{ d.custom ? t("ai.compatible") : d.name }}</b>
+                  <small>{{
+                    d.operations
+                      .filter(op => te("ai.operations_short." + op))
+                      .map(op => t("ai.operations_short." + op))
+                      .join(", ")
+                  }}</small>
+                </li>
+              </ul>
+              <p
+                v-for="reason in new Set(
+                  [...setup.manifest.providers, ...setup.manifest.protocols].filter(d => !d.ready).map(d => d.reason)
+                )"
+                :key="reason"
+              >
+                {{ words("reasons", reason) }}
+                {{
+                  [
+                    ...new Set(
+                      [...setup.manifest.providers, ...setup.manifest.protocols]
+                        .filter(d => !d.ready && d.reason === reason)
+                        .map(d => d.name)
+                    ),
+                  ].join(", ")
+                }}
               </p>
             </details>
           </Card>
-          <Card v-for="(c, i) in draft.connections" :key="c.id" class="grid gap-4 p-5">
-            <h3>
-              {{ c.name }} <Badge variant="secondary">{{ c.provider }}</Badge>
+          <p v-if="!draft.connections.length">{{ t("ai.no_connections") }}</p>
+          <Card
+            v-for="(c, i) in draft.connections"
+            :id="'ai-connection-' + c.id"
+            :key="c.id"
+            class="grid grid-cols-1 gap-4 p-5"
+            data-ai-connection
+          >
+            <h3 class="flex flex-wrap items-center gap-2">
+              {{ c.name || t("ai.unnamed") }} <Badge variant="secondary">{{ providerName(c.provider) }}</Badge>
+              <Badge v-if="revoked(c.id)" variant="destructive">{{ t("ai.disabled_badge") }}</Badge>
+              <Badge v-else-if="!everSaved(c.id)" variant="outline">{{ t("ai.not_saved_badge") }}</Badge>
             </h3>
+            <p v-if="where.anchor === 'ai-connection-' + c.id && error" role="alert">{{ error }}</p>
+            <p v-if="revoked(c.id)" data-ai-revoked>
+              {{ t("ai.revoked." + revokedStep(c)) }}
+            </p>
             <ConnectionFields
               v-if="destination(c.provider) && descriptor(c.provider)"
               v-model="draft.connections[i]!"
@@ -755,8 +979,9 @@
               :descriptor="descriptor(c.provider)!"
               :saved="saved(c.id)"
               :local-allowed="setup.local"
-              :locked="!!view.state.draft.connections?.some(x => x.id === c.id)"
-              @credential="secret => update(api => api.secret(c.id, { version, secret }))"
+              :locked="everSaved(c.id)"
+              :revoked="revoked(c.id)"
+              @credential="secret => update(api => api.secret(c.id, { version, secret }), 'ai.notices.key')"
             />
             <p v-else>{{ t("ai.unavailable") }}</p>
             <small
@@ -765,51 +990,55 @@
                 draft.profiles
                   .filter(p => p.connection === c.id)
                   .map(p => p.name)
-                  .join(", ") || "—"
+                  .join(", ") || t("ai.used_by_none")
               }}</small
             >
             <div class="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                :disabled="!saved(c.id) || !descriptor(c.provider)?.operations.includes('models')"
-                @click="discover(c.id)"
-                >{{ t("ai.discover") }}</Button
-              >
-              <Button size="sm" variant="outline" :disabled="!saved(c.id)" @click="perform(api => list(api, c.id))">{{
-                t("ai.cached")
+              <template v-if="descriptor(c.provider)?.operations.includes('models')">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  :disabled="!saved(c.id) || revoked(c.id) || !c.enabled"
+                  @click="discover(c.id)"
+                  >{{ t("ai.discover") }}</Button
+                >
+                <Button size="sm" variant="outline" :disabled="!saved(c.id)" @click="toggleModels(c.id)">{{
+                  t(openLists.includes(c.id) ? "ai.hide_models" : "ai.cached")
+                }}</Button>
+              </template>
+              <Button v-if="everSaved(c.id)" size="sm" variant="outline" @click="addConnection(c)">{{
+                t("ai.copy_connection")
               }}</Button>
               <Button
                 size="sm"
                 variant="outline"
                 :disabled="draft.profiles.some(p => p.connection === c.id)"
-                @click="draft.connections.splice(i, 1)"
+                @click="remove(draft.connections, i, everSaved(c.id))"
                 >{{ t("ai.remove") }}</Button
               >
-              <small v-if="c.credentialVersion">{{ t("ai.disable_warning") }}</small>
               <Button
+                v-if="everSaved(c.id)"
                 size="sm"
                 variant="destructive"
-                :disabled="!saved(c.id) || view.state.disabled?.includes(c.id)"
-                @click="update(api => api.disable(c.id, { version }))"
+                :disabled="!saved(c.id) || revoked(c.id)"
+                @click="disable(c)"
                 >{{ t("ai.disable") }}</Button
               >
             </div>
-            <template v-if="catalogs[c.id]">
-              <p>
-                {{ catalogs[c.id]?.status || t("ai.never") }} ·
-                {{ catalogs[c.id]?.running ? t("ai.working") : catalogs[c.id]?.stale ? t("ai.stale") : t("ai.fresh") }}
-                · {{ formatTime(catalogs[c.id]?.lastSuccess) }} · {{ catalogs[c.id]?.total }} {{ t("ai.models") }}
-              </p>
+            <small v-if="!saved(c.id)">{{ t("ai.connection_save_first") }}</small>
+            <small v-else-if="revoked(c.id) || !c.enabled">{{ t("ai.discover_disabled") }}</small>
+            <small v-if="draft.profiles.some(p => p.connection === c.id)">{{ t("ai.remove_in_use") }}</small>
+            <template v-if="catalogs[c.id] && openLists.includes(c.id)">
+              <p data-ai-catalog role="status">{{ catalogLine(catalogs[c.id]!) }}</p>
               <small v-if="catalogs[c.id]?.retryAt"
                 >{{ t("ai.retry_at") }} {{ formatTime(catalogs[c.id]?.retryAt) }}</small
               >
-              <div class="max-h-52 overflow-auto">
-                <p v-for="m in catalogs[c.id]?.models" :key="m.id">
-                  {{ m.id }} {{ m.available ? "" : t("ai.unlisted") }}
-                  <small v-if="m.available && m.price">{{ listedPrice(m) }}</small>
-                </p>
-              </div>
+              <ul v-if="catalogs[c.id]!.models.length" class="max-h-52 overflow-auto text-sm">
+                <li v-for="m in catalogs[c.id]?.models" :key="m.id">
+                  {{ m.id }} <small v-if="!m.available" class="!inline">{{ t("ai.unlisted") }}</small>
+                  <small v-else-if="m.price" class="!inline">· {{ describeListedPrice(m, t) }}</small>
+                </li>
+              </ul>
               <Button
                 v-if="catalogs[c.id]!.models.length < catalogs[c.id]!.total"
                 variant="outline"
@@ -820,147 +1049,103 @@
           </Card>
         </template>
         <template v-else-if="section === 'profiles'">
-          <Card class="grid min-w-0 gap-3 p-5">
-            <h3>{{ t("ai.probes") }}</h3>
-            <p>{{ t("ai.probe_help") }}</p>
-            <label
-              >{{ t("ai.task")
-              }}<FormSelect
-                v-model="feature"
-                :options="setup.requirements.map(r => ({ value: r.feature, label: label(r.feature) }))"
-                @change="
-                  compare = [];
-                  consent = false;
-                "
-            /></label>
-            <label v-for="p in options(feature)" :key="p.id"
-              ><Checkbox
-                :model-value="compare.includes(p.id)"
-                @update:model-value="
-                  compare = toggled(compare, p.id, $event === true);
-                  consent = false;
-                "
-              />
-              {{ p.name }} · {{ p.model }} · {{ draft.connections.find(c => c.id === p.connection)?.endpoint }}</label
-            >
-            <label><Checkbox v-model="consent" /> {{ t("ai.consent") }}</label>
-            <div class="flex flex-wrap gap-2">
-              <Button :disabled="!consent || !compare.length || !!dirty" @click="testProfiles(compare, feature)">{{
-                t(compare.length > 1 ? "ai.compare" : "ai.probe")
-              }}</Button>
-              <Button variant="outline" :disabled="!draft.connections.length" @click="addProfile()">{{
-                t("ai.new_profile")
-              }}</Button>
+          <Card class="grid grid-cols-1 gap-3 p-5">
+            <h3>{{ t("ai.profiles") }}</h3>
+            <p>{{ t("ai.profiles_help") }}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button :disabled="!draft.connections.length" @click="addProfile()">{{ t("ai.new_profile") }}</Button>
+              <small v-if="!draft.connections.length">{{ t("ai.first") }}</small>
             </div>
-            <p v-if="!draft.connections.length">{{ t("ai.first") }}</p>
-            <p v-for="e in comparison" :key="e.profile" data-ai-result>
-              {{ draft.profiles.find(p => p.id === e.profile)?.name }} · {{ outcome(e) }} ·
-              <template v-if="e.signals?.length">{{ e.signals.join(", ") }} · </template>
-              <template v-if="e.dimensions">{{ e.dimensions }}D · </template>{{ e.latencyMs }} ms · {{ e.attempts }}
-              {{ t("ai.attempts") }}
-              <template v-if="e.attempts">
-                · {{ e.inputTokens }} / {{ e.outputTokens }} {{ t("ai.tokens") }} · {{ costLabel(e) }}
-              </template>
-              <template v-if="e.servedModel"> · {{ t("ai.served", { model: e.servedModel }) }}</template>
-            </p>
           </Card>
-          <Card v-for="(p, i) in draft.profiles" :key="p.id" class="grid min-w-0 gap-4 p-5">
-            <h3>{{ p.name || t("ai.new_profile") }}</h3>
+          <Card
+            v-for="(p, i) in draft.profiles"
+            :id="'ai-profile-' + p.id"
+            :key="p.id"
+            class="grid min-w-0 grid-cols-1 gap-4 p-5"
+            data-ai-profile
+          >
+            <h3>{{ p.name || t("ai.new_profile_title") }}</h3>
+            <p v-if="where.anchor === 'ai-profile-' + p.id && error" role="alert">{{ error }}</p>
             <ProfileFields
               v-model="draft.profiles[i]!"
               :connections="draft.connections"
+              :stopped="draft.connections.filter(c => !c.enabled || revoked(c.id)).map(c => c.id)"
               :providers="[...setup.manifest.providers, ...setup.manifest.protocols]"
               :destinations="setup.destinations"
               :catalog="catalogs[p.connection]"
               :min-score="view.legacy.minScore"
               @open="openModels(p.connection)"
             />
-            <small
-              >{{ t("ai.used_by") }}
-              {{
-                setup.requirements
-                  .filter(r =>
-                    [
-                      draft?.assignments[r.feature]?.profile,
-                      ...(draft?.assignments[r.feature]?.alternatives ?? []),
-                    ].includes(p.id)
-                  )
-                  .map(r => label(r.feature))
-                  .join(", ") || "—"
-              }}</small
-            >
-            <template v-if="matchesSaved(p)">
-              <p v-for="e in view.evidence?.filter(e => e.profile === p.id)" :key="e.feature">
-                {{ label(e.feature) }} · {{ outcome(e) }} · {{ e.signals?.join(", ") }} · {{ formatTime(e.testedAt) }}
-                <small v-if="e.testedAt"
-                  >{{ t("ai.test_details", { revision: e.revision, latency: e.latencyMs }) }}
-                  {{ e.dimensions ? e.dimensions + "D" : "" }}
-                  <template v-if="e.attempts"> · {{ costLabel(e) }}</template>
-                  <template v-if="e.servedModel"> · {{ t("ai.served", { model: e.servedModel }) }}</template></small
-                >
-              </p>
-            </template>
-            <details v-if="matchesSaved(p)">
-              <summary>{{ t("ai.facts") }}</summary>
-              <p v-for="(fact, k) in view.facts?.[p.id]" :key="k">
-                {{ k }} · {{ fact.value }} · {{ fact.source }} · {{ formatTime(fact.at) }} {{ fact.reason }}
-                {{ fact.upstream }}
-              </p>
-              <div class="grid gap-2 py-2 sm:grid-cols-2">
-                <label
-                  >{{ t("ai.fact")
-                  }}<FormSelect
-                    v-model="field"
-                    :options="
-                      [
-                        'vision',
-                        'binary',
-                        'tools',
-                        'reasoning',
-                        'structuredOutput',
-                        'deprecated',
-                        'contextLength',
-                        'inputLimit',
-                        'outputLimit',
-                        'inputPerMillionMicros',
-                        'outputPerMillionMicros',
-                        'requestMicros',
-                        'effectiveDate',
-                      ].map(f => ({ value: f, label: f }))
-                    "
-                /></label>
-                <label>{{ t("ai.value") }}<input v-model="value" /></label>
-                <label class="sm:col-span-2">{{ t("ai.reason") }}<input v-model="reason" /></label>
-                <Button variant="outline" :disabled="!!dirty || !reason || !value" @click="auditOverride(p.id)">{{
-                  t("ai.override")
-                }}</Button>
-                <Button variant="outline" :disabled="!!dirty || !reason" @click="auditOverride(p.id, true)">{{
-                  t("ai.reset")
-                }}</Button>
-              </div>
-            </details>
-            <div class="flex flex-wrap gap-2">
+            <small>{{ t("ai.used_by") }} {{ usedBy(p).join(", ") || t("ai.used_by_none") }}</small>
+            <ul v-if="profileTests(p).length" class="grid grid-cols-1 gap-1 text-sm" data-ai-evidence>
+              <li v-for="row in profileTests(p)" :key="row.feature">
+                <b>{{ label(row.feature) }}</b> ·
+                <template v-if="row.evidence">
+                  {{ describeOutcome(row.evidence, t, te) }}
+                  <small
+                    >{{ formatTime(row.evidence.testedAt) }} · {{ formatDuration(row.evidence.latencyMs)
+                    }}<template v-if="row.evidence.signals?.length">
+                      · {{ row.evidence.signals.map(s => words("signals", s)).join(", ") }}</template
+                    ><template v-if="row.evidence.attempts"> · {{ describeCost(row.evidence, t) }}</template
+                    ><template v-if="row.evidence.servedModel">
+                      · {{ t("ai.served", { model: row.evidence.servedModel }) }}</template
+                    ></small
+                  >
+                </template>
+                <template v-else>{{ t(matchesSaved(p) ? "ai.not_tested" : "ai.not_tested_changed") }}</template>
+              </li>
+            </ul>
+            <small v-else-if="p.operation">{{ t("ai.no_feature_for_profile") }}</small>
+            <ProfileOverrides
+              v-if="matchesSaved(p)"
+              :facts="view.facts?.[p.id] ?? {}"
+              :dirty="dirty"
+              :busy="busy"
+              @set="(field, value, reason, done) => setOverride(p.id, field, value, reason, done)"
+            />
+            <div class="flex flex-wrap items-center gap-2">
               <Button variant="outline" @click="addProfile(p)">{{ t("ai.duplicate") }}</Button>
               <Button
                 variant="outline"
-                :disabled="
-                  Object.values(draft.assignments).some(a => a.profile === p.id || a.alternatives.includes(p.id))
-                "
-                @click="draft.profiles.splice(i, 1)"
+                :disabled="usedBy(p).length > 0"
+                @click="remove(draft.profiles, i, view.state.draft.profiles?.some(x => x.id === p.id) === true)"
                 >{{ t("ai.remove") }}</Button
               >
+              <small v-if="usedBy(p).length">{{ t("ai.remove_profile_in_use") }}</small>
             </div>
           </Card>
+          <TestPanel
+            v-if="draft.profiles.length"
+            :requirements="setup.requirements"
+            :unavailable="setup.unavailable"
+            :candidates="options"
+            :endpoint="endpointOf"
+            :results="comparison"
+            :tested="tested"
+            :dirty="dirty"
+            :busy="busy"
+            @run="testProfiles"
+          />
         </template>
         <template v-else-if="section === 'assignments'">
+          <p>{{ t("ai.assignments_help") }}</p>
           <p>{{ t("ai.sensitive") }}</p>
           <label><Checkbox v-model="includeUnverified" /> {{ t("ai.include_unverified") }}</label>
-          <Card v-for="r in setup.requirements" :key="r.feature" class="grid gap-3 p-5">
-            <h3>{{ label(r.feature) }}</h3>
+          <Card
+            v-for="r in setup.requirements"
+            :id="'ai-assignment-' + r.feature"
+            :key="r.feature"
+            class="grid grid-cols-1 gap-3 p-5"
+            data-ai-assignment
+          >
+            <div>
+              <h3>{{ label(r.feature) }}</h3>
+              <small>{{ t("ai.feature_help." + r.feature) }}</small>
+            </div>
+            <p v-if="where.anchor === 'ai-assignment-' + r.feature && error" role="alert">{{ error }}</p>
             <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
               {{ t("ai.model_disappeared", { model: p.model }) }}
             </p>
-            <small>{{ r.operations.join(" / ") }} · {{ r.required.join(", ") }}</small>
             <p v-if="setup.unavailable.includes(r.feature)">
               {{ t("ai.driver", { driver: view.legacy.driver }) }}
             </p>
@@ -979,11 +1164,16 @@
                 >{{ t("ai.profile")
                 }}<FormSelect
                   v-model="draft.assignments[r.feature]!.profile"
+                  data-field="profile"
                   :options="[
                     { value: '', label: t('ai.choose'), disabled: true },
                     ...choices(r.feature).map(p => ({
                       value: p.id,
-                      label: `${p.name} · ${p.model} · ${verification(p, r.feature)}`,
+                      label: t('ai.profile_choice', {
+                        name: p.name,
+                        model: p.model,
+                        status: words('status', verification(p, r.feature)),
+                      }),
                     })),
                   ]"
                   @change="
@@ -991,6 +1181,28 @@
                     draft.assignments[r.feature]!.alternatives = [];
                   "
               /></label>
+              <p v-if="!options(r.feature).length" data-ai-empty>
+                {{ t("ai.no_profile_for", { use: needs(r.operations) }) }}
+                <Button size="sm" variant="outline" class="ml-1" @click="section = 'profiles'">{{
+                  t("ai.review.go", { tab: t("ai.profiles") })
+                }}</Button>
+              </p>
+              <p v-else-if="!choices(r.feature).length" data-ai-empty>{{ t("ai.no_tested_profile") }}</p>
+              <template
+                v-for="p in options(r.feature).filter(x => x.id === draft?.assignments[r.feature]?.profile)"
+                :key="p.id"
+              >
+                <p v-if="verification(p, r.feature) !== 'supported'" role="status" data-ai-untested>
+                  {{ t("ai.default_untested", { status: words("status", verification(p, r.feature)) }) }}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    class="ml-1"
+                    @click="go({ section: 'profiles', anchor: 'ai-test' })"
+                    >{{ t("ai.review.go", { tab: t("ai.profiles") }) }}</Button
+                  >
+                </p>
+              </template>
               <template v-if="['invoice', 'odometer'].includes(r.feature)">
                 <p>{{ t("ai.alternatives") }}</p>
                 <label
@@ -1009,12 +1221,16 @@
                   {{ p.name }}</label
                 >
               </template>
-              <p>{{ t("ai.data") }}</p>
-              <div class="grid gap-2 sm:grid-cols-2">
+              <div>
+                <p class="!font-medium !text-foreground">{{ t("ai.data") }}</p>
+                <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature) }}</small>
+                <small v-if="!draft.assignments[r.feature]!.profile">{{ t("ai.data_blocked.no_profile") }}</small>
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-field="data">
                 <label v-for="k in r.data" :key="k"
                   ><Checkbox
                     :model-value="draft.assignments[r.feature]!.data.includes(k)"
-                    :disabled="!availableData(r.feature, k) && !draft.assignments[r.feature]!.data.includes(k)"
+                    :disabled="!!dataBlocked(r.feature, k) && !draft.assignments[r.feature]!.data.includes(k)"
                     @update:model-value="
                       draft.assignments[r.feature]!.data = toggled(
                         draft.assignments[r.feature]!.data,
@@ -1023,109 +1239,83 @@
                       )
                     "
                   />
-                  {{ t("ai.fields." + k) }}</label
+                  {{ dataLabel(k) }}
+                  <small v-if="draft.assignments[r.feature]!.profile && dataBlocked(r.feature, k)">{{
+                    dataBlocked(r.feature, k)
+                  }}</small></label
                 >
               </div>
             </template>
           </Card>
         </template>
         <template v-else-if="section === 'usage'">
-          <Card class="grid gap-3 p-5">
+          <Card id="ai-budget" :key="loads" class="grid grid-cols-1 gap-3 p-5" data-ai-budget>
             <h3>{{ t("ai.budget") }}</h3>
             <p>{{ t("ai.micro") }}</p>
-            <p>{{ t("ai.price_help") }}</p>
-            <template v-for="c in draft.connections" :key="c.id">
-              <label v-if="descriptor(c.provider)?.operations.includes('models')">
-                {{ c.name }} · {{ t("ai.catalog_price") }}
-                <input
-                  type="number"
-                  min="0"
-                  max="1000000000"
-                  :value="c.prices?.['']?.request"
-                  @change="setPrice(c.id, '', $event)"
-                />
-              </label>
+            <p v-if="where.anchor === 'ai-budget' && error" role="alert">{{ error }}</p>
+            <p data-ai-counted>{{ t("ai.month_limit", { amount: formatMicros(view.spendMicros) }) }}</p>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label
-                v-for="model in new Set(draft.profiles.filter(p => p.connection === c.id && p.model).map(p => p.model))"
-                :key="model"
+                >{{ t("ai.warn")
+                }}<MoneyInput v-model="draft.warningMicros" :blank="0" field="warningMicros" /><small>{{
+                  t("ai.warn_help")
+                }}</small></label
               >
-                {{ c.name }} · {{ model }} · {{ t("ai.price") }}
-                <input
-                  type="number"
-                  min="0"
-                  max="1000000000"
-                  :value="c.prices?.[model]?.request"
-                  @change="setPrice(c.id, model, $event)"
-                />
-              </label>
-            </template>
-            <label>{{ t("ai.warn") }}<input v-model.number="draft.warningMicros" type="number" min="0" /></label>
-            <label>{{ t("ai.cap") }}<input v-model.number="draft.monthlyMicros" type="number" min="0" /></label>
-            <small>{{ t("ai.month_limit", { amount: amount(view.spendMicros) }) }}</small>
-          </Card>
-          <Card class="grid min-w-0 gap-3 p-5">
-            <h3>{{ t("ai.usage") }}</h3>
-            <div class="flex flex-wrap items-end gap-3">
-              <label>{{ t("ai.from") }}<input v-model="from" type="date" /></label>
-              <label>{{ t("ai.to") }}<input v-model="to" type="date" /></label>
-              <label>{{ t("ai.principal") }}<input v-model="principal" /></label>
-              <Button variant="outline" @click="reloadUsage">{{ t("ai.filter") }}</Button>
+              <label
+                >{{ t("ai.cap") }}<MoneyInput v-model="draft.monthlyMicros" :blank="0" field="monthlyMicros" /><small>{{
+                  t("ai.cap_help")
+                }}</small></label
+              >
             </div>
-            <div v-if="usage.length" class="overflow-auto">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr>
-                    <th
-                      v-for="k in [
-                        'day',
-                        'task',
-                        'profile',
-                        'reserved',
-                        'attempts',
-                        'retries',
-                        'errors',
-                        'latency',
-                        'tokens',
-                        'cost',
-                        'estimated',
-                        'unknown_requests',
-                      ]"
-                      :key="k"
-                    >
-                      {{ t("ai." + k) }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(u, i) in usage" :key="i">
-                    <td>{{ u.day }}</td>
-                    <td>{{ u.feature }}</td>
-                    <td>
-                      {{ draft.profiles.find(p => p.id === u.profile)?.name || u.profile }}
-                    </td>
-                    <td>{{ u.reserved }}</td>
-                    <td>{{ u.attempts }}</td>
-                    <td>{{ u.retries }}</td>
-                    <td>{{ u.errors }}</td>
-                    <td>{{ u.latencyMs }}</td>
-                    <td>{{ u.inputTokens }} / {{ u.outputTokens }}</td>
-                    <td>{{ amount(u.costMicros) }}</td>
-                    <td>{{ amount(u.estimatedMicros) }}</td>
-                    <td>{{ u.unknownCost + u.unsettled }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <h4>{{ t("ai.prices") }}</h4>
+            <p>{{ t("ai.price_help") }}</p>
+            <p v-if="!draft.connections.length">{{ t("ai.no_prices") }}</p>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <template v-for="c in draft.connections" :key="c.id">
+                <label v-if="descriptor(c.provider)?.operations.includes('models')">
+                  {{ t("ai.catalog_price", { connection: c.name }) }}
+                  <MoneyInput
+                    :model-value="c.prices?.['']?.request"
+                    :placeholder="t('ai.price_unknown')"
+                    @update:model-value="setPrice(c.id, '', $event)"
+                  />
+                </label>
+                <label
+                  v-for="model in new Set(
+                    draft.profiles.filter(p => p.connection === c.id && p.model).map(p => p.model)
+                  )"
+                  :key="model"
+                >
+                  {{ t("ai.price", { connection: c.name, model }) }}
+                  <MoneyInput
+                    :model-value="c.prices?.[model]?.request"
+                    :placeholder="t('ai.price_unknown')"
+                    @update:model-value="setPrice(c.id, model, $event)"
+                  />
+                </label>
+              </template>
             </div>
-            <p v-else>{{ t("ai.no_usage") }}</p>
           </Card>
+          <UsagePanel
+            v-model:from="usageFilter.from"
+            v-model:to="usageFilter.to"
+            v-model:member="usageFilter.member"
+            :rows="usage"
+            :draft="draft"
+            :members="members"
+            :busy="busy"
+            :error="usageError"
+            @filter="reloadUsage"
+          />
         </template>
-        <Card v-else class="grid gap-3 p-5">
+        <Card v-else class="grid grid-cols-1 gap-3 p-5" data-ai-jobs>
           <h3>{{ t("ai.jobs") }}</h3>
           <p>{{ t("ai.job_help") }}</p>
           <template v-if="job?.revision">
             <p role="status">
-              {{ t("ai.progress", { ...job }) }} · {{ job.failure }}
-              {{ job.retryAt ? formatTime(job.retryAt) : "" }}
+              {{ t("ai.job_progress", { ...job, status: words("status", job.status) }) }}
+              <template v-if="job.failure"> · {{ words("status", job.failure) }}</template>
+              <template v-if="job.retryAt"> · {{ t("ai.retry_at") }} {{ formatTime(job.retryAt) }}</template>
             </p>
             <progress
               v-if="job.processed + job.remaining"
@@ -1142,13 +1332,29 @@
                 : ['repair', 'rebuild']"
               :key="action"
               variant="outline"
-              :disabled="!!dirty || (!view.state.pendingRevision && !view.canRebuild)"
+              :disabled="!!jobBlocked"
               @click="command(action)"
-              >{{ t("ai." + action) }}</Button
+              >{{ t("ai.job_actions." + action) }}</Button
             >
           </div>
+          <p v-if="jobBlocked" data-ai-job-blocked>{{ jobBlocked }}</p>
         </Card>
       </fieldset>
+      <ActionBar
+        :state="state"
+        :busy="busy"
+        :error="error"
+        :notice="notice"
+        :review-blocked="reviewBlocked"
+        :save-blocked="badAmounts > 0 ? t('ai.money_blocked') : ''"
+        :can-rollback="canRollback"
+        :rollback-revision="view.state.previousRevision"
+        :published="view.state.activeRevision"
+        :pending="view.state.pendingRevision"
+        @save="save"
+        @review="plan()"
+        @rollback="plan(true)"
+      />
     </template>
   </section>
 </template>
@@ -1185,22 +1391,30 @@
     margin-right: 0.25rem;
   }
   [data-ai-settings] :deep(small),
-  [data-ai-settings] p {
+  [data-ai-settings] :deep(p) {
     display: block;
     color: hsl(var(--muted-foreground));
     font-size: 0.875rem;
   }
-  [data-ai-settings] p[role="alert"] {
+  [data-ai-settings] :deep([aria-invalid="true"]) {
+    border-color: hsl(var(--destructive));
+    outline: 2px solid hsl(var(--destructive) / 0.4);
+  }
+  [data-ai-settings] :deep(p[role="alert"]) {
     color: hsl(var(--destructive));
   }
-  [data-ai-settings] h3 {
+  [data-ai-settings] :deep(h3),
+  [data-ai-settings] :deep(h4) {
     font-weight: 600;
   }
-  [data-ai-settings] summary {
+  [data-ai-settings] :deep(h4) {
+    font-size: 0.875rem;
+  }
+  [data-ai-settings] :deep(summary) {
     cursor: pointer;
   }
-  [data-ai-settings] td,
-  [data-ai-settings] th {
+  [data-ai-settings] :deep(td),
+  [data-ai-settings] :deep(th) {
     text-align: left;
     padding: 0.5rem;
     border-bottom: 1px solid hsl(var(--border));

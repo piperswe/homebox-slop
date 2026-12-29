@@ -296,6 +296,11 @@ export interface AiAdministration {
   spendMicros: number;
   state: AiState;
   unknownCostRequests: number;
+  /**
+   * Unpublished counts the differences between the saved draft and the
+   * published settings. It words the status line and gates nothing.
+   */
+  unpublished: number;
   warning: boolean;
 }
 
@@ -352,6 +357,14 @@ export interface AiCatalogEntry {
   lastSeen: number;
   /** Price is what the provider's catalog lists, if it lists a usable one. */
   price: AiRates;
+}
+
+export interface AiChange {
+  fields: string[];
+  id: string;
+  kind: string;
+  name: string;
+  section: string;
 }
 
 export interface AiConnection {
@@ -463,12 +476,21 @@ export interface AiFlow {
 
 export interface AiImpact {
   blocked: string[];
+  /**
+   * Changes compares the target with the published revision From. To is the
+   * revision a publication would create. RollbackRevision is the revision
+   * whose settings a rollback restores.
+   */
+  changes: AiChange[];
   digest: string;
   disabled: string[];
   flows: AiFlow[];
+  from: number;
   purge: string[];
   rebuild: string[];
   rollback: boolean;
+  rollbackRevision: number;
+  to: number;
   version: number;
 }
 
