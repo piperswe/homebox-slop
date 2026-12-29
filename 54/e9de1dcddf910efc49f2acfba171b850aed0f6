@@ -1,0 +1,28 @@
+backend/internal/data/repo/repos_all.go
+  s_f19f89708ec44f::t_4c3bd48b0bbbb4 31,64
+backend/internal/data/repo/repo_enrich.go
+  s_f19f89708ec44f::t_4c3bd48b0bbbb4 1-14
+backend/internal/enrich/spec/spec.go
+  s_f19f89708ec44f::t_e90d181a5367f3 1-10,12-31
+  s_f19f89708ec44f::t_d3cd760d5ce7b8 11
+backend/internal/enrich/spec/spec_test.go
+  s_f19f89708ec44f::t_e90d181a5367f3 1-19
+backend/internal/data/repo/repo_enrich_test.go
+  s_f19f89708ec44f::t_e90d181a5367f3 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54e9de1dcddf910efc49f2acfba171b850aed0f6",
+  "prompts": {},
+  "sessions": {
+    "s_f19f89708ec44f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "709e8928-93f8-4070-8cff-972fdf934bd8",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
