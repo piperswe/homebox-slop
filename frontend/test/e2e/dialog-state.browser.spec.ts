@@ -948,11 +948,11 @@ test("tag search preserves rejected text and selects only real catalog entries",
     await field.click();
     await expect(page.getByRole("option", { name: "Add unmatched," })).toBeVisible();
     await field.fill("  Retry scoped tag  ");
-    await page.getByRole("option", { name: "Create Retry scoped tag" }).click();
+    await page.getByRole("option", { name: "Add Retry scoped tag" }).click();
     await expect(page.getByText("Could not add the tag", { exact: false })).toBeVisible();
     await expect(field).toHaveValue("  Retry scoped tag  ");
     await field.click();
-    await page.getByRole("option", { name: "Create Retry scoped tag" }).click();
+    await page.getByRole("option", { name: "Add Retry scoped tag" }).click();
     await expect(field).toHaveValue("");
     await expect(page.getByText("Retry scoped tag", { exact: true })).toBeVisible();
     expect(calls).toEqual(["Retry scoped tag", "Retry scoped tag"]);

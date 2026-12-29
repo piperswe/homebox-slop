@@ -70,11 +70,11 @@ test("full catalog blocks duplicate and remove creation, retains hierarchy and n
   });
   await add.fill("Electronics fixture");
   await expect(page.getByRole("listbox").last()).toBeVisible();
-  await expect(page.getByRole("option", { name: "Create Electronics fixture", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: "Add Electronics fixture", exact: true })).toHaveCount(0);
   await expect(page.getByRole("option", { name: "Electronics fixture", exact: true })).toHaveCount(0);
   await remove.fill("Never Used fixture");
   await expect(page.getByRole("listbox").last()).toBeVisible();
-  await expect(page.getByRole("option", { name: "Create Never Used fixture", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: "Add Never Used fixture", exact: true })).toHaveCount(0);
   await remove.press("Enter");
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   expect(tagPosts).toEqual([]);
@@ -192,5 +192,5 @@ test("tag choices wait for the live catalog and update when the store changes wh
   await f.createTag("External while open fixture");
   await add.fill("External while open fixture");
   await expect(page.getByRole("option", { name: "External while open fixture", exact: true })).toBeVisible();
-  await expect(page.getByRole("option", { name: "Create External while open fixture", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: "Add External while open fixture", exact: true })).toHaveCount(0);
 });
