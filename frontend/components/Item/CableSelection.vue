@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import type { CableSave, CableTestInput, EntitySummary } from "~/lib/api/types/data-contracts";
@@ -123,13 +124,14 @@
     <p>{{ $t("cables.ui.selected_count", { count: items.length }) }}</p>
     <label v-if="available.length" class="cable-label"
       >{{ $t("cables.ui.tape_label")
-      }}<select v-model="template" class="cable-field">
-        <option value="">{{ $t("cables.ui.choose_template") }}</option>
-        <option v-for="labelTemplate in available" :key="labelTemplate.id" :value="labelTemplate.id">
-          {{ labelTemplate.name }}
-        </option>
-      </select></label
-    >
+      }}<FormSelect
+        v-model="template"
+        class="border-foreground/70"
+        :options="[
+          { value: '', label: $t('cables.ui.choose_template') },
+          ...available.map(labelTemplate => ({ value: labelTemplate.id, label: labelTemplate.name })),
+        ]"
+    /></label>
     <Button
       v-if="available.length"
       type="button"
@@ -144,11 +146,14 @@
       <fieldset :disabled="busy" class="grid min-w-0 items-end gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <label class="cable-label"
           >{{ $t("cables.ui.shared_edit")
-          }}<select v-model="action" class="cable-field">
-            <option value="colors">{{ $t("cables.ui.set_colors") }}</option>
-            <option value="power">{{ $t("cables.ui.add_rating") }}</option>
-          </select></label
-        >
+          }}<FormSelect
+            v-model="action"
+            class="border-foreground/70"
+            :options="[
+              { value: 'colors', label: $t('cables.ui.set_colors') },
+              { value: 'power', label: $t('cables.ui.add_rating') },
+            ]"
+        /></label>
         <label v-if="action === 'colors'" class="cable-label"
           >{{ $t("cables.ui.new_colors") }}<input v-model.trim="colors" class="cable-field" required maxlength="255"
         /></label>

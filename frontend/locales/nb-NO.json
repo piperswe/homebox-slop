@@ -1421,7 +1421,13 @@
       "correct_run": "Korriger testkjøring",
       "conflict": "Konflikt",
       "needs_retest": "Må testes på nytt",
-      "corrected": "Korrigert"
+      "corrected": "Korrigert",
+      "search_connectors": "Søk etter kontakter",
+      "no_connector": "Fant ingen kontakt",
+      "unavailable_connector": "Utilgjengelig kontakt · {key}",
+      "custom_connector": "Finner du ikke kontakten?",
+      "custom_connector_help": "Eiere av samlingen kan legge til en kontakt som alle i samlingen deretter kan velge. Dette endrer ikke kabelen.",
+      "other_value": "Annen verdi"
     },
     "values": {
       "cable": "Kabel",
@@ -1526,7 +1532,10 @@
       "unreadable": "Uleselig",
       "not_tested": "Ikke testet",
       "measurement": "Måling",
-      "correction": "Korrigering"
+      "correction": "Korrigering",
+      "forward": "Fremover",
+      "reverse": "Bakover",
+      "both": "Begge retninger"
     },
     "properties": {
       "usb_rate": "USB-datahastighet",

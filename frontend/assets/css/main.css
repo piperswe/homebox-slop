@@ -1182,11 +1182,24 @@ h6 {
 }
 
 @layer components {
-  .cable-field:not([type="checkbox"], [type="radio"]) {
+  /* The look of the shared Input, for plain text fields and textareas. */
+  .form-field {
+    @apply w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+  }
+
+  .form-field:where(input) {
+    @apply h-10;
+  }
+
+  .cable-field:not([type="radio"]) {
     @apply h-10 w-full min-w-0 rounded-md border border-foreground/70 bg-background px-3 text-base text-foreground disabled:opacity-50 md:text-sm;
   }
 
-  .cable-field:is([type="checkbox"], [type="radio"]) {
+  textarea.cable-field:not([type="radio"]) {
+    @apply h-auto min-h-20 py-2;
+  }
+
+  .cable-field[type="radio"] {
     @apply size-4 shrink-0 accent-primary;
   }
 
@@ -1199,7 +1212,7 @@ h6 {
     @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium;
   }
 
-  .cable-label:has(> input:is([type="checkbox"], [type="radio"])) {
+  .cable-label:has(> [role="checkbox"], > input[type="radio"]) {
     @apply flex-row items-center gap-2;
   }
 

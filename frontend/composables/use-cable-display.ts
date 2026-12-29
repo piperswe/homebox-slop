@@ -1,6 +1,7 @@
 import { useI18n } from "vue-i18n";
-import type { CableResult, CablesProperty } from "~/lib/api/types/data-contracts";
+import type { CableResult, CablesConnector, CablesProperty } from "~/lib/api/types/data-contracts";
 import { formatCableQuantity } from "~/lib/cable-quantity";
+import { knownKeys } from "~/lib/cable-tests";
 
 export function useCableDisplay() {
   const { t, te } = useI18n();
@@ -15,6 +16,10 @@ export function useCableDisplay() {
     return te(key, "en") ? t(key) : (properties?.find(p => p.key === code)?.label ?? code);
   }
 
+  function connectorLabel(key: string, connectors: readonly CablesConnector[] = []) {
+    return connectors.find(c => c.key === key)?.label ?? t("cables.ui.unavailable_connector", { key });
+  }
+
   function quantity(value: number, unit: string) {
     const formatted = formatCableQuantity(value, unit, getLocaleCode());
     return [formatted.values[0], formatted.unit].filter(Boolean).join(" ");
@@ -26,7 +31,7 @@ export function useCableDisplay() {
 
   function observationValue(result: CableResult) {
     let value = result.keyValue ?? result.members?.join(", ");
-    if (result.keyValue && ["marker.state", "power.polarity"].includes(result.property)) {
+    if (result.keyValue && knownKeys[result.property]?.includes(result.keyValue)) {
       value = optionLabel(result.keyValue);
     }
     if (result.numberValue != null) {
@@ -76,5 +81,14 @@ export function useCableDisplay() {
       .join(" · ");
   }
 
-  return { optionLabel, propertyLabel, quantity, length, observation, observationValue, observationFlags };
+  return {
+    optionLabel,
+    propertyLabel,
+    connectorLabel,
+    quantity,
+    length,
+    observation,
+    observationValue,
+    observationFlags,
+  };
 }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import type {
     CableDetail,
@@ -10,12 +12,13 @@
     EntityOut,
   } from "~/lib/api/types/data-contracts";
   import { Button, buttonVariants } from "~/components/ui/button";
-  import { blankObservation, selectValue } from "~/lib/cable-tests";
+  import { blankObservation, knownKeys, selectValue } from "~/lib/cable-tests";
   import { cableUUID } from "~/lib/cable-profile";
   import { AttachmentTypes } from "~/lib/api/types/non-generated";
 
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableKeyChoice from "./CableKeyChoice.vue";
   const props = defineProps<{
     item: EntityOut;
     detail: CableDetail;
@@ -24,8 +27,9 @@
   }>();
   const emit = defineEmits<{ changed: [revision: number]; uploaded: []; observed: [revision: number] }>();
 
+  const grid = "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3";
   const { t } = useI18n();
-  const { observation } = useCableDisplay();
+  const { observation, optionLabel, propertyLabel } = useCableDisplay();
   const api = useUserApi();
   const attachments = ref(props.item.attachments ?? []);
   watch(
@@ -76,7 +80,7 @@
     [draft, preview],
     () => {
       if (preview.value) reviewTitle.value?.focus();
-      else if (draft.value) editor.value?.querySelector<HTMLElement>("select:enabled,input:enabled")?.focus();
+      else if (draft.value) editor.value?.querySelector<HTMLElement>("[role=combobox]:enabled, input:enabled")?.focus();
       else recordButton.value?.focus();
     },
     { flush: "post" }
@@ -301,243 +305,316 @@
           </article>
         </details>
       </div>
-      <form v-else ref="editor" data-cable-editor @submit.prevent="submit">
-        <fieldset :disabled="busy || loading || historyFailed || reviewLatest || readonly">
-          <template v-if="preview">
-            <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24">Preview after submission</h4>
-            <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
-            <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
-            <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">
-              {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
-            </p>
-            <button type="button" @click="revise">Revise</button>
-            <button type="submit">Confirm test</button>
-          </template>
+      <form v-else ref="editor" @submit.prevent="submit">
+        <fieldset
+          :disabled="busy || loading || historyFailed || reviewLatest || readonly"
+          class="mt-3 min-w-0 space-y-4"
+        >
+          <template v-if="preview"
+            ><div class="space-y-2">
+              <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24 font-semibold">Preview after submission</h4>
+              <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
+              <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
+              <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">
+                {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+              </p>
+            </div></template
+          >
           <template v-else>
-            <label
-              >Test preset<select
-                v-model="draft.method"
-                :disabled="!!draft.correctsId"
-                @change="draft.measurements = [blankObservation(sources[0]!)]"
-              >
-                <option v-for="(_, name) in presets" :key="name">{{ name }}</option>
-                <option>Custom</option>
-              </select></label
-            >
-            <label>Observed time with timezone<input v-model="draft.observedAt" required /></label>
-            <label>Tester model and firmware<input v-model="draft.tester" /></label>
-            <CableComponentPicker
-              v-model="draft.testerId"
-              :item-id="item.id"
-              label="Tester item"
-              :snapshot="draft.tester"
-              :required="false"
-            />
-            <label
-              >Setup, target and orientation<input
-                v-model="draft.conditions"
-                :required="draft.method !== 'Documented claim'"
-            /></label>
-            <label>Citation<input v-model="draft.citation" /></label>
-            <label
-              >Evidence attachment<select v-model="draft.attachmentId">
-                <option :value="null">None</option>
-                <option v-for="a in attachments" :key="a.id" :value="a.id">{{ a.title || a.path }}</option>
-              </select></label
-            >
-            <label
-              >Upload evidence to item<input type="file" accept="image/*,application/pdf" @change="upload"
-            /></label>
-            <p>Uploads remain on the item if you cancel this test.</p>
-            <label>Raw readout<textarea v-model="draft.rawText" /></label>
-            <fieldset v-for="(o, i) in draft.measurements" :key="i" class="rounded border p-3">
-              <legend>Measurement {{ i + 1 }}</legend>
-              <label
-                >Evidence source<select
-                  v-model="o.source"
+            <div :class="grid">
+              <label class="cable-label"
+                >Test preset<FormSelect
+                  v-model="draft.method"
+                  class="border-foreground/70"
                   :disabled="!!draft.correctsId"
-                  @change="draft.measurements[i] = blankObservation(o.source)"
-                >
-                  <option v-for="source in sources" :key="source">{{ source }}</option>
-                </select></label
-              >
-              <p v-if="o.source === 'marker'">
+                  :options="[
+                    ...Object.keys(presets).map(name => ({ value: name, label: name })),
+                    { value: 'Custom', label: optionLabel('custom') },
+                  ]"
+                  @change="draft.measurements = [blankObservation(sources[0]!)]"
+              /></label>
+              <label class="cable-label"
+                >Observed time with timezone<input v-model="draft.observedAt" class="cable-field" required
+              /></label>
+              <label class="cable-label"
+                >Tester model and firmware<input v-model="draft.tester" class="cable-field"
+              /></label>
+              <CableComponentPicker
+                v-model="draft.testerId"
+                :item-id="item.id"
+                label="Tester item"
+                :snapshot="draft.tester"
+                :required="false"
+              />
+              <label class="cable-label"
+                >Setup, target and orientation<input
+                  v-model="draft.conditions"
+                  class="cable-field"
+                  :required="draft.method !== 'Documented claim'"
+              /></label>
+              <label class="cable-label">Citation<input v-model="draft.citation" class="cable-field" /></label>
+              <label class="cable-label"
+                >Evidence attachment<FormSelect
+                  v-model="draft.attachmentId"
+                  class="border-foreground/70"
+                  :options="[
+                    { value: null, label: 'None' },
+                    ...attachments.map(a => ({ value: a.id, label: a.title || a.path })),
+                  ]"
+              /></label>
+              <label class="cable-label"
+                >Upload evidence to item<input
+                  class="cable-field py-1.5"
+                  type="file"
+                  accept="image/*,application/pdf"
+                  @change="upload"
+              /></label>
+            </div>
+            <p class="text-sm text-muted-foreground">Uploads remain on the item if you cancel this test.</p>
+            <label class="cable-label">Raw readout<textarea v-model="draft.rawText" class="cable-field" /></label>
+            <fieldset v-for="(o, i) in draft.measurements" :key="i" class="min-w-0 space-y-3 rounded-md border p-3">
+              <legend class="px-1 font-semibold">Measurement {{ i + 1 }}</legend>
+              <p v-if="o.source === 'marker'" class="text-sm text-muted-foreground">
                 Marker declarations do not verify throughput or performance under load.
               </p>
-              <label
-                >Property<select
-                  v-model="o.property"
-                  required
-                  :disabled="!!draft.correctsId"
-                  @change="selectValue(o, definition(o))"
-                >
-                  <option value="">Choose a property</option>
-                  <option v-for="p in choices(o)" :key="p.key" :value="p.key">{{ p.label }}</option>
-                </select></label
-              >
-              <fieldset :disabled="!!draft.correctsId">
-                <label
-                  >Tested path<select v-model="o.pathId" @change="resetPath(o)">
-                    <option :value="null">Whole item or endpoint</option>
-                    <option v-for="p in profile.paths" :key="p.id" :value="p.id">
-                      {{ end(p.from) }} → {{ end(p.to) }} {{ p.mapping }}
-                    </option>
-                  </select></label
-                >
-                <label v-if="!o.pathId"
-                  >Tested endpoint<select v-model="o.endpointId">
-                    <option :value="null">Whole item</option>
-                    <option v-for="e in profile.endpoints" :key="e.id" :value="e.id">{{ e.label }}</option>
-                  </select></label
-                >
-                <label v-if="profile.configurations.length"
-                  >Installed configuration<select v-model="o.configurationId" :disabled="!!path(o)?.configurationId">
-                    <option :value="null">None</option>
-                    <option v-for="c in profile.configurations" :key="c.id" :value="c.id">{{ c.label }}</option>
-                  </select></label
-                >
-                <label v-if="path(o)?.channels.length"
-                  >Channel<select v-model="o.channelId">
-                    <option :value="null">Entire path</option>
-                    <option v-for="ch in path(o)?.channels" :key="ch.id ?? ch.signal" :value="ch.id">
-                      {{ ch.signal }} {{ ch.mapping }}
-                    </option>
-                  </select></label
-                >
-              </fieldset>
-              <label
-                >Support<select v-model="o.status" @change="selectValue(o, definition(o))">
-                  <option v-for="v in ['unknown', 'supported', 'explicitly_unsupported', 'not_applicable']" :key="v">
-                    {{ v }}
-                  </option>
-                </select></label
-              >
-              <template v-if="['supported', 'explicitly_unsupported'].includes(o.status)">
-                <label v-if="definition(o)?.kind === 'number'"
-                  >Value ({{ o.unit }})<input
-                    type="number"
-                    :required="o.status === 'supported'"
-                    :value="o.numberValue"
-                    @input="
-                      o.numberValue =
-                        ($event.target as HTMLInputElement).value === ''
-                          ? null
-                          : Number(($event.target as HTMLInputElement).value)
-                    "
+              <div :class="grid">
+                <label class="cable-label"
+                  >Evidence source<FormSelect
+                    v-model="o.source"
+                    class="border-foreground/70"
+                    :disabled="!!draft.correctsId"
+                    :options="sources.map(source => ({ value: source, label: optionLabel(source) }))"
+                    @change="draft.measurements[i] = blankObservation(o.source)"
                 /></label>
-                <label v-else-if="definition(o)?.kind === 'boolean'"
-                  >Value<select v-model="o.boolValue" required>
-                    <option :value="true">Yes</option>
-                    <option :value="false">No</option>
-                  </select></label
-                >
-                <label v-else-if="o.property === 'marker.state'"
-                  >Read result<select v-model="o.keyValue" required>
-                    <option v-for="v in ['present', 'absent', 'unreadable', 'not_applicable', 'not_tested']" :key="v">
-                      {{ v }}
-                    </option>
-                  </select></label
-                >
-                <label v-else-if="definition(o)?.kind === 'key'">Value<input v-model="o.keyValue" required /></label>
-                <label v-else-if="definition(o)?.kind === 'set'"
-                  >Values, comma separated<input
+                <label class="cable-label"
+                  >Property<FormSelect
+                    v-model="o.property"
+                    class="border-foreground/70"
                     required
-                    :value="o.members.join(', ')"
-                    @change="
-                      o.members = ($event.target as HTMLInputElement).value
-                        .split(',')
-                        .map(s => s.trim())
-                        .filter(Boolean)
+                    :disabled="!!draft.correctsId"
+                    :options="[
+                      { value: '', label: 'Choose a property' },
+                      ...choices(o).map(p => ({ value: p.key, label: propertyLabel(p.key, catalog.properties) })),
+                    ]"
+                    @change="selectValue(o, definition(o))"
+                /></label>
+              </div>
+              <fieldset :disabled="!!draft.correctsId" :class="grid">
+                <label class="cable-label"
+                  >Tested path<FormSelect
+                    v-model="o.pathId"
+                    class="border-foreground/70"
+                    :options="[
+                      { value: null, label: 'Whole item or endpoint' },
+                      ...profile.paths.map(p => ({ value: p.id, label: `${end(p.from)} → ${end(p.to)} ${p.mapping}` })),
+                    ]"
+                    @change="resetPath(o)"
+                /></label>
+                <label v-if="!o.pathId" class="cable-label"
+                  >Tested endpoint<FormSelect
+                    v-model="o.endpointId"
+                    class="border-foreground/70"
+                    :options="[
+                      { value: null, label: 'Whole item' },
+                      ...profile.endpoints.map(e => ({ value: e.id, label: e.label })),
+                    ]"
+                /></label>
+                <label v-if="profile.configurations.length" class="cable-label"
+                  >Installed configuration<FormSelect
+                    v-model="o.configurationId"
+                    class="border-foreground/70"
+                    :disabled="!!path(o)?.configurationId"
+                    :options="[
+                      { value: null, label: 'None' },
+                      ...profile.configurations.map(c => ({ value: c.id, label: c.label })),
+                    ]"
+                /></label>
+                <label v-if="path(o)?.channels.length" class="cable-label"
+                  >Channel<FormSelect
+                    v-model="o.channelId"
+                    class="border-foreground/70"
+                    :options="[
+                      { value: null, label: 'Entire path' },
+                      ...(path(o)?.channels ?? []).map(ch => ({ value: ch.id, label: `${ch.signal} ${ch.mapping}` })),
+                    ]"
+                /></label>
+              </fieldset>
+              <div :class="grid">
+                <label class="cable-label"
+                  >Support<FormSelect
+                    v-model="o.status"
+                    class="border-foreground/70"
+                    :options="
+                      ['unknown', 'supported', 'explicitly_unsupported', 'not_applicable'].map(v => ({
+                        value: v,
+                        label: optionLabel(v),
+                      }))
+                    "
+                    @change="selectValue(o, definition(o))"
+                /></label>
+                <template v-if="['supported', 'explicitly_unsupported'].includes(o.status)">
+                  <label v-if="definition(o)?.kind === 'number'" class="cable-label"
+                    >Value ({{ o.unit }})<input
+                      class="cable-field"
+                      type="number"
+                      :required="o.status === 'supported'"
+                      :value="o.numberValue"
+                      @input="
+                        o.numberValue =
+                          ($event.target as HTMLInputElement).value === ''
+                            ? null
+                            : Number(($event.target as HTMLInputElement).value)
+                      "
+                  /></label>
+                  <label v-else-if="definition(o)?.kind === 'boolean'" class="cable-label"
+                    >Value<FormSelect
+                      v-model="o.boolValue"
+                      class="border-foreground/70"
+                      required
+                      :options="[
+                        { value: true, label: 'Yes' },
+                        { value: false, label: 'No' },
+                      ]"
+                  /></label>
+                  <label v-else-if="o.property === 'marker.state'" class="cable-label"
+                    >Read result<FormSelect
+                      v-model="o.keyValue"
+                      class="border-foreground/70"
+                      required
+                      :options="
+                        (knownKeys['marker.state'] ?? []).map(v => ({
+                          value: v,
+                          label: optionLabel(v),
+                        }))
+                      "
+                  /></label>
+                  <CableKeyChoice
+                    v-else-if="knownKeys[o.property]"
+                    :key="o.property"
+                    v-model="o.keyValue"
+                    :label="$t('cables.ui.value')"
+                    :known="knownKeys[o.property]!"
+                  />
+                  <label v-else-if="definition(o)?.kind === 'key'" class="cable-label"
+                    >Value<input v-model="o.keyValue" class="cable-field" required
+                  /></label>
+                  <label v-else-if="definition(o)?.kind === 'set'" class="cable-label"
+                    >Values, comma separated<input
+                      class="cable-field"
+                      required
+                      :value="o.members.join(', ')"
+                      @change="
+                        o.members = ($event.target as HTMLInputElement).value
+                          .split(',')
+                          .map(s => s.trim())
+                          .filter(Boolean)
+                      "
+                  /></label>
+                  <template v-if="o.mode">
+                    <label class="cable-label"
+                      >Width (px)<input
+                        v-model.number="o.mode.width"
+                        class="cable-field"
+                        type="number"
+                        min="1"
+                        required
+                    /></label>
+                    <label class="cable-label"
+                      >Height (px)<input
+                        v-model.number="o.mode.height"
+                        class="cable-field"
+                        type="number"
+                        min="1"
+                        required
+                    /></label>
+                    <label class="cable-label"
+                      >Refresh (mHz)<input
+                        v-model.number="o.mode.refreshMhz"
+                        class="cable-field"
+                        type="number"
+                        min="1"
+                        required
+                    /></label>
+                    <label class="cable-label"
+                      >Depth (bits)<input
+                        class="cable-field"
+                        type="number"
+                        min="1"
+                        :value="o.mode.depthBits"
+                        @input="o.mode.depthBits = Number(($event.target as HTMLInputElement).value) || null"
+                    /></label>
+                    <label class="cable-label">HDR<input v-model="o.mode.hdr" class="cable-field" /></label>
+                    <label class="cable-label">Chroma<input v-model="o.mode.chroma" class="cable-field" /></label>
+                  </template>
+                  <template v-if="o.range">
+                    <label class="cable-label"
+                      >Minimum ({{ o.unit }})<input
+                        v-model.number="o.range.lower"
+                        class="cable-field"
+                        type="number"
+                        required
+                    /></label>
+                    <label class="cable-label"><Checkbox v-model="o.range.lowerInclusive" /> Include minimum</label>
+                    <label class="cable-label"
+                      >Maximum ({{ o.unit }})<input
+                        v-model.number="o.range.upper"
+                        class="cable-field"
+                        type="number"
+                        required
+                    /></label>
+                    <label class="cable-label"><Checkbox v-model="o.range.upperInclusive" /> Include maximum</label>
+                  </template>
+                </template>
+                <label class="cable-label"
+                  >Outcome<FormSelect
+                    v-model="o.outcome"
+                    class="border-foreground/70"
+                    :options="
+                      ['not_attempted', 'inconclusive', 'error', 'pass', 'fail'].map(v => ({
+                        value: v,
+                        label: optionLabel(v),
+                      }))
                     "
                 /></label>
-                <template v-if="o.mode">
-                  <label>Width (px)<input v-model.number="o.mode.width" type="number" min="1" required /></label>
-                  <label>Height (px)<input v-model.number="o.mode.height" type="number" min="1" required /></label>
-                  <label
-                    >Refresh (mHz)<input v-model.number="o.mode.refreshMhz" type="number" min="1" required
-                  /></label>
-                  <label
-                    >Depth (bits)<input
-                      type="number"
-                      min="1"
-                      :value="o.mode.depthBits"
-                      @input="o.mode.depthBits = Number(($event.target as HTMLInputElement).value) || null"
-                  /></label>
-                  <label>HDR<input v-model="o.mode.hdr" /></label>
-                  <label>Chroma<input v-model="o.mode.chroma" /></label>
-                </template>
-                <template v-if="o.range">
-                  <label>Minimum ({{ o.unit }})<input v-model.number="o.range.lower" type="number" required /></label>
-                  <label><input v-model="o.range.lowerInclusive" type="checkbox" /> Include minimum</label>
-                  <label>Maximum ({{ o.unit }})<input v-model.number="o.range.upper" type="number" required /></label>
-                  <label><input v-model="o.range.upperInclusive" type="checkbox" /> Include maximum</label>
-                </template>
-              </template>
-              <label
-                >Outcome<select v-model="o.outcome">
-                  <option v-for="v in ['not_attempted', 'inconclusive', 'error', 'pass', 'fail']" :key="v">
-                    {{ v }}
-                  </option>
-                </select></label
-              >
-              <label>Limitations and notes<input v-model="o.notes" /></label>
-              <button
+                <label class="cable-label">Limitations and notes<input v-model="o.notes" class="cable-field" /></label>
+              </div>
+              <Button
                 v-if="!draft.correctsId && draft.measurements.length > 1"
+                variant="outline"
+                class="border-foreground/70"
                 type="button"
                 @click="draft.measurements.splice(i, 1)"
               >
                 Remove measurement
-              </button>
+              </Button>
             </fieldset>
-            <button
+            <Button
               v-if="!draft.correctsId"
               type="button"
+              variant="outline"
+              class="border-foreground/70"
               @click="draft.measurements.push(blankObservation(sources[0]!))"
+              >Add measurement</Button
             >
-              Add measurement
-            </button>
-            <button type="submit">Preview test</button>
           </template>
-          <button
-            type="button"
-            @click="
-              draft = undefined;
-              preview = undefined;
-            "
-          >
-            Cancel test
-          </button>
+          <div class="flex flex-wrap gap-2 border-t pt-3">
+            <Button type="submit">{{ preview ? "Confirm test" : "Preview test" }}</Button>
+            <Button v-if="preview" type="button" variant="outline" class="border-foreground/70" @click="revise"
+              >Revise</Button
+            >
+            <Button
+              type="button"
+              variant="outline"
+              class="border-foreground/70"
+              @click="
+                draft = undefined;
+                preview = undefined;
+              "
+              >Cancel test</Button
+            >
+          </div>
         </fieldset>
       </form>
     </template>
   </section>
 </template>
-<style scoped>
-  [data-cable-editor] label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin: 0.65rem 0;
-  }
-  [data-cable-editor] :is(button, input:not([type="checkbox"]), textarea, select) {
-    min-height: 44px;
-    max-width: 100%;
-    border: 1px solid hsl(var(--foreground) / 0.7);
-    background: hsl(var(--background));
-    border-radius: 0.375rem;
-    padding: 0.5rem;
-  }
-  [data-cable-editor] :is(button, input, textarea, select):focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
-  }
-  [data-cable-editor] button {
-    margin: 0.5rem 0.5rem 0.5rem 0;
-  }
-  [data-cable-editor] button[type="submit"] {
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-  }
-</style>

@@ -9,12 +9,17 @@
     summary?: boolean;
   }>();
   const emit = defineEmits<{ select: [tab: string] }>();
-  const { optionLabel, length, observation, quantity } = useCableDisplay();
+  const { optionLabel, connectorLabel, length, observation, quantity } = useCableDisplay();
   const profile = computed(() => props.data.detail.profile);
   const current = computed(() => props.data.detail.overview?.current ?? []);
   const installed = computed(() => props.data.detail.overview?.installed ?? []);
   const end = (id: string) => profile.value.endpoints.find(e => e.id === id)?.label;
-  const connector = (id: string) => props.data.catalog.connectors.find(e => e.key === id)?.label ?? id;
+  // A profile that says nothing about these stores the word "unknown".
+  const facts = computed(() => {
+    const p = profile.value;
+    const known = [p.construction, p.shielding].map(text => (text === "unknown" ? "" : text));
+    return [p.colors, known[0], p.jacket, known[1], p.environmentRating].filter(Boolean).join(" · ");
+  });
 </script>
 <template>
   <div class="space-y-3 break-words">
@@ -36,17 +41,11 @@
       {{ optionLabel(profile.kind) }} · {{ length(profile.lengthMm) }} · {{ optionLabel(profile.lengthEvidence) }} ·
       {{ $t("detail_tabs.catalog_version", { version: data.detail.definitionVersion }) }}
     </p>
-    <p>
-      {{
-        [profile.colors, profile.construction, profile.jacket, profile.shielding, profile.environmentRating]
-          .filter(Boolean)
-          .join(" · ")
-      }}
-    </p>
+    <p v-if="facts">{{ facts }}</p>
     <strong v-if="profile.reserved">{{ $t("detail_tabs.reserved") }}</strong>
     <div class="grid gap-2 sm:grid-cols-2">
       <div v-for="e in profile.endpoints" :key="e.id" class="min-w-0 rounded border p-3">
-        <strong>{{ e.label }} · {{ connector(e.connector) }}</strong>
+        <strong>{{ e.label }} · {{ connectorLabel(e.connector, data.catalog.connectors) }}</strong>
         <p>{{ [optionLabel(e.termination), optionLabel(e.role), e.subtype, e.details].filter(Boolean).join(" · ") }}</p>
       </div>
     </div>
@@ -73,7 +72,7 @@
       <div v-for="config in profile.configurations" :key="config.id">
         <strong>{{ config.label }}</strong>
         <p v-for="tip in config.tips" :key="tip.interfaceId">
-          {{ tip.interfaceId }} ·
+          {{ end(tip.interfaceId) }} ·
           <NuxtLink v-if="tip.itemId" class="underline" :to="'/item/' + tip.itemId">{{ tip.snapshot }}</NuxtLink><span
             v-else
             >{{ tip.snapshot }}</span

@@ -1,5 +1,11 @@
 import type { CablesObservation, CableResult, CablesProperty } from "./api/types/data-contracts";
 
+/** Stored values that have a display name. Other text is valid and shown as typed. */
+export const knownKeys: Partial<Record<string, readonly string[]>> = {
+  "marker.state": ["present", "absent", "unreadable", "not_applicable", "not_tested"],
+  "power.polarity": ["positive", "negative"],
+};
+
 export function blankObservation(source: string): CablesObservation {
   return { source, property: "", unit: "", members: [], notes: "", outcome: "not_attempted", status: "unknown" };
 }

@@ -1,7 +1,10 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableConnectorPicker from "./CableConnectorPicker.vue";
   import type {
     CableQuery,
     CablesCatalog,
@@ -10,7 +13,7 @@
     DevicePort,
   } from "~/lib/api/types/data-contracts";
   const { t } = useI18n();
-  const { optionLabel, propertyLabel, length } = useCableDisplay();
+  const { optionLabel, propertyLabel, connectorLabel, length } = useCableDisplay();
   const props = defineProps<{
     catalog: CablesCatalog;
     query: CableQuery;
@@ -71,7 +74,7 @@
   const message = ref("");
   const open = ref(false);
   let generation = 0;
-  const connector = (key: string) => props.catalog.connectors.find(c => c.key === key)?.label ?? key;
+  const connector = (key: string) => connectorLabel(key, props.catalog.connectors);
   for (const side of keys) {
     const startDevice = route.query[`${side}Device`];
     const startPort = route.query[`${side}Port`];
@@ -166,10 +169,7 @@
       <div class="grid gap-4 md:grid-cols-2">
         <fieldset v-for="side in keys" :key="side" class="grid min-w-0 gap-2 rounded-md border p-3">
           <legend class="font-semibold">{{ $t("cables.ui." + side) }}</legend>
-          <label class="cable-label"
-            ><input v-model="deviceMode[side]" class="cable-field" type="checkbox" />
-            {{ $t("cables.ui.saved_" + side) }}</label
-          >
+          <label class="cable-label"><Checkbox v-model="deviceMode[side]" /> {{ $t("cables.ui.saved_" + side) }}</label>
           <template v-if="deviceMode[side]">
             <CableComponentPicker
               v-model="sockets[side].deviceId"
@@ -180,53 +180,62 @@
             />
             <label class="cable-label"
               >{{ $t("cables.ui." + side + "_port")
-              }}<select v-model="sockets[side].portId" class="cable-field" required>
-                <option :value="null">{{ $t("cables.ui.choose_port") }}</option>
-                <option v-for="p in ports[side]" :key="p.id" :value="p.id">
-                  {{ p.label || $t("cables.ui.unspecified") }} · {{ connector(p.connector) }} ·
-                  {{ optionLabel(p.role) }}
-                </option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="sockets[side].portId"
+                class="border-foreground/70"
+                required
+                :options="[
+                  { value: null, label: $t('cables.ui.choose_port') },
+                  ...ports[side].map(p => ({
+                    value: p.id,
+                    label: `${p.label || $t('cables.ui.unspecified')} · ${connector(p.connector)} · ${optionLabel(p.role)}`,
+                  })),
+                ]"
+            /></label>
           </template>
           <template v-else>
             <label class="cable-label"
               >{{ $t("cables.ui." + side + "_connector")
-              }}<select v-model="sockets[side].connector" class="cable-field">
-                <option v-for="c in catalog.connectors" :key="c.key" :value="c.key">{{ c.label }}</option>
-              </select></label
-            >
+              }}<CableConnectorPicker v-model="sockets[side].connector" :connectors="catalog.connectors"
+            /></label>
             <label class="cable-label"
               >{{ $t("cables.ui." + side + "_termination")
-              }}<select v-model="sockets[side].termination" class="cable-field">
-                <option v-for="termination in catalog.terminations" :key="termination" :value="termination">
-                  {{ optionLabel(termination) }}
-                </option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="sockets[side].termination"
+                class="border-foreground/70"
+                :options="
+                  catalog.terminations.map(termination => ({ value: termination, label: optionLabel(termination) }))
+                "
+            /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.keying") }}<input v-model.trim="sockets[side].subtype" class="cable-field"
             /></label>
             <label class="cable-label"
               >{{ $t("cables.ui.polarity")
-              }}<select v-model="sockets[side].polarity" class="cable-field">
-                <option value="">{{ optionLabel("unknown") }}</option>
-                <option value="positive">{{ optionLabel("positive") }}</option>
-                <option value="negative">{{ optionLabel("negative") }}</option>
-              </select></label
-            >
+              }}<FormSelect
+                v-model="sockets[side].polarity"
+                class="border-foreground/70"
+                :options="[
+                  { value: '', label: optionLabel('unknown') },
+                  { value: 'positive', label: optionLabel('positive') },
+                  { value: 'negative', label: optionLabel('negative') },
+                ]"
+            /></label>
           </template>
         </fieldset>
       </div>
       <div class="grid items-end gap-2 sm:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
         <label class="cable-label"
           >{{ $t("cables.ui.additional")
-          }}<select v-model.number="intermediates" class="cable-field">
-            <option :value="0">{{ $t("cables.ui.single_cable") }}</option>
-            <option :value="1">{{ $t("cables.ui.two_items") }}</option>
-            <option :value="2">{{ $t("cables.ui.three_items") }}</option>
-          </select></label
-        >
+          }}<FormSelect
+            v-model="intermediates"
+            class="border-foreground/70"
+            :options="[
+              { value: 0, label: $t('cables.ui.single_cable') },
+              { value: 1, label: $t('cables.ui.two_items') },
+              { value: 2, label: $t('cables.ui.three_items') },
+            ]"
+        /></label>
         <label class="cable-label"
           >{{ $t("cables.ui.input") }}<input v-model.number="input" class="cable-field" type="number" min="1"
         /></label>

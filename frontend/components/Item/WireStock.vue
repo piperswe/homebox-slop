@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
   import { formatCableAmount } from "~/lib/cable-money";
   import { cableUUID } from "~/lib/cable-profile";
@@ -153,10 +154,10 @@
       <label
         v-if="!restock && stock.movements.length && !['cut', 'reversal'].includes(stock.movements[0]!.operation)"
         class="cable-label"
-        ><input v-model="correction" class="cable-field" type="checkbox" /> Correct latest measurement</label
+        ><Checkbox v-model="correction" /> Correct latest measurement</label
       >
       <label v-if="!correction && stock.movements[0]?.remainingMm != null" class="cable-label"
-        ><input v-model="restock" class="cable-field" type="checkbox" /> Record increased balance as restock</label
+        ><Checkbox v-model="restock" /> Record increased balance as restock</label
       >
       <Button type="submit" :disabled="busy || blocked">Record measurement</Button>
       <p v-for="m in stock.movements" :key="m.id">
@@ -177,7 +178,7 @@
     <form @submit.prevent="cut">
       <fieldset :disabled="busy || blocked" class="flex flex-col gap-2">
         <label v-if="stock.movements[0]?.operation === 'cut' && stock.movements[0]?.leadId" class="cable-label">
-          <input v-model="reverse" class="cable-field" type="checkbox" /> Reverse the latest cut recorded in error
+          <Checkbox v-model="reverse" /> Reverse the latest cut recorded in error
         </label>
         <p v-if="reverse">
           Only reverse a cut that never happened. The lead will be archived and its value and recorded length, including
