@@ -1,5 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import { createRefusalMemory, RecordError } from "~~/lib/record-state";
+import { withManualRefresh } from "./use-connectivity";
 import type { LabelTemplatesApi } from "~~/lib/api/classes/label-templates";
 import type {
   LabelTemplateCreate,
@@ -87,9 +88,11 @@ export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
     async (api, requestKey, signal) => {
       const templateId = toValue(id);
       if (!templateId) return null;
-      const answer = await api.get(templateId);
+      // Once the server has refused it, a kept copy will not do.
+      const request = () => api.get(templateId);
+      const answer = await (refusals.last(requestKey) ? withManualRefresh(request) : request());
       if (signal.aborted) return null;
-      const response = refusals.check(requestKey, answer);
+      const response = refusals.check(requestKey, answer, record => record?.id === templateId);
       const { data, error } = response;
       if (error) throw new RecordError("Failed to load label template", response);
       return data?.id === templateId ? data : null;

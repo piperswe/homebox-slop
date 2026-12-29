@@ -3,7 +3,6 @@ import {
   canonicalRecordId,
   createRefusalMemory,
   isAssetId,
-  isLiveAnswer,
   isRecordId,
   isRefusal,
   recordFailure,
@@ -73,34 +72,45 @@ test("RecordError keeps the status and the network flag", () => {
   expect(new RecordError("Failed", { networkError: true })).toMatchObject({ status: 0, networkError: true });
 });
 
-test("a kept copy does not bring back a refused record, but the server does", () => {
-  const memory = createRefusalMemory();
-  const kept = { status: 200, error: false, fromCache: true, data: "old" };
-  const live = { ...kept, fromCache: false, data: "new" };
-  // Without a refusal, a kept copy is what offline use is for.
-  expect(memory.check("a", kept)).toBe(kept);
+describe("a refused record", () => {
+  const isRecord = (data: unknown) => typeof data === "string" && data.startsWith("record");
+  const kept = { status: 200, error: false, fromCache: true, data: "record, old" };
+  const live = { ...kept, fromCache: false, data: "record, new" };
+  const refusal = { status: 403, error: true, data: "" };
 
-  memory.check("a", { status: 403, error: true });
-  expect(memory.check("a", kept)).toMatchObject({ error: true, networkError: true });
-  expect(memory.last("a")).toEqual({ status: 403 });
-  expect(memory.check("b", kept), "another record").toBe(kept);
+  test("does not come back from a kept copy, but from the server", () => {
+    const memory = createRefusalMemory();
+    // Without a refusal, a kept copy is what offline use is for.
+    expect(memory.check("a", kept, isRecord)).toBe(kept);
 
-  // A failure says nothing about the record.
-  memory.check("a", { status: 500, error: true });
-  memory.check("a", { status: 502, error: true, networkError: true });
-  expect(memory.check("a", kept).error).toBe(true);
+    memory.check("a", refusal, isRecord);
+    expect(memory.check("a", kept, isRecord)).toMatchObject({ error: true, networkError: true });
+    expect(memory.last("a")).toEqual({ status: 403 });
 
-  expect(memory.check("a", live)).toBe(live);
-  expect(memory.last("a")).toBeNull();
-  expect(memory.check("a", kept)).toBe(kept);
-});
+    expect(memory.check("a", live, isRecord)).toBe(live);
+    expect(memory.last("a")).toBeNull();
+    expect(memory.check("a", kept, isRecord)).toBe(kept);
+  });
 
-test.each([
-  [{ status: 200, error: false }, true],
-  [{ status: 404, error: true }, true],
-  [{ status: 200, error: false, fromCache: true }, false],
-  [{ status: 500, error: true }, false],
-  [{ status: 502, error: true, networkError: true }, false],
-])("%o counts as a live answer: %s", (response, expected) => {
-  expect(isLiveAnswer(response)).toBe(expected);
+  test.each([
+    ["a failure", { status: 500, error: true, data: "" }],
+    ["a failure to connect", { status: 502, error: true, networkError: true, data: "" }],
+    ["a login page", { status: 200, error: false, data: "<h1>Log in</h1>" }],
+  ])("is still refused after %s", (_, response) => {
+    const memory = createRefusalMemory();
+    memory.check("a", refusal, isRecord);
+    memory.check("a", response, isRecord);
+    expect(memory.check("a", kept, isRecord).error).toBe(true);
+  });
+
+  test("is remembered beside the refusal of another", () => {
+    const memory = createRefusalMemory();
+    memory.check("a", refusal, isRecord);
+    memory.check("b", { ...refusal, status: 404 }, isRecord);
+    expect(memory.check("a", kept, isRecord).error).toBe(true);
+    expect(memory.last("b")).toEqual({ status: 404 });
+    memory.check("b", live, isRecord);
+    expect(memory.last("a")).toEqual({ status: 403 });
+    expect(memory.check("c", kept, isRecord)).toBe(kept);
+  });
 });

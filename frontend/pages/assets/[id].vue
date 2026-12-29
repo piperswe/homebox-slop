@@ -1,11 +1,8 @@
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
-  import { toast } from "@/components/ui/sonner";
   import BaseContainer from "@/components/Base/Container.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import ItemCard from "~/components/Item/Card.vue";
-  import { onVerifiedReachability } from "~/composables/use-connectivity";
   import { isAssetId, isRecordId } from "~~/lib/record-state";
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
 
@@ -13,19 +10,23 @@
     middleware: ["auth"],
   });
 
-  const { t } = useI18n();
   const pageName = useRoute().name;
   const router = useRouter();
   const app = useNuxtApp();
   const preferences = useViewPreferences();
   const auth = useAuthContext();
   const items = shallowRef<EntitySummary[]>([]);
-  const { state, loading, checked, lost } = useRecordState({
+  const isResult = (data: unknown): data is { items: EntitySummary[] } => {
+    const rows = (data as { items?: unknown } | null | undefined)?.items;
+    return Array.isArray(rows) && rows.every(row => isRecordId(row?.id));
+  };
+  const unavailable = useUnavailableOffline(() => reload());
+  const { state, loading, ask, checked, lost } = useRecordState({
     validId: isAssetId,
+    isRecord: isResult,
     scope: () => JSON.stringify([auth.sessionVersion, preferences.value.collectionId]),
   });
   let active: AbortController | undefined;
-  let stopRecovery: (() => void) | undefined;
 
   const assetId = computed(() => {
     const route = router.currentRoute.value;
@@ -35,8 +36,6 @@
   function cancelLookup() {
     active?.abort();
     active = undefined;
-    stopRecovery?.();
-    stopRecovery = undefined;
   }
 
   async function load(id: string, collection: string | null) {
@@ -51,21 +50,16 @@
     try {
       const api = await app.runWithContext(() => useUserApi(collection));
       if (!current()) return;
-      const response = await api.assets.get(id, -1, -1, { signal });
+      const response = await ask(id, () => api.assets.get(id, -1, -1, { signal }));
       if (!current()) return;
       const result = checked(id, response);
+      unavailable(result);
       if (result.error || !result.data) {
         lost(id, result);
-        if (result.networkError) {
-          toast.error(t("offline.not_cached"), { id: "offline-not-cached" });
-          stopRecovery = onVerifiedReachability(() => {
-            if (current()) void load(id, collection);
-          });
-        }
         return;
       }
+      if (!isResult(result.data)) throw new Error("Malformed asset response");
       const rows = result.data.items;
-      if (!Array.isArray(rows) || !rows.every(row => isRecordId(row?.id))) throw new Error("Malformed asset response");
       if (rows.length === 0) {
         // An unknown asset ID is answered with an empty list, not a 404.
         lost(id, { status: 404 });
@@ -90,6 +84,8 @@
   watch(
     [assetId, () => preferences.value.collectionId, () => auth.sessionVersion],
     ([id, collection]) => {
+      // What the last lookup was waiting for no longer matters.
+      unavailable({});
       if (id) void load(id, collection ?? null);
       else cancelLookup();
     },

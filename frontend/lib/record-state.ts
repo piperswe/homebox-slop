@@ -6,8 +6,9 @@ interface FailedResponse {
   networkError?: boolean;
 }
 
-interface RecordResponse extends FailedResponse {
+export interface RecordResponse extends FailedResponse {
   error: boolean;
+  data?: unknown;
   fromCache?: boolean;
 }
 
@@ -62,31 +63,27 @@ export function isRefusal(response: FailedResponse): boolean {
   return !response.networkError && [401, 403, 404].includes(response.status ?? 0);
 }
 
-/** Whether the server itself has just said what this record is, or that it is not to be had. */
-export function isLiveAnswer(response: RecordResponse): boolean {
-  return isRefusal(response) || (!response.error && !response.fromCache);
-}
-
 /**
- * Remembers that the server refused a record. The copy that the service worker kept
- * from before must not bring it back; only the server itself can.
+ * Remembers which records the server refused. The copy that the service worker kept
+ * from before must not bring one back; only the record from the server itself can.
  */
 export function createRefusalMemory() {
-  let refused: { key: string; status?: number } | null = null;
+  const refused = new Map<string, FailedResponse>();
   return {
-    /** The answer to go by for `key`, which names the record, its collection and the session. */
-    check<T extends RecordResponse>(key: string, response: T): T {
-      if (isRefusal(response)) refused = { key, status: response.status };
-      else if (refused?.key === key) {
+    /**
+     * The answer to go by for `key`, which names the record, its collection and the
+     * session. `isRecord` tells the record from, say, the login page of a proxy.
+     */
+    check<T extends RecordResponse>(key: string, response: T, isRecord: (data: T["data"]) => boolean): T {
+      if (isRefusal(response)) refused.set(key, { status: response.status });
+      else if (refused.has(key)) {
         if (response.fromCache) return { ...response, error: true, networkError: true };
-        if (!response.error) refused = null;
+        if (!response.error && isRecord(response.data)) refused.delete(key);
       }
       return response;
     },
-    /** How the server refused `key`, if that is the last thing it said about it. */
-    last(key: string): FailedResponse | null {
-      return refused?.key === key ? { status: refused.status } : null;
-    },
+    /** How the server refused `key`, if it has not given it out since. */
+    last: (key: string): FailedResponse | null => refused.get(key) ?? null,
   };
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { initialTagParent, tagParentId } from "~~/lib/hierarchy-ui";
-  import { canonicalRecordId, isLiveAnswer, isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
@@ -79,14 +79,15 @@
       if (!target.current()) throw new Error("Tag changed");
       if (!current()) return undefined;
       const result = checked(target.id, response);
-      // Nothing is left to wait for, and loading again could undo this answer.
-      if (isLiveAnswer(result)) unavailable({});
+      // Once the server has answered, loading again by itself could undo that.
       if (isRefusal(result)) {
+        unavailable({});
         lost(target.id, result);
         return undefined;
       }
       const data = unwrap(result);
-      if (data.id !== target.id) throw new Error("Tag changed");
+      if (data?.id !== target.id) throw new Error("Tag changed");
+      unavailable({});
       return data;
     },
     () => pageKey.value

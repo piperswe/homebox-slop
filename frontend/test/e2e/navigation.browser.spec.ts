@@ -155,6 +155,22 @@ async function currentEntries(page: Page) {
 const refuse = (status: number) => (route: Route) =>
   route.fulfill({ status, json: { error: "Fixture failure" } }).catch(() => undefined);
 
+/** An owner of two collections, with the first one selected. */
+async function twoCollections(page: Page) {
+  const session = await register(page, "Switcher");
+  await setSessionCookies(page, session);
+  const first = (await send(page, session, "GET", "/groups")).id as string;
+  const second = (await send(page, session, "POST", "/groups", { name: "Second collection" })).id as string;
+  return { session, first, second };
+}
+
+/** What the service worker answers from its copy when the server takes too long. */
+async function keptCopy(route: Route) {
+  if (route.request().headers()["x-hb-network-only"]) return route.abort("failed").catch(() => undefined);
+  const response = await route.fetch();
+  await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } }).catch(() => undefined);
+}
+
 test.describe("sidebar", () => {
   test("every entry fits at 1440x900 with both optional features on", async ({ page }) => {
     await signIn(page);
@@ -806,15 +822,6 @@ test.describe("a pull that is overtaken by trying again", () => {
 });
 
 test.describe("a collection that changes under the page", () => {
-  /** An owner of two collections, with the first one selected. */
-  async function twoCollections(page: Page) {
-    const session = await register(page, "Switcher");
-    await setSessionCookies(page, session);
-    const first = (await send(page, session, "GET", "/groups")).id as string;
-    const second = (await send(page, session, "POST", "/groups", { name: "Second collection" })).id as string;
-    return { session, first, second };
-  }
-
   test("a template is asked for, shown and deleted only where it belongs", async ({ page }) => {
     const { session, first, second } = await twoCollections(page);
     const { id } = await send(page, session, "POST", "/templates", { name: "First's template", defaultQuantity: 1 });
@@ -1032,8 +1039,7 @@ test("a label template that was refused does not come back from a kept copy", as
   await page.unroute(record);
   const answered = Promise.withResolvers<void>();
   await page.route(record, async route => {
-    const response = await route.fetch();
-    await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } });
+    await keptCopy(route);
     answered.resolve();
   });
   await again.click();
@@ -1221,12 +1227,18 @@ test.describe("a load by hand that is overtaken by the page's own", () => {
       const again = page.getByRole("alert").getByRole("button", { name: "Try again" });
       await expect(again).toBeVisible();
       await page.waitForLoadState("networkidle");
-      // What the service worker answers when the server takes too long.
+      // The login page of a proxy does not count as the server's consent.
+      await page.unroute(record);
+      const proxied = page.waitForResponse(response => record(new URL(response.url())));
+      await page.route(record, route => route.fulfill({ contentType: "text/html", body: "<h1>Log in</h1>" }));
+      await again.click();
+      await proxied;
+      await expect(again).toBeVisible();
+
       await page.unroute(record);
       const answered = Promise.withResolvers<void>();
       await page.route(record, async route => {
-        const response = await route.fetch();
-        await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } });
+        await keptCopy(route);
         answered.resolve();
       });
       await again.click();
@@ -1237,8 +1249,56 @@ test.describe("a load by hand that is overtaken by the page's own", () => {
       await page.unroute(record);
       await again.click();
       await expect(shown).toBeVisible();
+
+      if (path !== "/edit") return;
+      // The copy was never shown, so there is nothing old in the form to protect against.
+      const sent = page.waitForRequest(request => request.method() === "PUT" && record(new URL(request.url())));
+      await page.route(record, route => (route.request().method() === "PUT" ? refuse(500)(route) : route.continue()));
+      await shown.fill("Tool shed");
+      await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).first().click();
+      expect((await sent).postDataJSON()).toMatchObject({ name: "Tool shed" });
     });
   }
+
+  test("a template refused in one collection stays so after a visit to another", async ({ page }) => {
+    const { session, first, second } = await twoCollections(page);
+    const { id } = await send(page, session, "POST", "/templates", { name: "First's template", defaultQuantity: 1 });
+    const record = `**/api/v1/templates/${id}`;
+    await page.route(record, refuse(403));
+    await page.goto(`/template/${id}`);
+    const alert = page.getByRole("alert").filter({ hasText: "Failed to load template" });
+    await expect(alert).toBeVisible();
+    await collectionSettled(page, first);
+    await page.unroute(record);
+    await switchCollection(page, second);
+    await expect(title(page, "Template not found")).toBeVisible();
+    await page.route(record, keptCopy);
+    await switchCollection(page, first);
+    await expect(alert).toBeVisible();
+    await expect(title(page, "First's template")).toHaveCount(0);
+  });
+
+  test("a refused asset lookup is not repeated over and over", async ({ page }) => {
+    await signIn(page);
+    const lookup = "**/api/v1/assets/000-001**";
+    await page.route(lookup, refuse(403));
+    await page.goto("/assets/000-001");
+    const again = page.getByRole("alert").getByRole("button", { name: "Try again" });
+    await expect(again).toBeVisible();
+    // The page looks again when its collection becomes known.
+    await page.waitForLoadState("networkidle");
+    await expect(again).toBeVisible();
+    let reads = 0;
+    await page.route(lookup, route => {
+      reads++;
+      return keptCopy(route);
+    });
+    await again.click();
+    await page.waitForTimeout(3_000);
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThanOrEqual(3);
+    await expect(again).toBeVisible();
+  });
 
   test.describe("and by a pull", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -1406,13 +1466,7 @@ for (const [how, answer] of [
     "came back as a login page",
     (route: Route) => route.fulfill({ contentType: "text/html", body: "<h1>Log in</h1>" }).catch(() => undefined),
   ],
-  [
-    "came from a kept copy",
-    async (route: Route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } }).catch(() => undefined);
-    },
-  ],
+  ["came from a kept copy", keptCopy],
   ["came back broken", (route: Route) => route.fulfill({ json: { items: [null] } }).catch(() => undefined)],
 ] as const)
   test(`Maintenance says when its items ${how}, and loads them again`, async ({ page }) => {

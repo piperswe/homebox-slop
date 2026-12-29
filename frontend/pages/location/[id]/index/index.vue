@@ -46,7 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
-  import { canonicalRecordId, isLiveAnswer, isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
     middleware: ["auth"],
@@ -94,14 +94,15 @@
       if (!target.current()) throw new Error("Location changed");
       if (!current()) return undefined;
       const result = checked(target.id, response);
-      // Nothing is left to wait for, and loading again could undo this answer.
-      if (isLiveAnswer(result)) unavailable({});
+      // Once the server has answered, loading again by itself could undo that.
       if (isRefusal(result)) {
+        unavailable({});
         lost(target.id, result);
         return undefined;
       }
       const data = unwrap(result);
-      if (data.id !== target.id) throw new Error("Location changed");
+      if (data?.id !== target.id) throw new Error("Location changed");
+      unavailable({});
       return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     },
     () => viewKey.value
