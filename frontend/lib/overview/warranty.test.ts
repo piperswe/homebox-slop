@@ -8,6 +8,7 @@ const item = (name: string, more: Partial<CoverageItem> = {}): CoverageItem => (
   name,
   quantity: 1,
   value: 0,
+  valueKnown: false,
   insured: false,
   lifetimeWarranty: false,
   warrantyExpires: "",

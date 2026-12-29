@@ -16,7 +16,7 @@ import {
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
 import { createRequestTracker, inventoryInputDefaults, withPendingItem } from "@/shared/requestState";
-import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
+import { buildHomeboxItemUrl, cn, formatMoney, knownPrice } from "@/shared/cn";
 import type { EntityQueryResult, InventoryItem } from "@/shared/types";
 
 const { config, connected, toolInput, toolResult, remotePending, error, clearTransportError, callTool, openLink } =
@@ -171,8 +171,7 @@ function itemUrl(item: InventoryItem) {
 }
 
 function itemValue(item: InventoryItem) {
-  if (item.estimatedMarketValue != null) return item.estimatedMarketValue;
-  return item.purchasePrice ?? 0;
+  return item.estimatedMarketValue ?? knownPrice(item);
 }
 </script>
 

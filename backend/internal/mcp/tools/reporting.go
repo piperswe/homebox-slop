@@ -296,6 +296,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					Name          string  `json:"name"`
 					Quantity      float64 `json:"quantity"`
 					PurchasePrice float64 `json:"purchasePrice"`
+					PriceKnown    bool    `json:"purchasePriceKnown"`
 					PurchaseFrom  string  `json:"purchaseFrom,omitempty"`
 					LocationName  string  `json:"locationName"`
 				}
@@ -338,6 +339,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 						Name:          e.Name,
 						Quantity:      e.Quantity,
 						PurchasePrice: e.PurchasePrice,
+						PriceKnown:    e.PurchasePriceKnown || e.PurchasePrice != 0,
 						PurchaseFrom:  e.PurchaseFrom,
 						LocationName:  locLabel,
 					})

@@ -99,6 +99,12 @@ type VehicleActivity struct {
 	At   time.Time `json:"at"`
 	Kind string    `json:"kind"`
 	Name string    `json:"name,omitempty" extensions:"x-nullable,x-omitempty"`
+
+	// How exact the event's date is, and the days it falls between when it is a
+	// partial date. At is then only the time it was recorded.
+	Precision string `json:"precision,omitempty" extensions:"x-nullable,x-omitempty"`
+	DateFrom  string `json:"dateFrom,omitempty"  extensions:"x-nullable,x-omitempty"`
+	DateTo    string `json:"dateTo,omitempty"    extensions:"x-nullable,x-omitempty"`
 }
 
 type VehicleDetail struct {
@@ -334,7 +340,7 @@ func (r *GarageRepository) vehicleActivity(ctx context.Context, gid uuid.UUID, i
 		if disposition.Kind == garage.DispositionSale {
 			kind = "sold"
 		}
-		activity = append(activity, VehicleActivity{At: types.DateFromString(disposition.Date).Time(), Kind: kind})
+		activity = append(activity, VehicleActivity{At: types.DateFromString(disposition.Date).Time(), Kind: kind, Precision: string(disposition.Precision)})
 	}
 	if garage.HasInventoryDate(item.PurchaseDate) {
 		activity = append(activity, VehicleActivity{At: item.PurchaseDate, Kind: "purchased"})

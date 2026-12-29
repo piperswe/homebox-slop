@@ -3276,6 +3276,7 @@ export interface CoverageItem {
   name: string;
   quantity: number;
   value: number;
+  valueKnown: boolean;
   warrantyExpires: Date | string;
 }
 
@@ -3391,6 +3392,10 @@ export interface DetailInventory {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  /**
+   * PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means
+   * that no price was recorded. Any other price is known either way.
+   */
   purchasePriceKnown: boolean;
   quantity: number;
   serialNumber?: string | null;
@@ -3408,6 +3413,11 @@ export interface DetailInventory {
    * each one's market estimate, or else its purchase price.
    */
   totalPrice?: number | null;
+  /**
+   * TotalPriceKnown reports whether any of them has a known value. When none
+   * has, a TotalPrice of 0 says nothing about what they are worth.
+   */
+  totalPriceKnown?: boolean | null;
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;
@@ -3651,6 +3661,8 @@ export interface EntityListResult {
   pageSize: number;
   total: number;
   totalPrice: number;
+  /** TotalPriceKnown is false when none of the items has a known value. */
+  totalPriceKnown: boolean;
 }
 
 export interface EntityOut {
@@ -3710,6 +3722,10 @@ export interface EntityOut {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  /**
+   * PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means
+   * that no price was recorded. Any other price is known either way.
+   */
   purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
@@ -3727,6 +3743,11 @@ export interface EntityOut {
    * each one's market estimate, or else its purchase price.
    */
   totalPrice?: number | null;
+  /**
+   * TotalPriceKnown reports whether any of them has a known value. When none
+   * has, a TotalPrice of 0 says nothing about what they are worth.
+   */
+  totalPriceKnown?: boolean | null;
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;
@@ -3795,6 +3816,11 @@ export interface EntitySummary {
   /** Edges */
   parent?: EntitySummary | null;
   purchasePrice: number;
+  /**
+   * PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means
+   * that no price was recorded. Any other price is known either way.
+   */
+  purchasePriceKnown: boolean;
   quantity: number;
   /** Sale details */
   soldDate: Date | string;
@@ -4451,6 +4477,8 @@ export interface GroupStatistics {
   totalTags: number;
   totalUsers: number;
   totalWithWarranty: number;
+  /** ValuedItems is how many of the items have a known value. */
+  valuedItems: number;
 }
 
 export interface GroupUpdate {
@@ -6209,8 +6237,15 @@ export interface ValueTag {
 
 export interface VehicleActivity {
   at: string;
+  dateFrom?: string | null;
+  dateTo?: string | null;
   kind: string;
   name?: string | null;
+  /**
+   * How exact the event's date is, and the days it falls between when it is a
+   * partial date. At is then only the time it was recorded.
+   */
+  precision?: string | null;
 }
 
 export interface VehicleDetail {
@@ -6607,6 +6642,10 @@ export interface AttachmentUploadResponse {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  /**
+   * PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means
+   * that no price was recorded. Any other price is known either way.
+   */
   purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
@@ -6625,6 +6664,11 @@ export interface AttachmentUploadResponse {
    * each one's market estimate, or else its purchase price.
    */
   totalPrice?: number | null;
+  /**
+   * TotalPriceKnown reports whether any of them has a known value. When none
+   * has, a TotalPrice of 0 says nothing about what they are worth.
+   */
+  totalPriceKnown?: boolean | null;
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;
@@ -6998,6 +7042,10 @@ export interface ExternalAttachmentResponse {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  /**
+   * PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means
+   * that no price was recorded. Any other price is known either way.
+   */
   purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
@@ -7015,6 +7063,11 @@ export interface ExternalAttachmentResponse {
    * each one's market estimate, or else its purchase price.
    */
   totalPrice?: number | null;
+  /**
+   * TotalPriceKnown reports whether any of them has a known value. When none
+   * has, a TotalPrice of 0 says nothing about what they are worth.
+   */
+  totalPriceKnown?: boolean | null;
   updatedAt: Date | string;
   warrantyDetails: string;
   warrantyExpires: Date | string;

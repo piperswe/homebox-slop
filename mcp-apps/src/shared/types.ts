@@ -43,6 +43,7 @@ export interface InventoryItem {
   archived?: boolean;
   insured?: boolean;
   purchasePrice?: number;
+  purchasePriceKnown?: boolean;
   estimatedMarketValue?: number | null;
   assetId?: string | number;
   parent?: EntitySummaryRef | null;

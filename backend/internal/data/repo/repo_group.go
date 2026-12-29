@@ -128,12 +128,14 @@ type (
 	// archived, sold and disposed ones. TotalItemPrice takes each item's market
 	// estimate, or else its purchase price.
 	GroupStatistics struct {
-		TotalUsers        int     `json:"totalUsers"`
-		TotalItems        int     `json:"totalItems"`
-		TotalLocations    int     `json:"totalLocations"`
-		TotalTags         int     `json:"totalTags"`
-		TotalItemPrice    float64 `json:"totalItemPrice"`
-		TotalWithWarranty int     `json:"totalWithWarranty"`
+		TotalUsers     int     `json:"totalUsers"`
+		TotalItems     int     `json:"totalItems"`
+		TotalLocations int     `json:"totalLocations"`
+		TotalTags      int     `json:"totalTags"`
+		TotalItemPrice float64 `json:"totalItemPrice"`
+		// ValuedItems is how many of the items have a known value.
+		ValuedItems       int `json:"valuedItems"`
+		TotalWithWarranty int `json:"totalWithWarranty"`
 	}
 
 	ValueOverTimeEntry struct {
@@ -311,12 +313,13 @@ func (r *GroupRepository) loadStats(ctx context.Context, gid uuid.UUID) (GroupSt
 	// Count equal valuations in SQL. Keep final addition in ValueSum so a
 	// floating-point SUM cannot change totals across pages or dialects.
 	var values []struct {
-		Price    float64  `json:"purchase_price"`
-		Estimate *float64 `json:"estimated_market_value"`
-		Count    int      `json:"count"`
+		Price      float64  `json:"purchase_price"`
+		PriceKnown bool     `json:"garage_purchase_price_known"`
+		Estimate   *float64 `json:"estimated_market_value"`
+		Count      int      `json:"count"`
 	}
 	err = tx.Entity.Query().Where(ownedItems(gid)).
-		GroupBy(entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue).
+		GroupBy(entity.FieldPurchasePrice, entity.FieldGaragePurchasePriceKnown, entity.FieldEstimatedMarketValue).
 		Aggregate(ent.As(ent.Count(), "count")).Scan(ctx, &values)
 	if err != nil {
 		return stats, err
@@ -324,8 +327,12 @@ func (r *GroupRepository) loadStats(ctx context.Context, gid uuid.UUID) (GroupSt
 	var total ValueSum
 	for _, bucket := range values {
 		stats.TotalItems += bucket.Count
-		value, _ := itemValue(bucket.Estimate, bucket.Price, false)
-		if value != nil && *value != 0 {
+		value, _ := itemValue(bucket.Estimate, bucket.Price, bucket.PriceKnown)
+		if value == nil {
+			continue
+		}
+		stats.ValuedItems += bucket.Count
+		if *value != 0 {
 			for range bucket.Count {
 				total.Add(value)
 			}

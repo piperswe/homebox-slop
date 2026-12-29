@@ -227,7 +227,10 @@ type (
 		Manufacturer string `json:"manufacturer"`
 		ModelNumber  string `json:"modelNumber"`
 
-		PurchasePrice        float64  `json:"purchasePrice"`
+		PurchasePrice float64 `json:"purchasePrice"`
+		// PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means
+		// that no price was recorded. Any other price is known either way.
+		PurchasePriceKnown   bool     `json:"purchasePriceKnown"`
 		EstimatedMarketValue *float64 `json:"estimatedMarketValue" extensions:"x-nullable,x-omitempty"`
 
 		// Edges
@@ -283,9 +286,8 @@ type (
 		NotifyWarrantyExpiration bool       `json:"notifyWarrantyExpiration"`
 
 		// Purchase
-		PurchaseDate       types.Date `json:"purchaseDate"`
-		PurchaseFrom       string     `json:"purchaseFrom"`
-		PurchasePriceKnown bool       `json:"purchasePriceKnown"`
+		PurchaseDate types.Date `json:"purchaseDate"`
+		PurchaseFrom string     `json:"purchaseFrom"`
 
 		// Estimated Used-Market Value
 		EstimatedMarketValueDate          types.Date `json:"estimatedMarketValueDate"`
@@ -311,6 +313,9 @@ type (
 		// TotalPrice is what the owned items in this entity's subtree are worth:
 		// each one's market estimate, or else its purchase price.
 		TotalPrice *float64 `json:"totalPrice,omitempty" extensions:"x-nullable,x-omitempty"`
+		// TotalPriceKnown reports whether any of them has a known value. When none
+		// has, a TotalPrice of 0 says nothing about what they are worth.
+		TotalPriceKnown *bool `json:"totalPriceKnown,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	// EntityOutCount is used for container listing with child count.
@@ -387,6 +392,7 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 		UpdatedAt:            e.UpdatedAt,
 		Archived:             e.Archived,
 		PurchasePrice:        e.PurchasePrice,
+		PurchasePriceKnown:   e.GaragePurchasePriceKnown,
 		EstimatedMarketValue: e.EstimatedMarketValue,
 
 		// Edges
@@ -544,9 +550,8 @@ func mapEntityOut(e *ent.Entity) EntityOut {
 		Manufacturer: e.Manufacturer,
 
 		// Purchase
-		PurchaseDate:       types.DateFromDBTime(e.PurchaseDate),
-		PurchaseFrom:       e.PurchaseFrom,
-		PurchasePriceKnown: e.GaragePurchasePriceKnown,
+		PurchaseDate: types.DateFromDBTime(e.PurchaseDate),
+		PurchaseFrom: e.PurchaseFrom,
 
 		// Estimated Used-Market Value
 		EstimatedMarketValueDate:          types.DateFromDBTime(e.EstimatedMarketValueDate),
@@ -823,7 +828,8 @@ func (r *EntityRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID)
 		if err != nil {
 			recordSpanError(span, err)
 		} else {
-			out.TotalPrice = &total
+			value, known := total.Float(), total.known() != nil
+			out.TotalPrice, out.TotalPriceKnown = &value, &known
 		}
 	}
 

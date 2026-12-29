@@ -15,7 +15,7 @@ import {
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
 import { createRequestTracker, spendInputDefaults } from "@/shared/requestState";
-import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
+import { buildHomeboxItemUrl, cn, formatMoney, knownPrice } from "@/shared/cn";
 import type { SpendBucket, SpendSummary } from "@/shared/types";
 
 type Dimension = "location" | "vendor" | "tag" | "month";
@@ -36,6 +36,7 @@ interface DrillItem {
   name: string;
   quantity?: number;
   purchasePrice?: number;
+  purchasePriceKnown?: boolean;
   purchaseFrom?: string;
   locationName?: string;
 }
@@ -520,7 +521,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <span class="text-xs font-medium tabular-nums">
-                {{ formatMoney(item.purchasePrice ?? 0, currency) }}
+                {{ formatMoney(knownPrice(item), currency) }}
               </span>
               <button
                 v-if="itemUrl(item)"

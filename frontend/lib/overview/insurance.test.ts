@@ -7,6 +7,7 @@ const item = (name: string, value: number, insured: boolean): CoverageItem => ({
   name,
   quantity: 1,
   value,
+  valueKnown: value > 0,
   insured,
   lifetimeWarranty: false,
   warrantyExpires: "",

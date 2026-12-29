@@ -32,6 +32,7 @@ function vehicleRow(name: string): VehicleListEntry {
       insured: false,
       itemCount: 0,
       purchasePrice: 0,
+      purchasePriceKnown: false,
       quantity: 1,
       tags: [],
     },
