@@ -58,6 +58,7 @@ frontend/composables/use-box-camera.test.ts
   s_116e6ad612fba9::t_449a49449ee1ee 108-124
 frontend/pages/collection/index.vue
   s_116e6ad612fba9::t_800e1b8b1f7291 4,13,19,35-44,214-233,235,237-249,251-256
+  s_116e6ad612fba9::t_1ce5a1755471cc 236
 frontend/pages/quick-add.vue
   s_116e6ad612fba9::t_bcc8b6aa1851d9 3,57-58,60-72
 frontend/components/ui/dialog-provider/DialogProvider.vue
