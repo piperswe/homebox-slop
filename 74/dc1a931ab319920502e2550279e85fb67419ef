@@ -1,0 +1,117 @@
+frontend/components/Garage/EnergyForm.vue
+  s_a22b5dc46efad1::t_98885323f8973b 254-260
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,205,209-216,221,225-228,233-241,245-251,265,268,273,278-292,296-304,309,313,318-328
+frontend/components/Garage/BuyerHistoryPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,167
+  s_a22b5dc46efad1::t_98885323f8973b 186-188,190
+frontend/components/Garage/MeterPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,343-350
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,327-333,337-340,354-367,388,396-402,406-418,422-431,460-469,474-483
+frontend/components/Garage/ServiceOperationEditor.vue
+  s_a22b5dc46efad1::t_884fa6065ced80 418-421,485-487,557,592
+  s_a22b5dc46efad1::t_b5570b10f42918 392,400
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,309,313,325-331,391,393-395,399,403-411,415,427,432,435-441,445,463,484,488,493,532,543-554,561
+frontend/components/Garage/ServiceDirectory.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,209,211-216,220,222-227,231,233-238,242,246,249,252,254,258,265,275,282-285,297,300,304,306-309,312,315,330
+frontend/components/Garage/ConnectorPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,422,426,433-437,440,454,484,486,488-493,504
+frontend/components/Garage/WheelMeasurements.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 3,221,224-229,233-237,251,255-258,262-267,271-280,289,297,301,305-311,315
+  s_a22b5dc46efad1::t_98885323f8973b 2,240-246
+frontend/components/Garage/IssuePanel.vue
+  s_a22b5dc46efad1::t_98885323f8973b 417-424
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,602-610,617,635,639,646,652-659,663-672,696-703,715,721-728,737,749
+frontend/components/Garage/FitmentReadings.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,110-116,120-130
+frontend/components/Garage/OwnershipProvenance.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,126-131,164
+frontend/components/Garage/PartsPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,454,458,461-466,468,472,475-480,482,486,488-496,498,502-508,512,515,519,522,543,546,556,570
+  s_a22b5dc46efad1::t_98885323f8973b 534-535,537
+frontend/components/Garage/CaptureReview.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 3-4,522,543,554-560,572-579,608,613-621,626-635,653-661,686-693,709-715,722-729,732,743,747-763,815,819
+  s_a22b5dc46efad1::t_30ed9d7c7def5a 563,568,583,588,591,674,678,682,697,702,705,718,736,740,766
+  s_a22b5dc46efad1::t_98885323f8973b 2,640-641,643
+frontend/components/Garage/CapturePanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,395-403,407-413,417-423,474-481,496
+  s_a22b5dc46efad1::t_b5570b10f42918 376
+  s_a22b5dc46efad1::t_30ed9d7c7def5a 427
+frontend/components/Garage/CatalogRuleEditor.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 3,111-120,133-140,144-151,160-168
+  s_a22b5dc46efad1::t_30ed9d7c7def5a 175-177
+  s_a22b5dc46efad1::t_98885323f8973b 2
+frontend/components/Garage/MeterForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,126,130-139,143-149,153-156,159,162,168
+frontend/components/Garage/OwnershipCostPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,228-237
+frontend/components/Garage/WheelFitmentForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,434,479-481,486-487,490,493,497,500,504,508-514,516,539-545,548,565
+  s_a22b5dc46efad1::t_b5570b10f42918 482-485
+frontend/components/Garage/OwnershipTransactionForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,218-226,230-239,260,326
+  s_a22b5dc46efad1::t_98885323f8973b 320
+frontend/components/Form/Select.vue
+  s_a22b5dc46efad1::t_cc21673ee2a04d 10,18,39,60-62
+frontend/components/Garage/IssueInspectionsPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,252-261,273,275-280,282,292,310-318,322
+frontend/components/Garage/OwnershipDocuments.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,456-462,499,502-505,507,515-518,525,562-569
+frontend/components/Garage/ComponentCompatibility.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,258,262,265-270,283,287-291,296-299,303-309,316,324
+frontend/components/Garage/OwnershipWarranties.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,358-362,368,385-395,401-411,426-433,441-450,457-469,488,493,502,506
+frontend/components/Garage/ScheduleRuleForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,109-113,121,126,129-144,148-157,178-185,232,234-237,239,247-256,334-342,375,378,381
+frontend/lib/form-select.ts
+  s_a22b5dc46efad1::t_cc21673ee2a04d 14
+  s_a22b5dc46efad1::t_b5570b10f42918 12-13
+frontend/components/Garage/OwnershipRenewals.vue
+  s_a22b5dc46efad1::t_98885323f8973b 120-126
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,93-97,113,116
+frontend/components/Garage/RestorationPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,504-507,515,529-532,536,538-540,542,565,569,580-589,604-616,639-648,662-671
+frontend/components/Garage/ComponentDetails.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,152-157,161-166,170-178,185,189,193-202,206-215,223,227,229-231,233,237,241-244,247,280-285,288
+frontend/components/Garage/ScheduleConditionForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,33-39,47-57,71,74,77
+frontend/components/Garage/ScheduleContextForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,53,56-60,64-71,153-160,167-174,179
+frontend/components/Garage/ServicePackageDirectory.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 3-4,235-247,251,262,268,272,276,280,301,305-311
+  s_a22b5dc46efad1::t_98885323f8973b 2,256-259
+frontend/components/Garage/ProfileForm.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,235,238-245,272,274-275,285,289
+frontend/components/Garage/WorkDocumentLinks.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,147-154
+frontend/components/Garage/EnergyPanel.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,242-249,253,257,264-272,275
+frontend/components/Garage/WheelSpecForm.vue
+  s_a22b5dc46efad1::t_98885323f8973b 2,170-173
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 3-4,149-153,157-165,179,183-189,193-200,204,209,213-219,225,229-235,239
+frontend/components/Garage/IssueEvidencePicker.vue
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,71-77,81-89
+frontend/components/Garage/ServicePartsFields.vue
+  s_a22b5dc46efad1::t_b5570b10f42918 231-232
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2-3,209,222-223,225-230,233-240,248-258,262,265,274-282,286,290,293-296,298,302,305-318,325-336,340,344
+  s_a22b5dc46efad1::t_1f89ecb75212fe 303
+frontend/components/Garage/ReadingForm.vue
+  s_a22b5dc46efad1::t_1f89ecb75212fe 172
+  s_a22b5dc46efad1::t_0453b2bf1b9d59 2,127,131,135,141,145,149,158,162-165,169-171,173-178,182-185,189,194,198,203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "74dc1a931ab319920502e2550279e85fb67419ef",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
