@@ -22,13 +22,15 @@ describe("prices of zero", () => {
     expect(shownPrice(12.5, false)).toBe(12.5);
   });
   it.each([
-    ["", false, { price: 0, known: undefined }],
-    ["", true, { price: 0, known: false }],
-    [null, true, { price: 0, known: false }],
-    [0, false, { price: 0, known: true }],
-    [0, true, { price: 0, known: true }],
-    [9.99, false, { price: 9.99, known: undefined }],
-  ])("saves %j (known before: %s) as %j", (entered, known, saved) => {
-    expect(priceToSave(entered, known)).toEqual(saved);
+    ["", { price: 0, known: false }, { price: 0, known: undefined }],
+    ["", { price: 0, known: true }, { price: 0, known: false }],
+    [null, { price: 0, known: true }, { price: 0, known: false }],
+    ["", { price: 50, known: true }, { price: 0, known: false }],
+    [0, { price: 0, known: false }, { price: 0, known: true }],
+    [0, { price: 0, known: true }, { price: 0, known: undefined }],
+    [0, { price: 50, known: true }, { price: 0, known: true }],
+    [9.99, { price: 0, known: false }, { price: 9.99, known: undefined }],
+  ])("saves %j over %j as %j", (entered, stored, saved) => {
+    expect(priceToSave(entered, stored)).toEqual(saved);
   });
 });

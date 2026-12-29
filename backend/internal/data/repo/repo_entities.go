@@ -2503,7 +2503,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if !explicitDisposition {
 		if data.SetSoldPriceKnown != nil {
 			q.SetGarageSalePriceKnown(*data.SetSoldPriceKnown)
-		} else if data.SoldPrice != priorPrices.SoldPrice || soldDate.IsZero() && !priorPrices.SoldDate.IsZero() {
+		} else if data.SoldPrice != priorPrices.SoldPrice {
 			q.SetGarageSalePriceKnown(false)
 		}
 	}

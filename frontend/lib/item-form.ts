@@ -70,11 +70,15 @@ export function shownPrice(price: number, known: boolean): number | "" {
 
 /**
  * What an entered price sends. Zero says whether it was entered, so clearing a
- * price is not the same as "it was free"; any other price speaks for itself.
+ * price is not the same as "it was free"; any other price speaks for itself. An
+ * unchanged one says nothing, and the server keeps what it knows.
  */
-export function priceToSave(entered: number | string | null | undefined, wasKnown: boolean) {
-  const blank = entered === "" || entered == null;
+export function priceToSave(
+  entered: number | string | null | undefined,
+  stored: { price?: number; known?: boolean } | undefined
+) {
   const price = Number(entered) || 0;
   if (price) return { price, known: undefined };
-  return { price: 0, known: blank ? (wasKnown ? false : undefined) : true };
+  const known = entered !== "" && entered != null;
+  return { price, known: !stored?.price && known === !!stored?.known ? undefined : known };
 }
