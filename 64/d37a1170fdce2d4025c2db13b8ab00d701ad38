@@ -1,0 +1,50 @@
+backend/internal/ai/requirements_enrich_test.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 1-104,107-115,117-126,128-155,157-192,194-199,201-222,225,227-238,240-256
+  s_fde1ca67e05d81::t_485d5224f77d7c 105-106,116,127,156,193,200,223-224,226,239
+backend/internal/ai/requirements.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 22,31-68,184-185,189-191,194-195,201-206,208-219,222-223,228
+  s_fde1ca67e05d81::t_50359b43616dd8 207
+backend/internal/ai/publication.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 122-137
+backend/internal/ai/sdk.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 26-34,52,80-81,83,89,126,131-134,136-143,146-149
+frontend/pages/collection/index/ai.vue
+  s_fde1ca67e05d81::t_c1ef092cc763da 82-83,137-138
+frontend/locales/en.json
+  s_fde1ca67e05d81::t_c1ef092cc763da 6534-6544,6587-6592
+backend/internal/ai/settings.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 91-93
+backend/internal/ai/providers.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 271
+backend/internal/ai/legacy.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 5,25-56
+  s_fde1ca67e05d81::t_6d90af1df186d0 57
+backend/internal/ai/sdk_test.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 29,47,55,61-78
+  s_fde1ca67e05d81::t_97b45626e966f9 79
+backend/internal/ai/transport.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 48-56,231-243,272-273,330
+  s_fde1ca67e05d81::t_7c45690fe97990 301,329
+backend/internal/ai/store.go
+  s_fde1ca67e05d81::t_c1ef092cc763da 8,182-192
+backend/internal/ai/destinations.go
+  s_fde1ca67e05d81::t_ab491f64c7180e 183
+backend/internal/ai/testdata/providers.json
+  s_fde1ca67e05d81::t_88c48de7e10614 153,354,457,550,724,839,1155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64d37a1170fdce2d4025c2db13b8ab00d701ad38",
+  "prompts": {},
+  "sessions": {
+    "s_fde1ca67e05d81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c3d2-f829-7c61-ad9a-9814fcfc8ea8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
