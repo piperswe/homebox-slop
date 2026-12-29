@@ -117,7 +117,7 @@
                 "delete_photo": "Διαγραφή φωτογραφίας",
                 "entity_description": "Περιγραφή {type}",
                 "entity_name": "Όνομα {type}",
-                "entity_photo": "Φωτογραφία {type}",
+                "entity_photo": "Φωτογραφία {type} 📷",
                 "entity_quantity": "Ποσότητα {type}",
                 "item_selector_no_results_text": "Πληκτρολογήστε για αναζήτηση…",
                 "parent_item": "Γονικό στοιχείο",

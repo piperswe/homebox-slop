@@ -240,6 +240,10 @@
             Market value · lead {{ amount(pending.plan.output.market) }} · spool
             {{ amount(pending.plan.spool.market) }}
           </p>
+          <p v-if="pending.plan.output.soldKnown || pending.plan.spool.soldKnown">
+            Sold for · lead {{ amount(pending.plan.output.soldKnown ? pending.plan.output.sold : null) }} · spool
+            {{ amount(pending.plan.spool.soldKnown ? pending.plan.spool.sold : null) }}
+          </p>
           <Button
             type="button"
             variant="outline"

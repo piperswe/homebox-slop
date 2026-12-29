@@ -115,7 +115,7 @@
                 "delete_photo": "Dileu llun",
                 "entity_description": "{type} Disgrifiad",
                 "entity_name": "{type} Enw",
-                "entity_photo": "{type} Llun",
+                "entity_photo": "{type} Llun 📷",
                 "entity_quantity": "{type} Nifer",
                 "item_selector_no_results_text": "Teipiwch i chwilio…",
                 "parent_item": "Rhiant Eitem",

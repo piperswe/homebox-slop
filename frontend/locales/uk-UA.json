@@ -117,7 +117,7 @@
                 "delete_photo": "Видалити фото",
                 "entity_description": "{type} Опис",
                 "entity_name": "{type} Назва",
-                "entity_photo": "{type} Фото",
+                "entity_photo": "{type} Фото📷",
                 "entity_quantity": "{type} Кількість",
                 "item_selector_no_results_text": "Введіть текст для пошуку…",
                 "parent_item": "Батьківський елемент",

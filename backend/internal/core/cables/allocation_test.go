@@ -1,6 +1,7 @@
 package cables
 
 import (
+	"encoding/json"
 	"math"
 	"testing"
 
@@ -29,6 +30,17 @@ func TestCableAllocation(t *testing.T) {
 		_, err = MinorUnits(bad, 2)
 		require.ErrorIs(t, err, ErrInvalid)
 	}
+}
+
+// A repeated request is found by the digest of its JSON, for a day after it.
+func TestCableAllocationKeepsItsOldForm(t *testing.T) {
+	const old = `{"purchase":100,"market":null,"sold":0}`
+	var a Allocation
+	require.NoError(t, json.Unmarshal([]byte(old), &a))
+	raw, err := json.Marshal(a)
+	require.NoError(t, err)
+	require.JSONEq(t, old, string(raw))
+	require.Equal(t, old, string(raw))
 }
 
 func TestCableCutAllocation(t *testing.T) {

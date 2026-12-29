@@ -123,7 +123,7 @@
         "entity_name": "{type}名",
         "entity_photo": "{type}の写真",
         "entity_quantity": "{type}の数量",
-        "item_photo": "アイテムの写真",
+        "item_photo": "アイテムの写真 📷",
         "item_selector_no_results_text": "検索…",
         "parent_item": "親アイテム",
         "product_tooltip_input_barcode": "バーコード番号から自動入力",

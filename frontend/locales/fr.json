@@ -117,7 +117,7 @@
                 "delete_photo": "Supprimer la photo",
                 "entity_description": "{type} Description",
                 "entity_name": "{type} Nom",
-                "entity_photo": "{type} Photo",
+                "entity_photo": "{type} Photo 📷",
                 "entity_quantity": "{type} Quantité",
                 "item_selector_no_results_text": "Taper pour rechercher…",
                 "parent_item": "Article Parent",

@@ -117,7 +117,7 @@
         "delete_photo": "Fotoğrafı Sil",
         "entity_description": "{type} Açıklaması",
         "entity_name": "{type} Adı",
-        "entity_photo": "{type} Fotoğrafı",
+        "entity_photo": "{type} Fotoğrafı 📷",
         "entity_quantity": "{type} Miktarı",
         "item_selector_no_results_text": "Aramak için yazın…",
         "parent_item": "Üst Öğe",

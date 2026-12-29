@@ -117,7 +117,7 @@
                 "delete_photo": "사진 삭제",
                 "entity_description": "{type}설명",
                 "entity_name": "{type}이름",
-                "entity_photo": "{type}사진",
+                "entity_photo": "{type}사진📷",
                 "entity_quantity": "{type}수량",
                 "item_selector_no_results_text": "검색어를 입력하세요…",
                 "parent_item": "상위 항목",

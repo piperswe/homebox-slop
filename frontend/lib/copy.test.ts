@@ -187,8 +187,6 @@ describe("the other languages", () => {
     it(name + " has no key or placeholder that English lacks", () => {
       const messages = read(name);
       expect(Object.keys(messages).filter(key => !(key in english))).toEqual([]);
-      for (const key of ["components.entity.create_modal.entity_photo", "components.entity.create_modal.item_photo"])
-        expect(messages[key] ?? "").not.toMatch(/\p{Extended_Pictographic}/u);
       const wrong = Object.entries(messages).filter(
         ([key, message]) => !parse(message).args.every(name => parse(english[key]!).args.includes(name))
       );

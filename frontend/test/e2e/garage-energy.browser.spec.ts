@@ -63,6 +63,11 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
   await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();
   await energy.getByRole("button", { name: "Record fuel stop" }).press("Enter");
+  // The clock shows this twice on the night that summer time ends.
+  await energy.getByLabel(/Date and time/).fill("2023-11-05T01:30");
+  await energy.getByRole("combobox", { name: "Choose the matching instant" }).click();
+  await expect(page.getByRole("option")).toContainText([/Nov 5, 2023, 6:30 AM UTC/, /Nov 5, 2023, 7:30 AM UTC/]);
+  await page.keyboard.press("Escape");
   await energy.getByLabel(/Date and time/).fill("2024-03-01T12:00");
   await energy.getByLabel("Quantity", { exact: true }).fill("4");
   await energy.getByLabel("Amount paid", { exact: false }).fill("0");

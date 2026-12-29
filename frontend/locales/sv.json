@@ -117,7 +117,7 @@
                 "delete_photo": "Radera bild",
                 "entity_description": "{type} Beskrivning",
                 "entity_name": "{type} Namn",
-                "entity_photo": "{type} Foto",
+                "entity_photo": "{type} Foto 📷",
                 "entity_quantity": "{type} Antal",
                 "item_selector_no_results_text": "Skriv för att söka…",
                 "parent_item": "Överordnat objekt",

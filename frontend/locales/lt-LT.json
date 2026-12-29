@@ -117,7 +117,7 @@
                 "delete_photo": "Ištrinti nuotrauką",
                 "entity_description": "{type} Aprašymas",
                 "entity_name": "{type} Pavadinimas",
-                "entity_photo": "{type} Nuotrauka",
+                "entity_photo": "{type} Nuotrauka 📷",
                 "entity_quantity": "{type} Kiekis",
                 "item_selector_no_results_text": "Įveskite tekstą paieškai…",
                 "parent_item": "Pirminis objektas",

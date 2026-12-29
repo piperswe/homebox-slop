@@ -16583,14 +16583,18 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "purchaseKnown": {
-                    "description": "Whether these prices were recorded. A share of a recorded price is recorded\ntoo, even when it comes to 0. Any other 0 is an unknown price.",
-                    "type": "boolean"
+                    "description": "Whether these prices were recorded. A share of a recorded price is recorded\ntoo, even when it comes to 0. Any other 0 is an unknown price. They are left\nout when false, so that a confirmation from before them can be repeated.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "sold": {
                     "type": "integer"
                 },
                 "soldKnown": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

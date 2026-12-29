@@ -117,7 +117,7 @@
                 "delete_photo": "Apagar foto",
                 "entity_description": "{type} Descrição",
                 "entity_name": "{type} Nome",
-                "entity_photo": "{type} Foto",
+                "entity_photo": "{type} Foto 📷",
                 "entity_quantity": "{type} Quantidade",
                 "item_selector_no_results_text": "Escreva para buscar…",
                 "parent_item": "Item pai",

@@ -117,7 +117,7 @@
                 "delete_photo": "Удалить фото",
                 "entity_description": "Описание {type}",
                 "entity_name": "Название {type}",
-                "entity_photo": "{type} Фото",
+                "entity_photo": "{type} Фото 📷",
                 "entity_quantity": "Количество {type}",
                 "item_selector_no_results_text": "Введите для поиска…",
                 "parent_item": "Родительский элемент",

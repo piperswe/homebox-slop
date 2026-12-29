@@ -401,6 +401,22 @@ test("a test shows what a request cost, who answered and why it failed", async (
       unknownCost: 0,
       unsettled: 1,
     },
+    {
+      day: "2026-12-27",
+      feature: "tags",
+      profile: "Tag check",
+      reserved: 2,
+      attempts: 2,
+      retries: 0,
+      errors: 0,
+      latencyMs: 300,
+      inputTokens: 100,
+      outputTokens: 4,
+      costMicros: 0,
+      estimatedMicros: 0,
+      unknownCost: 0,
+      unsettled: 1,
+    },
   ];
   const line = await run({});
   await expect(line).toContainText("Passed");
@@ -428,6 +444,9 @@ test("a test shows what a request cost, who answered and why it failed", async (
   await expect(table.getByRole("row").nth(1)).toContainText("$0.000427");
   await expect(table.getByRole("row").nth(1).getByRole("cell").last()).toHaveText("2");
   await expect(table.getByRole("row").nth(2).getByRole("cell").nth(9)).toHaveText("Unknown cost");
+  // One of these two was free, and only the other is not known.
+  await expect(table.getByRole("row").nth(3).getByRole("cell").nth(9)).toHaveText("$0.00");
+  await expect(table.getByRole("row").nth(3).getByRole("cell").last()).toHaveText("1");
   await page.setViewportSize({ width: 1600, height: 900 });
   await table.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("cost-usage.png") });

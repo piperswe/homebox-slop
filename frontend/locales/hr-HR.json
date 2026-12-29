@@ -117,7 +117,7 @@
                 "delete_photo": "Izbriši sliku",
                 "entity_description": "{type} Opis",
                 "entity_name": "{type} Ime",
-                "entity_photo": "{type} Foto",
+                "entity_photo": "{type} Foto 📷",
                 "entity_quantity": "{type} Količina",
                 "item_selector_no_results_text": "Upiši za pretraživanje…",
                 "parent_item": "Nadređena stavka",

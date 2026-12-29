@@ -212,7 +212,10 @@
           required
           :options="[
             { value: '', label: $t('global.select') },
-            ...instants.map(instant => ({ value: instant, label: instant })),
+            ...instants.map(instant => ({
+              value: instant,
+              label: `${fmtDate(instant, 'human', 'datetime', 'UTC')} UTC`,
+            })),
           ]"
         />
       </label>

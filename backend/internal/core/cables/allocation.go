@@ -12,9 +12,10 @@ type Allocation struct {
 	Market   *int64 `json:"market"   extensions:"x-nullable"`
 	Sold     int64  `json:"sold"`
 	// Whether these prices were recorded. A share of a recorded price is recorded
-	// too, even when it comes to 0. Any other 0 is an unknown price.
-	PurchaseKnown bool `json:"purchaseKnown"`
-	SoldKnown     bool `json:"soldKnown"`
+	// too, even when it comes to 0. Any other 0 is an unknown price. They are left
+	// out when false, so that a confirmation from before them can be repeated.
+	PurchaseKnown bool `json:"purchaseKnown,omitempty" extensions:"x-nullable,x-omitempty"`
+	SoldKnown     bool `json:"soldKnown,omitempty"     extensions:"x-nullable,x-omitempty"`
 }
 
 func MinorUnits(amount float64, decimals int) (int64, error) {

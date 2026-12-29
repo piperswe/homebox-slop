@@ -906,12 +906,17 @@ definitions:
       purchaseKnown:
         description: |-
           Whether these prices were recorded. A share of a recorded price is recorded
-          too, even when it comes to 0. Any other 0 is an unknown price.
+          too, even when it comes to 0. Any other 0 is an unknown price. They are left
+          out when false, so that a confirmation from before them can be repeated.
         type: boolean
+        x-nullable: true
+        x-omitempty: true
       sold:
         type: integer
       soldKnown:
         type: boolean
+        x-nullable: true
+        x-omitempty: true
     type: object
   cables.Catalog:
     properties:

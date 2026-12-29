@@ -121,6 +121,8 @@ test("a lot splits into cables from the same menu with Garage off", async ({ pag
   await panel.getByText("Batch creation and lot conversion").click();
   await panel.getByText("Prepare units").click();
   await panel.getByText("Preview batch").click();
+  // Nobody recorded a price, so no unit costs $0.00.
+  await expect(panel.getByText(/purchase — · market value — · sold for —/)).toHaveCount(3);
   await panel.getByText("Confirm batch").click();
   await expect(panel.getByText("Edit cable profile")).toBeVisible();
   expect(await data.read(id)).toMatchObject({ quantity: 1 });

@@ -683,11 +683,12 @@ export interface CablesAllocation {
   purchase: number;
   /**
    * Whether these prices were recorded. A share of a recorded price is recorded
-   * too, even when it comes to 0. Any other 0 is an unknown price.
+   * too, even when it comes to 0. Any other 0 is an unknown price. They are left
+   * out when false, so that a confirmation from before them can be repeated.
    */
-  purchaseKnown: boolean;
+  purchaseKnown?: boolean | null;
   sold: number;
-  soldKnown: boolean;
+  soldKnown?: boolean | null;
 }
 
 export interface CablesCatalog {

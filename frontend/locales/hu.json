@@ -116,7 +116,7 @@
                 "delete_photo": "Kép törlése",
                 "entity_description": "{type} leírása",
                 "entity_name": "{type} Neve",
-                "entity_photo": "{type} Kép",
+                "entity_photo": "{type} Kép 📷",
                 "entity_quantity": "{type} Mennyiség",
                 "item_selector_no_results_text": "Gépelj a kereséshez…",
                 "parent_item": "Szülő tétel",

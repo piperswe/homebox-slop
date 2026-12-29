@@ -117,7 +117,7 @@
                 "delete_photo": "Изтриване на снимка",
                 "entity_description": "Описание на {type}",
                 "entity_name": "Име на {type}",
-                "entity_photo": "Снимка на {type}",
+                "entity_photo": "Снимка на {type} 📷",
                 "entity_quantity": "Количество на {type}",
                 "item_selector_no_results_text": "Въведете текст за търсене…",
                 "parent_item": "Родителски предмет",

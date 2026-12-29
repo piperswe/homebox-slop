@@ -117,7 +117,7 @@
                 "delete_photo": "刪除圖片",
                 "entity_description": "{type}描述",
                 "entity_name": "{type}名稱",
-                "entity_photo": "{type}圖片",
+                "entity_photo": "{type}圖片📷",
                 "entity_quantity": "{type}數量",
                 "item_selector_no_results_text": "輸入以搜尋…",
                 "parent_item": "母物品",
