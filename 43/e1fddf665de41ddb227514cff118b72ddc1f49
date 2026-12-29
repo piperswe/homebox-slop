@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-29-garage-service-controls.md
+  s_a22b5dc46efad1::t_1c0d0fba86c98c 39,41-52,56,62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43e1fddf665de41ddb227514cff118b72ddc1f49",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
