@@ -1,0 +1,21 @@
+frontend/components/AI/TestPanel.vue
+  s_9b7230078dc6c9::t_7e7c7af2ec8f1f 140
+docs/superpowers/evidence/ai-settings-followup/README.md
+  s_9b7230078dc6c9::t_bbb67d661fcdb8 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0270e713feee1668a7d06ce5239d00a3f40cbc0a",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
