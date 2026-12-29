@@ -1,0 +1,19 @@
+frontend/test/e2e/shared-components.browser.spec.ts
+  s_163f67dba28edd::t_25b7418e2d1df3 20-24,27,283-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6b18a1f8692d9eee8bd965a337b16a5273d72174",
+  "prompts": {},
+  "sessions": {
+    "s_163f67dba28edd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "891c89a1-6d67-4f1b-be49-f9864c2e24b7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

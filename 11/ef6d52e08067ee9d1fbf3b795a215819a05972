@@ -1,0 +1,24 @@
+docs/superpowers/plans/2026-12-28-totals-and-counts.md
+  s_163f67dba28edd::t_3719966e6809f8 36,39,75-77,79,110-111
+  s_163f67dba28edd::t_a72b0e2cd32688 38,40
+  s_163f67dba28edd::t_4cbbc1d62588e7 25-26,47
+  s_163f67dba28edd::t_38697ff6c757d2 30,48-50,68-71,78,80-83,87,95,97-98,100-102,107
+  s_163f67dba28edd::t_7f6c5ffe9a765d 35,72-74,88,103
+  s_163f67dba28edd::t_bd673206a85e86 1-24,27-29,31-34,37,41-46,51-67,84-86,89-94,96,99,104-106,108-109,112-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "11ef6d52e08067ee9d1fbf3b795a215819a05972",
+  "prompts": {},
+  "sessions": {
+    "s_163f67dba28edd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "891c89a1-6d67-4f1b-be49-f9864c2e24b7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
