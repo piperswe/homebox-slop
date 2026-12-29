@@ -2,7 +2,9 @@
   import { validateServiceForm } from "~/lib/service-form";
   import { useI18n } from "vue-i18n";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
+  import FormSelect from "~/components/Form/Select.vue";
   import { Button } from "~/components/ui/button";
+  import { Checkbox } from "~/components/ui/checkbox";
   import {
     convertedPriceExponent,
     decimalAmount,
@@ -226,11 +228,9 @@
     }
   });
 
-  async function changeItem(row: Allocation, select: HTMLSelectElement) {
-    const item = select.value;
+  async function changeItem(row: Allocation, item: string) {
     const previous = row.item;
     const signal = scope.signal;
-    select.value = previous;
     if (!isCurrent(signal) || busy.value || previous === item) return;
     if (row.lines.length) {
       const answer = await confirm.open({
@@ -455,49 +455,34 @@
     <fieldset :disabled="!current || busy" class="space-y-4">
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="grid gap-1"
-          >{{ t("service_log.invoice")
-          }}<input
-            v-model="number"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            maxlength="200"
+          >{{ t("service_log.invoice") }}<input v-model="number" class="form-field" maxlength="200"
         /></label>
         <label class="grid gap-1"
           >{{ t("ownership.currency") }}
-          <select v-model="transactionCurrency" class="min-h-10 rounded border bg-background px-2">
-            <option v-for="choice in currencyChoices" :key="choice" :value="choice">
-              {{ choice.toUpperCase() }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="transactionCurrency"
+            :options="currencyChoices.map(choice => ({ value: choice, label: choice.toUpperCase() }))"
+          />
         </label>
         <label class="grid gap-1"
           >{{
             t("service_log.total", {
               currency: transactionCurrency.toUpperCase(),
             })
-          }}<input
-            v-model="total"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            required
-            inputmode="decimal"
+          }}<input v-model="total" class="form-field" required inputmode="decimal"
         /></label>
         <label class="grid gap-1"
           >{{ t("service_log.provider") }}
-          <select
+          <FormSelect
             v-model="providerId"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-          >
-            <option value="">{{ t("service_log.none") }}</option>
-            <option v-for="p in providers.filter(p => !p.retired || p.id === providerId)" :key="p.id" :value="p.id">
-              {{ p.name }}
-            </option>
-          </select>
+            :options="[
+              { value: '', label: t('service_log.none') },
+              ...providers.filter(p => !p.retired || p.id === providerId).map(p => ({ value: p.id, label: p.name })),
+            ]"
+          />
         </label>
         <label v-if="!invoice" class="grid gap-1"
-          >{{ t("service_log.find_item")
-          }}<input
-            v-model="search"
-            class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            type="search"
+          >{{ t("service_log.find_item") }}<input v-model="search" class="form-field" type="search"
         /></label>
       </div>
       <p v-if="remainder" class="rounded-md bg-muted p-3 text-sm" aria-live="polite">
@@ -527,70 +512,53 @@
         >
           <label class="grid min-w-0 gap-1"
             >{{ t("service_log.item") }}
-            <select
-              :value="row.item"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+            <FormSelect
+              :model-value="row.item"
               required
               :disabled="!!invoice"
-              @change="changeItem(row, $event.target as HTMLSelectElement)"
-            >
-              <option value="">{{ t("service_log.choose") }}</option>
-              <option v-if="row.item && !items.some(item => item.id === row.item)" :value="row.item">
-                {{ itemNames[row.item] ?? row.item }}
-              </option>
-              <option v-for="item in items" :key="item.id" :value="item.id">
-                {{ item.name }}
-              </option>
-            </select>
+              :options="[
+                { value: '', label: t('service_log.choose') },
+                ...(row.item && !items.some(item => item.id === row.item)
+                  ? [{ value: row.item, label: itemNames[row.item] ?? row.item }]
+                  : []),
+                ...items.map(item => ({ value: item.id, label: item.name })),
+              ]"
+              @update:model-value="changeItem(row, $event)"
+            />
           </label>
           <label class="grid gap-1"
-            >{{ t("service_log.title")
-            }}<input
-              v-model="row.title"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              required
-              maxlength="255"
+            >{{ t("service_log.title") }}<input v-model="row.title" class="form-field" required maxlength="255"
           /></label>
           <label class="grid gap-1"
-            >{{ t("service_log.date")
-            }}<input
-              v-model="row.day"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              type="date"
-              required
-              :max="today"
+            >{{ t("service_log.date") }}<input v-model="row.day" class="form-field" type="date" required :max="today"
           /></label>
           <div v-if="row.visit?.reading" class="space-y-1 sm:col-span-2">
             <label class="flex items-center gap-2">
-              <input v-model="row.preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}
+              <Checkbox v-model="row.preserveReading" />{{ t("service_log.keep_reading") }}
             </label>
             <p v-if="row.preserveReading && row.day !== String(row.visit.date)" class="text-sm text-destructive">
               {{ t("service_log.unlink_reading_for_date") }}
             </p>
           </div>
           <label class="grid gap-1"
-            >{{ t("service_log.amount")
-            }}<input
-              v-model="row.amount"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-              required
-              inputmode="decimal"
+            >{{ t("service_log.amount") }}<input v-model="row.amount" class="form-field" required inputmode="decimal"
           /></label>
           <label class="grid gap-1"
             >{{ t("service_log.payer") }}
-            <select
+            <FormSelect
               v-model="row.payer"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground"
-            >
-              <option v-for="value in ['current_owner', 'previous_owner', 'unknown']" :key="value" :value="value">
-                {{ t(`service_log.payers.${value}`) }}
-              </option>
-            </select>
+              :options="
+                ['current_owner', 'previous_owner', 'unknown'].map(value => ({
+                  value,
+                  label: t(`service_log.payers.${value}`),
+                }))
+              "
+            />
           </label>
           <div v-if="foreign" class="grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1"
               >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
-              <input v-model="row.converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
+              <input v-model="row.converted" inputmode="decimal" class="form-field" />
             </label>
             <label class="grid gap-1"
               >{{ t("ownership.conversion_source") }}
@@ -598,17 +566,13 @@
                 v-model="row.conversionSource"
                 :required="row.converted !== ''"
                 maxlength="255"
-                class="min-h-10 rounded border bg-background px-2"
+                class="form-field"
               />
             </label>
           </div>
           <label class="grid gap-1 sm:col-span-2">
             {{ t("service_log.notes") }}
-            <textarea
-              v-model="row.notes"
-              maxlength="2500"
-              class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm"
-            />
+            <textarea v-model="row.notes" maxlength="2500" class="form-field" />
           </label>
           <ServiceOperationEditor
             v-if="row.item"
@@ -648,12 +612,14 @@
       <div v-if="attachments.length" class="flex flex-wrap items-end gap-2">
         <label class="grid gap-1"
           >{{ t("service_log.receipt") }}
-          <select v-model="receipt" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
-            <option value="">{{ t("service_log.choose") }}</option>
-            <option v-for="a in attachments" :key="a.id" :value="a.id">
-              {{ a.title }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="receipt"
+            class="min-w-44"
+            :options="[
+              { value: '', label: t('service_log.choose') },
+              ...attachments.map(a => ({ value: a.id, label: a.title })),
+            ]"
+          />
         </label>
         <Button
           type="button"
@@ -675,18 +641,14 @@
         >
           <label class="grid gap-1">
             {{ t("service_log.receipt_detail") }}
-            <select
+            <FormSelect
               v-model="detail.key"
-              class="min-w-0 rounded border bg-background p-2"
+              :options="detailTypes.map(option => ({ value: option.key, label: option.label }))"
               @change="
                 detail.answers = {};
                 delete referenceAmounts[detail.id];
               "
-            >
-              <option v-for="option in detailTypes" :key="option.key" :value="option.key">
-                {{ option.label }}
-              </option>
-            </select>
+            />
           </label>
           <label
             v-for="field in detailTypes.find(option => option.key === detail.key)?.fields"
@@ -704,29 +666,23 @@
                 )
               "
               inputmode="decimal"
-              class="min-w-0 rounded border bg-background p-2"
+              class="form-field"
               @input="setReferenceAmount(detail, ($event.target as HTMLInputElement).value)"
             />
-            <select
+            <FormSelect
               v-else-if="field.type === 'enum'"
-              :value="detail.answers[field.id]?.value ?? ''"
-              class="min-w-0 rounded border bg-background p-2"
-              @change="
-                detail.answers[field.id] = {
-                  value: ($event.target as HTMLSelectElement).value,
-                }
-              "
-            >
-              <option value="">{{ t("service_log.unknown") }}</option>
-              <option v-for="choice in field.choices ?? []" :key="choice">
-                {{ choice }}
-              </option>
-            </select>
+              :model-value="detail.answers[field.id]?.value ?? ''"
+              :options="[
+                { value: '', label: t('service_log.unknown') },
+                ...(field.choices ?? []).map(choice => ({ value: choice, label: choice })),
+              ]"
+              @update:model-value="detail.answers[field.id] = { value: $event }"
+            />
             <input
               v-else
               :value="detail.answers[field.id]?.value ?? ''"
               maxlength="1500"
-              class="min-w-0 rounded border bg-background p-2"
+              class="form-field"
               @input="
                 detail.answers[field.id] = {
                   value: ($event.target as HTMLInputElement).value,
@@ -736,7 +692,7 @@
           </label>
           <label class="grid gap-1">
             {{ t("service_log.line_notes") }}
-            <input v-model="detail.notes" maxlength="1500" class="min-w-0 rounded border bg-background p-2" />
+            <input v-model="detail.notes" maxlength="1500" class="form-field" />
           </label>
           <Button type="button" variant="outline" size="sm" @click="details.splice(index, 1)">{{
             t("service_log.remove_line")

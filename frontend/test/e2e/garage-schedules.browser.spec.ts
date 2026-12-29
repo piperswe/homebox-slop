@@ -1,9 +1,12 @@
 import { addService, editServiceDetails, openServiceSetup } from "./garage-fixture";
-import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { choose, offered } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
+
+/** How often a control offers a stored value. */
+const times = async (control: Locator, value: string) => (await offered(control)).filter(one => one === value).length;
 
 test("opens the prior service record from an item without a vehicle profile", async ({ page, request }) => {
   const { session, headers, root, itemId } = await scheduleVehicle(request, false);
@@ -169,7 +172,7 @@ test("previews a service rule and shows a corrected interval in item and global 
   const panel = page.getByTestId("service-schedules");
   await addService(page, "Add plan");
   await panel.getByLabel("Name", { exact: true }).fill("Factory intervals");
-  await panel.getByLabel("Plan type").selectOption("manufacturer");
+  await choose(panel.getByLabel("Plan type"), "manufacturer");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByText("Factory intervals", { exact: true })).toBeVisible();
   await addService(page, "Add rule");
@@ -497,10 +500,10 @@ test("excludes verified historical ranges ending after today even for a future p
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
-  await panel.getByLabel("Occurrence action").selectOption("complete");
+  await choose(panel.getByLabel("Occurrence action"), "complete");
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
-  await expect(choices.locator(`option[value="${qualifying.lines[0].id}"]`)).toHaveCount(1);
-  await expect(choices.locator(`option[value="${future.lines[0].id}"]`)).toHaveCount(0);
+  await expect.poll(() => times(choices, qualifying.lines[0].id)).toBe(1);
+  await expect.poll(() => offered(choices)).not.toContain(future.lines[0].id);
 });
 
 test("uses the authoritative event-local completion day even when the collection day is earlier", async ({
@@ -550,10 +553,10 @@ test("uses the authoritative event-local completion day even when the collection
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
-  await panel.getByLabel("Occurrence action").selectOption("complete");
+  await choose(panel.getByLabel("Occurrence action"), "complete");
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
-  await expect(choices.locator(`option[value="${visit.lines[0].id}"]`)).toHaveCount(1);
-  await choices.selectOption(visit.lines[0].id);
+  await expect.poll(() => times(choices, visit.lines[0].id)).toBe(1);
+  await choose(choices, visit.lines[0].id);
   expect(snapshot.statuses[0].completionToday).toBe(ahead.today);
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
@@ -590,10 +593,10 @@ test("pages visit choices independently of historical work and links an older se
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
-  await panel.getByLabel("Occurrence action").selectOption("complete");
+  await choose(panel.getByLabel("Occurrence action"), "complete");
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
-  await expect(choices.locator(`option[value="${historical.lines[0].id}"]`)).toHaveCount(1);
-  await expect(choices.locator(`option[value="${qualifying.lines[0].id}"]`)).toHaveCount(0);
+  await expect.poll(() => times(choices, historical.lines[0].id)).toBe(1);
+  await expect.poll(() => offered(choices)).not.toContain(qualifying.lines[0].id);
 
   const nextPage = page.waitForRequest(request => new URL(request.url()).searchParams.has("historicalCursor"));
   const more = panel.getByRole("button", { name: "Load older service records" });
@@ -601,10 +604,10 @@ test("pages visit choices independently of historical work and links an older se
   const cursor = new URL((await nextPage).url()).searchParams;
   expect(cursor.get("historicalCursor")).toBe("ffffffff-ffff-ffff-ffff-ffffffffffff");
   expect(cursor.get("cursor")).toBeTruthy();
-  await expect(choices.locator(`option[value="${qualifying.lines[0].id}"]`)).toHaveCount(1);
-  await expect(choices.locator(`option[value="${historical.lines[0].id}"]`)).toHaveCount(1);
+  await expect.poll(() => times(choices, qualifying.lines[0].id)).toBe(1);
+  await expect.poll(() => times(choices, historical.lines[0].id)).toBe(1);
   await expect(more).toHaveCount(0);
-  await choices.selectOption(qualifying.lines[0].id);
+  await choose(choices, qualifying.lines[0].id);
   const commands: unknown[] = [];
   const linked: string[] = [];
   await page.route(
@@ -671,9 +674,9 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await expect(draft).toHaveValue("Unsaved preventive plan");
   await panel.getByRole("button", { name: "Cancel", exact: true }).click();
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
-  await panel.getByLabel("Occurrence action").selectOption("complete");
+  await choose(panel.getByLabel("Occurrence action"), "complete");
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
-  await expect(choices.locator(`option[value="${first.lines[0].id}"]`)).toHaveCount(0);
+  await expect.poll(() => offered(choices)).not.toContain(first.lines[0].id);
 
   await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Replacement inspection");
@@ -685,11 +688,11 @@ test("refreshes checklist status and choices when service work changes, keeping 
   );
   await page.getByRole("button", { name: "Save service record" }).click();
   const replacement = await (await savedVisit).json();
-  const option = choices.locator("option").filter({ hasText: "Replacement inspection" });
-  await expect(option).toHaveCount(1);
-  const lineId = await option.getAttribute("value");
-  expect(lineId).toBeTruthy();
-  await choices.selectOption(lineId!);
+  await expect
+    .poll(async () => (await offered(choices, "label")).filter(label => label.includes("Replacement inspection")))
+    .toHaveLength(1);
+  await choose(choices, { label: /Replacement inspection/ });
+  await expect(choices).toHaveAttribute("data-value", replacement.lines[0].id);
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
 
@@ -700,8 +703,10 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete service record" }).click();
   await expect(panel.getByRole("button", { name: "Manage occurrence" })).toBeVisible();
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
-  await panel.getByLabel("Occurrence action").selectOption("complete");
-  await expect(choices.locator("option").filter({ hasText: "Replacement inspection" })).toHaveCount(0);
+  await choose(panel.getByLabel("Occurrence action"), "complete");
+  const labels = await offered(choices, "label");
+  expect(labels).toContain("Select completed work");
+  expect(labels.filter(label => label.includes("Replacement inspection"))).toEqual([]);
 });
 
 for (const view of ["Garage detail", "item Maintenance"] as const) {
@@ -855,9 +860,9 @@ test("reports a failed schedule pull refresh while keeping selected completion h
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
   const action = panel.getByLabel("Occurrence action");
-  await action.selectOption("complete");
+  await choose(action, "complete");
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
-  await choices.selectOption(qualifying.lines[0].id);
+  await choose(choices, qualifying.lines[0].id);
   await page.route(
     url => url.pathname === root + "/schedules",
     route =>
@@ -872,7 +877,7 @@ test("reports a failed schedule pull refresh while keeping selected completion h
     panel.getByRole("alert").filter({ hasText: "Could not load Garage for this collection." })
   ).toBeVisible();
   await expect(page.getByText(/Could not refresh\./)).toBeVisible();
-  await expect(choices).toHaveValue(qualifying.lines[0].id);
+  await expect(choices).toHaveAttribute("data-value", qualifying.lines[0].id);
   await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 
   // Both invalidation cases are legitimate status flags from the authoritative
@@ -914,9 +919,9 @@ test("does not paginate retained stale history while a new schedule snapshot is 
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
-  await panel.getByLabel("Occurrence action").selectOption("complete");
+  await choose(panel.getByLabel("Occurrence action"), "complete");
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
-  await expect(choices.locator(`option[value="${stale.lines[0].id}"]`)).toHaveCount(1);
+  await expect.poll(() => times(choices, stale.lines[0].id)).toBe(1);
   const more = panel.getByRole("button", { name: "Load older service records" });
   await expect(more).toBeVisible();
   const pending = Promise.withResolvers<void>();
@@ -957,7 +962,7 @@ test("does not paginate retained stale history while a new schedule snapshot is 
     release.resolve();
   }
   await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
-  await expect(choices.locator(`option[value="${stale.lines[0].id}"]`)).toHaveCount(0);
+  await expect.poll(() => offered(choices)).not.toContain(stale.lines[0].id);
   expect(cursors.length).toBeGreaterThan(0);
   expect(cursors.every(cursor => !cursor)).toBeTruthy();
 });
@@ -1189,9 +1194,9 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   const panel = page.getByTestId("service-schedules");
   await panel.getByRole("button", { name: "Manage occurrence" }).click();
   const action = panel.getByLabel("Occurrence action");
-  await action.selectOption("skip");
+  await choose(action, "skip");
   await panel.getByLabel("Reason", { exact: true }).fill("Ignore this hidden fixture reason");
-  await action.selectOption("snooze");
+  await choose(action, "snooze");
   await panel.getByLabel("Snooze until", { exact: true }).fill(snoozeDay);
   const save = panel.getByRole("button", { name: "Save", exact: true });
   await save.click();

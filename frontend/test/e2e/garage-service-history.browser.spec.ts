@@ -367,6 +367,111 @@ test("keeps a form that is saving, and lists its record", async ({ page, request
   await expect(details).toBeEnabled();
 });
 
+/** Keeps the answers of a path back until they are released. */
+async function holdAnswers(page: Page, car: Fixture, path: string) {
+  const asked = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const isPath = (url: URL) => url.pathname === `${car.root}/${path}`;
+  await page.route(isPath, async route => {
+    asked.resolve();
+    await release.promise;
+    await route.continue();
+  });
+  return { asked: asked.promise, release: release.resolve, stop: () => page.unroute(isPath) };
+}
+
+/** Presses a button of the history before the panel above has its last answer after a save, and releases it afterwards. */
+async function expectHeldButton(page: Page, car: Fixture, path: string) {
+  const details = rowOf(page, "Earlier visit").getByRole("button", { name: "Service details" });
+  const status = upcomingOf(page).getByRole("status");
+  // The history reads its records at the same address, so the panel's own read is the one after the schedule.
+  const afterSchedule = path === "service-history";
+  let held = await holdAnswers(page, car, afterSchedule ? "schedules" : path);
+  await addService(page, "Log service visit");
+  await page.getByLabel("Title", { exact: true }).fill(`Saved before ${path}`);
+  await page.getByLabel("Completed date", { exact: true }).fill("2024-01-01");
+  await page.getByRole("button", { name: "Save service record" }).click();
+  await expect(rowOf(page, `Saved before ${path}`)).toBeVisible();
+  await held.asked;
+  if (afterSchedule) {
+    const schedule = held;
+    held = await holdAnswers(page, car, path);
+    schedule.release();
+    await held.asked;
+    await schedule.stop();
+  }
+  await expect(status.first()).toHaveText(/^Loading/);
+  await expect(details).toBeEnabled();
+  await details.hover();
+  await page.mouse.down();
+  const top = (await details.boundingBox())!.y;
+  held.release();
+  await expect(status).toHaveCount(0);
+  expect((await details.boundingBox())!.y).toBeCloseTo(top, 0);
+  await page.mouse.up();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Earlier visit" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await held.stop();
+}
+
+test("does not move a button away while it is pressed", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Earlier visit", date: "2024-02-01" });
+  const [plan] = await car.plan();
+  await car.rule(plan.id, "Annual inspection");
+  const { statuses } = await car.read(`${car.root}/schedules`);
+  await car.post("/appointments", {
+    name: "Workshop",
+    notes: "",
+    scheduledDate: "2098-01-10",
+    expectedRevision: 0,
+    targets: [statuses[0].occurrence],
+  });
+  await open(page, car);
+  const details = rowOf(page, "Earlier visit").getByRole("button", { name: "Service details" });
+  await expect(details).toBeEnabled();
+  await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toBeVisible();
+  await expect(upcomingOf(page).getByRole("status")).toHaveCount(0);
+
+  await expectHeldButton(page, car, "schedules");
+  await expectHeldButton(page, car, "appointments");
+});
+
+test("does not move a button away while the work to link is read again", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Earlier visit", date: "2024-02-01" });
+  // More than one page, so that older work can be asked for.
+  for (let index = 1; index <= 30; index++) await car.visit({ title: `Old visit ${index}`, date: "2023-01-01" });
+  const { id } = await car.post("/schedules", { name: "Track plan", basis: "track", enabled: true });
+  await car.post(`/schedules/${id}/rules`, {
+    name: "Track inspection",
+    mode: "preparation",
+    confirmed: true,
+    operationRevision: 1,
+    target: { operation: "vehicle.inspect", effect: "inspection_recorded" },
+    taskDays: 7,
+  });
+  const { today } = await car.read(`${car.root}/schedules`);
+  await car.post("/schedules/events", { name: "Track weekend", kind: "track", date: today, timeZone: "UTC" });
+  await open(page, car);
+  const upcoming = upcomingOf(page);
+  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  await expect(upcoming.getByRole("button", { name: "Load older service records" })).toBeEnabled();
+  await expectHeldButton(page, car, "service-history");
+
+  // Before the first answer the list says that it is loading.
+  const held = await holdAnswers(page, car, "service-history");
+  await page.reload();
+  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  const work = upcoming.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(work).toHaveText(/^Loading/);
+  held.release();
+  await expect(work).toHaveText("Select completed work");
+});
+
 for (const [currency, shown] of [
   ["iqd", /IQD\s0\.125/],
   ["slsh", /0\.13 SLSH/],
@@ -1348,6 +1453,9 @@ test.describe("bookings", () => {
     await open(page, car);
     const upcoming = upcomingOf(page);
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    // The log and the bookings must agree first, or they are still being read when the booking is completed.
+    await expect(upcoming.getByText("No tasks planned.")).toBeVisible();
+    await expect(upcoming.getByRole("status")).toHaveCount(0);
     const before = await car.read(`${car.root}/schedules`);
     await complete(car, booking, [{ targetId: booking.targets[0].id, lineIndex: 0 }]);
     const after = await car.read(`${car.root}/schedules`);
