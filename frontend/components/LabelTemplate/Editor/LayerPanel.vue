@@ -152,7 +152,7 @@
         v-for="layer in layers"
         :key="layer.index"
         class="flex cursor-pointer items-center gap-2 px-2 py-1.5 hover:bg-muted/50"
-        :class="{ 'bg-primary/10': isSelected(layer) }"
+        :class="{ 'bg-primary/5': isSelected(layer) }"
         @click="emit('selectLayer', layer.index)"
       >
         <Button

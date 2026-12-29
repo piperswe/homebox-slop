@@ -13,7 +13,7 @@
       <li v-for="entity in contents" :key="entity.id" class="border-b last:border-b-0">
         <NuxtLink
           :to="entityPath(entity.id, !!entity.entityType?.isLocation)"
-          class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent"
+          class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
         >
           <MdiMapMarkerOutline v-if="entity.entityType?.isLocation" class="size-4 shrink-0" aria-hidden="true" />
           <MdiPackageVariant v-else class="size-4 shrink-0" aria-hidden="true" />

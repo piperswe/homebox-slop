@@ -15,7 +15,7 @@
             role="combobox"
             :aria-expanded="open"
             :aria-label="!label && ariaLabel ? ariaLabel : undefined"
-            class="w-full justify-between"
+            :class="cn('w-full justify-between', !displayValue(value) && 'text-placeholder')"
           >
             <span :class="cn('min-w-0 flex-auto truncate text-left', selected && 'pr-8')">
               <slot name="display" v-bind="{ item: value }">
@@ -60,7 +60,7 @@
               :aria-controls="listboxId"
               :aria-activedescendant="activeOptionId"
               :placeholder="localizedSearchPlaceholder"
-              class="flex h-11 w-full rounded-md bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+              class="flex h-11 w-full rounded-md bg-transparent py-3 text-base outline-none md:text-sm"
               @keydown="onSearchKeydown"
             />
           </div>

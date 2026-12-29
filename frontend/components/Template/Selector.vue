@@ -77,7 +77,13 @@
 
     <Popover v-model:open="open">
       <PopoverTrigger as-child>
-        <Button :id="id" variant="outline" role="combobox" :aria-expanded="open" class="w-full justify-between">
+        <Button
+          :id="id"
+          variant="outline"
+          role="combobox"
+          :aria-expanded="open"
+          :class="cn('w-full justify-between', !value?.name && 'text-placeholder')"
+        >
           {{ value && value.name ? value.name : $t("components.template.selector.select") }}
           <ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
         </Button>

@@ -47,6 +47,7 @@ export default {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        placeholder: "hsl(var(--placeholder))",
         background: "hsl(var(--background))",
         "background-accent": "hsl(var(--background-accent))",
         foreground: "hsl(var(--foreground))",
@@ -64,7 +65,8 @@ export default {
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          // --row-foreground: see the utilities layer in main.css
+          foreground: "hsl(var(--row-foreground, var(--muted-foreground)))",
         },
         accent: {
           DEFAULT: "hsl(var(--accent))",
