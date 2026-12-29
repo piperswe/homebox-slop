@@ -246,7 +246,10 @@ func TestImageProbeRejectsIgnoredInputs(t *testing.T) {
 				require.Equal(t, supportedStatus, probe("bare", 0).Status)
 			}
 			require.Equal(t, supportedStatus, probe("", 0).Status)
-			require.Equal(t, "authentication", probe("", http.StatusUnauthorized).Status)
+			refused := probe("", http.StatusUnauthorized)
+			require.Equal(t, "authentication", refused.Status)
+			require.Equal(t, http.StatusUnauthorized, refused.HTTPStatus)
+			require.Equal(t, "model_not_found", refused.Detail)
 			require.Equal(t, "unavailable", probe("", http.StatusBadRequest).Status)
 			// A transient outage keeps the last conclusive evidence.
 			plan, err = rt.Plan(ctx, scope, v, false)

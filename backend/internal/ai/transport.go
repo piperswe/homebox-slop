@@ -328,6 +328,7 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		input, output := tokens(result.body)
 		if r.meter != nil {
 			r.meter.record(r.allowance().Price, input, output)
+			r.meter.outcome(result)
 		}
 		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
@@ -363,12 +364,63 @@ func perform(client *http.Client, request *http.Request, limit int64) wireResult
 		case http.StatusTooManyRequests:
 			cause = ErrCapacity
 		}
-		return wireResult{status: resp.StatusCode, err: embed.ManagedFailure(resp, raw, cause)}
+		return wireResult{status: resp.StatusCode, err: embed.ManagedFailure(resp, raw, cause), detail: diagnose(resp.StatusCode, raw)}
 	}
 	if !json.Valid(raw) {
 		return wireResult{err: errProtocol}
 	}
 	return wireResult{status: resp.StatusCode, body: raw}
+}
+
+// The words a failed attempt is described with. No text the provider wrote
+// leaves the transport.
+const (
+	detailModel      = "model_not_found"
+	detailRequest    = "invalid_request"
+	detailSize       = "too_large"
+	detailTimeout    = "timeout"
+	detailLimit      = "limit"
+	detailDeprecated = "deprecated"
+	detailAccess     = "access"
+	detailOther      = "http_error"
+	detailReply      = "invalid_response"
+)
+
+// refusals maps the numeric error codes of a provider's error envelope.
+var refusals = map[int]string{
+	5007: detailModel, 3042: detailModel,
+	5004: detailRequest, 3003: detailRequest,
+	3006: detailSize,
+	3007: detailTimeout, 3008: detailTimeout,
+	3036: detailLimit, 3040: detailLimit,
+	5028: detailDeprecated,
+	5035: detailAccess, 5016: detailAccess, 3023: detailAccess, 5018: detailAccess, 3041: detailAccess,
+}
+
+var statuses = map[int]string{
+	http.StatusBadRequest: detailRequest, http.StatusUnprocessableEntity: detailRequest,
+	http.StatusUnauthorized: detailAccess, http.StatusForbidden: detailAccess,
+	http.StatusNotFound:       detailModel,
+	http.StatusRequestTimeout: detailTimeout, http.StatusGatewayTimeout: detailTimeout,
+	http.StatusGone:                  detailDeprecated,
+	http.StatusRequestEntityTooLarge: detailSize,
+	http.StatusTooManyRequests:       detailLimit,
+}
+
+// diagnose prefers the provider's error code to the HTTP status.
+func diagnose(status int, raw []byte) string {
+	var envelope struct{ Errors []struct{ Code int } }
+	if json.Unmarshal(raw, &envelope) == nil {
+		for _, e := range envelope.Errors {
+			if word, ok := refusals[e.Code]; ok {
+				return word
+			}
+		}
+	}
+	if word, ok := statuses[status]; ok {
+		return word
+	}
+	return detailOther
 }
 
 func tokens(body []byte) (int64, int64) {

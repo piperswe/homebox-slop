@@ -72,6 +72,8 @@ type Profile struct {
 	Temperature    *float64 `json:"temperature,omitempty"`
 	Reasoning      string   `json:"reasoning,omitempty"`
 	OutputMode     string   `json:"outputMode,omitempty"`
+	// Format selects a request format the provider offers for the operation.
+	Format string `json:"format,omitempty"`
 }
 
 // Assignment is disabled by default. Alternatives are explicit capture choices.

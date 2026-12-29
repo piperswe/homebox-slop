@@ -53,6 +53,8 @@ type Descriptor struct {
 	Fields     []Field  `json:"fields"`
 	// Models lists the operations of each model the provider documents.
 	Models map[string][]string `json:"models,omitempty"`
+	// Formats lists the request formats an operation offers besides its default.
+	Formats map[string][]string `json:"formats,omitempty"`
 }
 
 // ProviderManifest describes both native connections and custom protocol options.
@@ -76,6 +78,9 @@ type contract struct {
 	// routes maps an operation to the path after the base URL, with "{model}"
 	// for the exact model ID. The default is "/" followed by the operation.
 	routes map[string]string
+	// formats lists the request formats an operation offers besides its
+	// default. A format has its own route and dialect under variant().
+	formats map[string][]string
 	// sdk lists the operations relayed through the SDK.
 	sdk []string
 	// extra is merged into every JSON body built by Binding.payload.
@@ -113,9 +118,22 @@ func (c contract) route(op string) string {
 	return "/" + op
 }
 
+// variant names an operation in one of its request formats.
+func variant(op, format string) string {
+	if format == "" {
+		return op
+	}
+	return op + "+" + format
+}
+
+// formatNative sends a model its own documented request instead of the
+// provider's OpenAI-compatible one.
+const formatNative = "native"
+
 // Wire dialects of the native adapters.
 const (
 	dialectContexts = "workers-contexts"
+	dialectInput    = "workers-input"
 	dialectMessages = embed.DialectWorkersMessages
 	dialectDetect   = embed.DialectWorkersDetect
 	dialectRouter   = embed.DialectRouterMultimodal
@@ -151,8 +169,13 @@ var contracts = map[string]contract{
 		routes: map[string]string{
 			opEmbed: "/v1/" + opEmbed, opChat: "/v1/" + opChat,
 			opRerank: routeModel, opDecisions: routeModel, opImage: routeModel, opRegions: routeModel,
+			variant(opEmbed, formatNative): routeModel,
 		},
-		dialects: map[string]string{opRerank: dialectContexts, opImage: dialectMessages, opRegions: dialectDetect},
+		formats: map[string][]string{opEmbed: {formatNative}},
+		dialects: map[string]string{
+			opRerank: dialectContexts, opImage: dialectMessages, opRegions: dialectDetect,
+			variant(opEmbed, formatNative): dialectInput,
+		},
 		requires: map[string][]string{opRegions: {"name"}},
 		models: map[string][]string{
 			config.WorkersAIImageModel:      multimodal,
@@ -220,7 +243,7 @@ func describe(id string, custom bool, contracts map[string]contract) Descriptor 
 		return d
 	}
 	d.Name, d.Protocol, d.Ready, d.Endpoint, d.Operations = c.label, c.protocol, true, c.endpoint, slices.Clone(c.operations)
-	d.Models = c.models
+	d.Models, d.Formats = c.models, c.formats
 	d.Fields = []Field{{Key: "name", Type: "text", Label: "Connection name", Required: true, Max: 100}}
 	if d.Endpoint {
 		d.Fields = append(d.Fields, Field{Key: "endpoint", Type: "url", Label: "API base URL", Required: true})

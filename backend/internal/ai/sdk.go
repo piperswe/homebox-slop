@@ -60,6 +60,8 @@ type wireResult struct {
 	status int
 	body   []byte
 	err    error
+	// detail says why the provider refused, in the words of diagnose.
+	detail string
 }
 
 // sdkRequest accepts only requests built by our adapters. The relay verifies

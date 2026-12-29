@@ -33,6 +33,9 @@ type Evidence struct {
 	Output     int64    `json:"outputTokens"`
 	Cost       int64    `json:"costMicros"`
 	Unknown    bool     `json:"unknownCost"`
+	// HTTPStatus and Detail describe the last attempt when it failed.
+	HTTPStatus int    `json:"httpStatus,omitempty"`
+	Detail     string `json:"detail,omitempty"`
 }
 type meter struct {
 	mu    sync.Mutex
@@ -53,6 +56,16 @@ func (m *meter) record(price Price, in, out int64) {
 		m.value.Cost += cost
 	} else {
 		m.value.Unknown = true
+	}
+}
+
+// outcome keeps the reason of the last attempt only.
+func (m *meter) outcome(r wireResult) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.value.HTTPStatus, m.value.Detail = 0, ""
+	if r.err != nil && r.detail != "" {
+		m.value.HTTPStatus, m.value.Detail = r.status, r.detail
 	}
 }
 
@@ -129,6 +142,10 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 		e.Status = failureCode(err)
 		if errors.Is(err, errProtocol) || errors.Is(err, capture.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
 			e.Status = "unsupported"
+		}
+		// The provider answered, but not with what the operation needs.
+		if e.Status == "unsupported" && e.Detail == "" {
+			e.Detail = detailReply
 		}
 	} else {
 		e.Signals, e.Dimensions = signals, b.profile.Dimensions

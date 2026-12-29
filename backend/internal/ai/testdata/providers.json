@@ -197,6 +197,11 @@
         "@cf/qwen/qwen3-embedding-0.6b": [
           "embeddings"
         ]
+      },
+      "formats": {
+        "embeddings": [
+          "native"
+        ]
       }
     },
     {

@@ -3,6 +3,7 @@ package ai
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/maximhq/bifrost/core/schemas"
@@ -44,8 +45,18 @@ func TestContractTable(t *testing.T) {
 			require.Contains(t, c.operations, op, id)
 		}
 		for _, table := range []map[string]string{c.routes, c.dialects} {
-			for op := range table {
+			for key := range table {
+				op, format, found := strings.Cut(key, "+")
 				require.Contains(t, c.operations, op, id)
+				if found {
+					require.Contains(t, c.formats[op], format, id)
+				}
+			}
+		}
+		for op, formats := range c.formats {
+			require.Contains(t, c.operations, op, id)
+			for _, format := range formats {
+				require.Contains(t, c.routes, variant(op, format), id)
 			}
 		}
 		for op := range c.requires {
