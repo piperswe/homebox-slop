@@ -19,18 +19,20 @@ export class RecordError extends Error {
   }
 }
 
-/** Entities, tags and templates: the server refuses any other id with a 400, not a 404. */
-export function isRecordId(id: string): boolean {
-  return /^([\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}|[\da-f]{32})$/i.test(id);
+const canonical = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+/** One spelling for the ways the server accepts an ID; anything else is left as it is. */
+export function canonicalRecordId(id: string): string {
+  const hyphenated =
+    /^\{(.{36})\}$/.exec(id)?.[1] ??
+    /^urn:uuid:(.{36})$/i.exec(id)?.[1] ??
+    (id.length === 32 ? id.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-") : id);
+  return canonical.test(hyphenated) ? hyphenated.toLowerCase() : id;
 }
 
-/** An ID as the server writes it in its answers. It accepts capitals and an ID without hyphens too. */
-export function canonicalRecordId(id: string): string {
-  if (!isRecordId(id)) return id;
-  return id
-    .replaceAll("-", "")
-    .toLowerCase()
-    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+/** Entities, tags and templates: the server refuses any other id with a 400, not a 404. */
+export function isRecordId(id: string): boolean {
+  return canonical.test(canonicalRecordId(id));
 }
 
 /** The asset IDs the server can parse: digits, with at most one hyphen between them. */

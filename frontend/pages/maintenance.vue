@@ -11,6 +11,7 @@
 
   const { t } = useI18n();
   const { openDialog } = useDialog();
+  const { tenant } = useGarageContext();
   const upcoming = ref<InstanceType<typeof UpcomingServicePanel>>();
   const entries = ref<InstanceType<typeof MaintenanceListView>>();
 
@@ -36,7 +37,7 @@
     <BaseContainer class="flex flex-col gap-4">
       <AppPageHeader :title="$t('menu.maintenance')" class="mb-0">
         <template #actions>
-          <Button v-write-guard @click="createEntry">
+          <Button v-write-guard :disabled="!tenant" @click="createEntry">
             <MdiPlus />
             {{ $t("global.create") }}
           </Button>

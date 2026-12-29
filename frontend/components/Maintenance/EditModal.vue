@@ -71,9 +71,6 @@
   const nuxt = useNuxtApp();
   const auth = useAuthContext();
   const { tenant, readOnly } = useGarageContext();
-  const preferences = useViewPreferences();
-  // What the page's own requests go to. It changes at once when another collection is chosen, `tenant` may not.
-  const active = computed(() => preferences.value.collectionId ?? tenant.value);
   const busy = ref(false);
   const unknownCount = ref(0);
   const validationError = ref("");
@@ -83,15 +80,7 @@
   const showLegacyCost = ref(false);
   /** The collection to choose an item from; null where the caller has chosen. */
   const itemCollection = ref<string | null>(null);
-  let invocation:
-    | {
-        controller: AbortController;
-        group: string;
-        tenant: string | null;
-        active: string | null;
-        sessionVersion: number;
-      }
-    | undefined;
+  let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
 
   const entry = reactive({
     id: null as string | null,
@@ -113,10 +102,7 @@
     busy.value = false;
   }
 
-  const scopeCurrent = () =>
-    invocation?.tenant === tenant.value &&
-    invocation?.active === active.value &&
-    invocation?.sessionVersion === auth.sessionVersion;
+  const scopeCurrent = () => invocation?.group === tenant.value && invocation?.sessionVersion === auth.sessionVersion;
 
   watch(
     activeDialog,
@@ -127,7 +113,7 @@
   );
 
   watch(
-    [tenant, active, () => auth.sessionVersion],
+    [tenant, () => auth.sessionVersion],
     () => {
       if (activeDialog.value === DialogID.EditMaintenance && !scopeCurrent()) {
         cancel();
@@ -228,16 +214,13 @@
       estimateTouched.value = false;
       actualTouched.value = false;
       showLegacyCost.value = false;
-      itemCollection.value = params.type === "create" && params.itemId === undefined ? active.value : null;
+      itemCollection.value = params.type === "create" && params.itemId === undefined ? tenant.value : null;
       entry.estimatedCost = "";
       entry.actualCost = "";
-      const group = itemCollection.value ?? tenant.value;
-      if (group)
+      if (tenant.value)
         invocation = {
           controller: new AbortController(),
-          group,
-          tenant: tenant.value,
-          active: active.value,
+          group: tenant.value,
           sessionVersion: auth.sessionVersion,
         };
       switch (params.type) {

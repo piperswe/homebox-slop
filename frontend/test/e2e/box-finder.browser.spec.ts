@@ -451,6 +451,40 @@ test("every control can be reached on a phone held sideways", async ({ page }) =
   for (const name of ["Retry", "Switch Camera"]) await reach(name);
 });
 
+test("the way back stays where the page was opened from, whatever is looked for", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { itemId, itemName, locationName } = await inventory(page, headers);
+  await page.goto(`/item/${itemId}`);
+  await page.getByRole("link", { name: "Find box" }).first().click();
+  const back = page.getByRole("link", { name: "Back to Item", exact: true });
+  await expect(back).toHaveAttribute("href", `/item/${itemId}`);
+  const target = page.getByTestId("box-finder-target");
+  const look = async (query: string) => {
+    await page.getByRole("button", { name: /^(Change|Choose)/ }).click();
+    await page.getByLabel("Asset ID or location name").fill(query);
+  };
+  await look(locationName);
+  await page.getByRole("region").getByRole("button", { name: locationName }).click();
+  await expect(page).toHaveURL(/\?location=/);
+  await expect(target).toContainText(locationName);
+  await expect(back).toHaveAttribute("href", `/item/${itemId}`);
+  await look("000-012");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(page).toHaveURL(/\?asset=/);
+  await expect(back).toHaveAttribute("href", `/item/${itemId}`);
+  await page.reload();
+  await back.click();
+  await expect(page.getByRole("heading", { name: itemName, level: 1 })).toBeVisible();
+
+  // Opened as a page of its own, it leads nowhere back.
+  await page.goto("/box-finder");
+  await page.getByLabel("Asset ID or location name").fill(locationName);
+  await page.getByRole("region").getByRole("button", { name: locationName }).click();
+  await expect(target).toContainText(locationName);
+  await expect(page.locator("[data-back-link]")).toHaveCount(0);
+});
+
 test("a dismissed target picker can be opened again", async ({ page }) => {
   await page.addInitScript(installCamera);
   await login(page);

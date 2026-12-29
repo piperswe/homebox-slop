@@ -706,38 +706,30 @@ test.describe("a collection that changes under the page", () => {
     await expect(title(page, "Renamed in the first")).toBeVisible();
   });
 
-  test("a maintenance entry is created where its item was looked up", async ({ page }) => {
+  test("a maintenance entry is looked up, created and listed in the collection on screen", async ({ page }) => {
     const { session, first, second } = await twoCollections(page);
-    const inSecond = { Authorization: session.token, "X-Tenant": second };
-    const types: { id: string; isLocation: boolean }[] = await (
-      await page.request.get("/api/v1/entity-types", { headers: inSecond })
-    ).json();
-    const added = await page.request.post("/api/v1/entities", {
-      headers: inSecond,
-      data: { name: "Second's boiler", quantity: 1, entityTypeId: types.find(type => !type.isLocation)!.id },
-    });
-    expect(added.ok(), await added.text()).toBeTruthy();
+    const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+    const entityTypeId = types.find(type => !type.isLocation)!.id;
+    await send(page, session, "POST", "/entities", { name: "Boiler", quantity: 1, entityTypeId });
     await page.goto("/maintenance");
     await expect.poll(() => activeCollection(page)).toBe(first);
-    await expect(page.getByRole("combobox", { name: "Select Collection" })).toContainText("Switcher's Home");
-    const create = page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true });
-    const dialog = page.getByRole("dialog");
-    await create.click();
-    await expect(dialog).toBeVisible();
+    const picker = page.getByRole("combobox", { name: "Select Collection" });
+    await expect(picker).toContainText("Switcher's Home");
+    // Changed from outside, which the page does not follow until it is loaded again.
     await switchCollection(page, second);
-    await expect(dialog).toHaveCount(0);
+    await expect(picker).toContainText("Switcher's Home");
 
-    const tenants: Record<string, string | undefined> = {};
+    const tenants = new Set<string | undefined>();
     page.on("request", request => {
       const { pathname, searchParams } = new URL(request.url());
-      if (pathname === "/api/v1/entities" && searchParams.has("q")) tenants.search = request.headers()["x-tenant"];
-      if (request.method() === "POST" && pathname.endsWith("/maintenance"))
-        tenants.create = request.headers()["x-tenant"];
+      if ((pathname === "/api/v1/entities" && searchParams.has("q")) || pathname.endsWith("/maintenance"))
+        tenants.add(request.headers()["x-tenant"]);
     });
-    await create.click();
-    await fillMaintenance(page, "Second's boiler", "Bleed the boiler");
-    await expect(dialog).toHaveCount(0);
-    expect(tenants).toEqual({ search: second, create: second });
+    await page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+    await fillMaintenance(page, "Boiler", "Bleed the boiler");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("main").getByText("Bleed the boiler")).toBeVisible();
+    expect([...tenants]).toEqual([first]);
   });
 
   for (const kind of ["tag", "location"] as const) {
@@ -964,6 +956,53 @@ test.describe("a feature that is turned off", () => {
     await alert.getByRole("button", { name: "Try again" }).click();
     await expect(alert).toHaveCount(0);
   });
+});
+
+test("Maintenance entries cannot be started before the collection is known", async ({ page }) => {
+  const session = await register(page, "Maintainer");
+  await setSessionCookies(page, session);
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/v1/groups/all", async route => {
+    await release.promise;
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto("/maintenance");
+  const create = page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true });
+  await expect(create).toBeDisabled();
+  release.resolve();
+  await create.click();
+  await expect(page.getByRole("dialog").getByRole("combobox", { name: "Item" })).toBeVisible();
+});
+
+test("Maintenance tells items with the same name apart and finds one by its asset ID", async ({ page }) => {
+  const session = await register(page, "Maintainer");
+  await setSessionCookies(page, session);
+  const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+  const add = (name: string, isLocation: boolean, parentId?: string) =>
+    send(page, session, "POST", "/entities", {
+      name,
+      quantity: 1,
+      parentId,
+      entityTypeId: types.find(type => type.isLocation === isLocation)!.id,
+    });
+  const items: { assetId: string; id: string }[] = [];
+  for (const place of ["Boiler room", "Garden shed"]) {
+    const { id } = await add("Boiler", false, (await add(place, true)).id);
+    items.push(await send(page, session, "GET", `/entities/${id}`));
+  }
+  expect(items[0]!.assetId).not.toBe(items[1]!.assetId);
+  await page.goto("/maintenance");
+  await page.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+  const item = page.getByRole("dialog").getByRole("combobox", { name: "Item" });
+  await item.click();
+  const options = page.getByRole("option");
+  await expect(options).toHaveCount(2);
+  const labels = [`Boiler · #${items[0]!.assetId} · Boiler room`, `Boiler · #${items[1]!.assetId} · Garden shed`];
+  expect((await options.allTextContents()).map(text => text.trim()).sort()).toEqual(labels);
+  await page.getByPlaceholder("Type to search…").last().fill(items[1]!.assetId);
+  await expect(options).toHaveText([labels[1]!]);
+  await options.click();
+  await expect(item).toHaveText(labels[1]!);
 });
 
 for (const [width, height] of [

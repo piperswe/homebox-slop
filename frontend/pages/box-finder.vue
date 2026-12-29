@@ -16,7 +16,7 @@
       <header
         class="pointer-events-auto flex min-h-0 flex-col gap-2 overflow-y-auto bg-background/80 px-4 py-3 backdrop-blur-sm *:shrink-0 short:w-2/5 short:max-w-80"
       >
-        <AppPageHeader :title="t('box_finder.title')" :back="back" class="mb-0">
+        <AppPageHeader :title="t('box_finder.title')" :back="back || undefined" class="mb-0">
           <template #actions>
             <Button
               variant="ghost"
@@ -306,19 +306,37 @@
 
   function select(query: Record<string, string>) {
     panel.value = null;
-    void router.replace({ query });
+    lookFor(query);
+  }
+
+  /** Changes the target in place. Where the page was opened from stays with the history entry. */
+  function lookFor(query: Record<string, string>) {
+    void router.replace({ query, state: { boxFinderOpened: opened.value } });
   }
 
   function pick(index: number) {
-    void router.replace({ query: { item: param("item"), pick: String(index) } });
+    lookFor({ item: param("item"), pick: String(index) });
   }
 
   // Only an item or a location leads here; otherwise it was opened as a page of its own.
-  const back = computed(() => {
-    if (param("item")) return { to: `/item/${param("item")}`, label: t("global.item") };
-    if (param("location")) return { to: `/location/${param("location")}`, label: t("global.location") };
-    return undefined;
-  });
+  const opened = ref("");
+  watch(
+    () => route.fullPath,
+    () => {
+      const earlier: unknown = window.history.state?.boxFinderOpened;
+      if (typeof earlier === "string") opened.value = earlier;
+      else if (param("item")) opened.value = `/item/${param("item")}`;
+      else opened.value = param("location") && `/location/${param("location")}`;
+    },
+    { immediate: true }
+  );
+  const back = computed(
+    () =>
+      opened.value && {
+        to: opened.value,
+        label: t(opened.value.startsWith("/item/") ? "global.item" : "global.location"),
+      }
+  );
 
   const overlayEscapes = new WeakSet<KeyboardEvent>();
   useEventListener(

@@ -33,8 +33,12 @@ describe("ids", () => {
 
   test("every accepted spelling of an ID is compared as the server writes it", () => {
     const id = "0d562ec8-8e3f-4e96-9c97-62cf8ea9376c";
-    for (const spelling of [id, id.toUpperCase(), id.replaceAll("-", ""), id.replaceAll("-", "").toUpperCase()])
+    const bare = id.replaceAll("-", "");
+    for (const spelling of [id, id.toUpperCase(), bare, bare.toUpperCase(), `{${id}}`, `urn:uuid:${id}`]) {
+      expect(isRecordId(spelling), spelling).toBe(true);
       expect(canonicalRecordId(spelling)).toBe(id);
+    }
+    for (const wrong of [`{${bare}}`, `urn:uuid:${bare}`, `{${id}`]) expect(isRecordId(wrong), wrong).toBe(false);
     expect(canonicalRecordId("Undefined")).toBe("Undefined");
   });
 
