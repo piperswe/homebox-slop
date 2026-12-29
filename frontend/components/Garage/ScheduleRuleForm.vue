@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import { useI18n } from "vue-i18n";
@@ -104,9 +106,11 @@
       /></label>
       <label class="grid gap-1"
         >{{ t("garage.schedules.trigger") }}
-        <select v-model="draft.mode" class="h-9 rounded-md border bg-background px-2" @change="triggerChanged">
-          <option v-for="mode in modes" :key="mode" :value="mode">{{ t(`garage.schedules.mode.${mode}`) }}</option>
-        </select>
+        <FormSelect
+          v-model="draft.mode"
+          :options="modes.map(mode => ({ value: mode, label: t(`garage.schedules.mode.${mode}`) }))"
+          @change="triggerChanged()"
+        />
       </label>
       <div class="space-y-2">
         <label class="grid gap-1">
@@ -114,37 +118,43 @@
           <Input v-model="query" type="search" />
         </label>
         <label class="flex items-center gap-2 text-sm">
-          <input v-model="includeAll" type="checkbox" />{{ t("service_log.all_operations") }}
+          <Checkbox v-model="includeAll" />{{ t("service_log.all_operations") }}
         </label>
       </div>
       <label class="grid gap-1"
         >{{ t("garage.schedules.operation") }}
-        <select
+        <FormSelect
           v-model="draft.target.operation"
-          class="h-9 rounded-md border bg-background px-2"
           required
-          @change="operationChanged"
-        >
-          <option value="" disabled>{{ t("garage.schedules.select_operation") }}</option>
-          <option
-            v-if="draft.target.operation && !filtered.some(op => op.key === draft.target.operation)"
-            :value="draft.target.operation"
-          >
-            {{ selectedOperation ? operationLabel(selectedOperation, selectedOperation) : draft.target.operation }}
-          </option>
-          <option v-for="op in filtered" :key="op.key" :value="op.key">
-            {{ operationLabel(op, op) }}
-          </option>
-        </select>
+          :options="[
+            { value: '', label: t('garage.schedules.select_operation'), disabled: true },
+            ...(draft.target.operation && !filtered.some(op => op.key === draft.target.operation)
+              ? [
+                  {
+                    value: draft.target.operation,
+                    label: selectedOperation
+                      ? operationLabel(selectedOperation, selectedOperation)
+                      : draft.target.operation,
+                  },
+                ]
+              : []),
+            ...filtered.map(op => ({ value: op.key, label: operationLabel(op, op) })),
+          ]"
+          @change="operationChanged()"
+        />
       </label>
       <label class="grid gap-1"
         >{{ t("garage.schedules.target") }}
-        <select v-model="draft.target.roleId" class="h-9 rounded-md border bg-background px-2">
-          <option :value="wholeItemRole">{{ t("garage.schedules.whole_item") }}</option>
-          <option v-for="role in selectableRoles" :key="role.id" :value="role.id">
-            {{ role.name }}{{ role.position ? ` · ${role.position}` : "" }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.target.roleId"
+          :options="[
+            { value: wholeItemRole, label: t('garage.schedules.whole_item') },
+            ...selectableRoles.map(role => ({
+              value: role.id,
+              label: `${role.name}${role.position ? ` · ${role.position}` : ''}`,
+            })),
+          ]"
+        />
       </label>
       <label class="grid gap-1"
         >{{ t("garage.schedules.effective_from") }}<Input v-model="draft.effectiveFrom" type="date"
@@ -165,11 +175,14 @@
           /></label>
           <label class="grid gap-1"
             >{{ t("garage.schedules.starting_phase") }}
-            <select v-model="draft.baselinePhase" class="h-9 rounded-md border bg-background px-2">
-              <option value="">{{ t("garage.schedules.unknown") }}</option>
-              <option value="initial">{{ t("garage.schedules.variant.initial") }}</option>
-              <option value="subsequent">{{ t("garage.schedules.variant.subsequent") }}</option>
-            </select>
+            <FormSelect
+              v-model="draft.baselinePhase"
+              :options="[
+                { value: '', label: t('garage.schedules.unknown') },
+                { value: 'initial', label: t('garage.schedules.variant.initial') },
+                { value: 'subsequent', label: t('garage.schedules.variant.subsequent') },
+              ]"
+            />
           </label>
           <label v-if="draft.mode === 'fixed'" class="grid gap-1"
             >{{ t("garage.schedules.early_days")
@@ -216,14 +229,14 @@
           /></label>
           <label class="grid gap-1"
             >{{ t("garage.schedules.meter") }}
-            <select
+            <FormSelect
               v-model="limit.meterId"
-              class="h-9 rounded-md border bg-background px-2"
+              :options="[
+                { value: undefined, label: t('garage.schedules.no_meter') },
+                ...(meters?.meters ?? []).map(meter => ({ value: meter.id, label: meter.name })),
+              ]"
               @change="meterChanged(limit)"
-            >
-              <option :value="undefined">{{ t("garage.schedules.no_meter") }}</option>
-              <option v-for="meter in meters?.meters" :key="meter.id" :value="meter.id">{{ meter.name }}</option>
-            </select>
+            />
           </label>
           <template v-if="limit.meterId">
             <label class="grid gap-1"
@@ -231,15 +244,16 @@
             /></label>
             <label class="grid gap-1"
               >{{ t("garage.schedules.unit") }}
-              <select v-model="limit.unit" class="h-9 rounded-md border bg-background px-2" required>
-                <option
-                  v-for="unit in meters?.units.filter(unit => unit.dimension === limit.dimension)"
-                  :key="unit.key"
-                  :value="unit.key"
-                >
-                  {{ unit.key }}
-                </option>
-              </select>
+              <FormSelect
+                v-model="limit.unit"
+                required
+                :options="
+                  (meters?.units.filter(unit => unit.dimension === limit.dimension) ?? []).map(unit => ({
+                    value: unit.key,
+                    label: unit.key,
+                  }))
+                "
+              />
             </label>
             <label class="grid gap-1"
               >{{ t("garage.schedules.lead_usage") }}<Input v-model="limit.leadUsage" inputmode="decimal"
@@ -317,15 +331,15 @@
       /></label>
       <label class="grid gap-1"
         >{{ t("garage.schedules.comparison") }}
-        <select v-model="draft.conditionComparison" class="h-9 rounded-md border bg-background px-2">
-          <option
-            v-for="comparison in Object.values(GarageServiceConditionComparison)"
-            :key="comparison"
-            :value="comparison"
-          >
-            {{ t(`garage.schedules.comparison_type.${comparison}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.conditionComparison"
+          :options="
+            Object.values(GarageServiceConditionComparison).map(comparison => ({
+              value: comparison,
+              label: t(`garage.schedules.comparison_type.${comparison}`),
+            }))
+          "
+        />
       </label>
       <template v-if="draft.conditionComparison !== 'reported_due'">
         <label class="grid gap-1"
@@ -358,13 +372,13 @@
       /></label>
     </div>
     <label class="flex items-center gap-2"
-      ><input v-model="draft.confirmed" type="checkbox" />{{ t("garage.schedules.confirm_intervals") }}</label
+      ><Checkbox v-model="draft.confirmed" />{{ t("garage.schedules.confirm_intervals") }}</label
     >
     <label class="flex items-center gap-2"
-      ><input v-model="draft.ridingOnly" type="checkbox" />{{ t("garage.schedules.riding_only") }}</label
+      ><Checkbox v-model="draft.ridingOnly" />{{ t("garage.schedules.riding_only") }}</label
     >
     <label v-if="draft.expectedRevision" class="flex items-center gap-2"
-      ><input v-model="draft.retired" type="checkbox" />{{ t("garage.schedules.retire_rule") }}</label
+      ><Checkbox v-model="draft.retired" />{{ t("garage.schedules.retire_rule") }}</label
     >
     <div class="flex flex-wrap gap-2">
       <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button>

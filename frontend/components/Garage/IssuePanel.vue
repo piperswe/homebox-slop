@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -412,7 +414,14 @@
     <div class="flex flex-wrap items-center gap-2">
       <p v-if="data" class="mr-auto font-medium">{{ $t("garage.issues.open_count", data.openCount) }}</p>
       <label class="flex min-h-9 items-center gap-2 text-sm">
-        <input v-model="openOnly" type="checkbox" :disabled="busy" @change="load()" />
+        <Checkbox
+          :model-value="openOnly"
+          :disabled="busy"
+          @update:model-value="
+            openOnly = $event === true;
+            load();
+          "
+        />
         {{ $t("garage.issues.open_only") }}
       </label>
       <Button v-if="canWrite" type="button" :disabled="busy" @click="edit()">{{ $t("garage.issues.add") }}</Button>
@@ -590,18 +599,22 @@
         /></label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.severity_label") }}
-          <select v-model="draft.severity" class="h-9 rounded-md border bg-background px-2">
-            <option v-for="level in ['low', 'moderate', 'high', 'critical']" :key="level" :value="level">
-              {{ $t(`garage.issues.severity.${level}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.severity"
+            :options="
+              ['low', 'moderate', 'high', 'critical'].map(level => ({
+                value: level,
+                label: $t(`garage.issues.severity.${level}`),
+              }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.first_date") }} <Input v-model="draft.firstDate" type="date"
         /></label>
         <label class="grid gap-1 text-sm sm:col-span-2"
           >{{ $t("garage.issues.symptoms") }}
-          <textarea v-model="draft.symptoms" maxlength="4000" rows="3" class="rounded-md border bg-background p-2" />
+          <textarea v-model="draft.symptoms" maxlength="4000" rows="3" class="form-field" />
         </label>
       </div>
       <template v-else-if="observation">
@@ -619,51 +632,44 @@
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.symptoms") }}
-            <textarea
-              v-model="observation.symptoms"
-              maxlength="4000"
-              rows="2"
-              class="rounded-md border bg-background p-2"
-            />
+            <textarea v-model="observation.symptoms" maxlength="4000" rows="2" class="form-field" />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.finding") }}
-            <textarea
-              v-model="observation.finding"
-              maxlength="4000"
-              rows="2"
-              class="rounded-md border bg-background p-2"
-            />
+            <textarea v-model="observation.finding" maxlength="4000" rows="2" class="form-field" />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.codes") }} <Input v-model="codes" maxlength="1500"
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.private_notes") }}
-            <textarea
-              v-model="observation.privateNotes"
-              maxlength="4000"
-              rows="2"
-              class="rounded-md border bg-background p-2"
-            />
+            <textarea v-model="observation.privateNotes" maxlength="4000" rows="2" class="form-field" />
           </label>
         </div>
         <div v-if="meters.length" class="grid gap-2 sm:grid-cols-2">
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.select_meter") }}
-            <select v-model="meter" class="h-9 rounded-md border bg-background px-2" @change="loadReadings()">
-              <option value="">{{ $t("garage.issues.no_reading") }}</option>
-              <option v-for="record in meters" :key="record.id" :value="record.id">{{ record.name }}</option>
-            </select>
+            <FormSelect
+              v-model="meter"
+              :options="[
+                { value: '', label: $t('garage.issues.no_reading') },
+                ...meters.map(record => ({ value: record.id, label: record.name })),
+              ]"
+              @change="loadReadings()"
+            />
           </label>
           <label v-if="meter" class="grid gap-1 text-sm"
             >{{ $t("garage.issues.reading") }}
-            <select v-model="observation.readingId" class="h-9 rounded-md border bg-background px-2">
-              <option :value="undefined">{{ $t("garage.issues.no_reading") }}</option>
-              <option v-for="reading in readings" :key="reading.id" :value="reading.id">
-                {{ usageDate(reading.at.date, locale) }} · {{ reading.rawValue }} {{ reading.unit }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="observation.readingId"
+              :options="[
+                { value: undefined, label: $t('garage.issues.no_reading') },
+                ...readings.map(reading => ({
+                  value: reading.id,
+                  label: `${usageDate(reading.at.date, locale)} · ${reading.rawValue} ${reading.unit}`,
+                })),
+              ]"
+            />
           </label>
           <Button
             v-if="readingCursor"
@@ -687,12 +693,14 @@
       <template v-else-if="action === 'visit'">
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.recorded_visit") }}
-          <select v-model="visitId" required class="h-9 rounded-md border bg-background px-2">
-            <option value="" disabled>{{ $t("garage.issues.select_visit") }}</option>
-            <option v-for="visit in visits" :key="visit.id" :value="visit.id">
-              {{ usageDate(visit.date, locale) }} · {{ visit.title }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="visitId"
+            required
+            :options="[
+              { value: '', label: $t('garage.issues.select_visit'), disabled: true },
+              ...visits.map(visit => ({ value: visit.id, label: `${usageDate(visit.date, locale)} · ${visit.title}` })),
+            ]"
+          />
         </label>
         <Button
           v-if="visitsCursor"
@@ -704,18 +712,20 @@
         >
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.private_notes") }}
-          <textarea v-model="notes" maxlength="4000" rows="2" class="rounded-md border bg-background p-2" />
+          <textarea v-model="notes" maxlength="4000" rows="2" class="form-field" />
         </label>
       </template>
       <template v-else-if="action === 'state'">
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.new_state") }}
-          <select v-model="state" required class="h-9 rounded-md border bg-background px-2">
-            <option :value="undefined" disabled>{{ $t("garage.issues.select_state") }}</option>
-            <option v-for="choice in allowedStates" :key="choice" :value="choice">
-              {{ $t(`garage.issues.state.${choice}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="state"
+            required
+            :options="[
+              { value: undefined, label: $t('garage.issues.select_state'), disabled: true },
+              ...allowedStates.map(choice => ({ value: choice, label: $t(`garage.issues.state.${choice}`) })),
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.private_notes") }}
@@ -724,7 +734,7 @@
             :required="state === 'resolved' || state === 'reopened'"
             maxlength="4000"
             rows="2"
-            class="rounded-md border bg-background p-2"
+            class="form-field"
           />
         </label>
       </template>
@@ -736,7 +746,7 @@
           >{{ $t("garage.issues.due_date") }} <Input v-model="followup.dueDate" type="date" required
         /></label>
         <label v-if="followupId" class="flex min-h-9 items-center gap-2 text-sm"
-          ><input v-model="followup.closed" type="checkbox" /> {{ $t("garage.issues.close_followup") }}</label
+          ><Checkbox v-model="followup.closed" /> {{ $t("garage.issues.close_followup") }}</label
         >
       </div>
       <div class="flex flex-wrap gap-2">

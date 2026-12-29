@@ -9,6 +9,9 @@ export interface FormSelectOption<T = FormSelectValue> {
   group?: string;
 }
 
+/** What an option for a field of type T can hold: also the text of a string enum, or "" for none. */
+export type FormSelectChoice<T> = T | (T extends string ? `${T}` | "" : never);
+
 /**
  * The string that stands for a value inside the shared Select. That component
  * refuses "" as an item value and cannot tell null from undefined, so the type

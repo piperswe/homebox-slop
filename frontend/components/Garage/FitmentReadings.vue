@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import type { InstallationReadingInput, MeterSummary, ReadingView } from "~/lib/api/types/data-contracts";
@@ -106,23 +107,27 @@
     <p v-if="loadError" role="alert" class="text-sm text-destructive">{{ t("garage_parts.readings_load_error") }}</p>
     <label v-if="meters.length" class="grid gap-1 text-sm">
       {{ t("garage_parts.host_meter") }}
-      <select v-model="meter" class="rounded-md border bg-background p-2">
-        <option value="">{{ t("service_log.choose") }}</option>
-        <option v-for="option in meters" :key="option.id" :value="option.id">{{ option.name }}</option>
-      </select>
+      <FormSelect
+        v-model="meter"
+        :options="[
+          { value: '', label: t('service_log.choose') },
+          ...meters.map(option => ({ value: option.id, label: option.name })),
+        ]"
+      />
     </label>
     <label v-if="meter && observations.length" class="grid gap-1 text-sm">
       {{ t("garage_parts.confirmed_reading") }}
-      <select
-        :value="readings.find(row => row.meterId === meter)?.readingId ?? ''"
-        class="rounded-md border bg-background p-2"
-        @change="selectReading(($event.target as HTMLSelectElement).value)"
-      >
-        <option value="">{{ t("service_log.choose") }}</option>
-        <option v-for="row in observations" :key="row.id" :value="row.id">
-          {{ row.display }} · {{ row.at.time || t("garage_parts.event_order") + " " + row.at.order }}
-        </option>
-      </select>
+      <FormSelect
+        :model-value="readings.find(row => row.meterId === meter)?.readingId ?? ''"
+        :options="[
+          { value: '', label: t('service_log.choose') },
+          ...observations.map(row => ({
+            value: row.id,
+            label: `${row.display} · ${row.at.time || t('garage_parts.event_order') + ' ' + row.at.order}`,
+          })),
+        ]"
+        @update:model-value="selectReading($event)"
+      />
     </label>
     <p
       v-if="

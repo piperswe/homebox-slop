@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -500,11 +501,10 @@
         /></label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.status") }}
-          <select v-model="project.status" class="h-9 rounded-md border bg-background px-2">
-            <option v-for="status in statuses" :key="status" :value="status">
-              {{ $t(`garage.issues.project_status.${status}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="project.status"
+            :options="statuses.map(status => ({ value: status, label: $t(`garage.issues.project_status.${status}`) }))"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.project_budget", { currency: projectCurrency }) }}
@@ -512,12 +512,7 @@
         /></label>
         <label class="grid gap-1 text-sm sm:col-span-2"
           >{{ $t("garage.issues.private_notes") }}
-          <textarea
-            v-model="project.privateNotes"
-            maxlength="4000"
-            rows="2"
-            class="rounded-md border bg-background p-2"
-          />
+          <textarea v-model="project.privateNotes" maxlength="4000" rows="2" class="form-field" />
         </label>
       </div>
       <template v-else-if="task">
@@ -531,23 +526,20 @@
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.phase_label") }}
-            <select v-model="task.phase" class="h-9 rounded-md border bg-background px-2">
-              <option v-for="phase in phases" :key="phase" :value="phase">
-                {{ $t(`garage.issues.phase.${phase}`) }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="task.phase"
+              :options="phases.map(phase => ({ value: phase, label: $t(`garage.issues.phase.${phase}`) }))"
+            />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.status") }}
-            <select
+            <FormSelect
               v-model="task.status"
-              class="h-9 rounded-md border bg-background px-2"
+              :options="
+                statuses.map(status => ({ value: status, label: $t(`garage.issues.project_status.${status}`) }))
+              "
               @change="task.progress = task.status === 'completed' ? 100 : Math.min(task.progress, 99)"
-            >
-              <option v-for="status in statuses" :key="status" :value="status">
-                {{ $t(`garage.issues.project_status.${status}`) }}
-              </option>
-            </select>
+            />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.progress") }}
@@ -570,16 +562,11 @@
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.task_field.reversal") }}
-            <textarea v-model="task.reversal" maxlength="4000" rows="2" class="rounded-md border bg-background p-2" />
+            <textarea v-model="task.reversal" maxlength="4000" rows="2" class="form-field" />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.private_notes") }}
-            <textarea
-              v-model="task.privateNotes"
-              maxlength="4000"
-              rows="2"
-              class="rounded-md border bg-background p-2"
-            />
+            <textarea v-model="task.privateNotes" maxlength="4000" rows="2" class="form-field" />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.estimate") }} ({{ taskCurrency }}) <Input v-model="estimate" inputmode="decimal"
@@ -590,13 +577,16 @@
           <div class="space-y-1">
             <label class="grid gap-1 text-sm"
               >{{ $t("garage.issues.issue_label") }}
-              <select v-model="task.issueId" class="h-9 rounded-md border bg-background px-2">
-                <option :value="undefined">{{ $t("garage.issues.no_link") }}</option>
-                <option v-if="task.issueId && !issues.some(issue => issue.id === task?.issueId)" :value="task.issueId">
-                  {{ $t("garage.issues.linked_record") }}
-                </option>
-                <option v-for="issue in issues" :key="issue.id" :value="issue.id">{{ issue.title }}</option>
-              </select>
+              <FormSelect
+                v-model="task.issueId"
+                :options="[
+                  { value: undefined, label: $t('garage.issues.no_link') },
+                  ...(task.issueId && !issues.some(issue => issue.id === task?.issueId)
+                    ? [{ value: task.issueId, label: $t('garage.issues.linked_record') }]
+                    : []),
+                  ...issues.map(issue => ({ value: issue.id, label: issue.title })),
+                ]"
+              />
             </label>
             <Button
               v-if="issueCursor"
@@ -611,15 +601,19 @@
           <div class="space-y-1">
             <label class="grid gap-1 text-sm"
               >{{ $t("garage.issues.recorded_visit") }}
-              <select v-model="task.visitId" class="h-9 rounded-md border bg-background px-2">
-                <option :value="undefined">{{ $t("garage.issues.no_link") }}</option>
-                <option v-if="task.visitId && !visits.some(visit => visit.id === task?.visitId)" :value="task.visitId">
-                  {{ $t("garage.issues.linked_record") }}
-                </option>
-                <option v-for="visit in visits" :key="visit.id" :value="visit.id">
-                  {{ usageDate(visit.date, locale) }} · {{ visit.title }}
-                </option>
-              </select>
+              <FormSelect
+                v-model="task.visitId"
+                :options="[
+                  { value: undefined, label: $t('garage.issues.no_link') },
+                  ...(task.visitId && !visits.some(visit => visit.id === task?.visitId)
+                    ? [{ value: task.visitId, label: $t('garage.issues.linked_record') }]
+                    : []),
+                  ...visits.map(visit => ({
+                    value: visit.id,
+                    label: `${usageDate(visit.date, locale)} · ${visit.title}`,
+                  })),
+                ]"
+              />
             </label>
             <Button
               v-if="visitCursor"
@@ -642,13 +636,16 @@
             <p v-if="searchErrors.part" role="alert">{{ t("garage.issues.request_error") }}</p>
             <label class="grid gap-1 text-sm"
               >{{ $t("garage.issues.inventory_part") }}
-              <select v-model="task.partId" class="h-9 rounded-md border bg-background px-2">
-                <option :value="undefined">{{ $t("garage.issues.no_link") }}</option>
-                <option v-if="task.partId && !parts.some(part => part.id === task?.partId)" :value="task.partId">
-                  {{ $t("garage.issues.linked_record") }}
-                </option>
-                <option v-for="part in parts" :key="part.id" :value="part.id">{{ part.name }}</option>
-              </select>
+              <FormSelect
+                v-model="task.partId"
+                :options="[
+                  { value: undefined, label: $t('garage.issues.no_link') },
+                  ...(task.partId && !parts.some(part => part.id === task?.partId)
+                    ? [{ value: task.partId, label: $t('garage.issues.linked_record') }]
+                    : []),
+                  ...parts.map(part => ({ value: part.id, label: part.name })),
+                ]"
+              />
             </label>
           </div>
           <div class="space-y-1">
@@ -662,18 +659,16 @@
             <p v-if="searchErrors.location" role="alert">{{ t("garage.issues.request_error") }}</p>
             <label class="grid gap-1 text-sm"
               >{{ $t("global.location") }}
-              <select v-model="task.locationId" class="h-9 rounded-md border bg-background px-2">
-                <option :value="undefined">{{ $t("garage.issues.no_link") }}</option>
-                <option
-                  v-if="task.locationId && !locations.some(location => location.id === task?.locationId)"
-                  :value="task.locationId"
-                >
-                  {{ $t("garage.issues.linked_record") }}
-                </option>
-                <option v-for="location in locations" :key="location.id" :value="location.id">
-                  {{ location.name }}
-                </option>
-              </select>
+              <FormSelect
+                v-model="task.locationId"
+                :options="[
+                  { value: undefined, label: $t('garage.issues.no_link') },
+                  ...(task.locationId && !locations.some(location => location.id === task?.locationId)
+                    ? [{ value: task.locationId, label: $t('garage.issues.linked_record') }]
+                    : []),
+                  ...locations.map(location => ({ value: location.id, label: location.name })),
+                ]"
+              />
             </label>
           </div>
         </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "@/components/ui/button";
@@ -353,17 +355,17 @@
         /></label>
         <label v-if="!linkedRenewal" class="grid gap-1 text-sm">
           {{ $t("garage.ownership.warranty_kind") }}
-          <select v-model="draft.kind" :disabled="Boolean(sourceId)" class="rounded-md border bg-background p-2">
-            <option v-for="kind in kinds" :key="kind" :value="kind">
-              {{ $t(`garage.ownership.coverage_kinds.${kind}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.kind"
+            :disabled="Boolean(sourceId)"
+            :options="kinds.map(kind => ({ value: kind, label: $t(`garage.ownership.coverage_kinds.${kind}`) }))"
+          />
         </label>
         <label v-if="!linkedRenewal" class="grid gap-1 text-sm"
           >{{ $t("garage.ownership.starts_on") }}<Input v-model="draft.startsOn" type="date"
         /></label>
         <label class="flex items-center gap-2 text-sm"
-          ><input v-model="draft.lifetime" type="checkbox" />{{ $t("garage.ownership.lifetime") }}</label
+          ><Checkbox v-model="draft.lifetime" />{{ $t("garage.ownership.lifetime") }}</label
         >
         <template v-if="!draft.lifetime">
           <label class="grid gap-1 text-sm"
@@ -380,27 +382,33 @@
             /></label>
             <label class="grid gap-1 text-sm">
               {{ $t("garage.ownership.usage_source") }}
-              <select v-model="draft.usageSource" class="rounded-md border bg-background p-2" @change="changeSource">
-                <option value="">{{ $t("garage.ownership.no_usage_limit") }}</option>
-                <option value="meter">{{ $t("garage.ownership.usage_meter") }}</option>
-                <option v-if="ownership.mountedDistanceAllowed" value="mounted">
-                  {{ $t("garage.ownership.usage_mounted") }}
-                </option>
-              </select>
+              <FormSelect
+                v-model="draft.usageSource"
+                :options="[
+                  { value: '', label: $t('garage.ownership.no_usage_limit') },
+                  { value: 'meter', label: $t('garage.ownership.usage_meter') },
+                  ...(ownership.mountedDistanceAllowed
+                    ? [{ value: 'mounted', label: $t('garage.ownership.usage_mounted') }]
+                    : []),
+                ]"
+                @change="changeSource()"
+              />
             </label>
             <template v-if="draft.usageSource">
               <div v-if="draft.usageSource === 'meter'" class="space-y-2">
                 <label class="grid gap-1 text-sm">
                   {{ $t("garage.ownership.meter") }}
-                  <select v-model="draft.meterId" class="rounded-md border bg-background p-2" @change="changeMeter">
-                    <option :value="null">{{ $t("garage.missing") }}</option>
-                    <option v-if="draft.meterId && !listedMeter" :value="draft.meterId">
-                      {{ $t("garage.ownership.current_meter") }}
-                    </option>
-                    <option v-for="meter in meters?.meters ?? []" :key="meter.id" :value="meter.id">
-                      {{ meter.name }}
-                    </option>
-                  </select>
+                  <FormSelect
+                    v-model="draft.meterId"
+                    :options="[
+                      { value: null, label: $t('garage.missing') },
+                      ...(draft.meterId && !listedMeter
+                        ? [{ value: draft.meterId, label: $t('garage.ownership.current_meter') }]
+                        : []),
+                      ...(meters?.meters ?? []).map(meter => ({ value: meter.id, label: meter.name })),
+                    ]"
+                    @change="changeMeter()"
+                  />
                 </label>
                 <Button
                   v-if="meters?.nextCursor && !metersFailed"
@@ -415,10 +423,14 @@
               </div>
               <label v-if="draft.usageSource === 'meter'" class="grid gap-1 text-sm">
                 {{ $t("garage.ownership.usage_mode") }}
-                <select v-model="draft.usageMode" class="rounded-md border bg-background p-2" @change="loadReadings()">
-                  <option value="relative">{{ $t("garage.ownership.usage_relative") }}</option>
-                  <option value="absolute">{{ $t("garage.ownership.usage_absolute") }}</option>
-                </select>
+                <FormSelect
+                  v-model="draft.usageMode"
+                  :options="[
+                    { value: 'relative', label: $t('garage.ownership.usage_relative') },
+                    { value: 'absolute', label: $t('garage.ownership.usage_absolute') },
+                  ]"
+                  @change="loadReadings()"
+                />
               </label>
               <label class="grid gap-1 text-sm"
                 >{{ $t("garage.ownership.usage_limit")
@@ -426,33 +438,35 @@
               /></label>
               <label class="grid gap-1 text-sm">
                 {{ $t("garage.ownership.usage_unit") }}
-                <select v-model="draft.usageUnit" required class="rounded-md border bg-background p-2">
-                  <option
-                    v-if="draft.usageUnit && !units.some(unit => unit.key === draft?.usageUnit)"
-                    :value="draft.usageUnit"
-                  >
-                    {{ draft.usageUnit }}
-                  </option>
-                  <option v-for="unit in units" :key="unit.key" :value="unit.key">{{ unit.key }}</option>
-                </select>
+                <FormSelect
+                  v-model="draft.usageUnit"
+                  required
+                  :options="[
+                    ...(draft.usageUnit && !units.some(unit => unit.key === draft?.usageUnit)
+                      ? [{ value: draft.usageUnit, label: draft.usageUnit }]
+                      : []),
+                    ...units.map(unit => ({ value: unit.key, label: unit.key })),
+                  ]"
+                />
               </label>
               <label
                 v-if="draft.usageSource === 'meter' && draft.usageMode === 'relative' && draft.meterId"
                 class="grid gap-1 text-sm"
               >
                 {{ $t("garage.ownership.baseline") }}
-                <select v-model="draft.baselineReadingId" class="rounded-md border bg-background p-2">
-                  <option :value="null">{{ $t("garage.ownership.unknown_baseline") }}</option>
-                  <option
-                    v-if="draft.baselineReadingId && !readings.some(reading => reading.id === draft?.baselineReadingId)"
-                    :value="draft.baselineReadingId"
-                  >
-                    {{ $t("garage.ownership.current_baseline") }}
-                  </option>
-                  <option v-for="reading in readings" :key="reading.id" :value="reading.id">
-                    {{ reading.at.date }} · {{ reading.rawValue }} {{ reading.unit }}
-                  </option>
-                </select>
+                <FormSelect
+                  v-model="draft.baselineReadingId"
+                  :options="[
+                    { value: null, label: $t('garage.ownership.unknown_baseline') },
+                    ...(draft.baselineReadingId && !readings.some(reading => reading.id === draft?.baselineReadingId)
+                      ? [{ value: draft.baselineReadingId, label: $t('garage.ownership.current_baseline') }]
+                      : []),
+                    ...readings.map(reading => ({
+                      value: reading.id,
+                      label: `${reading.at.date} · ${reading.rawValue} ${reading.unit}`,
+                    })),
+                  ]"
+                />
                 <Button
                   v-if="readingCursor"
                   type="button"
@@ -471,14 +485,12 @@
                 </Button>
               </p>
               <label class="flex items-center gap-2 text-sm"
-                ><input v-model="draft.usageInclusive" type="checkbox" />{{
-                  $t("garage.ownership.usage_inclusive")
-                }}</label
+                ><Checkbox v-model="draft.usageInclusive" />{{ $t("garage.ownership.usage_inclusive") }}</label
               >
             </template>
           </template>
           <label class="flex items-center gap-2 text-sm"
-            ><input v-model="draft.remind" type="checkbox" />{{ $t("garage.ownership.send_reminder") }}</label
+            ><Checkbox v-model="draft.remind" />{{ $t("garage.ownership.send_reminder") }}</label
           >
         </template>
         <label v-for="field in textFields" :key="field.key" class="grid gap-1 text-sm">
@@ -487,15 +499,11 @@
         </label>
         <label class="grid gap-1 text-sm md:col-span-2">
           {{ $t("garage.ownership.exclusions") }}
-          <textarea v-model="draft.exclusions" maxlength="2500" class="rounded-md border bg-background p-2" />
+          <textarea v-model="draft.exclusions" maxlength="2500" class="form-field" />
         </label>
         <label class="grid gap-1 text-sm md:col-span-2">
           {{ $t("garage.ownership.notes") }}
-          <textarea
-            v-model="draft.notes"
-            :maxlength="linkedRenewal ? 1000 : 2500"
-            class="rounded-md border bg-background p-2"
-          />
+          <textarea v-model="draft.notes" :maxlength="linkedRenewal ? 1000 : 2500" class="form-field" />
         </label>
       </fieldset>
       <div class="flex gap-2">

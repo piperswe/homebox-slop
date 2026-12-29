@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { toggled } from "~/lib/form-select";
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import { inputUsageDecimal } from "~/lib/garage-usage";
@@ -208,7 +211,6 @@
       !rows.value.some(row => row.selected && row.kind === "disposition" && !row.dispositionReviewed)
   );
   const appointment = computed(() => props.appointments.find(entry => entry.id === appointmentID.value));
-  const inputClass = "min-w-0 rounded-md border bg-background px-3 py-2 text-sm";
   const serviceChoices = computed(() =>
     props.operations.filter(op => !op.retired && !op.fields?.some(f => f.required))
   );
@@ -517,11 +519,7 @@
         <p v-if="!rows.length" role="status">{{ t("capture.no_rows") }}</p>
         <div v-for="row in rows" :key="row.number" class="space-y-2 rounded-md border p-3">
           <label class="flex items-center gap-2">
-            <input
-              v-model="row.selected"
-              type="checkbox"
-              :disabled="row.kind === 'disposition' && Boolean(row.problems?.length)"
-            />
+            <Checkbox v-model="row.selected" :disabled="row.kind === 'disposition' && Boolean(row.problems?.length)" />
             {{ t("capture.row", { row: row.number }) }}
           </label>
           <ul v-if="row.problems?.length" class="list-disc pl-5 text-sm">
@@ -542,7 +540,7 @@
             <template v-if="row.selected">
               <p>{{ t("ownership.disposition.import_notice") }}</p>
               <label class="flex items-center gap-2">
-                <input v-model="row.dispositionReviewed" type="checkbox" />
+                <Checkbox v-model="row.dispositionReviewed" />
                 {{ t("ownership.disposition.review") }}
               </label>
             </template>
@@ -553,38 +551,44 @@
           <div v-else class="grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1"
               >{{ t("capture.record") }}
-              <select v-model="row.kind" :class="inputClass">
-                <option value="reading">{{ t("capture.reading") }}</option>
-                <option value="history">{{ t("service_log.historical") }}</option>
-              </select>
+              <FormSelect
+                v-model="row.kind"
+                :options="[
+                  { value: 'reading', label: t('capture.reading') },
+                  { value: 'history', label: t('service_log.historical') },
+                ]"
+              />
             </label>
             <label class="grid gap-1"
-              >{{ t("capture.date") }}<input v-model="row.date" type="date" :class="inputClass"
+              >{{ t("capture.date") }}<input v-model="row.date" type="date" class="form-field"
             /></label>
             <template v-if="row.kind === 'reading'">
               <label class="grid gap-1"
                 >{{ t("capture.value")
-                }}<input v-model="row.value" inputmode="decimal" maxlength="20" :class="inputClass"
+                }}<input v-model="row.value" inputmode="decimal" maxlength="20" class="form-field"
               /></label>
               <label class="grid gap-1"
                 >{{ t("service_log.unit") }}
-                <select v-model="row.unit" :class="inputClass">
-                  <option value="">—</option>
-                  <option>mi</option>
-                  <option>km</option>
-                </select>
+                <FormSelect
+                  v-model="row.unit"
+                  :options="[
+                    { value: '', label: '—' },
+                    { value: 'mi', label: 'mi' },
+                    { value: 'km', label: 'km' },
+                  ]"
+                />
               </label>
               <label class="grid gap-1"
                 >{{ t("service_log.reading_order")
-                }}<input v-model.number="row.order" type="number" min="1" max="1000000" :class="inputClass"
+                }}<input v-model.number="row.order" type="number" min="1" max="1000000" class="form-field"
               /></label>
             </template>
             <template v-else>
               <label class="grid gap-1"
-                >{{ t("service_log.title") }}<input v-model="row.title" maxlength="255" :class="inputClass"
+                >{{ t("service_log.title") }}<input v-model="row.title" maxlength="255" class="form-field"
               /></label>
               <label class="grid gap-1"
-                >{{ t("service_log.notes") }}<input v-model="row.notes" maxlength="1000" :class="inputClass"
+                >{{ t("service_log.notes") }}<input v-model="row.notes" maxlength="1000" class="form-field"
               /></label>
             </template>
           </div>
@@ -601,36 +605,42 @@
           </div>
         </dl>
         <label class="flex gap-2">
-          <input v-model="reading" type="checkbox" />
+          <Checkbox v-model="reading" />
           {{ t("capture.reading") }}
         </label>
         <label v-if="draft.task === 'invoice'" class="grid gap-1"
           >{{ t("capture.record") }}
-          <select v-model="service" :class="inputClass">
-            <option value="">{{ t("capture.skip_service") }}</option>
-            <option value="visit">{{ t("service_log.visit") }}</option>
-            <option v-if="appointments.length" value="appointment">{{ t("capture.complete_appointment") }}</option>
-            <option value="history">{{ t("service_log.historical") }}</option>
-          </select>
+          <FormSelect
+            v-model="service"
+            :options="[
+              { value: '', label: t('capture.skip_service') },
+              { value: 'visit', label: t('service_log.visit') },
+              ...(appointments.length ? [{ value: 'appointment', label: t('capture.complete_appointment') }] : []),
+              { value: 'history', label: t('service_log.historical') },
+            ]"
+          />
         </label>
         <div v-if="service === 'appointment'" class="space-y-2">
           <label class="grid gap-1"
             >{{ t("capture.appointment") }}
-            <select v-model="appointmentID" :class="inputClass">
-              <option value="">{{ t("capture.choose_appointment") }}</option>
-              <option v-for="booking in appointments" :key="booking.id" :value="booking.id">
-                {{ booking.name }} · {{ booking.scheduledDate }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="appointmentID"
+              :options="[
+                { value: '', label: t('capture.choose_appointment') },
+                ...appointments.map(booking => ({
+                  value: booking.id,
+                  label: `${booking.name} · ${booking.scheduledDate}`,
+                })),
+              ]"
+            />
           </label>
           <fieldset v-if="appointment?.targets.length" class="space-y-1">
             <legend>{{ t("capture.performed") }}</legend>
             <label v-for="target in appointment.targets" :key="target.id" class="flex items-center gap-2">
-              <input
-                v-model="performed"
-                type="checkbox"
-                :value="target.id"
+              <Checkbox
+                :model-value="performed.includes(target.id)"
                 :disabled="!target.available || !operationFor(target)"
+                @update:model-value="performed = toggled(performed, target.id, $event === true)"
               />
               {{ target.name }}
             </label>
@@ -640,11 +650,15 @@
         <div v-if="reading || service" class="grid gap-2 sm:grid-cols-2">
           <label v-if="service === 'history' && !reading" class="grid gap-1"
             >{{ t("capture.precision") }}
-            <select v-model="precision" :class="inputClass">
-              <option v-for="kind in ['day', 'month', 'year', 'range', 'unknown']" :key="kind" :value="kind">
-                {{ t(`capture.precisions.${kind}`) }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="precision"
+              :options="
+                ['day', 'month', 'year', 'range', 'unknown'].map(kind => ({
+                  value: kind,
+                  label: t(`capture.precisions.${kind}`),
+                }))
+              "
+            />
           </label>
           <label v-if="precision !== 'unknown' || reading || service !== 'history'" class="grid gap-1"
             >{{ t("capture.date") }}
@@ -657,86 +671,99 @@
                     ? 'month'
                     : 'text'
               "
-              :class="inputClass"
+              class="form-field"
             />
           </label>
           <label v-if="service === 'history' && !reading && precision === 'range'" class="grid gap-1">
-            {{ t("capture.end_date") }}<input v-model="endDate" type="date" :class="inputClass" />
+            {{ t("capture.end_date") }}<input v-model="endDate" type="date" class="form-field" />
           </label>
           <template v-if="reading">
             <label class="grid gap-1"
-              >{{ t("capture.value") }}<input v-model="amount" maxlength="20" inputmode="decimal" :class="inputClass"
+              >{{ t("capture.value") }}<input v-model="amount" maxlength="20" inputmode="decimal" class="form-field"
             /></label>
             <label class="grid gap-1"
               >{{ t("service_log.unit") }}
-              <select v-model="unit" :class="inputClass">
-                <option value="">—</option>
-                <option>mi</option>
-                <option>km</option>
-              </select>
+              <FormSelect
+                v-model="unit"
+                :options="[
+                  { value: '', label: '—' },
+                  { value: 'mi', label: 'mi' },
+                  { value: 'km', label: 'km' },
+                ]"
+              />
             </label>
             <label class="grid gap-1"
               >{{ t("service_log.reading_order")
-              }}<input v-model.number="order" type="number" min="1" max="1000000" :class="inputClass"
+              }}<input v-model.number="order" type="number" min="1" max="1000000" class="form-field"
             /></label>
           </template>
           <template v-if="service">
             <label class="grid gap-1"
-              >{{ t("service_log.title") }}<input v-model="title" maxlength="255" :class="inputClass"
+              >{{ t("service_log.title") }}<input v-model="title" maxlength="255" class="form-field"
             /></label>
             <label class="grid gap-1"
-              >{{ t("service_log.notes") }}<input v-model="notes" maxlength="2500" :class="inputClass"
+              >{{ t("service_log.notes") }}<input v-model="notes" maxlength="2500" class="form-field"
             /></label>
             <label class="grid gap-1"
               >{{ t("capture.fields.shop") }}
-              <select v-model="provider" :class="inputClass">
-                <option value="">{{ t("service_log.unknown") }}</option>
-                <option v-for="shop in providers" :key="shop.id" :value="shop.id">{{ shop.name }}</option>
-              </select>
+              <FormSelect
+                v-model="provider"
+                :options="[
+                  { value: '', label: t('service_log.unknown') },
+                  ...providers.map(shop => ({ value: shop.id, label: shop.name })),
+                ]"
+              />
             </label>
             <label v-if="service !== 'history' || draft.task === 'invoice'" class="grid gap-1"
-              >{{ t("capture.fields.invoice") }}<input v-model="invoice" maxlength="200" :class="inputClass"
+              >{{ t("capture.fields.invoice") }}<input v-model="invoice" maxlength="200" class="form-field"
             /></label>
             <label class="grid gap-1"
               >{{ t("capture.payer") }}
-              <select v-model="payer" :class="inputClass">
-                <option value="unknown">{{ t("service_log.unknown") }}</option>
-                <option value="current_owner">{{ t("capture.current_owner") }}</option>
-                <option value="previous_owner">{{ t("capture.previous_owner") }}</option>
-              </select>
+              <FormSelect
+                v-model="payer"
+                :options="[
+                  { value: 'unknown', label: t('service_log.unknown') },
+                  { value: 'current_owner', label: t('capture.current_owner') },
+                  { value: 'previous_owner', label: t('capture.previous_owner') },
+                ]"
+              />
             </label>
             <label class="flex items-center gap-2"
-              ><input v-model="recordCost" type="checkbox" />{{ t("capture.record_cost") }}</label
+              ><Checkbox v-model="recordCost" />{{ t("capture.record_cost") }}</label
             >
             <label v-if="recordCost" class="grid gap-1"
               >{{ t("capture.total", { currency: currency.toUpperCase() })
-              }}<input v-model="total" inputmode="decimal" :class="inputClass"
+              }}<input v-model="total" inputmode="decimal" class="form-field"
             /></label>
             <label class="grid gap-1">
               {{ t("service_log.search_operations") }}
-              <input v-model="operationQuery" type="search" :class="inputClass" />
+              <input v-model="operationQuery" type="search" class="form-field" />
             </label>
             <label class="flex items-center gap-2">
-              <input v-model="showAllOperations" type="checkbox" />{{ t("service_log.all_operations") }}
+              <Checkbox v-model="showAllOperations" />{{ t("service_log.all_operations") }}
             </label>
             <label class="grid gap-1"
               >{{ t("capture.fields.operation") }}
-              <select v-model="operation" :class="inputClass">
-                <option value="">{{ t("capture.skip_operation") }}</option>
-                <option v-if="operation && !shownServiceChoices.some(op => op.key === operation)" :value="operation">
-                  {{
-                    selectedServiceOperation
-                      ? operationLabel(selectedServiceOperation, selectedServiceOperation)
-                      : operation
-                  }}
-                </option>
-                <option v-for="op in shownServiceChoices" :key="op.key" :value="op.key">
-                  {{ operationLabel(op, op) }}
-                </option>
-              </select>
+              <FormSelect
+                v-model="operation"
+                :options="[
+                  { value: '', label: t('capture.skip_operation') },
+                  ...(operation && !shownServiceChoices.some(op => op.key === operation)
+                    ? [
+                        {
+                          value: operation,
+                          label: selectedServiceOperation
+                            ? operationLabel(selectedServiceOperation, selectedServiceOperation)
+                            : operation,
+                        },
+                      ]
+                    : []),
+                  ...shownServiceChoices.map(op => ({ value: op.key, label: operationLabel(op, op) })),
+                ]"
+              />
             </label>
             <label v-if="operation && recordCost" class="grid gap-1"
-              >{{ t("capture.line_amount") }}<input v-model="lineAmount" inputmode="decimal" :class="inputClass"
+              >{{ t("capture.line_amount") }}<input v-model="lineAmount" inputmode="decimal" class="form-field"
             /></label>
           </template>
         </div>
@@ -785,13 +812,11 @@
               t("capture.matches.next")
             }}</Button>
           </div>
-          <label class="flex gap-2"
-            ><input v-model="rejected" type="checkbox" />{{ t("capture.matches.reject") }}</label
-          >
+          <label class="flex gap-2"><Checkbox v-model="rejected" />{{ t("capture.matches.reject") }}</label>
         </template>
       </section>
       <label class="flex gap-2">
-        <input v-model="reviewed" type="checkbox" />
+        <Checkbox v-model="reviewed" />
         {{ t("capture.reviewed") }}
       </label>
       <p v-if="error" role="alert">{{ error }}</p>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
@@ -449,99 +451,75 @@
       <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2">
         <template v-if="change">
           <label v-if="fitting" class="grid gap-1 sm:col-span-2"
-            >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="rounded-md border bg-background p-2"
+            >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="form-field"
           /></label>
           <label v-if="pickingPart" class="grid gap-1"
             >{{ t("garage_parts.part") }}
-            <select
+            <FormSelect
               v-model="change.partId"
-              class="rounded-md border bg-background p-2"
               required
+              :options="[
+                { value: '', label: t('service_log.choose') },
+                ...inventoryOptions
+                  .filter(row => row.id !== change?.hostId)
+                  .map(item => ({ value: item.id, label: item.name })),
+              ]"
               @change="changeTarget('part')"
-            >
-              <option value="">{{ t("service_log.choose") }}</option>
-              <option
-                v-for="item in inventoryOptions.filter(row => row.id !== change?.hostId)"
-                :key="item.id"
-                :value="item.id"
-              >
-                {{ item.name }}
-              </option>
-            </select>
+            />
           </label>
           <label v-if="pickingHost" class="grid gap-1"
             >{{ t("garage_parts.host") }}
-            <select
+            <FormSelect
               v-model="change.hostId"
-              class="rounded-md border bg-background p-2"
               required
+              :options="[
+                { value: '', label: t('service_log.choose') },
+                ...inventoryOptions
+                  .filter(row => row.id !== change?.partId)
+                  .map(item => ({ value: item.id, label: item.name })),
+              ]"
               @change="changeTarget('host')"
-            >
-              <option value="">{{ t("service_log.choose") }}</option>
-              <option
-                v-for="item in inventoryOptions.filter(row => row.id !== change?.partId)"
-                :key="item.id"
-                :value="item.id"
-              >
-                {{ item.name }}
-              </option>
-            </select>
+            />
           </label>
           <label v-if="fitting" class="grid gap-1">
             {{ t("garage_parts.adapter") }}
-            <select
+            <FormSelect
               v-model="change.adapterId"
-              class="rounded-md border bg-background p-2"
+              :options="[
+                { value: undefined, label: t('service_log.choose') },
+                ...(change.adapterId && !inventoryOptions.some(row => row.id === change?.adapterId)
+                  ? [{ value: change.adapterId, label: change.adapterId }]
+                  : []),
+                ...inventoryOptions
+                  .filter(row => row.id !== change?.partId && row.id !== change?.hostId)
+                  .map(item => ({ value: item.id, label: item.name })),
+              ]"
               @change="retainSelection(change.adapterId)"
-            >
-              <option :value="undefined">{{ t("service_log.choose") }}</option>
-              <option
-                v-if="change.adapterId && !inventoryOptions.some(row => row.id === change?.adapterId)"
-                :value="change.adapterId"
-              >
-                {{ change.adapterId }}
-              </option>
-              <option
-                v-for="item in inventoryOptions.filter(row => row.id !== change?.partId && row.id !== change?.hostId)"
-                :key="item.id"
-                :value="item.id"
-              >
-                {{ item.name }}
-              </option>
-            </select>
+            />
           </label>
           <label v-if="change.hostId && roles.length" class="grid gap-1"
             >{{ t("garage_parts.position") }}
-            <select v-model="change.roleId" class="rounded-md border bg-background p-2">
-              <option :value="undefined">{{ t("service_log.choose") }}</option>
-              <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-            </select>
+            <FormSelect
+              v-model="change.roleId"
+              :options="[
+                { value: undefined, label: t('service_log.choose') },
+                ...roles.map(role => ({ value: role.id, label: role.name })),
+              ]"
+            />
           </label>
           <label class="grid gap-1"
             >{{ t("garage_parts.at")
-            }}<input
-              v-model="change.at.date"
-              type="date"
-              class="rounded-md border bg-background p-2"
-              :max="today"
-              required
+            }}<input v-model="change.at.date" type="date" class="form-field" :max="today" required
           /></label>
           <label class="grid gap-1"
-            >{{ t("garage_parts.time")
-            }}<input v-model="change.at.time" type="time" class="rounded-md border bg-background p-2"
+            >{{ t("garage_parts.time") }}<input v-model="change.at.time" type="time" class="form-field"
           /></label>
           <label class="grid gap-1"
             >{{ t("garage_parts.event_order")
-            }}<input
-              v-model.number="change.at.order"
-              type="number"
-              min="1"
-              max="1000000"
-              class="rounded-md border bg-background p-2"
-              required
+            }}<input v-model.number="change.at.order" type="number" min="1" max="1000000" class="form-field" required
           /></label>
           <label v-if="pickingPart || correcting" class="flex items-center gap-2"
-            ><input v-model="change.observed" type="checkbox" />{{ t("garage_parts.observed") }}</label
+            ><Checkbox v-model="change.observed" />{{ t("garage_parts.observed") }}</label
           >
           <FitmentReadings
             v-if="tenant && change.hostId && change.fitReadings"
@@ -553,26 +531,19 @@
             :label="t('garage_parts.fit_readings')"
           />
           <label v-if="correcting" class="flex items-center gap-2 sm:col-span-2">
-            <input
-              type="checkbox"
-              :checked="!!change.end"
+            <Checkbox
+              :model-value="!!change.end"
               :disabled="!!change.removalLineId"
-              @change="setEnd(($event.target as HTMLInputElement).checked)"
+              @update:model-value="setEnd($event === true)"
             />{{ t("garage_parts.has_end") }}
           </label>
           <template v-if="change.end">
             <label class="grid gap-1"
               >{{ t("garage_parts.end_at")
-              }}<input
-                v-model="change.end.date"
-                required
-                type="date"
-                class="rounded-md border bg-background p-2"
-                :max="today"
+              }}<input v-model="change.end.date" required type="date" class="form-field" :max="today"
             /></label>
             <label class="grid gap-1"
-              >{{ t("garage_parts.end_time")
-              }}<input v-model="change.end.time" type="time" class="rounded-md border bg-background p-2"
+              >{{ t("garage_parts.end_time") }}<input v-model="change.end.time" type="time" class="form-field"
             /></label>
             <label class="grid gap-1"
               >{{ t("garage_parts.event_order")
@@ -582,7 +553,7 @@
                 type="number"
                 min="1"
                 max="1000000"
-                class="rounded-md border bg-background p-2"
+                class="form-field"
             /></label>
           </template>
           <FitmentReadings
@@ -596,8 +567,7 @@
           />
         </template>
         <label v-if="!change || correcting" class="grid gap-1 sm:col-span-2"
-          >{{ t("garage_parts.reason")
-          }}<input v-model="draft.reason" class="rounded-md border bg-background p-2" maxlength="1000" required
+          >{{ t("garage_parts.reason") }}<input v-model="draft.reason" class="form-field" maxlength="1000" required
         /></label>
       </fieldset>
       <div v-if="preview" role="status" class="rounded bg-muted p-3 text-sm">

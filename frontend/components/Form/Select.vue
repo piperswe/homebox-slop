@@ -7,6 +7,7 @@
     optionIndex,
     optionKey,
     typeaheadOption,
+    type FormSelectChoice,
     type FormSelectOption,
     type FormSelectValue,
   } from "~/lib/form-select";
@@ -14,7 +15,7 @@
   defineOptions({ inheritAttrs: false });
   const props = defineProps<{
     modelValue: T;
-    options: readonly FormSelectOption<NoInfer<T>>[];
+    options: readonly FormSelectOption<FormSelectChoice<NoInfer<T>>>[];
     required?: boolean;
     disabled?: boolean;
     class?: HTMLAttributes["class"];
@@ -35,7 +36,7 @@
   const key = computed(() => optionKey(props.options[index.value]?.value ?? props.modelValue));
   const missing = computed(() => index.value < 0 || isBlank(props.modelValue));
   const groups = computed(() => {
-    const result: { label?: string; options: readonly FormSelectOption<T>[] }[] = [];
+    const result: { label?: string; options: typeof props.options }[] = [];
     for (const option of props.options) {
       const last = result.at(-1);
       if (last && last.label === option.group) last.options = [...last.options, option];
@@ -56,8 +57,9 @@
     if (next === key.value || blocked()) return;
     const option = props.options.find(option => optionKey(option.value) === next);
     if (!option || option.disabled) return;
-    emit("update:modelValue", option.value);
-    emit("change", option.value);
+    const value = option.value as T;
+    emit("update:modelValue", value);
+    emit("change", value);
   }
 
   const typed = refAutoReset("", 1000);

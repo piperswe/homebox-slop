@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import {
@@ -254,19 +255,19 @@
       <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
         <template v-if="!editing">
           <label class="grid gap-1 text-sm sm:col-span-2"
-            >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="rounded-md border bg-background p-2"
+            >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="form-field"
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ t("garage_parts.host") }}
-            <select
+            <FormSelect
               v-model="draft.hostId"
               required
-              class="rounded-md border bg-background p-2"
-              @change="selectedHostChanged"
-            >
-              <option value="">{{ t("service_log.choose") }}</option>
-              <option v-for="item in visibleCandidates" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+              :options="[
+                { value: '', label: t('service_log.choose') },
+                ...visibleCandidates.map(item => ({ value: item.id, label: item.name })),
+              ]"
+              @change="selectedHostChanged()"
+            />
           </label>
           <p v-if="roleFailed" role="alert" class="text-sm text-destructive sm:col-span-2">
             {{ t("garage_parts.load_error") }}
@@ -279,38 +280,40 @@
           </p>
           <label class="grid gap-1 text-sm"
             >{{ t("garage_parts.position") }}
-            <select
+            <FormSelect
               v-model="draft.roleId"
               :disabled="roleLoading || roleFailed"
               required
-              class="rounded-md border bg-background p-2"
-            >
-              <option value="">{{ t("service_log.choose") }}</option>
-              <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-            </select>
+              :options="[
+                { value: '', label: t('service_log.choose') },
+                ...roles.map(role => ({ value: role.id, label: role.name })),
+              ]"
+            />
           </label>
         </template>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.compatibility") }}
-          <select v-model="draft.state" class="rounded-md border bg-background p-2">
-            <option v-for="fit in Object.values(Fit)" :key="fit" :value="fit">
-              {{ t(`garage_parts.fit_${fit}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="draft.state"
+            :options="Object.values(Fit).map(fit => ({ value: fit, label: t(`garage_parts.fit_${fit}`) }))"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.source") }}
-          <select v-model="draft.source" class="rounded-md border bg-background p-2">
-            <option value="owner">{{ t("garage_parts.evidence_owner") }}</option>
-            <option value="published">{{ t("garage_parts.evidence_published") }}</option>
-          </select>
+          <FormSelect
+            v-model="draft.source"
+            :options="[
+              { value: 'owner', label: t('garage_parts.evidence_owner') },
+              { value: 'published', label: t('garage_parts.evidence_published') },
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.reference")
           }}<input
             v-model="draft.reference"
             :required="draft.source === 'published'"
-            class="rounded-md border bg-background p-2"
+            class="form-field"
             maxlength="1000"
         /></label>
         <label class="grid gap-1 text-sm"
@@ -318,7 +321,7 @@
           }}<input
             v-model="draft.constraints"
             :required="draft.state === Fit.FitConditional && !draft.adapterId"
-            class="rounded-md border bg-background p-2"
+            class="form-field"
             maxlength="1000"
         /></label>
       </fieldset>

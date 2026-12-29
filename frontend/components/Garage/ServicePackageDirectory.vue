@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { toggled } from "~/lib/form-select";
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { searchServiceOperations } from "~/lib/garage-service";
@@ -229,51 +232,52 @@
     </p>
     <label class="grid gap-1">
       {{ t("service_log.service_package") }}
-      <select v-model="selected" class="rounded border bg-background p-2" @change="load">
-        <option value="">{{ t("service_log.new_package") }}</option>
-        <option v-for="item in packages.filter(entry => entry.custom)" :key="item.id" :value="item.id">
-          {{ item.name }}{{ item.retired ? ` (${t("service_log.retired")})` : "" }}
-        </option>
-      </select>
+      <FormSelect
+        v-model="selected"
+        :options="[
+          { value: '', label: t('service_log.new_package') },
+          ...packages
+            .filter(entry => entry.custom)
+            .map(item => ({
+              value: item.id,
+              label: `${item.name}${item.retired ? ` (${t('service_log.retired')})` : ''}`,
+            })),
+        ]"
+        @change="load()"
+      />
     </label>
     <label class="grid gap-1">
       {{ t("service_log.name") }}
-      <input v-model="name" class="rounded border bg-background p-2" maxlength="200" />
+      <input v-model="name" class="form-field" maxlength="200" />
     </label>
     <fieldset class="flex flex-wrap gap-3">
       <legend>{{ t("service_log.package_vehicle_kinds") }}</legend>
       <label v-for="kind in ['automobile', 'motorcycle', 'bicycle']" :key="kind" class="flex items-center gap-1">
-        <input v-model="kinds" type="checkbox" :value="kind" />{{ t(`service_log.package_kind.${kind}`) }}
+        <Checkbox
+          :model-value="kinds.includes(kind)"
+          @update:model-value="kinds = toggled(kinds, kind, $event === true)"
+        />{{ t(`service_log.package_kind.${kind}`) }}
       </label>
     </fieldset>
-    <label class="flex items-center gap-2">
-      <input v-model="retired" type="checkbox" />{{ t("service_log.retired") }}
-    </label>
+    <label class="flex items-center gap-2"> <Checkbox v-model="retired" />{{ t("service_log.retired") }} </label>
     <fieldset v-for="(step, index) in steps" :key="step.id" class="space-y-2 rounded border p-2">
       <legend class="px-1">{{ index + 1 }}. {{ stepOperationLabel(step.operation) }}</legend>
       <div class="grid gap-2 sm:grid-cols-3">
         <label class="grid gap-1">
           {{ t("service_log.name") }}
-          <input v-model="step.label" maxlength="200" class="min-w-0 rounded border bg-background p-2" />
+          <input v-model="step.label" maxlength="200" class="form-field" />
         </label>
         <label class="grid gap-1">
           {{ t("service_log.position") }}
-          <input v-model="step.position" maxlength="100" class="min-w-0 rounded border bg-background p-2" />
+          <input v-model="step.position" maxlength="100" class="form-field" />
         </label>
         <label class="grid gap-1">
           {{ t("service_log.package_quantity") }}
-          <input
-            v-model.number="step.quantity"
-            type="number"
-            required
-            min="1"
-            max="25"
-            class="min-w-0 rounded border bg-background p-2"
-          />
+          <input v-model.number="step.quantity" type="number" required min="1" max="25" class="form-field" />
         </label>
       </div>
       <label class="flex items-center gap-2">
-        <input v-model="step.optional" type="checkbox" />{{ t("service_log.package_optional") }}
+        <Checkbox v-model="step.optional" />{{ t("service_log.package_optional") }}
       </label>
       <div class="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" :disabled="index === 0" @click="move(index, -1)">{{
@@ -294,14 +298,17 @@
     </fieldset>
     <label class="grid gap-1">
       {{ t("service_log.search_operations") }}
-      <input v-model="query" type="search" class="rounded border bg-background p-2" />
+      <input v-model="query" type="search" class="form-field" />
     </label>
     <label class="grid gap-1">
       {{ t("service_log.operation") }}
-      <select v-model="operation" class="rounded border bg-background p-2">
-        <option value="">{{ t("service_log.choose") }}</option>
-        <option v-for="item in search" :key="item.key" :value="item.key">{{ packageLabel(item) }}</option>
-      </select>
+      <FormSelect
+        v-model="operation"
+        :options="[
+          { value: '', label: t('service_log.choose') },
+          ...search.map(item => ({ value: item.key, label: packageLabel(item) })),
+        ]"
+      />
     </label>
     <div class="flex flex-wrap gap-2">
       <Button type="button" variant="outline" :disabled="!operation || steps.length >= 25" @click="append">{{

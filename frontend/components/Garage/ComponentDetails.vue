@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
@@ -147,64 +149,70 @@
       <fieldset :disabled="busy" class="grid gap-2 sm:grid-cols-2">
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.component_kind") }}
-          <select v-model="profile.kind" class="rounded-md border bg-background p-2">
-            <option v-for="kind in ['part', 'accessory', 'key']" :key="kind" :value="kind">
-              {{ t(`garage_parts.kind_${kind}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="profile.kind"
+            :options="
+              ['part', 'accessory', 'key'].map(kind => ({ value: kind, label: t(`garage_parts.kind_${kind}`) }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.origin") }}
-          <select v-model="profile.origin" class="rounded-md border bg-background p-2">
-            <option v-for="origin in Object.values(Origin)" :key="origin" :value="origin">
-              {{ t(`garage_parts.origin_${origin}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="profile.origin"
+            :options="
+              Object.values(Origin).map(origin => ({ value: origin, label: t(`garage_parts.origin_${origin}`) }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.confidence") }}
-          <select v-model="profile.confidence" class="rounded-md border bg-background p-2">
-            <option v-for="value in ['unknown', 'reported', 'confirmed']" :key="value" :value="value">
-              {{ t(`garage_parts.confidence_${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="profile.confidence"
+            :options="
+              ['unknown', 'reported', 'confirmed'].map(value => ({
+                value: value,
+                label: t(`garage_parts.confidence_${value}`),
+              }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.source")
           }}<input
             v-model="profile.source"
             :required="profile.confidence !== 'unknown'"
-            class="rounded-md border bg-background p-2"
+            class="form-field"
             maxlength="1000"
         /></label>
         <label class="grid gap-1 text-sm sm:col-span-2"
-          >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="rounded-md border bg-background p-2"
+          >{{ t("garage_parts.find_inventory") }}<input v-model="query" class="form-field"
         /></label>
         <label v-if="profile.origin === Origin.OriginFactory" class="grid gap-1 text-sm"
           >{{ t("garage_parts.original_host") }}
-          <select v-model="profile.originalHostId" class="rounded-md border bg-background p-2">
-            <option :value="undefined">{{ t("service_log.choose") }}</option>
-            <option
-              v-if="profile.originalHostId && !candidates.some(item => item.id === profile?.originalHostId)"
-              :value="profile.originalHostId"
-            >
-              {{ profile.originalHostId }}
-            </option>
-            <option v-for="item in candidates" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select>
+          <FormSelect
+            v-model="profile.originalHostId"
+            :options="[
+              { value: undefined, label: t('service_log.choose') },
+              ...(profile.originalHostId && !candidates.some(item => item.id === profile?.originalHostId)
+                ? [{ value: profile.originalHostId, label: profile.originalHostId }]
+                : []),
+              ...candidates.map(item => ({ value: item.id, label: item.name })),
+            ]"
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.designated_host") }}
-          <select v-model="profile.designatedHostId" class="rounded-md border bg-background p-2">
-            <option :value="undefined">{{ t("service_log.choose") }}</option>
-            <option
-              v-if="profile.designatedHostId && !candidates.some(item => item.id === profile?.designatedHostId)"
-              :value="profile.designatedHostId"
-            >
-              {{ profile.designatedHostId }}
-            </option>
-            <option v-for="item in candidates" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select>
+          <FormSelect
+            v-model="profile.designatedHostId"
+            :options="[
+              { value: undefined, label: t('service_log.choose') },
+              ...(profile.designatedHostId && !candidates.some(item => item.id === profile?.designatedHostId)
+                ? [{ value: profile.designatedHostId, label: profile.designatedHostId }]
+                : []),
+              ...candidates.map(item => ({ value: item.id, label: item.name })),
+            ]"
+          />
         </label>
         <div
           v-for="(prior, index) in profile.priorUsage"
@@ -212,33 +220,31 @@
           class="grid gap-2 rounded border p-2 sm:col-span-2 sm:grid-cols-2"
         >
           <label class="grid gap-1 text-sm"
-            >{{ t("garage_parts.measure")
-            }}<input v-model="prior.measure" class="rounded-md border bg-background p-2" required maxlength="80"
+            >{{ t("garage_parts.measure") }}<input v-model="prior.measure" class="form-field" required maxlength="80"
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ t("garage_parts.dimension") }}
-            <select
+            <FormSelect
               v-model="prior.dimension"
-              class="rounded-md border bg-background p-2"
+              :options="
+                Object.values(Dimension).map(value => ({ value: value, label: t(`garage_parts.dimension_${value}`) }))
+              "
               @change="prior.unit = units[prior.dimension][0]!"
-            >
-              <option v-for="value in Object.values(Dimension)" :key="value" :value="value">
-                {{ t(`garage_parts.dimension_${value}`) }}
-              </option>
-            </select>
+            />
           </label>
           <label class="grid gap-1 text-sm"
             >{{ t("garage_parts.prior_usage")
-            }}<input v-model="prior.value" class="rounded-md border bg-background p-2" inputmode="decimal" required
+            }}<input v-model="prior.value" class="form-field" inputmode="decimal" required
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ t("garage_parts.unit") }}
-            <select v-model="prior.unit" class="rounded-md border bg-background p-2">
-              <option v-for="value in units[prior.dimension]" :key="value" :value="value">{{ value }}</option>
-            </select>
+            <FormSelect
+              v-model="prior.unit"
+              :options="units[prior.dimension].map(value => ({ value: value, label: value }))"
+            />
           </label>
           <label class="flex items-center gap-2 text-sm"
-            ><input v-model="prior.complete" type="checkbox" />{{ t("garage_parts.complete_prior_usage") }}</label
+            ><Checkbox v-model="prior.complete" />{{ t("garage_parts.complete_prior_usage") }}</label
           >
           <Button type="button" size="sm" variant="ghost" @click="profile.priorUsage.splice(index, 1)">{{
             t("garage_parts.clear_action")
@@ -271,15 +277,15 @@
       <div class="flex flex-wrap items-end gap-2">
         <label class="grid gap-1 text-sm"
           >{{ t("garage_parts.dimension") }}
-          <select v-model="dimension" class="rounded-md border bg-background p-2">
-            <option v-for="value in Object.values(Dimension)" :key="value" :value="value">
-              {{ t(`garage_parts.dimension_${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="dimension"
+            :options="
+              Object.values(Dimension).map(value => ({ value: value, label: t(`garage_parts.dimension_${value}`) }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
-          >{{ t("garage_parts.measure")
-          }}<input v-model="measure" class="rounded-md border bg-background p-2" maxlength="80"
+          >{{ t("garage_parts.measure") }}<input v-model="measure" class="form-field" maxlength="80"
         /></label>
         <Button type="submit" size="sm" variant="outline">{{ t("garage_parts.mounted_usage") }}</Button>
       </div>

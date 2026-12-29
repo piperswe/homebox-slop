@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import {
@@ -123,55 +124,29 @@
       <div v-if="trips" class="grid gap-3 sm:grid-cols-3">
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.start_date") }}</span>
-          <input
-            v-model="start.date"
-            type="date"
-            :max="data.today"
-            class="w-full rounded-md border bg-background p-2"
-            required
-          />
+          <input v-model="start.date" type="date" :max="data.today" class="form-field" required />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.start_time") }}</span>
-          <input v-model="start.time" type="time" class="w-full rounded-md border bg-background p-2" />
+          <input v-model="start.time" type="time" class="form-field" />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.start_order") }}</span>
-          <input
-            v-model.number="start.order"
-            type="number"
-            min="1"
-            max="1000000"
-            class="w-full rounded-md border bg-background p-2"
-            required
-          />
+          <input v-model.number="start.order" type="number" min="1" max="1000000" class="form-field" required />
         </label>
       </div>
       <div class="grid gap-3 sm:grid-cols-3">
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t(trips ? "garage.usage.end_date" : "garage.usage.date") }}</span>
-          <input
-            v-model="at.date"
-            type="date"
-            :max="data.today"
-            class="w-full rounded-md border bg-background p-2"
-            required
-          />
+          <input v-model="at.date" type="date" :max="data.today" class="form-field" required />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t(trips ? "garage.usage.end_time" : "garage.usage.time") }}</span>
-          <input v-model="at.time" type="time" class="w-full rounded-md border bg-background p-2" />
+          <input v-model="at.time" type="time" class="form-field" />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.order") }}</span>
-          <input
-            v-model.number="at.order"
-            type="number"
-            min="1"
-            max="1000000"
-            class="w-full rounded-md border bg-background p-2"
-            required
-          />
+          <input v-model.number="at.order" type="number" min="1" max="1000000" class="form-field" required />
         </label>
       </div>
       <p class="text-sm text-muted-foreground">{{ $t("garage.usage.local_order", { zone: data.timeZone }) }}</p>
@@ -180,72 +155,52 @@
           <span class="text-sm font-medium">{{
             $t(trips ? "garage.usage.trip_value" : "garage.usage.counter_value")
           }}</span>
-          <input
-            v-model="raw"
-            class="w-full rounded-md border bg-background p-2"
-            inputmode="decimal"
-            maxlength="20"
-            required
-          />
+          <input v-model="raw" class="form-field" inputmode="decimal" maxlength="20" required />
         </label>
         <label class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.observed_unit") }}</span>
-          <select v-model="unit" class="w-full rounded-md border bg-background p-2">
-            <option v-for="option in units" :key="option.key" :value="option.key">
-              {{ $t(`garage.usage.units.${option.key}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="unit"
+            :options="units.map(option => ({ value: option.key, label: $t(`garage.usage.units.${option.key}`) }))"
+          />
         </label>
         <label v-if="canTransition" class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.counter_event") }}</span>
-          <select v-model="kind" class="w-full rounded-md border bg-background p-2">
-            <option v-if="!reading?.transition" value="">{{ $t("garage.usage.regular") }}</option>
-            <option v-for="value in GarageTransitionKind" :key="value" :value="value">
-              {{ $t(`garage.usage.transitions.${value}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="kind"
+            :options="[
+              ...(!reading?.transition ? [{ value: '' as const, label: $t('garage.usage.regular') }] : []),
+              ...Object.values(GarageTransitionKind).map(value => ({
+                value: value,
+                label: $t(`garage.usage.transitions.${value}`),
+              })),
+            ]"
+          />
         </label>
         <label v-if="kind" class="space-y-1">
           <span class="text-sm font-medium">{{ $t("garage.usage.transition_unit") }}</span>
-          <select v-model="transitionUnit" class="w-full rounded-md border bg-background p-2">
-            <option v-for="option in units" :key="option.key" :value="option.key">
-              {{ $t(`garage.usage.units.${option.key}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="transitionUnit"
+            :options="units.map(option => ({ value: option.key, label: $t(`garage.usage.units.${option.key}`) }))"
+          />
         </label>
         <label v-if="kind === GarageTransitionKind.Rollover" class="space-y-1 sm:col-span-2">
           <span class="text-sm font-medium">{{ $t("garage.usage.capacity") }}</span>
-          <input
-            v-model="capacity"
-            class="w-full rounded-md border bg-background p-2"
-            inputmode="decimal"
-            maxlength="20"
-            required
-          />
+          <input v-model="capacity" class="form-field" inputmode="decimal" maxlength="20" required />
         </label>
         <template v-if="kind === GarageTransitionKind.Replacement">
           <label class="space-y-1">
             <span class="text-sm font-medium">{{ $t("garage.usage.prior_final") }}</span>
-            <input
-              v-model="priorFinal"
-              class="w-full rounded-md border bg-background p-2"
-              inputmode="decimal"
-              maxlength="20"
-            />
+            <input v-model="priorFinal" class="form-field" inputmode="decimal" maxlength="20" />
           </label>
           <label class="space-y-1">
             <span class="text-sm font-medium">{{ $t("garage.usage.new_start") }}</span>
-            <input
-              v-model="newStart"
-              class="w-full rounded-md border bg-background p-2"
-              inputmode="decimal"
-              maxlength="20"
-            />
+            <input v-model="newStart" class="form-field" inputmode="decimal" maxlength="20" />
           </label>
         </template>
         <label v-if="reading" class="space-y-1 sm:col-span-2">
           <span class="text-sm font-medium">{{ $t("garage.usage.reason") }}</span>
-          <textarea v-model="reason" class="w-full rounded-md border bg-background p-2" required maxlength="2000" />
+          <textarea v-model="reason" class="form-field" required maxlength="2000" />
         </label>
       </div>
       <p v-if="kind === GarageTransitionKind.Rollover" class="text-sm text-muted-foreground">

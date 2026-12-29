@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
@@ -248,12 +249,16 @@
           /></label>
           <label class="grid gap-1 text-sm"
             >{{ $t("garage.issues.recorded_visit") }}
-            <select v-model="inspection.visitId" class="h-9 rounded-md border bg-background px-2">
-              <option :value="undefined">{{ $t("garage.issues.no_visit") }}</option>
-              <option v-for="visit in visits" :key="visit.id" :value="visit.id">
-                {{ usageDate(visit.date, locale) }} · {{ visit.title }}
-              </option>
-            </select>
+            <FormSelect
+              v-model="inspection.visitId"
+              :options="[
+                { value: undefined, label: $t('garage.issues.no_visit') },
+                ...visits.map(visit => ({
+                  value: visit.id,
+                  label: `${usageDate(visit.date, locale)} · ${visit.title}`,
+                })),
+              ]"
+            />
           </label>
         </div>
         <Button v-if="moreVisits" type="button" variant="outline" :disabled="busy" @click="loadVisits(moreVisits)">{{
@@ -265,15 +270,16 @@
           <div class="grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1 text-sm"
               >{{ $t("garage.issues.outcome_label") }}
-              <select
+              <FormSelect
                 v-model="answer.outcome"
-                class="h-9 rounded-md border bg-background px-2"
+                :options="
+                  ['not_checked', 'pass', 'fail'].map(choice => ({
+                    value: choice,
+                    label: $t(`garage.issues.outcome.${choice}`),
+                  }))
+                "
                 @change="answer.outcome === 'not_checked' && (answer.value = '')"
-              >
-                <option v-for="choice in ['not_checked', 'pass', 'fail']" :key="choice" :value="choice">
-                  {{ $t(`garage.issues.outcome.${choice}`) }}
-                </option>
-              </select>
+              />
             </label>
             <label v-if="selected.checks[index]?.unit && answer.outcome !== 'not_checked'" class="grid gap-1 text-sm">
               {{ $t("garage.issues.measurement_value", { unit: selected.checks[index]?.unit }) }}
@@ -283,12 +289,7 @@
         </div>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.private_notes") }}
-          <textarea
-            v-model="inspection.privateNotes"
-            maxlength="4000"
-            rows="2"
-            class="rounded-md border bg-background p-2"
-          />
+          <textarea v-model="inspection.privateNotes" maxlength="4000" rows="2" class="form-field" />
         </label>
         <IssueEvidencePicker
           v-model="inspection.evidence"
@@ -306,15 +307,19 @@
         /></label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.severity_label") }}
-          <select v-model="proposal.severity" class="h-9 rounded-md border bg-background px-2">
-            <option v-for="level in ['low', 'moderate', 'high', 'critical']" :key="level" :value="level">
-              {{ $t(`garage.issues.severity.${level}`) }}
-            </option>
-          </select>
+          <FormSelect
+            v-model="proposal.severity"
+            :options="
+              ['low', 'moderate', 'high', 'critical'].map(level => ({
+                value: level,
+                label: $t(`garage.issues.severity.${level}`),
+              }))
+            "
+          />
         </label>
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.symptoms") }}
-          <textarea v-model="proposal.symptoms" maxlength="4000" rows="2" class="rounded-md border bg-background p-2" />
+          <textarea v-model="proposal.symptoms" maxlength="4000" rows="2" class="form-field" />
         </label>
       </template>
       <div class="flex flex-wrap gap-2">

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { toggled } from "~/lib/form-select";
+  import FormSelect from "~/components/Form/Select.vue";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import { utf8Length } from "~/lib/utils";
@@ -143,94 +146,97 @@
       <legend class="mb-2 font-medium">{{ t("garage_wheels.specifications") }}</legend>
       <label class="grid gap-1 text-sm">
         {{ t("garage_wheels.item_kind") }}
-        <select v-model="draft.kind" :disabled="!!item" class="rounded border bg-background p-2">
-          <option v-for="option in kindOptions" :key="option" :value="option">
-            {{ t(`garage_wheels.kinds.${option}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.kind"
+          :disabled="!!item"
+          :options="kindOptions.map(option => ({ value: option, label: t(`garage_wheels.kinds.${option}`) }))"
+        />
       </label>
       <label v-if="draft.kind === 'tire_set'" class="grid gap-1 text-sm">
         {{ t("garage.fields.wheelLayout") }}
-        <select v-model="draft.layout" class="rounded border bg-background p-2" required>
-          <option
-            v-for="layout in layouts.filter(value => value.positions.length)"
-            :key="layout.key"
-            :value="layout.key"
-          >
-            {{ t(`garage.options.${layout.key}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.layout"
+          required
+          :options="
+            layouts
+              .filter(value => value.positions.length)
+              .map(layout => ({ value: layout.key, label: t(`garage.options.${layout.key}`) }))
+          "
+        />
       </label>
       <fieldset v-if="draft.kind === 'tire_set'" class="flex flex-wrap gap-3 text-sm sm:col-span-2">
         <legend>{{ t("garage_wheels.coverage") }}</legend>
         <label v-for="position in coverage" :key="position" class="inline-flex min-h-11 items-center gap-2">
-          <input v-model="draft.positions" type="checkbox" :value="position" />
+          <Checkbox
+            :model-value="draft.positions.includes(position)"
+            @update:model-value="draft.positions = toggled(draft.positions, position, $event === true)"
+          />
           {{ t(`garage_wheels.position.${position}`) }}
         </label>
       </fieldset>
       <label v-for="field in fields" :key="field" class="grid gap-1 text-sm">
         {{ t(`garage_wheels.fields.${field}`) }}
-        <input v-model.trim="draft[field]" class="min-w-0 rounded border bg-background p-2" maxlength="80" />
+        <input v-model.trim="draft[field]" class="form-field" maxlength="80" />
       </label>
       <label v-if="draft.kind === 'tire' || draft.kind === 'tire_set'" class="grid gap-1 text-sm">
         {{ t("garage_wheels.fields.construction") }}
-        <select v-model="draft.construction" class="rounded border bg-background p-2">
-          <option value="">{{ t("garage.missing") }}</option>
-          <option v-for="option in constructions" :key="option" :value="option">
-            {{ t(`garage_wheels.constructions.${option}`) }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.construction"
+          :options="[
+            { value: '', label: t('garage.missing') },
+            ...constructions.map(option => ({ value: option, label: t(`garage_wheels.constructions.${option}`) })),
+          ]"
+        />
       </label>
       <label v-if="draft.kind === 'tire' || draft.kind === 'tire_set'" class="grid gap-1 text-sm">
         {{ t("garage_wheels.fields.direction") }}
-        <select v-model="draft.direction" class="rounded border bg-background p-2">
-          <option value="">{{ t("garage.missing") }}</option>
-          <option value="directional">{{ t("garage_wheels.directional") }}</option>
-          <option value="non_directional">{{ t("garage_wheels.non_directional") }}</option>
-        </select>
+        <FormSelect
+          v-model="draft.direction"
+          :options="[
+            { value: '', label: t('garage.missing') },
+            { value: 'directional', label: t('garage_wheels.directional') },
+            { value: 'non_directional', label: t('garage_wheels.non_directional') },
+          ]"
+        />
       </label>
       <label class="grid gap-1 text-sm">
         {{ t("garage_wheels.fields.manufacturedOn") }}
-        <input
-          v-model="draft.manufacturedOn"
-          type="date"
-          min="1800-01-01"
-          :max="today"
-          class="min-w-0 rounded border bg-background p-2"
-        />
+        <input v-model="draft.manufacturedOn" type="date" min="1800-01-01" :max="today" class="form-field" />
       </label>
       <div class="grid grid-cols-[1fr_auto] gap-2 text-sm">
         <label class="grid min-w-0 gap-1">
           {{ t("garage_wheels.fields.breakInDistance") }}
-          <input
-            v-model.trim="draft.breakInDistance"
-            inputmode="decimal"
-            class="min-w-0 rounded border bg-background p-2"
-          />
+          <input v-model.trim="draft.breakInDistance" inputmode="decimal" class="form-field" />
         </label>
         <label class="grid gap-1">
           {{ t("garage_wheels.unit") }}
-          <select v-model="draft.breakInUnit" class="rounded border bg-background p-2">
-            <option value="mi">mi</option>
-            <option value="km">km</option>
-          </select>
+          <FormSelect
+            v-model="draft.breakInUnit"
+            :options="[
+              { value: 'mi', label: 'mi' },
+              { value: 'km', label: 'km' },
+            ]"
+          />
         </label>
       </div>
       <div class="grid grid-cols-[1fr_auto] gap-2 text-sm">
         <label class="grid min-w-0 gap-1">
           {{ t("garage_wheels.starting_distance") }}
-          <input v-model.trim="prior.value" inputmode="decimal" class="min-w-0 rounded border bg-background p-2" />
+          <input v-model.trim="prior.value" inputmode="decimal" class="form-field" />
         </label>
         <label class="grid gap-1">
           {{ t("garage_wheels.unit") }}
-          <select v-model="prior.unit" class="rounded border bg-background p-2">
-            <option>mi</option>
-            <option>km</option>
-          </select>
+          <FormSelect
+            v-model="prior.unit"
+            :options="[
+              { value: 'mi', label: 'mi' },
+              { value: 'km', label: 'km' },
+            ]"
+          />
         </label>
       </div>
       <label v-if="prior.value" class="flex min-h-11 items-center gap-2 text-sm">
-        <input v-model="prior.complete" type="checkbox" />{{ t("garage_wheels.prior_complete") }}
+        <Checkbox v-model="prior.complete" />{{ t("garage_wheels.prior_complete") }}
       </label>
     </fieldset>
     <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>

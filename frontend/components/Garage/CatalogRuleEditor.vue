@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { Checkbox } from "~/components/ui/checkbox";
+  import FormSelect from "~/components/Form/Select.vue";
   import { Input } from "~/components/ui/input";
   import { catalogLimitLabel, catalogOverride, catalogUsageValue, normalizedCatalogLabel } from "~/lib/garage-catalog";
   import {
@@ -106,12 +108,16 @@
     <div v-if="rule.applies.component" class="grid gap-2 sm:grid-cols-2">
       <label class="grid gap-1"
         >{{ $t("garage.catalog.observed_assembly") }}
-        <select v-model="draft.observationRoleId" class="h-9 rounded-md border bg-background px-2">
-          <option :value="undefined">{{ $t("garage.catalog.choose") }}</option>
-          <option v-for="obs in compatibleObservations" :key="obs.id" :value="obs.roleId">
-            {{ obs.make }} {{ obs.model }} · {{ obs.observedOn }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="draft.observationRoleId"
+          :options="[
+            { value: undefined, label: $t('garage.catalog.choose') },
+            ...compatibleObservations.map(obs => ({
+              value: obs.roleId,
+              label: `${obs.make} ${obs.model} · ${obs.observedOn}`,
+            })),
+          ]"
+        />
       </label>
     </div>
     <label v-if="!draft.ruleId && rule.mode !== 'condition'" class="grid gap-1"
@@ -124,23 +130,25 @@
     </label>
     <label v-if="!draft.ruleId && hasFirstService" class="grid gap-1"
       >{{ $t("garage.schedules.starting_phase") }}
-      <select v-model="draft.baselinePhase" class="h-9 rounded-md border bg-background px-2">
-        <option value="">{{ $t("garage.schedules.unknown") }}</option>
-        <option value="initial">{{ $t("garage.schedules.variant.initial") }}</option>
-        <option value="subsequent">{{ $t("garage.schedules.variant.subsequent") }}</option>
-      </select>
+      <FormSelect
+        v-model="draft.baselinePhase"
+        :options="[
+          { value: '', label: $t('garage.schedules.unknown') },
+          { value: 'initial', label: $t('garage.schedules.variant.initial') },
+          { value: 'subsequent', label: $t('garage.schedules.variant.subsequent') },
+        ]"
+      />
     </label>
     <label v-if="draft.ruleId" class="grid gap-1"
       >{{ $t("garage.catalog.occurrence_decisions") }}
-      <select v-model="draft.decisionChoice" class="h-9 rounded-md border bg-background px-2">
-        <option value="">{{ $t("garage.catalog.choose") }}</option>
-        <option value="carry">
-          {{ $t("garage.catalog.carry_decisions") }}
-        </option>
-        <option value="clear">
-          {{ $t("garage.catalog.clear_decisions") }}
-        </option>
-      </select>
+      <FormSelect
+        v-model="draft.decisionChoice"
+        :options="[
+          { value: '', label: $t('garage.catalog.choose') },
+          { value: 'carry', label: $t('garage.catalog.carry_decisions') },
+          { value: 'clear', label: $t('garage.catalog.clear_decisions') },
+        ]"
+      />
     </label>
     <fieldset v-for="(choice, index) in draft.limits" :key="choice.variant" class="space-y-2 rounded border p-2">
       <legend class="px-1 font-medium">
@@ -149,29 +157,24 @@
       <p>{{ catalogLimitLabel(limits[index]!) }}</p>
       <label v-if="limits[index]?.usage?.length && !draft.ruleId" class="grid gap-1"
         >{{ $t("garage.catalog.meter") }}
-        <select v-model="choice.meterId" class="h-9 rounded-md border bg-background px-2">
-          <option :value="undefined">
-            {{ $t("garage.catalog.default_meter") }}
-          </option>
-          <option
-            v-for="meter in meters.filter(meter => meter.dimension === limits[index]?.dimension)"
-            :key="meter.id"
-            :value="meter.id"
-          >
-            {{ meter.name }} · {{ meter.displayUnit }}
-          </option>
-        </select>
+        <FormSelect
+          v-model="choice.meterId"
+          :options="[
+            { value: undefined, label: $t('garage.catalog.default_meter') },
+            ...meters
+              .filter(meter => meter.dimension === limits[index]?.dimension)
+              .map(meter => ({ value: meter.id, label: `${meter.name} · ${meter.displayUnit}` })),
+          ]"
+        />
       </label>
       <label v-if="!draft.ruleId && baselineUnits[index]" class="grid gap-1"
         >{{ $t("garage.catalog.baseline_amount", { unit: baselineUnits[index] }) }}
         <Input v-model="choice.baselineLifetime" inputmode="decimal" />
       </label>
       <label class="flex items-center gap-2"
-        ><input
-          type="checkbox"
-          :checked="!!choice.override"
-          @change="changeOverride(index, ($event.target as HTMLInputElement).checked)"
-        />{{ $t("garage.catalog.override_interval") }}</label
+        ><Checkbox :model-value="!!choice.override" @update:model-value="changeOverride(index, $event === true)" />{{
+          $t("garage.catalog.override_interval")
+        }}</label
       >
       <div v-if="choice.override" class="grid gap-2 sm:grid-cols-2">
         <template v-if="limits[index]?.calendar?.length">
