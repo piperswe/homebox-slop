@@ -453,7 +453,6 @@ func (s *IOSheet) prepareHeaders(entities []repo.EntityOut) {
 		}
 	}
 	s.indexHeaders()
-
 }
 
 // WriteItemsCSV emits one record at a time. The entity graph is still needed
