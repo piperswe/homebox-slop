@@ -69,7 +69,7 @@
     clearInterval(timer);
   });
 
-  const formatTime = (time: string) => new Date(time).toLocaleString();
+  const formatTime = (time: string) => fmtDate(time, "human", "datetime");
   const processed = (counts: IndexCounts) => counts.indexed + counts.noSignal;
   const percent = (counts: IndexCounts) => (counts.total ? (processed(counts) / counts.total) * 100 : 100);
   const sections = computed(() =>
@@ -96,7 +96,7 @@
       <span v-if="checked" class="text-sm text-muted-foreground">
         {{
           $t("search_index.last_checked", {
-            time: checked.toLocaleTimeString(),
+            time: fmtDate(checked, "human", "time"),
           })
         }}
       </span>

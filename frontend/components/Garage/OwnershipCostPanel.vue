@@ -343,7 +343,7 @@
             <div v-if="report.disposition && !report.saleDate">
               <dt class="text-sm text-muted-foreground">
                 {{ t(`ownership.disposition.kinds.${report.disposition.kind}`) }} ·
-                {{ report.disposition.date || t("ownership.disposition.dates.unknown") }}
+                {{ fmtDate(report.disposition.date) || t("ownership.disposition.dates.unknown") }}
               </dt>
               <dd>{{ money(report.disposition.proceeds) }}</dd>
               <dd v-if="report.disposition.notes" class="whitespace-pre-wrap break-words text-sm">

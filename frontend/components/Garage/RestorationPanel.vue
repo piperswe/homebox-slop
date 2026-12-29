@@ -18,7 +18,6 @@
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
   import { decimalAmount, formattedServiceAmount, minorUnits } from "~/lib/garage-service";
-  import { usageDate } from "~/lib/garage-usage";
   import { utf8Length } from "~/lib/utils";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; currency: string }>();
@@ -610,7 +609,7 @@
                     : []),
                   ...visits.map(visit => ({
                     value: visit.id,
-                    label: `${usageDate(visit.date, locale)} · ${visit.title}`,
+                    label: `${fmtDate(visit.date)} · ${visit.title}`,
                   })),
                 ]"
               />

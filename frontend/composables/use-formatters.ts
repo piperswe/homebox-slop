@@ -1,10 +1,9 @@
-import { format, formatDistance } from "date-fns";
+import { formatDistance } from "date-fns";
 import { reactive } from "vue";
 /* eslint import/namespace: ['error', { allowComputed: true }] */
 import * as Locales from "date-fns/locale";
-import { isDateOnlyString, parseDateOnly } from "~/lib/datelib/dateOnly";
-import { formatDateValue } from "~/lib/datelib/formatDate";
-import { fmtCurrency, fmtCurrencyAsync } from "./utils";
+import { calendarTime, formatClock, formatDateValue, parsePartialDate } from "~/lib/datelib/formatDate";
+import { fmtCurrency, fmtCurrencyAsync, validDate } from "./utils";
 import { formatLocale } from "~~/lib/format-locale";
 
 const cache = reactive({
@@ -48,7 +47,8 @@ export async function useFormatCurrency() {
   return (value: number | string) => fmtCurrency(value, cache.currency, getLocaleCode());
 }
 
-export type DateTimeFormat = "relative" | "long" | "short" | "human";
+/** "relative" says how long ago as well. */
+export type DateTimeFormat = "relative" | "human";
 export type DateTimeType = "date" | "time" | "datetime";
 
 export function getLocaleCode() {
@@ -68,43 +68,80 @@ function getLocaleForDate() {
   return Locales[(lang + region) as keyof typeof Locales] ?? Locales[lang as keyof typeof Locales] ?? Locales.enUS;
 }
 
+/** The API's types say Date for some fields that hold text. */
+type DateInput = string | Date | null | undefined;
+
+/**
+ * The only way the app writes a date. A calendar date from the API (2024-12-01,
+ * or 2024-12 and 2024 when no more is known) is written as it is. Anything else is
+ * an instant: it is shown in `timeZone`, or else in the browser's zone.
+ */
 export function fmtDate(
-  value: string | Date | number,
+  value: DateInput | number,
   fmt: DateTimeFormat = "human",
-  type: DateTimeType = "date"
+  type: DateTimeType = "date",
+  timeZone?: string
 ): string {
-  // YYYY-MM-DD must be parsed via local components — `new Date("2026-04-17")`
-  // is UTC midnight, which renders as the previous day in any timezone west
-  // of UTC.
-  let dt: Date | null;
-  if (isDateOnlyString(value)) {
-    dt = parseDateOnly(value);
-  } else if (typeof value === "string" || typeof value === "number") {
-    dt = new Date(value);
-  } else {
-    dt = value;
-  }
-
-  if (!dt || !validDate(dt)) {
-    return "";
-  }
-
-  const localeOptions = { locale: getLocaleForDate() };
-
-  if (fmt === "relative") {
-    return `${formatDistance(dt, new Date(), { ...localeOptions, addSuffix: true })} (${fmtDate(dt, "short", "date")})`;
-  }
-
-  if (type === "time") {
-    return format(dt, "p", localeOptions);
-  }
-
-  if (fmt !== "human" && fmt !== "long" && fmt !== "short") {
-    return "";
-  }
-
+  if (value == null || value === "") return "";
+  const locale = getLocaleForDate();
   // read here so that computed callers update when the preference changes
-  const { dateFormat } = useViewPreferences().value;
+  const options = { preference: useViewPreferences().value.dateFormat, locale };
 
-  return formatDateValue(dt, fmt, type === "datetime", dateFormat, localeOptions.locale);
+  const partial = typeof value === "string" ? parsePartialDate(value) : null;
+  if (!partial && typeof value === "string" && /^\d{4}(-\d{2}){0,2}$/.test(value)) return "";
+  const dt = partial?.day ?? new Date(value);
+  if (!validDate(dt)) {
+    // A year before 1000 is the API's empty date, except in a day someone wrote down.
+    return partial && dt.getFullYear() >= 100 ? (value as string) : "";
+  }
+
+  const at = partial ? { day: partial.day, hour: 0, minute: 0 } : calendarTime(dt, timeZone);
+  if (fmt === "relative") {
+    return `${formatDistance(dt, new Date(), { locale, addSuffix: true })} (${formatDateValue(at, options)})`;
+  }
+  if (type === "time") return formatClock(at, locale);
+  return formatDateValue(at, { ...options, precision: partial?.precision, withTime: type === "datetime" && !partial });
+}
+
+/** A calendar day with the time a person noted, when there is one. */
+export function fmtDayTime(day: string | Date, time?: string | null): string {
+  const at = typeof day === "string" ? parsePartialDate(day) : null;
+  const clock = /^(\d{2}):(\d{2})/.exec(time ?? "");
+  if (!at || !clock || !validDate(at.day)) return fmtDate(day);
+  return formatDateValue(
+    { day: at.day, hour: Number(clock[1]), minute: Number(clock[2]) },
+    { withTime: true, preference: useViewPreferences().value.dateFormat, locale: getLocaleForDate() }
+  );
+}
+
+/** Two dates, or one when they are the same or only one is known. */
+export function fmtDateRange(from?: DateInput, to?: DateInput): string {
+  const [first, last] = [fmtDate(from), fmtDate(to)];
+  return first && last && first !== last ? `${first} – ${last}` : first || last;
+}
+
+type KnownDate = { precision?: string | null; dateFrom?: string | null; dateTo?: string | null };
+
+/** A reported date, as precisely as it is known and no more. */
+export function fmtKnownDate({ precision, dateFrom, dateTo }: KnownDate): string {
+  if (!dateFrom || precision === "unknown") return "";
+  // The API fills in a day for a date that is known to the month or year.
+  if (precision === "year") return fmtDate(dateFrom.slice(0, 4));
+  if (precision === "month") return fmtDate(dateFrom.slice(0, 7));
+  return fmtDateRange(dateFrom, dateTo);
+}
+
+type ActivityEvent = { kind: string; at: string | Date; precision?: string | null };
+
+/**
+ * Garage activity has calendar days and instants in the same field. A purchase,
+ * finished work and a sale on a known day are days. The rest say when something was
+ * recorded or last changed, in the collection's time zone.
+ */
+export function fmtActivityDate(event: ActivityEvent, timeZone: string): string {
+  const day =
+    event.kind === "purchased" ||
+    event.kind === "maintenance" ||
+    (["sold", "disposition"].includes(event.kind) && event.precision === "day");
+  return fmtDate(event.at, "human", "date", day ? "UTC" : timeZone);
 }

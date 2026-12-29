@@ -1,7 +1,5 @@
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
-  import { formatVehicleDate } from "~/lib/garage";
   import { itemPath, type ItemTab } from "~/lib/item-detail";
   import type { DetailEvent } from "~/lib/api/types/data-contracts";
   const props = defineProps<{
@@ -14,7 +12,6 @@
   const { tenant, session, readOnly } = useGarageContext();
   const { items } = useUserApi();
   const route = useRoute();
-  const { locale } = useI18n();
   const events = shallowRef<DetailEvent[]>([]);
   const cursor = ref("");
   const busy = ref(false);
@@ -123,8 +120,7 @@
           }}</span>
           <p v-if="event.name">{{ event.name }}</p>
           <p v-if="event.dateFrom && event.precision !== 'instant'" class="text-sm">
-            {{ event.dateFrom
-            }}<span v-if="event.dateTo && event.dateTo !== event.dateFrom"> – {{ event.dateTo }}</span>
+            {{ fmtKnownDate(event) }}
           </p>
           <p v-else-if="event.precision === 'unknown'">{{ $t("ownership.disposition.dates.unknown") }}</p>
         </div>
@@ -134,7 +130,7 @@
               event.kind === 'historical' || event.kind === 'reading' || !['instant', 'day'].includes(event.precision)
             "
             >{{ $t("detail_tabs.recorded") }} </span
-          >{{ formatVehicleDate(event, locale, timeZone) }}</time
+          >{{ fmtActivityDate(event, timeZone) }}</time
         >
       </li>
     </ol>

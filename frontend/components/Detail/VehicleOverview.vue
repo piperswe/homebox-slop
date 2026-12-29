@@ -3,8 +3,8 @@
   import { GarageLifecycle } from "~/lib/api/types/data-contracts";
   import { Button } from "~/components/ui/button";
   import { useI18n } from "vue-i18n";
-  import { usageDate, usageDecimal } from "~/lib/garage-usage";
-  import { vehicleKindName, formatVehicleDate } from "~/lib/garage";
+  import { usageDecimal } from "~/lib/garage-usage";
+  import { vehicleKindName } from "~/lib/garage";
 
   const props = defineProps<{ context: ItemDetailContext; active: boolean }>();
   const { t, te, locale } = useI18n();
@@ -78,7 +78,7 @@
             {{ t("garage.usage.units." + context.latest.unit) }}</strong
           >
           <span class="text-sm"
-            >{{ usageDate(context.latest.at.date, locale) }} ·
+            >{{ fmtDate(context.latest.at.date) }} ·
             {{ t("garage.usage.sources." + context.latest.source, context.latest.source) }}</span
           >
           <span v-if="context.readingStale" class="text-sm">{{ t("garage.usage.stale") }}</span>
@@ -95,7 +95,7 @@
         <template v-else-if="detail.enabled && detail.lifecycle === GarageLifecycle.Active">
           <span v-for="(work, index) in context.nextWork" :key="work.ruleId + index" class="break-words">
             <strong>{{ work.name }}</strong> · {{ t("garage.schedules.state." + work.state) }}
-            <span v-if="work.due"> · {{ usageDate(work.due, locale) }}</span>
+            <span v-if="work.due"> · {{ fmtDate(work.due) }}</span>
             <span v-if="work.remaining">
               ·
               {{ t("detail_tabs.remaining", { amount: usageDecimal(work.remaining, locale), unit: work.unit }) }}</span
@@ -164,7 +164,8 @@
       <span class="font-medium">{{ t("garage.activity") }}</span>
       <span v-if="context.activityUnavailable">{{ t("garage.load_error") }}</span>
       <span v-for="event in detail.activity.slice(0, 1)" :key="event.at.toString()">
-        {{ event.name || t("garage.events." + event.kind) }} · {{ formatVehicleDate(event, locale, detail.timeZone) }}
+        {{ event.name || t("garage.events." + event.kind) }} ·
+        {{ fmtKnownDate(event) || fmtActivityDate(event, detail.timeZone) }}
       </span>
     </button>
     <p v-if="privateError" role="alert">{{ $t("garage.load_error") }}</p>

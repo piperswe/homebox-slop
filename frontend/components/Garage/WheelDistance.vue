@@ -42,7 +42,9 @@
       <div>
         <dt class="inline font-medium">{{ t("garage_wheels.confirmed") }}</dt>
         <dd class="ms-1 inline">{{ usage.known == null ? t("garage.missing") : `${usage.known} ${usage.unit}` }}</dd>
-        <dd v-if="usage.measuredThrough">{{ t("garage_parts.usage_through", { date: usage.measuredThrough }) }}</dd>
+        <dd v-if="usage.measuredThrough">
+          {{ t("garage_parts.usage_through", { date: fmtDate(usage.measuredThrough) }) }}
+        </dd>
       </div>
       <div v-if="usage.prior">
         <dt class="inline font-medium">{{ t("garage_wheels.starting_distance") }}</dt>

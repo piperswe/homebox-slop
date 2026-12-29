@@ -152,12 +152,6 @@
   const displayUnit = computed(() => display.value || (page.value?.distanceUnit === "mi" ? "mi" : "km"));
   const costDistance = computed(() => (displayUnit.value === "km" ? "km" : "mi"));
 
-  function day(value: string) {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(
-      new Date(value + "T00:00Z")
-    );
-  }
-
   function efficiency(interval: GarageEnergyInterval) {
     const number = (value: string) => formatEnergyDecimal(value, locale.value);
     if (interval.mpgUs && interval.mpgImperial && interval.litersPer100Km) {
@@ -321,7 +315,7 @@
         </p>
         <ol v-else class="divide-y rounded-md border">
           <li v-for="(interval, index) in trend.intervals" :key="index" class="space-y-1 p-2 text-sm">
-            <p class="font-medium">{{ day(interval.startDay) }} – {{ day(interval.endDay) }}</p>
+            <p class="font-medium">{{ fmtDateRange(interval.startDay, interval.endDay) }}</p>
             <p v-if="interval.gap" class="text-muted-foreground">{{ $t(`garage.energy.gaps.${interval.gap}`) }}</p>
             <p v-if="efficiency(interval)">{{ efficiency(interval) }}</p>
             <p v-if="interval.usageEstimated" class="text-muted-foreground">
@@ -358,7 +352,7 @@
           >
             <div class="min-w-0">
               <p class="font-medium">
-                {{ day(record.localDate) }} · {{ record.localTime }} · {{ $t(`garage.energy.${record.stream}`) }}
+                {{ fmtDayTime(record.localDate, record.localTime) }} · {{ $t(`garage.energy.${record.stream}`) }}
               </p>
               <p>
                 {{ formatEnergyDecimal(record.quantity, locale, 6) }} {{ $t(`garage.energy.units.${record.unit}`) }} ·

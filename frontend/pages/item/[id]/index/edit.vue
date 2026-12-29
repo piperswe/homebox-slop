@@ -1229,7 +1229,7 @@
                   datetime-type="date"
                   format="human"
                 />
-                <template v-else>{{ disposal.date || $t("ownership.disposition.dates.unknown") }}</template>
+                <template v-else>{{ fmtDate(disposal.date) || $t("ownership.disposition.dates.unknown") }}</template>
                 <template v-if="storedSalePrice"> · <Currency :amount="draft!.item.soldPrice" /></template>
               </p>
               <p v-if="!adaptiveContext.garage.canWrite">{{ $t("items.edit.sale_locked") }}</p>

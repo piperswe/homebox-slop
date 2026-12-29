@@ -15,7 +15,7 @@
   import { Badge } from "~/components/ui/badge";
   import Markdown from "~/components/global/Markdown.vue";
   import { dateOrEmpty } from "~/lib/overview/dates";
-  import { maintenanceRecordLocation, serviceDateRange } from "~/lib/garage-schedules";
+  import { maintenanceRecordLocation } from "~/lib/garage-schedules";
 
   const props = defineProps<{
     itemId: string;
@@ -476,7 +476,10 @@
                   status.ruleName,
                   roleNames[status.target.roleId],
                   status.planName,
-                  serviceDateRange(status.calendar?.due ?? status.window),
+                  fmtDateRange(
+                    (status.calendar?.due ?? status.window)?.earliest,
+                    (status.calendar?.due ?? status.window)?.latest
+                  ),
                 ]
                   .filter(Boolean)
                   .join(" · ")

@@ -13,7 +13,7 @@
     type ReadingView,
     type UsagePage,
   } from "~/lib/api/types/data-contracts";
-  import { usageDate, usageDecimal, usageForecastDecimal } from "~/lib/garage-usage";
+  import { usageDecimal, usageForecastDecimal } from "~/lib/garage-usage";
 
   const props = defineProps<{ itemId: string; vehicleUnit?: string; showOffline?: boolean }>();
   const emit = defineEmits<{ changed: [itemId: string] }>();
@@ -395,7 +395,7 @@
               {{ usageDecimal(history.latest.rawValue, locale) }} {{ $t(`garage.usage.units.${history.latest.unit}`) }}
             </dd>
             <dd class="text-sm text-muted-foreground">
-              {{ usageDate(history.latest.at.date, locale) }} · {{ sourceLabel(history.latest.source) }}
+              {{ fmtDate(history.latest.at.date) }} · {{ sourceLabel(history.latest.source) }}
             </dd>
           </div>
           <div>
@@ -412,7 +412,7 @@
             <dd v-if="history.forecast">
               {{ usageForecastDecimal(history.forecast.estimatedKnown, history.meter.displayUnit, locale) }}
               {{ displayUnit }} ·
-              {{ usageDate(history.forecast.asOf, locale) }}
+              {{ fmtDate(history.forecast.asOf) }}
             </dd>
             <dd v-else>{{ $t("garage.usage.unknown") }}</dd>
             <dd v-if="history.forecast" class="text-sm text-muted-foreground">
@@ -420,7 +420,7 @@
                 $t(`garage.usage.basis.${history.forecast.basis}`, {
                   value: usageForecastDecimal(history.forecast.annualUse, history.meter.displayUnit, locale),
                   unit: displayUnit,
-                  date: usageDate(history.forecast.baselineDate, locale),
+                  date: fmtDate(history.forecast.baselineDate),
                 })
               }}
             </dd>
@@ -447,8 +447,7 @@
                     </span>
                   </p>
                   <p class="text-sm text-muted-foreground">
-                    {{ usageDate(entry.at.date, locale) }}
-                    <span v-if="entry.at.time"> · {{ entry.at.time }}</span>
+                    {{ fmtDayTime(entry.at.date, entry.at.time) }}
                     · {{ $t("garage.usage.sequence", { order: entry.at.order }) }} · {{ sourceLabel(entry.source) }}
                     <span v-if="entry.transition">
                       · {{ $t(`garage.usage.transitions.${entry.transition.kind}`) }}</span
@@ -457,7 +456,7 @@
                   <p v-if="entry.tripStart" class="text-sm text-muted-foreground">
                     {{
                       $t("garage.usage.trip_start", {
-                        date: usageDate(entry.tripStart.date, locale),
+                        date: fmtDate(entry.tripStart.date),
                         time: entry.tripStart.time ? ` ${entry.tripStart.time}` : "",
                         order: entry.tripStart.order,
                       })
@@ -493,14 +492,14 @@
                     <p>
                       {{
                         $t("garage.usage.audit_change", {
-                          before: `${usageDate(correction.before.at.date, locale)} · ${usageDecimal(correction.before.rawValue, locale)} ${$t(`garage.usage.units.${correction.before.unit}`)}`,
-                          after: `${usageDate(correction.after.at.date, locale)} · ${usageDecimal(correction.after.rawValue, locale)} ${$t(`garage.usage.units.${correction.after.unit}`)}`,
+                          before: `${fmtDate(correction.before.at.date)} · ${usageDecimal(correction.before.rawValue, locale)} ${$t(`garage.usage.units.${correction.before.unit}`)}`,
+                          after: `${fmtDate(correction.after.at.date)} · ${usageDecimal(correction.after.rawValue, locale)} ${$t(`garage.usage.units.${correction.after.unit}`)}`,
                         })
                       }}
                     </p>
                     <p class="text-muted-foreground">
                       {{ correction.actor }} ·
-                      {{ new Date(correction.at).toLocaleString(locale, { timeZone: list.timeZone }) }}
+                      {{ fmtDate(correction.at, "human", "datetime", list.timeZone) }}
                       <span v-if="correction.historical"> · {{ $t("garage.usage.historical") }}</span>
                     </p>
                   </li>

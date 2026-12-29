@@ -42,7 +42,7 @@
           <TableRow v-for="point in history" :key="String(point.date)">
             <TableCell class="whitespace-nowrap">
               <div>
-                {{ fmtDate(point.date, "long") || "—" }}
+                {{ fmtDate(point.date) || "—" }}
                 <span v-if="point.basis !== 'value'" class="block text-xs text-muted-foreground">
                   {{ $t(`value.history.basis_${point.basis}`) }}
                 </span>

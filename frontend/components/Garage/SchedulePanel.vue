@@ -1322,7 +1322,7 @@
               class="flex flex-wrap items-center justify-between gap-2 py-2"
             >
               <p>
-                {{ event.name }} · {{ t(`garage.schedules.context.${event.kind}`) }} · {{ event.date
+                {{ event.name }} · {{ t(`garage.schedules.context.${event.kind}`) }} · {{ fmtDate(event.date)
                 }}<span v-if="event.cancelled"> · {{ t("garage.schedules.state.cancelled") }}</span>
               </p>
               <div v-if="canWrite" class="flex gap-1">
@@ -1361,7 +1361,7 @@
               :key="report.id"
               class="flex flex-wrap items-center justify-between gap-2 py-2"
             >
-              <p>{{ report.signal }} · {{ report.date }} · {{ report.value }} {{ report.unit }}</p>
+              <p>{{ report.signal }} · {{ fmtDate(report.date) }} · {{ report.value }} {{ report.unit }}</p>
               <div v-if="canWrite" class="flex gap-1">
                 <Button v-if="!data?.projectionLimited" variant="ghost" size="sm" @click="editCondition(report)">{{
                   t("global.edit")

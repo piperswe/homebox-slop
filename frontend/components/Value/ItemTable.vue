@@ -34,7 +34,7 @@
   const cellPadding = computed(() => (wide.value ? "" : "px-1 py-3 sm:p-4"));
 
   const showsRecord = (row: InventoryRow) => row.kind !== "with-sub-items";
-  const asOfText = (row: InventoryRow) => (row.asOf && fmtDate(row.asOf, "long")) || "—";
+  const asOfText = (row: InventoryRow) => (row.asOf && fmtDate(row.asOf)) || "—";
   const purchasePriceText = (row: InventoryRow) =>
     row.kind === "with-sub-items" ? t("value.table.includes_purchase_prices") : t("value.table.purchase_price");
 </script>

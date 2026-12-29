@@ -63,7 +63,7 @@
     set: value => apiLog.setEnabled(value),
   });
 
-  const time = (timestamp: number) => new Date(timestamp).toLocaleTimeString();
+  const time = (timestamp: number) => fmtDate(timestamp, "human", "time");
 </script>
 
 <template>

@@ -1010,16 +1010,13 @@
             <p class="break-words font-medium">{{ record.title }}</p>
             <p v-if="record.source" class="text-sm text-muted-foreground">
               {{ t(`service_log.precisions.${record.source.precision}`) }} ·
-              {{ record.day || t("service_log.unknown") }}
-              <span v-if="record.source.dateTo && record.source.dateTo !== record.day">
-                – {{ record.source.dateTo }}</span
-              >
+              {{ fmtKnownDate(record.source) || t("service_log.unknown") }}
               · {{ t(`service_log.confidences.${record.source.confidence}`) }} ·
               {{ t(`service_log.payers.${record.source.payer}`) }}
               <span v-if="reportedAmount(record.source)"> · {{ reportedAmount(record.source) }}</span>
             </p>
             <p v-else class="text-sm text-muted-foreground">
-              {{ record.day }}
+              {{ fmtDate(record.day) }}
               <span v-if="record.visit?.providerName">· {{ record.visit.providerName }}</span>
             </p>
           </div>

@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fmtActivityDate,
+  fmtDate,
+  fmtDateRange,
+  fmtDayTime,
+  fmtKnownDate,
+  type DateTimeFormat,
+} from "./use-formatters";
+
+const preferences = { value: { dateFormat: "locale-default", overrideFormatLocale: "" as string | undefined } };
+const zone = process.env.TZ;
+
+beforeEach(() => {
+  vi.stubGlobal("useViewPreferences", () => preferences);
+  vi.stubGlobal("useNuxtApp", () => ({ $i18nGlobal: { locale: { value: "en" } } }));
+  preferences.value = { dateFormat: "locale-default", overrideFormatLocale: undefined };
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  process.env.TZ = zone;
+});
+
+describe.each(["America/Los_Angeles", "UTC", "Pacific/Kiritimati"])("dates in %s", TZ => {
+  beforeEach(() => {
+    process.env.TZ = TZ;
+  });
+
+  it("keeps the day of a calendar date", () => {
+    expect(fmtDate("2024-12-01")).toBe("Dec 1, 2024");
+    expect(fmtDate("2024-12")).toBe("Dec 2024");
+    expect(fmtDate("2024")).toBe("2024");
+    expect(fmtDateRange("2024-12-01", "2024-12-31")).toBe("Dec 1, 2024 – Dec 31, 2024");
+    expect(fmtDateRange("2024-12-01", "2024-12-01")).toBe("Dec 1, 2024");
+    expect(fmtDateRange("2024-12-01", null)).toBe("Dec 1, 2024");
+    expect(fmtDayTime("2026-03-08", "02:30")).toBe("Mar 8, 2026, 2:30 AM");
+    expect(fmtDayTime("2026-03-08", "")).toBe("Mar 8, 2026");
+  });
+
+  it("shows an instant in the zone it is asked for", () => {
+    expect(fmtDate("2020-04-16T00:30:00Z", "human", "datetime", "America/Chicago")).toBe("Apr 15, 2020, 7:30 PM");
+  });
+
+  it("tells the days of Garage activity from its instants", () => {
+    const show = (kind: string, precision?: string) =>
+      fmtActivityDate({ kind, precision, at: "2020-04-16T00:00:00Z" }, "America/Chicago");
+    expect(show("purchased", "day")).toBe("Apr 16, 2020");
+    expect(show("maintenance", "day")).toBe("Apr 16, 2020");
+    expect(show("sold", "day")).toBe("Apr 16, 2020");
+    expect(show("disposition", "day")).toBe("Apr 16, 2020");
+    // The rest hold the moment of a change.
+    expect(show("sold", "month")).toBe("Apr 15, 2020");
+    expect(show("disposition", "unknown")).toBe("Apr 15, 2020");
+    expect(show("reading", "day")).toBe("Apr 15, 2020");
+    expect(show("enabled", "instant")).toBe("Apr 15, 2020");
+  });
+});
+
+it("writes a reported date as precisely as it is known", () => {
+  const dateFrom = "2024-12-01";
+  expect(fmtKnownDate({ precision: "year", dateFrom, dateTo: "2024-12-31" })).toBe("2024");
+  expect(fmtKnownDate({ precision: "month", dateFrom, dateTo: "2024-12-31" })).toBe("Dec 2024");
+  expect(fmtKnownDate({ precision: "range", dateFrom, dateTo: "2024-12-31" })).toBe("Dec 1, 2024 – Dec 31, 2024");
+  expect(fmtKnownDate({ precision: "day", dateFrom })).toBe("Dec 1, 2024");
+  expect(fmtKnownDate({ precision: "unknown", dateFrom })).toBe("");
+  expect(fmtKnownDate({ precision: "day" })).toBe("");
+});
+
+it("writes nothing for an absent date and the day itself for an ancient one", () => {
+  for (const value of ["", null, undefined, "0001-01-01", "0001-01-01T00:00:00Z", "not a date", "2024-02-30"]) {
+    expect(fmtDate(value)).toBe("");
+  }
+  expect(fmtDate("0985-06-01")).toBe("0985-06-01");
+});
+
+it("uses one date in every style, in the chosen order and language", () => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) });
+  const day = new Date(2026, 11, 28, 11, 59);
+  const all = () => (["human", "relative"] as DateTimeFormat[]).map(style => fmtDate(day, style));
+  expect(all()).toEqual(["Dec 28, 2026", "1 minute ago (Dec 28, 2026)"]);
+  preferences.value.dateFormat = "YYYY-MM-DD";
+  expect(all()).toEqual(["2026-12-28", "1 minute ago (2026-12-28)"]);
+  preferences.value = { dateFormat: "locale-default", overrideFormatLocale: "de" };
+  expect(all()).toEqual(["28. Dez. 2026", "vor 1 Minute (28. Dez. 2026)"]);
+});

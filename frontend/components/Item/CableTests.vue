@@ -284,7 +284,7 @@
             </p>
             <p v-if="r.supersedesId">{{ $t("cables.ui.correction") }}</p>
             <p>
-              {{ fmtDate(r.observedAt, "short", "datetime") }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} ·
+              {{ fmtDate(r.observedAt, "human", "datetime") }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} ·
               {{ r.conditions }}
             </p>
             <p>
