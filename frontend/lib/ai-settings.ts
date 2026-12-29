@@ -26,7 +26,7 @@ export function locate(path: string, draft: AiSettings | undefined, t: Translate
       section: row[1] as AiTab,
       anchor: item ? `ai-${row[1] === "connections" ? "connection" : "profile"}-${item.id}` : undefined,
       field: row[3],
-      name: item?.name || undefined,
+      name: item ? item.name.trim() || t(row[1] === "connections" ? "ai.unnamed" : "ai.new_profile_title") : undefined,
     };
   }
   const assignment = /^assignments\.([a-z]+)(?:\.(.+))?$/.exec(path);
@@ -60,6 +60,7 @@ export function describeProblem(
   if (typeof b.code !== "string" || !b.code) {
     if (status === 409) return { message: t("ai.conflict") };
     if (status === 429) return { message: t("ai.busy_limit") };
+    if (status === 403) return { message: t("ai.refused") };
     return { message: status > 0 ? t("ai.failed_status", { status }) : t("ai.failed") };
   }
   const place = locate(typeof b.field === "string" ? b.field : "", draft, t);

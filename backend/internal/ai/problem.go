@@ -37,7 +37,7 @@ var problems = map[string]string{
 	"connection.provider":           "This provider is not available.",
 	"connection.endpoint":           "The address is not valid for this provider.",
 	"connection.endpoint.scheme":    "The address must start with https://.",
-	"connection.endpoint.http":      "An http:// address is only accepted for a local connection.",
+	"connection.endpoint.http":      "An http:// address is only accepted for a local connection. Use https:// or the local network option.",
 	"connection.endpoint.slash":     "The address must not end with a slash.",
 	"connection.endpoint.query":     "The address must not contain ?, #, % or a backslash.",
 	"connection.endpoint.user":      "The address must not contain a user name or password.",
@@ -82,10 +82,12 @@ var problems = map[string]string{
 	"usage.span":                    "The period must be shorter than 90 days.",
 	"usage.member":                  "That member is not known.",
 	"compare.count":                 "Choose between two and five profiles to compare.",
+	"rollback.unavailable":          "There is no earlier revision to roll back to.",
+	"rollback.connection":           "The earlier revision uses a connection that has since been disabled, removed or changed.",
 	"test.consent":                  "A test needs your confirmation.",
 }
 
-var problemParams = []string{"min", "max", "expects", "option"}
+var problemParams = []string{"min", "max", "expects", "option", "revision"}
 
 func problem(base error, code, path string, params ...string) *Problem {
 	p := &Problem{Code: code, Path: path, base: base}

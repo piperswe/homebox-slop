@@ -77,7 +77,7 @@
   }
 </script>
 <template>
-  <div v-if="valid" class="grid gap-3 sm:grid-cols-2">
+  <div v-if="valid" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div v-if="descriptor.supportsCustomEndpoints" class="sm:col-span-2">
       <label v-if="localAllowed || connection.local" class="flex items-center gap-2"
         ><Checkbox v-model="connection.local" :disabled="locked || !localAllowed" />{{ t("ai.local") }}</label

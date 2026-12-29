@@ -287,3 +287,14 @@ test("every correctable field has a kind and a label", () => {
   for (const f of ["vision", "contextLength", "effectiveDate", "requestMicros"])
     expect(te("ai.facts_labels." + f)).toBe(true);
 });
+
+test("a refused request without a code does not blame the connection", () => {
+  const t = (key: string) => key;
+  expect(describeProblem(403, { error: "x" }, undefined, t, () => false).message).toBe("ai.refused");
+});
+
+test("an unnamed connection is still named in its message", () => {
+  const t = (key: string, p?: Record<string, unknown>) => (p ? key + JSON.stringify(p) : key);
+  const draft = { connections: [{ id: "c1", name: " " }], profiles: [] } as unknown as Parameters<typeof locate>[1];
+  expect(locate("connections[0].endpoint", draft, t).name).toBe("ai.unnamed");
+});

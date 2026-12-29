@@ -32,7 +32,7 @@
   const profile = (id: string) => props.draft.profiles.find(p => p.id === id)?.name ?? "";
 </script>
 <template>
-  <Card id="ai-impact" tabindex="-1" class="grid gap-4 p-5" data-ai-review>
+  <Card id="ai-impact" tabindex="-1" class="grid grid-cols-1 gap-4 p-5" data-ai-review>
     <div>
       <h3>
         {{
@@ -50,9 +50,9 @@
       </p>
     </div>
 
-    <div v-if="blockers.length" role="alert" class="grid gap-2 rounded-md border border-destructive/50 p-3">
+    <div v-if="blockers.length" role="alert" class="grid grid-cols-1 gap-2 rounded-md border border-destructive/50 p-3">
       <b>{{ t("ai.blocked") }}</b>
-      <ul class="grid gap-2">
+      <ul class="grid grid-cols-1 gap-2">
         <li v-for="(b, i) in blockers" :key="i" class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ b.message }}</span>
           <Button v-if="b.section" size="sm" variant="outline" @click="emit('go', b)">{{
@@ -83,12 +83,12 @@
       <small>{{ t("ai.review.catalog_note") }}</small>
     </div>
 
-    <div v-if="impact.disabled.length" class="grid gap-2">
+    <div v-if="impact.disabled.length" class="grid grid-cols-1 gap-2">
       <p>{{ t("ai.will_disable") }} {{ impact.disabled.map(label).join(", ") }}</p>
       <label><Checkbox v-model="confirmDisabled" /> {{ t("ai.confirm_disabled") }}</label>
     </div>
 
-    <div v-if="impact.flows.length" class="grid gap-2">
+    <div v-if="impact.flows.length" class="grid grid-cols-1 gap-2">
       <h4>{{ t("ai.review.flows") }}</h4>
       <p>{{ t("ai.sensitive") }}</p>
       <label v-for="f in impact.flows" :key="f.digest" class="flex items-start gap-3 border-t pt-3">

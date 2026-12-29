@@ -7,6 +7,8 @@
   const profile = defineModel<AiProfile>({ required: true });
   const props = defineProps<{
     connections: AiConnection[];
+    /** Connections that are turned off or disabled. */
+    stopped?: string[];
     destinations: AiDestination[];
     providers: AiDescriptor[];
     catalog?: AiCatalog;
@@ -73,13 +75,18 @@
   }
 </script>
 <template>
-  <div class="grid min-w-0 gap-3 sm:grid-cols-2">
+  <div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
     <label>{{ t("ai.fields.name") }}<input v-model="profile.name" required maxlength="256" data-field="name" /></label>
     <label
       >{{ t("ai.connection")
       }}<FormSelect
         v-model="profile.connection"
-        :options="connections.map(c => ({ value: c.id, label: c.name }))"
+        :options="
+          connections.map(c => ({
+            value: c.id,
+            label: stopped?.includes(c.id) ? t('ai.connection_off', { name: c.name }) : c.name,
+          }))
+        "
         @change="operation('')"
     /></label>
     <label
@@ -151,10 +158,10 @@
         @input="change(key, $event)"
       /><small v-if="hint(key)">{{ hint(key) }}</small></label
     >
-    <label v-for="key in flags[profile.operation]" :key="key" class="flex items-center gap-2"
+    <label v-for="key in flags[profile.operation]" :key="key" class="flex flex-wrap items-center gap-2"
       ><Checkbox :model-value="!!profile[key as keyof AiProfile]" @update:model-value="set(key, $event === true)" />{{
         t("ai.fields." + key)
-      }}</label
+      }}<small v-if="hint(key)" class="basis-full">{{ hint(key) }}</small></label
     >
     <template v-if="profile.operation === 'embeddings'">
       <label v-for="key in ['queryPrefix', 'queryTask', 'documentTask']" :key="key"

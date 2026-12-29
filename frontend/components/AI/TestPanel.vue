@@ -21,7 +21,6 @@
   }>();
   const emit = defineEmits<{
     run: [ids: string[], feature: string];
-    clear: [];
   }>();
   const { t, te } = useI18n();
   const usable = (f: string) => !props.unavailable.includes(f) && props.candidates(f).length > 0;
@@ -57,7 +56,7 @@
     props.requirements.flatMap(r => props.candidates(r.feature)).find(p => p.id === id)?.name ?? "";
 </script>
 <template>
-  <Card id="ai-test" class="grid min-w-0 gap-3 p-5" data-ai-test>
+  <Card id="ai-test" class="grid min-w-0 grid-cols-1 gap-3 p-5" data-ai-test>
     <h3>{{ t("ai.probes") }}</h3>
     <p>{{ t("ai.probe_help") }}</p>
     <template v-if="feature">
@@ -77,9 +76,8 @@
               disabled: !usable(r.feature),
             }))
           "
-          @change="emit('clear')"
       /></label>
-      <fieldset class="grid gap-2">
+      <fieldset class="grid grid-cols-1 gap-2">
         <legend class="text-sm font-medium">{{ t("ai.test.profiles") }}</legend>
         <label v-for="p in offered" :key="p.id" class="flex items-start gap-2"
           ><Checkbox

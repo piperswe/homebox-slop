@@ -21,7 +21,7 @@
   <details data-ai-history>
     <summary>{{ t("ai.history") }}</summary>
     <p v-if="!lines.length">{{ t("ai.history_empty") }}</p>
-    <ul v-else class="grid gap-1 py-2 text-sm">
+    <ul v-else class="grid grid-cols-1 gap-1 py-2 text-sm">
       <li v-for="(l, i) in lines" :key="i" :class="l.rejected ? 'text-muted-foreground' : ''">
         {{ l.what }} <small>{{ l.who }} · {{ l.when }}</small>
       </li>

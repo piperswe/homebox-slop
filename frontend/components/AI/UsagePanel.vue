@@ -41,7 +41,7 @@
   ];
 </script>
 <template>
-  <Card id="ai-usage" class="grid min-w-0 gap-3 p-5" data-ai-usage>
+  <Card id="ai-usage" class="grid min-w-0 grid-cols-1 gap-3 p-5" data-ai-usage>
     <h3>{{ t("ai.usage") }}</h3>
     <p>{{ t("ai.usage_help") }}</p>
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="emit('filter', from, to, member)">

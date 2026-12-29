@@ -119,6 +119,12 @@ func TestReviewExplainsItself(t *testing.T) {
 			require.ErrorAs(t, err, &p)
 			require.Equal(t, "profile.connection_disabled", p.Code)
 			require.Equal(t, "profiles[0].connection", p.Path)
+			// Nor can the earlier revision be restored, and the refusal says why.
+			_, err = rt.Plan(ctx, scope, 7, true)
+			require.ErrorIs(t, err, ErrPolicy)
+			require.ErrorAs(t, err, &p)
+			require.Equal(t, "rollback.connection", p.Code)
+			require.Equal(t, map[string]string{"revision": "4"}, p.Params)
 			_, err = rt.Probe(ctx, scope, 7, FeatureRerank, "p1", true)
 			require.ErrorAs(t, err, &p)
 			require.Equal(t, "profile.connection_disabled", p.Code)

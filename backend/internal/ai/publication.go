@@ -159,7 +159,7 @@ func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, 
 		return st.Draft, nil
 	}
 	if st.PreviousRevision == 0 || st.PreviousUntil <= rt.now().Unix() {
-		return Settings{}, ErrConflict
+		return Settings{}, problem(ErrConflict, "rollback.unavailable", "")
 	}
 	s, err := revision(ctx, q, scope.Group, st.PreviousRevision)
 	if err != nil {
@@ -168,7 +168,7 @@ func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, 
 	for i, c := range s.Connections {
 		current, ok := st.Active.connection(c.ID)
 		if slices.Contains(st.Disabled, c.ID) || !ok || !current.sameDestination(c) {
-			return Settings{}, ErrPolicy
+			return Settings{}, problem(ErrPolicy, "rollback.connection", "", "revision", strconv.FormatInt(st.PreviousRevision, 10))
 		}
 		s.Connections[i].CredentialVersion = current.CredentialVersion
 	}

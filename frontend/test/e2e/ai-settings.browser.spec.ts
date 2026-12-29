@@ -101,7 +101,14 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await profile.getByLabel("Allow members to review selected tags").check();
   await button("Usage and costs").click();
   // Amounts are dollars. Blank stays different from zero.
+  // A price that is not an amount says so at the field and never reaches the draft.
+  await page.getByLabel(/private\/model-v1 · one request/).fill("-1");
+  await expect(page.locator("[data-ai-money-error]")).toHaveText(/Enter an amount in US dollars/);
+  await expect(page.getByLabel(/private\/model-v1 · one request/)).toHaveAttribute("aria-invalid", "true");
   await page.getByLabel(/private\/model-v1 · one request/).fill("0.0004");
+  await expect(page.locator("[data-ai-money-error]")).toHaveCount(0);
+  // Typing alone marks the draft as changed, without leaving the field first.
+  await expect(button("Save draft")).toBeEnabled();
   await page.getByLabel(/OpenRouter · one model list refresh/).fill("0");
   await page.getByLabel(/^Spending warning/).fill("12.5");
   await page.getByLabel(/^Monthly spending limit/).fill("10");
@@ -168,7 +175,7 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await expect(forms.nth(1).getByRole("combobox", { name: /^Value/ })).toBeVisible();
   await forms.nth(0).locator("input[type=number][data-field=value]").fill("8000");
   await forms.nth(0).getByRole("button", { name: "Save correction" }).click();
-  await expect(status).toHaveText("Correction saved.");
+  await expect(status).toHaveText(/^Correction saved in the draft/);
 
   // A test asks first, for exactly what is listed, and sends nothing when cancelled.
   const tests = page.locator("[data-ai-test]");

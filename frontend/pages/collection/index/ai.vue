@@ -11,6 +11,7 @@
   import ProfileFields from "~/components/AI/ProfileFields.vue";
   import ProfileOverrides from "~/components/AI/ProfileOverrides.vue";
   import ActionBar from "~/components/AI/ActionBar.vue";
+  import MoneyInput from "~/components/AI/MoneyInput.vue";
   import ReviewPanel from "~/components/AI/ReviewPanel.vue";
   import TestPanel from "~/components/AI/TestPanel.vue";
   import UsagePanel from "~/components/AI/UsagePanel.vue";
@@ -38,8 +39,6 @@
     draftState,
     formatDuration,
     formatMicros,
-    fromMicros,
-    toMicros,
     type AiTab,
     type Described,
     type Place,
@@ -176,6 +175,7 @@
       if (c === client) busy.value = false;
     }
   }
+  const loads = ref(0);
   async function load(c: Client) {
     const gid = tenant.value;
     const [state, options, report, costs, people] = await Promise.all([
@@ -189,6 +189,7 @@
     setup.value = cleanResponse(options);
     view.value = cleanResponse(state);
     draft.value = normalize(view.value.state.draft);
+    loads.value++;
     baseline.value = JSON.stringify(draft.value);
     job.value = cleanResponse(report);
     usage.value = cleanResponse(costs) ?? [];
@@ -311,21 +312,16 @@
       if (c === client) notice.value = typeof done === "string" ? t(done) : done();
     });
   }
-  const save = () => update(c => c.save({ version: version.value, draft: draft.value! }), "ai.notices.saved");
+  const save = () =>
+    update(
+      c => c.save({ version: version.value, draft: draft.value! }),
+      () =>
+        t(view.value?.unpublished || !view.value?.state.activeRevision ? "ai.notices.saved" : "ai.notices.saved_same")
+    );
 
-  function setLimit(key: "monthlyMicros" | "warningMicros", event: Event) {
-    const el = event.target as HTMLInputElement;
-    const micros = el.value.trim() ? toMicros(el.value) : 0;
-    el.setAttribute("aria-invalid", String(micros === undefined));
-    if (draft.value && micros !== undefined) draft.value[key] = micros;
-  }
-  function setPrice(connection: string, model: string, event: Event) {
+  function setPrice(connection: string, model: string, micros: number | undefined) {
     const c = draft.value?.connections.find(row => row.id === connection);
     if (!c) return;
-    const el = event.target as HTMLInputElement;
-    const micros = toMicros(el.value);
-    el.setAttribute("aria-invalid", String(!!el.value.trim() && micros === undefined));
-    if (el.value.trim() && micros === undefined) return;
     // Blank means the price is not known, which is different from free. Token rates are kept.
     const { request: _request, ...rest } = c.prices?.[model] ?? {};
     const entry = micros === undefined ? rest : { ...rest, request: micros };
@@ -467,7 +463,7 @@
       : ({
           id: id(),
           name: "",
-          connection: s.connections[0]!.id,
+          connection: (s.connections.find(c => c.enabled && !revoked(c.id)) ?? s.connections[0]!).id,
           model: "",
           operation: "",
           daily: 0,
@@ -656,6 +652,12 @@
   const saved = (key: string) => !dirty.value && view.value?.state.draft.connections?.some(c => c.id === key) === true;
   const everSaved = (key: string) => view.value?.state.draft.connections?.some(c => c.id === key) === true;
   const revoked = (key: string) => view.value?.state.disabled?.includes(key) === true;
+  /** What a connection switched off by "Disable now" still needs before it works again. */
+  function revokedStep(c: AiConnection) {
+    if (!c.enabled) return "enable";
+    if (c.source !== "keyless" && !c.credentialVersion) return "key";
+    return "publish";
+  }
   const state = computed(() =>
     draftState({
       dirty: dirty.value,
@@ -722,13 +724,13 @@
       .map(r => label(r.feature));
 </script>
 <template>
-  <section data-ai-settings class="grid min-w-0 gap-4">
+  <section data-ai-settings class="grid min-w-0 grid-cols-1 gap-4">
     <NuxtLink
       class="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:underline"
       to="/collection/tools"
       ><MdiArrowLeft /> {{ t("collection.tabs.tools") }}</NuxtLink
     >
-    <Card class="grid gap-4 p-4 md:p-6">
+    <Card class="grid grid-cols-1 gap-4 p-4 md:p-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="max-w-2xl">
           <h2 class="flex items-center gap-2 text-xl font-semibold"><MdiShieldCheckOutline />{{ t("ai.title") }}</h2>
@@ -784,8 +786,8 @@
           >{{ t("ai." + tab) }}</Button
         >
       </nav>
-      <fieldset :disabled="busy" class="grid min-w-0 gap-4">
-        <Card v-if="section === 'overview'" class="grid gap-4 p-5">
+      <fieldset :disabled="busy" class="grid min-w-0 grid-cols-1 gap-4">
+        <Card v-if="section === 'overview'" class="grid grid-cols-1 gap-4 p-5">
           <div>
             <h3>{{ t("ai.current") }}</h3>
             <p>
@@ -795,6 +797,7 @@
                   : t("ai.current_help_legacy")
               }}
             </p>
+            <p v-if="state === 'unpublished'" data-ai-differs>{{ t("ai.draft_differs") }}</p>
           </div>
           <div
             v-for="r in setup.requirements"
@@ -853,7 +856,7 @@
           <HistoryList :rows="view.history" :draft="draft" :members="members" />
         </Card>
         <template v-else-if="section === 'connections'">
-          <Card class="grid gap-3 p-5">
+          <Card class="grid grid-cols-1 gap-3 p-5">
             <h3>{{ t("ai.connections") }}</h3>
             <p>{{ t("ai.connection_help") }}</p>
             <div class="flex flex-wrap items-end gap-3">
@@ -869,7 +872,7 @@
             </div>
             <details>
               <summary>{{ t("ai.catalog") }}</summary>
-              <ul class="grid gap-2 py-2 text-sm">
+              <ul class="grid grid-cols-1 gap-2 py-2 text-sm">
                 <li
                   v-for="d in [...setup.manifest.providers, ...setup.manifest.protocols].filter(d => d.ready)"
                   :key="d.id + String(d.custom)"
@@ -904,7 +907,7 @@
             v-for="(c, i) in draft.connections"
             :id="'ai-connection-' + c.id"
             :key="c.id"
-            class="grid gap-4 p-5"
+            class="grid grid-cols-1 gap-4 p-5"
             data-ai-connection
           >
             <h3 class="flex flex-wrap items-center gap-2">
@@ -914,7 +917,7 @@
             </h3>
             <p v-if="where.anchor === 'ai-connection-' + c.id && error" role="alert">{{ error }}</p>
             <p v-if="revoked(c.id)" data-ai-revoked>
-              {{ t(c.source === "keyless" || c.credentialVersion ? "ai.reenable_keyless" : "ai.reenable") }}
+              {{ t("ai.revoked." + revokedStep(c)) }}
             </p>
             <ConnectionFields
               v-if="destination(c.provider) && descriptor(c.provider)"
@@ -992,7 +995,7 @@
           </Card>
         </template>
         <template v-else-if="section === 'profiles'">
-          <Card class="grid gap-3 p-5">
+          <Card class="grid grid-cols-1 gap-3 p-5">
             <h3>{{ t("ai.profiles") }}</h3>
             <p>{{ t("ai.profiles_help") }}</p>
             <div class="flex flex-wrap items-center gap-2">
@@ -1004,7 +1007,7 @@
             v-for="(p, i) in draft.profiles"
             :id="'ai-profile-' + p.id"
             :key="p.id"
-            class="grid min-w-0 gap-4 p-5"
+            class="grid min-w-0 grid-cols-1 gap-4 p-5"
             data-ai-profile
           >
             <h3>{{ p.name || t("ai.new_profile_title") }}</h3>
@@ -1012,6 +1015,7 @@
             <ProfileFields
               v-model="draft.profiles[i]!"
               :connections="draft.connections"
+              :stopped="draft.connections.filter(c => !c.enabled || revoked(c.id)).map(c => c.id)"
               :providers="[...setup.manifest.providers, ...setup.manifest.protocols]"
               :destinations="setup.destinations"
               :catalog="catalogs[p.connection]"
@@ -1019,7 +1023,7 @@
               @open="openModels(p.connection)"
             />
             <small>{{ t("ai.used_by") }} {{ usedBy(p).join(", ") || t("ai.used_by_none") }}</small>
-            <ul v-if="profileTests(p).length" class="grid gap-1 text-sm" data-ai-evidence>
+            <ul v-if="profileTests(p).length" class="grid grid-cols-1 gap-1 text-sm" data-ai-evidence>
               <li v-for="row in profileTests(p)" :key="row.feature">
                 <b>{{ label(row.feature) }}</b> ·
                 <template v-if="row.evidence">
@@ -1061,7 +1065,6 @@
             :dirty="dirty"
             :busy="busy"
             @run="testProfiles"
-            @clear="comparison = []"
           />
         </template>
         <template v-else-if="section === 'assignments'">
@@ -1072,7 +1075,7 @@
             v-for="r in setup.requirements"
             :id="'ai-assignment-' + r.feature"
             :key="r.feature"
-            class="grid gap-3 p-5"
+            class="grid grid-cols-1 gap-3 p-5"
             data-ai-assignment
           >
             <div>
@@ -1163,7 +1166,7 @@
                 <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature) }}</small>
                 <small v-if="!draft.assignments[r.feature]!.profile">{{ t("ai.data_blocked.no_profile") }}</small>
               </div>
-              <div class="grid gap-2 sm:grid-cols-2" data-field="data">
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-field="data">
                 <label v-for="k in r.data" :key="k"
                   ><Checkbox
                     :model-value="draft.assignments[r.feature]!.data.includes(k)"
@@ -1186,42 +1189,34 @@
           </Card>
         </template>
         <template v-else-if="section === 'usage'">
-          <Card id="ai-budget" class="grid gap-3 p-5" data-ai-budget>
+          <Card id="ai-budget" :key="loads" class="grid grid-cols-1 gap-3 p-5" data-ai-budget>
             <h3>{{ t("ai.budget") }}</h3>
             <p>{{ t("ai.micro") }}</p>
             <p v-if="where.anchor === 'ai-budget' && error" role="alert">{{ error }}</p>
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label
                 >{{ t("ai.warn")
-                }}<input
-                  :value="fromMicros(draft.warningMicros)"
-                  inputmode="decimal"
-                  data-field="warningMicros"
-                  @change="setLimit('warningMicros', $event)"
-                /><small>{{ t("ai.warn_help") }}</small></label
+                }}<MoneyInput v-model="draft.warningMicros" :blank="0" field="warningMicros" /><small>{{
+                  t("ai.warn_help")
+                }}</small></label
               >
               <label
-                >{{ t("ai.cap")
-                }}<input
-                  :value="fromMicros(draft.monthlyMicros)"
-                  inputmode="decimal"
-                  data-field="monthlyMicros"
-                  @change="setLimit('monthlyMicros', $event)"
-                /><small>{{ t("ai.cap_help") }}</small></label
+                >{{ t("ai.cap") }}<MoneyInput v-model="draft.monthlyMicros" :blank="0" field="monthlyMicros" /><small>{{
+                  t("ai.cap_help")
+                }}</small></label
               >
             </div>
             <h4>{{ t("ai.prices") }}</h4>
             <p>{{ t("ai.price_help") }}</p>
             <p v-if="!draft.connections.length">{{ t("ai.no_prices") }}</p>
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <template v-for="c in draft.connections" :key="c.id">
                 <label v-if="descriptor(c.provider)?.operations.includes('models')">
                   {{ t("ai.catalog_price", { connection: c.name }) }}
-                  <input
-                    inputmode="decimal"
+                  <MoneyInput
+                    :model-value="c.prices?.['']?.request"
                     :placeholder="t('ai.price_unknown')"
-                    :value="fromMicros(c.prices?.['']?.request)"
-                    @change="setPrice(c.id, '', $event)"
+                    @update:model-value="setPrice(c.id, '', $event)"
                   />
                 </label>
                 <label
@@ -1231,11 +1226,10 @@
                   :key="model"
                 >
                   {{ t("ai.price", { connection: c.name, model }) }}
-                  <input
-                    inputmode="decimal"
+                  <MoneyInput
+                    :model-value="c.prices?.[model]?.request"
                     :placeholder="t('ai.price_unknown')"
-                    :value="fromMicros(c.prices?.[model]?.request)"
-                    @change="setPrice(c.id, model, $event)"
+                    @update:model-value="setPrice(c.id, model, $event)"
                   />
                 </label>
               </template>
@@ -1250,7 +1244,7 @@
             @filter="reloadUsage"
           />
         </template>
-        <Card v-else class="grid gap-3 p-5" data-ai-jobs>
+        <Card v-else class="grid grid-cols-1 gap-3 p-5" data-ai-jobs>
           <h3>{{ t("ai.jobs") }}</h3>
           <p>{{ t("ai.job_help") }}</p>
           <template v-if="job?.revision">
