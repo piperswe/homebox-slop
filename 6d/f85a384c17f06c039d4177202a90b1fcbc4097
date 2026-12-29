@@ -1,0 +1,128 @@
+backend/internal/ai/problem_test.go
+  s_9b7230078dc6c9::t_a6e39f058dc435 251-257
+backend/app/api/static/docs/swagger.yaml
+  s_9b7230078dc6c9::t_a6e39f058dc435 37-42,602-611
+  s_9b7230078dc6c9::t_81dc14a0ac5105 425-431
+  s_9b7230078dc6c9::t_c484fada43af73 612
+frontend/components/AI/UsagePanel.vue
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 27-37,39-42,75-78,80-84
+  s_9b7230078dc6c9::t_75e46549074658 38
+backend/internal/ai/problem.go
+  s_9b7230078dc6c9::t_b1b485abe7f50c 91
+backend/app/api/static/docs/openapi-3.yaml
+  s_9b7230078dc6c9::t_a6e39f058dc435 10085-10092,10654-10664
+  s_9b7230078dc6c9::t_81dc14a0ac5105 10476-10485
+frontend/components/Collection/JoinModal.vue
+  s_9b7230078dc6c9::t_52a9537683b184 132-136
+frontend/lib/ai-settings.test.ts
+  s_9b7230078dc6c9::t_5d3ab1abec6d2b 6,303,325-334,338-372
+  s_9b7230078dc6c9::t_587e38c92db112 335-337
+  s_9b7230078dc6c9::t_96df11d39e1bc6 373-389
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_9b7230078dc6c9::t_81dc14a0ac5105 407-412,414,416-419
+  s_9b7230078dc6c9::t_026d5e6c6e6790 504-543,557-564
+  s_9b7230078dc6c9::t_f2036ff9828ff7 544-556
+docs/public/api/openapi-3.0.json
+  s_9b7230078dc6c9::t_a6e39f058dc435 16668-16675,17498-17511
+  s_9b7230078dc6c9::t_81dc14a0ac5105 17239-17246
+  s_9b7230078dc6c9::t_d2568b65364d24 17512-17514
+backend/internal/ai/store.go
+  s_9b7230078dc6c9::t_7160bb26110f30 214-215,224
+frontend/components/AI/ProfileFields.vue
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 154-161
+  s_9b7230078dc6c9::t_54c3bab83c598a 139-140
+  s_9b7230078dc6c9::t_fc676ff187d3b4 162-163
+docs/public/api/swagger-2.0.yaml
+  s_9b7230078dc6c9::t_81dc14a0ac5105 425-431
+  s_9b7230078dc6c9::t_a6e39f058dc435 37-42,602-611
+  s_9b7230078dc6c9::t_a2ded636ced13c 612
+docs/public/api/swagger-2.0.json
+  s_9b7230078dc6c9::t_a6e39f058dc435 15275-15282,16105-16118
+  s_9b7230078dc6c9::t_81dc14a0ac5105 15846-15853
+  s_9b7230078dc6c9::t_60d2ebc97aa4c5 16119-16121
+docs/public/api/openapi-3.0.yaml
+  s_9b7230078dc6c9::t_a6e39f058dc435 10085-10092,10654-10664
+  s_9b7230078dc6c9::t_81dc14a0ac5105 10476-10485
+backend/app/api/static/docs/swagger.json
+  s_9b7230078dc6c9::t_a6e39f058dc435 15275-15282,16105-16118
+  s_9b7230078dc6c9::t_81dc14a0ac5105 15846-15853
+  s_9b7230078dc6c9::t_ce663c404ae3fc 16119-16121
+frontend/components/AI/ReviewPanel.vue
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 15-16,29-30,65-66
+  s_9b7230078dc6c9::t_e6d12006c684f3 67
+frontend/pages/collection/index/ai.vue
+  s_9b7230078dc6c9::t_773796597439a1 310-312,314
+  s_9b7230078dc6c9::t_54c3bab83c598a 214-217,591,595,609-615,754-758,888-896,969-971,988,990-997,1172,1408
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 396-407,472,481,587-589,750-753,845-846,857,872,1076,1312-1313,1317-1323
+  s_9b7230078dc6c9::t_75e46549074658 1314-1316
+backend/internal/ai/usage.go
+  s_9b7230078dc6c9::t_a879e54fe9a9cb 158-161
+frontend/lib/ai-settings.ts
+  s_9b7230078dc6c9::t_775b2481467a3b 83-84,88
+  s_9b7230078dc6c9::t_c9febe46c4bdea 86
+  s_9b7230078dc6c9::t_04ea5a6fd63af7 1-9
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 85,87
+  s_9b7230078dc6c9::t_60be1ddda29f81 136,156-199,218-221
+backend/internal/ai/review_test.go
+  s_9b7230078dc6c9::t_b1b485abe7f50c 140-144
+  s_9b7230078dc6c9::t_689e8be84c88a0 114-125
+backend/app/api/static/docs/openapi-3.json
+  s_9b7230078dc6c9::t_a6e39f058dc435 16668-16675,17498-17511
+  s_9b7230078dc6c9::t_81dc14a0ac5105 17239-17246
+  s_9b7230078dc6c9::t_e4bb488ef0a4c9 17512-17514
+backend/internal/ai/destinations.go
+  s_9b7230078dc6c9::t_a879e54fe9a9cb 27-29
+  s_9b7230078dc6c9::t_d0813388d2c1a0 8
+backend/internal/ai/publication.go
+  s_9b7230078dc6c9::t_7160bb26110f30 44-47,205-206,295-298
+  s_9b7230078dc6c9::t_b1b485abe7f50c 201-204,207-218
+backend/internal/ai/catalog.go
+  s_9b7230078dc6c9::t_a879e54fe9a9cb 203-207
+  s_9b7230078dc6c9::t_7160bb26110f30 138-142
+frontend/components/Collection/CreateModal.vue
+  s_9b7230078dc6c9::t_52a9537683b184 104-108
+backend/internal/ai/admin.go
+  s_9b7230078dc6c9::t_b1b485abe7f50c 69-71,77-83,106-110
+  s_9b7230078dc6c9::t_80bac0d4687e35 5
+  s_9b7230078dc6c9::t_bb92c8da9d5f39 111
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_9b7230078dc6c9::t_75e46549074658 77
+  s_9b7230078dc6c9::t_587e38c92db112 7,67
+frontend/composables/use-collections.ts
+  s_9b7230078dc6c9::t_773796597439a1 1,19-35
+  s_9b7230078dc6c9::t_a973cb62b55cef 36
+frontend/components/Collection/Selector.vue
+  s_9b7230078dc6c9::t_773796597439a1 136,138-142
+frontend/locales/en.json
+  s_9b7230078dc6c9::t_992b57e64b8fce 6630-6631,6633,6714-6716,6960-6966,6968,6970
+  s_9b7230078dc6c9::t_35f9c8817071a0 6298,6317,6462,6493,6499,6593-6596,6632,6813,6815,6879,6883,6888,6898,6901-6904,6908-6909,6911,6943,6959,6969,6971-6975
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 6814
+  s_9b7230078dc6c9::t_52a9537683b184 6967
+frontend/components/AI/ActionBar.vue
+  s_9b7230078dc6c9::t_587e38c92db112 53-58
+  s_9b7230078dc6c9::t_52a9537683b184 18-19,76-78,80
+frontend/components/AI/TestPanel.vue
+  s_9b7230078dc6c9::t_1c15814bf7cd1e 123
+  s_9b7230078dc6c9::t_52a9537683b184 131
+  s_9b7230078dc6c9::t_54c3bab83c598a 24,140-142
+backend/app/api/static/docs/docs.go
+  s_9b7230078dc6c9::t_81dc14a0ac5105 15849-15856
+  s_9b7230078dc6c9::t_a6e39f058dc435 15278-15285,16108-16121
+  s_9b7230078dc6c9::t_a161d6cb278086 16122-16124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6df85a384c17f06c039d4177202a90b1fcbc4097",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
