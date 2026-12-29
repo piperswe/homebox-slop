@@ -4,6 +4,7 @@ frontend/test/e2e/detail-tabs.browser.spec.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 116-118,133,174,182,241,423-424
 frontend/test/e2e/garage-fixture.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 34,48-56
+  s_f1993089f0ad46::t_5f709a82b23d8c 47
 frontend/test/e2e/garage-settings.browser.spec.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 292,421,491,684,961
 frontend/test/e2e/garage-ownership.browser.spec.ts
@@ -12,8 +13,10 @@ frontend/test/e2e/account-switch.browser.spec.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 32,38-41,58-61,160,185-187,189
 frontend/test/e2e/mobile-media.browser.spec.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 113-120,129,177,217,233,321-324,333,336,355,424,433
+  s_f1993089f0ad46::t_5f709a82b23d8c 339,354,365,368
 frontend/test/e2e/garage-ownership-costs.browser.spec.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 152,154,156,159,166,438-439,457,474,483,486,579,594,596
+  s_f1993089f0ad46::t_5f709a82b23d8c 444
 frontend/test/e2e/adaptive-item.browser.spec.ts
   s_f1993089f0ad46::t_c0aad6e3cb6db2 3,62,66,70,77-80,147,151-152,217-224,447,449,517-520,523,527
 frontend/test/e2e/item-page.browser.spec.ts
