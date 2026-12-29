@@ -1,0 +1,21 @@
+frontend/components/Form/Select.vue
+  s_a22b5dc46efad1::t_2d6dfaf2a658fb 92-95,97
+frontend/test/e2e/form-controls.browser.spec.ts
+  s_a22b5dc46efad1::t_2d6dfaf2a658fb 121-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58691c8b936ec60a8220209a5180de1d0d6723e2",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
