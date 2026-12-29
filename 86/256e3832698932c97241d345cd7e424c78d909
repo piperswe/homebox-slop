@@ -1,0 +1,19 @@
+backend/internal/data/repo/repo_service_views.go
+  s_07a18cadcf9dc4::t_8b549914ff98f8 137-144,154-155,157,187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "86256e3832698932c97241d345cd7e424c78d909",
+  "prompts": {},
+  "sessions": {
+    "s_07a18cadcf9dc4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51cf50a9-82a3-4062-b8dd-6447a57d001e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
