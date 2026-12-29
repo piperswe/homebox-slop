@@ -1,0 +1,75 @@
+frontend/lib/item-history.test.ts
+  s_feac075a1dfd5f::t_1096a984d8ba39 78-82
+  s_feac075a1dfd5f::t_b853d38e8aaf17 1-77,83-125
+frontend/lib/item-detail.test.ts
+  s_feac075a1dfd5f::t_93dbecd81cb76c 18,28,41,58,62
+backend/app/api/static/docs/openapi-3.json
+  s_feac075a1dfd5f::t_3678c60ac24a9e 6049-6109,23136-23167,29940-29992,30074-30086
+  s_feac075a1dfd5f::t_76ead48fdd4d50 30087
+backend/app/api/item_history_test.go
+  s_feac075a1dfd5f::t_cee22eb86ad2d1 8,95-98,100
+  s_feac075a1dfd5f::t_d54161e551bd60 1-7,9-23,26-66,68-94,99,101-163,165-194,196-214,216
+  s_feac075a1dfd5f::t_74edde3fc86505 24-25,67,164,195,215
+backend/app/api/static/docs/swagger.yaml
+  s_feac075a1dfd5f::t_3678c60ac24a9e 4422-4447,9131-9169,9226-9234,17599-17634
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_feac075a1dfd5f::t_78a80295ff251c 141
+backend/app/api/static/docs/openapi-3.yaml
+  s_feac075a1dfd5f::t_3678c60ac24a9e 3654-3693,14567-14592,19299-19336,19393-19401
+frontend/components/Detail/History.vue
+  s_feac075a1dfd5f::t_56930cf9bcf85f 1-72,74-152
+  s_feac075a1dfd5f::t_6744c7508ac33b 73
+backend/internal/core/services/service_item_history.go
+  s_feac075a1dfd5f::t_9c4b296f1ec64a 1-37
+backend/app/api/handlers/v1/v1_ctrl_item_history.go
+  s_feac075a1dfd5f::t_9c4b296f1ec64a 1-42
+frontend/components/Detail/ItemShell.vue
+  s_feac075a1dfd5f::t_0c9a4eb5e6f725 6
+  s_feac075a1dfd5f::t_51201c67446e7a 943,1797-1798
+  s_feac075a1dfd5f::t_0b7462df2678ce 1799
+backend/app/api/routes.go
+  s_feac075a1dfd5f::t_9c4b296f1ec64a 513
+backend/app/api/static/docs/docs.go
+  s_feac075a1dfd5f::t_3678c60ac24a9e 5557-5608,21731-21762,28535-28587,28669-28682
+docs/public/api/openapi-3.0.json
+  s_feac075a1dfd5f::t_3678c60ac24a9e 6049-6109,23136-23167,29940-29992,30074-30086
+  s_feac075a1dfd5f::t_e535172e869950 30087
+frontend/locales/en.json
+  s_feac075a1dfd5f::t_56930cf9bcf85f 3386-3452
+docs/public/api/swagger-2.0.yaml
+  s_feac075a1dfd5f::t_3678c60ac24a9e 4422-4447,9131-9169,9226-9234,17599-17634
+frontend/lib/item-detail.ts
+  s_feac075a1dfd5f::t_51201c67446e7a 3-13,47
+frontend/lib/item-history.ts
+  s_feac075a1dfd5f::t_b853d38e8aaf17 1-159
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_feac075a1dfd5f::t_78a80295ff251c 33,41,116,118
+docs/public/api/swagger-2.0.json
+  s_feac075a1dfd5f::t_3678c60ac24a9e 5554-5605,21728-21759,28532-28584,28666-28679
+frontend/lib/api/classes/items.ts
+  s_feac075a1dfd5f::t_51201c67446e7a 365-369
+  s_feac075a1dfd5f::t_806caf719cd749 32
+docs/public/api/openapi-3.0.yaml
+  s_feac075a1dfd5f::t_3678c60ac24a9e 3654-3693,14567-14592,19299-19336,19393-19401
+backend/app/api/static/docs/swagger.json
+  s_feac075a1dfd5f::t_3678c60ac24a9e 5554-5605,21728-21759,28532-28584,28666-28679
+frontend/test/e2e/item-history.browser.spec.ts
+  s_feac075a1dfd5f::t_c8157e93da7257 1-22,24-44
+  s_feac075a1dfd5f::t_ebcea9c232f0d7 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a88675984ffc8313a1dfe7f91bd7f39576ae255",
+  "prompts": {},
+  "sessions": {
+    "s_feac075a1dfd5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edfe20ed-28d2-478a-9d39-49cb2c51780f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
