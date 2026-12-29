@@ -1,0 +1,35 @@
+backend/internal/ai/providers_test.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 27,39-54
+  s_6629e73bcbd412::t_51bbb2c0e0c11d 55
+backend/internal/data/search/embed/gemini_test.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 32
+backend/internal/ai/images.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 39,68
+backend/internal/ai/adapters.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 41-42,44-47,49,51,59,64,166
+backend/internal/ai/destinations.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 79-80,83-84,87-88,184-187,190
+backend/internal/data/search/embed/managed.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 8-13,16-20,22,30-31
+  s_6629e73bcbd412::t_a7ff26cf48cd15 6
+backend/internal/ai/providers.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 5,7,10,62-63,66-83,86-103,107-146,149-150,190
+backend/internal/ai/publication.go
+  s_6629e73bcbd412::t_f0c5c3249e993b 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3c22a511af003724c45bc2e47e8cfb22aced672",
+  "prompts": {},
+  "sessions": {
+    "s_6629e73bcbd412": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d975e8a6-b207-4201-b957-04d3992e92a0",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
