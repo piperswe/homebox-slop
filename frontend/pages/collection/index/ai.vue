@@ -78,7 +78,8 @@
     }).format(n / 1000000);
   }
   function label(key: string) {
-    return t("ai.features." + key);
+    // A dotted feature ID cannot be a message key when another ID is its prefix.
+    return t("ai.features." + key.replaceAll(".", "_"));
   }
   function id() {
     return crypto.randomUUID();
@@ -102,7 +103,8 @@
     s.assignments ??= {};
     for (const r of setup.value?.requirements ?? []) {
       const a = (s.assignments[r.feature] ??= {
-        mode: "disabled",
+        // A stage with no assignment of its own follows the enrichment default.
+        mode: r.feature.startsWith("enrich.") ? "default" : "disabled",
         profile: "",
         alternatives: [],
         data: [],

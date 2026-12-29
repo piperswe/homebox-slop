@@ -176,7 +176,7 @@ func (g *Grant) valid() bool {
 	if g.Attempts == 0 {
 		g.Attempts = 1
 	}
-	return g.Timeout > 0 && g.Timeout <= 60 && g.Attempts > 0 && g.Attempts <= 3 && g.Concurrency > 0 && g.Concurrency <= 8 && g.Daily >= 0
+	return g.Timeout > 0 && g.Timeout <= 300 && g.Attempts > 0 && g.Attempts <= 3 && g.Concurrency > 0 && g.Concurrency <= 8 && g.Daily >= 0
 }
 
 func (g Grant) validSource() bool {

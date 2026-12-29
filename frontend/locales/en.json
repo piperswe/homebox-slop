@@ -6359,7 +6359,17 @@
       "rerank": "Search reranking",
       "tags": "Tag suggestions",
       "invoice": "Garage invoices",
-      "odometer": "Odometer capture"
+      "odometer": "Odometer capture",
+      "enrich": "Enrichment default",
+      "enrich_identify": "Enrichment: Identify",
+      "enrich_record": "Enrichment: Record",
+      "enrich_documents": "Enrichment: Documents",
+      "enrich_drivers": "Enrichment: Drivers",
+      "enrich_purchase": "Enrichment: Purchase",
+      "enrich_warranty": "Enrichment: Warranty",
+      "enrich_value": "Enrichment: Value",
+      "enrich_cable": "Enrichment: Cable profile",
+      "enrich_garage": "Enrichment: Garage"
     },
     "fields": {
       "name": "Name",
@@ -6403,7 +6413,12 @@
       "query": "Search queries",
       "photos": "Photos",
       "crops": "Image crops",
-      "documents": "Documents"
+      "documents": "Documents",
+      "receipts": "Receipt text",
+      "purchaseDate": "Purchase date",
+      "purchaseSeller": "Seller",
+      "purchasePrice": "Purchase price",
+      "condition": "Condition"
     }
   }
 }
