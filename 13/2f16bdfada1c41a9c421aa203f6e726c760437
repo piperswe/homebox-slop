@@ -1,0 +1,109 @@
+frontend/components/AI/MoneyInput.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-37
+frontend/lib/ai-settings.test.ts
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-323
+docs/superpowers/evidence/ai-settings-usability/README.md
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-20
+frontend/components/AI/ActionBar.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-76
+docs/public/api/swagger-2.0.yaml
+  s_93ad40ea3dcf93::t_201911a5b027c2 44-48,153-167,391-398,409-410,421-424
+frontend/pages/collection/index/ai.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 6,13-19,26,34,38-50,53,57,59-60,64,67,69,73-75,79-80,84,88-94,102,114-115,138,141-157,160,163,165,168,170-176,181-183,185-192,197-200,204-209,212,249,251,256-257,262,282-290,294-315,320,323-330,333-343,345-346,348-373,382-390,436-437,439-440,443,447-465,470,474,480,531-532,534-535,538-541,543-562,564,569-570,572-576,589-590,599-601,604,607-616,620,631-657,660-663,665-676,678-680,682-690,698-769,772,781,784,786,788-790,793,799,801,813-814,816-827,840-852,857,860-862,869-870,886-887,903-904,907,910,918,920,926-955,959-970,972-975,983-985,994,998-1011,1017,1021,1024-1025,1029-1033,1037-1042,1053-1058,1061-1069,1073,1080-1107,1111-1112,1115,1118-1129,1132,1135-1146,1168,1173-1177,1185-1206,1225-1230,1234,1243-1246,1253,1256-1258,1260-1268,1271-1297,1300-1310,1312,1317-1319,1336,1338,1341,1344-1358,1396,1401-1405,1408-1409,1412-1415,1418-1419
+  s_93ad40ea3dcf93::t_012fcdaf8f05b6 1360
+docs/public/api/openapi-3.0.json
+  s_93ad40ea3dcf93::t_201911a5b027c2 16929-16932,17091-17113,17445-17451,17467-17469,17485-17490
+backend/internal/ai/admin.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 68-70,89,133,136,140
+frontend/components/AI/HistoryList.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-31
+backend/internal/ai/usage.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 280,283-288
+backend/app/api/ai_test.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 4-5,12,14,17,44-133
+  s_93ad40ea3dcf93::t_010d47e44a76f2 134
+backend/internal/ai/probe.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 119,122-124,138,141-143,197,205-211
+docs/public/api/openapi-3.0.yaml
+  s_93ad40ea3dcf93::t_201911a5b027c2 10253-10257,10359-10373,10598-10608,10619-10620,10631-10634
+backend/internal/ai/settings.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 121,124-134,137,141,146,153-163,167,170,173,177,181
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 70-78,83,85,87-90,365
+backend/internal/ai/requirements.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 6-7,47-55,60,63-70,73-84,87-89,98,100-104,107,111,119,127-140,142-143,146,152-156,161,165-169,174,180,186-187,189-196,210,215,218,226-233,243,247
+backend/internal/ai/review_test.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-221
+docs/superpowers/plans/2026-12-29-ai-settings-usability.md
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-157
+backend/internal/ai/metadata.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 38-50,74-82,84
+frontend/components/AI/ReviewPanel.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-137
+docs/public/api/swagger-2.0.json
+  s_93ad40ea3dcf93::t_201911a5b027c2 15506-15509,15668-15690,16022-16028,16044-16046,16062-16067
+backend/app/api/static/docs/swagger.json
+  s_93ad40ea3dcf93::t_201911a5b027c2 15506-15509,15668-15690,16022-16028,16044-16046,16062-16067
+backend/app/api/static/docs/openapi-3.json
+  s_93ad40ea3dcf93::t_201911a5b027c2 16929-16932,17091-17113,17445-17451,17467-17469,17485-17490
+backend/internal/ai/destinations.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 113,116-118,130-135,142,145,149,154
+backend/internal/ai/problem_test.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-250
+backend/app/api/static/docs/docs.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 15509-15512,15671-15693,16025-16031,16047-16049,16065-16070
+frontend/components/AI/UsagePanel.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-89
+backend/internal/ai/publication.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 9,37-43,76-77,81,84-88,138-180,189,198,206-209,223,253,255-256
+backend/app/api/static/docs/openapi-3.yaml
+  s_93ad40ea3dcf93::t_201911a5b027c2 10253-10257,10359-10373,10598-10608,10619-10620,10631-10634
+frontend/components/AI/ProfileFields.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 10-11,17-19,94-95,100-105,114-115,118-119,128-129,141-146,154-158,171-172,174-175,180,189,192,197-202,210-211,213-214,218,221-223,225-227
+backend/internal/ai/changes.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-150
+backend/internal/ai/secrets.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 16
+backend/internal/sys/validate/errors.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 128-137
+backend/internal/web/mid/errors.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 18-22,74-77
+frontend/components/AI/ConnectionFields.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 15-16,36-43,80,87-90,93,95-97,100-102,107,109,112,134,144-145,148-150
+backend/app/api/static/docs/swagger.yaml
+  s_93ad40ea3dcf93::t_201911a5b027c2 44-48,153-167,391-398,409-410,421-424
+frontend/components/AI/ProfileOverrides.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-112
+backend/internal/ai/problem.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-193
+frontend/locales/en.json
+  s_93ad40ea3dcf93::t_201911a5b027c2 6396-6397,6399,6401,6407,6409-6410,6415,6417,6419,6423-6425,6437-6443,6446-6447,6449-6455,6460,6463-6465,6467,6470-6474,6477-6478,6480,6482,6485-6486,6488,6491-6492,6495,6497-6499,6502,6516,6519-6520,6523,6525,6527-6529,6535,6549,6559,6561,6563-7062,7096-7100
+frontend/lib/ai-settings.ts
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-296
+frontend/components/AI/TestPanel.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 1-141
+frontend/pages/collection/index/tools.vue
+  s_93ad40ea3dcf93::t_201911a5b027c2 6,9-11,15,20-30,265
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_93ad40ea3dcf93::t_201911a5b027c2 6-7,23-29,31-32,34-35,39-41,43-44,47,49-50,67-74,76-93,97,99-100,103-108,110-127,129-132,134-136,139,141-144,146-221,226-229,232,262-263,280-281,299,304,309-310,313,352,354-357,359-360,390,405,437,451-453,462,466-467,472,480,482-483,487,493,495
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_93ad40ea3dcf93::t_201911a5b027c2 5-7,15,19,27,32-33,38-40,65,67,69,77,79
+backend/internal/ai/store.go
+  s_93ad40ea3dcf93::t_201911a5b027c2 224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "132f16bdfada1c41a9c421aa203f6e726c760437",
+  "prompts": {},
+  "sessions": {
+    "s_93ad40ea3dcf93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6a3a8cd-b7f3-42ec-844f-609f31ff88b3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
