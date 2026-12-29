@@ -15868,6 +15868,10 @@ const docTemplate = `{
         "ai.Price": {
             "type": "object",
             "properties": {
+                "imageTokens": {
+                    "description": "ImageTokens is the operator's stated maximum input tokens for one\nimage whose longest side is 1,568 pixels. Without it, or a fixed\nrequest price, a photo cannot be sent under a spending ceiling.",
+                    "type": "integer"
+                },
                 "inputPerMillion": {
                     "type": "integer"
                 },

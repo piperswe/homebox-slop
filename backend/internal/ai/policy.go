@@ -89,6 +89,10 @@ type Price struct {
 	Request          *int64 `json:"request,omitempty"`
 	InputPerMillion  *int64 `json:"inputPerMillion,omitempty"`
 	OutputPerMillion *int64 `json:"outputPerMillion,omitempty"`
+	// ImageTokens is the operator's stated maximum input tokens for one
+	// image whose longest side is 1,568 pixels. Without it, or a fixed
+	// request price, a photo cannot be sent under a spending ceiling.
+	ImageTokens *int64 `json:"imageTokens,omitempty"`
 }
 
 func digest(value any) string {
@@ -166,6 +170,11 @@ func (g *Grant) valid() bool {
 	}
 	if !g.validEndpoint() || !g.validSource() {
 		return false
+	}
+	for _, price := range g.Prices {
+		if price.ImageTokens != nil && (*price.ImageTokens < 1 || *price.ImageTokens > 1<<20) {
+			return false
+		}
 	}
 	if g.Timeout == 0 {
 		g.Timeout = 25
