@@ -295,9 +295,20 @@ test("a list opens at its field on a phone, also after a link to another section
     const before = await position();
     // Far enough from the linked section to notice a jump back to it.
     expect(await panel.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(-100);
+    // The rest of the page is hidden from roles while the list is open, so keep the element.
+    const control = (await usage.elementHandle())!;
+    const fieldBox = () => control.evaluate(element => element.getBoundingClientRect().toJSON() as DOMRect);
+    expect(Math.abs((await fieldBox()).bottom - (664 - fromBottom))).toBeLessThan(2);
     await page.keyboard.press("Enter");
     const list = page.getByRole("listbox");
     await expect(list.getByRole("option")).toHaveCount(3);
+    // The list touches its field, below or above it.
+    await expect
+      .poll(async () => {
+        const [trigger, box] = [await fieldBox(), (await list.boundingBox())!];
+        return Math.min(Math.abs(box.y - trigger.bottom), Math.abs(trigger.top - box.y - box.height));
+      })
+      .toBeLessThan(10);
     for (const option of await list.getByRole("option").all()) await expect(option).toBeInViewport({ ratio: 0.99 });
     await list.locator("[data-value=mounted]").click({ trial: true });
     expect(await position()).toBe(before);

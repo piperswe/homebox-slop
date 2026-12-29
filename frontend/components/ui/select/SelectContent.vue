@@ -5,13 +5,13 @@ import {
   type SelectContentEmits,
   type SelectContentProps,
   SelectPortal,
-  SelectViewport,
   useForwardPropsEmits,
 } from 'reka-ui'
 import { unrefElement } from '@vueuse/core'
 import { computed, type HTMLAttributes, ref, watch } from 'vue'
 import { useResizeFrame } from '~/composables/use-resize-frame'
 import { SelectScrollDownButton, SelectScrollUpButton } from '.'
+import { SelectViewport } from './viewport'
 
 defineOptions({
   inheritAttrs: false,
@@ -65,7 +65,7 @@ useResizeFrame([list], showFocused)
       <SelectScrollUpButton />
       <SelectViewport
         ref="viewport"
-        :class="cn('p-1', position === 'popper' && 'h-[--reka-select-trigger-height] w-full min-w-[--reka-select-trigger-width]')"
+        :class="cn('p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', position === 'popper' && 'h-[--reka-select-trigger-height] w-full min-w-[--reka-select-trigger-width]')"
         @focusin="showFocused"
         @pointerdown.capture="followFocus = false"
         @pointermove.capture="followFocus = false"
