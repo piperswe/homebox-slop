@@ -4,9 +4,12 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
@@ -19,10 +22,13 @@ import (
 
 // TagSuggestions is read-only and shares provider backoff with search and capture.
 type TagSuggestions struct {
-	repos  *repo.AllRepos
-	model  config.CaptureModel
-	client decisions.Client
-	budget *inferenceBudget
+	runtime *ai.Runtime
+	binding *ai.Binding
+	review  bool
+	repos   *repo.AllRepos
+	model   config.CaptureModel
+	client  decisions.Client
+	budget  *inferenceBudget
 }
 
 func newTagSuggestions(repos *repo.AllRepos, cfg config.DecisionsConf, auth config.EmbeddingConf, limits *embed.InferenceLimits) *TagSuggestions {
@@ -39,6 +45,7 @@ func (s *TagSuggestions) Model() config.CaptureModel { return s.model }
 
 // TagDraft holds unsaved identity fields. IDs never leave HomeBox.
 type TagDraft struct {
+	Flow         string      `json:"flow,omitempty"`
 	ItemID       uuid.UUID   `json:"itemId"`
 	Selected     []uuid.UUID `json:"selected"`
 	Name         string      `json:"name"`
@@ -54,6 +61,9 @@ type candidate struct {
 }
 
 func tagCandidates(tags []repo.TagSummary, selected []uuid.UUID) ([]candidate, error) {
+	return selectCandidates(tags, selected, false)
+}
+func selectCandidates(tags []repo.TagSummary, selected []uuid.UUID, review bool) ([]candidate, error) {
 	if len(tags) > 500 || len(selected) > 500 {
 		return nil, ErrDecisionCapacity
 	}
@@ -61,9 +71,14 @@ func tagCandidates(tags []repo.TagSummary, selected []uuid.UUID) ([]candidate, e
 	for _, t := range tags {
 		byID[t.ID] = t
 	}
+	for _, id := range selected {
+		if _, ok := byID[id]; !ok {
+			return nil, repo.ErrTagNotFound
+		}
+	}
 	var out []candidate
 	for _, tag := range tags {
-		if slices.Contains(selected, tag.ID) {
+		if slices.Contains(selected, tag.ID) != review {
 			continue
 		}
 		names := []string{tag.Name}
@@ -84,15 +99,69 @@ func tagCandidates(tags []repo.TagSummary, selected []uuid.UUID) ([]candidate, e
 
 // Suggest scores only the current collection's unselected tags, without saving the draft.
 func (s *TagSuggestions) Suggest(auth Context, in TagDraft, files [][]byte) ([]uuid.UUID, error) {
+	return s.Decide(auth, in, files, false)
+}
+
+// TagModel identifies the specific data flow shown before each user action.
+type TagModel struct {
+	config.CaptureModel
+	Flow      string   `json:"flow,omitempty"`
+	Recipient string   `json:"recipient,omitempty"`
+	Fields    []string `json:"fields,omitempty"`
+	Review    bool     `json:"review,omitempty"`
+}
+
+func scopeFor(ctx Context) ai.Scope { return ai.Scope{Group: ctx.GID, Actor: ctx.UID} }
+
+func (s *TagSuggestions) effective(auth Context) (TagModel, *ai.Binding, error) {
+	snap, err := s.runtime.Resolve(auth, scopeFor(auth))
+	if err != nil {
+		return TagModel{}, nil, capture.ErrModel
+	}
+	if !snap.Managed {
+		return TagModel{CaptureModel: s.model}, nil, nil
+	}
+	b, err := snap.Lookup(auth, ai.FeatureTags, "")
+	if err != nil {
+		return TagModel{}, nil, capture.ErrModel
+	}
+	return TagModel{CaptureModel: b.Model(), Flow: b.FlowID(), Recipient: b.Recipient(), Fields: snap.Settings.Assignments[ai.FeatureTags].Data, Review: b.Profile().ReviewSelected}, &b, nil
+}
+
+// EffectiveModel returns only the current collection's member-visible descriptor.
+func (s *TagSuggestions) EffectiveModel(auth Context) TagModel {
+	m, _, _ := s.effective(auth)
+	return m
+}
+
+// Decide evaluates one explicit action against the displayed recipient. The
+// service copy prevents concurrent members from sharing a binding or mode.
+func (s TagSuggestions) Decide(auth Context, in TagDraft, files [][]byte, review bool) ([]uuid.UUID, error) {
+	m, b, err := s.effective(auth)
+	if err != nil {
+		return nil, err
+	}
+	if m.Flow != in.Flow || review && !m.Review {
+		return nil, ErrCaptureConsent
+	}
+	s.binding, s.review, s.model = b, review, m.CaptureModel
 	client := s.client
-	if client == nil {
+	if b == nil && client == nil {
 		return nil, capture.ErrModel
 	}
 	vision := s.model.Vision
 	if len(files) > 3 || len(files) > 0 && (!vision || in.ItemID != uuid.Nil) || strings.TrimSpace(in.Name) == "" {
 		return nil, capture.ErrFile
 	}
-	state, _ := json.Marshal(map[string]string{"name": in.Name, "manufacturer": in.Manufacturer, "modelNumber": in.ModelNumber, "description": in.Description})
+	fields := map[string]string{"name": in.Name, "manufacturer": in.Manufacturer, "modelNumber": in.ModelNumber, "description": in.Description}
+	if b != nil {
+		for field := range fields {
+			if !b.Allows(field) {
+				delete(fields, field)
+			}
+		}
+	}
+	state, _ := json.Marshal(fields)
 	if len(state) > 4096 {
 		return nil, ErrDecisionCapacity
 	}
@@ -122,7 +191,7 @@ func (s *TagSuggestions) Suggest(auth Context, in TagDraft, files [][]byte) ([]u
 	if err != nil {
 		return nil, err
 	}
-	candidates, err := tagCandidates(tags, in.Selected)
+	candidates, err := selectCandidates(tags, in.Selected, review)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +220,13 @@ func (s *TagSuggestions) rank(ctx context.Context, auth Context, client decision
 		}
 		batches = append(batches, paths)
 	}
-	if err := s.budget.reserve(auth.GID, auth.UID, time.Now(), len(batches)); err != nil {
+	if s.binding != nil {
+		var err error
+		client, err = s.binding.Decisions(ctx, len(batches))
+		if err != nil {
+			return nil, managedError(err)
+		}
+	} else if err := s.budget.reserve(auth.GID, auth.UID, time.Now(), len(batches)); err != nil {
 		return nil, err
 	}
 	offset := 0
@@ -165,13 +240,25 @@ func (s *TagSuggestions) rank(ctx context.Context, auth Context, client decision
 			offset++
 		}
 	}
-	slices.SortStableFunc(candidates, func(a, b candidate) int { return cmp.Compare(b.score, a.score) })
+	slices.SortStableFunc(candidates, func(a, b candidate) int {
+		if s.review {
+			return cmp.Compare(a.score, b.score)
+		}
+		return cmp.Compare(b.score, a.score)
+	})
 	ids := []uuid.UUID{}
 	for _, c := range candidates {
-		if c.score < 0.7 || len(ids) == 8 {
+		if s.review && c.score > 0.30 || !s.review && c.score < 0.7 || len(ids) == 8 {
 			break
 		}
 		ids = append(ids, c.id)
 	}
 	return ids, nil
+}
+
+func managedError(err error) error {
+	if errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrCapacity) || errors.Is(err, ai.ErrBudget) || embed.IsRateLimited(err) {
+		return capture.ErrBusy
+	}
+	return capture.ErrProvider
 }

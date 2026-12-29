@@ -12392,6 +12392,562 @@
                 }
             }
         },
+        "/v1/groups/ai": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Get AI configuration and migration preview",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ai.Administration"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/apply": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Approve a checked publication",
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/ai.Approval"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIVersion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/compare": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Compare profiles on synthetic inputs",
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/v1.AIProbe"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ai.Evidence"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/connections/{id}/credentials": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Rotate a draft credential",
+                "parameters": [
+                    {
+                        "description": "Scoped resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.AICredential"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIVersion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/connections/{id}/disable": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Immediately disable a connection",
+                "parameters": [
+                    {
+                        "description": "Scoped resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.AIVersion"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIVersion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/connections/{id}/models": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Read a connection catalog",
+                "parameters": [
+                    {
+                        "description": "Scoped resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Catalog scope and pagination",
+                        "name": "draft",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "description": "Catalog scope and pagination",
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Catalog scope and pagination",
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Catalog scope and pagination",
+                        "name": "key",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ai.Catalog"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Refresh a connection catalog",
+                "parameters": [
+                    {
+                        "description": "Scoped resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.AIRefresh"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIQueued"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/draft": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Save a draft",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.AIDraft"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIVersion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/plan": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Preview a publication or rollback",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.AIPlan"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ai.Impact"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/profiles/{id}/overrides": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Set or reset a capability override",
+                "parameters": [
+                    {
+                        "description": "Scoped resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.AIOverride"
+                            }
+                        }
+                    },
+                    "description": "Request",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIVersion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/profiles/{id}/probe": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Test a model with synthetic inputs",
+                "parameters": [
+                    {
+                        "description": "Scoped resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/v1.AIProbe"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ai.Evidence"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/providers": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Get provider descriptors and grants",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ai.Setup"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/rollback": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Restore the previous approved revision",
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/ai.Approval"
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/v1.AIVersion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/ai/usage": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Get aggregate usage",
+                "parameters": [
+                    {
+                        "description": "Usage filter",
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Usage filter",
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Usage filter",
+                        "name": "principal",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ai.Usage"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/groups/all": {
             "get": {
                 "security": [
@@ -14122,6 +14678,58 @@
                 }
             }
         },
+        "/v1/tags/review": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Tags"
+                ],
+                "summary": "Review selected collection tags without changing the item",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "draft": {
+                                        "description": "Tag draft with selected IDs and displayed flow",
+                                        "type": "string"
+                                    },
+                                    "photos": {
+                                        "description": "Up to three draft photos",
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "draft"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/tags/suggestions": {
             "get": {
                 "security": [
@@ -14139,7 +14747,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/config.CaptureModel"
+                                    "$ref": "#/components/schemas/services.TagModel"
                                 }
                             }
                         }
@@ -15610,6 +16218,17 @@
     ],
     "components": {
         "requestBodies": {
+            "v1.AIProbe": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/v1.AIProbe"
+                        }
+                    }
+                },
+                "description": "Request",
+                "required": true
+            },
             "repo.ServiceInvoiceInput": {
                 "content": {
                     "application/json": {
@@ -15907,6 +16526,17 @@
                 "description": "Command input",
                 "required": true
             },
+            "ai.Approval": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ai.Approval"
+                        }
+                    }
+                },
+                "description": "Request",
+                "required": true
+            },
             "v1.OIDCPasswordConfirm": {
                 "content": {
                     "application/json": {
@@ -15934,6 +16564,917 @@
             }
         },
         "schemas": {
+            "ai.Administration": {
+                "type": "object",
+                "properties": {
+                    "blocked": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Evidence"
+                        }
+                    },
+                    "facts": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/components/schemas/ai.Annotation"
+                            }
+                        }
+                    },
+                    "history": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Audit"
+                        }
+                    },
+                    "legacy": {
+                        "$ref": "#/components/schemas/ai.Deployment"
+                    },
+                    "migration": {
+                        "$ref": "#/components/schemas/ai.Settings"
+                    },
+                    "spendMicros": {
+                        "type": "integer"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/ai.State"
+                    },
+                    "warning": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ai.Annotation": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "integer"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "scope": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "upstream": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ai.Approval": {
+                "type": "object",
+                "properties": {
+                    "approve": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "clear": {
+                        "type": "boolean"
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Assignment": {
+                "type": "object",
+                "properties": {
+                    "alternatives": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mode": {
+                        "type": "string"
+                    },
+                    "profile": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ai.Audit": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string"
+                    },
+                    "actor": {
+                        "type": "string"
+                    },
+                    "at": {
+                        "type": "integer"
+                    },
+                    "changes": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Catalog": {
+                "type": "object",
+                "properties": {
+                    "lastSuccess": {
+                        "type": "integer"
+                    },
+                    "models": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.CatalogEntry"
+                        }
+                    },
+                    "refreshAt": {
+                        "type": "integer"
+                    },
+                    "retryAt": {
+                        "type": "integer"
+                    },
+                    "running": {
+                        "type": "boolean"
+                    },
+                    "stale": {
+                        "type": "boolean"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.CatalogEntry": {
+                "type": "object",
+                "properties": {
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "contextLength": {
+                        "type": "integer"
+                    },
+                    "firstSeen": {
+                        "type": "integer"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "lastSeen": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Connection": {
+                "type": "object",
+                "properties": {
+                    "allow": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "concurrency": {
+                        "type": "integer"
+                    },
+                    "credentialVersion": {
+                        "type": "integer"
+                    },
+                    "deny": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "grant": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "timeout": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Deployment": {
+                "type": "object",
+                "properties": {
+                    "driver": {
+                        "type": "string"
+                    },
+                    "experimental": {
+                        "type": "boolean"
+                    },
+                    "garageLimit": {
+                        "type": "integer"
+                    },
+                    "recommended": {
+                        "type": "boolean"
+                    },
+                    "routes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.LegacyRoute"
+                        }
+                    },
+                    "tagLimit": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Descriptor": {
+                "type": "object",
+                "properties": {
+                    "custom": {
+                        "type": "boolean"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Field"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "operations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "protocol": {
+                        "type": "string"
+                    },
+                    "ready": {
+                        "type": "boolean"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "supportsCustomEndpoints": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ai.Destination": {
+                "type": "object",
+                "properties": {
+                    "account": {
+                        "type": "string"
+                    },
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "concurrency": {
+                        "type": "integer"
+                    },
+                    "daily": {
+                        "type": "integer"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "deny": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "endpoint": {
+                        "type": "string"
+                    },
+                    "extensions": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "features": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "keys": {
+                        "type": "integer"
+                    },
+                    "models": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "prices": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/ai.Price"
+                        }
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "timeout": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Evidence": {
+                "type": "object",
+                "properties": {
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "costMicros": {
+                        "type": "integer"
+                    },
+                    "dimensions": {
+                        "type": "integer"
+                    },
+                    "feature": {
+                        "type": "string"
+                    },
+                    "inputTokens": {
+                        "type": "integer"
+                    },
+                    "latencyMs": {
+                        "type": "integer"
+                    },
+                    "outputTokens": {
+                        "type": "integer"
+                    },
+                    "profile": {
+                        "type": "string"
+                    },
+                    "signals": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "testedAt": {
+                        "type": "integer"
+                    },
+                    "unknownCost": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ai.Field": {
+                "type": "object",
+                "properties": {
+                    "choices": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "default": {
+                        "type": "string"
+                    },
+                    "help": {
+                        "type": "string"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "lock": {
+                        "type": "string"
+                    },
+                    "max": {
+                        "type": "integer"
+                    },
+                    "min": {
+                        "type": "integer"
+                    },
+                    "required": {
+                        "type": "boolean"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "visibleWhen": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "ai.Flow": {
+                "type": "object",
+                "properties": {
+                    "changed": {
+                        "type": "boolean"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "endpoint": {
+                        "type": "string"
+                    },
+                    "feature": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "profile": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ai.Impact": {
+                "type": "object",
+                "properties": {
+                    "blocked": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "disabled": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "flows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Flow"
+                        }
+                    },
+                    "purge": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "rebuild": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "rollback": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.LegacyRoute": {
+                "type": "object",
+                "properties": {
+                    "alternative": {
+                        "type": "boolean"
+                    },
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "batchSize": {
+                        "type": "integer"
+                    },
+                    "credential": {
+                        "type": "string"
+                    },
+                    "crossModal": {
+                        "type": "boolean"
+                    },
+                    "dimensions": {
+                        "type": "integer"
+                    },
+                    "feature": {
+                        "type": "string"
+                    },
+                    "joint": {
+                        "type": "boolean"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "origin": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "queryPrefix": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "vision": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ai.Price": {
+                "type": "object",
+                "properties": {
+                    "inputPerMillion": {
+                        "type": "integer"
+                    },
+                    "outputPerMillion": {
+                        "type": "integer"
+                    },
+                    "request": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Profile": {
+                "type": "object",
+                "properties": {
+                    "batchSize": {
+                        "type": "integer"
+                    },
+                    "candidates": {
+                        "type": "integer"
+                    },
+                    "connection": {
+                        "type": "string"
+                    },
+                    "crossModal": {
+                        "type": "boolean"
+                    },
+                    "daily": {
+                        "type": "integer"
+                    },
+                    "dimensions": {
+                        "type": "integer"
+                    },
+                    "documentTask": {
+                        "type": "string"
+                    },
+                    "extensions": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "joint": {
+                        "type": "boolean"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "modelRevision": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "normalize": {
+                        "type": "boolean"
+                    },
+                    "operation": {
+                        "type": "string"
+                    },
+                    "outputLimit": {
+                        "type": "integer"
+                    },
+                    "outputMode": {
+                        "type": "string"
+                    },
+                    "queryPrefix": {
+                        "type": "string"
+                    },
+                    "queryTask": {
+                        "type": "string"
+                    },
+                    "reasoning": {
+                        "type": "string"
+                    },
+                    "regions": {
+                        "type": "integer"
+                    },
+                    "reviewSelected": {
+                        "type": "boolean"
+                    },
+                    "temperature": {
+                        "type": "number"
+                    },
+                    "threshold": {
+                        "type": "number"
+                    },
+                    "truncate": {
+                        "type": "integer"
+                    },
+                    "vision": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ai.ProviderManifest": {
+                "type": "object",
+                "properties": {
+                    "protocols": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Descriptor"
+                        }
+                    },
+                    "providers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Descriptor"
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Requirement": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "feature": {
+                        "type": "string"
+                    },
+                    "operations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "optional": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "required": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "ai.Settings": {
+                "type": "object",
+                "properties": {
+                    "approvals": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "assignments": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/ai.Assignment"
+                        }
+                    },
+                    "connections": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Connection"
+                        }
+                    },
+                    "destinations": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "monthlyMicros": {
+                        "type": "integer"
+                    },
+                    "overrides": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/components/schemas/ai.Annotation"
+                            }
+                        }
+                    },
+                    "profiles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Profile"
+                        }
+                    },
+                    "spaces": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/ai.Space"
+                        }
+                    },
+                    "warningMicros": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Setup": {
+                "type": "object",
+                "properties": {
+                    "daily": {
+                        "type": "integer"
+                    },
+                    "destinations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Destination"
+                        }
+                    },
+                    "manifest": {
+                        "$ref": "#/components/schemas/ai.ProviderManifest"
+                    },
+                    "manualOnly": {
+                        "type": "boolean"
+                    },
+                    "monthlyMicros": {
+                        "type": "integer"
+                    },
+                    "offline": {
+                        "type": "boolean"
+                    },
+                    "requirements": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ai.Requirement"
+                        }
+                    },
+                    "unavailable": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "ai.Space": {
+                "type": "object",
+                "properties": {
+                    "fingerprint": {
+                        "type": "string"
+                    },
+                    "generation": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.State": {
+                "type": "object",
+                "properties": {
+                    "active": {
+                        "$ref": "#/components/schemas/ai.Settings"
+                    },
+                    "activeRevision": {
+                        "type": "integer"
+                    },
+                    "disabled": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "draft": {
+                        "$ref": "#/components/schemas/ai.Settings"
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "pendingRevision": {
+                        "type": "integer"
+                    },
+                    "previousRevision": {
+                        "type": "integer"
+                    },
+                    "previousUntil": {
+                        "type": "integer"
+                    },
+                    "recovery": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "ai.Usage": {
+                "type": "object",
+                "properties": {
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "costMicros": {
+                        "type": "integer"
+                    },
+                    "day": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "integer"
+                    },
+                    "feature": {
+                        "type": "string"
+                    },
+                    "inputTokens": {
+                        "type": "integer"
+                    },
+                    "latencyMs": {
+                        "type": "integer"
+                    },
+                    "outputTokens": {
+                        "type": "integer"
+                    },
+                    "profile": {
+                        "type": "string"
+                    },
+                    "reserved": {
+                        "type": "integer"
+                    },
+                    "retries": {
+                        "type": "integer"
+                    },
+                    "unknownCost": {
+                        "type": "integer"
+                    }
+                }
+            },
             "attachment.Type": {
                 "type": "string",
                 "enum": [
@@ -33824,6 +35365,9 @@
                             "$ref": "#/components/schemas/capture.Field"
                         }
                     },
+                    "flow": {
+                        "type": "string"
+                    },
                     "headers": {
                         "type": "array",
                         "items": {
@@ -33914,6 +35458,9 @@
                         }
                     },
                     "provider": {
+                        "type": "string"
+                    },
+                    "recipient": {
                         "type": "string"
                     },
                     "sourceTitle": {
@@ -34189,6 +35736,35 @@
                     }
                 }
             },
+            "services.TagModel": {
+                "type": "object",
+                "properties": {
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "flow": {
+                        "type": "string"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "provider": {
+                        "type": "string"
+                    },
+                    "recipient": {
+                        "type": "string"
+                    },
+                    "review": {
+                        "type": "boolean"
+                    },
+                    "vision": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "services.UserRegistration": {
                 "type": "object",
                 "properties": {
@@ -34251,6 +35827,106 @@
                     "RoleUser",
                     "RoleOwner"
                 ]
+            },
+            "v1.AICredential": {
+                "type": "object",
+                "properties": {
+                    "secret": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "v1.AIDraft": {
+                "type": "object",
+                "properties": {
+                    "draft": {
+                        "$ref": "#/components/schemas/ai.Settings"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "v1.AIOverride": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "v1.AIPlan": {
+                "type": "object",
+                "properties": {
+                    "rollback": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "v1.AIProbe": {
+                "type": "object",
+                "properties": {
+                    "consent": {
+                        "type": "boolean"
+                    },
+                    "feature": {
+                        "type": "string"
+                    },
+                    "profiles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "v1.AIQueued": {
+                "type": "object",
+                "properties": {
+                    "queued": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "v1.AIRefresh": {
+                "type": "object",
+                "properties": {
+                    "draft": {
+                        "type": "boolean"
+                    },
+                    "force": {
+                        "type": "boolean"
+                    },
+                    "key": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "v1.AIVersion": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer"
+                    }
+                }
             },
             "v1.APISummary": {
                 "type": "object",

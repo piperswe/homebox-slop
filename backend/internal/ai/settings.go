@@ -11,14 +11,15 @@ import (
 
 // Settings is a self-contained revision. Secret values never enter this type.
 type Settings struct {
-	Approvals     map[string]string     `json:"approvals,omitempty"`
-	Destinations  map[string]string     `json:"destinations,omitempty"`
-	Spaces        map[string]Space      `json:"spaces,omitempty"`
-	Connections   []Connection          `json:"connections"`
-	Profiles      []Profile             `json:"profiles"`
-	Assignments   map[string]Assignment `json:"assignments"`
-	MonthlyMicros int64                 `json:"monthlyMicros"`
-	WarningMicros int64                 `json:"warningMicros"`
+	Overrides     map[string]map[string]Annotation `json:"overrides,omitempty"`
+	Approvals     map[string]string                `json:"approvals,omitempty"`
+	Destinations  map[string]string                `json:"destinations,omitempty"`
+	Spaces        map[string]Space                 `json:"spaces,omitempty"`
+	Connections   []Connection                     `json:"connections"`
+	Profiles      []Profile                        `json:"profiles"`
+	Assignments   map[string]Assignment            `json:"assignments"`
+	MonthlyMicros int64                            `json:"monthlyMicros"`
+	WarningMicros int64                            `json:"warningMicros"`
 }
 
 // Connection references a single exact operator-approved destination.

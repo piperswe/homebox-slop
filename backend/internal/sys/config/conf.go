@@ -70,7 +70,13 @@ const (
 	ModeProduction  = "production"
 )
 
+// AIConf points at the operator policy, never at a collection-supplied path.
+type AIConf struct {
+	PolicyFile string `yaml:"policy_file" conf:"name:POLICY_FILE"`
+}
+
 type Config struct {
+	AI AIConf `yaml:"ai"`
 	conf.Version
 
 	Mode       string         `yaml:"mode"       conf:"default:development"` // development or production

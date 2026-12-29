@@ -195,6 +195,23 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Delete("/users/self/federated-credentials/{id}", chain.ToHandlerFunc(v1Ctrl.HandleFederatedCredentialDelete(), accountMW...))
 
 		// Group management endpoints
+		aiOwnerMW := slices.Clip(append(slices.Clone(accountOwnerMW), a.mwRequireInteractiveSession))
+		aiEditMW := slices.Clip(append(slices.Clone(aiOwnerMW), a.mwCSRFOriginCheck(true)))
+		r.Get("/groups/ai", chain.ToHandlerFunc(v1Ctrl.HandleAIState(), aiOwnerMW...))
+		r.Get("/groups/ai/providers", chain.ToHandlerFunc(v1Ctrl.HandleAIProviders(), aiOwnerMW...))
+		r.Put("/groups/ai/draft", chain.ToHandlerFunc(v1Ctrl.HandleAIDraft(), aiEditMW...))
+		r.Post("/groups/ai/connections/{id}/credentials", chain.ToHandlerFunc(v1Ctrl.HandleAICredential(), aiEditMW...))
+		r.Post("/groups/ai/connections/{id}/disable", chain.ToHandlerFunc(v1Ctrl.HandleAIDisable(), aiEditMW...))
+		r.Get("/groups/ai/connections/{id}/models", chain.ToHandlerFunc(v1Ctrl.HandleAIModels(), aiOwnerMW...))
+		r.Post("/groups/ai/connections/{id}/models", chain.ToHandlerFunc(v1Ctrl.HandleAIRefresh(), aiEditMW...))
+		r.Put("/groups/ai/profiles/{id}/overrides", chain.ToHandlerFunc(v1Ctrl.HandleAIOverride(), aiEditMW...))
+		r.Post("/groups/ai/profiles/{id}/probe", chain.ToHandlerFunc(v1Ctrl.HandleAIProbe(), aiEditMW...))
+		r.Post("/groups/ai/compare", chain.ToHandlerFunc(v1Ctrl.HandleAICompare(), aiEditMW...))
+		r.Post("/groups/ai/plan", chain.ToHandlerFunc(v1Ctrl.HandleAIPlan(), aiEditMW...))
+		r.Post("/groups/ai/apply", chain.ToHandlerFunc(v1Ctrl.HandleAIApply(), aiEditMW...))
+		r.Post("/groups/ai/rollback", chain.ToHandlerFunc(v1Ctrl.HandleAIRollback(), aiEditMW...))
+		r.Get("/groups/ai/usage", chain.ToHandlerFunc(v1Ctrl.HandleAIUsage(), aiOwnerMW...))
+
 		r.Get("/groups/all", chain.ToHandlerFunc(v1Ctrl.HandleGroupsGetAll(), userMW...))
 		r.Post("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupCreate(), accountMW...))
 		r.Get("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupGet(), userMW...))
@@ -443,6 +460,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		// Tags endpoints
 		r.Get("/tags/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleSuggestionModel(), userMW...))
+		r.Post("/tags/review", chain.ToHandlerFunc(v1Ctrl.HandleTagReview(), userMW...))
 		r.Post("/tags/suggestions", chain.ToHandlerFunc(v1Ctrl.HandleTagSuggestions(), userMW...))
 		r.Get("/tags", chain.ToHandlerFunc(v1Ctrl.HandleTagsGetAll(), userMW...))
 		r.Post("/tags", chain.ToHandlerFunc(v1Ctrl.HandleTagsCreate(), userMW...))

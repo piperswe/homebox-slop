@@ -133,7 +133,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	e := b.meter.value
 	b.meter.mu.Unlock()
 	e.Feature, e.Profile, e.TestedAt, e.Latency = feature, id, rt.now().Unix(), time.Since(start).Milliseconds()
-	e.Status = "supported"
+	e.Status = supportedStatus
 	if err != nil {
 		e.Status = failureCode(err)
 		if errors.Is(err, errProtocol) || errors.Is(err, capture.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
@@ -151,7 +151,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	}
 	// Transient outages are reported to the owner but never overwrite a
 	// successful or incompatible observation for the same configuration.
-	if e.Status == "supported" || e.Status == "unsupported" || e.Status == "authentication" {
+	if e.Status == supportedStatus || e.Status == "unsupported" || e.Status == "authentication" {
 		_, err = rt.db.ExecContext(ctx, `INSERT INTO ai_probes(group_id,profile_id,scope,evidence,tested_at)
  VALUES($1,$2,$3,$4,$5) ON CONFLICT(group_id,profile_id,scope) DO UPDATE SET evidence=excluded.evidence,tested_at=excluded.tested_at`, scope.Group, id, b.evidenceID(), string(raw), e.TestedAt)
 	}
@@ -294,3 +294,5 @@ func (rt *Runtime) EvidenceFor(ctx context.Context, scope Scope, draft Settings)
 	}
 	return out, nil
 }
+
+const supportedStatus = "supported"

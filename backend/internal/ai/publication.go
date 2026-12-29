@@ -85,7 +85,7 @@ func (b Binding) ready(ctx context.Context, q reader) error {
 	if err != nil {
 		return err
 	}
-	if e.Status != "supported" || e.Dimensions != b.profile.Dimensions {
+	if e.Status != supportedStatus || e.Dimensions != b.profile.Dimensions {
 		return ErrProbe
 	}
 	for _, signal := range r.Required {

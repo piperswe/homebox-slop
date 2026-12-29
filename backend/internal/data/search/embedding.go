@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -60,6 +62,8 @@ type cachedGroup struct {
 // embeddings stored in entity_embeddings (SQLite BLOB / PostgreSQL BYTEA) with
 // resilient DatabaseEngine fallback.
 type EmbeddingEngine struct {
+	runtime             *ai.Runtime
+	settings            config.EmbeddingConf
 	provider            embed.Provider
 	inference           *embed.InferenceLimits
 	indexConcurrency    int
@@ -213,15 +217,16 @@ type groupFailure struct {
 // InferenceLimits lets capture share provider quota and backoff with indexing.
 func (e *EmbeddingEngine) InferenceLimits() *embed.InferenceLimits { return e.inference }
 
-func NewEmbeddingEngine(cfg config.EmbeddingConf, db *ent.Client, bus *eventbus.EventBus) (*EmbeddingEngine, error) {
+// NewEmbeddingEngine starts the shared search workers after installing admission limits.
+func NewEmbeddingEngine(cfg config.EmbeddingConf, db *ent.Client, bus *eventbus.EventBus, managed ...*ai.Runtime) (*EmbeddingEngine, error) {
 	prov, err := embed.NewProvider(cfg)
 	if err != nil {
 		return nil, err
 	}
-	return newEmbeddingEngineWithProvider(prov, cfg, db, bus, true), nil
+	return newEmbeddingEngineWithProvider(prov, cfg, db, bus, true, managed...), nil
 }
 
-func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingConf, db *ent.Client, bus *eventbus.EventBus, startWorker bool) *EmbeddingEngine {
+func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingConf, db *ent.Client, bus *eventbus.EventBus, startWorker bool, managed ...*ai.Runtime) *EmbeddingEngine {
 	minScore := cfg.MinScore
 	if minScore < 0 {
 		minScore = prov.DefaultMinScore()
@@ -287,6 +292,11 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 		cancel:              cancel,
 	}
 
+	e.settings = cfg
+	if len(managed) > 0 && managed[0] != nil {
+		e.runtime = managed[0]
+		e.inference = e.runtime.Limits()
+	}
 	if cfg.ImageSearch {
 		e.imageProvider = embed.LocalImageProvider{}
 		switch {

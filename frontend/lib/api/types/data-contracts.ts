@@ -277,6 +277,295 @@ export enum AttachmentType {
   TypeThumbnail = "thumbnail",
 }
 
+export interface AiAdministration {
+  blocked: string[];
+  evidence: AiEvidence[];
+  facts: Record<string, Record<string, AiAnnotation>>;
+  history: AiAudit[];
+  legacy: AiDeployment;
+  migration: AiSettings;
+  spendMicros: number;
+  state: AiState;
+  warning: boolean;
+}
+
+export interface AiAnnotation {
+  at: number;
+  reason: string;
+  scope: string;
+  source: string;
+  upstream: string;
+  value: string;
+}
+
+export interface AiApproval {
+  approve: string[];
+  clear: boolean;
+  digest: string;
+  version: number;
+}
+
+export interface AiAssignment {
+  alternatives: string[];
+  data: string[];
+  mode: string;
+  profile: string;
+}
+
+export interface AiAudit {
+  action: string;
+  actor: string;
+  at: number;
+  changes: string;
+  result: string;
+  revision: number;
+}
+
+export interface AiCatalog {
+  lastSuccess: number;
+  models: AiCatalogEntry[];
+  refreshAt: number;
+  retryAt: number;
+  running: boolean;
+  stale: boolean;
+  status: string;
+  total: number;
+}
+
+export interface AiCatalogEntry {
+  available: boolean;
+  contextLength: number;
+  firstSeen: number;
+  id: string;
+  lastSeen: number;
+}
+
+export interface AiConnection {
+  allow: string[];
+  attempts: number;
+  concurrency: number;
+  credentialVersion: number;
+  deny: string[];
+  enabled: boolean;
+  grant: string;
+  id: string;
+  name: string;
+  timeout: number;
+}
+
+export interface AiDeployment {
+  driver: string;
+  experimental: boolean;
+  garageLimit: number;
+  recommended: boolean;
+  routes: AiLegacyRoute[];
+  tagLimit: number;
+}
+
+export interface AiDescriptor {
+  custom: boolean;
+  fields: AiField[];
+  id: string;
+  name: string;
+  operations: string[];
+  protocol: string;
+  ready: boolean;
+  reason: string;
+  supportsCustomEndpoints: boolean;
+}
+
+export interface AiDestination {
+  account: string;
+  attempts: number;
+  concurrency: number;
+  daily: number;
+  data: string[];
+  deny: string[];
+  endpoint: string;
+  extensions: Record<string, Record<string, string>>;
+  features: string[];
+  id: string;
+  keys: number;
+  models: string[];
+  prices: Record<string, AiPrice>;
+  provider: string;
+  source: string;
+  timeout: number;
+}
+
+export interface AiEvidence {
+  attempts: number;
+  costMicros: number;
+  dimensions: number;
+  feature: string;
+  inputTokens: number;
+  latencyMs: number;
+  outputTokens: number;
+  profile: string;
+  signals: string[];
+  status: string;
+  testedAt: number;
+  unknownCost: boolean;
+}
+
+export interface AiField {
+  choices: string[];
+  default: string;
+  help: string;
+  key: string;
+  label: string;
+  lock: string;
+  max: number;
+  min: number;
+  required: boolean;
+  type: string;
+  visibleWhen: Record<string, string>;
+}
+
+export interface AiFlow {
+  changed: boolean;
+  data: string[];
+  digest: string;
+  endpoint: string;
+  feature: string;
+  model: string;
+  profile: string;
+  provider: string;
+}
+
+export interface AiImpact {
+  blocked: string[];
+  digest: string;
+  disabled: string[];
+  flows: AiFlow[];
+  purge: string[];
+  rebuild: string[];
+  rollback: boolean;
+  version: number;
+}
+
+export interface AiLegacyRoute {
+  alternative: boolean;
+  available: boolean;
+  batchSize: number;
+  credential: string;
+  crossModal: boolean;
+  dimensions: number;
+  feature: string;
+  joint: boolean;
+  model: string;
+  origin: string;
+  provider: string;
+  queryPrefix: string;
+  source: string;
+  vision: boolean;
+}
+
+export interface AiPrice {
+  inputPerMillion: number;
+  outputPerMillion: number;
+  request: number;
+}
+
+export interface AiProfile {
+  batchSize: number;
+  candidates: number;
+  connection: string;
+  crossModal: boolean;
+  daily: number;
+  dimensions: number;
+  documentTask: string;
+  extensions: string;
+  id: string;
+  joint: boolean;
+  model: string;
+  modelRevision: string;
+  name: string;
+  normalize: boolean;
+  operation: string;
+  outputLimit: number;
+  outputMode: string;
+  queryPrefix: string;
+  queryTask: string;
+  reasoning: string;
+  regions: number;
+  reviewSelected: boolean;
+  temperature: number;
+  threshold: number;
+  truncate: number;
+  vision: boolean;
+}
+
+export interface AiProviderManifest {
+  protocols: AiDescriptor[];
+  providers: AiDescriptor[];
+  version: number;
+}
+
+export interface AiRequirement {
+  data: string[];
+  feature: string;
+  operations: string[];
+  optional: string[];
+  required: string[];
+}
+
+export interface AiSettings {
+  approvals: Record<string, string>;
+  assignments: Record<string, AiAssignment>;
+  connections: AiConnection[];
+  destinations: Record<string, string>;
+  monthlyMicros: number;
+  overrides: Record<string, Record<string, AiAnnotation>>;
+  profiles: AiProfile[];
+  spaces: Record<string, AiSpace>;
+  warningMicros: number;
+}
+
+export interface AiSetup {
+  daily: number;
+  destinations: AiDestination[];
+  manifest: AiProviderManifest;
+  manualOnly: boolean;
+  monthlyMicros: number;
+  offline: boolean;
+  requirements: AiRequirement[];
+  unavailable: string[];
+}
+
+export interface AiSpace {
+  fingerprint: string;
+  generation: number;
+}
+
+export interface AiState {
+  active: AiSettings;
+  activeRevision: number;
+  disabled: string[];
+  draft: AiSettings;
+  enabled: boolean;
+  pendingRevision: number;
+  previousRevision: number;
+  previousUntil: number;
+  recovery: boolean;
+  version: number;
+}
+
+export interface AiUsage {
+  attempts: number;
+  costMicros: number;
+  day: string;
+  errors: number;
+  feature: string;
+  inputTokens: number;
+  latencyMs: number;
+  outputTokens: number;
+  profile: string;
+  reserved: number;
+  retries: number;
+  unknownCost: number;
+}
+
 export interface AttachmentcatalogCategory {
   group: string;
   heading: string;
@@ -6198,6 +6487,7 @@ export interface CaptureDraftView {
   documentId?: string | null;
   expiresAt: Date | string;
   fields: CaptureField[];
+  flow: string;
   headers: string[];
   id: string;
   itemUpdatedAt?: string | null;
@@ -6223,6 +6513,7 @@ export interface CapturePreview {
   pageCount: number;
   pages: number[];
   provider: string;
+  recipient: string;
   sourceTitle: string;
   task: string;
   textPages: number[];
@@ -6316,6 +6607,16 @@ export interface ScheduleWriteResult {
   id: string;
 }
 
+export interface TagModel {
+  fields: string[];
+  flow: string;
+  model: string;
+  provider: string;
+  recipient: string;
+  review: boolean;
+  vision: boolean;
+}
+
 export interface UserRegistration {
   email: string;
   name: string;
@@ -6328,6 +6629,49 @@ export interface WorkloadIdentityConfigOut {
   enabled: boolean;
   /** MaxTokenLifetimeSeconds is the longest an exchanged token can live. */
   maxTokenLifetimeSeconds: number;
+}
+
+export interface AICredential {
+  secret: string;
+  version: number;
+}
+
+export interface AIDraft {
+  draft: AiSettings;
+  version: number;
+}
+
+export interface AIOverride {
+  field: string;
+  reason: string;
+  value: string;
+  version: number;
+}
+
+export interface AIPlan {
+  rollback: boolean;
+  version: number;
+}
+
+export interface AIProbe {
+  consent: boolean;
+  feature: string;
+  profiles: string[];
+  version: number;
+}
+
+export interface AIQueued {
+  queued: boolean;
+}
+
+export interface AIRefresh {
+  draft: boolean;
+  force: boolean;
+  key: number;
+}
+
+export interface AIVersion {
+  version: number;
 }
 
 export interface APISummary {
