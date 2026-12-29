@@ -112,9 +112,15 @@ func (b imageTokenBucket) refill(now time.Time, rate, burst float64) imageTokenB
 // TryBeginImageSearch bounds foreground visual inference process-wide and per
 // collection. Ordinary text search can safely skip the visual stage when busy.
 func (e *EmbeddingEngine) TryBeginImageSearch(gid uuid.UUID) (func(), bool) {
+	if e.managed != nil && e.ImageSearchEnabled() {
+		return e.managed.parent.takeImageSlot(gid)
+	}
 	if !e.ImageSearchEnabled() {
 		return nil, false
 	}
+	return e.takeImageSlot(gid)
+}
+func (e *EmbeddingEngine) takeImageSlot(gid uuid.UUID) (func(), bool) {
 	select {
 	case e.imageSlots <- struct{}{}:
 	default:

@@ -1,5 +1,649 @@
 basePath: /api
 definitions:
+  ai.Administration:
+    properties:
+      blocked:
+        items:
+          type: string
+        type: array
+      canRebuild:
+        type: boolean
+      evidence:
+        items:
+          $ref: '#/definitions/ai.Evidence'
+        type: array
+      facts:
+        additionalProperties:
+          additionalProperties:
+            $ref: '#/definitions/ai.Annotation'
+          type: object
+        type: object
+      history:
+        items:
+          $ref: '#/definitions/ai.Audit'
+        type: array
+      legacy:
+        $ref: '#/definitions/ai.Deployment'
+      migration:
+        $ref: '#/definitions/ai.Settings'
+      spendMicros:
+        type: integer
+      state:
+        $ref: '#/definitions/ai.State'
+      warning:
+        type: boolean
+    type: object
+  ai.Annotation:
+    properties:
+      at:
+        type: integer
+      reason:
+        type: string
+      scope:
+        type: string
+      source:
+        type: string
+      upstream:
+        type: string
+      value:
+        type: string
+    type: object
+  ai.Approval:
+    properties:
+      approve:
+        items:
+          type: string
+        type: array
+      clear:
+        type: boolean
+      digest:
+        type: string
+      version:
+        type: integer
+    type: object
+  ai.Assignment:
+    properties:
+      alternatives:
+        items:
+          type: string
+        type: array
+      data:
+        items:
+          type: string
+        type: array
+      mode:
+        type: string
+      profile:
+        type: string
+    type: object
+  ai.Audit:
+    properties:
+      action:
+        type: string
+      actor:
+        type: string
+      at:
+        type: integer
+      changes:
+        type: string
+      result:
+        type: string
+      revision:
+        type: integer
+    type: object
+  ai.Catalog:
+    properties:
+      lastSuccess:
+        type: integer
+      models:
+        items:
+          $ref: '#/definitions/ai.CatalogEntry'
+        type: array
+      refreshAt:
+        type: integer
+      retryAt:
+        type: integer
+      running:
+        type: boolean
+      stale:
+        type: boolean
+      status:
+        type: string
+      total:
+        type: integer
+    type: object
+  ai.CatalogEntry:
+    properties:
+      available:
+        type: boolean
+      contextLength:
+        type: integer
+      firstSeen:
+        type: integer
+      id:
+        type: string
+      lastSeen:
+        type: integer
+    type: object
+  ai.Connection:
+    properties:
+      allow:
+        items:
+          type: string
+        type: array
+      attempts:
+        type: integer
+      concurrency:
+        type: integer
+      credentialVersion:
+        type: integer
+      deny:
+        items:
+          type: string
+        type: array
+      enabled:
+        type: boolean
+      grant:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      timeout:
+        type: integer
+    type: object
+  ai.Deployment:
+    properties:
+      driver:
+        type: string
+      experimental:
+        type: boolean
+      garageLimit:
+        type: integer
+      minScore:
+        type: number
+      recommended:
+        type: boolean
+      routes:
+        items:
+          $ref: '#/definitions/ai.LegacyRoute'
+        type: array
+      tagLimit:
+        type: integer
+    type: object
+  ai.Descriptor:
+    properties:
+      custom:
+        type: boolean
+      fields:
+        items:
+          $ref: '#/definitions/ai.Field'
+        type: array
+      id:
+        type: string
+      name:
+        type: string
+      operations:
+        items:
+          type: string
+        type: array
+      protocol:
+        type: string
+      ready:
+        type: boolean
+      reason:
+        type: string
+      supportsCustomEndpoints:
+        type: boolean
+    type: object
+  ai.Destination:
+    properties:
+      account:
+        type: string
+      attempts:
+        type: integer
+      concurrency:
+        type: integer
+      daily:
+        type: integer
+      data:
+        items:
+          type: string
+        type: array
+      deny:
+        items:
+          type: string
+        type: array
+      endpoint:
+        type: string
+      extensions:
+        additionalProperties:
+          additionalProperties:
+            type: string
+          type: object
+        type: object
+      features:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      keys:
+        type: integer
+      models:
+        items:
+          type: string
+        type: array
+      prices:
+        additionalProperties:
+          $ref: '#/definitions/ai.Price'
+        type: object
+      provider:
+        type: string
+      source:
+        type: string
+      timeout:
+        type: integer
+    type: object
+  ai.Evidence:
+    properties:
+      attempts:
+        type: integer
+      costMicros:
+        type: integer
+      dimensions:
+        type: integer
+      feature:
+        type: string
+      inputTokens:
+        type: integer
+      latencyMs:
+        type: integer
+      outputTokens:
+        type: integer
+      profile:
+        type: string
+      revision:
+        type: integer
+      signals:
+        items:
+          type: string
+        type: array
+      status:
+        type: string
+      testedAt:
+        type: integer
+      unknownCost:
+        type: boolean
+    type: object
+  ai.Field:
+    properties:
+      choices:
+        items:
+          type: string
+        type: array
+      default:
+        type: string
+      help:
+        type: string
+      key:
+        type: string
+      label:
+        type: string
+      lock:
+        type: string
+      max:
+        type: integer
+      min:
+        type: integer
+      required:
+        type: boolean
+      type:
+        type: string
+      visibleWhen:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  ai.Flow:
+    properties:
+      changed:
+        type: boolean
+      data:
+        items:
+          type: string
+        type: array
+      digest:
+        type: string
+      endpoint:
+        type: string
+      feature:
+        type: string
+      model:
+        type: string
+      profile:
+        type: string
+      provider:
+        type: string
+    type: object
+  ai.Impact:
+    properties:
+      blocked:
+        items:
+          type: string
+        type: array
+      digest:
+        type: string
+      disabled:
+        items:
+          type: string
+        type: array
+      flows:
+        items:
+          $ref: '#/definitions/ai.Flow'
+        type: array
+      purge:
+        items:
+          type: string
+        type: array
+      rebuild:
+        items:
+          type: string
+        type: array
+      rollback:
+        type: boolean
+      version:
+        type: integer
+    type: object
+  ai.JobCommand:
+    properties:
+      action:
+        type: string
+      key:
+        type: string
+      version:
+        type: integer
+    type: object
+  ai.JobProgress:
+    properties:
+      failure:
+        type: string
+      processed:
+        type: integer
+      remaining:
+        type: integer
+      retryAt:
+        type: integer
+      revision:
+        type: integer
+      status:
+        type: string
+    type: object
+  ai.LegacyRoute:
+    properties:
+      alternative:
+        type: boolean
+      available:
+        type: boolean
+      batchSize:
+        type: integer
+      credential:
+        type: string
+      crossModal:
+        type: boolean
+      dimensions:
+        type: integer
+      feature:
+        type: string
+      joint:
+        type: boolean
+      minScore:
+        type: number
+      model:
+        type: string
+      origin:
+        type: string
+      provider:
+        type: string
+      queryPrefix:
+        type: string
+      requestDimensions:
+        type: boolean
+      source:
+        type: string
+      vision:
+        type: boolean
+    type: object
+  ai.Price:
+    properties:
+      inputPerMillion:
+        type: integer
+      outputPerMillion:
+        type: integer
+      request:
+        type: integer
+    type: object
+  ai.Profile:
+    properties:
+      batchSize:
+        type: integer
+      candidates:
+        type: integer
+      connection:
+        type: string
+      crossModal:
+        type: boolean
+      daily:
+        type: integer
+      dimensions:
+        type: integer
+      documentTask:
+        type: string
+      extensions:
+        type: string
+      id:
+        type: string
+      joint:
+        type: boolean
+      model:
+        type: string
+      modelRevision:
+        type: string
+      name:
+        type: string
+      normalize:
+        type: boolean
+      omitDimensions:
+        type: boolean
+      operation:
+        type: string
+      outputLimit:
+        type: integer
+      outputMode:
+        type: string
+      queryPrefix:
+        type: string
+      queryTask:
+        type: string
+      reasoning:
+        type: string
+      regions:
+        type: integer
+      reviewSelected:
+        type: boolean
+      temperature:
+        type: number
+      threshold:
+        type: number
+      truncate:
+        type: integer
+      vision:
+        type: boolean
+    type: object
+  ai.ProviderManifest:
+    properties:
+      protocols:
+        items:
+          $ref: '#/definitions/ai.Descriptor'
+        type: array
+      providers:
+        items:
+          $ref: '#/definitions/ai.Descriptor'
+        type: array
+      version:
+        type: integer
+    type: object
+  ai.Requirement:
+    properties:
+      data:
+        items:
+          type: string
+        type: array
+      feature:
+        type: string
+      operations:
+        items:
+          type: string
+        type: array
+      optional:
+        items:
+          type: string
+        type: array
+      required:
+        items:
+          type: string
+        type: array
+    type: object
+  ai.Settings:
+    properties:
+      approvals:
+        additionalProperties:
+          type: string
+        type: object
+      assignments:
+        additionalProperties:
+          $ref: '#/definitions/ai.Assignment'
+        type: object
+      connections:
+        items:
+          $ref: '#/definitions/ai.Connection'
+        type: array
+      destinations:
+        additionalProperties:
+          type: string
+        type: object
+      monthlyMicros:
+        type: integer
+      overrides:
+        additionalProperties:
+          additionalProperties:
+            $ref: '#/definitions/ai.Annotation'
+          type: object
+        type: object
+      profiles:
+        items:
+          $ref: '#/definitions/ai.Profile'
+        type: array
+      reactivate:
+        description: |-
+          Reactivate is issued only by Apply after explicit approval. Maintenance
+          jobs may never inherit it from the active revision.
+        items:
+          type: string
+        type: array
+      spaces:
+        additionalProperties:
+          $ref: '#/definitions/ai.Space'
+        type: object
+      warningMicros:
+        type: integer
+    type: object
+  ai.Setup:
+    properties:
+      daily:
+        type: integer
+      destinations:
+        items:
+          $ref: '#/definitions/ai.Destination'
+        type: array
+      manifest:
+        $ref: '#/definitions/ai.ProviderManifest'
+      manualOnly:
+        type: boolean
+      monthlyMicros:
+        type: integer
+      offline:
+        type: boolean
+      requirements:
+        items:
+          $ref: '#/definitions/ai.Requirement'
+        type: array
+      unavailable:
+        items:
+          type: string
+        type: array
+    type: object
+  ai.Space:
+    properties:
+      fingerprint:
+        type: string
+      generation:
+        type: integer
+      legacyText:
+        type: boolean
+    type: object
+  ai.State:
+    properties:
+      active:
+        $ref: '#/definitions/ai.Settings'
+      activeRevision:
+        type: integer
+      disabled:
+        items:
+          type: string
+        type: array
+      draft:
+        $ref: '#/definitions/ai.Settings'
+      enabled:
+        type: boolean
+      pendingRevision:
+        type: integer
+      previousRevision:
+        type: integer
+      previousUntil:
+        type: integer
+      recovery:
+        type: boolean
+      version:
+        type: integer
+    type: object
+  ai.Usage:
+    properties:
+      attempts:
+        type: integer
+      costMicros:
+        type: integer
+      day:
+        type: string
+      errors:
+        type: integer
+      feature:
+        type: string
+      inputTokens:
+        type: integer
+      latencyMs:
+        type: integer
+      outputTokens:
+        type: integer
+      profile:
+        type: string
+      reserved:
+        type: integer
+      retries:
+        type: integer
+      unknownCost:
+        type: integer
+    type: object
   attachment.Type:
     enum:
     - attachment
@@ -12055,6 +12699,8 @@ definitions:
     type: object
   search.IndexProgress:
     properties:
+      build:
+        $ref: '#/definitions/ai.JobProgress'
       enabled:
         type: boolean
       experimental:
@@ -12372,6 +13018,8 @@ definitions:
         items:
           $ref: '#/definitions/capture.Field'
         type: array
+      flow:
+        type: string
       headers:
         items:
           type: string
@@ -12433,6 +13081,8 @@ definitions:
           type: integer
         type: array
       provider:
+        type: string
+      recipient:
         type: string
       sourceTitle:
         type: string
@@ -12618,6 +13268,25 @@ definitions:
       id:
         type: string
     type: object
+  services.TagModel:
+    properties:
+      fields:
+        items:
+          type: string
+        type: array
+      flow:
+        type: string
+      model:
+        type: string
+      provider:
+        type: string
+      recipient:
+        type: string
+      review:
+        type: boolean
+      vision:
+        type: boolean
+    type: object
   services.UserRegistration:
     properties:
       email:
@@ -12664,6 +13333,70 @@ definitions:
     - DefaultRole
     - RoleUser
     - RoleOwner
+  v1.AICredential:
+    properties:
+      secret:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.AIDraft:
+    properties:
+      draft:
+        $ref: '#/definitions/ai.Settings'
+      version:
+        type: integer
+    type: object
+  v1.AIOverride:
+    properties:
+      field:
+        type: string
+      reason:
+        type: string
+      value:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.AIPlan:
+    properties:
+      rollback:
+        type: boolean
+      version:
+        type: integer
+    type: object
+  v1.AIProbe:
+    properties:
+      consent:
+        type: boolean
+      feature:
+        type: string
+      profiles:
+        items:
+          type: string
+        type: array
+      version:
+        type: integer
+    type: object
+  v1.AIQueued:
+    properties:
+      queued:
+        type: boolean
+    type: object
+  v1.AIRefresh:
+    properties:
+      draft:
+        type: boolean
+      force:
+        type: boolean
+      key:
+        type: integer
+    type: object
+  v1.AIVersion:
+    properties:
+      version:
+        type: integer
+    type: object
   v1.APISummary:
     properties:
       allowRegistration:
@@ -20580,6 +21313,391 @@ paths:
       summary: Update Group
       tags:
       - Group
+  /v1/groups/ai:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Administration'
+      security:
+      - Bearer: []
+      summary: Get AI configuration and migration preview
+      tags:
+      - AI
+  /v1/groups/ai/apply:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/ai.Approval'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Approve a checked publication
+      tags:
+      - AI
+  /v1/groups/ai/compare:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIProbe'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ai.Evidence'
+            type: array
+      security:
+      - Bearer: []
+      summary: Compare profiles on synthetic inputs
+      tags:
+      - AI
+  /v1/groups/ai/connections/{id}/credentials:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Scoped resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AICredential'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Rotate a draft credential
+      tags:
+      - AI
+  /v1/groups/ai/connections/{id}/disable:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Scoped resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIVersion'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Immediately disable a connection
+      tags:
+      - AI
+  /v1/groups/ai/connections/{id}/models:
+    get:
+      parameters:
+      - description: Scoped resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Catalog scope and pagination
+        in: query
+        name: draft
+        type: boolean
+      - description: Catalog scope and pagination
+        in: query
+        name: offset
+        type: integer
+      - description: Catalog scope and pagination
+        in: query
+        name: limit
+        type: integer
+      - description: Catalog scope and pagination
+        in: query
+        name: key
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Catalog'
+      security:
+      - Bearer: []
+      summary: Read a connection catalog
+      tags:
+      - AI
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Scoped resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIRefresh'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIQueued'
+      security:
+      - Bearer: []
+      summary: Refresh a connection catalog
+      tags:
+      - AI
+  /v1/groups/ai/draft:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIDraft'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Save a draft
+      tags:
+      - AI
+  /v1/groups/ai/index/jobs:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.JobProgress'
+      security:
+      - Bearer: []
+      summary: Get index job progress
+      tags:
+      - AI
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/ai.JobCommand'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Control an index build
+      tags:
+      - AI
+  /v1/groups/ai/plan:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIPlan'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Impact'
+      security:
+      - Bearer: []
+      summary: Preview a publication or rollback
+      tags:
+      - AI
+  /v1/groups/ai/profiles/{id}/overrides:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Scoped resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIOverride'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Set or reset a capability override
+      tags:
+      - AI
+  /v1/groups/ai/profiles/{id}/probe:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Scoped resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AIProbe'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Evidence'
+      security:
+      - Bearer: []
+      summary: Test a model with synthetic inputs
+      tags:
+      - AI
+  /v1/groups/ai/providers:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Setup'
+      security:
+      - Bearer: []
+      summary: Get provider descriptors and grants
+      tags:
+      - AI
+  /v1/groups/ai/rollback:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/ai.Approval'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Restore the previous approved revision
+      tags:
+      - AI
+  /v1/groups/ai/usage:
+    get:
+      parameters:
+      - description: Usage filter
+        in: query
+        name: from
+        type: string
+      - description: Usage filter
+        in: query
+        name: to
+        type: string
+      - description: Usage filter
+        in: query
+        name: principal
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ai.Usage'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get aggregate usage
+      tags:
+      - AI
   /v1/groups/all:
     get:
       produces:
@@ -21639,6 +22757,34 @@ paths:
       summary: Update Tag
       tags:
       - Tags
+  /v1/tags/review:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Tag draft with selected IDs and displayed flow
+        in: formData
+        name: draft
+        required: true
+        type: string
+      - description: Up to three draft photos
+        in: formData
+        name: photos
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: string
+            type: array
+      security:
+      - Bearer: []
+      summary: Review selected collection tags without changing the item
+      tags:
+      - Tags
   /v1/tags/suggestions:
     get:
       produces:
@@ -21647,7 +22793,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/config.CaptureModel'
+            $ref: '#/definitions/services.TagModel'
       security:
       - Bearer: []
       summary: Get the configured tag decision model

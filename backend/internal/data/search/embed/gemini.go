@@ -21,9 +21,10 @@ const geminiEndpoint = "https://openrouter.ai/api/v1/embeddings"
 // GeminiImageProvider uses the same zero-retention OpenRouter route and model
 // as the evaluated strategy. The destination is fixed, never user-controlled.
 type GeminiImageProvider struct {
-	key        string
-	dimensions int
-	client     *http.Client
+	managedEndpoint string // Only the binding's guarded transport supplies credentials here.
+	key             string
+	dimensions      int
+	client          *http.Client
 }
 
 func NewGeminiImageProvider(cfg config.EmbeddingConf) *GeminiImageProvider {
@@ -66,20 +67,26 @@ func (p *GeminiImageProvider) embedImage(ctx context.Context, text string, data 
 	return p.embed(ctx, []map[string]any{{"content": parts}})
 }
 func (p *GeminiImageProvider) embed(ctx context.Context, input any) ([]float32, error) {
-	if p.key == "" {
+	endpoint := p.managedEndpoint
+	if endpoint == "" && p.key == "" {
 		return nil, fmt.Errorf("%w: Gemini credentials unavailable", ErrImageProvider)
+	}
+	if endpoint == "" {
+		endpoint = geminiEndpoint
 	}
 	payload, err := json.Marshal(map[string]any{requestModelKey: geminiModel, "input": input, "encoding_format": "float", "dimensions": p.dimensions, "provider": openRouterProviderConfig{DataCollection: "deny", ZDR: true}})
 	if err != nil {
 		return nil, fmt.Errorf("%w: encode Gemini request", ErrImageProvider)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, geminiEndpoint, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return nil, fmt.Errorf("%w: build Gemini request", ErrImageProvider)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+p.key)
-	return runInference(ctx, geminiEndpoint, p.key, geminiModel, ErrImageProvider, func() ([]float32, error) {
+	if p.managedEndpoint == "" {
+		req.Header.Set("Authorization", "Bearer "+p.key)
+	}
+	return runInference(ctx, endpoint, p.key, geminiModel, ErrImageProvider, func() ([]float32, error) {
 		return p.send(copyInferenceRequest(req))
 	})
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"image"
 	"image/png"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -57,6 +58,23 @@ func TestDecisionBatches(t *testing.T) {
 			require.ErrorIs(t, err, decisions.ErrProvider)
 			require.Nil(t, ids)
 		}
+	}
+}
+
+func TestDecisionCapacity(t *testing.T) {
+	_, err := tagCandidates(make([]repo.TagSummary, 501), nil)
+	require.ErrorIs(t, err, ErrDecisionCapacity)
+	auth := Context{Context: t.Context(), GID: uuid.New(), UID: uuid.New()}
+	for _, tc := range []struct{ size, calls int }{{16383, 1}, {16384, 2}, {16385, 0}} {
+		client := &fakeDecider{}
+		svc := TagSuggestions{budget: newInferenceBudget(60)}
+		_, err := svc.rank(auth, auth, client, "item", nil, []candidate{{path: strings.Repeat("a", tc.size)}, {path: "b"}})
+		if tc.calls == 0 {
+			require.ErrorIs(t, err, ErrDecisionCapacity)
+		} else {
+			require.NoError(t, err)
+		}
+		require.Equal(t, tc.calls, client.calls)
 	}
 }
 
@@ -114,4 +132,32 @@ func TestDecisionDraftIsolation(t *testing.T) {
 	_, err = svc.Suggest(auth, draft, nil)
 	require.ErrorIs(t, err, repo.ErrTagNotFound)
 	require.Equal(t, 1, client.calls)
+}
+
+type selectedFixture struct{}
+
+func (selectedFixture) Score(context.Context, string, []string, [][]byte) ([]float64, error) {
+	return []float64{.3, .1, .1, .31}, nil
+}
+
+func TestSelectedTagReview(t *testing.T) {
+	auth := Context{Context: t.Context(), GID: uuid.New(), UID: uuid.New()}
+	var tags []repo.TagSummary
+	var selected []uuid.UUID
+	for i := 0; i < 5; i++ {
+		id := uuid.New()
+		tags = append(tags, repo.TagSummary{ID: id, Name: "Tools"})
+		if i < 4 {
+			selected = append(selected, id)
+		}
+	}
+	_, err := selectCandidates(tags, []uuid.UUID{uuid.New()}, true)
+	require.ErrorIs(t, err, repo.ErrTagNotFound)
+	rows, err := selectCandidates(tags, selected, true)
+	require.NoError(t, err)
+	require.Len(t, rows, 4)
+	svc := TagSuggestions{review: true, budget: newInferenceBudget(60)}
+	got, err := svc.rank(auth, auth, selectedFixture{}, "item", nil, rows)
+	require.NoError(t, err)
+	require.Equal(t, []uuid.UUID{selected[1], selected[2], selected[0]}, got)
 }

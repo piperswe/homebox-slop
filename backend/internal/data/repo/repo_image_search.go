@@ -22,6 +22,23 @@ var ErrImageSearchBusy = errors.New("visual search is busy; try again shortly")
 
 const maxVisualCandidates = 4096
 
+func (r *EntityRepository) scopedSearch(ctx context.Context, gid uuid.UUID) *EntityRepository {
+	if e, ok := r.search.(*search.EmbeddingEngine); ok {
+		child := e.ForGroup(ctx, gid)
+		if e != child {
+			scoped := *r
+			scoped.search = child
+			return &scoped
+		}
+	}
+	return r
+}
+
+// GroupImageSearchEnabled resolves the member capability without inference.
+func (r *EntityRepository) GroupImageSearchEnabled(ctx context.Context, gid uuid.UUID) bool {
+	return r.scopedSearch(ctx, gid).ImageSearchEnabled()
+}
+
 func (r *EntityRepository) ImageSearchEnabled() bool {
 	e, ok := r.search.(*search.EmbeddingEngine)
 	return ok && e.ImageSearchEnabled()
@@ -30,6 +47,7 @@ func (r *EntityRepository) ImageSearchEnabled() bool {
 // rankImages receives the already group- and filter-scoped query. No remote
 // URLs are followed, only authenticated local attachment storage is read.
 func (r *EntityRepository) rankImages(ctx context.Context, gid uuid.UUID, qb *ent.EntityQuery, data []byte) ([]uuid.UUID, error) {
+	r = r.scopedSearch(ctx, gid)
 	if !r.ImageSearchEnabled() {
 		return nil, ErrImageSearchDisabled
 	}
@@ -45,7 +63,7 @@ func (r *EntityRepository) rankImages(ctx context.Context, gid uuid.UUID, qb *en
 	queryCtx, queryCancel := context.WithTimeout(searchCtx, engine.ImageQueryBudget()/2)
 	qvec, local, err := engine.ImageQueryVector(queryCtx, data)
 	queryCancel()
-	if errors.Is(err, context.DeadlineExceeded) && searchCtx.Err() == nil {
+	if !engine.Managed() && errors.Is(err, context.DeadlineExceeded) && searchCtx.Err() == nil {
 		qvec, err = (embed.LocalImageProvider{}).EmbedImage(searchCtx, data)
 		local = true
 	}
@@ -53,7 +71,7 @@ func (r *EntityRepository) rankImages(ctx context.Context, gid uuid.UUID, qb *en
 		return nil, err
 	}
 	ids, err := r.rankPhotoVectors(searchCtx, gid, qb, qvec, local, .5, nil)
-	if !local && errors.Is(err, embed.ErrImageProvider) {
+	if !engine.Managed() && !local && errors.Is(err, embed.ErrImageProvider) {
 		// Recompute in fallback space, never mix incompatible scores.
 		qvec, err = (embed.LocalImageProvider{}).EmbedImage(searchCtx, data)
 		if err == nil {
@@ -79,6 +97,7 @@ func (r *EntityRepository) rankImages(ctx context.Context, gid uuid.UUID, qb *en
 // conventional search, so photos from other tenants or excluded items cannot
 // consume the result cap.
 func (r *EntityRepository) rankTextPhotos(ctx context.Context, gid uuid.UUID, qb *ent.EntityQuery, text string, identities map[uuid.UUID]string) (search.PhotoRankings, error) {
+	r = r.scopedSearch(ctx, gid)
 	engine, ok := r.search.(*search.EmbeddingEngine)
 	if !ok || !engine.CrossModalEnabled() {
 		return search.PhotoRankings{}, nil

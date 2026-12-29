@@ -2,6 +2,7 @@
 package services
 
 import (
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
@@ -13,6 +14,7 @@ import (
 )
 
 type AllServices struct {
+	AI                *ai.Runtime
 	TagSuggestions    *TagSuggestions
 	User              *UserService
 	Group             *GroupService
@@ -28,6 +30,7 @@ type AllServices struct {
 type OptionsFunc func(*options)
 
 type options struct {
+	ai                   *ai.Runtime
 	decisions            config.DecisionsConf
 	autoIncrementAssetID bool
 	currencies           []currencies.Currency
@@ -169,13 +172,16 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	}
 	userSvc := &UserService{repos: repos, mailer: options.mailer}
 	currencyRegistry := currencies.NewCurrencyService(options.currencies)
-	return &AllServices{
-		TagSuggestions: newTagSuggestions(repos, options.decisions, options.captureAuth, options.captureLimits),
-		User:           userSvc,
-		Group:          &GroupService{repos},
+	tags := newTagSuggestions(repos, options.decisions, options.captureAuth, options.captureLimits)
+	tags.runtime = options.ai
+	garage := newGarageCapture(options.garage.Capture, options.captureAuth, options.captureLimits)
+	garage.runtime = options.ai
+	return &AllServices{AI: options.ai, TagSuggestions: tags,
+		User:  userSvc,
+		Group: &GroupService{repos},
 		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
 			autoIncrementAssetID: options.autoIncrementAssetID,
-			capture:              newGarageCapture(options.garage.Capture, options.captureAuth, options.captureLimits)},
+			capture:              garage},
 		Entities: &EntityService{
 			currencies:           currencyRegistry,
 			repo:                 repos,
@@ -200,3 +206,6 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 		Passkeys:         NewPasskeyService(repos, userSvc, options.passkeys, options.appOptions, options.oidcConfig),
 	}
 }
+
+// WithAI shares a group-aware resolver across member features and owner settings.
+func WithAI(rt *ai.Runtime) OptionsFunc { return func(o *options) { o.ai = rt } }

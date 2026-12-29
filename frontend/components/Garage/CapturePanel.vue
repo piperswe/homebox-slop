@@ -470,7 +470,7 @@
         </div>
         <div v-if="preview?.token" class="space-y-2 rounded-lg border p-3">
           <p class="break-words">
-            {{ t("capture.destination", { provider: preview.provider, model: preview.model }) }}
+            {{ t("capture.destination", { provider: preview.recipient || preview.provider, model: preview.model }) }}
           </p>
           <p class="break-words">
             {{ t("capture.selected", { title: preview.sourceTitle, pages: preview.pages.join(", ") }) }}

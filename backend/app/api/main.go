@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
@@ -183,7 +185,14 @@ func run(cfg *config.Config) error {
 	app.bus = eventbus.New()
 	app.db = c
 
-	searchEngine, err := search.NewEngine(cfg.Search, c, app.bus)
+	captureLimits := inferenceLimits(cfg)
+	aiCtx, stopAI := context.WithCancel(context.Background())
+	defer stopAI()
+	managed, err := ai.Open(aiCtx, c.Sql(), cfg, cfg.AI.PolicyFile, captureLimits, search.IndexCapacity(c.Dialect(), cfg.AI.IndexBytes))
+	if err != nil {
+		return fmt.Errorf("initialize AI settings: %w", err)
+	}
+	searchEngine, err := search.NewEngine(cfg.Search, c, app.bus, managed)
 	if err != nil {
 		log.Error().Err(err).Str("driver", cfg.Search.Driver).Msg("failed to create search engine")
 		return err
@@ -210,9 +219,9 @@ func run(cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("load Garage maintenance catalog: %w", err)
 	}
-	var captureLimits *embed.InferenceLimits
+	go managed.RunCatalogs(aiCtx)
+	go managed.Maintain(aiCtx)
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
-		captureLimits = embedding.InferenceLimits()
 		// Start continuous grounded photo indexing only after startup storage
 		// migrations (e.g. Windows legacy path rename) have completed.
 		embedding.StartPhotoWorker()
@@ -224,6 +233,7 @@ func run(cfg *config.Config) error {
 		services.WithNotifierConfig(&cfg.Notifier),
 		services.WithGarageConfig(cfg.Garage),
 		services.WithDecisions(cfg.Decisions),
+		services.WithAI(managed),
 		services.WithCaptureProviderConfig(cfg.Search.Embedding, captureLimits),
 		services.WithScheduleCatalog(maintenanceCatalog),
 		services.WithExportPlumbing(app.bus, app.db, cfg.Storage, cfg.Database.PubSubConnString, sqlDialect),
@@ -446,4 +456,15 @@ func ensureAssetIDs(app *app) {
 			log.Info().Int("count", n).Str("group", g.Name).Msg("assigned asset IDs to entities")
 		}
 	}
+}
+
+func inferenceLimits(cfg *config.Config) *embed.InferenceLimits {
+	capacity := 2
+	if strings.EqualFold(strings.TrimSpace(cfg.Search.Driver), search.DriverEmbedding) {
+		capacity = cfg.Search.Embedding.IndexConcurrency
+		if capacity <= 0 {
+			capacity = 4
+		}
+	}
+	return embed.NewInferenceLimits(capacity)
 }

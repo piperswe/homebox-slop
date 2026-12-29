@@ -19,6 +19,7 @@ func (r *EntityRepository) RobustSearchEnabled() bool {
 // items endpoint. The caller first applies its structured filters. Always
 // intersect with the collection again rather than trusting caller IDs.
 func (r *EntityRepository) RankInventoryCandidates(ctx context.Context, gid uuid.UUID, query string, eligible []uuid.UUID) ([]uuid.UUID, error) {
+	r = r.scopedSearch(ctx, gid)
 	engine, ok := r.search.(*search.EmbeddingEngine)
 	if !ok || !engine.Experimental() {
 		return nil, fmt.Errorf("relevance mode requires experimental embedding search")

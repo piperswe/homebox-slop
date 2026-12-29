@@ -453,6 +453,7 @@ func (e *EmbeddingEngine) RankEligible(ctx context.Context, gid uuid.UUID, query
 //
 //nolint:gocyclo // Preserve early local-only routing and fallback semantics.
 func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.UUID, query string, eligible []uuid.UUID, photoRank func(context.Context, string, map[uuid.UUID]string) (PhotoRankings, error)) (predicate.Entity, []uuid.UUID, error) {
+	e = e.ForGroup(ctx, gid)
 	trimmed := strings.TrimSpace(query)
 	if trimmed == "" || len(Tokenize(trimmed)) == 0 {
 		return nil, nil, nil
@@ -616,6 +617,12 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 				}
 			}
 		}
+		if e.managed != nil {
+			projected := projectedDocs(e.managed.photo, rows)
+			for id := range identities {
+				identities[id] = projected[id].rich()
+			}
+		}
 		photos, _ := photoRank(photoCtx, queryText, identities)
 		photoIDs, jointIDs = photos.Independent, photos.Joint
 		photoScores, jointScores = photos.IndependentScores, photos.JointScores
@@ -644,6 +651,9 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 	if e.robust {
 		ids := robustRerank(intent, rows, documents, allowed, semanticScores, jointScores, photoScores, vecIDs, jointIDs, photoIDs, lexIDs, e.minScore, e.imageTextMinScore)
 		if e.robustReranker != nil && len(ids) > 0 {
+			if e.managed != nil {
+				documents = projectedDocs(e.managed.rerank, rows)
+			}
 			rerankCtx, cancel := context.WithTimeout(ctx, e.queryTimeout)
 			if reranked, err := e.robustReranker.rankForGroup(e.inference.ForegroundContext(rerankCtx), gid, semanticText(queryText), ids, documents); err == nil {
 				ids = reranked
@@ -702,6 +712,9 @@ func (e *EmbeddingEngine) ImageQueryVector(ctx context.Context, data []byte) ([]
 	}
 	if ctx.Err() != nil {
 		return nil, false, ctx.Err()
+	}
+	if e.managed != nil {
+		return nil, false, err
 	}
 	v, err = (embed.LocalImageProvider{}).EmbedImage(ctx, data)
 	return v, true, err
@@ -859,6 +872,10 @@ func (e *EmbeddingEngine) JointTextVector(ctx context.Context, gid, id uuid.UUID
 // WarmPhotoIndex gives a single bounded background pass time to populate a
 // cold cache without making the search request wait for every provider call.
 func (e *EmbeddingEngine) WarmPhotoIndex(warm func(context.Context)) {
+	if e.managed != nil {
+		e.managed.parent.schedulePhotoGroup(e.managed.snapshot.Group())
+		return
+	}
 	if !e.ImageSearchEnabled() {
 		return
 	}

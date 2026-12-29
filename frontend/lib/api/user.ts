@@ -1,3 +1,4 @@
+import { AISettingsAPI } from "./classes/ai";
 import { BaseAPI } from "./base";
 import { ItemsApi } from "./classes/items";
 import { TagsApi } from "./classes/tags";
@@ -20,6 +21,7 @@ import { CoverageAPI } from "./classes/coverage";
 import type { Requests } from "~~/lib/requests";
 
 export class UserClient extends BaseAPI {
+  ai: AISettingsAPI;
   tags: TagsApi;
   items: ItemsApi;
   garage: GarageAPI;
@@ -52,6 +54,7 @@ export class UserClient extends BaseAPI {
   constructor(requests: Requests, attachmentToken: string) {
     super(requests, attachmentToken);
 
+    this.ai = new AISettingsAPI(requests);
     this.tags = new TagsApi(requests);
     this.items = new ItemsApi(requests, attachmentToken);
     this.garage = new GarageAPI(requests, attachmentToken);

@@ -1,5 +1,5 @@
 import { BaseAPI, route } from "../base";
-import type { GroupStatistics, TotalsByOrganizer, ValueOverTime } from "../types/data-contracts";
+import type { AiJobProgress, GroupStatistics, TotalsByOrganizer, ValueOverTime } from "../types/data-contracts";
 
 export interface IndexWorkerProgress {
   state: "idle" | "queued" | "working" | "backing_off" | "blocked";
@@ -27,6 +27,7 @@ export interface IndexCounts {
 }
 
 export interface SearchIndexProgress {
+  build?: AiJobProgress;
   enabled: boolean;
   experimental: boolean;
   text: IndexCounts;

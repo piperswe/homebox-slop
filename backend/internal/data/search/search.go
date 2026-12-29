@@ -27,6 +27,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -120,14 +122,14 @@ var (
 // NewEngine constructs the search engine selected by cfg.Driver. An empty
 // driver selects the database engine. The event bus may be nil, in which case
 // external engines fall back to startup-only index builds.
-func NewEngine(cfg config.SearchConf, db *ent.Client, bus *eventbus.EventBus) (Engine, error) {
+func NewEngine(cfg config.SearchConf, db *ent.Client, bus *eventbus.EventBus, managed ...*ai.Runtime) (Engine, error) {
 	switch strings.ToLower(strings.TrimSpace(cfg.Driver)) {
 	case "", DriverDatabase:
 		return NewDatabaseEngine(db), nil
 	case DriverMeilisearch:
 		return NewMeilisearchEngine(cfg.Meilisearch, db, bus)
 	case DriverEmbedding:
-		return NewEmbeddingEngine(cfg.Embedding, db, bus)
+		return NewEmbeddingEngine(cfg.Embedding, db, bus, managed...)
 	default:
 		return nil, fmt.Errorf("unsupported search driver: %q (supported: %s, %s, %s)", cfg.Driver, DriverDatabase, DriverMeilisearch, DriverEmbedding)
 	}

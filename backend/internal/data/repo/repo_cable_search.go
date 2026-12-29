@@ -202,6 +202,7 @@ func (r *EntityRepository) filterProfiles(ctx context.Context, gid uuid.UUID, q 
 }
 
 func (r *EntityRepository) rankCables(ctx context.Context, gid uuid.UUID, text string, rows []CableRow) bool {
+	r = r.scopedSearch(ctx, gid)
 	engine, ok := r.search.(*search.EmbeddingEngine)
 	if !ok || !engine.Experimental() {
 		return false

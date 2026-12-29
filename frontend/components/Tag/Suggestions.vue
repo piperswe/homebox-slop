@@ -2,7 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { useTagStore } from "~/stores/tags";
-  import type { ConfigCaptureModel } from "~/lib/api/types/data-contracts";
+  import type { TagModel } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
     item: { name: string; description?: string; manufacturer?: string; modelNumber?: string };
@@ -15,9 +15,10 @@
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const { t } = useI18n();
-  const model = ref<ConfigCaptureModel>();
+  const model = ref<TagModel>();
   const pending = ref(false);
   const message = ref("");
+  const reviewing = ref(false);
   const suggestions = ref<string[]>([]);
   const available = computed(() => store.tags.filter(tag => !selected.value.includes(tag.id)));
   const identity = computed(() => ({
@@ -43,7 +44,7 @@
       if (!group || !user || offline) return;
       const request = new AbortController();
       cleanup(() => request.abort());
-      const response = await api.tags.suggestionModel(request.signal).catch(() => null);
+      const response = await api.tags.suggestionModel(request.signal, group).catch(() => null);
       if (!request.signal.aborted && response && !response.error && !response.fromCache && response.data?.model) {
         model.value = response.data;
       }
@@ -58,7 +59,7 @@
     selected,
     () => {
       if (pending.value) reset();
-      else suggestions.value = suggestions.value.filter(id => !selected.value.includes(id));
+      else suggestions.value = suggestions.value.filter(id => reviewing.value === selected.value.includes(id));
     },
     { deep: true }
   );
@@ -87,15 +88,16 @@
     }
   }
 
-  async function suggest() {
+  async function suggest(review = false) {
     const group = tenant.value;
     if (!model.value || !group || pending.value) return;
     reset();
     const request = new AbortController();
     active = request;
+    reviewing.value = review;
     pending.value = true;
     const data = new FormData();
-    data.append("draft", JSON.stringify({ ...identity.value, selected: selected.value }));
+    data.append("draft", JSON.stringify({ ...identity.value, selected: selected.value, flow: model.value.flow }));
     let preparing = true;
     try {
       if (model.value.vision && props.photos) {
@@ -106,15 +108,28 @@
         }
       }
       preparing = false;
-      const result = await api.tags.suggest(data, group, request.signal);
+      const result = await api.tags.suggest(data, group, request.signal, review);
       if (request.signal.aborted) return;
+      if (result.status === 409 || model.value.flow) {
+        const fresh = await api.tags.suggestionModel(request.signal, group);
+        if (request.signal.aborted) return;
+        if (fresh.error || fresh.fromCache || !fresh.data?.model || fresh.data.flow !== model.value?.flow) {
+          model.value = !fresh.error && !fresh.fromCache && fresh.data?.model ? fresh.data : undefined;
+          message.value = "changed";
+          return;
+        }
+      }
       if (result.error) {
         const errors: Record<number, string> = { 400: "photo", 413: "large", 422: "limit", 429: "busy_error" };
         message.value = errors[result.status] ?? "failed";
         return;
       }
-      suggestions.value = result.data.filter(id => available.value.some(tag => tag.id === id));
-      if (!suggestions.value.length) message.value = "empty";
+      suggestions.value = result.data.filter(id =>
+        review
+          ? selected.value.includes(id) && store.tags.some(tag => tag.id === id)
+          : available.value.some(tag => tag.id === id)
+      );
+      if (!suggestions.value.length) message.value = review ? "review_empty" : "empty";
     } catch {
       if (!request.signal.aborted) message.value = preparing ? "photo" : "failed";
     } finally {
@@ -133,19 +148,41 @@
   }
 </script>
 <template>
-  <div v-if="model && available.length" class="flex min-w-0 flex-col gap-2 px-1">
+  <div v-if="model && (available.length || (model.review && selected.length))" class="flex min-w-0 flex-col gap-2 px-1">
     <div class="flex flex-wrap items-center gap-2">
-      <Button type="button" variant="outline" size="sm" :disabled="pending || !item.name.trim()" @click="suggest">
+      <Button
+        v-if="available.length"
+        type="button"
+        variant="outline"
+        size="sm"
+        :disabled="pending || !item.name.trim()"
+        @click="suggest()"
+      >
         {{ t(pending ? "components.tag.suggestions.busy" : "components.tag.suggestions.action") }}
       </Button>
+      <Button
+        v-if="model.review && selected.length"
+        type="button"
+        variant="outline"
+        size="sm"
+        :disabled="pending || !item.name.trim()"
+        @click="suggest(true)"
+        >{{ t("components.tag.suggestions.review") }}</Button
+      >
       <span class="break-all text-xs text-muted-foreground">{{ model.model }}</span>
     </div>
     <p class="text-xs text-muted-foreground">
       {{
         t(model.vision ? "components.tag.suggestions.vision" : "components.tag.suggestions.text", {
-          provider: model.provider === "cloudflare" ? "Workers AI" : "OpenRouter",
+          provider: model.recipient || (model.provider === "cloudflare" ? "Workers AI" : "OpenRouter"),
         })
       }}
+    </p>
+    <p v-if="model.flow" class="text-xs text-muted-foreground">
+      {{ t("components.tag.suggestions.cost", { fields: model.fields.map(f => t("ai.fields." + f)).join(", ") }) }}
+    </p>
+    <p v-if="reviewing && suggestions.length" role="status" class="text-sm">
+      {{ t("components.tag.suggestions.review_hint") }}
     </p>
     <div v-if="suggestions.length" class="flex flex-wrap gap-2">
       <Button
@@ -155,9 +192,11 @@
         variant="secondary"
         size="sm"
         class="h-auto min-h-8 max-w-full whitespace-normal break-words py-1"
-        :aria-label="t('components.tag.suggestions.add', { tag: label(id) })"
-        @click="selected = [...selected, id]"
-        >+ {{ label(id) }}</Button
+        :aria-label="
+          t(reviewing ? 'components.tag.suggestions.remove' : 'components.tag.suggestions.add', { tag: label(id) })
+        "
+        @click="selected = reviewing ? selected.filter(value => value !== id) : [...selected, id]"
+        >{{ reviewing ? "−" : "+" }} {{ label(id) }}</Button
       >
     </div>
     <p v-if="message" role="status" class="text-sm">{{ t("components.tag.suggestions." + message) }}</p>

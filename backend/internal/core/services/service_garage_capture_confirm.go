@@ -82,6 +82,9 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 	initial, err := s.repos.Garage.CaptureDraft(ctx, ctx.GID, itemID, draftID, now)
 	switch {
 	case err == nil:
+		if err := s.checkCaptureFlow(ctx, initial); err != nil {
+			return CaptureAcceptance{}, err
+		}
 		source, err = s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, initial.AttachmentID, initial.DocumentID, capture.MaxFileBytes)
 		if err != nil {
 			return CaptureAcceptance{}, err

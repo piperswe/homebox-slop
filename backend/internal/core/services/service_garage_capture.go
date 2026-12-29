@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -34,6 +36,7 @@ func WithCaptureResponseDeadline(ctx context.Context, extend func(time.Time)) co
 }
 
 type garageCapture struct {
+	runtime *ai.Runtime
 	models  map[string][]config.CaptureModel
 	clients map[config.CaptureModel]capture.Extractor
 	*inferenceBudget
@@ -184,6 +187,7 @@ type CaptureSelection struct {
 }
 
 type CapturePreview struct {
+	Recipient string `json:"recipient,omitempty"`
 	CaptureSelection
 	Provider    string `json:"provider"`
 	SourceTitle string `json:"sourceTitle"`
@@ -201,6 +205,7 @@ type CaptureRun struct {
 }
 
 type CaptureDraftPayload struct {
+	Flow           string           `json:"flow,omitempty"`
 	ItemUpdatedAt  *time.Time       `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
 	OriginalItemID uuid.UUID        `json:"originalItemId"`
 	Pages          []int            `json:"pages"`
@@ -216,6 +221,8 @@ type CaptureDraftView struct {
 }
 
 type preparedCapture struct {
+	binding *ai.Binding
+	flow    string
 	preview CapturePreview
 	digest  string
 	source  repo.CaptureAttachment
@@ -248,7 +255,7 @@ func (s *GarageService) captureModel(task, name string) (config.CaptureModel, er
 }
 
 func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in CaptureSelection) (preparedCapture, error) {
-	model, err := s.captureModel(in.Task, in.Model)
+	model, binding, err := s.resolveCapture(ctx, in.Task, in.Model)
 	if err != nil {
 		return preparedCapture{}, err
 	}
@@ -307,7 +314,16 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 	if err != nil {
 		return preparedCapture{}, err
 	}
-	return preparedCapture{preview: preview, digest: digest, source: src, item: item, model: model, pages: pages}, nil
+	var flow string
+	if binding != nil {
+		flow = binding.FlowID()
+		preview.Recipient = binding.Recipient()
+		preview.Token, err = captureKey([]string{preview.Token, flow})
+		if err != nil {
+			return preparedCapture{}, err
+		}
+	}
+	return preparedCapture{binding: binding, flow: flow, preview: preview, digest: digest, source: src, item: item, model: model, pages: pages}, nil
 }
 
 func (s *GarageService) PreviewCapture(ctx Context, itemID uuid.UUID, in CaptureSelection) (CapturePreview, error) {
@@ -363,11 +379,17 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	if err := ctx.Err(); err != nil {
 		return CaptureDraftView{}, err
 	}
-	if err := s.capture.spend(ctx.GID, ctx.UID, time.Now()); err != nil {
+	client := s.capture.clients[prepared.model]
+	if prepared.binding != nil {
+		client = prepared.binding.Extractor()
+	} else if err := s.capture.spend(ctx.GID, ctx.UID, time.Now()); err != nil {
 		return CaptureDraftView{}, err
 	}
-	extraction, err := s.capture.clients[prepared.model].Extract(ctx, in.Task, prepared.pages)
+	extraction, err := client.Extract(ctx, in.Task, prepared.pages)
 	if err != nil {
+		if prepared.binding != nil {
+			return CaptureDraftView{}, managedError(err)
+		}
 		return CaptureDraftView{}, err
 	}
 	if err := extraction.Validate(in.Task, prepared.pages); err != nil {
@@ -377,7 +399,7 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	if err != nil {
 		return CaptureDraftView{}, err
 	}
-	return s.saveCaptureDraft(ctx, itemID, draft, CaptureDraftPayload{Pages: prepared.preview.Pages, Fields: extraction.Fields, Warnings: warnings}, now)
+	return s.saveCaptureDraft(ctx, itemID, draft, CaptureDraftPayload{Flow: prepared.flow, Pages: prepared.preview.Pages, Fields: extraction.Fields, Warnings: warnings}, now)
 }
 
 type CaptureCSVInput struct {
@@ -515,4 +537,66 @@ func newInferenceBudget(limit int) *inferenceBudget {
 		limit = 60
 	}
 	return &inferenceBudget{maxDaily: min(limit, 1000), tenantRequests: make(map[uuid.UUID]int), principalRequests: make(map[uuid.UUID]int)}
+}
+
+// EffectiveCaptureOptions lists only currently verified alternatives.
+func (s *GarageService) EffectiveCaptureOptions(ctx Context) CaptureOptions {
+	snap, err := s.capture.runtime.Resolve(ctx, scopeFor(ctx))
+	if err == nil && !snap.Managed {
+		return s.CaptureOptions()
+	}
+	options := CaptureOptions{Template: capture.CSVTemplate, Invoice: []config.CaptureModel{}, Odometer: []config.CaptureModel{}}
+	if err != nil || s.emergencyStop {
+		return options
+	}
+	for task, list := range map[string]*[]config.CaptureModel{config.CaptureInvoice: &options.Invoice, config.CaptureOdometer: &options.Odometer} {
+		a := snap.Settings.Assignments[task]
+		for _, id := range append([]string{a.Profile}, a.Alternatives...) {
+			if b, err := snap.Lookup(ctx, task, id); err == nil {
+				*list = append(*list, b.Model())
+			}
+		}
+	}
+	return options
+}
+
+func (s *GarageService) resolveCapture(ctx Context, task, model string) (config.CaptureModel, *ai.Binding, error) {
+	snap, err := s.capture.runtime.Resolve(ctx, scopeFor(ctx))
+	if err != nil || task != config.CaptureInvoice && task != config.CaptureOdometer {
+		return config.CaptureModel{}, nil, capture.ErrModel
+	}
+	if !snap.Managed {
+		m, err := s.captureModel(task, model)
+		return m, nil, err
+	}
+	a := snap.Settings.Assignments[task]
+	for _, id := range append([]string{a.Profile}, a.Alternatives...) {
+		b, err := snap.Lookup(ctx, task, id)
+		if err == nil && (model == "" && id == a.Profile || b.Model().Model == model) {
+			return b.Model(), &b, nil
+		}
+	}
+	return config.CaptureModel{}, nil, capture.ErrModel
+}
+
+func (s *GarageService) checkCaptureFlow(ctx Context, draft *ent.CaptureDraft) error {
+	if draft.Task == "csv" {
+		return nil
+	}
+	var payload CaptureDraftPayload
+	if json.Unmarshal([]byte(draft.Payload), &payload) != nil {
+		return ErrCaptureConsent
+	}
+	snap, err := s.capture.runtime.Resolve(ctx, scopeFor(ctx))
+	if err == nil && !snap.Managed && payload.Flow == "" {
+		return nil
+	}
+	if err != nil || !snap.Managed || payload.Flow == "" {
+		return ErrCaptureConsent
+	}
+	_, b, err := s.resolveCapture(ctx, draft.Task, draft.Model)
+	if err != nil || b == nil || b.FlowID() != payload.Flow {
+		return ErrCaptureConsent
+	}
+	return nil
 }

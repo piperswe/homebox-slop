@@ -19,6 +19,21 @@ type geminiRoundTrip func(*http.Request) (*http.Response, error)
 
 func (f geminiRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+func TestGeminiCredentialBoundary(t *testing.T) {
+	client := &http.Client{Transport: geminiRoundTrip(func(req *http.Request) (*http.Response, error) {
+		require.Empty(t, req.Header.Values("Authorization"))
+		require.Equal(t, geminiEndpoint, req.URL.String())
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"data":[{"index":0,"embedding":[1,0]}]}`))}, nil
+	})}
+	legacy := NewGeminiImageProvider(config.EmbeddingConf{GeminiDimensions: 2})
+	legacy.client = client
+	_, err := legacy.EmbedText(t.Context(), "square")
+	require.ErrorIs(t, err, ErrImageProvider)
+	managed := ManagedImage("homebox-gemini", geminiEndpoint, geminiModel, 2, client)
+	_, err = managed.EmbedText(t.Context(), "square")
+	require.NoError(t, err)
+}
+
 func TestGeminiJointRequest(t *testing.T) {
 	cfg := config.EmbeddingConf{Experimental: true, ExperimentalStrategy: "recommended", Provider: "openrouter", APIKey: "test-only", ImageSearch: true, ImageAllowRemote: true, GeminiDimensions: 2}
 	require.True(t, cfg.GeminiEnabled())

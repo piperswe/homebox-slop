@@ -12,7 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
-	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/mid"
@@ -23,12 +23,12 @@ import (
 //	@Summary	Get the configured tag decision model
 //	@Tags		Tags
 //	@Produce	json
-//	@Success	200	{object}	config.CaptureModel
+//	@Success	200	{object}	services.TagModel
 //	@Router		/v1/tags/suggestions [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleSuggestionModel() errchain.HandlerFunc {
-	return privateGarageResponse(adapters.Command(func(_ *http.Request) (config.CaptureModel, error) {
-		return ctrl.svc.TagSuggestions.Model(), nil
+	return privateGarageResponse(adapters.Command(func(r *http.Request) (services.TagModel, error) {
+		return ctrl.svc.TagSuggestions.EffectiveModel(services.NewContext(r.Context())), nil
 	}, http.StatusOK))
 }
 
@@ -44,12 +44,29 @@ func (ctrl *V1Controller) HandleSuggestionModel() errchain.HandlerFunc {
 //	@Router		/v1/tags/suggestions [post]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleTagSuggestions() errchain.HandlerFunc {
+	return ctrl.tagDecision(false)
+}
+
+// HandleTagReview godoc
+//
+//	@Summary	Review selected collection tags without changing the item
+//	@Tags		Tags
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Param		draft	formData	string	true	"Tag draft with selected IDs and displayed flow"
+//	@Param		photos	formData	file	false	"Up to three draft photos"
+//	@Success	200		{array}		string
+//	@Router		/v1/tags/review [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleTagReview() errchain.HandlerFunc { return ctrl.tagDecision(true) }
+
+func (ctrl *V1Controller) tagDecision(review bool) errchain.HandlerFunc {
 	handle := adapters.Command(func(r *http.Request) ([]uuid.UUID, error) {
 		in, photos, err := readTagDraft(r)
 		if err != nil {
 			return nil, err
 		}
-		ids, err := ctrl.svc.TagSuggestions.Suggest(services.NewContext(r.Context()), in, photos)
+		ids, err := ctrl.svc.TagSuggestions.Decide(services.NewContext(r.Context()), in, photos, review)
 		switch {
 		case errors.Is(err, repo.ErrTagNotFound):
 			return nil, tagError(err)

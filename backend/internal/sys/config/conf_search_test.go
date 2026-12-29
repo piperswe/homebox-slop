@@ -284,3 +284,13 @@ func TestRobustOpenRouterRerankDefaults(t *testing.T) {
 	require.Empty(t, eff.RobustRerankAPIKey, "never reuse embedding key for a custom endpoint")
 	require.False(t, eff.RobustRerankAllowRemote)
 }
+
+func TestAIConfig(t *testing.T) {
+	t.Setenv("HBOXTEST_AI_POLICY_PATH", "/etc/homebox/policy.json")
+	t.Setenv("HBOXTEST_AI_INDEX_BYTES", "4567")
+	var cfg Config
+	_, err := conf.Parse("HBOXTEST", &cfg)
+	require.NoError(t, err)
+	require.Equal(t, "/etc/homebox/policy.json", cfg.AI.PolicyFile)
+	require.EqualValues(t, 4567, cfg.AI.IndexBytes)
+}
