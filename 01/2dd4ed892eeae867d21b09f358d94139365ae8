@@ -1,0 +1,48 @@
+frontend/pages/location/[id]/index/index.vue
+  s_116e6ad612fba9::t_8e9215eba24831 69-72
+frontend/plugins/connectivity.client.ts
+  s_116e6ad612fba9::t_8e9215eba24831 62,64
+frontend/lib/offline/monitor.test.ts
+  s_116e6ad612fba9::t_8e9215eba24831 86-102
+frontend/pages/location/[id]/index/edit.vue
+  s_116e6ad612fba9::t_8e9215eba24831 89-95
+frontend/pages/item/[id]/index/edit.vue
+  s_116e6ad612fba9::t_8e9215eba24831 142-148
+frontend/pages/template/[id].vue
+  s_116e6ad612fba9::t_8e9215eba24831 73-78
+frontend/composables/use-unavailable-offline.test.ts
+  s_116e6ad612fba9::t_8e9215eba24831 5,7,16-18,162-187
+  s_116e6ad612fba9::t_4bdcb29342389a 188-189
+frontend/composables/use-unavailable-offline.ts
+  s_116e6ad612fba9::t_8e9215eba24831 3,13-14,18,50,52,54
+frontend/pages/label-templates/[id]/edit.vue
+  s_116e6ad612fba9::t_8e9215eba24831 129-134,141-149
+frontend/pages/tag/[id].vue
+  s_116e6ad612fba9::t_8e9215eba24831 51-54
+frontend/test/e2e/navigation.browser.spec.ts
+  s_116e6ad612fba9::t_dd35c435d7f21a 1274-1275,1277-1278,1283,1307
+  s_116e6ad612fba9::t_87ad15c9a06a68 1321-1327,1330-1334
+  s_116e6ad612fba9::t_73ffa2401035b4 1182-1210,1212,1215-1216,1218-1226,1229-1230,1259,1273,1282,1284,1287-1288,1290-1306,1308-1320,1328-1329,1335-1367
+frontend/pages/assets/[id].vue
+  s_116e6ad612fba9::t_8e9215eba24831 25-28
+frontend/composables/use-connectivity.ts
+  s_116e6ad612fba9::t_8e9215eba24831 10,80,83,88,98-109
+frontend/lib/offline/monitor.ts
+  s_116e6ad612fba9::t_8e9215eba24831 18-19,38,43,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "012dd4ed892eeae867d21b09f358d94139365ae8",
+  "prompts": {},
+  "sessions": {
+    "s_116e6ad612fba9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d562ec8-8e3f-4e96-9c97-62cf8ea9376c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
