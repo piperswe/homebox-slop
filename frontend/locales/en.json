@@ -6350,7 +6350,7 @@
     "needs_review": "These features use a profile that still needs a passed test or an enabled connection: {features}",
     "include_unverified": "Also offer profiles that have not passed a test",
     "auto_operation": "Automatic: {operation}",
-    "probe_help": "A test sends a small made-up example, never your own items, and shows whether the model answers in the form Homebox needs. A feature can only be published with a profile that has passed.",
+    "probe_help": "A test sends a small made-up example, never your own items, and shows whether the model answers in the form HomeBox needs. A feature can only be published with a profile that has passed.",
     "task": "Feature to test",
     "consent": "This sends a made-up example for {feature} to: {destinations}. The provider may charge for these requests.",
     "compare": "Compare profiles",
@@ -6369,7 +6369,7 @@
     "alternatives": "Other profiles members may select",
     "data": "What this feature may send",
     "budget": "Spending limits",
-    "micro": "Amounts are in US dollars. Homebox estimates spending from the prices below.",
+    "micro": "Amounts are in US dollars. HomeBox estimates spending from the prices below.",
     "warn": "Spending warning (US$ per month)",
     "cap": "Monthly spending limit (US$)",
     "from": "From",
@@ -6377,7 +6377,7 @@
     "principal": "Member",
     "filter": "Show",
     "no_usage": "No requests in this period.",
-    "job_help": "The search index is rebuilt automatically when a publication needs it. Use these only to fix an index: Repair adds missing entries, Rebuild starts again from nothing and can incur provider charges. The current index stays in use until its replacement is ready.",
+    "job_help": "The search index is rebuilt automatically when a publication needs it. Use these only to fix an index: “Repair” adds missing entries, “Rebuild” starts again from nothing and can incur provider charges. The current index stays in use until its replacement is ready.",
     "progress": "Index {revision} · {status} · {processed} processed · {remaining} remaining",
     "conflict": "Someone else changed these settings, or they changed in another tab. Reload the saved settings and make your change again.",
     "failed": "Could not complete the request. Check your permissions and settings.",
@@ -6388,7 +6388,7 @@
     "locked": "Cannot be changed",
     "rotate": "Replace key",
     "set_key": "Store key",
-    "write_only": "Homebox stores keys as plain text in its database and never shows them again. Protect your database and backups.",
+    "write_only": "HomeBox stores keys as plain text in its database and never shows them again. Protect your database and backups.",
     "save_first": "Save the draft before entering a key.",
     "unsupported": "This connection requires fields that this version cannot display.",
     "connection": "Connection",
@@ -6458,7 +6458,7 @@
     "auth_keyless": "No authentication",
     "connection_help": "A connection is one provider account or server. Add it, save the draft, then store its API key.",
     "local": "Local server",
-    "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and people who sign in through single sign-on. Only allow trusted accounts.",
+    "local_help": "Use a private or loopback address reachable from HomeBox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and people who sign in through single sign-on. Only allow trusted accounts.",
     "public_help": "Use a public HTTPS address. Local servers require closed registration and demo mode turned off.",
     "catalog_price": "{connection} · one model list refresh (US$)",
     "price_help": "When a provider states what a request cost, that amount is recorded. Otherwise the cost per request entered here is used as an estimate, or the provider’s listed price if none is entered. A monthly limit always needs the amount entered here, as the most one request can cost. Leave it empty for unknown pricing or enter 0 for a free model.",
@@ -6498,7 +6498,7 @@
       "reactivate": "Switches these disabled connections back on: {names}",
       "rebuild": "Rebuilds the search index for: {features}. This can incur provider charges, and the new revision goes live when the build finishes.",
       "defaults_stop": "The deployment defaults stop applying to this collection. Only the features set up here keep working.",
-      "catalog_note": "After publishing, Homebox may refresh an out-of-date model list for an enabled connection. That is one request to the provider, which can be charged.",
+      "catalog_note": "After publishing, HomeBox may refresh an out-of-date model list for an enabled connection. That is one request to the provider, which can be charged.",
       "flows": "What each provider receives",
       "sent_to": "Model {model} at {endpoint}",
       "data": "Receives: {fields}",
@@ -6563,7 +6563,7 @@
     "expects": {
       "number": "a whole number",
       "date": "a date",
-      "capability": "Supported, Not supported or Unknown",
+      "capability": "“Supported”, “Not supported” or “Unknown”",
       "field": "a known field"
     },
     "problems": {
@@ -6607,7 +6607,7 @@
       "profile_output_mode": "Choose one of the listed output formats.",
       "profile_unknown_option": "The profile has a setting left over from another use. Choose its use again.",
       "assignment_unknown_feature": "The settings name a feature this version does not know. Reload the saved settings.",
-      "assignment_mode": "Choose Off or Use a profile.",
+      "assignment_mode": "Choose “Off” or “Use a profile”.",
       "assignment_disabled_data": "A feature that is off cannot keep a profile. Reload the saved settings.",
       "assignment_profile": "Choose a default profile, or turn the feature off.",
       "assignment_alternatives": "Too many other profiles are selected (the most is 16).",
@@ -6694,7 +6694,7 @@
       "unknown": "Unknown"
     },
     "override_title": "Correct a value",
-    "override_help": "Record something you know that Homebox could not find out. A correction is shown here and kept in the history. It does not replace a passed test, and it does not set a price for the spending limit. Prices are set on the Usage and costs tab.",
+    "override_help": "Record something you know that HomeBox could not find out. A correction is shown here and kept in the history. It does not replace a passed test, and it does not set a price for the spending limit. Prices are set on the Usage and costs tab.",
     "override_micros": "In US dollars, for example 2.50.",
     "reason_help": "Kept in the change history.",
     "save_before_override": "Save the draft first.",
@@ -6750,9 +6750,9 @@
     },
     "reasons": {
       "unverified_transport": "Not supported yet:",
-      "specialized_credentials": "Needs a kind of sign-in that Homebox does not support:"
+      "specialized_credentials": "Needs a kind of sign-in that HomeBox does not support:"
     },
-    "operation_help": "Decides which features can use this profile. Where “Automatic” is offered, Homebox picks between the provider’s Chat completions and Responses interfaces. Both do the same job.",
+    "operation_help": "Decides which features can use this profile. Where “Automatic” is offered, HomeBox picks between the provider’s Chat completions and Responses interfaces. Both do the same job.",
     "output_modes": {
       "json_schema": "Strict schema",
       "json_object": "Any JSON"
@@ -6930,7 +6930,7 @@
       "job_cancel": "Build cancelled.",
       "job_repair": "Repair started.",
       "job_rebuild": "Rebuild started.",
-      "tested": "Test for {feature} finished. The results are under Test profiles.",
+      "tested": "Test for {feature} finished. The results are under “Test profiles”.",
       "saved_same": "Draft saved. It matches what is published."
     },
     "discard_message": "Your unsaved changes to the AI settings will be lost.",
@@ -6949,7 +6949,7 @@
     "job_progress": "Index for revision {revision}: {status} · {processed} done · {remaining} to go",
     "money_invalid": "Enter an amount in US dollars, 0 or more, for example 0.0004.",
     "revoked": {
-      "enable": "This connection was switched off with “Disable now”. To use it again: tick Enabled and save, store a new key if it needs one, test its profiles, then turn on a feature that uses it and publish.",
+      "enable": "This connection was switched off with “Disable now”. To use it again: tick “Enabled” and save, store a new key if it needs one, test its profiles, then turn on a feature that uses it and publish.",
       "key": "This connection was switched off with “Disable now” and its key was deleted. Next: store a new key, test its profiles, then publish a feature that uses one of them.",
       "publish": "This connection was switched off with “Disable now” and stays off until you publish a feature that uses it. Test its profiles on the Model profiles tab, turn the feature on under Assignments, then use Review changes."
     },

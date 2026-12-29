@@ -443,7 +443,7 @@ test("a test shows what a request cost, who answered and why it failed", async (
   ]);
   await expect(table.getByRole("row").nth(1)).toContainText("$0.000427");
   await expect(table.getByRole("row").nth(1).getByRole("cell").last()).toHaveText("2");
-  await expect(table.getByRole("row").nth(2).getByRole("cell").nth(9)).toHaveText("Unknown cost");
+  await expect(table.getByRole("row").nth(2).getByRole("cell").nth(9)).toHaveText("Cost unknown");
   // One of these two was free, and only the other is not known.
   await expect(table.getByRole("row").nth(3).getByRole("cell").nth(9)).toHaveText("$0.00");
   await expect(table.getByRole("row").nth(3).getByRole("cell").last()).toHaveText("1");

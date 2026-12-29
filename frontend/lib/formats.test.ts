@@ -44,6 +44,7 @@ it("writes paths in one way", () => {
   expect(uses(/" > "|" » "|" › "/g)).toEqual({});
   // Not places: choices, sizes, limits, connectors and pages. The Value page's CSV keeps its old separator.
   expect(uses(/\.join\(" \/ "\)/g)).toEqual({
+    "components/AI/TestPanel.vue": 1,
     "components/Garage/SchedulePanel.vue": 2,
     "components/Garage/WheelsPanel.vue": 1,
     "components/Item/CablePanel.vue": 1,
@@ -51,6 +52,5 @@ it("writes paths in one way", () => {
     "lib/garage-catalog.ts": 1,
     "lib/value/model.ts": 1,
     "pages/cables.vue": 1,
-    "pages/collection/index/ai.vue": 1,
   });
 });

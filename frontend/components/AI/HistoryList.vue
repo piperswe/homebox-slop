@@ -12,7 +12,7 @@
   const lines = computed(() =>
     props.rows.map(a => ({
       ...describeHistory(a, props.draft, t, te),
-      when: new Date(a.at * 1000).toLocaleString(),
+      when: fmtDate(a.at * 1000, "human", "datetime"),
       who: who(a.actor),
     }))
   );

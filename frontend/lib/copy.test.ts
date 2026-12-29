@@ -71,6 +71,11 @@ const names = [
   ..."Home Assistant|GitHub Actions|Touch ID|Windows Hello|USB Power Delivery|DisplayPort Alt Mode".split("|"),
   // A page or a tab that a sentence points to.
   ..."Shift key|BMW Inspection|from Home|Former vehicles|in Ownership|in Usage|Value page|Open Maintenance".split("|"),
+  ..."Search index tab|Model profiles tab|Connections tab|Assignments tab|Usage and costs tab|under Assignments|Review changes|Photo search".split(
+    "|"
+  ),
+  // What providers call their interfaces, and a choice in the AI settings.
+  ..."Chat completions|Responses interfaces|Any JSON|Workers AI".split("|"),
 ].sort((a, b) => b.length - a.length);
 
 describe("English copy", () => {
@@ -142,6 +147,9 @@ describe("English copy", () => {
       using(/provenance|\bembeddings?\b|\bartifacts?\b|dry run|deterministic|bill of materials/i, [
         // A kind of file.
         "attachment_catalog.labels.bill_of_materials",
+        // The kinds of model, by the names that providers list them under.
+        "ai.operations.embeddings",
+        "ai.operations.image",
       ])
     ).toBe("");
     expect(using(/#\d{4,}/)).toBe("");
