@@ -5,6 +5,7 @@ import (
 	"context"
 	"image"
 	"image/png"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -57,6 +58,23 @@ func TestDecisionBatches(t *testing.T) {
 			require.ErrorIs(t, err, decisions.ErrProvider)
 			require.Nil(t, ids)
 		}
+	}
+}
+
+func TestDecisionCapacity(t *testing.T) {
+	_, err := tagCandidates(make([]repo.TagSummary, 501), nil)
+	require.ErrorIs(t, err, ErrDecisionCapacity)
+	auth := Context{Context: t.Context(), GID: uuid.New(), UID: uuid.New()}
+	for _, tc := range []struct{ size, calls int }{{16383, 1}, {16384, 2}, {16385, 0}} {
+		client := &fakeDecider{}
+		svc := TagSuggestions{budget: newInferenceBudget(60)}
+		_, err := svc.rank(auth, auth, client, "item", nil, []candidate{{path: strings.Repeat("a", tc.size)}, {path: "b"}})
+		if tc.calls == 0 {
+			require.ErrorIs(t, err, ErrDecisionCapacity)
+		} else {
+			require.NoError(t, err)
+		}
+		require.Equal(t, tc.calls, client.calls)
 	}
 }
 

@@ -17,6 +17,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
+const aiLoopbackNetwork = "127.0.0.1/32"
+
 func TestManagedInvoiceConsent(t *testing.T) {
 	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
 	ctx, item := usageFixture(t, f)
@@ -36,7 +38,7 @@ func TestManagedInvoiceConsent(t *testing.T) {
 		_, _ = fmt.Fprint(w, `{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"{\"fields\":[{\"kind\":\"total\",\"value\":\"125.00\",\"page\":1,\"uncertain\":false}]}"}}]}`)
 	}))
 	defer server.Close()
-	grant := ai.Grant{ID: "garage-loopback", Groups: []string{ctx.GID.String()}, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Features: []string{ai.FeatureInvoice}, Data: []string{"photos", "documents"}, Source: "keyless", Version: 1, Attempts: 1, Timeout: 15, Concurrency: 1}
+	grant := ai.Grant{ID: "garage-loopback", Groups: []string{ctx.GID.String()}, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{aiLoopbackNetwork}, Features: []string{ai.FeatureInvoice}, Data: []string{"photos", "documents"}, Source: "keyless", Version: 1, Attempts: 1, Timeout: 15, Concurrency: 1}
 	rt := ai.NewRuntime(ai.NewStore(f.client.Sql(), ai.Policy{Enabled: true, ManualOnly: true, Grants: []ai.Grant{grant}}), embed.NewInferenceLimits(3))
 	s.capture.runtime = rt
 	scope := scopeFor(ctx)

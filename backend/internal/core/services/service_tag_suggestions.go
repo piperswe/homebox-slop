@@ -232,6 +232,9 @@ func (s *TagSuggestions) rank(ctx context.Context, auth Context, client decision
 	offset := 0
 	for _, batch := range batches {
 		scores, err := client.Score(ctx, state, batch, photos)
+		if err != nil && s.binding != nil && errors.Is(managedError(err), capture.ErrBusy) {
+			return nil, capture.ErrBusy
+		}
 		if err != nil || len(scores) != len(batch) {
 			return nil, decisions.ErrProvider
 		}

@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"database/sql"
+	"maps"
 	"slices"
 	"strings"
 
@@ -185,6 +186,20 @@ func (rt *Runtime) importRoute(scope Scope, s *Settings, r LegacyRoute) bool {
 		return true
 	}
 	return false
+}
+
+// SaveDraft makes inherited profiles available for synthetic testing without
+// converting the owner's selection into an explicit assignment. Publication
+// resolves the selection again against the current deployment and policy.
+func (rt *Runtime) SaveDraft(ctx context.Context, scope Scope, expected int64, draft Settings) (int64, error) {
+	selections := draft.Assignments
+	draft.Assignments = maps.Clone(selections)
+	expanded, err := rt.inherit(scope, draft)
+	if err != nil {
+		return 0, err
+	}
+	expanded.Assignments = selections
+	return rt.Store.SaveDraft(ctx, scope, expected, expanded)
 }
 
 func (rt *Runtime) inherit(scope Scope, draft Settings) (Settings, error) {
