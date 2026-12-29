@@ -80,8 +80,8 @@ func captureQuery[R any](draft bool, status int, call func(services.Context, uui
 //	@Router		/v1/garage/capture [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleCaptureOptions() errchain.HandlerFunc {
-	return privateGarageResponse(adapters.Command(func(_ *http.Request) (services.CaptureOptions, error) {
-		return ctrl.svc.Garage.CaptureOptions(), nil
+	return privateGarageResponse(adapters.Command(func(r *http.Request) (services.CaptureOptions, error) {
+		return ctrl.svc.Garage.EffectiveCaptureOptions(services.NewContext(r.Context())), nil
 	}, http.StatusOK))
 }
 

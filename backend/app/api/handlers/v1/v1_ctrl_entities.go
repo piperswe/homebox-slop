@@ -166,7 +166,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 			return err
 		}
 		if r.Method == http.MethodPost {
-			if !ctrl.repo.Entities.ImageSearchEnabled() {
+			if !ctrl.repo.Entities.GroupImageSearchEnabled(r.Context(), services.NewContext(r.Context()).GID) {
 				return validate.NewRequestError(repo.ErrImageSearchDisabled, http.StatusNotFound)
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, embed.MaxImageBytes+65536)
@@ -773,6 +773,6 @@ func (ctrl *V1Controller) HandleEntitiesExport() errchain.HandlerFunc {
 // HandleImageSearchCapability exposes only the opt-in feature flag.
 func (ctrl *V1Controller) HandleImageSearchCapability() errchain.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		return server.JSON(w, http.StatusOK, map[string]bool{"enabled": ctrl.repo.Entities.ImageSearchEnabled()})
+		return server.JSON(w, http.StatusOK, map[string]bool{"enabled": ctrl.repo.Entities.GroupImageSearchEnabled(r.Context(), services.NewContext(r.Context()).GID)})
 	}
 }

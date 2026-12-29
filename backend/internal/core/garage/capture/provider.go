@@ -35,6 +35,7 @@ type provider struct {
 	client     *http.Client
 	limits     *embed.InferenceLimits
 	nativeJSON bool
+	dispatch   func(context.Context, []byte) ([]byte, error)
 }
 
 func NewProvider(model config.CaptureModel, auth config.EmbeddingConf, limits *embed.InferenceLimits) Extractor {
@@ -65,9 +66,32 @@ func (p *provider) Extract(ctx context.Context, task string, pages []Page) (Extr
 	if err != nil {
 		return Extraction{}, err
 	}
+	var data []byte
+	if p.dispatch != nil {
+		data, err = p.dispatch(ctx, payload)
+	} else {
+		data, err = p.send(ctx, payload)
+	}
+	if err != nil {
+		return Extraction{}, err
+	}
+	content, err := p.response(data)
+	if err != nil {
+		return Extraction{}, err
+	}
+	return decodeExtraction(content, task, pages)
+}
+
+// Managed preserves strict task and page validation under a scoped transport.
+// The transport returns a single normalized Chat Completions envelope.
+func Managed(m config.CaptureModel, dispatch func(context.Context, []byte) ([]byte, error)) Extractor {
+	return &provider{model: m, dispatch: dispatch}
+}
+
+func (p *provider) send(ctx context.Context, payload []byte) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.endpoint, bytes.NewReader(payload))
 	if err != nil {
-		return Extraction{}, ErrProvider
+		return nil, ErrProvider
 	}
 	req.Header.Set("Authorization", "Bearer "+p.key)
 	req.Header.Set("Content-Type", "application/json")
@@ -77,15 +101,7 @@ func (p *provider) Extract(ctx context.Context, task string, pages []Page) (Extr
 	if p.title != "" {
 		req.Header.Set("X-Title", p.title)
 	}
-	data, err := embed.RequestCapture(ctx, p.limits, p.client, req, p.key, p.model.Model, maxReplyBytes, ErrProvider)
-	if err != nil {
-		return Extraction{}, err
-	}
-	content, err := p.response(data)
-	if err != nil {
-		return Extraction{}, err
-	}
-	return decodeExtraction(content, task, pages)
+	return embed.RequestCapture(ctx, p.limits, p.client, req, p.key, p.model.Model, maxReplyBytes, ErrProvider)
 }
 
 func (p *provider) payload(task string, pages []Page) ([]byte, error) {

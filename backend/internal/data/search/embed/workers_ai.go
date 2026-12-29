@@ -17,6 +17,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
 
+// WorkersAIRerankScore maps a BGE logit onto the search threshold's [0,1] scale.
+func WorkersAIRerankScore(logit float64) float64 {
+	return 1 / (1 + math.Exp(-logit))
+}
+
 // WorkersAIClient uses a fixed account/model endpoint and Cloudflare's
 // result envelope. No raw error text, photo or query is logged.
 type WorkersAIClient struct {

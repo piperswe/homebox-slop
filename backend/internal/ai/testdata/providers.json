@@ -1,0 +1,1229 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "anthropic",
+      "protocol": "anthropic",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "azure",
+      "name": "azure",
+      "protocol": "azure",
+      "custom": false,
+      "ready": false,
+      "reason": "specialized_credentials",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "baseten",
+      "name": "baseten",
+      "protocol": "baseten",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "bedrock",
+      "name": "bedrock",
+      "protocol": "bedrock",
+      "custom": false,
+      "ready": false,
+      "reason": "specialized_credentials",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "bedrock_mantle",
+      "name": "bedrock_mantle",
+      "protocol": "bedrock_mantle",
+      "custom": false,
+      "ready": false,
+      "reason": "specialized_credentials",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "byteplus",
+      "name": "byteplus",
+      "protocol": "byteplus",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "cerebras",
+      "name": "cerebras",
+      "protocol": "cerebras",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "cloudflare",
+      "name": "Workers AI",
+      "protocol": "cloudflare",
+      "custom": false,
+      "ready": true,
+      "supportsCustomEndpoints": false,
+      "operations": [
+        "embeddings",
+        "rerank",
+        "chat/completions",
+        "decisions",
+        "image",
+        "cross-modal",
+        "joint",
+        "regions"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "account",
+          "type": "text",
+          "label": "Account ID",
+          "required": true,
+          "min": 32,
+          "max": 32
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "cohere",
+      "name": "cohere",
+      "protocol": "cohere",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "databricks",
+      "name": "databricks",
+      "protocol": "databricks",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "deepseek",
+      "name": "deepseek",
+      "protocol": "deepseek",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "elevenlabs",
+      "name": "elevenlabs",
+      "protocol": "elevenlabs",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "fireworks",
+      "name": "fireworks",
+      "protocol": "fireworks",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "gemini",
+      "name": "gemini",
+      "protocol": "gemini",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "github-copilot",
+      "name": "github-copilot",
+      "protocol": "github-copilot",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "groq",
+      "name": "groq",
+      "protocol": "groq",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "homebox-gemini",
+      "name": "Gemini via OpenRouter",
+      "protocol": "homebox-gemini",
+      "custom": false,
+      "ready": true,
+      "supportsCustomEndpoints": false,
+      "operations": [
+        "image",
+        "cross-modal",
+        "joint"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "homebox-image",
+      "name": "Image encoder",
+      "protocol": "homebox-image",
+      "custom": false,
+      "ready": true,
+      "supportsCustomEndpoints": true,
+      "operations": [
+        "image",
+        "cross-modal",
+        "joint"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "endpoint",
+          "type": "url",
+          "label": "Approved endpoint",
+          "required": true
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "homebox-regions",
+      "name": "Region detector",
+      "protocol": "homebox-regions",
+      "custom": false,
+      "ready": true,
+      "supportsCustomEndpoints": true,
+      "operations": [
+        "regions"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "endpoint",
+          "type": "url",
+          "label": "Approved endpoint",
+          "required": true
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "huggingface",
+      "name": "huggingface",
+      "protocol": "huggingface",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "kimchi",
+      "name": "kimchi",
+      "protocol": "kimchi",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "machgen",
+      "name": "machgen",
+      "protocol": "machgen",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "minimax",
+      "name": "minimax",
+      "protocol": "minimax",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "mistral",
+      "name": "mistral",
+      "protocol": "mistral",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "nebius",
+      "name": "nebius",
+      "protocol": "nebius",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "ollama",
+      "name": "ollama",
+      "protocol": "ollama",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "protocol": "openai",
+      "custom": false,
+      "ready": true,
+      "supportsCustomEndpoints": true,
+      "operations": [
+        "models",
+        "embeddings",
+        "rerank",
+        "chat/completions",
+        "responses"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "endpoint",
+          "type": "url",
+          "label": "Approved endpoint",
+          "required": true
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "opencode-go",
+      "name": "opencode-go",
+      "protocol": "opencode-go",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "opencode-zen",
+      "name": "opencode-zen",
+      "protocol": "opencode-zen",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "protocol": "openai",
+      "custom": false,
+      "ready": true,
+      "supportsCustomEndpoints": false,
+      "operations": [
+        "models",
+        "embeddings",
+        "rerank",
+        "chat/completions",
+        "decisions"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "parasail",
+      "name": "parasail",
+      "protocol": "parasail",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "perplexity",
+      "name": "perplexity",
+      "protocol": "perplexity",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "replicate",
+      "name": "replicate",
+      "protocol": "replicate",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "runware",
+      "name": "runware",
+      "protocol": "runware",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "runway",
+      "name": "runway",
+      "protocol": "runway",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "sagemaker",
+      "name": "sagemaker",
+      "protocol": "sagemaker",
+      "custom": false,
+      "ready": false,
+      "reason": "specialized_credentials",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "sarvam",
+      "name": "sarvam",
+      "protocol": "sarvam",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "sgl",
+      "name": "sgl",
+      "protocol": "sgl",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "soniox",
+      "name": "soniox",
+      "protocol": "soniox",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "typesafe",
+      "name": "typesafe",
+      "protocol": "typesafe",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "vertex",
+      "name": "vertex",
+      "protocol": "vertex",
+      "custom": false,
+      "ready": false,
+      "reason": "specialized_credentials",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "vllm",
+      "name": "vllm",
+      "protocol": "vllm",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "wafer",
+      "name": "wafer",
+      "protocol": "wafer",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "xai",
+      "name": "xai",
+      "protocol": "xai",
+      "custom": false,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    }
+  ],
+  "protocols": [
+    {
+      "id": "anthropic",
+      "name": "anthropic",
+      "protocol": "anthropic",
+      "custom": true,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "bedrock",
+      "name": "bedrock",
+      "protocol": "bedrock",
+      "custom": true,
+      "ready": false,
+      "reason": "specialized_credentials",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "cohere",
+      "name": "cohere",
+      "protocol": "cohere",
+      "custom": true,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "gemini",
+      "name": "gemini",
+      "protocol": "gemini",
+      "custom": true,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "huggingface",
+      "name": "huggingface",
+      "protocol": "huggingface",
+      "custom": true,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "protocol": "openai",
+      "custom": true,
+      "ready": true,
+      "supportsCustomEndpoints": true,
+      "operations": [
+        "models",
+        "embeddings",
+        "rerank",
+        "chat/completions",
+        "responses"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Connection name",
+          "required": true,
+          "max": 100
+        },
+        {
+          "key": "endpoint",
+          "type": "url",
+          "label": "Approved endpoint",
+          "required": true
+        },
+        {
+          "key": "source",
+          "type": "choice",
+          "label": "Credential source",
+          "required": true,
+          "choices": [
+            "secret",
+            "handle"
+          ],
+          "default": "secret"
+        },
+        {
+          "key": "handle",
+          "type": "choice",
+          "label": "Deployment credential",
+          "required": true,
+          "visibleWhen": {
+            "source": "handle"
+          }
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "required": true,
+          "help": "Stored separately. Enter only when setting or rotating a key.",
+          "visibleWhen": {
+            "source": "secret"
+          }
+        },
+        {
+          "key": "allow",
+          "type": "multi",
+          "label": "Allowed models",
+          "required": false
+        },
+        {
+          "key": "deny",
+          "type": "multi",
+          "label": "Denied models",
+          "required": false
+        },
+        {
+          "key": "timeout",
+          "type": "number",
+          "label": "Timeout in seconds",
+          "required": false,
+          "default": "25",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "key": "attempts",
+          "type": "number",
+          "label": "Maximum attempts",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "key": "concurrency",
+          "type": "number",
+          "label": "Concurrent requests",
+          "required": false,
+          "default": "1",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "label": "Enabled",
+          "required": false,
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "replicate",
+      "name": "replicate",
+      "protocol": "replicate",
+      "custom": true,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    },
+    {
+      "id": "typesafe",
+      "name": "typesafe",
+      "protocol": "typesafe",
+      "custom": true,
+      "ready": false,
+      "reason": "unverified_transport",
+      "supportsCustomEndpoints": false,
+      "operations": [],
+      "fields": []
+    }
+  ]
+}

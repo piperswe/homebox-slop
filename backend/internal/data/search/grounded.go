@@ -53,7 +53,10 @@ func (e *EmbeddingEngine) persistedGrounded(ctx context.Context, gid uuid.UUID, 
 	if ok && len(cached) == 1 {
 		return cached[0], true, nil
 	}
-	sel := entsql.Dialect(e.dialect).Select("vector").From(entsql.Table(groundedTable)).Where(entsql.And(entsql.EQ("group_id", gid), entsql.EQ("cache_key", key)))
+	sel := entsql.Dialect(e.dialect).Select("vector").From(entsql.Table(e.photoTable())).Where(entsql.And(entsql.EQ("group_id", gid), entsql.EQ("cache_key", key)))
+	if e.managed != nil {
+		sel.Where(entsql.EQ("generation", e.photoGeneration()))
+	}
 	q, args := sel.Query()
 	var b []byte
 	err := e.db.Sql().QueryRowContext(ctx, q, args...).Scan(&b)
@@ -94,6 +97,9 @@ func (e *EmbeddingEngine) persistGrounded(ctx context.Context, gid, entityID, at
 	}
 	if encoded == nil {
 		encoded = []byte{}
+	}
+	if e.managed != nil {
+		return e.storeManagedPhoto(ctx, gid, entityID, attachmentID, key, encoded)
 	}
 	// Guard against entities or attachments deleted mid-embed using INSERT ... SELECT ... WHERE EXISTS
 	// (avoids failing with a foreign-key violation).
@@ -195,6 +201,9 @@ func (e *EmbeddingEngine) GroundedPhotoVector(ctx context.Context, gid, entityID
 }
 
 func (e *EmbeddingEngine) buildGroundedPhoto(ctx context.Context, gid uuid.UUID, identity string, load func() ([]byte, error)) ([]float32, error) {
+	if e.managed != nil && !strings.HasPrefix(identity, "Name: ") {
+		return []float32{}, nil
+	}
 	name := groundingName(identity)
 	if name == "" {
 		return []float32{}, nil
@@ -218,7 +227,7 @@ func (e *EmbeddingEngine) buildGroundedPhoto(ctx context.Context, gid uuid.UUID,
 	}
 	if e.imageRegions {
 		detector := embed.WithIdentityRegions(e.regionProvider, name)
-		if _, native := e.regionProvider.(*embed.WorkersAIRegionProvider); native {
+		if _, native := e.regionProvider.(*embed.WorkersAIRegionProvider); native || e.managed != nil {
 			// A quota or transient failure must leave the photo pending, not
 			// permanently persist a geometry-only result under this model key.
 			images, err = embed.PersistentRegionImages(ctx, data, e.imageMaxRegions, detector)

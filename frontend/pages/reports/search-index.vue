@@ -108,6 +108,7 @@
     <p v-if="failed" role="alert" class="text-sm text-destructive">
       {{ $t("search_index.failed") }}
     </p>
+    <p v-if="progress?.build" role="status">{{ t("ai.progress", { ...progress.build }) }}</p>
     <p v-if="!progress && !failed" role="status">
       {{ $t("search_index.loading") }}
     </p>

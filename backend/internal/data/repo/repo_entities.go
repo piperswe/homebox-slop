@@ -1133,6 +1133,9 @@ func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.E
 //
 //nolint:gocyclo // Existing filtering and validation branches remain explicit.
 func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q EntityQuery) (PaginationResult[EntitySummary], error) {
+	if q.Search != "" || len(q.ImageQuery) > 0 {
+		r = r.scopedSearch(ctx, gid)
+	}
 	ctx, span := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup",
 		trace.WithAttributes(entityQuerySpanAttrs(gid, q)...))
 	defer span.End()

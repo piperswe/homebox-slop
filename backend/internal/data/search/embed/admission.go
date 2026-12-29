@@ -420,3 +420,20 @@ func copyInferenceRequest(req *http.Request) *http.Request {
 	retry.Body, _ = req.GetBody()
 	return retry
 }
+
+// ManagedAttempt shares existing origin, account, credential and model limits.
+// The managed caller alone owns retry accounting, so admit exactly one attempt.
+func (l *InferenceLimits) ManagedAttempt(ctx context.Context, endpoint, key, model string, attempt func() error) error {
+	settings := inferenceFrom(ctx)
+	domain := inferenceKey(endpoint, key, model)
+	epoch, err := l.admit(ctx, settings, domain, errors.New("inference capacity unavailable"))
+	if err != nil {
+		return err
+	}
+	return l.finish(settings.background, domain, epoch, ctx, attempt())
+}
+
+// ManagedFailure preserves retry guidance without exposing upstream content.
+func ManagedFailure(response *http.Response, body []byte, cause error) error {
+	return inferenceHTTPError(response, cause, dailyQuotaReached(body), response.StatusCode == http.StatusTooManyRequests)
+}

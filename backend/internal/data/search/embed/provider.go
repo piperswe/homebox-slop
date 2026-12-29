@@ -211,6 +211,11 @@ func NewProvider(cfg config.EmbeddingConf) (Provider, error) {
 // recommended text provider lacks credentials; lexical and visual search remain.
 type unavailableProvider struct{ Provider }
 
+// Unavailable is a local sentinel with no client capable of outbound calls.
+func Unavailable() Provider {
+	return unavailableProvider{Provider: newOpenAICompatProvider(openAICompatOptions{name: "disabled", model: "disabled", dimensions: 1, maxBatchSize: 1})}
+}
+
 var ErrCredentialsUnavailable = errors.New("text embedding credentials unavailable")
 
 func (p unavailableProvider) EmbedQuery(context.Context, string) ([]float32, error) {
@@ -308,4 +313,35 @@ func DecodeVector(data []byte) ([]float32, error) {
 		vec[i] = math.Float32frombits(binary.LittleEndian.Uint32(data[i*4:]))
 	}
 	return vec, nil
+}
+
+// TextSettings exposes effective non-secret settings for migration previews.
+// Reuse provider construction to keep defaults and model-specific rules in sync.
+type TextSettings struct {
+	RequestDimensions bool
+	MinScore          float64
+	Provider          string
+	Endpoint          string
+	Model             string
+	Dimensions        int
+	BatchSize         int
+	QueryPrefix       string
+	Available         bool
+}
+
+// EffectiveTextSettings resolves text embedding defaults without making requests.
+func EffectiveTextSettings(cfg config.EmbeddingConf) (TextSettings, error) {
+	provider, err := NewProvider(cfg)
+	if err != nil {
+		return TextSettings{}, err
+	}
+	disabled, unavailable := provider.(unavailableProvider)
+	if unavailable {
+		provider = disabled.Provider
+	}
+	p, ok := provider.(*openAICompatProvider)
+	if !ok {
+		return TextSettings{}, errors.New("unrecognized text embedding provider")
+	}
+	return TextSettings{RequestDimensions: p.opts.requestDims, MinScore: p.DefaultMinScore(), Provider: p.Name(), Endpoint: p.opts.endpoint, Model: p.Model(), Dimensions: p.Dimensions(), BatchSize: p.MaxBatchSize(), QueryPrefix: p.opts.queryInstruction, Available: !unavailable}, nil
 }

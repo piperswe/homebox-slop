@@ -73,6 +73,7 @@ const maxConsecutivePhotoFailures = 5
 // The caller (EmbeddingEngine's photo worker) owns imageSlots and supplies a
 // background inference context.
 func (r *EntityRepository) IndexGroupPhotos(ctx context.Context, gid uuid.UUID) error {
+	r = r.scopedSearch(ctx, gid)
 	engine, ok := r.search.(*search.EmbeddingEngine)
 	if !ok || !engine.Robust() || !engine.CrossModalEnabled() {
 		return nil
@@ -137,6 +138,8 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 	scores := make(map[uuid.UUID]float64)
 	var scanErr error
 	consecutiveFailures := 0
+	processed := 0
+	engine.ReportIndexBatch(ctx, true, 0, len(jobs))
 	search.RunIndexJobs(ctx, concurrency, len(jobs), func(i int) groundedPhotoResult {
 		job := jobs[i]
 		read := func(path string) ([]byte, error) {
@@ -171,6 +174,8 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 			return consecutiveFailures < maxConsecutivePhotoFailures
 		}
 		consecutiveFailures = 0
+		processed++
+		engine.ReportIndexBatch(ctx, true, processed, len(jobs))
 		if qvec != nil && len(result.vector) != 0 {
 			if score, err := embed.Dot(qvec, result.vector); err == nil && score >= engine.ImageTextMinScore() {
 				if old, ok := scores[result.entity]; !ok || float64(score) > old {

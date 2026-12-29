@@ -30,6 +30,7 @@ type client struct {
 	url, key string
 	http     *http.Client
 	limits   *embed.InferenceLimits
+	dispatch func(context.Context, []byte) ([]byte, error)
 }
 
 // New constructs a client only for an approved model with native credentials.
@@ -38,7 +39,7 @@ func New(m config.CaptureModel, auth config.EmbeddingConf, limits *embed.Inferen
 	if url == "" || key == "" {
 		return nil
 	}
-	return &client{m, url, key, httputil.NewHardenedClient(url, 25*time.Second, config.IsLocalNetworkIP), limits}
+	return &client{m, url, key, httputil.NewHardenedClient(url, 25*time.Second, config.IsLocalNetworkIP), limits, nil}
 }
 
 func (c *client) Score(ctx context.Context, state string, paths []string, photos [][]byte) ([]float64, error) {
@@ -78,14 +79,16 @@ func (c *client) Score(ctx context.Context, state string, paths []string, photos
 	if err != nil {
 		return nil, ErrProvider
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(body))
-	if err != nil {
-		return nil, ErrProvider
+	var raw []byte
+	if c.dispatch != nil {
+		raw, err = c.dispatch(ctx, body)
+	} else {
+		raw, err = c.send(ctx, body)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.key)
-	raw, err := embed.RequestCapture(ctx, c.limits, c.http, req, c.key, c.model.Model, 128<<10, ErrProvider)
 	if err != nil {
+		return nil, err
+	}
+	if !uniqueKeys(raw) {
 		return nil, ErrProvider
 	}
 	if workers {
@@ -121,4 +124,55 @@ func scores(raw []byte, count int) ([]float64, error) {
 		out[i] = *a.Noul
 	}
 	return out, nil
+}
+
+// Managed keeps the native question and answer contract while delegating a
+// single bounded batch to a policy-bound transport.
+func Managed(m config.CaptureModel, dispatch func(context.Context, []byte) ([]byte, error)) Client {
+	return &client{model: m, dispatch: dispatch}
+}
+
+func (c *client) send(ctx context.Context, body []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.url, bytes.NewReader(body))
+	if err != nil {
+		return nil, ErrProvider
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	raw, err := embed.RequestCapture(ctx, c.limits, c.http, req, c.key, c.model.Model, 128<<10, ErrProvider)
+	if err != nil {
+		return nil, ErrProvider
+	}
+	return raw, nil
+}
+
+func uniqueKeys(raw []byte) bool {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	var visit func(int) bool
+	visit = func(depth int) bool {
+		token, err := d.Token()
+		if err != nil || depth > 24 {
+			return false
+		}
+		if token != json.Delim('{') && token != json.Delim('[') {
+			return true
+		}
+		seen := map[string]bool{}
+		for d.More() {
+			if token == json.Delim('{') {
+				k, err := d.Token()
+				key, ok := k.(string)
+				if err != nil || !ok || seen[strings.ToLower(key)] {
+					return false
+				}
+				seen[strings.ToLower(key)] = true
+			}
+			if !visit(depth + 1) {
+				return false
+			}
+		}
+		_, err = d.Token()
+		return err == nil
+	}
+	return visit(0)
 }

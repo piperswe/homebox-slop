@@ -1,0 +1,49 @@
+name: AI provider compatibility
+on:
+  pull_request:
+    paths:
+      - 'backend/go.mod'
+      - 'backend/go.sum'
+      - 'backend/internal/ai/**'
+      - '.github/workflows/ai-compatibility.yml'
+      - '.github/scripts/ai-compatibility.py'
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  providers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28
+        with:
+          install_args: go
+      - name: Compare reviewed transports and candidate SDK
+        working-directory: backend
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'HEAD' }}
+        run: |
+          set -eu
+          manifest=internal/ai/testdata/providers.json
+          if git cat-file -e "$BASE:backend/$manifest"; then
+            git show "$BASE:backend/$manifest" > "$RUNNER_TEMP/previous.json"
+          else
+            echo '{"providers":[],"protocols":[]}' > "$RUNNER_TEMP/previous.json"
+          fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            go get github.com/maximhq/bifrost/core@latest
+          fi
+          go list -m github.com/maximhq/bifrost/core >> "$GITHUB_STEP_SUMMARY"
+          HOMEBOX_WRITE_PROVIDER_MANIFEST=1 go test -count=1 -run '^TestProviderManifest$' ./internal/ai
+          python3 ../.github/scripts/ai-compatibility.py "$RUNNER_TEMP/previous.json" "$manifest" >> "$GITHUB_STEP_SUMMARY"
+          git diff --exit-code -- "$manifest"
+      - name: Run offline compatibility fixtures
+        if: always()
+        working-directory: backend
+        run: go test -race -count=1 ./internal/ai/... ./internal/core/decisions ./internal/data/search/embed
