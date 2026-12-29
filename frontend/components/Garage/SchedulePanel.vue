@@ -58,6 +58,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const data = shallowRef<ServiceScheduleSnapshot>();
   const dataReadAt = ref(-Infinity);
+  const askedAt = ref(-Infinity);
   const meters = shallowRef<MeterList>();
   const operations = shallowRef<ServiceOperation[]>([]);
   const roles = shallowRef<ServiceRole[]>([]);
@@ -240,6 +241,7 @@
     if (!groupId || !session.value || readOnly.value || !itemId) return true;
     loading.value = true;
     const startedAt = performance.now();
+    askedAt.value = startedAt;
     try {
       const result = await garageRequest(
         api.garage.serviceSchedules(groupId, itemId, controller.signal),
@@ -947,6 +949,8 @@
         :today="data.today"
         :statuses="data.statuses"
         :statuses-read-at="dataReadAt"
+        :statuses-asked-at="askedAt"
+        :statuses-loading="loading"
         :projection-limited="!!data.projectionLimited"
         :role-names="roleNames"
         :can-write="canWrite"

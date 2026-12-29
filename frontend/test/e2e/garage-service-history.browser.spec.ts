@@ -966,7 +966,8 @@ test.describe("bookings", () => {
       });
     return { car, booking, reschedule };
   }
-  const complete = (car: Fixture, booking: { id: string; revision: number }, performed: Fields[] = []) =>
+  type Booking = { id: string; revision: number; targets: { id: string }[] };
+  const complete = (car: Fixture, booking: Booking, performed: Fields[] = [], lines = [operation("vehicle.inspect")]) =>
     car.post(`/appointments/${booking.id}/complete`, {
       expectedRevision: booking.revision,
       performed,
@@ -976,11 +977,44 @@ test.describe("bookings", () => {
         date: "2025-01-10",
         payer: "current_owner",
         costKind: "unknown",
-        lines: [operation("vehicle.inspect")],
+        lines,
       },
     });
   const unavailable = { status: 503, json: { error: "Unavailable" } };
   const isBookings = (root: string) => (url: URL) => url.pathname === `${root}/appointments`;
+  const isSchedule = (root: string) => (url: URL) => url.pathname === `${root}/schedules`;
+  /** Adds other available work to a booking that was made for one inspection, and completes both. */
+  async function completeWithMore(car: Fixture, booking: Booking) {
+    const { statuses } = await car.read(`${car.root}/schedules`);
+    const more = await car.send("put", `${car.root}/appointments/${booking.id}`, {
+      name: "Workshop",
+      notes: "Bring the key",
+      scheduledDate: "2098-01-10",
+      expectedRevision: booking.revision,
+      requestKey: crypto.randomUUID(),
+      targets: statuses.map((status: Fields) => status.occurrence),
+    });
+    const lines = [operation("vehicle.inspect"), operation("engine_oil.replace")];
+    const lineOf = (target: { occurrence: { revisionId: string } }) => {
+      const { ruleName } = statuses.find(
+        (status: { occurrence: { revisionId: string } }) =>
+          status.occurrence.revisionId === target.occurrence.revisionId
+      );
+      return ruleName === "Engine oil" ? 1 : 0;
+    };
+    const performed = more.targets.map((target: { id: string; occurrence: { revisionId: string } }) => ({
+      targetId: target.id,
+      lineIndex: lineOf(target),
+    }));
+    expect(performed).toHaveLength(2);
+    await complete(car, more, performed, lines);
+  }
+  async function bookedWithOil(request: APIRequestContext) {
+    const made = await booked(request);
+    const [plan] = await made.car.plan(["Second plan"]);
+    await made.car.rule(plan.id, "Engine oil", { operation: "engine_oil.replace", effect: "fluid_exchanged" });
+    return made;
+  }
 
   test("follows a booking that is moved and then cancelled elsewhere", async ({ page, request }) => {
     const { car, booking, reschedule } = await booked(request);
@@ -1265,9 +1299,9 @@ test.describe("bookings", () => {
     await complete(car, booking, [{ targetId: booking.targets[0].id, lineIndex: 0 }]);
     const after = await car.read(`${car.root}/schedules`);
     expect(after.statuses[0].occurrence).not.toEqual(before.statuses[0].occurrence);
-    const isSchedule = (url: URL) => url.pathname === `${car.root}/schedules`;
+    const schedules = isSchedule(car.root);
     let reads = 0;
-    await page.route(isSchedule, route => {
+    await page.route(schedules, route => {
       reads++;
       return route.fulfill(unavailable);
     });
@@ -1282,7 +1316,7 @@ test.describe("bookings", () => {
     expect(reads).toBe(1);
 
     // What is offered now can be booked.
-    await page.unroute(isSchedule);
+    await page.unroute(schedules);
     await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(work).toBeEnabled();
     await upcoming.getByLabel("Title").fill("Next inspection");
@@ -1290,6 +1324,129 @@ test.describe("bookings", () => {
     await upcoming.getByRole("button", { name: "Save appointment" }).click();
     await expect(upcoming.getByText("Next inspection", { exact: true })).toBeVisible();
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+  });
+
+  test("does not offer work that was added to a booking and done elsewhere", async ({ page, request }) => {
+    const { car, booking } = await bookedWithOil(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    await completeWithMore(car, booking);
+    await page.route(isSchedule(car.root), route => route.fulfill(unavailable));
+    await returnToPage(page);
+    await expect(titlesOf(page)).toHaveText(["Workshop done"]);
+    await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+    await addService(page, "Book service");
+    await expect(upcoming.getByRole("checkbox", { name: /Annual inspection/ })).toBeDisabled();
+    await expect(upcoming.getByRole("checkbox", { name: /Engine oil/ })).toBeDisabled();
+  });
+
+  test("does not offer work that was done before the first bookings were read, without a log", async ({
+    page,
+    request,
+  }) => {
+    const { car, booking } = await bookedWithOil(request);
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      url => url.pathname === `${car.root}/maintenance`,
+      route => route.fulfill(unavailable)
+    );
+    await page.route(isBookings(car.root), async route => {
+      await release.promise;
+      await route.continue();
+    });
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await addService(page, "Book service");
+    const works = upcoming.getByRole("checkbox", { name: /Annual inspection|Engine oil/ });
+    await expect(works).toHaveCount(2);
+    await completeWithMore(car, booking);
+    const refresh = Promise.withResolvers<void>();
+    let reads = 0;
+    await page.route(isSchedule(car.root), async route => {
+      reads++;
+      await refresh.promise;
+      await route.continue();
+    });
+    release.resolve();
+    await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
+    for (const work of await works.all()) await expect(work).toBeDisabled();
+    await expect.poll(() => reads).toBe(1);
+
+    // The next work of each rule is offered as soon as the schedule has it.
+    refresh.resolve();
+    for (const work of await works.all()) await expect(work).toBeEnabled();
+    expect(reads).toBe(1);
+  });
+
+  test("reads the schedule once after a booking is completed here", async ({ page, request }) => {
+    const { car } = await booked(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await upcoming.getByRole("link", { name: "Complete", exact: true }).click();
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Workshop");
+    await page.getByLabel("Completed date", { exact: true }).fill("2025-01-10");
+    await page.getByRole("button", { name: "Add actual work", exact: true }).click();
+
+    // The bookings answer first, then the log, and the schedule last.
+    const log = Promise.withResolvers<void>();
+    const schedule = Promise.withResolvers<void>();
+    let reads = 0;
+    await page.route(
+      url => url.pathname === `${car.root}/maintenance`,
+      async route => {
+        await log.promise;
+        await route.continue();
+      }
+    );
+    await page.route(isSchedule(car.root), async route => {
+      reads++;
+      const response = await route.fetch();
+      await schedule.promise;
+      await route.fulfill({ response });
+    });
+    await page.getByRole("button", { name: "Save service record" }).click();
+    await expect.poll(() => reads).toBe(1);
+    await expect(upcoming.getByText("Past appointments (1)")).toBeVisible();
+    const reread = page.waitForResponse(response => isBookings(car.root)(new URL(response.url())));
+    log.resolve();
+    await expect(titlesOf(page)).toHaveText(["Workshop"]);
+    await reread;
+    schedule.resolve();
+    await addService(page, "Book service");
+    await expect(upcoming.getByRole("checkbox", { name: /Annual inspection/ })).toBeEnabled();
+    expect(reads).toBe(1);
+  });
+
+  test("reads the schedule once after work is taken off a booking here", async ({ page, request }) => {
+    const { car } = await booked(request);
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    const [plan] = await car.plan(["Second plan"]);
+    await car.rule(plan.id, "Engine oil", { operation: "engine_oil.replace", effect: "fluid_exchanged" });
+    await page.reload();
+    await upcoming.getByRole("button", { name: "Reschedule" }).click();
+    await upcoming.getByRole("checkbox", { name: /Engine oil/ }).check();
+    await upcoming.getByRole("checkbox", { name: /Annual inspection/ }).uncheck();
+
+    const schedule = Promise.withResolvers<void>();
+    let reads = 0;
+    await page.route(isSchedule(car.root), async route => {
+      reads++;
+      const response = await route.fetch();
+      await schedule.promise;
+      await route.fulfill({ response });
+    });
+    const bookings = page.waitForResponse(
+      response => response.request().method() === "GET" && isBookings(car.root)(new URL(response.url()))
+    );
+    await upcoming.getByRole("button", { name: "Save appointment" }).click();
+    await bookings;
+    schedule.resolve();
+    await addService(page, "Book service");
+    const work = upcoming.getByRole("checkbox", { name: /Annual inspection/ });
+    await expect(work).toBeEnabled();
+    expect(reads).toBe(1);
   });
 
   test("follows a booking whose work alone was changed elsewhere", async ({ page, request }) => {

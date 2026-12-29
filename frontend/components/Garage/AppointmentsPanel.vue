@@ -23,6 +23,9 @@
     statuses: GarageServicePlanProgress[];
     /** When the schedule with these statuses was requested. */
     statusesReadAt: number;
+    /** When the schedule was last requested, also if that failed, and whether it is still on its way. */
+    statusesAskedAt: number;
+    statusesLoading: boolean;
     projectionLimited: boolean;
     roleNames: Record<string, string>;
     canWrite: boolean;
@@ -32,7 +35,7 @@
     log?: { readAt: number; today: string; log: MaintenanceEntryWithDetails[] };
   }>();
   const emit = defineEmits<{
-    /** A booking is newer than the log, or has work that the schedule does not know yet. */
+    /** The bookings are newer than the log or the schedule, and do not agree with it. */
     outdated: [what: "log" | "schedule"];
   }>();
   const { t } = useI18n();
@@ -81,8 +84,8 @@
   const day = computed(() => props.log?.today || props.today);
   const chosen = computed(() => new Set(draft.value?.targets.map(key)));
   /**
-   * Work whose booking has ended, and when that was noticed. It may be done, so it cannot
-   * be booked until a schedule that was requested after that says so.
+   * Work that is done or not booked any more, and when the bookings said so. It cannot be
+   * booked until a schedule that was requested after that offers it.
    */
   const ended = ref(new Map<string, number>());
   const held = computed(() => [...ended.value].filter(([, at]) => at > props.statusesReadAt).map(([id]) => id));
@@ -159,13 +162,11 @@
   );
   const bookable = computed(() => new Set(candidates.value.map(status => key(status.occurrence))));
   let followed: typeof props.log;
-  let compared: typeof props.log;
   const cursors = new Set<string>();
   const relogged = new Set<string>();
   /**
-   * Brings the bookings, the log and the schedule to the same state after one of them was
-   * read again. Each step runs once for a log, a page or a revision, so that it ends even
-   * if they never agree.
+   * Brings the bookings and the log to the same state after one of them was read again. Each
+   * step runs once for a log, a page or a revision, so that it ends even if they never agree.
    */
   function followLog() {
     const { log } = props;
@@ -192,25 +193,24 @@
       newer.forEach(revision => relogged.add(revision));
       emit("outdated", "log");
     }
-    // What the server calls available is what an up-to-date schedule has as a candidate.
-    if (compared === log) return;
-    const targets = rows.value.flatMap(row => row.targets);
-    const done = targets
-      .filter(target => target.outcome === "performed")
-      .map(target => key(target.occurrence))
-      .filter(id => bookable.value.has(id));
-    const differs = targets.some(
-      target => target.outcome === "pending" && target.available !== bookable.value.has(key(target.occurrence))
-    );
-    if (differs || done.length || held.value.length) followSchedule(done);
   }
-  function followSchedule(released: string[]) {
-    const now = performance.now();
-    released.forEach(id => ended.value.set(id, now));
-    compared = props.log;
-    emit("outdated", "schedule");
+  let answeredAt = -Infinity;
+  /**
+   * Reads the schedule again if it does not agree with bookings that are newer. One that is
+   * on its way can still agree, so it is waited for. An answer of the bookings asks at most
+   * once, so that this ends even if they never agree.
+   */
+  function followSchedule() {
+    if (!props.vehicle || !current.value || loading.value || props.statusesLoading) return;
+    if (answeredAt <= props.statusesAskedAt) return;
+    // What the server calls available is what an up-to-date schedule has as a candidate.
+    const differs = rows.value
+      .flatMap(row => row.targets)
+      .some(target => target.outcome === "pending" && target.available !== bookable.value.has(key(target.occurrence)));
+    if (differs || held.value.some(id => bookable.value.has(id))) emit("outdated", "schedule");
   }
   watch(() => props.log, followLog);
+  watch(() => props.statusesLoading, followSchedule);
 
   async function load(cursor?: string) {
     request?.abort();
@@ -232,6 +232,11 @@
       const failed = !!result.error || !Array.isArray(result.data?.items);
       if (!failed) {
         const { items } = result.data;
+        answeredAt = performance.now();
+        const over = items
+          .flatMap(row => row.targets)
+          .filter(target => target.outcome === "performed")
+          .map(target => key(target.occurrence));
         rows.value = cursor ? [...new Map([...rows.value, ...items].map(row => [row.id, row])).values()] : items;
         if (!cursor) {
           readAt.value = startedAt;
@@ -239,10 +244,10 @@
           bookedTargets.value = result.data.bookedTargets ?? [];
           // Work that is not booked any more can be done. Its booking may be on a later page.
           const booked = new Set(bookedTargets.value.map(target => key(target.occurrence)));
-          const released = before.filter(id => !booked.has(id) && bookable.value.has(id));
-          if (props.vehicle && released.length) followSchedule(released);
+          over.push(...before.filter(id => !booked.has(id)));
           bookingSummaryReady.value = true;
         }
+        if (props.vehicle) over.forEach(id => ended.value.set(id, answeredAt));
         if (!cursor) cursors.clear();
         // Pages are followed without a click, so a cursor that comes back must end them.
         const next = result.data.nextCursor ?? undefined;
@@ -260,6 +265,7 @@
       if (!controller.signal.aborted) {
         loading.value = false;
         followLog();
+        followSchedule();
       }
     }
   }
@@ -327,6 +333,8 @@
       else {
         savedAt.set(result.data.id, performance.now());
         rows.value = [result.data, ...rows.value.filter(row => row.id !== result.data.id)];
+        // Its row says what it books now. Work that was taken off here is free, and not done elsewhere.
+        bookedTargets.value = bookedTargets.value.filter(target => target.appointmentId !== result.data.id);
         discardDraft();
         await runPageRefresh();
       }
