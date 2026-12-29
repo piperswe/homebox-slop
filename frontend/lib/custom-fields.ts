@@ -37,8 +37,11 @@ export function customFieldText(field: CustomField, t: (key: string) => string) 
       return String(field.numberValue ?? 0);
     case "boolean":
       return t(field.booleanValue ? "global.yes" : "global.no");
-    case "time":
-      return fieldCalendarDay(field.timeValue);
+    case "time": {
+      // A template can keep an offset; its items store the same instant in UTC.
+      const instant = new Date(field.timeValue ?? "");
+      return Number.isNaN(instant.getTime()) ? "" : fieldCalendarDay(instant.toISOString());
+    }
     default:
       return field.textValue;
   }

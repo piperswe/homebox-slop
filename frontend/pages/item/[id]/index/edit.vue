@@ -1199,6 +1199,8 @@
             <div
               v-for="(field, idx) in item.fields"
               :key="field.clientRef || field.id || `field-${idx}`"
+              role="group"
+              :aria-label="field.name"
               class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
             >
               <FormTextField v-model="field.name" :label="$t('global.name')" />

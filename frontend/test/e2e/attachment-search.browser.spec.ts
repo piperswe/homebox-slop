@@ -37,7 +37,9 @@ test("attachment search lists, downloads and links stored attachments", async ({
     const download = await page.request.get(href!);
     expect(await download.text()).toBe("Tighten to 20 Nm");
     const link = page.getByRole("listitem").filter({ hasText: "Maker page" });
-    await expect(link.getByRole("link", { name: "Open link" })).toHaveAttribute("href", new RegExp(`${attachments}/`));
+    const target = await link.getByRole("link", { name: "Open link" }).getAttribute("href");
+    const redirect = await page.request.get(target!, { maxRedirects: 0 });
+    expect(redirect.headers().location).toBe("https://example.com/wrench");
   };
   await page.goto("/attachment-search");
   await check();

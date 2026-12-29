@@ -40,6 +40,13 @@ describe("custom field display", () => {
     expect(filterZeroValues(details).map(detail => detail.text)).toEqual(["0", "global.no"]);
   });
 
+  it("shows the UTC day of a time that carries an offset, and nothing for a zero time", () => {
+    const day = (timeValue: string) => customFieldText(field({ type: "time", timeValue }), t);
+    expect(day("2026-03-14T00:00:00+10:00")).toBe("2026-03-13");
+    expect(day("2026-03-14T23:00:00-06:00")).toBe("2026-03-15");
+    expect(day("0001-01-01T00:00:00Z")).toBe("");
+  });
+
   it("shows dates as calendar days, not local instants", () => {
     expect(customFieldDetail(field({ type: "time", timeValue: "2026-03-14T00:00:00Z" }), t)).toEqual({
       id: "field",

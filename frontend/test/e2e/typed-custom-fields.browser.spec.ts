@@ -62,19 +62,7 @@ async function openEditor(page: Page, kind: string, id: string) {
   return advanced;
 }
 
-/** The nth custom field row, in stored order. */
-const row = (page: Page, index: number) =>
-  page.getByRole("button", { name: "Remove", exact: true }).nth(index).locator("xpath=../..");
-
-async function rowOf(page: Page, name: string) {
-  const names = page.getByRole("button", { name: "Remove", exact: true });
-  await expect(names.first()).toBeVisible();
-  for (let index = 0; index < (await names.count()); index++) {
-    const candidate = row(page, index);
-    if ((await candidate.getByLabel("Name", { exact: true }).inputValue()) === name) return candidate;
-  }
-  throw new Error(`No custom field row named ${name}`);
-}
+const row = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 
 const dateInput = (field: Locator) => field.getByTestId("dp-input");
 
@@ -123,11 +111,11 @@ for (const kind of ["item", "location"] as const) {
     expect(await stored(page, id)).toEqual(before);
 
     await openEditor(page, kind, id);
-    const count = (await rowOf(page, "Shelf count")).getByRole("spinbutton", { name: "Value" });
+    const count = row(page, "Shelf count").getByRole("spinbutton", { name: "Value" });
     await expect(count).toHaveValue("3");
-    const calibrated = (await rowOf(page, "Calibrated")).getByRole("checkbox", { name: "Value" });
+    const calibrated = row(page, "Calibrated").getByRole("checkbox", { name: "Value" });
     await expect(calibrated).toBeChecked();
-    const inspected = await rowOf(page, "Last inspected");
+    const inspected = row(page, "Last inspected");
     await expect(dateInput(inspected)).toHaveValue(/14/);
 
     // A cleared or fractional number is refused before anything is sent.
@@ -139,7 +127,9 @@ for (const kind of ["item", "location"] as const) {
     for (const invalid of ["", "2.5"]) {
       await count.fill(invalid);
       await page.getByRole("button", { name: /^Save/ }).click();
-      await expect(page.getByText('"Shelf count" needs a whole number.').last()).toBeVisible();
+      const refusal = page.getByText('"Shelf count" needs a whole number.');
+      await expect(refusal).toBeVisible();
+      await expect(refusal).toHaveCount(0, { timeout: 10_000 });
     }
     expect(writes).toBe(0);
     page.off("request", countWrites);
@@ -164,13 +154,13 @@ for (const kind of ["item", "location"] as const) {
     await collection(page);
     const id = await create(page, kind, [{ name: "Recorded at", type: "time", timeValue: instant }]);
     const advanced = await openEditor(page, kind, id);
-    await row(page, 0).getByRole("button", { name: "Clear value" }).click();
-    await expect(dateInput(row(page, 0))).toHaveValue("");
+    await row(page, "Recorded at").getByRole("button", { name: "Clear value" }).click();
+    await expect(dateInput(row(page, "Recorded at"))).toHaveValue("");
     await advanced.click();
     await expect(page.getByRole("heading", { name: "Custom Fields" })).toHaveCount(0);
     await advanced.click();
     // The empty picker opens on the current month, so go to the stored one.
-    const field = row(page, 0);
+    const field = row(page, "Recorded at");
     await dateInput(field).click();
     await field.getByTestId("year-toggle-overlay-0").click();
     await field.getByTestId("2026").click();
@@ -196,12 +186,12 @@ test("text left in a typed field stays stored and is shown in the edit form", as
   expect(seeded.ok(), await seeded.text()).toBe(true);
 
   await openEditor(page, "item", id);
-  await expect((await rowOf(page, "Shelf count")).getByText("Text entered here earlier: 7")).toBeVisible();
+  await expect(row(page, "Shelf count").getByText("Text entered here earlier: 7")).toBeVisible();
   for (const [name, value] of [
     ["Shelf count", "8"],
     ["Product Barcode", "9"],
   ] as const) {
-    await (await rowOf(page, name)).getByRole("spinbutton", { name: "Value" }).fill(value);
+    await row(page, name).getByRole("spinbutton", { name: "Value" }).fill(value);
   }
   await save(page, "item", id);
   expect(await stored(page, id)).toMatchObject({
@@ -219,16 +209,25 @@ for (const viewport of [
     await collection(page);
     const id = await create(page, "item", [{ name: "Recorded at", type: "time", timeValue: instant }]);
     await openEditor(page, "item", id);
-    await pickDay(page, row(page, 0), "2026-03-20");
+    await pickDay(page, row(page, "Recorded at"), "2026-03-20");
     await save(page, "item", id);
     expect((await stored(page, id))["Recorded at"]!.timeValue).toBe("2026-03-20T13:14:15.987654Z");
   });
 }
 
-test("a template preview shows typed default values", async ({ page }) => {
+test("a template preview shows the typed values its item gets", async ({ page }) => {
   await collection(page);
   const created = await page.request.post("/api/v1/templates", {
-    data: { name: "Typed preview", defaultQuantity: 1, fields: typed },
+    data: {
+      name: "Typed preview",
+      defaultQuantity: 1,
+      defaultName: "Item from typed preview",
+      fields: [
+        ...typed,
+        { name: "East of UTC", type: "time", timeValue: "2026-03-14T00:00:00+10:00" },
+        { name: "West of UTC", type: "time", timeValue: "2026-03-14T23:00:00-06:00" },
+      ],
+    },
   });
   expect(created.ok(), await created.text()).toBe(true);
   await page.goto("/home");
@@ -246,4 +245,15 @@ test("a template preview shows typed default values", async ({ page }) => {
   await expect(shown("Shelf count")).toContainText("3");
   await expect(shown("Calibrated")).toContainText("Yes");
   await expect(shown("Last inspected")).toContainText("March 14th, 2026");
+  await expect(shown("East of UTC")).toContainText("March 13th, 2026");
+  await expect(shown("West of UTC")).toContainText("March 15th, 2026");
+
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page).toHaveURL(/\/item\//);
+  const id = new URL(page.url()).pathname.split("/")[2]!;
+  await expect(page.locator("dt", { hasText: "East of UTC" }).locator("..")).toContainText("03/13/2026");
+  await expect(page.locator("dt", { hasText: "West of UTC" }).locator("..")).toContainText("03/15/2026");
+  await openEditor(page, "item", id);
+  await expect(dateInput(row(page, "East of UTC"))).toHaveValue("March 13th, 2026");
+  await expect(dateInput(row(page, "West of UTC"))).toHaveValue("March 15th, 2026");
 });
