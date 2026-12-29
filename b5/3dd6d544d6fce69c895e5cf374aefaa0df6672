@@ -1,0 +1,29 @@
+frontend/lib/custom-fields.test.ts
+  s_fe93b8e77883a5::t_8e6ef98c0fdcb9 43-49
+frontend/pages/item/[id]/index/edit.vue
+  s_fe93b8e77883a5::t_8e6ef98c0fdcb9 1202-1203
+frontend/pages/location/[id]/index/edit.vue
+  s_fe93b8e77883a5::t_8e6ef98c0fdcb9 447-448
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_fe93b8e77883a5::t_8e6ef98c0fdcb9 65,114,116,118,130-132,157-158,163,189,194,212,218,221-230,248-258
+frontend/test/e2e/attachment-search.browser.spec.ts
+  s_fe93b8e77883a5::t_8e6ef98c0fdcb9 40-42
+frontend/lib/custom-fields.ts
+  s_fe93b8e77883a5::t_8e6ef98c0fdcb9 40-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b53dd6d544d6fce69c895e5cf374aefaa0df6672",
+  "prompts": {},
+  "sessions": {
+    "s_fe93b8e77883a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21252c6a-cf27-4668-838e-af8eaaf6ce70",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
