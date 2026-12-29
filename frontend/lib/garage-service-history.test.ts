@@ -324,6 +324,10 @@ describe("loadServiceRecords", () => {
     const server = new Server([visit(1, "2025-01-01")]);
     server.respond = (_, name) => (name === "log" ? { status: 500 } : undefined);
     expect(await load(server)).toBeUndefined();
+    // The client reads a response that is cut short as an empty object.
+    server.respond = undefined;
+    server.log = async () => ({ error: false, status: 200, data: {} as never });
+    expect(await load(server)).toBeUndefined();
   });
 
   test("a repeated cursor and another item's page are failures", async () => {

@@ -118,6 +118,10 @@
     },
     { immediate: true, flush: "sync" }
   );
+  // The form goes with Garage, and nothing else could clear what it applied.
+  watch(garageNavigation.enabled, enabled => {
+    if (!enabled) applied.value = {};
+  });
   watch([maintenanceFilterStatus, applied, readOnly], refresh);
   watch(today, day => {
     if (day !== requestedDay) refresh();

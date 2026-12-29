@@ -48,7 +48,7 @@
      * passes its own upcoming tasks and history as slots, and starts new records from its menu.
      */
     vehicle?: boolean;
-    log?: { startedAt: number; log: MaintenanceEntryWithDetails[] };
+    log?: { startedAt: number; today: string; log: MaintenanceEntryWithDetails[] };
   }>();
   const slots = defineSlots<{ tasks?: () => unknown; history?: () => unknown; setup?: () => unknown }>();
   const { t, locale } = useI18n();
@@ -416,6 +416,7 @@
     limited: computed(() => !!data.value?.projectionLimited),
     hasPlans: computed(() => !!data.value?.plans.length),
     canBook: computed(() => !!appointments.value?.canBook),
+    rescheduling: computed(() => !!appointments.value?.rescheduling),
     shownAppointments: computed(() => appointments.value?.shown),
     openSetup,
     addPlan: () => openInSetup(() => editPlan()),
@@ -909,6 +910,7 @@
         :can-write="canWrite"
         :vehicle="vehicle"
         :log="log"
+        @outdated="load"
       />
       <details v-if="shown && !data?.projectionLimited" :open="vehicle ? !!data?.statuses.length : statuses.length > 0">
         <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>

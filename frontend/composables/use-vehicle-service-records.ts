@@ -43,7 +43,7 @@ export function useVehicleServiceRecords(itemId: () => string) {
       },
       { groupId, itemId: item },
       signal
-    );
+    ).catch(() => undefined);
     if (signal.aborted) return true;
     loading.value = false;
     failed.value = !next?.complete;

@@ -6,9 +6,9 @@
   import ServiceAddMenu from "~/components/Garage/ServiceAddMenu.vue";
   import ServiceHistoryList from "~/components/Garage/ServiceHistoryList.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
-  import Currency from "~/components/global/Currency.vue";
   import { Button } from "~/components/ui/button";
   import type { MaintenanceFilters } from "~/lib/api/classes/maintenance";
+  import { formatGarageInventoryAmount } from "~/lib/garage-ownership";
   import {
     matchesServiceFilters,
     parseServiceFilters,
@@ -64,13 +64,17 @@
     filterError.value = false;
     filterForm.value++;
   }
-  watch([tenant, session, () => props.itemId], clearFilters, { flush: "sync" });
+  watch([tenant, session, () => props.itemId, garageNavigation.enabled], clearFilters, { flush: "sync" });
 
   const history = computed(() => (records.value ? serviceHistoryRecords(records.value, today.value) : []));
   const matching = computed(() => history.value.filter(record => matchesServiceFilters(record, filters.value)));
   const stats = computed(() =>
     serviceHistoryStats(matching.value, records.value?.currency ?? "", records.value?.today ?? "")
   );
+
+  function money(amount: number | string) {
+    return formatGarageInventoryAmount(Number(amount), records.value?.currency ?? "", getLocaleCode());
+  }
 
   const problem = computed(() => {
     if (!failed.value || readOnly.value) return "";
@@ -93,7 +97,8 @@
 
   const choices = computed(() => {
     const unavailable = t("service_log.add.unavailable");
-    const record = service.value?.canWrite ? undefined : unavailable;
+    const saving = service.value?.busy ? t("service_log.add.busy") : undefined;
+    const record = service.value?.canWrite ? saving : unavailable;
     const visit = record ?? (service.value?.active ? undefined : t("service_log.add.not_active"));
     const blocked = schedule.value?.limited ? t("service_log.add.limited") : unavailable;
     const setup = schedule.value?.canAdd ? undefined : blocked;
@@ -123,7 +128,12 @@
             "book",
             "garage.appointments.book",
             "book_help",
-            setup ?? (schedule.value?.canBook ? undefined : t("service_log.add.nothing_to_book"))
+            setup ??
+              (schedule.value?.rescheduling
+                ? t("service_log.add.rescheduling")
+                : schedule.value?.canBook
+                  ? undefined
+                  : t("service_log.add.nothing_to_book"))
           ),
           choice("event", "garage.schedules.add_event", "event_help", setup),
         ],
@@ -216,8 +226,7 @@
               <div>
                 <dt class="text-sm text-muted-foreground">{{ t("maintenance.total_cost") }}</dt>
                 <dd class="text-xl font-semibold tabular-nums">
-                  <Currency v-if="records.complete && stats.total !== null" :amount="stats.total" />
-                  <template v-else>—</template>
+                  {{ records.complete && stats.total !== null ? money(stats.total) : "—" }}
                 </dd>
                 <dd v-if="records.complete" class="text-xs text-muted-foreground">
                   {{ t("service_log.stats.priced", { priced: stats.priced, records: stats.records }) }}
@@ -225,7 +234,7 @@
               </div>
               <div v-if="records.complete && stats.average !== null">
                 <dt class="text-sm text-muted-foreground">{{ t("maintenance.monthly_average") }}</dt>
-                <dd class="text-xl font-semibold tabular-nums"><Currency :amount="stats.average" /></dd>
+                <dd class="text-xl font-semibold tabular-nums">{{ money(stats.average) }}</dd>
                 <dd class="text-xs text-muted-foreground">{{ t("service_log.stats.average_help") }}</dd>
               </div>
             </dl>
@@ -245,6 +254,7 @@
             <ServiceHistoryList
               v-if="matching.length"
               :records="matching"
+              :money="money"
               :ready="!!service?.ready"
               :can-write="!!service?.canWrite"
               :can-enrich="garageNavigation.enabled.value"
@@ -267,9 +277,14 @@
       </template>
       <template v-if="service?.canWrite" #setup>
         <div class="space-y-3 border-t pt-4">
-          <Button v-write-guard variant="outline" class="h-auto whitespace-normal" @click="editDirectory">{{
-            t("service_log.directory")
-          }}</Button>
+          <Button
+            v-write-guard
+            variant="outline"
+            class="h-auto whitespace-normal"
+            :disabled="service?.busy"
+            @click="editDirectory"
+            >{{ t("service_log.directory") }}</Button
+          >
           <div ref="directoryTarget" />
         </div>
       </template>

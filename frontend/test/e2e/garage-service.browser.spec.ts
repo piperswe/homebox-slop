@@ -236,6 +236,9 @@ test("displays structured Maintenance prices in a built-in four-letter currency"
   await expect(page.getByText("Original entry", { exact: true })).toBeVisible();
   await expect(page.getByText("82.51 SLSH paid")).toBeVisible();
   await expect(page.getByText(/15\.20 SLSH/)).toBeVisible();
+  await expect(page.getByTestId("service-history-stats")).toContainText("95.01 SLSH");
+  await expect(page.getByTestId("service-history")).toContainText("12.50 SLSH");
+  await expect(page.getByTestId("service-history")).not.toContainText("$");
 });
 
 for (const recordKind of ["visit", "history"] as const) {

@@ -110,7 +110,8 @@ async function collect(source: ServiceRecordSource, scope: { groupId: string; it
   out.visitsRead = out.outcome === "read";
   out.historical = await stream("historical");
   const log = await settle(source.log());
-  if (log && !log.error && !log.fromCache) out.log = log.data;
+  // A response that is cut short is read as an empty object.
+  if (log && !log.error && !log.fromCache && Array.isArray(log.data)) out.log = log.data;
   return out;
 }
 

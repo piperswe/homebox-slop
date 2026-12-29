@@ -27,7 +27,11 @@
     /** On the vehicle's Service tab, bookings are started from its menu and past ones are put away. */
     vehicle?: boolean;
     /** The maintenance log this tab shows, and when its load began. Bookings are also in it. */
-    log?: { startedAt: number; log: MaintenanceEntryWithDetails[] };
+    log?: { startedAt: number; today: string; log: MaintenanceEntryWithDetails[] };
+  }>();
+  const emit = defineEmits<{
+    /** A booking has work that the schedule given here does not know yet. */
+    outdated: [];
   }>();
   const { t } = useI18n();
   const api = useUserApi();
@@ -71,6 +75,8 @@
         status.decision?.kind !== "skip"
     )
   );
+  // The log is read again at midnight and on return, but the schedule is not.
+  const day = computed(() => props.log?.today || props.today);
   const chosen = computed(() => new Set(draft.value?.targets.map(key)));
   const occupied = computed(
     () =>
@@ -118,6 +124,7 @@
       : [{ past: false, rows: rows.value }]
   );
   let followed: typeof props.log;
+  let compared: typeof props.log;
   /** Reads again, once for each log, when the log has a booking that is not here or is not the same. */
   function followLog() {
     const { log } = props;
@@ -126,7 +133,18 @@
     const missing = log.log.some(
       entry => entry.appointmentId && !entry.serviceVisitId && !known.has(entry.appointmentId)
     );
-    if (!missing && rows.value.every(row => row.state !== "pending" || agrees(row))) return;
+    if (!missing && rows.value.every(row => row.state !== "pending" || agrees(row))) {
+      // What the server calls available is what an up-to-date schedule has as a candidate.
+      const known = new Set(candidates.value.map(status => key(status.occurrence)));
+      const outdated = pendingRows.value.some(row =>
+        row.targets.some(target => target.available && !known.has(key(target.occurrence)))
+      );
+      if (outdated && compared !== log) {
+        compared = log;
+        emit("outdated");
+      }
+      return;
+    }
     if (followed !== log) {
       followed = log;
       void load();
@@ -174,7 +192,7 @@
     draft.value = {
       name: row?.name ?? "",
       notes: row?.notes ?? "",
-      scheduledDate: String(row?.scheduledDate ?? props.today),
+      scheduledDate: String(row?.scheduledDate ?? day.value),
       expectedRevision: row?.revision ?? 0,
       requestKey: crypto.randomUUID(),
       targets: row?.targets.filter(target => target.outcome === "pending").map(target => target.occurrence) ?? [],
@@ -183,15 +201,17 @@
   }
 
   const canBook = computed(() => props.canWrite && !props.projectionLimited && candidates.value.length > 0);
+  const rescheduling = computed(() => !!draft.value && !!editId.value);
   async function book() {
-    if (!canBook.value) return;
-    if (!draft.value || editId.value) edit();
+    if (!canBook.value || rescheduling.value) return;
+    if (!draft.value) edit();
     await nextTick();
     nameField.value?.element?.focus();
   }
   defineExpose({
     book,
     canBook,
+    rescheduling,
     /** Bookings that this panel shows, so that the tab does not repeat them. */
     shown: computed(() => new Set([...pendingRows.value, ...pastRows.value].map(row => row.id))),
   });
@@ -407,7 +427,7 @@
                 <p class="break-words font-medium">
                   {{ row.name }}
                   <Badge
-                    v-if="vehicle && row.state === 'pending' && dateOrEmpty(row.scheduledDate) < today"
+                    v-if="vehicle && row.state === 'pending' && dateOrEmpty(row.scheduledDate) < day"
                     variant="destructive"
                     >{{ t("maintenance.urgency.overdue") }}</Badge
                   >

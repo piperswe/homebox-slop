@@ -6201,6 +6201,8 @@
       "plan_help": "A group of service rules, such as the manufacturer's schedule.",
       "rule_help": "How often one kind of work is due, by date or usage.",
       "unavailable": "Not available for this vehicle now.",
+      "busy": "Not available until the last action is done.",
+      "rescheduling": "Save or cancel the rescheduling first.",
       "not_active": "Only for a vehicle in active use.",
       "nothing_to_book": "The schedule has no work to book.",
       "no_plan": "Add a plan first.",

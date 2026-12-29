@@ -91,6 +91,7 @@
   const exactDate = ref("");
   const editorKey = ref(0);
   const busy = ref(false);
+  const form = ref<{ busy: boolean }>();
   const confirmedQuery = ref("");
   const currencyDigits = computed(() => history.value?.currencyExponent ?? 2);
   const canWrite = computed(
@@ -629,23 +630,26 @@
       error.value = t("service_log.invalid_history_date");
       return;
     }
+    const request = editorRequest;
     busy.value = true;
     const result = await api.garage.reconcileHistoricalService(groupId, itemId, source.id, {
       date: exactDate.value,
       requestKey: crypto.randomUUID(),
       expectedRevision: source.revision,
     });
-    busy.value = false;
+    if (request === editorRequest) busy.value = false;
     if (
       !panelIsCurrent() ||
-      reconcile.value !== source ||
       tenant.value !== groupId ||
       session.value !== user ||
       props.itemId !== itemId ||
       readOnly.value
     )
       return;
-    if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+    if (reconcile.value !== source) {
+      // The user went on to another record, which stays open. The lists still have to follow.
+      if (!result.error) emit("changed");
+    } else if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
     else await changed();
   }
 
@@ -655,13 +659,13 @@
     const user = session.value;
     const record = kind === "visit" ? editVisit.value : editHistory.value;
     if (!itemId || !groupId || !record || !canWrite.value) return;
-    const sameContext = () =>
+    const sameItem = () =>
       panelIsCurrent() &&
-      (kind === "visit" ? editVisit.value : editHistory.value) === record &&
       tenant.value === groupId &&
       session.value === user &&
       props.itemId === itemId &&
       !readOnly.value;
+    const sameContext = () => sameItem() && (kind === "visit" ? editVisit.value : editHistory.value) === record;
     const answer = await confirm.open({
       title: t("service_log.delete_record"),
       message: t("service_log.delete_confirm"),
@@ -675,7 +679,10 @@
     const result = await (kind === "visit"
       ? api.garage.deleteServiceVisit(groupId, itemId, record.id, command)
       : api.garage.deleteHistoricalService(groupId, itemId, record.id, command));
-    if (!sameContext()) return;
+    if (!sameContext()) {
+      if (sameItem() && !result.error) emit("changed");
+      return;
+    }
     if (result.error) error.value = t("service_log.save_error");
     else await changed();
   }
@@ -688,14 +695,14 @@
     const sourceId = visit?.sourceHistoryId;
     if (busy.value || !itemId || !groupId || !sourceId || !canWrite.value) return;
     const request = editorRequest;
-    const sameContext = () =>
+    const sameItem = () =>
       panelIsCurrent() &&
-      readVisit.value === visit &&
       canWrite.value &&
       tenant.value === groupId &&
       session.value === user &&
       props.itemId === itemId &&
       !readOnly.value;
+    const sameContext = () => sameItem() && readVisit.value === visit;
     detailsError.value = "";
     detailsRetry.value = false;
     busy.value = true;
@@ -716,7 +723,10 @@
         requestKey: crypto.randomUUID(),
         expectedRevision: source.data.revision,
       });
-      if (!sameContext()) return;
+      if (!sameContext()) {
+        if (sameItem() && !result.error) emit("changed");
+        return;
+      }
       if (result.error) detailsError.value = t("service_log.save_error");
       else await changed();
     } catch {
@@ -748,6 +758,8 @@
     openAppointment,
     openReconciliation,
     canWrite,
+    /** Something is being read or saved here, and starting another record would close it. */
+    busy: computed(() => busy.value || !!form.value?.busy),
     active: computed(() => history.value?.lifecycle === GarageLifecycle.Active),
     ready: computed(() => !!history.value && !loading.value),
   });
@@ -815,6 +827,7 @@
         />
         <ServiceInvoiceForm
           v-else-if="mode === 'invoice'"
+          ref="form"
           :key="`${editorKey}:${editInvoice?.id ?? 'new'}`"
           :group-id="history.groupId"
           :item-id="itemId"
@@ -829,6 +842,7 @@
         />
         <template v-else>
           <ServiceEditor
+            ref="form"
             :key="`${editorKey}:${editVisit?.id ?? editHistory?.id ?? editAppointment?.id ?? legacyEntry?.id ?? 'new'}`"
             :item-id="itemId"
             :group-id="history.groupId"
