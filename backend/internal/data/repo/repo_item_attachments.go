@@ -32,8 +32,6 @@ import (
 	"github.com/zeebo/blake3"
 	"go.opentelemetry.io/otel"
 
-	"golang.org/x/image/draw"
-
 	"gocloud.dev/blob"
 	_ "gocloud.dev/blob/azureblob"
 	_ "gocloud.dev/blob/fileblob"
@@ -54,6 +52,7 @@ import (
 // AttachmentRepo is a repository for Attachments table that links Items to their
 // associated files while also specifying the type of the attachment.
 type AttachmentRepo struct {
+	thumbnails *thumbnailCache
 	db         *ent.Client
 	storage    config.Storage
 	pubSubConn string
@@ -896,15 +895,20 @@ func (r *AttachmentRepo) CreateThumbnail(ctx context.Context, gid, attachmentID 
 	if err != nil {
 		return err
 	}
-	img, orientation, err := r.readThumbnailSource(ctx, title, key)
-	if err != nil {
-		return err
-	}
-	rendered, err := r.renderThumbnail(ctx, img, orientation)
-	if err != nil {
-		return err
-	}
+	cacheKey := fmt.Sprintf("%s/%s/%d/%d/%d", gid, key, r.thumbnail.Width, r.thumbnail.Height, r.thumbnail.MaxPixels)
+	rendered := r.thumbnails.get(cacheKey)
+	if rendered == nil {
+		img, orientation, err := r.readThumbnailSource(ctx, title, key)
+		if err != nil {
+			return err
+		}
+		rendered, err = r.renderThumbnail(ctx, img, orientation)
+		if err != nil {
+			return err
+		}
 
+		r.thumbnails.put(cacheKey, rendered)
+	}
 	thumbTitle := title + "-thumb"
 	staged, err := r.stageAttachment(ctx, gid, bytes.NewReader(rendered))
 	if err != nil {
@@ -1056,6 +1060,8 @@ func (r *AttachmentRepo) decodeThumbnailSource(title string, src io.Reader, size
 	reader := bytes.NewReader(contentBytes)
 	var img image.Image
 	switch {
+	case contentType == "image/jpeg":
+		img, err = r.decodeJPEG(contentBytes, orientation)
 	case isImageFile(contentType):
 		img, _, err = image.Decode(reader)
 	case contentType == "image/webp":
@@ -1243,20 +1249,8 @@ func (r *AttachmentRepo) renderThumbnail(ctx context.Context, img image.Image, o
 	ctx, span := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail")
 	defer span.End()
 
-	bounds := img.Bounds()
-
-	_, exifSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.exif")
-	// Apply EXIF orientation if needed
-	if orientation > 1 {
-		img = utils.ApplyOrientation(img, orientation)
-		bounds = img.Bounds()
-	}
-	exifSpan.End()
-
 	_, resizeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.resize")
-	newWidth, newHeight := calculateThumbnailDimensions(bounds.Dx(), bounds.Dy(), r.thumbnail.Width, r.thumbnail.Height)
-	dst := image.NewRGBA(image.Rect(0, 0, newWidth, newHeight))
-	draw.CatmullRom.Scale(dst, dst.Rect, img, img.Bounds(), draw.Over, nil)
+	dst := r.scaleThumbnail(img, orientation)
 	resizeSpan.End()
 
 	_, encodeSpan := otel.Tracer("data").Start(ctx, "repo.AttachmentRepo.renderThumbnail.encode")

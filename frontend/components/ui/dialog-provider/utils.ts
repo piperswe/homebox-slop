@@ -1,3 +1,4 @@
+import type { SelectionItem } from "~/lib/item-selection";
 import type { PreviewFormat } from "~/lib/attachments/preview-formats";
 import { computed, type ComputedRef } from "vue";
 import { createContext } from "reka-ui";
@@ -5,7 +6,6 @@ import { useMagicKeys, useActiveElement } from "@vueuse/core";
 import type {
   BarcodeProduct,
   GroupInvitation,
-  EntitySummary,
   MaintenanceEntry,
   MaintenanceEntryWithDetails,
 } from "~~/lib/api/types/data-contracts";
@@ -133,7 +133,7 @@ export type DialogParamsMap = {
         itemId: string;
       };
   [DialogID.ItemChangeDetails]: {
-    items: EntitySummary[];
+    items: SelectionItem[];
     changeLocation?: boolean;
     addTags?: boolean;
     removeTags?: boolean;

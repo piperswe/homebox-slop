@@ -11,7 +11,7 @@ import {
   runSequentially,
 } from "~/lib/item-selection";
 import { itemWrites } from "~/lib/serial-queue";
-import type { EntitySummary } from "~/lib/api/types/data-contracts";
+import type { SelectionItem } from "~/lib/item-selection";
 
 // Shared by every caller so that two bulk runs can't interleave their writes.
 const busy = ref(false);
@@ -39,7 +39,7 @@ export function useItemBulkActions() {
 
   async function confirmed(
     action: "archive" | "restore" | "delete" | "duplicate",
-    items: EntitySummary[],
+    items: SelectionItem[],
     message: string
   ) {
     const { isCanceled } = await confirm.open({
@@ -50,7 +50,7 @@ export function useItemBulkActions() {
     return !isCanceled;
   }
 
-  function withLocationNote(message: string, items: EntitySummary[], note: string) {
+  function withLocationNote(message: string, items: SelectionItem[], note: string) {
     const count = countLocations(items);
     return count > 0 ? `${message} ${t(key(note), { count })}` : message;
   }
@@ -72,7 +72,7 @@ export function useItemBulkActions() {
     toast.success(t(key(success), { count: result.succeeded }));
   }
 
-  function setArchived(items: EntitySummary[], archived: boolean) {
+  function setArchived(items: SelectionItem[], archived: boolean) {
     const targets = needsArchiveChange(items, archived);
     return exclusively(async () => {
       if (targets.length === 0) return false;
@@ -97,9 +97,12 @@ export function useItemBulkActions() {
     });
   }
 
-  function deleteItems(items: EntitySummary[]) {
+  function deleteItems(items: SelectionItem[]) {
     return exclusively(async () => {
-      const previews = await Promise.all(items.map(item => api.items.deletionPreview(item.id)));
+      const previews: Awaited<ReturnType<typeof api.items.deletionPreview>>[] = [];
+      for (let i = 0; i < items.length; i += 4) {
+        previews.push(...(await Promise.all(items.slice(i, i + 4).map(item => api.items.deletionPreview(item.id)))));
+      }
       if (previews.some(preview => !preview.data || preview.error)) {
         toast.error(t("items.toast.failed_delete_item"));
         return false;
@@ -146,10 +149,12 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
     });
   }
 
-  function duplicateItems(items: EntitySummary[], { confirmFirst = false } = {}) {
+  function duplicateItems(items: SelectionItem[], { confirmFirst = false } = {}) {
     return exclusively(async () => {
       if (confirmFirst) {
-        const message = t(key("duplicate_confirmation"), { count: items.length });
+        const message = t(key("duplicate_confirmation"), {
+          count: items.length,
+        });
         if (!(await confirmed("duplicate", items, message))) return false;
       }
 
@@ -167,14 +172,14 @@ ${t("garage.delete.bulk_preview", { count: garageHistory.size })}`
     });
   }
 
-  function changeLocation(items: EntitySummary[], onDone: () => void) {
+  function changeLocation(items: SelectionItem[], onDone: () => void) {
     if (busy.value) return;
     openDialog(DialogID.ItemChangeDetails, {
       params: { items, changeLocation: true, onDone },
     });
   }
 
-  function changeTags(items: EntitySummary[], onDone: () => void) {
+  function changeTags(items: SelectionItem[], onDone: () => void) {
     if (busy.value) return;
     openDialog(DialogID.ItemChangeDetails, {
       params: { items, addTags: true, removeTags: true, onDone },

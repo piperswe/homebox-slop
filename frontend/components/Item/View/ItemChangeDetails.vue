@@ -3,6 +3,7 @@
   import { Button } from "@/components/ui/button";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import type { SelectionItem } from "~/lib/item-selection";
   import type { EntityPatch, EntitySummary } from "~/lib/api/types/data-contracts";
   import LocationSelector from "~/components/Location/Selector.vue";
   import MdiLoading from "~icons/mdi/loading";
@@ -21,7 +22,7 @@
 
   const allTags = computed(() => tagStore.tags);
 
-  const items = ref<EntitySummary[]>([]);
+  const items = ref<SelectionItem[]>([]);
   // Shared with the other bulk actions so their writes don't interleave.
   const { busy } = useItemBulkActions();
   const saving = ref(false);
@@ -151,7 +152,7 @@
 
     const targets = [...items.value];
     const generation = dialogGeneration;
-    const patchItem = async (item: EntitySummary) => {
+    const patchItem = async (item: SelectionItem) => {
       const patch: EntityPatch = {
         id: item.id,
       };
@@ -227,7 +228,9 @@
         <span>{{
           !catalogReady
             ? $t("components.item.view.change_details.tag_catalog_failed")
-            : $t("components.item.view.change_details.tag_membership_failed", { count: choices.missing })
+            : $t("components.item.view.change_details.tag_membership_failed", {
+                count: choices.missing,
+              })
         }}</span>
         <Button type="button" variant="outline" size="sm" :disabled="creatingTag" @click="refreshTagChoices">{{
           $t("global.retry")

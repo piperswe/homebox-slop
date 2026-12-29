@@ -469,3 +469,23 @@ func TestReadCSVHeaderRejectsBareQuoteAndBoundsUnclosedQuote(t *testing.T) {
 	_, err = readRawCsv(io.MultiReader(strings.NewReader("HB.location,\""), strings.NewReader(strings.Repeat("x", maxCSVHeaderBytes))))
 	require.ErrorIs(t, err, errCSVHeaderTooLong)
 }
+
+func TestStreamedSheetMatchesCSV(t *testing.T) {
+	gid := uuid.New()
+	items := []repo.EntityOut{{Name: "=formula", ID: uuid.New(), Fields: []repo.EntityFieldData{{Name: "key", TextValue: "one"}, {Name: "key", TextValue: "two"}}}, {Name: "with,comma", ID: uuid.New()}}
+	for _, entities := range [][]repo.EntityOut{nil, items} {
+		var sheet IOSheet
+		require.NoError(t, sheet.ReadItems(t.Context(), entities, gid, nil, ""))
+		records, err := sheet.CSV()
+		require.NoError(t, err)
+		var want, got bytes.Buffer
+		require.NoError(t, csv.NewWriter(&want).WriteAll(records))
+		require.NoError(t, WriteItemsCSV(t.Context(), &got, entities, gid, nil, ""))
+		require.Equal(t, want.String(), got.String())
+		require.Error(t, WriteItemsCSV(t.Context(), brokenCSVWriter{}, entities, gid, nil, ""))
+	}
+}
+
+type brokenCSVWriter struct{}
+
+func (brokenCSVWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
