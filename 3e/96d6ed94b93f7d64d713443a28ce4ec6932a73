@@ -1,0 +1,65 @@
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_f1993089f0ad46::t_fa6c4271a5dbca 418-419,454
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 1731
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 173,181,240,422-423
+  s_f1993089f0ad46::t_fa6c4271a5dbca 132
+frontend/pages/item/[id]/index/edit.vue
+  s_f1993089f0ad46::t_78cf0b8592e1a0 1237
+frontend/test/e2e/item-page.browser.spec.ts
+  s_f1993089f0ad46::t_bce8869706fb4e 136-143
+  s_f1993089f0ad46::t_00533d923804ab 59,98,149,154,173,249,258,306,325-326,329,349,381,439,481,502,514,542
+  s_f1993089f0ad46::t_56880243b0c35e 3,90,96,101,151,153,339,343,486,532-537
+  s_f1993089f0ad46::t_0c13b2dbc19de0 322,344-345
+  s_f1993089f0ad46::t_fa6c4271a5dbca 115-118,174-176,521
+  s_f1993089f0ad46::t_418ac7df0136c0 178-179,215,377,382,391,397,406-407,423,466-467,493
+  s_f1993089f0ad46::t_daad29b6ce24b8 1-2,4-58,60-89,91-95,97,99-100,102-114,119-135,144-148,150,152,155-172,181-183,185-214,216-248,250-257,259-270,273-305,307-321,323-324,327-328,330-338,340-342,346-348,350-376,378-380,383-390,392-396,398-405,408-422,424-438,440-465,468-480,482-485,487-492,494-501,503-513,515-520,522-531,538-541,543-551
+  s_f1993089f0ad46::t_adaca5a2c29f8e 177,180,184,271-272
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 151,153,155,158-159,429,434,447,464,476,479,572,587,589
+  s_f1993089f0ad46::t_fa6c4271a5dbca 430-432
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 291,421,496,689,970
+frontend/components/Entity/CreateModal.vue
+  s_f1993089f0ad46::t_fa6c4271a5dbca 886
+  s_f1993089f0ad46::t_18307ad3d5f5bd 884-885,887-888
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_f1993089f0ad46::t_fa6c4271a5dbca 38-40,58-60,185-187
+  s_f1993089f0ad46::t_56880243b0c35e 32,160
+frontend/components/Item/EditSection.vue
+  s_f1993089f0ad46::t_78cf0b8592e1a0 22
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_f1993089f0ad46::t_78cf0b8592e1a0 62
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 3,61,65,69,76-79,146,150-151,441,443
+frontend/test/e2e/garage.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 95-98,104,239,1100
+  s_f1993089f0ad46::t_fa6c4271a5dbca 1
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_f1993089f0ad46::t_56880243b0c35e 66-67
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_f1993089f0ad46::t_fa6c4271a5dbca 58-64,66,167,170-172,262-263
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_f1993089f0ad46::t_fa6c4271a5dbca 112-119,128,176,346,415,424
+frontend/pages/garage/index.vue
+  s_f1993089f0ad46::t_de9d21728f5333 72
+frontend/test/e2e/garage-fixture.ts
+  s_f1993089f0ad46::t_56880243b0c35e 34-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e96d6ed94b93f7d64d713443a28ce4ec6932a73",
+  "prompts": {},
+  "sessions": {
+    "s_f1993089f0ad46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31cd2d7e-ee8a-4e2b-b32f-751b49c0c25f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
