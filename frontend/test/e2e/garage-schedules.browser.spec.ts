@@ -1,4 +1,4 @@
-import { editServiceDetails } from "./garage-fixture";
+import { addService, editServiceDetails, openServiceSetup } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { choose, offered } from "./form-controls";
@@ -66,6 +66,7 @@ test("aborts a pending schedule delete when the collection changes", async ({ pa
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
+  await openServiceSetup(page);
   await panel.getByRole("button", { name: "Delete", exact: true }).click();
   const canceled = page.waitForEvent("requestfailed", {
     predicate: req => req.method() === "DELETE" && new URL(req.url()).pathname === deletePath,
@@ -80,7 +81,7 @@ test("aborts a pending schedule delete when the collection changes", async ({ pa
     await expect(panel.getByText(planName)).toHaveCount(0);
     await picker.click();
     await page.getByRole("option", { name: group.name }).click();
-    await panel.getByRole("button", { name: "Add plan" }).click();
+    await addService(page, "Add plan");
     await panel.getByLabel("Name", { exact: true }).fill("New scope draft");
   } finally {
     release.resolve();
@@ -166,12 +167,12 @@ test("previews a service rule and shows a corrected interval in item and global 
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}/maintenance`);
   const panel = page.getByTestId("service-schedules");
-  await panel.getByRole("button", { name: "Add plan" }).click();
+  await addService(page, "Add plan");
   await panel.getByLabel("Name", { exact: true }).fill("Factory intervals");
   await panel.getByLabel("Plan type").selectOption("manufacturer");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByText("Factory intervals", { exact: true })).toBeVisible();
-  await panel.getByRole("button", { name: "Add rule" }).click();
+  await addService(page, "Add rule");
   await panel.getByLabel("Name", { exact: true }).fill("Oil service interval");
   await choose(panel.getByLabel("Service operation"), "engine_oil.replace");
   const interval = panel.getByRole("group", { name: "Recurring interval" });
@@ -243,7 +244,7 @@ test("previews the exact new or edited rule despite duplicate names and discards
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   const preview = panel.locator('section[aria-live="polite"]');
-  await panel.getByRole("button", { name: "Add rule" }).click();
+  await addService(page, "Add rule");
   await panel.getByLabel("Name", { exact: true }).fill(" Duplicate inspection ");
   await choose(panel.getByLabel("Service operation"), "vehicle.inspect");
   await panel
@@ -329,6 +330,7 @@ test("does not reopen a closed revision history or mix pending rule responses", 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
+  await openServiceSetup(page);
   const first = panel
     .locator("li")
     .filter({ hasText: "First revision rule" })
@@ -412,6 +414,7 @@ test("blocks a duplicate revision-page request and preserves the revision sequen
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
+  await openServiceSetup(page);
   await panel.getByRole("button", { name: "Rule revisions" }).click();
   const more = panel.getByRole("button", { name: "Load more", exact: true });
   await more.click();
@@ -647,7 +650,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await expect(panel.getByRole("button", { name: "Correct linked work" })).toBeVisible();
-  await panel.getByRole("button", { name: "Add plan" }).click();
+  await addService(page, "Add plan");
   const draft = panel.getByLabel("Name", { exact: true });
   await draft.fill("Unsaved preventive plan");
   await page.getByRole("button", { name: "Service details" }).click();
@@ -672,7 +675,7 @@ test("refreshes checklist status and choices when service work changes, keeping 
   const choices = panel.getByRole("combobox", { name: "Qualifying service line" });
   await expect(choices.locator(`option[value="${first.lines[0].id}"]`)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Replacement inspection");
   await page.getByLabel("Completed date", { exact: true }).fill("2025-11-02");
   await page.getByRole("button", { name: "Add operation" }).click();
@@ -740,8 +743,8 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await page.goto(view === "Garage detail" ? `/garage/${itemId}?tab=service` : `/item/${itemId}/maintenance`);
     const panel = page.getByTestId("service-schedules");
     const usage = page.getByRole("region", { name: "Usage", exact: true });
-    await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
-    await panel.getByRole("button", { name: "Add rule" }).click();
+    await expect(panel.getByRole("paragraph").getByText("Upcoming", { exact: true })).toBeVisible();
+    await addService(page, "Add rule");
     const draft = panel.getByLabel("Name", { exact: true });
     await draft.fill("Unsaved interval draft");
     const choices = panel.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
@@ -771,11 +774,31 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("tab", { name: "Service", exact: true }).click();
-    await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
+    await expect(panel.getByRole("paragraph").getByText("Upcoming", { exact: true })).toBeVisible();
     await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("2026-02-08", { exact: true })).toBeVisible();
 
+    // The history shows a visit's reading as it is corrected on the other tab.
+    const oilChange = page.getByTestId("service-history").locator("ol > li").filter({ hasText: "Oil change with" });
+    await expect(oilChange).toContainText("8,000 mi");
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
+    for (const [value, reason] of [
+      ["8100", "Misread"],
+      ["8000", "It was right"],
+    ] as const) {
+      await usage
+        .getByRole("listitem")
+        .filter({ hasText: value === "8100" ? "8,000 mi" : "8,100 mi" })
+        .getByRole("button", { name: "Correct reading" })
+        .click();
+      await usage.getByLabel("Value shown on the counter").fill(value);
+      await usage.getByLabel("Reason for correction").fill(reason);
+      await usage.getByRole("button", { name: "Review change" }).click();
+      await usage.getByRole("button", { name: "Save", exact: true }).click();
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
+      await expect(oilChange).toContainText(value === "8100" ? "8,100 mi" : "8,000 mi");
+      await page.getByRole("tab", { name: "Usage", exact: true }).click();
+    }
     await usage.getByRole("button", { name: "Edit meter", exact: true }).click();
     await usage.getByLabel("Meter name").fill("Renamed schedule odometer");
     await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");
@@ -903,7 +926,8 @@ test("does not paginate retained stale history while a new schedule snapshot is 
     url => url.pathname === root + "/service-history",
     async route => {
       const query = new URL(route.request().url()).searchParams;
-      cursors.push(query.get("cursor") ?? "");
+      // Only the history list asks for a limit. It reads every page by itself.
+      if (!query.has("limit")) cursors.push(query.get("cursor") ?? "");
       const response = await route.fetch();
       const body = await response.json();
       // Simulate an external deletion on an otherwise real service history read.
@@ -946,7 +970,7 @@ for (const unavailable of [404, 409]) {
     await setSessionCookies(page, session);
     await page.goto(`/garage/${itemId}?tab=service`);
     const panel = page.getByTestId("service-schedules");
-    await panel.getByRole("button", { name: "Add plan" }).click();
+    await addService(page, "Add plan");
     await panel.getByLabel("Name", { exact: true }).fill("Unsaved inaccessible draft");
     await page.route(
       url => url.pathname === root + "/schedules",
@@ -958,10 +982,16 @@ for (const unavailable of [404, 409]) {
       { times: 1 }
     );
     await pullScheduleRefresh(page);
-    await expect(panel).toHaveCount(0);
+    await expect(panel.getByText("Component status", { exact: true })).toHaveCount(0);
+    await expect(panel.getByText("Track checklist")).toHaveCount(0);
+    await expect(panel.getByLabel("Name", { exact: true })).toHaveCount(0);
+    await expect(panel.getByRole("heading", { name: "Upcoming", exact: true })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "Service history", exact: true })).toBeVisible();
     await expect(page.getByText(/Could not refresh\./)).toBeVisible();
     await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
     await pullScheduleRefresh(page);
+    await expect(panel.getByText("Component status", { exact: true })).toBeVisible();
+    await openServiceSetup(page);
     await expect(panel.getByText("Track checklist", { exact: true })).toBeVisible();
     await expect(panel.getByLabel("Name", { exact: true })).toHaveCount(0);
   });
@@ -993,6 +1023,7 @@ test("retains a condition's linked visit outside the first history page and can 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
+  await openServiceSetup(page);
   await panel.getByText("Condition reports", { exact: true }).click();
   await panel
     .locator("li")
@@ -1103,6 +1134,7 @@ test("replays an actually committed clone after a lost response without creating
   await setSessionCookies(page, session);
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
+  await openServiceSetup(page);
   await panel.getByRole("button", { name: "Clone", exact: true }).click();
   await panel.getByLabel("New plan name").fill("Copied plan");
   const clone = panel.locator("form").getByRole("button", { name: "Clone", exact: true });

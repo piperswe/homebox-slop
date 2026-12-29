@@ -3,10 +3,11 @@ import { parseDateOnly, toDateOnlyString } from "../datelib/dateOnly";
 /**
  * dateOrEmpty returns YYYY-MM-DD, or "" when there is no date. Old records
  * write "no date" as a year-1 date, which toDateOnlyString passes through.
+ * Dates start at the year 100, as in the backend.
  */
 export function dateOrEmpty(value: Date | string | null | undefined): string {
   const date = toDateOnlyString(value);
-  return date < "1000" ? "" : date;
+  return date < "0100" ? "" : date;
 }
 
 /** Calendar days from one date to another; null if either is not a date. */

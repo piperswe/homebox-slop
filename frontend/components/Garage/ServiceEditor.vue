@@ -126,6 +126,7 @@
   const evidenceKind = ref("receipt");
   const error = ref("");
   const busy = ref(false);
+  defineExpose({ busy });
   const preview = ref<ServiceVisit>();
   const key = ref(crypto.randomUUID());
   const appointmentSelection = ref<Record<string, string | undefined>>({});

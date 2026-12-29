@@ -134,7 +134,14 @@ type ServiceHistoryPage struct {
 }
 
 func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.UUID, visitCursor, historyCursor uuid.UUID, limit int, paused bool, now time.Time) (ServiceHistoryPage, error) {
-	g, err := r.db.Group.Get(ctx, gid)
+	// One snapshot, so a record is not paired with the lines of its next revision.
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return ServiceHistoryPage{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	db := tx.Client()
+	g, err := db.Group.Get(ctx, gid)
 	if err != nil {
 		return ServiceHistoryPage{}, err
 	}
@@ -144,10 +151,10 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 	if err != nil {
 		return out, err
 	}
-	visits := r.db.ServiceVisit.Query().Where(servicevisit.GroupID(gid))
-	historical := r.db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.ReconciledVisitIDIsNil())
+	visits := db.ServiceVisit.Query().Where(servicevisit.GroupID(gid))
+	historical := db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.ReconciledVisitIDIsNil())
 	if itemID != uuid.Nil {
-		item, err := usageItem(ctx, r.db, gid, itemID)
+		item, err := usageItem(ctx, db, gid, itemID)
 		if err != nil {
 			return out, err
 		}
@@ -159,7 +166,7 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 	if err := applyServiceCursors(ctx, visits, historical, visitCursor, historyCursor); err != nil {
 		return out, err
 	}
-	vrows, err := visits.WithEntry().Order(servicevisit.ByEntryField(maintenanceentry.FieldDate, sql.OrderDesc()),
+	vrows, err := visits.WithEntry().WithReading(func(q *ent.UsageReadingQuery) { q.WithMeter() }).Order(servicevisit.ByEntryField(maintenanceentry.FieldDate, sql.OrderDesc()),
 		ent.Asc(servicevisit.FieldID)).Limit(limit + 1).All(ctx)
 	if err != nil {
 		return out, err
@@ -177,7 +184,7 @@ func (r *GarageRepository) ServiceHistory(ctx context.Context, gid, itemID uuid.
 		hrows = hrows[:limit]
 		out.NextHistorical = &hrows[limit-1].ID
 	}
-	return visitHistoryLines(ctx, r.db, out, vrows, hrows)
+	return visitHistoryLines(ctx, db, out, vrows, hrows)
 }
 
 // An all-ones cursor means the client has exhausted one of the two series.
@@ -221,8 +228,21 @@ func visitHistoryLines(ctx context.Context, db *ent.Client, out ServiceHistoryPa
 		itemsByRecord[row.ID] = row.EntityID
 		items = append(items, row.EntityID)
 		visitIDs = append(visitIDs, row.ID)
+	}
+	sources, err := db.HistoricalEvent.Query().Where(historicalevent.GroupID(out.GroupID),
+		historicalevent.ReconciledVisitIDIn(visitIDs...)).
+		Select(historicalevent.FieldID, historicalevent.FieldReconciledVisitID).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	sourceByVisit := make(map[uuid.UUID]*uuid.UUID, len(sources))
+	for _, source := range sources {
+		sourceByVisit[*source.ReconciledVisitID] = &source.ID
+	}
+	for _, row := range visits {
 		summary := serviceVisitSummary(row)
 		summary.Notes = ""
+		summary.SourceHistoryID = sourceByVisit[row.ID]
 		out.Visits = append(out.Visits, summary)
 	}
 	for _, row := range history {

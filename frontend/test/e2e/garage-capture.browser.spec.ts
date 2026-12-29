@@ -1,4 +1,4 @@
-import { setupGarage } from "./garage-fixture";
+import { addService, setupGarage } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -61,7 +61,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const servicePanel = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });
-  await servicePanel.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   const serviceTitle = servicePanel.getByLabel("Title", { exact: true });
   await serviceTitle.fill("Unsaved inspection notes");
   await page.getByRole("tab", { name: "Usage", exact: true }).click();

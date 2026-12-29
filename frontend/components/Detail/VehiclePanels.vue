@@ -13,6 +13,7 @@
   import ConnectorPanel from "~/components/Garage/ConnectorPanel.vue";
   import OwnershipPanel from "~/components/Garage/OwnershipPanel.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
+  import VehicleService from "~/components/Garage/VehicleService.vue";
   import CapturePanel from "~/components/Garage/CapturePanel.vue";
   import PartsPanel from "~/components/Garage/PartsPanel.vue";
   import WheelsPanel from "~/components/Garage/WheelsPanel.vue";
@@ -61,7 +62,7 @@
   const coverage = ref<InstanceType<typeof OwnershipPanel>>();
 
   const issueWorkspace = ref<InstanceType<typeof IssueWorkspace>>();
-  const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
+  const schedulePanel = ref<{ refresh: () => Promise<unknown> | undefined }>();
   const energyPanel = ref<InstanceType<typeof VehicleUsage>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
 
@@ -96,14 +97,24 @@
     :value="detail.profile ? 'service' : 'maintenance'"
     class="space-y-4"
   >
-    <SchedulePanel ref="schedulePanel" :item-id="id" @changed="emit('refresh')" />
-    <MaintenanceListView
-      :current-item-id="id"
-      :vehicle="!!detail.profile"
+    <VehicleService
+      v-if="detail.profile"
+      ref="schedulePanel"
+      :item-id="id"
       :accept-record-link="acceptRecordLink"
       @record-link-handled="(kind, recordId) => emit('recordLinkHandled', kind, recordId)"
+      @schedule-changed="emit('refresh')"
       @service-changed="refreshVehicleService()"
     />
+    <template v-else>
+      <SchedulePanel ref="schedulePanel" :item-id="id" @changed="emit('refresh')" />
+      <MaintenanceListView
+        :current-item-id="id"
+        :accept-record-link="acceptRecordLink"
+        @record-link-handled="(kind, recordId) => emit('recordLinkHandled', kind, recordId)"
+        @service-changed="refreshVehicleService()"
+      />
+    </template>
   </TabsContent>
   <TabsContent v-if="opened.has('issues')" value="issues">
     <IssueWorkspace

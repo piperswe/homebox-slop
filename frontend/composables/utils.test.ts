@@ -180,5 +180,6 @@ describe("currency metadata precision", () => {
     expect(currencyDecimalsCache.FRAC).toBeUndefined();
     expect(fmtCurrency(1, "FIX", "en-US")).toContain("1.000000000000000000");
     expect(fmtCurrency(1, "JPY", "en-US")).toBe("¥1");
+    expect(fmtCurrency("1234.5", "slsh", "en-US")).toBe("1,234.50 SLSH");
   });
 });

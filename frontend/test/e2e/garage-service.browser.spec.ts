@@ -1,4 +1,4 @@
-import { editServiceDetails, expandEditorSection } from "./garage-fixture";
+import { addService, editServiceDetails, expandEditorSection, openServiceSetup } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import type {
   HistoricalService,
@@ -233,10 +233,12 @@ test("displays structured Maintenance prices in a built-in four-letter currency"
   }
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}/maintenance`);
-  await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("Original entry", { exact: true })).toBeVisible();
-  await expect(page.getByText("82.51 SLSH", { exact: true })).toBeVisible();
-  await expect(page.getByText("15.20 SLSH", { exact: true })).toBeVisible();
+  await expect(page.getByText("82.51 SLSH paid")).toBeVisible();
+  await expect(page.getByText(/15\.20 SLSH/)).toBeVisible();
+  await expect(page.getByTestId("service-history-stats")).toContainText("95.01 SLSH");
+  await expect(page.getByTestId("service-history")).toContainText("12.50 SLSH");
+  await expect(page.getByTestId("service-history")).not.toContainText("$");
 });
 
 for (const recordKind of ["visit", "history"] as const) {
@@ -536,7 +538,7 @@ test.describe("installation pagination", () => {
     await page.goto(`/garage/${host.id}?tab=equipment`);
     await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
     await page.getByRole("tab", { name: "Service", exact: true }).click();
-    await page.getByRole("button", { name: "Log service visit" }).click();
+    await addService(page, "Log service visit");
     await page.getByRole("button", { name: "Add operation" }).click();
     await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "vehicle.inspect");
 
@@ -694,7 +696,7 @@ test("attributes backdated work to a transferred part on the original host", asy
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${host.id}?tab=service`);
-  await page.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Amplifier inspection before transfer");
   await page.getByRole("button", { name: "Add operation" }).click();
   await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "vehicle.inspect");
@@ -743,7 +745,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
     await expect(page.getByRole("tabpanel", { name, exact: true })).toBeVisible();
   }
 
-  await page.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
   await page.getByRole("button", { name: "Add operation" }).click();
   await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "engine_oil.replace");
@@ -764,7 +766,6 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 
   await page.goto(`/item/${item.id}/maintenance`);
-  await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("Oil service fixture", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Service details" }).click();
   const detail = page.getByRole("dialog", { name: "Oil service fixture" });
@@ -889,7 +890,7 @@ test("edits allocated operations and retains visit links when correcting the inv
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${first.id}?tab=service`);
-  await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+  await addService(page, "Add shared invoice");
   await page.getByLabel(/Total \(/).fill("295");
   const one = page.getByRole("group", { name: "Allocation 1", exact: true });
   const two = page.getByRole("group", { name: "Allocation 2", exact: true });
@@ -1052,8 +1053,8 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(correctedVisit.reading).toEqual(editedVisit.reading);
   // The HTTP response precedes Vue closing the prior editor and refreshing the list.
   await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
-  // Only the adaptive service feed has a clickable amount on the visit row.
-  await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
+
+  await expect(page.getByText("$185.00 paid")).toBeVisible();
 
   await page.getByRole("button", { name: "Service details" }).click();
   await editServiceDetails(page);
@@ -1165,6 +1166,7 @@ test("changes a package vehicle filter while retaining an unchanged retired step
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
+  await openServiceSetup(page);
   await page.getByRole("button", { name: "Providers, roles and operations", exact: true }).click();
   await page.getByRole("button", { name: "Service packages", exact: true }).click();
   await choose(page.getByRole("combobox", { name: "Service package", exact: true }), pkg.id);
@@ -1188,7 +1190,7 @@ test("finds Garage operations by alias and confirms package work alongside a rec
   const item = await serviceFixtureItem(request, headers, "Garage catalog fixture");
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
-  await page.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Alias, package and receipt");
   await page.getByRole("button", { name: "Add operation" }).click();
   const search = page.getByRole("searchbox", { name: "Search operations", exact: true });
@@ -1336,7 +1338,7 @@ test.describe("invoice receipt request races", () => {
     try {
       await setSessionCookies(page, session);
       await page.goto(`/garage/${first.id}?tab=service`);
-      await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+      await addService(page, "Add shared invoice");
       await expect.poll(() => parentRequested).toBeTruthy();
       await expect(page.getByRole("heading", { name: "Invoice details" })).toHaveCount(0);
       // All unrelated operation-editor reads finished; only the parent
@@ -1386,7 +1388,7 @@ test.describe("invoice receipt request races", () => {
     try {
       await setSessionCookies(page, session);
       await page.goto(`/garage/${first.id}?tab=service`);
-      await page.getByRole("button", { name: "Shared invoice", exact: true }).click();
+      await addService(page, "Add shared invoice");
       await expect.poll(() => catalogRequests).toBeGreaterThan(0);
       await expect(page.getByRole("heading", { name: "Invoice details" })).toHaveCount(0);
       await page.getByLabel(/Total \(/).fill("50");
@@ -1609,7 +1611,7 @@ test("uses the bicycle inspection label in service editing and previews", async 
   expect(profile.ok(), await profile.text()).toBeTruthy();
   await setSessionCookies(page, session);
   await page.goto(`/garage/${id}?tab=service`);
-  await page.getByRole("button", { name: "Log service visit" }).click();
+  await addService(page, "Log service visit");
   await page.getByLabel("Title", { exact: true }).fill("Bicycle inspection");
   await page.getByRole("button", { name: "Add operation" }).click();
   await choose(page.getByRole("combobox", { name: "Operation", exact: true }), { label: "Inspect complete bicycle" });

@@ -118,6 +118,7 @@
   const key = ref(crypto.randomUUID());
   const error = ref("");
   const busy = ref(false);
+  defineExpose({ busy });
   const form = ref<HTMLFormElement>();
 
   type Allocation = {

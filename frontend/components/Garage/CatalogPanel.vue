@@ -43,6 +43,8 @@
     roles: ServiceRole[];
     operations: ServiceOperation[];
     canWrite: boolean;
+    /** Opened from the vehicle's menu, so it is hidden until then. */
+    vehicle?: boolean;
   }>();
   const emit = defineEmits<{ saved: [] }>();
   const { t, locale } = useI18n();
@@ -50,6 +52,7 @@
   const api = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const open = ref(false);
+  const region = ref<HTMLElement>();
   const busy = ref(false);
   const error = ref("");
   const notice = ref("");
@@ -285,6 +288,12 @@
     }
     void find();
   }
+  async function show() {
+    if (!open.value && !busy.value) toggleCatalog();
+    await nextTick();
+    region.value?.focus();
+  }
+  defineExpose({ show });
   function choose(match: PositionedMatch, checked: boolean) {
     if (checked) drafts.value[match.key] = { ...catalogSelection(match.rule, match.saved), roleId: match.position?.id };
     else drafts.value = Object.fromEntries(Object.entries(drafts.value).filter(([key]) => key !== match.key));
@@ -397,10 +406,16 @@
 </script>
 
 <template>
-  <section class="space-y-3 rounded-lg border p-3" data-testid="garage-catalog">
+  <section
+    v-show="!vehicle || open || notice"
+    ref="region"
+    tabindex="-1"
+    class="space-y-3 rounded-lg border p-3 outline-none"
+    data-testid="garage-catalog"
+  >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-medium">{{ t("garage.catalog.title") }}</h3>
-      <Button size="sm" variant="outline" :disabled="busy" @click="toggleCatalog">{{
+      <Button v-if="!vehicle || open" size="sm" variant="outline" :disabled="busy" @click="toggleCatalog">{{
         t(open ? "global.cancel" : "garage.catalog.find")
       }}</Button>
     </div>

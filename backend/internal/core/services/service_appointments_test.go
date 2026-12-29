@@ -104,6 +104,51 @@ func TestAppointmentsAndRemindersDatabaseParity(t *testing.T) {
 	}
 }
 
+// A cancellation between the log's queries must not turn the booking into a plain task.
+func TestMaintenanceLogReadsBookingsInOneSnapshot(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			f.client.Sql().SetMaxOpenConns(4)
+			sc, item := usageFixture(t, f)
+			g := f.svc.Garage
+			seedAppointmentSchedule(t, f, sc, item.ID, uuid.New())
+			schedule, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, schedule.Statuses, 1)
+			booking, err := g.SaveServiceAppointment(sc, item.ID, uuid.Nil, repo.ServiceAppointmentUpdate{
+				Name: "Cancelled while the log is read", ScheduledDate: appointmentDay, RequestKey: "log-snapshot-booking",
+				Targets: []garage.ServiceOccurrenceKey{schedule.Statuses[0].Occurrence},
+			}, usageTestNow)
+			require.NoError(t, err)
+
+			type logReadKey struct{}
+			cancelled := false
+			f.client.MaintenanceEntry.Intercept(ent.InterceptFunc(func(next ent.Querier) ent.Querier {
+				return ent.QuerierFunc(func(ctx context.Context, query ent.Query) (ent.Value, error) {
+					out, err := next.Query(ctx, query)
+					if ctx.Value(logReadKey{}) != true || cancelled || err != nil {
+						return out, err
+					}
+					cancelled = true
+					_, err = g.CancelServiceAppointment(sc, item.ID, booking.ID,
+						repo.ServiceCommand{ExpectedRevision: booking.Revision, RequestKey: "log-snapshot-cancel"}, usageTestNow)
+					return out, err
+				})
+			}))
+			log, err := f.repos.MaintEntry.GetMaintenanceByItemID(context.WithValue(sc, logReadKey{}, true), sc.GID, item.ID, repo.MaintenanceFilters{})
+			require.NoError(t, err)
+			require.True(t, cancelled)
+			require.Len(t, log, 1)
+			require.Equal(t, &booking.ID, log[0].AppointmentID)
+
+			log, err = f.repos.MaintEntry.GetMaintenanceByItemID(sc, sc.GID, item.ID, repo.MaintenanceFilters{})
+			require.NoError(t, err)
+			require.Empty(t, log)
+		})
+	}
+}
+
 func verifySameDayAppointmentCompletion(t *testing.T, f garageFixture) {
 	t.Helper()
 	sc, item := usageFixture(t, f)

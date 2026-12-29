@@ -31,3 +31,16 @@ export async function editServiceDetails(page: Page) {
 export async function expandEditorSection(summary: Locator) {
   if (await summary.evaluate(node => !(node.parentElement as HTMLDetailsElement).open)) await summary.click();
 }
+
+/** Starts a record or a rule from the menu on a vehicle's Service tab. */
+export async function addService(page: Page, choice: string) {
+  await page.getByRole("button", { name: "Add to service", exact: true }).click();
+  await page.getByRole("menuitem", { name: choice, exact: true }).click();
+}
+
+/** Opens the Service tab's Setup section, which is closed at first. */
+export async function openServiceSetup(page: Page) {
+  const setup = page.getByTestId("service-setup");
+  await expandEditorSection(setup.locator("summary").first());
+  return setup;
+}

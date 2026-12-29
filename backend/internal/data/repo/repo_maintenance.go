@@ -82,7 +82,14 @@ func maintenanceCalendar(collection *ent.Group, now time.Time) (today, zone stri
 }
 
 func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uuid.UUID, itemID *uuid.UUID, filters MaintenanceFilters, now time.Time) ([]MaintenanceEntryWithDetails, error) {
-	g, err := r.db.Group.Get(ctx, gid)
+	// One snapshot, so an entry is not returned without the booking it had when it was read.
+	tx, err := usageReadTx(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	db := tx.Client()
+	g, err := db.Group.Get(ctx, gid)
 	if ent.IsNotFound(err) {
 		return []MaintenanceEntryWithDetails{}, nil
 	}
@@ -99,7 +106,7 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 		}
 		today = filters.LocalDate
 	}
-	query := r.db.MaintenanceEntry.Query().Where(
+	query := db.MaintenanceEntry.Query().Where(
 		maintenanceentry.HasEntityWith(entity.HasGroupWith(group.ID(gid))),
 		withoutAppointment(serviceappointment.StateCancelled),
 	)
@@ -128,7 +135,7 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 	out := make([]MaintenanceEntryWithDetails, 0, len(rows))
 	// Bound SQL parameter counts even for older installations with long logs.
 	for start := 0; start < len(rows); start += 300 {
-		batch, err := r.maintenanceDetails(ctx, gid, zone, today, rows[start:min(start+300, len(rows))], matcher)
+		batch, err := maintenanceDetails(ctx, db, gid, zone, today, rows[start:min(start+300, len(rows))], matcher)
 		if err != nil {
 			return nil, err
 		}
@@ -194,12 +201,12 @@ func (m maintenanceMatcher) matches(row MaintenanceEntryWithDetails, visit *ent.
 	return ok && (m.minimum == nil || value.Cmp(m.minimum) >= 0) && (m.maximum == nil || value.Cmp(m.maximum) <= 0)
 }
 
-func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid uuid.UUID, zone, today string, rows []*ent.MaintenanceEntry, matcher maintenanceMatcher) ([]MaintenanceEntryWithDetails, error) {
+func maintenanceDetails(ctx context.Context, db *ent.Client, gid uuid.UUID, zone, today string, rows []*ent.MaintenanceEntry, matcher maintenanceMatcher) ([]MaintenanceEntryWithDetails, error) {
 	entries := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
 		entries = append(entries, row.ID)
 	}
-	bookings, err := r.db.ServiceAppointment.Query().Where(serviceappointment.EntryIDIn(entries...),
+	bookings, err := db.ServiceAppointment.Query().Where(serviceappointment.EntryIDIn(entries...),
 		serviceappointment.StateEQ(serviceappointment.StatePending),
 		serviceappointment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).All(ctx)
 	if err != nil {
@@ -209,7 +216,7 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 	for _, appointment := range bookings {
 		booked[appointment.EntryID] = &appointment.ID
 	}
-	query := r.db.ServiceVisit.Query().Where(servicevisit.GroupID(gid), servicevisit.EntryIDIn(entries...))
+	query := db.ServiceVisit.Query().Where(servicevisit.GroupID(gid), servicevisit.EntryIDIn(entries...))
 	if matcher.minimum != nil || matcher.maximum != nil {
 		query.WithReading(func(q *ent.UsageReadingQuery) { q.WithMeter() })
 	}
@@ -225,7 +232,7 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 	}
 	withOperation := make(map[uuid.UUID]bool)
 	if matcher.filters.Operation != "" {
-		lines, err := r.db.ServiceLine.Query().Where(serviceline.VisitIDIn(ids...),
+		lines, err := db.ServiceLine.Query().Where(serviceline.VisitIDIn(ids...),
 			serviceline.OperationKey(matcher.filters.Operation)).Select(serviceline.FieldVisitID).All(ctx)
 		if err != nil {
 			return nil, err

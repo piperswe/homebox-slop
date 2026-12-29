@@ -30,12 +30,20 @@
       acceptRecordLink?: boolean;
       maintenance?: boolean;
       showHistory?: boolean;
+      /** The day of the records in the slot, which are read again more often than the ones here. */
+      today?: string;
+      /** The vehicle's Service tab starts records from its own menu and lists them in the slot. */
+      vehicle?: boolean;
+      /** Where the provider, role and operation editor is shown instead of here. */
+      directoryTarget?: HTMLElement;
     }>(),
     {
       itemId: undefined,
       maintenance: false,
       showHistory: true,
       acceptRecordLink: true,
+      today: "",
+      directoryTarget: undefined,
     }
   );
   const emit = defineEmits<{
@@ -72,6 +80,7 @@
   const sectionHeading = ref<HTMLElement>();
   const detailsHeading = ref<HTMLElement>();
   const editorRegion = ref<HTMLElement>();
+  const exactDateInput = ref<HTMLElement>();
   let launcher: HTMLElement | undefined;
   let detailLoad: AbortController | undefined;
   const readVisit = computed(() => {
@@ -85,6 +94,23 @@
   const exactDate = ref("");
   const editorKey = ref(0);
   const busy = ref(false);
+  const form = ref<{ busy: boolean }>();
+  // A link or its own Cancel can close a form that is still saving. It cannot report the
+  // result then, so the lists are read again when its request ends.
+  watch(
+    form,
+    (_, closed) => {
+      if (!closed?.busy) return;
+      const stop = watch(
+        () => closed.busy,
+        () => {
+          stop();
+          if (panelIsCurrent()) emit("changed");
+        }
+      );
+    },
+    { flush: "sync" }
+  );
   const confirmedQuery = ref("");
   const currencyDigits = computed(() => history.value?.currencyExponent ?? 2);
   const canWrite = computed(
@@ -115,10 +141,13 @@
   let controller: AbortController | undefined;
   let editorLoad: AbortController | undefined;
   let pendingHistory: Promise<void> | undefined;
+  const latestDay = computed(() => {
+    const loaded = history.value?.today ?? "";
+    return props.today > loaded ? props.today : loaded;
+  });
   const reconciliationMax = computed(() => {
-    const today = history.value?.today ?? "";
     const bound = reconcile.value?.dateTo;
-    return bound && bound < today ? bound : today;
+    return bound && bound < latestDay.value ? bound : latestDay.value;
   });
   let disposed = false;
   let editorRequest = 0;
@@ -207,7 +236,7 @@
     try {
       const result = await garageRequest(api.garage.serviceHistory(groupId, item, params, ctl.signal), ctl.signal);
       if (!result || !current()) return;
-      if (result.error || result.data.groupId !== groupId) {
+      if (result.error || result.data.groupId !== groupId || (item && result.data.itemId !== item)) {
         error.value = t("service_log.load_error");
         return;
       }
@@ -349,12 +378,33 @@
     if ((await prepare(request)) && request === editorRequest) mode.value = kind;
   }
 
+  async function focusEditor() {
+    await nextTick();
+    if (!panelIsCurrent()) return;
+    const field = editorRegion.value?.querySelector<HTMLElement>(
+      "form :is(input, select, textarea):not([type=hidden])"
+    );
+    (exactDateInput.value ?? field ?? editorRegion.value ?? sectionHeading.value)?.focus();
+  }
+
+  /**
+   * Starts a record from the vehicle's menu, and moves the focus to it or to the reason it
+   * failed. The same choice again returns to the new record that is already open.
+   */
+  async function add(kind: Parameters<typeof newRecord>[0]) {
+    if (mode.value === kind && !readDetails.value && !legacyEntry.value && !editAppointment.value) return focusEditor();
+    const request = editorRequest + 1;
+    await newRecord(kind);
+    if (request === editorRequest) await focusEditor();
+  }
+
   async function enrich(entry: MaintenanceEntryWithDetails) {
     close();
     const request = editorRequest;
     if (entry.itemID === props.itemId && (await prepare(request)) && request === editorRequest) {
       legacyEntry.value = entry;
       mode.value = "visit";
+      if (props.vehicle) await focusEditor();
     }
   }
 
@@ -458,6 +508,12 @@
     }
   }
 
+  /** Opens the historical evidence that a reconciled visit retains. */
+  async function openSource(visitId: string, event?: Event) {
+    await openVisit(visitId, event);
+    if (readVisit.value?.id === visitId) await showHistoricalSource();
+  }
+
   async function backToVisit() {
     if (!readParent.value) return;
     readDetails.value = readParent.value;
@@ -555,6 +611,7 @@
     } else if ((await prepare(request)) && sameContext()) {
       editAppointment.value = result.data;
       mode.value = "visit";
+      if (props.vehicle) await focusEditor();
     } else return "retry";
   }
 
@@ -582,6 +639,7 @@
     }
     reconcile.value = result.data;
     exactDate.value = result.data.precision === "day" ? (result.data.dateFrom ?? "") : "";
+    if (props.vehicle) await focusEditor();
   }
 
   async function saveExactDate() {
@@ -598,23 +656,26 @@
       error.value = t("service_log.invalid_history_date");
       return;
     }
+    const request = editorRequest;
     busy.value = true;
     const result = await api.garage.reconcileHistoricalService(groupId, itemId, source.id, {
       date: exactDate.value,
       requestKey: crypto.randomUUID(),
       expectedRevision: source.revision,
     });
-    busy.value = false;
+    if (request === editorRequest) busy.value = false;
     if (
       !panelIsCurrent() ||
-      reconcile.value !== source ||
       tenant.value !== groupId ||
       session.value !== user ||
       props.itemId !== itemId ||
       readOnly.value
     )
       return;
-    if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+    if (reconcile.value !== source) {
+      // The user went on to another record, which stays open. The lists still have to follow.
+      if (!result.error) emit("changed");
+    } else if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
     else await changed();
   }
 
@@ -624,13 +685,13 @@
     const user = session.value;
     const record = kind === "visit" ? editVisit.value : editHistory.value;
     if (!itemId || !groupId || !record || !canWrite.value) return;
-    const sameContext = () =>
+    const sameItem = () =>
       panelIsCurrent() &&
-      (kind === "visit" ? editVisit.value : editHistory.value) === record &&
       tenant.value === groupId &&
       session.value === user &&
       props.itemId === itemId &&
       !readOnly.value;
+    const sameContext = () => sameItem() && (kind === "visit" ? editVisit.value : editHistory.value) === record;
     const answer = await confirm.open({
       title: t("service_log.delete_record"),
       message: t("service_log.delete_confirm"),
@@ -644,7 +705,10 @@
     const result = await (kind === "visit"
       ? api.garage.deleteServiceVisit(groupId, itemId, record.id, command)
       : api.garage.deleteHistoricalService(groupId, itemId, record.id, command));
-    if (!sameContext()) return;
+    if (!sameContext()) {
+      if (sameItem() && !result.error) emit("changed");
+      return;
+    }
     if (result.error) error.value = t("service_log.save_error");
     else await changed();
   }
@@ -657,14 +721,14 @@
     const sourceId = visit?.sourceHistoryId;
     if (busy.value || !itemId || !groupId || !sourceId || !canWrite.value) return;
     const request = editorRequest;
-    const sameContext = () =>
+    const sameItem = () =>
       panelIsCurrent() &&
-      readVisit.value === visit &&
       canWrite.value &&
       tenant.value === groupId &&
       session.value === user &&
       props.itemId === itemId &&
       !readOnly.value;
+    const sameContext = () => sameItem() && readVisit.value === visit;
     detailsError.value = "";
     detailsRetry.value = false;
     busy.value = true;
@@ -685,7 +749,10 @@
         requestKey: crypto.randomUUID(),
         expectedRevision: source.data.revision,
       });
-      if (!sameContext()) return;
+      if (!sameContext()) {
+        if (sameItem() && !result.error) emit("changed");
+        return;
+      }
       if (result.error) detailsError.value = t("service_log.save_error");
       else await changed();
     } catch {
@@ -709,10 +776,19 @@
   }
 
   defineExpose({
+    add,
     enrich,
     openVisit,
+    openDetails,
+    openSource,
     openAppointment,
-    ready: computed(() => !!history.value && !loading.value),
+    openReconciliation,
+    canWrite,
+    /** Something is being read or saved here, and starting another record would close it. */
+    busy: computed(() => busy.value || !!form.value?.busy),
+    active: computed(() => history.value?.lifecycle === GarageLifecycle.Active),
+    /** A record can be opened. A form that is saving stays, so that it can show why it failed. */
+    ready: computed(() => !!history.value && !loading.value && !form.value?.busy),
   });
 </script>
 
@@ -722,7 +798,7 @@
       <h2 ref="sectionHeading" tabindex="-1" class="text-lg font-semibold">
         {{ t("service_log.heading") }}
       </h2>
-      <div v-if="itemId && canWrite" class="flex flex-wrap gap-2">
+      <div v-if="itemId && canWrite && !vehicle" class="flex flex-wrap gap-2">
         <Button
           v-if="history?.lifecycle === GarageLifecycle.Active"
           v-write-guard
@@ -751,7 +827,7 @@
     <p v-if="readOnly" class="text-sm text-muted-foreground">
       {{ t("service_log.offline") }}
     </p>
-    <p v-else-if="loading" aria-live="polite" class="text-sm text-muted-foreground">
+    <p v-else-if="loading && !vehicle" aria-live="polite" class="text-sm text-muted-foreground">
       {{ t("service_log.loading") }}
     </p>
     <p v-if="error" role="alert" class="text-sm text-destructive">
@@ -760,65 +836,72 @@
     <Button v-if="retryRecord && error" variant="outline" :disabled="busy" @click="openRequestedRecord">{{
       t("global.retry")
     }}</Button>
-    <div v-if="itemId && history && canWrite && mode" ref="editorRegion" tabindex="-1" class="space-y-2">
-      <ServiceDirectory
-        v-if="mode === 'directory'"
-        :key="editorKey"
-        :item-id="itemId"
-        :group-id="history.groupId"
-        :providers="providers"
-        :roles="roles"
-        :operations="operations"
-        @close="cancelEdit"
-        @saved="changed"
-      />
-      <ServiceInvoiceForm
-        v-else-if="mode === 'invoice'"
-        :key="`${editorKey}:${editInvoice?.id ?? 'new'}`"
-        :group-id="history.groupId"
-        :item-id="itemId"
-        :currency="history.currency"
-        :exponent="currencyDigits"
-        :today="history.today"
-        :providers="providers"
-        :attachments="attachments"
-        :invoice="editInvoice"
-        @close="cancelEdit"
-        @saved="changed"
-      />
-      <template v-else>
-        <ServiceEditor
-          :key="`${editorKey}:${editVisit?.id ?? editHistory?.id ?? editAppointment?.id ?? legacyEntry?.id ?? 'new'}`"
+    <Button v-else-if="error && !history && !loading" size="sm" variant="outline" @click="load()">{{
+      t("global.retry")
+    }}</Button>
+    <Teleport :to="directoryTarget" :disabled="!directoryTarget || mode !== 'directory'">
+      <div v-if="itemId && history && canWrite && mode" ref="editorRegion" tabindex="-1" class="space-y-2 outline-none">
+        <ServiceDirectory
+          v-if="mode === 'directory'"
+          :key="editorKey"
           :item-id="itemId"
           :group-id="history.groupId"
-          :today="history.today"
-          :currency="history.currency"
-          :exponent="currencyDigits"
-          :operations="operations"
-          :roles="roles"
           :providers="providers"
-          :attachments="attachments"
-          :meters="meters"
-          :active="history.lifecycle === GarageLifecycle.Active"
-          :historical="mode === 'history'"
-          :history="editHistory"
-          :visit="editVisit"
-          :legacy="legacyEntry"
-          :appointment="editAppointment"
+          :roles="roles"
+          :operations="operations"
           @close="cancelEdit"
           @saved="changed"
         />
-        <Button
-          v-if="editVisit || editHistory"
-          v-write-guard
-          size="sm"
-          variant="outline"
-          @click="removeRecord(mode === 'visit' ? 'visit' : 'history')"
-        >
-          {{ t("service_log.delete_record") }}
-        </Button>
-      </template>
-    </div>
+        <ServiceInvoiceForm
+          v-else-if="mode === 'invoice'"
+          ref="form"
+          :key="`${editorKey}:${editInvoice?.id ?? 'new'}`"
+          :group-id="history.groupId"
+          :item-id="itemId"
+          :currency="history.currency"
+          :exponent="currencyDigits"
+          :today="latestDay"
+          :providers="providers"
+          :attachments="attachments"
+          :invoice="editInvoice"
+          @close="cancelEdit"
+          @saved="changed"
+        />
+        <template v-else>
+          <ServiceEditor
+            ref="form"
+            :key="`${editorKey}:${editVisit?.id ?? editHistory?.id ?? editAppointment?.id ?? legacyEntry?.id ?? 'new'}`"
+            :item-id="itemId"
+            :group-id="history.groupId"
+            :today="latestDay"
+            :currency="history.currency"
+            :exponent="currencyDigits"
+            :operations="operations"
+            :roles="roles"
+            :providers="providers"
+            :attachments="attachments"
+            :meters="meters"
+            :active="history.lifecycle === GarageLifecycle.Active"
+            :historical="mode === 'history'"
+            :history="editHistory"
+            :visit="editVisit"
+            :legacy="legacyEntry"
+            :appointment="editAppointment"
+            @close="cancelEdit"
+            @saved="changed"
+          />
+          <Button
+            v-if="editVisit || editHistory"
+            v-write-guard
+            size="sm"
+            variant="outline"
+            @click="removeRecord(mode === 'visit' ? 'visit' : 'history')"
+          >
+            {{ t("service_log.delete_record") }}
+          </Button>
+        </template>
+      </div>
+    </Teleport>
     <DialogRoot :open="!!readDetails && !mode" @update:open="value => !value && dismissEditor()">
       <DialogContent
         disable-close
@@ -904,6 +987,7 @@
       <label class="grid gap-1"
         >{{ t("service_log.exact_date") }}
         <input
+          ref="exactDateInput"
           v-model="exactDate"
           type="date"
           required
@@ -915,6 +999,7 @@
       <Button v-write-guard type="submit" :disabled="busy">{{ t("service_log.reconcile") }}</Button>
       <Button type="button" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </form>
+    <slot />
     <p v-if="history && !readOnly && !loading && !records.length && !maintenance" class="text-sm text-muted-foreground">
       {{ t("service_log.empty") }}
     </p>

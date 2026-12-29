@@ -110,17 +110,18 @@ export function fmtCurrency(value: number | string, currency = "USD", locale = "
 
   // Normalize and validate currency code
   const normalizedCurrency = String(currency).toUpperCase();
-  const safeCurrency = /^[A-Z]{3}$/.test(normalizedCurrency) ? normalizedCurrency : "USD";
+  // The registry has codes such as SLSH, which Intl does not accept as a currency.
+  const longCode = /^[A-Z][A-Z0-9]{3,}$/.test(normalizedCurrency);
+  const safeCurrency = longCode || /^[A-Z]{3}$/.test(normalizedCurrency) ? normalizedCurrency : "USD";
   // Derive fraction digits using the same clamp helper
   const fractionDigits = clampDecimals(safeCurrency, currencyDecimalsCache[safeCurrency] ?? 2);
 
   const formatter = new Intl.NumberFormat(formatLocale(locale), {
-    style: "currency",
-    currency: safeCurrency,
+    ...(longCode ? {} : { style: "currency", currency: safeCurrency }),
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   });
-  return formatter.format(value);
+  return longCode ? `${formatter.format(value)} ${safeCurrency}` : formatter.format(value);
 }
 
 export async function fmtCurrencyAsync(value: number | string, currency = "USD", locale = "en-Us"): Promise<string> {

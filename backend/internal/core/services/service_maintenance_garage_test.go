@@ -416,6 +416,11 @@ func checkStructuredService(t *testing.T, f garageFixture, sc Context, item repo
 	require.NoError(t, err)
 	require.Empty(t, page.Historical)
 	require.Len(t, page.Visits, 2)
+	// The list shows known mileage and the link to retained evidence without opening each visit.
+	require.Equal(t, visit.Reading, page.Visits[0].Reading)
+	require.Nil(t, page.Visits[0].SourceHistoryID)
+	require.Nil(t, page.Visits[1].Reading)
+	require.Equal(t, &history.ID, page.Visits[1].SourceHistoryID)
 }
 
 func checkServiceInvoice(t *testing.T, f garageFixture, sc Context, item repo.EntityOut) {
