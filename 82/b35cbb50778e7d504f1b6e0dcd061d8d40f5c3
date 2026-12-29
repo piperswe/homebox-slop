@@ -1,0 +1,54 @@
+backend/internal/ai/destinations_test.go
+  s_fde1ca67e05d81::t_9d7f5af2d6faad 42-56
+backend/internal/ai/usage.go
+  s_fde1ca67e05d81::t_12afd09540a15e 6,13,33,277-281,285-327
+  s_fde1ca67e05d81::t_ed0bbbf127503c 328
+backend/internal/ai/transport.go
+  s_fde1ca67e05d81::t_9d7f5af2d6faad 8,235-241,296,321-328,332-377,420-425
+backend/app/api/static/docs/docs.go
+  s_fde1ca67e05d81::t_28ccbdbc838a6e 16126-16129,16259-16262
+backend/app/api/static/docs/openapi-3.json
+  s_fde1ca67e05d81::t_6e76425be64471 17546-17549,17679-17682
+backend/app/api/static/docs/openapi-3.yaml
+  s_fde1ca67e05d81::t_e0053c63ed75f9 10662-10665,10755-10758
+backend/app/api/static/docs/swagger.json
+  s_fde1ca67e05d81::t_7a1e6515d48f3a 16123-16126,16256-16259
+backend/app/api/static/docs/swagger.yaml
+  s_fde1ca67e05d81::t_1b8b0d093c91e1 455-458,548-551
+backend/internal/ai/adapters.go
+  s_fde1ca67e05d81::t_143ddb8c6ab054 82-83,87-96,102
+backend/internal/ai/destinations.go
+  s_fde1ca67e05d81::t_97d059a8117b3d 62-63,136,142-144
+backend/internal/ai/tools.go
+  s_fde1ca67e05d81::t_b286da0086ffac 1-253
+backend/internal/ai/tools_chat.go
+  s_fde1ca67e05d81::t_de86a421e8f659 1-104
+backend/internal/ai/tools_chat_test.go
+  s_fde1ca67e05d81::t_5a1fe0ea1fa8dc 1-447
+backend/internal/ai/tools_test.go
+  s_fde1ca67e05d81::t_f943816466126f 1-284
+docs/public/api/openapi-3.0.json
+  s_fde1ca67e05d81::t_05f8250a80a434 17546-17549,17679-17682
+docs/public/api/openapi-3.0.yaml
+  s_fde1ca67e05d81::t_cdb164c8f395b8 10662-10665,10755-10758
+docs/public/api/swagger-2.0.json
+  s_fde1ca67e05d81::t_073517abd9271c 16123-16126,16256-16259
+docs/public/api/swagger-2.0.yaml
+  s_fde1ca67e05d81::t_3ce83b059eb4aa 455-458,548-551
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "82b35cbb50778e7d504f1b6e0dcd061d8d40f5c3",
+  "prompts": {},
+  "sessions": {
+    "s_fde1ca67e05d81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c3d2-f829-7c61-ad9a-9814fcfc8ea8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
