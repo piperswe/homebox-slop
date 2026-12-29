@@ -58,5 +58,8 @@ func Up(ctx context.Context, db *sql.DB, driver string) error {
 		}
 	}
 
+	if err := prepareDivergedHistory(ctx, db, driver, migrationsFs); err != nil {
+		return fmt.Errorf("failed to reconcile fork migration history: %w", err)
+	}
 	return goose.UpContext(ctx, db, driver)
 }

@@ -2536,10 +2536,8 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			if err := bindArchiveScalars(row, scalarTypes); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
-			if spec.name == "entity_templates" {
-				if err := remapTemplateTagDefaults(row, remapFK); err != nil {
-					return err
-				}
+			if err := remapArchiveTemplateDefaults(spec.name, row, remapFK); err != nil {
+				return err
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
@@ -2591,6 +2589,13 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	}
 
 	return nil
+}
+
+func remapArchiveTemplateDefaults(table string, row map[string]any, remapFK func(string, any) (any, error)) error {
+	if table != "entity_templates" {
+		return nil
+	}
+	return remapTemplateTagDefaults(row, remapFK)
 }
 
 func maintenanceArchiveCutoff(exportedAt time.Time) string {
