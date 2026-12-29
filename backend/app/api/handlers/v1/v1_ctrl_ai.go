@@ -363,3 +363,34 @@ func (ctrl *V1Controller) HandleAIUsage() errchain.HandlerFunc {
 		return rt.UsageRange(ctx, scope, q.Get("from"), q.Get("to"))
 	})
 }
+
+// HandleAIJob godoc
+//
+//	@Summary	Control an index build
+//	@Tags		AI
+//	@Produce	json
+//	@Accept		json
+//	@Param		input	body		ai.JobCommand	true	"Request"
+//	@Success	200		{object}	AIVersion
+//	@Router		/v1/groups/ai/index/jobs [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleAIJob() errchain.HandlerFunc {
+	return aiAction(ctrl, func(_ *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, _ string, in ai.JobCommand) (AIVersion, error) {
+		v, err := rt.Command(ctx, scope, in)
+		return AIVersion{v}, err
+	})
+}
+
+// HandleAIProgress godoc
+//
+//	@Summary	Get index job progress
+//	@Tags		AI
+//	@Produce	json
+//	@Success	200	{object}	ai.JobProgress
+//	@Router		/v1/groups/ai/index/jobs [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleAIProgress() errchain.HandlerFunc {
+	return aiAction(ctrl, func(_ *http.Request, rt *ai.Runtime, ctx services.Context, scope ai.Scope, _ string, _ struct{}) (ai.JobProgress, error) {
+		return rt.Job(ctx, scope.Group)
+	})
+}

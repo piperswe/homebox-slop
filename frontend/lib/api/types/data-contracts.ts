@@ -444,6 +444,21 @@ export interface AiImpact {
   version: number;
 }
 
+export interface AiJobCommand {
+  action: string;
+  key: string;
+  version: number;
+}
+
+export interface AiJobProgress {
+  failure: string;
+  processed: number;
+  remaining: number;
+  retryAt: number;
+  revision: number;
+  status: string;
+}
+
 export interface AiLegacyRoute {
   alternative: boolean;
   available: boolean;
@@ -6350,6 +6365,7 @@ export interface SearchIndexCounts {
 }
 
 export interface SearchIndexProgress {
+  build: AiJobProgress;
   enabled: boolean;
   experimental: boolean;
   photos: SearchIndexCounts;

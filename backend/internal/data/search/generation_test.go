@@ -1,0 +1,122 @@
+package search
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+)
+
+func TestGenerationSwitch(t *testing.T) {
+	ctx := t.Context()
+	db := openMigratedTestDSN(t, "file:"+filepath.Join(t.TempDir(), "index.db")+"?_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_fk=1")
+	group, kind := newTestFixture(t, db)
+	item, err := db.Entity.Create().SetGroup(group).SetEntityType(kind).SetName("Camera").SetNotes("private notes").Save(ctx)
+	require.NoError(t, err)
+	var leaked atomic.Bool
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		var in struct {
+			Input []string
+			Model string
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		rows := []any{}
+		for i, input := range in.Input {
+			if strings.Contains(input, "private") {
+				leaked.Store(true)
+			}
+			vec := []int{0, 1}
+			if in.Model == "first" {
+				vec = []int{1, 0}
+			}
+			rows = append(rows, map[string]any{"index": i, "embedding": vec})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": rows})
+	}))
+	defer server.Close()
+	scope := ai.Scope{Group: group.ID, Actor: uuid.New()}
+	policy := ai.Policy{Enabled: true, ManagedOnly: true, ManualOnly: true, Grants: []ai.Grant{{ID: "local", Version: 1, Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Source: "keyless", Groups: []string{scope.Group.String()}, Data: []string{"name", "query"}, Features: []string{ai.FeatureSearch}}}}
+	file := filepath.Join(t.TempDir(), "policy.json")
+	raw, err := json.Marshal(policy)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(file, raw, 0600))
+	var cfg config.Config
+	cfg.Search.Driver = DriverEmbedding
+	rt, err := ai.Open(ctx, db.Sql(), &cfg, file, embed.NewInferenceLimits(4), IndexCapacity(db.Dialect(), 0))
+	require.NoError(t, err)
+	e := newEmbeddingEngineWithProvider(embed.Unavailable(), cfg.Search.Embedding, db, nil, false, rt)
+	defer func() { _ = e.Close() }()
+	d := ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Test", Grant: "local", Enabled: true, Attempts: 1, Concurrency: 1, Timeout: 15}}, Profiles: []ai.Profile{{ID: "p", Connection: "one", Name: "Text", Model: "first", Operation: "embeddings", BatchSize: 8, Dimensions: 2}}, Assignments: map[string]ai.Assignment{ai.FeatureSearch: {Mode: ai.ModeAssigned, Profile: "p", Data: []string{"name", "query"}}}}
+	publish := func(rollback bool) {
+		st, err := rt.Read(ctx, group.ID)
+		require.NoError(t, err)
+		v := st.Version
+		if !rollback {
+			v, err = rt.SaveDraft(ctx, scope, v, d)
+			require.NoError(t, err)
+			ev, err := rt.Probe(ctx, scope, v, ai.FeatureSearch, "p", true)
+			require.NoError(t, err)
+			require.Equal(t, "supported", ev.Status)
+		}
+		plan, err := rt.Plan(ctx, scope, v, rollback)
+		require.NoError(t, err)
+		require.Empty(t, plan.Blocked)
+		require.Equal(t, []string{ai.FeatureSearch}, plan.Rebuild)
+		_, err = rt.Apply(ctx, scope, ai.Approval{Version: v, Digest: plan.Digest, Approve: []string{plan.Flows[0].Digest}}, rollback)
+		require.NoError(t, err)
+	}
+	run := func() {
+		work, cancel := context.WithCancel(ctx)
+		defer cancel()
+		done := make(chan struct{})
+		go func() { defer close(done); rt.RunBuilds(work, e.buildGeneration) }()
+		require.Eventually(t, func() bool { job, err := rt.Job(ctx, group.ID); return err == nil && job.Status == "complete" }, 12*time.Second, 50*time.Millisecond)
+		cancel()
+		<-done
+	}
+	publish(false)
+	run()
+	prior := e.ForGroup(ctx, group.ID)
+	require.Equal(t, "first", prior.provider.Model())
+	require.False(t, leaked.Load())
+	d.Profiles[0].Model = "second"
+	publish(false)
+	require.Equal(t, "first", e.ForGroup(ctx, group.ID).provider.Model())
+	_, err = item.Update().SetName("Camera updated").Save(ctx)
+	require.NoError(t, err)
+	run()
+	current := e.ForGroup(ctx, group.ID)
+	require.Equal(t, "second", current.provider.Model())
+	require.NotEqual(t, prior.generation(), current.generation())
+	count := calls.Load()
+	_, err = prior.provider.EmbedQuery(ctx, "old")
+	require.Error(t, err)
+	require.Equal(t, count, calls.Load())
+	report, err := e.Progress(ctx, group.ID)
+	require.NoError(t, err)
+	require.True(t, report.Text.Ready)
+	publish(true)
+	require.NoError(t, db.Entity.DeleteOne(item).Exec(ctx))
+	run()
+	require.Equal(t, "first", e.ForGroup(ctx, group.ID).provider.Model())
+	var n int
+	require.NoError(t, db.Sql().QueryRow("SELECT COUNT(*) FROM ai_text_vectors").Scan(&n))
+	require.Zero(t, n)
+}

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -22,6 +24,7 @@ import (
 // Cohere-compatible cross-encoder reranking. The experimental OpenRouter
 // profile uses the same configured inference service with privacy routing.
 type rerankClient struct {
+	managed         *ai.Binding
 	url, model, key string
 	minScore        float64
 	openRouter      bool
@@ -108,6 +111,9 @@ func (c *rerankClient) rank(ctx context.Context, query string, ids []uuid.UUID, 
 		return ids, nil
 	}
 	n := min(rerankWindow, len(ids))
+	if c.managed != nil {
+		n = min(n, c.managed.Profile().Candidates)
+	}
 	documents := make([]string, n)
 	for j, id := range ids[:n] {
 		documents[j] = boundedText(docs[id].rich(), 4096)
@@ -147,6 +153,17 @@ type rerankScore struct {
 }
 
 func (c *rerankClient) requestScores(ctx context.Context, query string, documents []string) ([]rerankScore, error) {
+	if c.managed != nil {
+		scores, err := c.managed.Rerank(ctx, query, documents)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]rerankScore, 0, len(scores))
+		for i, score := range scores {
+			out = append(out, rerankScore{Index: &i, Score: &score})
+		}
+		return out, nil
+	}
 	if c.workersAI != nil {
 		return c.workersAIScores(ctx, query, documents)
 	}

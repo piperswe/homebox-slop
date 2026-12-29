@@ -7676,6 +7676,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/v1.AIVersion"
+  /v1/groups/ai/index/jobs:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - AI
+      summary: Get index job progress
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ai.JobProgress"
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - AI
+      summary: Control an index build
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ai.JobCommand"
+        description: Request
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/v1.AIVersion"
   /v1/groups/ai/plan:
     post:
       security:
@@ -10351,6 +10385,30 @@ components:
           type: boolean
         version:
           type: integer
+    ai.JobCommand:
+      type: object
+      properties:
+        action:
+          type: string
+        key:
+          type: string
+        version:
+          type: integer
+    ai.JobProgress:
+      type: object
+      properties:
+        failure:
+          type: string
+        processed:
+          type: integer
+        remaining:
+          type: integer
+        retryAt:
+          type: integer
+        revision:
+          type: integer
+        status:
+          type: string
     ai.LegacyRoute:
       type: object
       properties:
@@ -22619,6 +22677,8 @@ components:
     search.IndexProgress:
       type: object
       properties:
+        build:
+          $ref: "#/components/schemas/ai.JobProgress"
         enabled:
           type: boolean
         experimental:

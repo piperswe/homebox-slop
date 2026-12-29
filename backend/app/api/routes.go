@@ -211,6 +211,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/groups/ai/apply", chain.ToHandlerFunc(v1Ctrl.HandleAIApply(), aiEditMW...))
 		r.Post("/groups/ai/rollback", chain.ToHandlerFunc(v1Ctrl.HandleAIRollback(), aiEditMW...))
 		r.Get("/groups/ai/usage", chain.ToHandlerFunc(v1Ctrl.HandleAIUsage(), aiOwnerMW...))
+		r.Post("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIJob(), aiEditMW...))
+		r.Get("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIProgress(), aiOwnerMW...))
 
 		r.Get("/groups/all", chain.ToHandlerFunc(v1Ctrl.HandleGroupsGetAll(), userMW...))
 		r.Post("/groups", chain.ToHandlerFunc(v1Ctrl.HandleGroupCreate(), accountMW...))

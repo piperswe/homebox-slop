@@ -265,3 +265,6 @@ func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
 }
 
 const embeddingDriver = "embedding"
+
+// LegacyOnly allows startup to skip the management workers and keep legacy hot paths intact.
+func (rt *Runtime) LegacyOnly() bool { return rt == nil || rt.legacyOnly }

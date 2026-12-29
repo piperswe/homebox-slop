@@ -11855,6 +11855,66 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/groups/ai/index/jobs": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Get index job progress",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ai.JobProgress"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Control an index build",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ai.JobCommand"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.AIVersion"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/groups/ai/plan": {
             "post": {
                 "security": [
@@ -15699,6 +15759,43 @@ const docTemplate = `{
                 },
                 "version": {
                     "type": "integer"
+                }
+            }
+        },
+        "ai.JobCommand": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ai.JobProgress": {
+            "type": "object",
+            "properties": {
+                "failure": {
+                    "type": "string"
+                },
+                "processed": {
+                    "type": "integer"
+                },
+                "remaining": {
+                    "type": "integer"
+                },
+                "retryAt": {
+                    "type": "integer"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },
@@ -33529,6 +33626,9 @@ const docTemplate = `{
         "search.IndexProgress": {
             "type": "object",
             "properties": {
+                "build": {
+                    "$ref": "#/definitions/ai.JobProgress"
+                },
                 "enabled": {
                     "type": "boolean"
                 },

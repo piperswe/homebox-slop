@@ -3,6 +3,8 @@ package search
 import (
 	"context"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentref"
@@ -15,10 +17,11 @@ import (
 // IndexProgress reports only the requesting collection's current index, not
 // provider credentials, documents, queries, or other collections' activity.
 type IndexProgress struct {
-	Enabled      bool        `json:"enabled"`
-	Experimental bool        `json:"experimental"`
-	Text         IndexCounts `json:"text"`
-	Photos       IndexCounts `json:"photos"`
+	Build        *ai.JobProgress `json:"build,omitempty"`
+	Enabled      bool            `json:"enabled"`
+	Experimental bool            `json:"experimental"`
+	Text         IndexCounts     `json:"text"`
+	Photos       IndexCounts     `json:"photos"`
 }
 
 type IndexCounts struct {
@@ -41,6 +44,14 @@ type indexDocument struct {
 // Share the exact fingerprint with ReindexGroup so edits, model switches and
 // profile changes cannot be counted as completed work for the current index.
 func (e *EmbeddingEngine) indexDocument(row *ent.Entity, byID map[uuid.UUID]*ent.Entity, docs map[uuid.UUID]experimentalDoc) indexDocument {
+	if e.managed != nil {
+		doc := projectedDoc(e.managed.text, row, byID)
+		text, identity := doc.rich(), ""
+		if e.experimental && !e.recommended {
+			identity, text = doc.identity, doc.detail
+		}
+		return indexDocument{id: row.ID, text: text, identity: identity, hash: hashEmbeddingText(identity + "\x00" + text)}
+	}
 	text := buildEmbeddingText(row, buildLocationPath(row, byID, false, nil))
 	identity := ""
 	if e.experimental {
@@ -60,6 +71,16 @@ func (e *EmbeddingEngine) indexDocument(row *ent.Entity, byID map[uuid.UUID]*ent
 // Progress performs local DB reads only. It does not warm the index or call
 // any embedding provider, so polling does not incur inference cost.
 func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexProgress, error) {
+	if e.runtime != nil {
+		child := e.ForGroup(ctx, gid)
+		if child != e {
+			report, err := child.Progress(ctx, gid)
+			if job, jerr := e.runtime.Job(ctx, gid); jerr == nil && job.Revision > 0 {
+				report.Build = &job
+			}
+			return report, err
+		}
+	}
 	out := IndexProgress{Enabled: true, Experimental: e.experimental, Text: IndexCounts{Enabled: true}, Photos: IndexCounts{Enabled: e.robust && e.CrossModalEnabled()}}
 	query := e.db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid))).Order(ent.Asc(entity.FieldID)).WithTag().WithFields().WithParent().WithEntityType().WithLocation()
 	if out.Photos.Enabled {
@@ -86,6 +107,9 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 			return out, err
 		}
 	}
+	if e.managed != nil {
+		docs = projectedDocs(e.managed.photo, rows)
+	}
 	out.Text.Total = len(rows)
 	for _, row := range rows {
 		if hash, ok := hashes[row.ID]; ok {
@@ -101,6 +125,9 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 	out.Text.Ready = out.Text.Indexed == out.Text.Total && cached != nil && cached.ready
 	e.cacheMu.RUnlock()
 	out.Text.Worker = e.textWorker.progress(gid, !out.Text.Ready)
+	if e.managed != nil && e.managed.text == nil {
+		out.Text = IndexCounts{}
+	}
 	if out.Photos.Enabled {
 		out.Photos, err = e.photoProgress(ctx, gid, rows, docs)
 		out.Photos.Worker = e.photoWorker.progress(gid, !out.Photos.Ready)
@@ -111,10 +138,13 @@ func (e *EmbeddingEngine) Progress(ctx context.Context, gid uuid.UUID) (IndexPro
 func (e *EmbeddingEngine) photoProgress(ctx context.Context, gid uuid.UUID, rows []*ent.Entity, docs map[uuid.UUID]experimentalDoc) (IndexCounts, error) {
 	out := IndexCounts{Enabled: true}
 	// Bound the bytes read even when inspecting corrupt stored vector values.
-	sel := entsql.Dialect(e.dialect).Select("cache_key", "vector").From(entsql.Table(groundedTable)).
+	sel := entsql.Dialect(e.dialect).Select("cache_key", "vector").From(entsql.Table(e.photoTable())).
 		Where(entsql.And(entsql.EQ("group_id", gid), entsql.P(func(b *entsql.Builder) {
 			b.WriteString("LENGTH(vector) <= ").Arg(maxGroundedVectorBytes)
 		})))
+	if e.managed != nil {
+		sel.Where(entsql.EQ("generation", e.photoGeneration()))
+	}
 	q, args := sel.Query()
 	cached, err := e.db.Sql().QueryContext(ctx, q, args...)
 	if err != nil {
@@ -183,6 +213,9 @@ func (e *EmbeddingEngine) GroundedIdentities(ctx context.Context, gid uuid.UUID)
 	docs, err := e.experimentalDocs(ctx, gid, rows)
 	if err != nil {
 		return nil, err
+	}
+	if e.managed != nil {
+		docs = projectedDocs(e.managed.photo, rows)
 	}
 	out := make(map[uuid.UUID]string, len(rows))
 	for _, row := range rows {

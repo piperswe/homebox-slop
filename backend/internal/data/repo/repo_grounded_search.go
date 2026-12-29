@@ -73,6 +73,7 @@ const maxConsecutivePhotoFailures = 5
 // The caller (EmbeddingEngine's photo worker) owns imageSlots and supplies a
 // background inference context.
 func (r *EntityRepository) IndexGroupPhotos(ctx context.Context, gid uuid.UUID) error {
+	r = r.scopedSearch(ctx, gid)
 	engine, ok := r.search.(*search.EmbeddingEngine)
 	if !ok || !engine.Robust() || !engine.CrossModalEnabled() {
 		return nil

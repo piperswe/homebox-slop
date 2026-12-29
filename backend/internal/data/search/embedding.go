@@ -62,6 +62,7 @@ type cachedGroup struct {
 // embeddings stored in entity_embeddings (SQLite BLOB / PostgreSQL BYTEA) with
 // resilient DatabaseEngine fallback.
 type EmbeddingEngine struct {
+	managed             *managedEngine
 	runtime             *ai.Runtime
 	settings            config.EmbeddingConf
 	provider            embed.Provider
@@ -294,8 +295,16 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 
 	e.settings = cfg
 	if len(managed) > 0 && managed[0] != nil {
-		e.runtime = managed[0]
-		e.inference = e.runtime.Limits()
+		e.inference = managed[0].Limits()
+		if !managed[0].LegacyOnly() {
+			e.runtime = managed[0]
+		}
+		if e.imageSlots == nil {
+			e.imageSlots = make(chan struct{}, 4)
+		}
+		if e.imageGroupRates == nil {
+			e.imageGroupRates = map[uuid.UUID]imageTokenBucket{}
+		}
 	}
 	if cfg.ImageSearch {
 		e.imageProvider = embed.LocalImageProvider{}
@@ -376,8 +385,12 @@ func (e *EmbeddingEngine) SetPhotoIndexer(fn func(context.Context, uuid.UUID) er
 func (e *EmbeddingEngine) StartPhotoWorker() {
 	e.imageWarmMu.Lock()
 	defer e.imageWarmMu.Unlock()
-	if e.closed || e.photoWorkerStarted || e.photoIndexer == nil || !e.robust || !e.CrossModalEnabled() {
+	if e.closed || e.photoWorkerStarted || e.photoIndexer == nil || (!e.robust || !e.CrossModalEnabled()) && e.runtime == nil {
 		return
+	}
+	if e.runtime != nil {
+		e.wg.Add(1)
+		go func() { defer e.wg.Done(); e.runtime.RunBuilds(e.ctx, e.buildGeneration) }()
 	}
 	e.photoWorkerStarted = true
 	e.photoWorker.mu.Lock()
@@ -431,6 +444,11 @@ func (e *EmbeddingEngine) Predicate(ctx context.Context, gid uuid.UUID, query st
 //  2. Semantic vector hits (score >= minScore), descending cosine similarity.
 //  3. Remaining keyword-only hits scored by cached vectors (unindexed last).
 func (e *EmbeddingEngine) Rank(ctx context.Context, gid uuid.UUID, query string) (predicate.Entity, []uuid.UUID, error) {
+	e = e.ForGroup(ctx, gid)
+	if e.managed != nil && e.managed.text == nil && !e.experimental {
+		pred, err := e.fallback.Predicate(ctx, gid, query)
+		return pred, nil, err
+	}
 	if e.experimental {
 		return e.RankEligible(ctx, gid, query, nil)
 	}
@@ -659,7 +677,7 @@ func (e *EmbeddingEngine) scheduleGroup(gid uuid.UUID) {
 }
 
 func (e *EmbeddingEngine) schedulePhotoGroup(gid uuid.UUID) {
-	if !e.hasPhotoIndexer() || !e.robust || !e.CrossModalEnabled() {
+	if !e.hasPhotoIndexer() || (!e.robust || !e.CrossModalEnabled()) && e.runtime == nil {
 		return
 	}
 	e.photoWorker.schedule(gid)
@@ -999,6 +1017,10 @@ func (e *EmbeddingEngine) reindexGroupPhotos(ctx context.Context, gid uuid.UUID)
 	e.imageWarmMu.Lock()
 	fn := e.photoIndexer
 	e.imageWarmMu.Unlock()
+	e = e.ForGroup(ctx, gid)
+	if e.managed != nil {
+		ctx = context.WithValue(ctx, buildEngineKey{}, e)
+	}
 	if fn == nil || !e.robust || !e.CrossModalEnabled() {
 		return nil
 	}
@@ -1023,6 +1045,10 @@ func (e *EmbeddingEngine) ReindexAll(ctx context.Context) error {
 //
 //nolint:gocyclo // Existing filtering and validation branches remain explicit.
 func (e *EmbeddingEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) error {
+	e = e.ForGroup(ctx, gid)
+	if e.managed != nil && e.managed.text == nil {
+		return nil
+	}
 	ctx = e.inference.Context(ctx, true)
 	select {
 	case e.textIndexPass <- struct{}{}:
@@ -1177,13 +1203,16 @@ func (e *EmbeddingEngine) storeIndexBatch(ctx context.Context, gid uuid.UUID, ba
 func (e *EmbeddingEngine) loadExistingHashes(ctx context.Context, gid uuid.UUID) (map[uuid.UUID]string, error) {
 	sel := entsql.Dialect(e.dialect).
 		Select("entity_id", "content_hash").
-		From(entsql.Table(embeddingTable)).
+		From(entsql.Table(e.textTable())).
 		Where(entsql.And(
 			entsql.EQ("group_id", gid),
 			entsql.EQ("provider", e.provider.Name()),
 			entsql.EQ("model", e.storageModel()),
 			entsql.EQ("dimensions", e.storageDimensions()),
 		))
+	if e.managed != nil {
+		sel.Where(entsql.EQ("generation", e.generation()))
+	}
 	q, args := sel.Query()
 	rows, err := e.db.Sql().QueryContext(ctx, q, args...)
 	if err != nil {
@@ -1209,6 +1238,9 @@ func (e *EmbeddingEngine) loadExistingHashes(ctx context.Context, gid uuid.UUID)
 
 func (e *EmbeddingEngine) upsertEmbedding(ctx context.Context, entityID, gid uuid.UUID, hash string, vec []float32) error {
 	encoded := embed.EncodeVector(vec)
+	if e.managed != nil {
+		return e.storeManaged(ctx, entityID, gid, hash, encoded)
+	}
 	now := time.Now().UTC()
 
 	// Guard against entities deleted mid-embed using INSERT ... SELECT ... WHERE EXISTS
@@ -1281,13 +1313,16 @@ func (e *EmbeddingEngine) loadGroupCache(ctx context.Context, gid uuid.UUID) (*c
 
 	sel := entsql.Dialect(e.dialect).
 		Select("entity_id", "vector").
-		From(entsql.Table(embeddingTable)).
+		From(entsql.Table(e.textTable())).
 		Where(entsql.And(
 			entsql.EQ("group_id", gid),
 			entsql.EQ("provider", e.provider.Name()),
 			entsql.EQ("model", e.storageModel()),
 			entsql.EQ("dimensions", e.storageDimensions()),
 		))
+	if e.managed != nil {
+		sel.Where(entsql.EQ("generation", e.generation()))
+	}
 	q, args := sel.Query()
 	rows, err := e.db.Sql().QueryContext(ctx, q, args...)
 	if err != nil {

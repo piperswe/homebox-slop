@@ -188,7 +188,7 @@ func run(cfg *config.Config) error {
 	captureLimits := inferenceLimits(cfg)
 	aiCtx, stopAI := context.WithCancel(context.Background())
 	defer stopAI()
-	managed, err := ai.Open(aiCtx, c.Sql(), cfg, cfg.AI.PolicyFile, captureLimits, nil)
+	managed, err := ai.Open(aiCtx, c.Sql(), cfg, cfg.AI.PolicyFile, captureLimits, search.IndexCapacity(c.Dialect(), cfg.AI.IndexBytes))
 	if err != nil {
 		return fmt.Errorf("initialize AI settings: %w", err)
 	}

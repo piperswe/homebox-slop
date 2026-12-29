@@ -349,6 +349,30 @@ definitions:
       version:
         type: integer
     type: object
+  ai.JobCommand:
+    properties:
+      action:
+        type: string
+      key:
+        type: string
+      version:
+        type: integer
+    type: object
+  ai.JobProgress:
+    properties:
+      failure:
+        type: string
+      processed:
+        type: integer
+      remaining:
+        type: integer
+      retryAt:
+        type: integer
+      revision:
+        type: integer
+      status:
+        type: string
+    type: object
   ai.LegacyRoute:
     properties:
       alternative:
@@ -12579,6 +12603,8 @@ definitions:
     type: object
   search.IndexProgress:
     properties:
+      build:
+        $ref: '#/definitions/ai.JobProgress'
       enabled:
         type: boolean
       experimental:
@@ -21368,6 +21394,42 @@ paths:
       security:
       - Bearer: []
       summary: Save a draft
+      tags:
+      - AI
+  /v1/groups/ai/index/jobs:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.JobProgress'
+      security:
+      - Bearer: []
+      summary: Get index job progress
+      tags:
+      - AI
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/ai.JobCommand'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.AIVersion'
+      security:
+      - Bearer: []
+      summary: Control an index build
       tags:
       - AI
   /v1/groups/ai/plan:

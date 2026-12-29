@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
+
 	"github.com/rs/zerolog/log"
 	v1 "github.com/sysadminsmedia/homebox/backend/app/api/handlers/v1"
 	"github.com/sysadminsmedia/homebox/backend/app/api/providers"
@@ -474,7 +476,7 @@ func (a *app) mwTenant(next errchain.Handler) errchain.Handler {
 		}
 
 		span.SetAttributes(attribute.String("tenant.outcome", "ok"))
-		r = r.WithContext(services.SetTenantCtx(spanCtx, tenantID))
+		r = r.WithContext(services.SetTenantCtx(search.WithPrincipal(spanCtx, user.ID), tenantID))
 		return next.ServeHTTP(w, r)
 	})
 }

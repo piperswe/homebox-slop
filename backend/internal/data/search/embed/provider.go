@@ -211,6 +211,11 @@ func NewProvider(cfg config.EmbeddingConf) (Provider, error) {
 // recommended text provider lacks credentials; lexical and visual search remain.
 type unavailableProvider struct{ Provider }
 
+// Unavailable is a local sentinel with no client capable of outbound calls.
+func Unavailable() Provider {
+	return unavailableProvider{Provider: newOpenAICompatProvider(openAICompatOptions{name: "disabled", model: "disabled", dimensions: 1, maxBatchSize: 1})}
+}
+
 var ErrCredentialsUnavailable = errors.New("text embedding credentials unavailable")
 
 func (p unavailableProvider) EmbedQuery(context.Context, string) ([]float32, error) {

@@ -72,6 +72,7 @@ const (
 
 // AIConf points at the operator policy, never at a collection-supplied path.
 type AIConf struct {
+	IndexBytes int64  `yaml:"index_bytes" conf:"name:INDEX_BYTES"`
 	PolicyFile string `yaml:"policy_file" conf:"name:POLICY_FILE"`
 }
 

@@ -34,7 +34,7 @@ func TestAISettingsUpgrade(t *testing.T) {
 				_, err = db.Exec(`INSERT INTO groups(id,created_at,updated_at,name,currency) VALUES($1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'AI test','usd')`, id)
 				require.NoError(t, err)
 			}
-			require.NoError(t, goose.UpTo(db, driver, 20261231000041))
+			require.NoError(t, goose.UpTo(db, driver, 20261231000042))
 			var n int
 			require.NoError(t, db.QueryRow("SELECT count(*) FROM ai_settings").Scan(&n))
 			require.Zero(t, n)
@@ -57,6 +57,7 @@ func TestAISettingsUpgrade(t *testing.T) {
 			require.Equal(t, 1, n)
 			require.NoError(t, db.QueryRow("SELECT count(*) FROM ai_secrets WHERE group_id=$1", a).Scan(&n))
 			require.Zero(t, n)
+			require.NoError(t, goose.Down(db, driver))
 			require.NoError(t, goose.Down(db, driver))
 		})
 	}
