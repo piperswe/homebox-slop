@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { initialTagParent, tagParentId } from "~~/lib/hierarchy-ui";
-  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isLiveAnswer, isRefusal } from "~~/lib/record-state";
   import { toast } from "@/components/ui/sonner";
   import MdiPencil from "~icons/mdi/pencil";
   import MdiDelete from "~icons/mdi/delete";
@@ -49,7 +49,7 @@
   const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 
   const unavailable = useUnavailableOffline(() => reload());
-  const { state, read, lost, retry } = useRecordState({ scopeCurrent: context.scopeCurrent });
+  const { state, read, checked, lost, retry } = useRecordState({ scopeCurrent: context.scopeCurrent });
   const {
     data: tag,
     pending,
@@ -59,7 +59,7 @@
     async (_nuxt, { signal }) => {
       const target = context.capture(tagId.value);
       if (!target.current()) return;
-      const result = await read(target.id, () => api.tags.get(target.id));
+      const result = await read(target.id, () => api.tags.get(target.id), signal);
       if (!target.current() || signal.aborted) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
@@ -75,10 +75,14 @@
     pending,
     async current => {
       const target = context.capture(tagId.value);
-      const result = await api.tags.get(target.id);
+      const response = await api.tags.get(target.id);
       if (!target.current()) throw new Error("Tag changed");
+      if (!current()) return undefined;
+      const result = checked(target.id, response);
+      // Nothing is left to wait for, and loading again could undo this answer.
+      if (isLiveAnswer(result)) unavailable({});
       if (isRefusal(result)) {
-        if (current()) lost(target.id, result);
+        lost(target.id, result);
         return undefined;
       }
       const data = unwrap(result);

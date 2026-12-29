@@ -102,7 +102,7 @@
       loading();
       await itemWrites.idle();
       if (!target.current() || signal.aborted) return;
-      const result = await read(target.id, () => api.items.get(target.id));
+      const result = await read(target.id, () => api.items.get(target.id), signal);
       if (!target.current() || signal.aborted) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {

@@ -27,18 +27,24 @@ const cleared: string[][] = [];
 const refreshed: string[][] = [];
 let scope = effectScope();
 
-function mockAsyncData<T>(key: MaybeRefOrGetter<string>, load: () => Promise<T>) {
+function mockAsyncData<T>(
+  key: MaybeRefOrGetter<string>,
+  load: (app: unknown, context: { signal: AbortSignal }) => Promise<T>
+) {
   const data = ref<T>();
   const pending = ref(false);
   const error = ref<unknown>();
   let generation = 0;
+  let request: AbortController | undefined;
   async function refresh() {
+    request?.abort();
+    request = new AbortController();
     const mine = ++generation;
     keys.push(toValue(key));
     pending.value = true;
     error.value = undefined;
     try {
-      const result = await load();
+      const result = await load(undefined, request);
       if (mine === generation) data.value = result;
     } catch (reason) {
       if (mine === generation) error.value = reason;

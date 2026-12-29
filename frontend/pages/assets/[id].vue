@@ -20,7 +20,10 @@
   const preferences = useViewPreferences();
   const auth = useAuthContext();
   const items = shallowRef<EntitySummary[]>([]);
-  const { state, loading, lost } = useRecordState({ validId: isAssetId });
+  const { state, loading, checked, lost } = useRecordState({
+    validId: isAssetId,
+    scope: () => JSON.stringify([auth.sessionVersion, preferences.value.collectionId]),
+  });
   let active: AbortController | undefined;
   let stopRecovery: (() => void) | undefined;
 
@@ -48,8 +51,9 @@
     try {
       const api = await app.runWithContext(() => useUserApi(collection));
       if (!current()) return;
-      const result = await api.assets.get(id, -1, -1, { signal });
+      const response = await api.assets.get(id, -1, -1, { signal });
       if (!current()) return;
+      const result = checked(id, response);
       if (result.error || !result.data) {
         lost(id, result);
         if (result.networkError) {

@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { canonicalRecordId, isAssetId, isRecordId, isRefusal, recordFailure, RecordError } from "./record-state";
+import {
+  canonicalRecordId,
+  createRefusalMemory,
+  isAssetId,
+  isLiveAnswer,
+  isRecordId,
+  isRefusal,
+  recordFailure,
+  RecordError,
+} from "./record-state";
 
 test.each([
   [{ status: 404 }, "missing"],
@@ -62,4 +71,36 @@ test("RecordError keeps the status and the network flag", () => {
   expect(error).toBeInstanceOf(Error);
   expect(recordFailure(error, true)).toBe("missing");
   expect(new RecordError("Failed", { networkError: true })).toMatchObject({ status: 0, networkError: true });
+});
+
+test("a kept copy does not bring back a refused record, but the server does", () => {
+  const memory = createRefusalMemory();
+  const kept = { status: 200, error: false, fromCache: true, data: "old" };
+  const live = { ...kept, fromCache: false, data: "new" };
+  // Without a refusal, a kept copy is what offline use is for.
+  expect(memory.check("a", kept)).toBe(kept);
+
+  memory.check("a", { status: 403, error: true });
+  expect(memory.check("a", kept)).toMatchObject({ error: true, networkError: true });
+  expect(memory.last("a")).toEqual({ status: 403 });
+  expect(memory.check("b", kept), "another record").toBe(kept);
+
+  // A failure says nothing about the record.
+  memory.check("a", { status: 500, error: true });
+  memory.check("a", { status: 502, error: true, networkError: true });
+  expect(memory.check("a", kept).error).toBe(true);
+
+  expect(memory.check("a", live)).toBe(live);
+  expect(memory.last("a")).toBeNull();
+  expect(memory.check("a", kept)).toBe(kept);
+});
+
+test.each([
+  [{ status: 200, error: false }, true],
+  [{ status: 404, error: true }, true],
+  [{ status: 200, error: false, fromCache: true }, false],
+  [{ status: 500, error: true }, false],
+  [{ status: 502, error: true, networkError: true }, false],
+])("%o counts as a live answer: %s", (response, expected) => {
+  expect(isLiveAnswer(response)).toBe(expected);
 });

@@ -9,8 +9,12 @@
 
   // All of the collection's items are loaded. The selector searches them by what it
   // shows, which the server would not do for an asset ID or a location.
+  // Kept copies are left out: an entry must not go to an item by a name it no longer has.
+  const closed = new AbortController();
+  onScopeDispose(() => closed.abort());
   const { results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
     immediate: true,
+    liveScope: { tenant: props.collection, signal: closed.signal, current: () => true },
   });
   const failed = computed(() => searchOutcome.value?.success === false);
   // Names repeat, and what this is for has to be the right one of them.

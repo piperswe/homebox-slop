@@ -46,7 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
-  import { canonicalRecordId, isRefusal } from "~~/lib/record-state";
+  import { canonicalRecordId, isLiveAnswer, isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
     middleware: ["auth"],
@@ -65,7 +65,7 @@
   const viewerDeletedIds = new Set<string>();
 
   const unavailable = useUnavailableOffline(() => reload());
-  const { state, read, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
+  const { state, read, checked, lost, retry } = useRecordState({ scopeCurrent: pageContext.scopeCurrent });
   const {
     data: location,
     pending,
@@ -74,7 +74,7 @@
     () => `location-detail:${viewKey.value}`,
     async (_nuxt, { signal }) => {
       const target = pageContext.capture(locationId.value);
-      const result = await read(target.id, () => api.items.getLocation(target.id));
+      const result = await read(target.id, () => api.items.getLocation(target.id), signal);
       if (!target.current() || signal.aborted) return;
       if (result) unavailable(result);
       if (!result || result.error || result.data?.id !== target.id) {
@@ -90,10 +90,14 @@
     pending,
     async current => {
       const target = pageContext.capture(locationId.value);
-      const result = await api.items.getLocation(target.id);
+      const response = await api.items.getLocation(target.id);
       if (!target.current()) throw new Error("Location changed");
+      if (!current()) return undefined;
+      const result = checked(target.id, response);
+      // Nothing is left to wait for, and loading again could undo this answer.
+      if (isLiveAnswer(result)) unavailable({});
       if (isRefusal(result)) {
-        if (current()) lost(target.id, result);
+        lost(target.id, result);
         return undefined;
       }
       const data = unwrap(result);

@@ -71,10 +71,10 @@
     data?.id === id && Array.isArray(data.fields);
 
   const unavailable = useUnavailableOffline(() => refresh());
-  const { state, read, lost } = useRecordState();
+  const { state, read, lost } = useRecordState({ scope: () => scopeKey.value });
   const { data: loaded, refresh } = useAsyncData(scopeKey, async (_nuxt, { signal }) => {
     const target = capture();
-    const result = await read(target.id, async () => (await target.client()).templates.get(target.id));
+    const result = await read(target.id, async () => (await target.client()).templates.get(target.id), signal);
     if (!target.current() || signal.aborted) return;
     if (result) unavailable(result);
     if (!result || result.error || !isTemplate(result.data, target.id)) {

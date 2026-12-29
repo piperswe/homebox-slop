@@ -1013,6 +1013,38 @@ test("a label template that loads after a retry is not loaded again over the des
   await expect(name).toHaveValue("Shelf label", { timeout: 20_000 });
 });
 
+test("a label template that was refused does not come back from a kept copy", async ({ page }) => {
+  const session = await register(page, "Designer");
+  await setSessionCookies(page, session);
+  const { id } = await send(page, session, "POST", "/label-templates", {
+    name: "Shelf label",
+    width: 62,
+    height: 29,
+    dpi: 300,
+    outputFormat: "png",
+  });
+  const record = `**/api/v1/label-templates/${id}`;
+  await page.route(record, refuse(403));
+  await page.goto(`/label-templates/${id}/edit`);
+  const again = page.getByRole("alert").getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.unroute(record);
+  const answered = Promise.withResolvers<void>();
+  await page.route(record, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } });
+    answered.resolve();
+  });
+  await again.click();
+  await answered.promise;
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("textbox", { name: "Template name" })).toHaveCount(0);
+  await page.unroute(record);
+  await again.click();
+  await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Shelf label");
+});
+
 test("a label template or asset lookup that fails can be tried again where it is", async ({ page }) => {
   await signIn(page);
   for (const [path, record, heading] of [
@@ -1169,6 +1201,79 @@ test.describe("a load by hand that is overtaken by the page's own", () => {
     });
   }
 
+  for (const [kind, path, heading] of [
+    ["tag", "", "Workshop"],
+    ["location", "", "Tool cupboard"],
+    ["location", "/edit", null],
+    ["template", "", "Power tool"],
+  ] as const) {
+    test(`${kind}${path}: a kept copy does not bring back what the server refused`, async ({ page }) => {
+      const ids = await signIn(page);
+      const record = (url: URL) => new RegExp(`^/api/v1/(entities|tags|templates)/${ids[kind]}$`).test(url.pathname);
+      const shown = heading
+        ? title(page, heading)
+        : page
+            .getByRole("main")
+            .getByLabel(/^\W*Name/)
+            .first();
+      await page.route(record, refuse(403));
+      await page.goto(`/${kind}/${ids[kind]}${path}`);
+      const again = page.getByRole("alert").getByRole("button", { name: "Try again" });
+      await expect(again).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      // What the service worker answers when the server takes too long.
+      await page.unroute(record);
+      const answered = Promise.withResolvers<void>();
+      await page.route(record, async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } });
+        answered.resolve();
+      });
+      await again.click();
+      await answered.promise;
+      await page.waitForTimeout(500);
+      await expect(again).toBeVisible();
+      await expect(shown).toHaveCount(0);
+      await page.unroute(record);
+      await again.click();
+      await expect(shown).toBeVisible();
+    });
+  }
+
+  test.describe("and by a pull", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    for (const kind of ["tag", "location"] as const) {
+      for (const outcome of ["found", "missing"] as const) {
+        test(`${kind}: ${outcome} by a pull is not undone when the connection is back`, async ({ page }) => {
+          const ids = await signIn(page);
+          const record = (url: URL) => new RegExp(`^/api/v1/(entities|tags)/${ids[kind]}$`).test(url.pathname);
+          await page.route(record, route => route.fulfill({ status: 502, body: "Bad gateway" }));
+          await page.goto(`/${kind}/${ids[kind]}`);
+          await expect(page.getByRole("alert").getByRole("button", { name: "Try again" })).toBeVisible();
+          await page.waitForLoadState("networkidle");
+          await page.unroute(record);
+          if (outcome === "missing") await page.route(record, refuse(404));
+          await pullToRefresh(page);
+          const name = kind === "tag" ? "Workshop" : "Tool cupboard";
+          const result = title(page, outcome === "found" ? name : `${kind === "tag" ? "Tag" : "Location"} not found`);
+          await expect(result).toBeVisible();
+          await page.waitForLoadState("networkidle");
+
+          await page.unroute(record);
+          await page.route(record, refuse(500));
+          const checked = page.waitForResponse("**/api/v1/status**");
+          await page.evaluate(() => {
+            window.dispatchEvent(new Event("offline"));
+            window.dispatchEvent(new Event("online"));
+          });
+          await checked;
+          await page.waitForTimeout(1_000);
+          await expect(result).toBeVisible();
+        });
+      }
+    }
+  });
+
   test("a record that a proxy keeps refusing is not asked for over and over", async ({ page }) => {
     const ids = await signIn(page);
     let reads = 0;
@@ -1251,6 +1356,31 @@ test.describe("a feature that is turned off", () => {
     await page.unroute(catalog);
     await alert.getByRole("button", { name: "Try again" }).click();
     await expect(alert).toHaveCount(0);
+
+    // An answer that does not say whether it is on is a failure too.
+    await page.route(catalog, refuse(403));
+    await page.route(/\/api\/v1\/groups\?live=1$/, async route => {
+      const { cablesEnabled: _, ...group } = await (await route.fetch()).json();
+      await route.fulfill({ json: group });
+    });
+    await page.goto("/cables");
+    await expect(alert).toBeVisible();
+    await expect(page.locator("[data-feature-off]")).toHaveCount(0);
+  });
+
+  test("no role is claimed when the answer does not name one", async ({ page }) => {
+    await signInWithout(page);
+    await page.route("**/api/v1/groups/members", async route => {
+      const rows = await (await route.fetch()).json();
+      await route.fulfill({ json: rows.map(({ role: _, ...row }: { role: string }) => row) });
+    });
+    const answered = page.waitForResponse("**/api/v1/groups/members");
+    await page.goto("/cables");
+    await answered;
+    const off = page.locator("[data-feature-off]");
+    await page.waitForTimeout(500);
+    await expect(off).toContainText("An owner of this collection can turn it on in Collection Settings.");
+    await expect(off.getByRole("link")).toBeVisible();
   });
 });
 
@@ -1275,6 +1405,13 @@ for (const [how, answer] of [
   [
     "came back as a login page",
     (route: Route) => route.fulfill({ contentType: "text/html", body: "<h1>Log in</h1>" }).catch(() => undefined),
+  ],
+  [
+    "came from a kept copy",
+    async (route: Route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), "x-hb-cache": "hit" } }).catch(() => undefined);
+    },
   ],
   ["came back broken", (route: Route) => route.fulfill({ json: { items: [null] } }).catch(() => undefined)],
 ] as const)

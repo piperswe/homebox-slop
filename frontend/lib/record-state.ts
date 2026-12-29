@@ -6,6 +6,11 @@ interface FailedResponse {
   networkError?: boolean;
 }
 
+interface RecordResponse extends FailedResponse {
+  error: boolean;
+  fromCache?: boolean;
+}
+
 /** A load failure that keeps what the page needs to explain it or to recover. */
 export class RecordError extends Error {
   readonly status: number;
@@ -55,6 +60,34 @@ export function recordFailure(response: FailedResponse | null | undefined, valid
  */
 export function isRefusal(response: FailedResponse): boolean {
   return !response.networkError && [401, 403, 404].includes(response.status ?? 0);
+}
+
+/** Whether the server itself has just said what this record is, or that it is not to be had. */
+export function isLiveAnswer(response: RecordResponse): boolean {
+  return isRefusal(response) || (!response.error && !response.fromCache);
+}
+
+/**
+ * Remembers that the server refused a record. The copy that the service worker kept
+ * from before must not bring it back; only the server itself can.
+ */
+export function createRefusalMemory() {
+  let refused: { key: string; status?: number } | null = null;
+  return {
+    /** The answer to go by for `key`, which names the record, its collection and the session. */
+    check<T extends RecordResponse>(key: string, response: T): T {
+      if (isRefusal(response)) refused = { key, status: response.status };
+      else if (refused?.key === key) {
+        if (response.fromCache) return { ...response, error: true, networkError: true };
+        if (!response.error) refused = null;
+      }
+      return response;
+    },
+    /** How the server refused `key`, if that is the last thing it said about it. */
+    last(key: string): FailedResponse | null {
+      return refused?.key === key ? { status: refused.status } : null;
+    },
+  };
 }
 
 /** The RecordError behind an error from useAsyncData, which wraps what its handler throws. */

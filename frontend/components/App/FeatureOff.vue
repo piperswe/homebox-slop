@@ -23,7 +23,8 @@
         const response = await api.group.getMembers(id, request.signal);
         if (request.signal.aborted || response.error || response.fromCache || !Array.isArray(response.data)) return;
         const self = response.data.find(member => member.id === auth.user?.id);
-        if (self) role.value = self.role === "owner" ? "owner" : "member";
+        if (self?.role === "owner") role.value = "owner";
+        else if (self?.role === "user") role.value = "member";
       } catch (error) {
         if (!request.signal.aborted) console.error("Role lookup failed", error);
       }

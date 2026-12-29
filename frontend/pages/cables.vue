@@ -182,6 +182,7 @@
   async function whyRefused(group: string) {
     const response = await api.group.get(group, true).catch(() => null);
     if (!response || response.error || response.fromCache || response.data?.id !== group) return "failed";
+    if (typeof response.data.cablesEnabled !== "boolean") return "failed";
     return response.data.cablesEnabled ? "denied" : "off";
   }
 
