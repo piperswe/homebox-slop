@@ -7295,7 +7295,7 @@ export interface ExternalAttachmentRequest {
 }
 
 export interface ValidateErrorResponse {
-  code: string;
+  code?: string | null;
   error: string;
   fields: string;
 }

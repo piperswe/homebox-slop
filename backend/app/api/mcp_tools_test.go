@@ -533,18 +533,21 @@ func TestMCPReportingAndDates(t *testing.T) {
 	o.fails("items_update", map[string]any{"id": nested, "purchaseDate": "last spring"}, "invalid date")
 
 	type bucket struct {
-		Label string  `json:"label"`
-		Total float64 `json:"total"`
+		Label  string  `json:"label"`
+		Total  float64 `json:"total"`
+		Priced int     `json:"pricedCount"`
 	}
 	var summary struct {
 		Matched    int      `json:"matched"`
+		Priced     int      `json:"priced"`
 		ByLocation []bucket `json:"byLocation"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(o.ok("reporting_spend_summary", map[string]any{
 		testMCPValuationLocationIDs: []any{garage}, "startDate": "2025-01-01",
 	})), &summary))
 	assert.Equal(t, 1, summary.Matched)
-	assert.Equal(t, []bucket{{Label: "Garage", Total: 10}}, summary.ByLocation)
+	assert.Equal(t, []bucket{{Label: "Garage", Total: 10, Priced: 1}}, summary.ByLocation)
+	assert.Equal(t, 1, summary.Priced)
 
 	o.fails("reporting_spend_summary", map[string]any{"startDate": "yesterday"}, "startDate")
 	o.fails("group_statistics_purchase_price", map[string]any{"end": "tomorrow"}, "end")

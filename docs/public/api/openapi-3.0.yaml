@@ -24466,6 +24466,8 @@ components:
       properties:
         code:
           type: string
+          x-omitempty: true
+          nullable: true
         error:
           type: string
         fields:

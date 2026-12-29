@@ -326,7 +326,7 @@ function itemValue(item: InventoryItem) {
                 v-if="itemUrl(item)"
                 type="button"
                 class="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Homebox"
+                title="Open in HomeBox"
                 @click="openLink(itemUrl(item))"
               >
                 <ExternalLink class="h-3.5 w-3.5" />
@@ -421,7 +421,7 @@ function itemValue(item: InventoryItem) {
                 v-if="itemUrl(item)"
                 type="button"
                 class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Homebox"
+                title="Open in HomeBox"
                 @click="openLink(itemUrl(item))"
               >
                 <ExternalLink class="h-3.5 w-3.5" />

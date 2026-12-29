@@ -11,11 +11,15 @@ export interface SpendBucket {
   label: string;
   total: number;
   count: number;
+  /** How many of the items have a recorded price. */
+  pricedCount?: number;
 }
 
 export interface SpendSummary {
   scanned: number;
   matched: number;
+  /** How many of the matching items have a recorded price. */
+  priced?: number;
   totalSpend: number;
   byVendor: SpendBucket[];
   byLocation: SpendBucket[];

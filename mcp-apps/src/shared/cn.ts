@@ -10,6 +10,17 @@ export function knownPrice(item: { purchasePrice?: number; purchasePriceKnown?: 
   return item.purchasePrice || (item.purchasePriceKnown ? 0 : null);
 }
 
+type Total =
+  | { total: number; count: number; pricedCount?: number }
+  | { totalSpend: number; matched: number; priced?: number };
+
+/** The sum of several prices, or null when none of the items has one. No items at all cost 0. */
+export function knownTotal(sum: Total): number | null {
+  const [total, count, priced] =
+    "total" in sum ? [sum.total, sum.count, sum.pricedCount] : [sum.totalSpend, sum.matched, sum.priced];
+  return count > 0 && priced === 0 ? null : total;
+}
+
 /** An amount, or a dash when it is not known. */
 export function formatMoney(value: number | null | undefined, currency = "USD"): string {
   if (value == null) return "—";

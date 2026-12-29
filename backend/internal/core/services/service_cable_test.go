@@ -906,6 +906,19 @@ func TestCableSpoolCut(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "reversal", after.Movements[0].Operation)
 			require.Equal(t, stock.Movements[0].ID, *after.Movements[0].CorrectsID)
+
+			// The whole price goes to the lead, and the 0 left on the spool is a known price.
+			all := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: after.Revision, Source: "Ruler", Name: "Rest", LengthMM: 10000}
+			allPlan, err := e.CutCable(ctx, g.ID, item.ID, all, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.Zero(t, allPlan.Spool.Purchase)
+			all.Confirm = &allPlan
+			_, err = e.CutCable(ctx, g.ID, item.ID, all, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.Zero(t, f.client.Entity.GetX(ctx, item.ID).PurchasePrice)
+			require.True(t, f.client.Entity.GetX(ctx, item.ID).GaragePurchasePriceKnown)
+			require.True(t, f.client.Entity.GetX(ctx, all.LeadID).GaragePurchasePriceKnown)
+			require.False(t, f.client.Entity.GetX(ctx, all.LeadID).GarageSalePriceKnown)
 		})
 	}
 }
@@ -1021,6 +1034,22 @@ func TestCableBatch(t *testing.T) {
 				require.InDelta(t, 10, purchase, 0.0001)
 				require.InDelta(t, 8.11, market, 0.0001)
 				require.InDelta(t, 7.99, sold, 0.0001)
+			}
+			for _, known := range []bool{true, false} {
+				free, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Free lot", Quantity: 2})
+				require.NoError(t, err)
+				require.NoError(t, f.client.Entity.UpdateOneID(free.ID).SetGaragePurchasePriceKnown(known).Exec(ctx))
+				split := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
+				plan, err := e.BatchCables(ctx, g.ID, free.ID, split, true, f.svc.Currencies)
+				require.NoError(t, err)
+				split.Confirm = &plan
+				_, err = e.BatchCables(ctx, g.ID, free.ID, split, true, f.svc.Currencies)
+				require.NoError(t, err)
+				for _, row := range plan.Rows {
+					unit := f.client.Entity.GetX(ctx, row.ID)
+					require.Equal(t, known, unit.GaragePurchasePriceKnown)
+					require.False(t, unit.GarageSalePriceKnown)
+				}
 			}
 		})
 	}

@@ -300,7 +300,11 @@ func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent
 	if !split {
 		return nil
 	}
-	if err := applyAllocation(ctx, db, gid, target, amount, decimals); err != nil {
+	known := knownPrices{
+		purchase: src.GaragePurchasePriceKnown || src.PurchasePrice != 0,
+		sold:     src.GarageSalePriceKnown || src.SoldPrice != 0,
+	}
+	if err := applyAllocation(ctx, db, gid, target, amount, known, decimals); err != nil {
 		return err
 	}
 	for _, photo := range u.Photos {
