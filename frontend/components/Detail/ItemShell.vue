@@ -895,7 +895,7 @@
   );
   const missingDetails = computed(() => [
     ...missingRows(itemDetails.value, "custom-fields"),
-    ...(vehicle.value || baseTabs.value.some(tab => tab.id === "financial") ? [] : missingFinancial.value),
+    ...(vehicle.value || financialShown.value || recordsShown.value ? [] : missingFinancial.value),
   ]);
 
   onViewerAttachmentDeleted(target => {
@@ -1067,11 +1067,22 @@
     if (!asked.has("equipment") && !records.value?.equipment) return false;
     return tracked || cablePanelShown.value;
   });
-  const ownershipShown = computed(() => {
+  // The Ownership tab holds the money details and the ownership records. An item
+  // can have either without the other.
+  const financialShown = computed(() => asked.has("financial") || financialGroups.value.some(group => group.shown));
+  const recordsShown = computed(() => {
     if (!context.value || vehicle.value || !single.value) return false;
     if (records.value?.ownership) return true;
     return garageEnabled.value && (cablePage.value || asked.has("ownership"));
   });
+  // A link that names only the tab gets the records if nothing else is in it.
+  watch(
+    () => asked.has("ownershipTab") && !!context.value && !financialShown.value,
+    empty => {
+      if (empty) asked.add("ownership");
+    },
+    { immediate: true, flush: "sync" }
+  );
   const issuesShown = computed(() => {
     const detail = context.value;
     if (detail?.garage.hasIssueHistory) return true;
@@ -1096,7 +1107,7 @@
       cable: detail.canSetupCable || lot,
       wheels: garage && single.value && active.value && !wheels.value?.panelVisible,
       equipment: garage && single.value && !equipmentShown.value,
-      ownership: garage && single.value && !ownershipShown.value,
+      ownership: garage && single.value && !recordsShown.value,
       issues: ordinary && detail.canCreateIssue && !issuesShown.value,
       plans: garage && single.value && active.value && !plansShown.value,
     };
@@ -1108,19 +1119,21 @@
       { id: "overview", label: "global.overview" },
       { id: "attachments", label: "items.attachments" },
     ];
-    if (asked.has("financial") || financialGroups.value.some(group => group.shown)) {
-      result.push({ id: "financial", label: "detail_tabs.financial" });
+    if (financialShown.value || recordsShown.value) {
+      result.push({ id: "ownership", label: "garage.tabs.ownership" });
     }
     if (equipmentShown.value) result.push({ id: "equipment", label: "detail_tabs.equipment" });
-    if (ownershipShown.value) result.push({ id: "ownership", label: "garage.tabs.ownership" });
     if (contentsItem.value === itemId.value) result.push({ id: "contents", label: "detail_tabs.contents" });
     return result;
   });
 
   // Sections a link can name although this item has nothing to show there.
-  const missingSections = computed<SetupChoice[]>(() => {
-    if (!context.value || context.value.profile === "vehicle") return [];
-    const missing: SetupChoice[] = [];
+  const missingSections = computed<string[]>(() => {
+    if (context.value?.profile === "vehicle") return [];
+    const missing: string[] = [];
+    if (!financialShown.value) missing.push("financial", "purchase", "valuation");
+    if (!recordsShown.value) missing.push("warranties");
+    if (!context.value) return missing;
     if (!plansShown.value || !garageEnabled.value) missing.push("plans");
     if (context.value.profile !== "ordinary") return missing;
     // A reader still finds the ports that a device already has.
@@ -1136,13 +1149,14 @@
     inventory: baseTabs.value
       .map(tab => tab.id)
       .filter((tab): tab is DetailFeatures["inventory"][number] =>
-        ["financial", "equipment", "ownership", "contents"].includes(tab)
+        ["ownership", "equipment", "contents"].includes(tab)
       ),
   }));
   const detailTabs = computed(() => {
     if (snapshot.value) return baseTabs.value;
     const labels: Partial<Record<ItemTab, string>> = {
-      files: "detail_tabs.files",
+      files: "items.attachments",
+      service: "global.maintenance",
       testing: "detail_tabs.testing",
       specifications: "detail_tabs.specifications",
       compatibility: "detail_tabs.compatibility",
@@ -1160,12 +1174,12 @@
   const target = computed(() => {
     const link = resolveItemLink(route.fullPath, features.value);
     if (snapshot.value && (hasNested.value || !detailTabs.value.some(tab => tab.id === link.tab))) {
-      return { ...link, tab: "overview" as const, unavailable: true, focus: undefined };
+      return { ...link, tab: "overview" as const, unavailable: true, focus: undefined, anchor: undefined };
     }
     return link;
   });
   const selectedTab = computed(() => target.value.tab);
-  const anchorTab = computed(() => target.value.focus && target.value.tab);
+  const anchorTab = computed(() => target.value.anchor && target.value.tab);
   const shareUrl = computed(
     () => new URL(router.resolve(itemPath(route.fullPath, itemId.value)).href, window.location.origin).href
   );
@@ -1241,9 +1255,11 @@
     { flush: "post" }
   );
 
+  // Saving something reloads the item. That must not scroll the page again.
+  let scrolledSection: string | undefined;
   watch(
     [
-      () => route.hash,
+      () => target.value.anchor,
       anchorTab,
       selectedTab,
       hasNested,
@@ -1253,13 +1269,17 @@
       financialGroups,
     ],
     ([hash, targetTab, selected, nested], _, onCleanup) => {
-      if (!item.value || !targetTab || nested || targetTab !== selected) return;
+      if (!hash || targetTab !== selected) scrolledSection = undefined;
+      if (!item.value || !hash || !targetTab || nested || targetTab !== selected) return;
+      const section = target.value.focus ? undefined : hash;
+      if (section && section === scrolledSection) return;
       // Reka updates the native hidden attribute after the selected value changes.
       const frame = requestAnimationFrame(() => {
         const target = document.getElementById(hash.slice(1));
         if (!target || target.closest("[hidden]")) return;
         if (hash === "#cable-profile") target.focus({ preventScroll: true });
         target.scrollIntoView({ block: "start" });
+        scrolledSection = section;
       });
       onCleanup(() => cancelAnimationFrame(frame));
     },
@@ -1942,14 +1962,6 @@
         <OwnershipPanel v-if="vehicle && opened.has('files')" mode="documents" :item-id="itemId" show-offline />
       </TabsContent>
 
-      <TabsContent
-        v-if="!hasNested && detailTabs.some(tab => tab.id === 'financial')"
-        value="financial"
-        class="space-y-4"
-      >
-        <FinancialDetails />
-      </TabsContent>
-
       <TabsContent v-if="equipmentShown && opened.has('equipment')" value="equipment" class="space-y-4">
         <CablePanel
           v-if="cablePanelShown"
@@ -1996,11 +2008,16 @@
           @changed="meterChanged"
         />
       </TabsContent>
-      <TabsContent v-if="ownershipShown && opened.has('ownership')" value="ownership">
+      <TabsContent
+        v-if="!vehicle && ((financialShown && !hasNested) || (recordsShown && opened.has('ownership')))"
+        value="ownership"
+        class="space-y-4"
+      >
+        <FinancialDetails v-if="!hasNested" />
         <OwnershipPanel
-          v-if="single"
-          class="mt-6"
+          v-if="recordsShown && opened.has('ownership')"
           :item-id="itemId"
+          :requested="target.section"
           :show-offline="garageNavigation.enabled.value"
           @item-changed="reload"
         />

@@ -1,7 +1,9 @@
 import type { ItemDetailContext } from "./api/types/data-contracts";
 
-const vehicleTabs = ["overview", "service", "issues", "equipment", "usage", "ownership", "files", "more"] as const;
-const inventoryTabs = ["financial", "equipment", "ownership", "contents"] as const;
+// Every kind of item starts with the same tabs in the same order, and then has
+// what only that kind has.
+const vehicleTabs = ["overview", "files", "service", "issues", "ownership", "equipment", "usage", "more"] as const;
+const inventoryTabs = ["ownership", "equipment", "contents"] as const;
 export type ItemTab =
   | (typeof vehicleTabs)[number]
   | (typeof inventoryTabs)[number]
@@ -14,7 +16,7 @@ export type ItemTab =
 export type DetailFeatures = {
   profile: ItemDetailContext["profile"];
   issues: boolean;
-  /** Sections of a shown tab that this item cannot have. */
+  /** Sections of a shown tab that this item does not have. */
   missingSections?: readonly string[];
   inventory: readonly (typeof inventoryTabs)[number][];
   cable?: { spool: boolean; testing: boolean; compatibility: boolean };
@@ -23,19 +25,16 @@ export type DetailFeatures = {
 export function itemTabs(features: DetailFeatures): ItemTab[] {
   if (features.profile === "vehicle") return [...vehicleTabs];
   if (features.profile === "conflict") return ["overview"];
-  const tabs: ItemTab[] = ["overview"];
   const cable = features.profile === "cable";
+  const tabs: ItemTab[] = ["overview", cable ? "files" : "attachments", "maintenance"];
+  if (features.issues) tabs.push("issues");
+  tabs.push(...inventoryTabs.filter(tab => features.inventory.includes(tab)));
   if (cable) {
     tabs.push("specifications");
     if (features.cable?.testing) tabs.push("testing");
     if (features.cable?.compatibility) tabs.push("compatibility");
     if (features.cable?.spool) tabs.push("stock");
-    if (features.issues) tabs.push("issues");
   }
-  tabs.push(cable ? "files" : "attachments");
-  tabs.push(...inventoryTabs.filter(tab => features.inventory.includes(tab)));
-  if (!cable && features.issues) tabs.push("issues");
-  tabs.push("maintenance");
   return tabs;
 }
 
@@ -56,6 +55,12 @@ const anchors: Record<string, Destination> = {
   "#garage-ownership": { tab: "ownership", section: "warranties" },
   "#cable-profile": { tab: "specifications" },
 };
+/** The part of the page that a section of the Ownership tab scrolls to. */
+const sectionAnchors: Record<string, string> = {
+  purchase: "#purchase-details",
+  valuation: "#market-value-details",
+  warranties: "#garage-ownership",
+};
 
 function alias(value: string, features: DetailFeatures, tabs: ItemTab[]): Destination | undefined {
   if (features.profile === "vehicle") {
@@ -64,12 +69,11 @@ function alias(value: string, features: DetailFeatures, tabs: ItemTab[]): Destin
       case "imports":
       case "contents":
         return { tab: "more", section: value };
-      case "financial":
-        return { tab: "ownership", section: "financial" };
       case "maintenance":
         return { tab: "service" };
     }
   }
+  if (value === "financial") return { tab: "ownership", section: "financial" };
   if (value === "service" && tabs.includes("maintenance")) return { tab: "maintenance" };
   if (value === "equipment" && features.profile === "cable" && !tabs.includes("equipment"))
     return { tab: "specifications" };
@@ -98,8 +102,6 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
   const service = features.profile === "vehicle" ? "service" : "maintenance";
   let hint = anchors[hash];
   if (hash === "#cable-profile" && features.profile === "ordinary") hint = { tab: "equipment", section: "cable" };
-  if (features.profile !== "vehicle" && ["#purchase-details", "#market-value-details"].includes(hash))
-    hint = { tab: "financial" };
   const fallback: Destination = {
     tab:
       /\/garage\/[^/]+\/?$/.test(path) && features.profile === "ordinary" && features.issues && !requested.length
@@ -119,17 +121,29 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     (!!records.length && (!record || tab !== service)) ||
     (!supplied.length && !!implied && tab === target.tab && !allowed?.includes(implied)) ||
     (!!supplied.length && (supplied.length !== 1 || !allowed?.includes(supplied[0]!)));
+  const shown = section && allowed?.includes(section) ? section : undefined;
   return {
     tab,
-    section: section && allowed?.includes(section) ? section : undefined,
+    section: shown,
     record: tab === service ? record : undefined,
     unavailable,
     focus: hint?.tab === tab ? hash : undefined,
+    /** Where to scroll: the anchor in the address, or that of the section. */
+    anchor: hint?.tab === tab ? hash : tab === "ownership" && shown ? sectionAnchors[shown] : undefined,
   };
 }
 
 /** What an ordinary item keeps out of sight until it has records or a link asks for it. */
-export type OptionalSection = "financial" | "equipment" | "ownership" | "issues" | "cable" | "wheels" | "plans";
+export type OptionalSection =
+  | "financial"
+  | "equipment"
+  | "ownership"
+  /** The tab with the money details and the ownership records, whichever the item has. */
+  | "ownershipTab"
+  | "issues"
+  | "cable"
+  | "wheels"
+  | "plans";
 
 /** What the "Set up this item as" dialog can offer. */
 export type SetupChoice = "vehicle" | "cable" | "wheels" | "equipment" | "ownership" | "issues" | "plans";
@@ -141,8 +155,11 @@ export function requestedSections(fullPath: string): OptionalSection[] {
   const [tab] = tabs;
   const [section] = query.getAll("section");
   const asked: OptionalSection[] = [];
-  if (tabs.length === 1 && (tab === "financial" || tab === "equipment" || tab === "ownership" || tab === "issues"))
-    asked.push(tab);
+  if (tabs.length === 1 && (tab === "financial" || tab === "equipment" || tab === "issues")) asked.push(tab);
+  if (tabs.length === 1 && tab === "ownership") {
+    if (section === "financial" || section === "purchase" || section === "valuation") asked.push("financial");
+    else asked.push(section === "warranties" ? "ownership" : "ownershipTab");
+  }
   if (!tabs.length && /\/garage\/[^/]+\/?$/.test(path)) asked.push("issues");
   if (tab === "equipment" && section === "wheels") asked.push("wheels");
   if ((tab === "maintenance" || tab === "service") && section === "plans") asked.push("plans");
