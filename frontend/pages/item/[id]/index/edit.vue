@@ -69,6 +69,7 @@
     type ProductBarcode,
   } from "~~/lib/product-barcode";
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
+  import { asRecordError, isRecordId, recordFailure, RecordError } from "~~/lib/record-state";
   import { itemWrites } from "~~/lib/serial-queue";
 
   const { t } = useI18n();
@@ -82,6 +83,7 @@
   });
 
   const props = defineProps<{ adaptiveContext: ItemDetailContext }>();
+  const emit = defineEmits<{ missing: [] }>();
   const { readOnly } = useGarageContext();
   let pristine = "";
   let originalSerial = "";
@@ -132,31 +134,46 @@
   const formToken = Symbol("edit-form");
   // The last upload finished before each fetch of the item began.
   const uploadSeqAtFetch = new WeakMap<EntityOut, number>();
-  async function loadDraft() {
-    const result = await api.items.editDraft(itemId.value, groupId, editorRequest.signal);
-    if (result.error || result.data.item.id !== itemId.value || editorRequest.signal.aborted)
-      throw new Error(t("items.toast.failed_load_item"));
+  async function loadDraft(signal: AbortSignal) {
+    const result = await api.items.editDraft(itemId.value, groupId, signal);
+    if (result.error || result.data.item.id !== itemId.value || signal.aborted)
+      throw new RecordError(t("items.toast.failed_load_item"), result);
     if (result.data.canEditVehicle || setupVehicle) {
-      const options = await api.garage.definitions(groupId, editorRequest.signal);
-      if (options.error || editorRequest.signal.aborted) throw new Error(t("garage.load_error"));
+      const options = await api.garage.definitions(groupId, signal);
+      if (options.error || signal.aborted) throw new RecordError(t("garage.load_error"), { ...options, status: 0 });
       definitions.value = options.data;
     }
     draft.value = result.data;
     return { ...result, data: { ...result.data.item, serialNumber: result.data.item.serialNumber ?? "" } };
   }
-  const unavailable = useUnavailableOffline(() => refresh());
+  const unavailable = useUnavailableOffline(
+    () => {
+      // Never over a form that has loaded meanwhile.
+      if (!item.value) void refresh();
+    },
+    () => requestPending.value
+  );
   const {
     data: nullableItem,
     refresh,
     pending: requestPending,
     error: draftError,
-  } = useAsyncData(async () => {
+  } = useAsyncData(async (_nuxt, request) => {
     const target = pageContext.capture(itemId.value);
+    // Also once a newer load, by hand or by itself, has taken this one's place.
+    const signal = AbortSignal.any([editorRequest.signal, request.signal]);
     await itemWrites.idle();
-    if (!target.current()) return;
+    if (!target.current() || signal.aborted) return;
     const uploadSeq = uploader.stored.value?.seq ?? 0;
-    const result = await loadDraft();
-    if (!target.current()) return;
+    const result = await loadDraft(signal).catch(error => {
+      if (error instanceof RecordError && target.current() && !signal.aborted) {
+        unavailable(error);
+        // The page around this form still shows the item, which was deleted meanwhile.
+        if (recordFailure(error, true) === "missing") emit("missing");
+      }
+      throw error;
+    });
+    if (!target.current() || signal.aborted) return;
     if (unavailable(result)) return;
     const { data, error } = result;
     if (error || data?.id !== target.id) {
@@ -180,6 +197,8 @@
     uploadSeqAtFetch.set(data, uploadSeq);
     return data;
   });
+
+  const draftFailure = computed(() => recordFailure(asRecordError(draftError.value), isRecordId(itemId.value)));
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
 
@@ -1004,7 +1023,12 @@
 </script>
 
 <template>
-  <DetailStatus v-if="!item || draftError" :failed="!!draftError" @retry="refresh()" />
+  <DetailStatus
+    v-if="!item || draftError"
+    record="item"
+    :state="draftError ? draftFailure : 'loading'"
+    @retry="refresh()"
+  />
   <div v-else-if="item" class="pb-8">
     <ItemAttachmentMetadataEditor
       :entity-id="itemId"

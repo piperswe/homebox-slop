@@ -630,7 +630,6 @@
         "tips": "Patarimai",
         "tips_sub": "Paieškos patarimai",
         "toast": {
-            "asset_not_found": "Objektas nerastas",
             "attachment_deleted": "Priedas ištrintas",
             "attachment_too_large": "Pridedamas per didelis failas: jis viršija serverio įkėlimo dydžio limitą",
             "attachment_updated": "Priedas atnaujintas",

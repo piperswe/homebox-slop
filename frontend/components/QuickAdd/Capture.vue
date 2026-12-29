@@ -115,7 +115,7 @@
   import { toast } from "@/components/ui/sonner";
   import { Button } from "~/components/ui/button";
   import { useDialog } from "~/components/ui/dialog-provider";
-  import { quickAddScannerCamera } from "~/lib/camera/handoff";
+  import { scannerCamera } from "~/lib/camera/handoff";
   import { useCameraCapture } from "~/composables/use-camera-capture";
   import type { QuickAdd } from "~/composables/use-quick-add";
   import { MAX_PHOTOS } from "~/lib/quick-add/session";
@@ -134,7 +134,7 @@
   const { status } = camera;
   const videoElement = camera.video;
   const canRetry = computed(
-    () => !quickAddScannerCamera.scanning.value && !["idle", "starting", "unsupported"].includes(status.value)
+    () => !scannerCamera.scanning.value && !["idle", "starting", "unsupported"].includes(status.value)
   );
 
   const blocked = computed(() => saving.value || unresolved.value.length > 0);
@@ -228,7 +228,7 @@
   );
   let unregister: (() => Promise<void>) | undefined;
   onMounted(() => {
-    unregister = quickAddScannerCamera.register({ pause: camera.stop, resume: () => void camera.start() });
+    unregister = scannerCamera.register({ pause: camera.stop, resume: () => void camera.start() });
   });
   onBeforeUnmount(() => void unregister?.());
 </script>

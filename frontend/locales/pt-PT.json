@@ -522,7 +522,6 @@
         "tips": "Dicas",
         "tips_sub": "Dicas de Pesquisa",
         "toast": {
-            "asset_not_found": "Ativo não encontrado",
             "attachment_deleted": "Anexo eliminado",
             "attachment_updated": "Anexo atualizado",
             "attachment_uploaded": "Anexo carregado",
@@ -597,7 +596,6 @@
         "no_results": "Nenhuma Localização Encontrada",
         "toast": {
             "failed_delete_location": "Falha ao eliminar localização",
-            "failed_load_location": "Falha ao carregar localização",
             "failed_update_location": "Falha ao atualizar localização",
             "location_deleted": "Localização eliminada",
             "location_updated": "Localização atualizada"
@@ -751,9 +749,6 @@
         "import_export_sub": "Importar e exportar o seu inventário de/para um ficheiro CSV. Útil para migração entre instâncias do Homebox.",
         "reports": "Relatórios",
         "reports_set": {
-            "asset_labels": "Etiquetas de ID do Ativo",
-            "asset_labels_button": "Gerador de Etiquetas",
-            "asset_labels_sub": "Gera um PDF imprimível de etiquetas para um conjunto de IDs de Activos. Estas não são específicas do seu inventário por isso pode imprimi-las com antecedência e aplicar as mesmas ao inventário quando o receber.",
             "bill_of_materials": "Lista de Materiais",
             "bill_of_materials_button": "Gerar Lista de Materiais",
             "bill_of_materials_sub": "Gera um ficheiro CSV (Valores Separados por Vírgulas) que pode ser importado para uma folha de cálculo. Isto é um resumo do seu inventário com a informação do item e do preço."

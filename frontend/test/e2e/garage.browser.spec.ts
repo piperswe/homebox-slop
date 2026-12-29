@@ -272,7 +272,7 @@ test("switches collections without exposing a vehicle from the previous collecti
   const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
   await collectionPicker.click();
   await page.getByRole("option", { name: "Other Garage collection" }).click();
-  await expect(page.getByRole("alert")).toContainText("Failed to load item");
+  await expect(page.getByRole("heading", { name: "Item not found", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toHaveCount(0);
   await expect(connectors).toHaveCount(0);
   await collectionPicker.click();

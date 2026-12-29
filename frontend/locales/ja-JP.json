@@ -435,7 +435,6 @@
           "type_text": "テキスト"
         },
         "header": {
-          "back": "ラベルテンプレートに戻る",
           "name_label": "ラベルテンプレート名",
           "test_print": "テスト印刷",
           "test_print_hint": "プレビュー用のアイテムのラベルをサーバーのラベルプリンターで1枚印刷します",
@@ -463,7 +462,6 @@
           "text": "テキスト",
           "title": "レイヤー"
         },
-        "not_found": "テンプレートが見つかりません",
         "preview": {
           "no_item_selected": "アイテムが選択されていません",
           "pick_item": "アイテムを選択…",
@@ -1049,7 +1047,6 @@
     "tips": "ヒント",
     "tips_sub": "検索に関するヒント",
     "toast": {
-      "asset_not_found": "Assetがありません",
       "attachment_deleted": "添付ファイルを削除しました",
       "attachment_too_large": "添付ファイルが大きすぎます：サーバーのアップロードサイズの上限を超えています",
       "attachment_updated": "添付ファイルを更新",
@@ -1069,7 +1066,6 @@
       "failed_save": "アイテム設定の保存に失敗しました",
       "failed_save_no_location": "アイテム設定の保存に失敗しました: ロケーションを選択してください",
       "failed_search_items": "アイテム検索に失敗しました",
-      "failed_to_load_asset": "Assetを読み込みできませんでした",
       "failed_update_attachment": "添付ファイルの更新に失敗しました",
       "failed_upload_attachment": "添付ファイルのアップロードに失敗しました",
       "item_deleted": "アイテムを削除しました",
@@ -1132,7 +1128,6 @@
     "no_results": "ロケーションがありません",
     "toast": {
       "failed_delete_location": "ロケーションを削除できませんでした",
-      "failed_load_location": "ロケーションを読み込みできませんでした",
       "failed_update_location": "ロケーションを更新できませんでした",
       "location_deleted": "ロケーションを削除しました",
       "location_updated": "ロケーションを更新しました"
@@ -1495,21 +1490,8 @@
       "import_sub": "Homebox標準のCSV形式をインポートします。'<code>'HB.import_ref'</code>' 列がない場合、インベントリ内の既存のアイテムは'<b>'上書きされず'</b>'、新しいアイテムが追加されるだけです。'<code>'HB.import_ref'</code>' 列がある行は、同じimport_refを持つ既存のアイテムがあれば、そのアイテムにマージされます。"
     },
     "import_export_sub": "インベントリをCSVファイルにエクスポートしたり、CSVファイルからインポートしたりします。インベントリを新しいHomeboxへ移行するときに便利です。",
-    "labels": "ラベル",
-    "labels_set": {
-      "batch": "一括印刷",
-      "batch_button": "一括印刷",
-      "batch_sub": "複数のアイテムまたはロケーションを選び、テンプレートを指定して、ラベルプリンター、PDF、またはシートに印刷します。",
-      "templates": "ラベルテンプレート",
-      "templates_button": "ラベルテンプレートを開く",
-      "templates_sub": "ラベル用紙に合わせて、テキスト、データフィールド、バーコード、画像を使ったラベルをデザインします。"
-    },
-    "labels_sub": "ラベルテンプレートをデザインして、アイテムやロケーションのラベルを印刷します。",
     "reports": "レポート",
     "reports_set": {
-      "asset_labels": "Asset IDラベル",
-      "asset_labels_button": "ラベルジェネレーター",
-      "asset_labels_sub": "ラベルテンプレートを使って、指定した範囲のAsset IDのラベルを印刷します。あらかじめ印刷しておけば、アイテムが届いたときにそのまま貼り付けられます。",
       "bill_of_materials": "部品表（BOM）",
       "bill_of_materials_button": "BOMを生成",
       "bill_of_materials_sub": "表計算ソフトにインポートできるCSV（カンマ区切り）ファイルを生成します。基本的なアイテム情報と価格情報を含む、インベントリの概要です。"
@@ -1558,7 +1540,6 @@
     "tag_delete_confirm": "このタグを削除しますか？操作は取り消せません。",
     "toast": {
       "failed_delete_tag": "タグを削除できませんでした",
-      "failed_load_tag": "タグを読み込みできませんでした",
       "failed_update_tag": "タグを更新できませんでした",
       "tag_deleted": "タグを削除しました",
       "tag_updated": "タグを更新しました"

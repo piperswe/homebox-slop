@@ -543,7 +543,6 @@
         "tips": "Şîret",
         "tips_sub": "Şîretên lêgerînê",
         "toast": {
-            "asset_not_found": "Sermaye nehat dîtin",
             "attachment_deleted": "Pêvek hate jêbirin",
             "attachment_updated": "Pêvek hate nûkirin",
             "attachment_uploaded": "Pêvek hate barkirin",
@@ -621,7 +620,6 @@
         "show_items": "Tiştan nîşan bide",
         "toast": {
             "failed_delete_location": "Jêbirina cihê bi ser neket",
-            "failed_load_location": "Barkirina cihê bi ser neket",
             "failed_update_location": "Nûkirina cihê bi ser neket",
             "location_deleted": "Cih hate jêbirin",
             "location_updated": "Cih hate nûkirin"
@@ -796,7 +794,6 @@
         "tag_delete_confirm": "Tu piştrastî dixwazî vê etîketê jê bibî? Ev kiryar nayê vegerandin.",
         "toast": {
             "failed_delete_tag": "Jêbirina etîketê bi ser neket",
-            "failed_load_tag": "Barkirina etîketê bi ser neket",
             "failed_update_tag": "Nûkirina etîketê bi ser neket",
             "tag_deleted": "Etîket hate jêbirin",
             "tag_updated": "Etîket hate nûkirin"
@@ -871,9 +868,6 @@
         "import_export_sub": "Envantera xwe bo û ji pelê CSV import û export bike. Ev ji bo veguhestina envantera te bo nimûneyeke nû ya Homebox bikêr e.",
         "reports": "Rapor",
         "reports_set": {
-            "asset_labels": "Etîketên ID-ya sermayeyê",
-            "asset_labels_button": "Çêkerê etîketan",
-            "asset_labels_sub": "PDF-ek çapbar a etîketan ji bo qadeke ID-ya sermayeyê çêdike. Ev taybetî ji envantera te re nînin, ji ber vê yekê tu dikarî etîketan pêşwext çap bikî û dema tiştan werdigirî li envantera xwe bisepînî.",
             "bill_of_materials": "Lîsteya materyalan",
             "bill_of_materials_button": "BOM çêbike",
             "bill_of_materials_sub": "Pelekî CSV (Nirxên bi komayê veqetandî) çêdike ku dikare were importkirin nav bernameyeke spreadsheet. Ev kurtasîya envantera te ye bi agahiyên bingehîn ên tişt û bihayan."

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import BaseContainer from "@/components/Base/Container.vue";
-  import { Card } from "@/components/ui/card";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button, ButtonGroup } from "@/components/ui/button";
   import { toast } from "@/components/ui/sonner";
 
@@ -10,11 +10,13 @@
   import MdiBell from "~icons/mdi/bell";
   import MdiCog from "~icons/mdi/cog";
   import MdiShape from "~icons/mdi/shape";
+  import MdiPaperclip from "~icons/mdi/paperclip";
   import MdiWrench from "~icons/mdi/wrench";
   import MdiLogout from "~icons/mdi/logout";
   import MdiDelete from "~icons/mdi/delete";
   import type { GroupMemberSummary } from "~/lib/api/types/data-contracts";
   import { collectionMembersKey, collectionRequestError } from "~/composables/use-collection-members";
+  import { ariaCurrent, collectionTabFor, collectionTabs } from "~/lib/navigation";
   import { hasLiveCollectionSelection } from "~/composables/use-collections";
 
   definePageMeta({
@@ -30,52 +32,16 @@
   const auth = useAuthContext();
   const confirm = useConfirm();
 
-  const currentPath = computed(() => route.path);
-
-  const tabs = computed(() => [
-    {
-      id: "members",
-      label: "collection.tabs.members",
-      to: "/collection/members",
-      icon: MdiAccountMultiple,
-    },
-    {
-      id: "invites",
-      label: "collection.tabs.invites",
-      to: "/collection/invites",
-      icon: MdiEmailPlus,
-    },
-    {
-      id: "notifiers",
-      label: "collection.tabs.notifiers",
-      to: "/collection/notifiers",
-      icon: MdiBell,
-    },
-    {
-      id: "settings",
-      label: "collection.tabs.settings",
-      to: "/collection/settings",
-      icon: MdiCog,
-    },
-    {
-      id: "entity-types",
-      label: "collection.tabs.entity_types",
-      to: "/collection/entity-types",
-      icon: MdiShape,
-    },
-    {
-      id: "attachment-categories",
-      label: "attachment_catalog.category_management",
-      to: "/collection/attachment-categories",
-      icon: MdiShape,
-    },
-    {
-      id: "tools",
-      label: "collection.tabs.tools",
-      to: "/collection/tools",
-      icon: MdiWrench,
-    },
-  ]);
+  const currentTab = computed(() => collectionTabFor(route.path));
+  const tabIcons: Record<string, Component> = {
+    members: MdiAccountMultiple,
+    invites: MdiEmailPlus,
+    notifiers: MdiBell,
+    settings: MdiCog,
+    "entity-types": MdiShape,
+    "attachment-categories": MdiPaperclip,
+    tools: MdiWrench,
+  };
 
   const {
     collections,
@@ -245,55 +211,49 @@
   <BaseContainer>
     <Title>{{ t("menu.collection_options") }}</Title>
 
-    <section>
-      <Card class="p-3">
-        <header>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 class="text-2xl">
-                {{
-                  selectedCollection?.name
-                    ? t("collection.manage_collection") + " - " + selectedCollection.name
-                    : t("global.loading")
-                }}
-              </h1>
-            </div>
-          </div>
-        </header>
-      </Card>
+    <AppPageHeader :title="t('collection.manage_collection')">
+      <template #description>
+        <span class="[overflow-wrap:anywhere]" data-testid="collection-name">{{
+          selectedCollection?.name || t("global.loading")
+        }}</span>
+      </template>
+      <template #actions>
+        <Button
+          v-write-guard
+          variant="outline"
+          size="icon"
+          :title="primaryLabel"
+          :aria-label="primaryLabel"
+          :disabled="!primaryAction || actionLoading"
+          @click="handleCollectionPrimaryAction"
+        >
+          <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" class="size-4" />
+        </Button>
+      </template>
+    </AppPageHeader>
 
-      <div class="my-3 flex items-start justify-between gap-2">
-        <ButtonGroup class="min-w-0 flex-wrap">
-          <Button
-            v-for="tab in tabs"
-            :key="tab.id"
-            as-child
-            :variant="tab.to === currentPath ? 'default' : 'outline'"
-            size="sm"
+    <nav class="mb-4" :aria-label="t('menu.collection')">
+      <ButtonGroup class="min-w-0 flex-wrap">
+        <Button
+          v-for="tab in collectionTabs"
+          :key="tab.id"
+          as-child
+          :variant="tab.id === currentTab ? 'default' : 'outline'"
+          size="sm"
+        >
+          <!-- aria-label: the text is hidden on small screens -->
+          <NuxtLink
+            :to="tab.to"
+            class="flex items-center gap-2"
+            :aria-label="t(tab.label)"
+            :aria-current="ariaCurrent(tab.id === currentTab, tab.to, route.path)"
           >
-            <!-- aria-label: the text is hidden on small screens -->
-            <NuxtLink :to="tab.to" class="flex items-center gap-2" :aria-label="t(tab.label)">
-              <component :is="tab.icon" v-if="tab.icon" class="size-4" aria-hidden="true" />
-              <span class="hidden lg:block">{{ t(tab.label) }}</span>
-            </NuxtLink>
-          </Button>
-        </ButtonGroup>
-
-        <div id="collection-header-actions" class="flex shrink-0 items-center gap-1">
-          <Button
-            v-write-guard
-            variant="outline"
-            size="icon"
-            class="size-8"
-            :aria-label="primaryLabel"
-            :disabled="!primaryAction || actionLoading"
-            @click="handleCollectionPrimaryAction"
-          >
-            <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" class="size-4" />
-          </Button>
-        </div>
-      </div>
-    </section>
+            <component :is="tabIcons[tab.id]" class="size-4" aria-hidden="true" />
+            <span class="hidden lg:block">{{ t(tab.label) }}</span>
+          </NuxtLink>
+        </Button>
+      </ButtonGroup>
+    </nav>
 
     <section>
       <div class="space-y-6">

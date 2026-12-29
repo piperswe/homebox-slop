@@ -164,7 +164,7 @@
   import { parseScanResult } from "@/composables/utils";
   import type { ScanFrame } from "@/lib/scan/result";
   import { setTorch, torchSupported, videoTrack } from "@/lib/camera/torch";
-  import { quickAddScannerCamera } from "@/lib/camera/handoff";
+  import { scannerCamera } from "@/lib/camera/handoff";
   import { createScanSession } from "@/lib/camera/scan-session";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { parseProductBarcode, type ProductBarcode } from "@/lib/product-barcode";
@@ -297,7 +297,7 @@
     try {
       await cameraCleanup;
       if (navigationFinished !== done.promise || open.value || router.currentRoute.value.fullPath !== from) return;
-      await quickAddScannerCamera.runNavigation(async () => await navigateTo(to));
+      await scannerCamera.runNavigation(async () => await navigateTo(to));
     } finally {
       if (navigationFinished === done.promise) navigationFinished = undefined;
       done.resolve();
@@ -367,7 +367,7 @@
     const generation = ++permissionGeneration;
     const isCurrent = () => open.value && permissionGeneration === generation;
     errorMessage.value = null;
-    await quickAddScannerCamera.enter();
+    await scannerCamera.enter();
     if (!isCurrent()) return;
     if (!(navigator && navigator.mediaDevices && "enumerateDevices" in navigator.mediaDevices)) {
       errorMessage.value = t("scanner.unsupported");
@@ -431,7 +431,7 @@
     bulk.stop();
     dropLookup();
     const pending = scan.stop();
-    cameraCleanup = quickAddScannerCamera.leave(
+    cameraCleanup = scannerCamera.leave(
       Promise.allSettled([pending, permissionRequest]).then(() => {}),
       navigationFinished
     );

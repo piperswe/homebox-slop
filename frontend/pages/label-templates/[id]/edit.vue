@@ -3,7 +3,6 @@
   import { useI18n } from "vue-i18n";
   import { useEventListener } from "@vueuse/core";
   import { toast } from "@/components/ui/sonner";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiContentSave from "~icons/mdi/content-save";
   import MdiMinus from "~icons/mdi/minus";
   import MdiPlus from "~icons/mdi/plus";
@@ -14,6 +13,9 @@
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { Badge } from "@/components/ui/badge";
+  import AppBackLink from "~/components/App/BackLink.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
+  import { asRecordError, canonicalRecordId, isRecordId, recordFailure } from "~~/lib/record-state";
   import BaseContainer from "@/components/Base/Container.vue";
   import LabelTemplateEditorCanvas from "~/components/LabelTemplate/Editor/Canvas.vue";
   import LabelTemplateEditorToolRail, { type AlignTarget } from "~/components/LabelTemplate/Editor/ToolRail.vue";
@@ -46,13 +48,13 @@
 
   const { t } = useI18n();
   const route = useRoute();
-  const templateId = computed(() => route.params.id as string);
+  const templateId = computed(() => canonicalRecordId(route.params.id as string));
 
   useHead({
     title: computed(() => `HomeBox | ${t("components.label_template.editor.title")}`),
   });
 
-  const { template, pending, scopeKey } = useLabelTemplate(templateId);
+  const { template, pending, error: loadError, refresh, scopeKey } = useLabelTemplate(templateId);
   const savedTemplate = shallowRef<LabelTemplateOut | null>(null);
   const confirm = useConfirm();
   const { readOnly } = useConnectivity();
@@ -123,7 +125,28 @@
     offsetY.value = tpl.offsetY ?? 0;
   }
 
-  watch(scopeKey, () => (savedTemplate.value = null), { flush: "sync" });
+  // Never over a design that has loaded meanwhile.
+  const unavailable = useUnavailableOffline(
+    () => {
+      if (!savedTemplate.value) void refresh();
+    },
+    () => pending.value
+  );
+  watch([template, loadError], () => {
+    const failure = asRecordError(loadError.value);
+    if (failure) unavailable(failure);
+    else if (template.value) unavailable({});
+  });
+
+  watch(
+    scopeKey,
+    () => {
+      savedTemplate.value = null;
+      // What the last collection was waiting for no longer matters.
+      unavailable({});
+    },
+    { flush: "sync" }
+  );
   watch(
     [template, scopeKey],
     ([tpl]) => {
@@ -456,19 +479,11 @@
 
 <template>
   <BaseContainer class="max-w-none">
-    <div v-if="pending && !savedTemplate" class="flex items-center justify-center py-12">
-      <div class="text-muted-foreground">{{ $t("global.loading") }}</div>
-    </div>
-
-    <template v-else-if="savedTemplate && savedTemplate.id === templateId">
+    <template v-if="savedTemplate && savedTemplate.id === templateId">
       <!-- Header -->
       <h1 class="sr-only">{{ settings.name }}</h1>
+      <AppBackLink class="mb-1" to="/label-templates" :label="$t('menu.label_templates')" />
       <div class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border bg-card px-3 py-2">
-        <Button variant="ghost" size="icon" as-child>
-          <NuxtLink to="/label-templates" :aria-label="$t('components.label_template.editor.header.back')">
-            <MdiArrowLeft class="size-5" />
-          </NuxtLink>
-        </Button>
         <Input
           v-model="settings.name"
           :aria-label="$t('components.label_template.editor.header.name_label')"
@@ -775,13 +790,11 @@
       </div>
     </template>
 
-    <div v-else class="flex flex-col items-center justify-center py-12">
-      <p class="text-muted-foreground">
-        {{ $t("components.label_template.editor.not_found") }}
-      </p>
-      <Button variant="outline" class="mt-4" as-child>
-        <NuxtLink to="/label-templates">{{ $t("components.label_template.editor.header.back") }}</NuxtLink>
-      </Button>
-    </div>
+    <DetailStatus
+      v-else
+      record="label_template"
+      :state="pending ? 'loading' : recordFailure(asRecordError(loadError), isRecordId(templateId))"
+      @retry="refresh()"
+    />
   </BaseContainer>
 </template>

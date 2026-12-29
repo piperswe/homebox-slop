@@ -1,0 +1,52 @@
+<script setup lang="ts">
+  import AppBackLink from "~/components/App/BackLink.vue";
+  import { cn } from "~/lib/utils";
+
+  /**
+   * The heading every page starts with: where it leads back to, its title, what
+   * describes it, and its main actions at the top right.
+   *
+   * Slots: leading (a photo), eyebrow (above the title), default (badges beside the
+   * title, outside its accessible name), description, actions.
+   */
+  const props = withDefaults(
+    defineProps<{
+      title: string;
+      /** 2 for a section with a header of its own, such as a Collection tab. */
+      level?: 1 | 2;
+      back?: { to: string; label: string };
+      class?: string;
+    }>(),
+    { level: 1, back: undefined, class: undefined }
+  );
+</script>
+
+<template>
+  <header data-page-header :class="cn('mb-4 flex flex-col gap-1', props.class)">
+    <AppBackLink v-if="back" :to="back.to" :label="back.label" />
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <!-- Wide enough to read before the actions move below it. -->
+      <div class="flex min-w-[min(100%,12rem)] flex-1 items-start gap-3">
+        <slot name="leading" />
+        <div class="min-w-0 flex-1">
+          <slot name="eyebrow" />
+          <div class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
+            <component
+              :is="`h${level}`"
+              :class="[level === 1 ? 'text-2xl' : 'text-xl', 'min-w-0 font-semibold [overflow-wrap:anywhere]']"
+            >
+              {{ title }}
+            </component>
+            <slot />
+          </div>
+          <div v-if="$slots.description" class="text-sm text-muted-foreground">
+            <slot name="description" />
+          </div>
+        </div>
+      </div>
+      <div v-if="$slots.actions" class="flex max-w-full flex-wrap items-center gap-2">
+        <slot name="actions" />
+      </div>
+    </div>
+  </header>
+</template>

@@ -435,7 +435,6 @@
           "type_text": "Tekst"
         },
         "header": {
-          "back": "Tilbage til skabeloner",
           "name_label": "Skabelonnavn",
           "test_print": "Test-udskrivning",
           "test_print_hint": "Udskriv én etiket til forhåndsvisningselementet på serverens etiketprinter",
@@ -463,7 +462,6 @@
           "text": "Tekst",
           "title": "Lag"
         },
-        "not_found": "Skabelon ikke fundet",
         "preview": {
           "no_item_selected": "Intet element valgt",
           "pick_item": "Vælg et element…",
@@ -1049,7 +1047,6 @@
     "tips": "Tips",
     "tips_sub": "Søgetips",
     "toast": {
-      "asset_not_found": "Aktivet blev ikke fundet",
       "attachment_deleted": "Vedhæftet fil slettet",
       "attachment_too_large": "Vedhæftet fil er for stor: Den overskrider serverens uploadgrænse",
       "attachment_updated": "Vedhæftet fil opdateret",
@@ -1069,7 +1066,6 @@
       "failed_save": "Kunne ikke gemme elementet",
       "failed_save_no_location": "Kunne ikke gemme elementet: ingen placering valgt",
       "failed_search_items": "Kunne ikke søge efter elementer",
-      "failed_to_load_asset": "Indlæsning af aktiv mislykkedes",
       "failed_update_attachment": "Kunne ikke opdatere vedhæftet fil",
       "failed_upload_attachment": "Kunne ikke uploade vedhæftet fil",
       "item_deleted": "Element slettet",
@@ -1137,7 +1133,6 @@
     "show_items": "Vis genstande",
     "toast": {
       "failed_delete_location": "Kunne ikke slette placeringen",
-      "failed_load_location": "Placeringen kunne ikke indlæses",
       "failed_update_location": "Kunne ikke opdatere placeringen",
       "location_deleted": "Placering slettet",
       "location_updated": "Placering opdateret"
@@ -1453,7 +1448,6 @@
     "tag_delete_confirm": "Er du sikker på du vil slette dette mærke? Denne handling kan ikke fortrydes.",
     "toast": {
       "failed_delete_tag": "Kunne ikke slette mærke",
-      "failed_load_tag": "Kunne ikke indlæse mærke",
       "failed_update_tag": "Kunne ikke opdatere mærke",
       "tag_deleted": "Mærke slettet",
       "tag_updated": "Mærke opdateret"
@@ -1526,21 +1520,8 @@
       "import_sub": "Importerer standard CSV-formatet til HomeBox. Uden en '<code>'HB.import_ref'</code>'-kolonne vil dette '<b>'ikke'</b>' overskrive eksisterende genstande i dit lager, kun tilføje nye genstande. Rækker med kolonnen '<code>'HB.import_ref'</code>' flettes ind i eksisterende elementer med samme import_ref, hvis der findes en."
     },
     "import_export_sub": "Importér og eksportér din lagerbeholdning til og fra en CSV-fil. Dette er nyttigt til at migrere dit lager til en ny forekomst af HomeBox.",
-    "labels": "Etiketter",
-    "labels_set": {
-      "batch": "Batch-udskrivning",
-      "batch_button": "Batch-udskrivning",
-      "batch_sub": "Vælg flere elementer eller placeringer, vælg en skabelon og udskriv til en etiketprinter, en PDF-fil eller et ark.",
-      "templates": "Skabeloner",
-      "templates_button": "Åbn skabeloner",
-      "templates_sub": "Design etiketter med tekst, datafelter, stregkoder og billeder til Brother, Dymo og Avery etiketbeholdninger."
-    },
-    "labels_sub": "Design skabeloner, og udskriv dem for elementer og steder.",
     "reports": "Rapporter",
     "reports_set": {
-      "asset_labels": "Aktiv-ID etiketter",
-      "asset_labels_button": "Etiketgenerator",
-      "asset_labels_sub": "Udskriver etiketter for en række aktiv-ID'er med en af dine skabeloner, så du kan udskrive dem på forhånd og anvende dem på din beholdning når det bliver aktuelt.",
       "bill_of_materials": "Stykliste",
       "bill_of_materials_button": "Generér stykliste",
       "bill_of_materials_sub": "Genererer en CSV-fil (kommaseparerede værdier), der kan importeres til et regnearksprogram. Dette er en oversigt over din beholdning med grundlæggende genstands- og prisoplysninger."

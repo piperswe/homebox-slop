@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { watchDebounced } from "@vueuse/core";
   import { toast } from "@/components/ui/sonner";
   import type { EntitySummary, TagSummary } from "~~/lib/api/types/data-contracts";
@@ -13,7 +14,6 @@
   import { usbSupported } from "~/lib/ptouch/usb";
   import MdiDesktopClassic from "~icons/mdi/desktop-classic";
   import MdiDrag from "~icons/mdi/drag";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import { Input } from "~/components/ui/input";
   import { Button } from "@/components/ui/button";
   import { Label } from "@/components/ui/label";
@@ -464,17 +464,12 @@
 
 <template>
   <BaseContainer class="max-w-none">
-    <div class="mb-3 flex flex-wrap items-center gap-3">
-      <Button variant="ghost" size="icon" as-child>
-        <NuxtLink to="/label-templates" :aria-label="$t('components.label_template.editor.header.back')">
-          <MdiArrowLeft class="size-5" />
-        </NuxtLink>
-      </Button>
-      <div>
-        <h1 class="text-xl font-semibold">{{ $t("pages.label_templates.batch.title") }}</h1>
-        <p class="text-sm text-muted-foreground">{{ $t("pages.label_templates.batch.description") }}</p>
-      </div>
-    </div>
+    <AppPageHeader
+      :title="$t('pages.label_templates.batch.title')"
+      :back="{ to: '/label-templates', label: $t('menu.label_templates') }"
+    >
+      <template #description>{{ $t("pages.label_templates.batch.description") }}</template>
+    </AppPageHeader>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
       <!-- Left: pick what to print -->

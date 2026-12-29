@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import OverviewItemList from "~/components/Overview/ItemList.vue";
   import DateTime from "~/components/global/DateTime.vue";
   import { Badge } from "@/components/ui/badge";
@@ -67,9 +67,7 @@
 <template>
   <div>
     <BaseContainer class="flex flex-col gap-4">
-      <BaseSectionHeader as="h1">
-        {{ $t("menu.warranties") }}
-      </BaseSectionHeader>
+      <AppPageHeader :title="$t('menu.warranties')" class="mb-0" />
 
       <p v-if="failed" role="alert" class="text-sm text-destructive">
         {{ $t("warranty_overview.load_failed") }}

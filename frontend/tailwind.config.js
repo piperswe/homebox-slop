@@ -160,5 +160,11 @@ export default {
       },
     },
   },
-  plugins: [require("@tailwindcss/aspect-ratio"), require("@tailwindcss/typography"), require("tailwindcss-animate")],
+  plugins: [
+    require("@tailwindcss/aspect-ratio"),
+    require("@tailwindcss/typography"),
+    require("tailwindcss-animate"),
+    // A phone held sideways: wide enough for two columns, too low for much in one.
+    ({ addVariant }) => addVariant("short", "@media (max-height: 500px) and (min-width: 480px)"),
+  ],
 };

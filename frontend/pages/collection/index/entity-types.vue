@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { toast } from "@/components/ui/sonner";
   import type {
     EntityTypeCreate,
@@ -336,13 +337,14 @@
     </Dialog>
 
     <!-- Page Content -->
-    <div class="mb-4 flex items-center justify-between">
-      <h2 class="text-lg font-medium">{{ t("components.entityTypes.page.title") }}</h2>
-      <Button v-write-guard size="sm" @click="openDialog(DialogID.CreateEntityType)">
-        <MdiPlus class="mr-1 size-4" />
-        {{ t("components.entityTypes.page.create") }}
-      </Button>
-    </div>
+    <AppPageHeader :level="2" :title="t('components.entityTypes.page.title')">
+      <template #actions>
+        <Button v-write-guard @click="openDialog(DialogID.CreateEntityType)">
+          <MdiPlus />
+          {{ t("components.entityTypes.page.create") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
     <div v-if="reloadFailed" class="mb-3 flex items-center justify-between gap-2" role="alert">
       <p>{{ t("components.entityTypes.toasts.refresh_failed") }}</p>

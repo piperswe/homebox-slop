@@ -1,16 +1,19 @@
 <script setup lang="ts">
   import { parseTreeState } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { useShowItems, useTreeState } from "~~/components/Location/Tree/tree-state";
   import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
+  import MdiPlus from "~icons/mdi/plus";
   import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
   import MdiPackageVariant from "~icons/mdi/package-variant";
 
   import { Button, ButtonGroup } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import type { TreeItem } from "~/lib/api/types/data-contracts";
+  import { useDialog } from "@/components/ui/dialog-provider";
+  import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import LocationTreeRoot from "~/components/Location/Tree/Root.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import { createLiveTree } from "~/components/Location/Tree/live-tree";
@@ -21,6 +24,7 @@
   import { showAlphabetRail } from "~/lib/list-settings";
 
   const { t } = useI18n();
+  const { openDialog } = useDialog();
 
   // TODO: eventually move to https://reka-ui.com/docs/components/tree#draggable-sortable-tree
 
@@ -152,75 +156,77 @@
 
 <template>
   <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
-    <div class="mb-2 flex justify-between">
-      <BaseSectionHeader as="h1">
-        {{ $t("menu.locations") }}
-      </BaseSectionHeader>
-      <div>
-        <TooltipProvider :delay-duration="0">
-          <ButtonGroup>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  data-pos="start"
-                  :aria-label="$t('locations.expand_tree')"
-                  @click="openAll"
-                >
-                  <MdiExpandAllOutline />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{{ $t("locations.expand_tree") }}</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  data-pos="middle"
-                  :aria-label="$t('locations.collapse_tree')"
-                  @click="closeAll"
-                >
-                  <MdiCollapseAllOutline />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{{ $t("locations.collapse_tree") }}</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button
-                  size="icon"
-                  :variant="showItems ? 'default' : 'outline'"
-                  data-pos="end"
-                  :aria-label="$t('locations.show_items')"
-                  :aria-pressed="showItems"
-                  @click="showItems = !showItems"
-                >
-                  <MdiPackageVariant />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>
-                  {{ showItems ? $t("locations.hide_items") : $t("locations.show_items") }}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </ButtonGroup>
-        </TooltipProvider>
-      </div>
-    </div>
+    <AppPageHeader :title="$t('menu.locations')">
+      <template #actions>
+        <Button v-write-guard @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'location' } })">
+          <MdiPlus />
+          {{ $t("global.create") }}
+        </Button>
+      </template>
+    </AppPageHeader>
     <ListControls
       v-model:query="listQuery"
       v-model:sort="listSort"
       v-model:hide-empty="hideEmpty"
       :search-label="$t('locations.search')"
       :hide-empty-label="$t('locations.hide_empty')"
-    />
+    >
+      <TooltipProvider :delay-duration="0">
+        <ButtonGroup>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                size="icon"
+                variant="outline"
+                data-pos="start"
+                :aria-label="$t('locations.expand_tree')"
+                @click="openAll"
+              >
+                <MdiExpandAllOutline />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{{ $t("locations.expand_tree") }}</p>
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                size="icon"
+                variant="outline"
+                data-pos="middle"
+                :aria-label="$t('locations.collapse_tree')"
+                @click="closeAll"
+              >
+                <MdiCollapseAllOutline />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{{ $t("locations.collapse_tree") }}</p>
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                size="icon"
+                :variant="showItems ? 'default' : 'outline'"
+                data-pos="end"
+                :aria-label="$t('locations.show_items')"
+                :aria-pressed="showItems"
+                @click="showItems = !showItems"
+              >
+                <MdiPackageVariant />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>
+                {{ showItems ? $t("locations.hide_items") : $t("locations.show_items") }}
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        </ButtonGroup>
+      </TooltipProvider>
+    </ListControls>
     <p v-if="shownTree?.length" class="mb-2 text-sm text-muted-foreground">{{ $t("locations.count_hint") }}</p>
     <BaseCard>
       <div ref="list" class="p-2">

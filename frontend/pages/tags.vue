@@ -1,14 +1,17 @@
 <script setup lang="ts">
   import { parseTreeState } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
+  import MdiPlus from "~icons/mdi/plus";
   import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
   import { useTreeState } from "~~/components/Tag/Tree/tree-state";
   import { Button, ButtonGroup } from "@/components/ui/button";
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import type { TagOut } from "~~/lib/api/types/data-contracts";
+  import { useDialog } from "@/components/ui/dialog-provider";
+  import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import BaseCard from "@/components/Base/Card.vue";
   import TagTreeRoot from "~/components/Tag/Tree/Root.vue";
   import type { TagTreeItem } from "~/components/Tag/Tree/types";
@@ -23,6 +26,7 @@
   });
 
   const { t } = useI18n();
+  const { openDialog } = useDialog();
 
   useHead({
     title: "HomeBox | " + t("global.tags"),
@@ -164,55 +168,58 @@
 
 <template>
   <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
-    <div class="mb-2 flex justify-between">
-      <BaseSectionHeader as="h1">{{ $t("global.tags") }}</BaseSectionHeader>
-      <div>
-        <TooltipProvider :delay-duration="0">
-          <ButtonGroup>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  data-pos="start"
-                  :aria-label="$t('locations.expand_tree')"
-                  @click="openAll"
-                >
-                  <MdiExpandAllOutline />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{{ $t("locations.expand_tree") }}</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  data-pos="end"
-                  :aria-label="$t('locations.collapse_tree')"
-                  @click="closeAll"
-                >
-                  <MdiCollapseAllOutline />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{{ $t("locations.collapse_tree") }}</p>
-              </TooltipContent>
-            </Tooltip>
-          </ButtonGroup>
-        </TooltipProvider>
-      </div>
-    </div>
-
+    <AppPageHeader :title="$t('global.tags')">
+      <template #actions>
+        <Button v-write-guard @click="openDialog(DialogID.CreateTag)">
+          <MdiPlus />
+          {{ $t("global.create") }}
+        </Button>
+      </template>
+    </AppPageHeader>
     <ListControls
       v-model:query="listQuery"
       v-model:sort="listSort"
       v-model:hide-empty="hideEmpty"
       :search-label="$t('tags.search')"
       :hide-empty-label="$t('tags.hide_empty')"
-    />
+    >
+      <TooltipProvider :delay-duration="0">
+        <ButtonGroup>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                size="icon"
+                variant="outline"
+                data-pos="start"
+                :aria-label="$t('locations.expand_tree')"
+                @click="openAll"
+              >
+                <MdiExpandAllOutline />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{{ $t("locations.expand_tree") }}</p>
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                size="icon"
+                variant="outline"
+                data-pos="end"
+                :aria-label="$t('locations.collapse_tree')"
+                @click="closeAll"
+              >
+                <MdiCollapseAllOutline />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{{ $t("locations.collapse_tree") }}</p>
+            </TooltipContent>
+          </Tooltip>
+        </ButtonGroup>
+      </TooltipProvider>
+    </ListControls>
 
     <BaseCard>
       <div ref="list" class="p-2">

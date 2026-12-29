@@ -46,3 +46,38 @@ it("ignores a previous close when Scanner reopens before the release completes",
   await handoff.leave(undefined);
   await vi.waitFor(() => expect(resume).toHaveBeenCalledTimes(2));
 });
+
+it("waits for the camera of the page before, whichever page changes hands first", async () => {
+  for (const order of ["unregister first", "register first"]) {
+    const handoff = createCameraHandoff();
+    const acquisition = Promise.withResolvers<void>();
+    const unregister = handoff.register({ pause: () => acquisition.promise, resume: () => {} });
+    const resume = vi.fn();
+    const next = { pause: () => {}, resume };
+    if (order === "unregister first") void unregister();
+    handoff.register(next);
+    if (order === "register first") void unregister();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(resume, order).not.toHaveBeenCalled();
+    acquisition.resolve();
+    await vi.waitFor(() => expect(resume, order).toHaveBeenCalledOnce());
+  }
+});
+
+it("gives a waiting page nothing once it has left or Scanner has opened", async () => {
+  const handoff = createCameraHandoff();
+  const acquisition = Promise.withResolvers<void>();
+  void handoff.register({ pause: () => acquisition.promise, resume: () => {} })();
+  const left = vi.fn();
+  void handoff.register({ pause: () => {}, resume: left })();
+  const resume = vi.fn();
+  handoff.register({ pause: () => {}, resume });
+  const entered = handoff.enter();
+  acquisition.resolve();
+  await entered;
+  await new Promise(resolve => setTimeout(resolve));
+  expect(left).not.toHaveBeenCalled();
+  expect(resume).not.toHaveBeenCalled();
+  await handoff.leave(undefined);
+  await vi.waitFor(() => expect(resume).toHaveBeenCalledOnce());
+});

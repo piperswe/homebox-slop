@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import FormSelect from "~/components/Form/Select.vue";
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import { Label } from "~/components/ui/label";
@@ -74,7 +75,7 @@
 
 <template>
   <section class="space-y-4">
-    <h1 class="text-xl font-semibold">{{ $t("attachment_catalog.category_management") }}</h1>
+    <AppPageHeader :level="2" :title="$t('attachment_catalog.category_management')" class="mb-0" />
     <form v-if="catalog?.canManage" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto]" @submit.prevent="save()">
       <Label class="grid gap-1"
         >{{ $t("attachment_catalog.category_name") }}<Input v-model="name" required maxlength="100"

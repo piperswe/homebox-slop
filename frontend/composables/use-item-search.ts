@@ -40,7 +40,7 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       const locIds = locations.value.map(l => l.id);
       const tagIds = tags.value.map(t => t.id);
 
-      const { data, error } = await client.items.getAll(
+      const { data, error, fromCache } = await client.items.getAll(
         {
           q: searchQuery,
           parentIds: locIds,
@@ -53,12 +53,19 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       );
 
       if (scope && (scope.signal.aborted || !scope.current())) return false;
-      if (error || !data) {
+      // A proxy's login page or a broken answer is not an empty inventory.
+      const items = data?.items === null ? [] : data?.items;
+      if (
+        error ||
+        (scope && fromCache) ||
+        !Array.isArray(items) ||
+        !items.every(item => typeof item?.id === "string")
+      ) {
         console.error("useItemSearch.search error:", error);
         return false;
       }
 
-      results.value = data.items ?? [];
+      results.value = items;
       success = true;
       return true;
     } finally {
@@ -97,6 +104,7 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
         }
       })
       .catch(err => {
+        if (opts.liveScope?.signal.aborted) return;
         console.error("Initial search error:", err);
       });
   }

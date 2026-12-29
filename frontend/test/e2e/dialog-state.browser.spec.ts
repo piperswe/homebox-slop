@@ -105,7 +105,7 @@ test("failed notifier creation retains the entered form for retry", async ({ pag
   const dialog = page.getByRole("dialog", { name: "Create Notifier" });
   await dialog.getByLabel("Name", { exact: true }).fill("Retry notifier");
   await dialog.getByLabel("URL", { exact: true }).fill("https://example.invalid/notifier");
-  await dialog.getByRole("button", { name: "Submit", exact: true }).click();
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByText("Failed to create notifier", { exact: false })).toBeVisible();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Retry notifier");
@@ -415,10 +415,7 @@ test("version warning ignores invalid and dismissed versions, then shows a newer
 
 test("cancelled entity type creation starts empty", async ({ page }) => {
   await page.goto("/collection/entity-types");
-  const create = page.getByRole("heading", { name: "Entity Types", exact: true }).locator("..").getByRole("button", {
-    name: "Create",
-    exact: true,
-  });
+  const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
   await create.click();
   const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
   // The accessible name includes the live character count; role matching

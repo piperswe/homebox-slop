@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import BaseContainer from "@/components/Base/Container.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import OverviewItemList from "~/components/Overview/ItemList.vue";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
@@ -61,8 +61,9 @@
 <template>
   <div>
     <BaseContainer class="flex flex-col gap-4">
-      <BaseSectionHeader as="h1"> {{ $t("menu.insurance") }} </BaseSectionHeader>
-      <p class="text-sm text-muted-foreground">{{ $t("insurance.intro") }}</p>
+      <AppPageHeader :title="$t('menu.insurance')" class="mb-0">
+        <template #description>{{ $t("insurance.intro") }}</template>
+      </AppPageHeader>
 
       <p v-if="failed" role="alert" class="text-sm text-destructive">
         {{ $t("insurance.load_failed") }}

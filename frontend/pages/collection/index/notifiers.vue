@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +10,7 @@
   import FormCheckbox from "~/components/Form/Checkbox.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import DateTime from "@/components/global/DateTime.vue";
-  import MdiMegaphone from "~icons/mdi/megaphone";
+  import MdiPlus from "~icons/mdi/plus";
   import MdiDelete from "~icons/mdi/delete";
   import MdiPencil from "~icons/mdi/pencil";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
@@ -160,23 +161,25 @@
                 {{ $t("profile.test") }}
               </Button>
               <div class="grow" />
-              <Button v-write-guard type="submit">{{ $t("global.submit") }}</Button>
+              <Button v-write-guard type="submit">{{ $t(targetID ? "global.save" : "global.create") }}</Button>
             </DialogFooter>
           </div>
         </form>
       </DialogContent>
     </Dialog>
 
-    <div class="rounded-md border bg-card p-4">
-      <header class="mb-2 flex items-center gap-2">
-        <MdiMegaphone class="-mt-1" />
-        <div>
-          <h2 class="text-lg font-semibold">{{ $t("profile.notifiers") }}</h2>
-          <p class="text-sm text-muted-foreground">{{ $t("profile.notifiers_sub") }}</p>
-        </div>
-      </header>
+    <AppPageHeader :level="2" :title="$t('profile.notifiers')" class="mb-0">
+      <template #description>{{ $t("profile.notifiers_sub") }}</template>
+      <template #actions>
+        <Button v-write-guard @click="openNotifierDialog(null)">
+          <MdiPlus />
+          {{ $t("global.create") }}
+        </Button>
+      </template>
+    </AppPageHeader>
 
-      <div v-if="notifiers.data.value" class="mx-1 divide-y rounded-md border">
+    <div class="rounded-md border bg-card p-4">
+      <div v-if="notifiers.data.value" class="divide-y rounded-md border">
         <p v-if="notifiers.data.value.length === 0" class="p-2 text-center text-sm">
           {{ $t("profile.no_notifiers") }}
         </p>
@@ -225,12 +228,6 @@
             </p>
           </div>
         </article>
-      </div>
-
-      <div class="mt-4">
-        <Button v-write-guard variant="secondary" size="sm" @click="openNotifierDialog(null)">
-          {{ $t("global.create") }}
-        </Button>
       </div>
     </div>
   </div>

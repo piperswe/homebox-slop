@@ -1,4 +1,6 @@
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
+import { createRefusalMemory, RecordError } from "~~/lib/record-state";
+import { networkOnly } from "./use-connectivity";
 import type { LabelTemplatesApi } from "~~/lib/api/classes/label-templates";
 import type {
   LabelTemplateCreate,
@@ -39,14 +41,14 @@ const detailKey = (scope: LabelScope | null, id: string) => `label-template:${sc
 // scoped envelope prevents even that transient previous result from escaping.
 function useScopedLabelData<T>(
   keyFor: (scope: LabelScope | null) => string,
-  load: (client: LabelTemplatesApi) => Promise<T | null>
+  load: (client: LabelTemplatesApi, key: string, signal: AbortSignal) => Promise<T | null>
 ) {
   const { current, client } = useLabelScope();
   const key = computed(() => keyFor(current.value));
-  const { data, pending, error, refresh } = useAsyncData(key, async () => {
+  const { data, pending, error, refresh } = useAsyncData(key, async (_nuxt, { signal }) => {
     const scope = current.value;
     const requestKey = key.value;
-    const value = scope ? await load(client(scope)) : null;
+    const value = scope ? await load(client(scope), requestKey, signal) : null;
     return { key: requestKey, value };
   });
   const value = computed(() => (current.value && data.value?.key === key.value ? data.value.value : null));
@@ -74,6 +76,7 @@ export function useLabelTemplates() {
 }
 
 export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
+  const refusals = createRefusalMemory();
   const {
     value: template,
     pending,
@@ -82,11 +85,16 @@ export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
     key: scopeKey,
   } = useScopedLabelData<LabelTemplateOut>(
     scope => detailKey(scope, toValue(id)),
-    async api => {
+    async (api, requestKey, signal) => {
       const templateId = toValue(id);
       if (!templateId) return null;
-      const { data, error } = await api.get(templateId);
-      if (error) throw new Error("Failed to load label template");
+      // Once the server has refused it, a kept copy will not do.
+      const request = () => api.get(templateId);
+      const answer = await (refusals.last(requestKey) ? networkOnly(request) : request());
+      if (signal.aborted) return null;
+      const response = refusals.check(requestKey, answer, record => record?.id === templateId);
+      const { data, error } = response;
+      if (error) throw new RecordError("Failed to load label template", response);
       return data?.id === templateId ? data : null;
     }
   );

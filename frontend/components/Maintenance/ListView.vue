@@ -106,6 +106,7 @@
     emit("serviceChanged");
     refresh();
   }
+  defineExpose({ serviceChanged });
 
   watch(
     [tenant, session, () => props.currentItemId],

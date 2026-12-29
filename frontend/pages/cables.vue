@@ -2,6 +2,9 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
+  import BaseContainer from "~/components/Base/Container.vue";
+  import AppFeatureOff from "~/components/App/FeatureOff.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
   import type {
     CableCounts,
@@ -172,44 +175,56 @@
     const shared = { ...applied, rankText: "" };
     await router.replace({ query: { filters: JSON.stringify(shared) } });
   }
-  watch(
-    [tenant, session],
-    async ([group, user]) => {
-      const ticket = ++generation;
-      controller?.abort();
-      controller = undefined;
-      busy.value = false;
-      reset();
-      page.value = undefined;
-      counts.value = undefined;
-      catalog.value = undefined;
-      if (!group || !user) return;
-      api = useUserApi(group);
-      const [defs, stats] = await Promise.all([api.items.cableCatalog(), api.items.cableCounts()]);
-      if (ticket !== generation) return;
-      if (defs.error) {
-        message.value = t("cables.ui.disabled");
+  const nuxt = useNuxtApp();
+  const blocked = ref<"off" | "denied" | "failed" | null>(null);
+
+  /** The server refuses with a 403 both when the library is off and when it is on but not for this user. */
+  async function whyRefused(group: string) {
+    const response = await api.group.get(group, true).catch(() => null);
+    if (!response || response.error || response.fromCache || response.data?.id !== group) return "failed";
+    if (typeof response.data.cablesEnabled !== "boolean") return "failed";
+    return response.data.cablesEnabled ? "denied" : "off";
+  }
+
+  async function load() {
+    const group = tenant.value;
+    const ticket = ++generation;
+    controller?.abort();
+    controller = undefined;
+    busy.value = false;
+    reset();
+    page.value = undefined;
+    counts.value = undefined;
+    catalog.value = undefined;
+    blocked.value = null;
+    if (!group || !session.value) return;
+    api = await nuxt.runWithContext(() => useUserApi(group));
+    const responses = await Promise.all([api.items.cableCatalog(), api.items.cableCounts()]).catch(() => null);
+    if (ticket !== generation) return;
+    const [defs, stats] = responses ?? [];
+    if (!defs || defs.error) {
+      const reason = defs?.status === 403 ? await whyRefused(group) : "failed";
+      if (ticket === generation) blocked.value = reason;
+      return;
+    }
+    catalog.value = defs.data;
+    if (stats && !stats.error) counts.value = stats.data;
+    const filter = initialFilters;
+    initialFilters = undefined;
+    if (typeof filter === "string") {
+      try {
+        const parsed = JSON.parse(filter);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+        await search(0, { ...emptyQuery(), ...parsed, rankText: "" });
+        return;
+      } catch {
+        message.value = t("cables.ui.invalid_filters");
         return;
       }
-      catalog.value = defs.data;
-      if (!stats.error) counts.value = stats.data;
-      const filter = initialFilters;
-      initialFilters = undefined;
-      if (typeof filter === "string") {
-        try {
-          const parsed = JSON.parse(filter);
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-          await search(0, { ...emptyQuery(), ...parsed, rankText: "" });
-          return;
-        } catch {
-          message.value = t("cables.ui.invalid_filters");
-          return;
-        }
-      }
-      await search();
-    },
-    { immediate: true }
-  );
+    }
+    await search();
+  }
+  watch([tenant, session], () => void load(), { immediate: true });
   onUnmounted(() => {
     generation++;
     controller?.abort();
@@ -217,17 +232,22 @@
   const cableDestination = useCableDestination();
 </script>
 <template>
-  <main data-library class="mx-auto w-full max-w-screen-2xl space-y-4 p-3 sm:space-y-5 sm:p-6">
-    <header class="space-y-2">
-      <h1 class="text-2xl font-semibold">{{ $t("cables.settings.title") }}</h1>
-      <p v-if="counts" class="text-sm text-muted-foreground">
+  <BaseContainer data-library class="space-y-4 sm:space-y-5">
+    <AppPageHeader :title="$t('cables.settings.title')" class="mb-0">
+      <template v-if="counts" #description>
         {{ $t("cables.ui.profiles", { count: counts.profiles }) }} ·
         {{ $t("cables.ui.candidates", { count: counts.candidates }) }} ·
         {{ $t("cables.ui.untested", { count: counts.untested }) }} ·
         {{ $t("cables.ui.installed_count", { count: counts.installed }) }} ·
         {{ $t("cables.ui.failure_count", { count: counts.recentFailures }) }}
-      </p>
-    </header>
+      </template>
+    </AppPageHeader>
+    <AppFeatureOff v-if="tenant && blocked === 'off'" :feature="$t('cables.settings.title')" :collection="tenant" />
+    <p v-else-if="blocked === 'denied'" class="rounded-lg border bg-card p-4">{{ $t("cables.ui.no_access") }}</p>
+    <div v-else-if="blocked === 'failed'" role="alert" class="flex flex-wrap items-center gap-3">
+      <p>{{ $t("cables.ui.load_failed") }}</p>
+      <Button variant="outline" @click="load()">{{ $t("garage.retry") }}</Button>
+    </div>
     <template v-if="catalog">
       <section class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5">
         <h2 class="text-lg font-semibold">{{ $t("cables.ui.intake") }}</h2>
@@ -708,5 +728,5 @@
         </Button>
       </nav>
     </section>
-  </main>
+  </BaseContainer>
 </template>

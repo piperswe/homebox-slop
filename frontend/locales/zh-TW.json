@@ -595,7 +595,6 @@
         "tips": "小技巧",
         "tips_sub": "搜尋技巧",
         "toast": {
-            "asset_not_found": "未找到資產",
             "attachment_deleted": "已刪除附件",
             "attachment_updated": "已更新附件",
             "attachment_uploaded": "已上傳附件",
@@ -673,7 +672,6 @@
         "show_items": "顯示物品",
         "toast": {
             "failed_delete_location": "位置刪除失敗",
-            "failed_load_location": "讀取位置失敗",
             "failed_update_location": "更新位置失敗",
             "location_deleted": "已刪除位置",
             "location_updated": "已更新位置"
@@ -814,7 +812,6 @@
         "tag_delete_confirm": "是否確認刪除此標籤？此作業無法復原。",
         "toast": {
             "failed_delete_tag": "刪除標籤失敗",
-            "failed_load_tag": "讀取標籤失敗",
             "failed_update_tag": "標籤上傳失敗",
             "tag_deleted": "已刪除標籤",
             "tag_updated": "已上傳標籤"
@@ -869,9 +866,6 @@
         "import_export_sub": "將收藏集匯入或匯出為CSV檔案，方便您轉移HomeBox資料。",
         "reports": "統計資料",
         "reports_set": {
-            "asset_labels": "資產標籤產生器",
-            "asset_labels_button": "標籤產生器",
-            "asset_labels_sub": "為指定範圍的Asset ID製作可直接列印標籤的PDF。部分標籤號碼（大於最大Asset ID後）不會指定物品，因此可以預先列印並在收到物品並建立物品後再貼至物品上。",
             "bill_of_materials": "BOM表（材料表）",
             "bill_of_materials_button": "製作BOM表",
             "bill_of_materials_sub": "製作CSV格式檔案，該檔案可以匯入其他表單類型程式。檔案中統整收藏集中物品和價格資訊。"

@@ -583,7 +583,6 @@
         "tips": "도움말",
         "tips_sub": "검색 도움말",
         "toast": {
-            "asset_not_found": "자산을 찾을 수 없습니다",
             "attachment_deleted": "첨부 파일이 삭제되었습니다",
             "attachment_updated": "첨부 파일이 업데이트되었습니다",
             "attachment_uploaded": "첨부 파일이 업로드되었습니다",
@@ -661,7 +660,6 @@
         "show_items": "품목 보기",
         "toast": {
             "failed_delete_location": "위치 삭제에 실패했습니다",
-            "failed_load_location": "위치 정보를 불러오지 못했습니다",
             "failed_update_location": "위치 정보 업데이트에 실패했습니다",
             "location_deleted": "위치가 삭제되었습니다",
             "location_updated": "위치 정보가 업데이트되었습니다"
@@ -836,7 +834,6 @@
         "tag_delete_confirm": "이 태그를 삭제하시겠습니까? 삭제된 태그는 복구할 수 없습니다.",
         "toast": {
             "failed_delete_tag": "태그 삭제에 실패했습니다",
-            "failed_load_tag": "태그를 불러오는 데 실패했습니다",
             "failed_update_tag": "태그 업데이트에 실패했습니다",
             "tag_deleted": "태그가 삭제되었습니다",
             "tag_updated": "태그가 업데이트되엇습니다"
@@ -891,9 +888,6 @@
         "import_export_sub": "CSV 파일을 통해 재고 데이터를 가져오거나 내보낼 수 있습니다. 이 기능은 재고 데이터를 새로운 Homebox 인스턴스로 이전할 때 유용합니다.",
         "reports": "보고서",
         "reports_set": {
-            "asset_labels": "자산 ID 라벨",
-            "asset_labels_button": "라벨 생성기",
-            "asset_labels_sub": "자산 ID 범위에 해당하는 라벨을 원하는 라벨 템플릿으로 한꺼번에 인쇄합니다. 미리 라벨을 출력해 두었다가 재고가 들어올 때 물품에 부착할 수 있습니다.",
             "bill_of_materials": "부품 명세서",
             "bill_of_materials_button": "자재 명세서 생성",
             "bill_of_materials_sub": "스프레드시트 프로그램(엑셀 등)에서 불러올 수 있는 CSV(쉼표로 구분된 값) 파일을 생성합니다. 이 파일에는 품목의 기본 정보와 가격 정보가 포함된 재고 요약본이 담겨 있습니다."

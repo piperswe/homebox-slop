@@ -326,6 +326,7 @@
   } from "~~/lib/product-barcode";
   import { inheritedLocationForChild } from "~~/lib/inherited-location";
   import { mergeBlankOnly, type AutoFilled } from "~~/lib/product-merge";
+  import { canonicalRecordId } from "~~/lib/record-state";
   import EntitySelector from "~/components/Entity/Selector.vue";
 
   const { t } = useI18n();
@@ -357,19 +358,13 @@
   });
   const subItemCreate = ref();
 
-  const tagId = computed(() => {
-    if (route.fullPath.includes("/tag/")) {
-      return route.params.id;
-    }
-    return null;
-  });
-
-  const locationId = computed(() => {
-    if (route.fullPath.includes("/location/")) {
-      return route.params.id;
-    }
-    return null;
-  });
+  /** The record whose page is open, if it is in that section. A search for such an address is not one. */
+  function pageRecordId(section: "tag" | "location") {
+    const id = route.params.id;
+    return typeof id === "string" && route.path.startsWith(`/${section}/`) ? canonicalRecordId(id) : null;
+  }
+  const tagId = computed(() => pageRecordId("tag"));
+  const locationId = computed(() => pageRecordId("location"));
 
   const itemId = computed(() => {
     if (route.fullPath.includes("/item/")) {

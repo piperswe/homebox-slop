@@ -13,8 +13,10 @@ export type MonitorOptions = {
   visible: () => boolean;
   /** Start out assuming the server is unreachable, as it was before a reload. */
   startUnreachable?: boolean;
-  onConfirmedOnline?: () => void;
-  onChange: (status: ConnectivityStatus, previous: ConnectivityStatus) => void;
+  /** A probe succeeded without a change of status. `cameBack`: the browser said "online" since the last one. */
+  onConfirmedOnline?: (cameBack: boolean) => void;
+  /** `answered`: an ordinary request had an answer, which its caller has not seen yet. */
+  onChange: (status: ConnectivityStatus, previous: ConnectivityStatus, answered: boolean) => void;
   now?: () => number;
 };
 
@@ -27,17 +29,20 @@ export function createMonitor(options: MonitorOptions) {
   let running: Promise<ConnectivityStatus> | null = null;
   let lastProbe = 0;
   let uploads = 0;
+  let cameBack = false;
 
   function status(): ConnectivityStatus {
     return statusOf(state);
   }
 
-  function apply(event: ConnectivityEvent) {
+  function apply(event: ConnectivityEvent, answered = false) {
     const previous = status();
     state = reduce(state, event);
     const next = status();
     if (next !== previous) {
-      options.onChange(next, previous);
+      // Being back is reported once: here, or else by the next good probe.
+      if (next === "online") cameBack = false;
+      options.onChange(next, previous, answered);
     }
   }
 
@@ -61,8 +66,10 @@ export function createMonitor(options: MonitorOptions) {
       let delay: number | undefined;
       if (ok) {
         const wasOnline = status() === "online";
+        const back = cameBack;
+        cameBack = false;
         apply("probe-ok");
-        if (wasOnline && status() === "online") options.onConfirmedOnline?.();
+        if (wasOnline && status() === "online") options.onConfirmedOnline?.(back);
       } else if (uploads === 0) {
         // A large upload can fill a phone's uplink and starve the probe, so its
         // failures say nothing while one is running.
@@ -82,7 +89,7 @@ export function createMonitor(options: MonitorOptions) {
     /** A real answer to an ordinary request. */
     reportSuccess() {
       if (status() === "online" && state.failures === 0) return;
-      apply("probe-ok");
+      apply("probe-ok", true);
       schedule();
     },
     /** A request failed, or was answered from the cache. */
@@ -90,6 +97,7 @@ export function createMonitor(options: MonitorOptions) {
       void check();
     },
     browserChanged(online: boolean) {
+      cameBack = online;
       apply(online ? "browser-online" : "browser-offline");
       if (online) void check();
       else schedule();

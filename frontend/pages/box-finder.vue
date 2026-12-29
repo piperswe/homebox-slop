@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative h-[var(--safe-screen-height)] w-full overflow-hidden bg-black"
+    class="relative isolate h-[var(--content-height)] w-full overflow-hidden bg-black"
     @pointerup="feedback.unlockAudio()"
     @touchend="feedback.unlockAudio()"
     @click="feedback.unlockAudio()"
@@ -10,19 +10,25 @@
 
     <BoxFinderFlashOverlay :kind="feedback.flash.value" :sequence="feedback.flashSequence.value" />
 
-    <div class="pointer-events-none absolute inset-0 z-20 flex flex-col">
-      <header class="pointer-events-auto flex flex-col gap-2 bg-background/80 p-3 backdrop-blur-sm">
-        <div class="flex items-center gap-2">
-          <Button variant="ghost" size="icon" :aria-label="t('box_finder.back')" @click="goBack">
-            <MdiArrowLeft class="size-5" />
-          </Button>
-          <h1 class="grow text-sm font-semibold text-foreground">
-            {{ t("box_finder.title") }}
-          </h1>
-          <Button variant="ghost" size="icon" :aria-label="t('box_finder.settings.title')" @click="toggle('settings')">
-            <MdiCog class="size-5" />
-          </Button>
-        </div>
+    <!-- Controls above and below the picture, or on either side of it where that is too low, as on a phone
+         held sideways. Either way they scroll rather than run out of the page. -->
+    <div class="pointer-events-none absolute inset-0 z-20 flex flex-col short:flex-row">
+      <div
+        data-box-finder-controls
+        class="pointer-events-auto flex min-h-0 flex-col gap-2 overflow-y-auto bg-background/80 px-4 py-3 backdrop-blur-sm *:shrink-0 short:w-2/5 short:max-w-80"
+      >
+        <AppPageHeader :title="t('box_finder.title')" :back="back || undefined" class="mb-0">
+          <template #actions>
+            <Button
+              variant="ghost"
+              size="icon"
+              :aria-label="t('box_finder.settings.title')"
+              @click="toggle('settings')"
+            >
+              <MdiCog class="size-5" />
+            </Button>
+          </template>
+        </AppPageHeader>
         <div class="flex items-center gap-2">
           <p v-if="targetRef" class="min-w-0 grow truncate text-sm text-foreground" data-testid="box-finder-target">
             {{ t("box_finder.target.seeking", { target: targetLabel }) }}
@@ -45,12 +51,14 @@
             {{ label(option) }}
           </Button>
         </div>
-      </header>
+      </div>
 
-      <div ref="scanStatus" class="relative" />
-      <div class="grow" />
+      <div ref="scanStatus" class="relative short:grow" />
+      <div class="grow short:hidden" />
 
-      <footer class="pointer-events-auto flex flex-col items-center gap-2 bg-background/80 p-3 backdrop-blur-sm">
+      <footer
+        class="pointer-events-auto flex min-h-0 flex-col items-center gap-2 overflow-y-auto bg-background/80 p-3 backdrop-blur-sm *:shrink-0 short:w-1/3 short:max-w-64"
+      >
         <div v-if="camera.error.value" class="flex flex-col items-center gap-2 text-center" role="alert">
           <p class="text-sm text-foreground">{{ t(camera.error.value) }}</p>
           <Button variant="outline" size="sm" @click="camera.start()">{{ t("box_finder.retry") }}</Button>
@@ -87,10 +95,10 @@
 
     <section
       v-if="panel"
-      class="absolute inset-x-0 bottom-0 z-40 flex max-h-[70dvh] flex-col gap-3 rounded-t-xl border-t bg-background p-4 text-foreground shadow-lg"
+      class="absolute inset-x-0 bottom-0 z-40 flex max-h-[min(70dvh,100%)] flex-col gap-3 rounded-t-xl border-t bg-background p-4 text-foreground shadow-lg short:max-h-full"
       :aria-label="panelTitle"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <h2 class="min-w-0 grow truncate text-base font-semibold">
           {{ panelTitle }}
         </h2>
@@ -98,26 +106,29 @@
           <MdiClose class="size-5" />
         </Button>
       </div>
-      <BoxFinderTargetPicker v-if="panel === 'picker'" @select="select" />
-      <BoxFinderSettingsPanel
-        v-else-if="panel === 'settings'"
-        v-model:prefs="feedback.prefs.value"
-        class="overflow-y-auto"
-        :can-vibrate="feedback.canVibrate"
-        :has-torch="camera.hasTorch.value"
-        @test="feedback.test"
-      />
-      <BoxFinderMatchPanel
-        v-else-if="inventoryMatch"
-        :containers="inventoryMatch.containers"
-        :contents="inventoryMatch.contents"
-      />
+      <!-- Too low a page leaves the lists inside no room of their own: all of it scrolls instead. -->
+      <div class="flex min-h-0 flex-col short:block short:overflow-y-auto">
+        <BoxFinderTargetPicker v-if="panel === 'picker'" @select="select" />
+        <BoxFinderSettingsPanel
+          v-else-if="panel === 'settings'"
+          v-model:prefs="feedback.prefs.value"
+          class="overflow-y-auto"
+          :can-vibrate="feedback.canVibrate"
+          :has-torch="camera.hasTorch.value"
+          @test="feedback.test"
+        />
+        <BoxFinderMatchPanel
+          v-else-if="inventoryMatch"
+          :containers="inventoryMatch.containers"
+          :contents="inventoryMatch.contents"
+        />
+      </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref, shallowRef, watch } from "vue";
+  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useEventListener } from "@vueuse/core";
   import { Button } from "@/components/ui/button";
@@ -126,13 +137,14 @@
   import BoxFinderSettingsPanel from "@/components/BoxFinder/SettingsPanel.vue";
   import BoxFinderTargetPicker from "@/components/BoxFinder/TargetPicker.vue";
   import ScannerScanFeedback from "@/components/Scanner/ScanFeedback.vue";
+  import AppPageHeader from "~/components/App/PageHeader.vue";
+  import { scannerCamera } from "@/lib/camera/handoff";
   import { useBoxCamera } from "@/composables/use-box-camera";
   import { useBoxFeedback } from "@/composables/use-box-feedback";
   import { originOptions, resolveTarget, targetFromRef } from "~~/lib/box-finder/resolve";
   import type { ResolvedTarget, TargetRef } from "~~/lib/box-finder/resolve";
   import { SightingTracker } from "~~/lib/box-finder/sightings";
   import { assetIdFromInput, assetIdFromQuery, matchesTarget } from "~~/lib/box-finder/target";
-  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiCameraFlip from "~icons/mdi/camera-flip";
   import MdiClose from "~icons/mdi/close";
   import MdiCog from "~icons/mdi/cog";
@@ -140,7 +152,7 @@
 
   definePageMeta({
     middleware: ["auth"],
-    layout: "empty",
+    fullHeight: true,
   });
 
   const { t } = useI18n();
@@ -295,17 +307,37 @@
 
   function select(query: Record<string, string>) {
     panel.value = null;
-    void router.replace({ query });
+    lookFor(query);
+  }
+
+  /** Changes the target in place. Where the page was opened from stays with the history entry. */
+  function lookFor(query: Record<string, string>) {
+    void router.replace({ query, state: { boxFinderOpened: opened.value } });
   }
 
   function pick(index: number) {
-    void router.replace({ query: { item: param("item"), pick: String(index) } });
+    lookFor({ item: param("item"), pick: String(index) });
   }
 
-  function goBack() {
-    if (window.history.state?.back) router.back();
-    else void navigateTo("/home");
-  }
+  // Only an item or a location leads here; otherwise it was opened as a page of its own.
+  const opened = ref("");
+  watch(
+    () => route.fullPath,
+    () => {
+      const earlier: unknown = window.history.state?.boxFinderOpened;
+      if (typeof earlier === "string") opened.value = earlier;
+      else if (param("item")) opened.value = `/item/${param("item")}`;
+      else opened.value = param("location") && `/location/${param("location")}`;
+    },
+    { immediate: true }
+  );
+  const back = computed(
+    () =>
+      opened.value && {
+        to: opened.value,
+        label: t(opened.value.startsWith("/item/") ? "global.item" : "global.location"),
+      }
+  );
 
   const overlayEscapes = new WeakSet<KeyboardEvent>();
   useEventListener(
@@ -323,9 +355,12 @@
     if (event.key === "Escape" && !event.defaultPrevented && !overlayEscapes.has(event)) panel.value = null;
   });
 
+  // The scanner dialog can open over this page, and only one of them can have the camera.
+  let unregister: (() => Promise<void>) | undefined;
   onMounted(() => {
     feedback.unlockAudio();
-    void camera.start();
+    unregister = scannerCamera.register({ pause: camera.stop, resume: () => void camera.start() });
     void apply();
   });
+  onBeforeUnmount(() => void unregister?.());
 </script>

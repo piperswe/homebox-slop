@@ -121,7 +121,8 @@ export type DialogParamsMap = {
     onSelect?: (barcode: ProductBarcode) => void;
   };
   [DialogID.EditMaintenance]:
-    | { type: "create"; itemId: string | string[] }
+    // Without an item, the dialog asks for one.
+    | { type: "create"; itemId?: string | string[] }
     | {
         type: "update";
         maintenanceEntry: MaintenanceEntry | MaintenanceEntryWithDetails;

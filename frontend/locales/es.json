@@ -673,7 +673,6 @@
     "tips": "Sugerencias",
     "tips_sub": "Sugerencias de Búsqueda",
     "toast": {
-      "asset_not_found": "Activo no encontrado",
       "attachment_deleted": "Adjunto eliminado",
       "attachment_too_large": "El archivo adjunto supera el tamaño máximo permitido por el servidor",
       "attachment_updated": "Adjunto actualizado",
@@ -757,7 +756,6 @@
     "show_items": "Mostrar elementos",
     "toast": {
       "failed_delete_location": "Error al eliminar ubicación",
-      "failed_load_location": "Error al cargar ubicación",
       "failed_update_location": "Error al actualizar ubicación",
       "location_deleted": "Ubicación eliminada",
       "location_updated": "Ubicación actualizada"
@@ -944,7 +942,6 @@
     "tag_delete_confirm": "¿Estás seguro de que deseas eliminar esta etiqueta? Esta acción no se puede deshacer.",
     "toast": {
       "failed_delete_tag": "No se ha podido eliminar la etiqueta",
-      "failed_load_tag": "No se ha podido cargar la etiqueta",
       "failed_update_tag": "No se ha podido actualizar la etiqueta",
       "tag_deleted": "Etiqueta eliminada",
       "tag_updated": "Etiqueta actualizada"
@@ -1019,9 +1016,6 @@
     "import_export_sub": "Importa y exporta tu inventario a y desde un archivo CSV. Esto es útil para migrar tu inventario a una nueva instancia de Homebox.",
     "reports": "Informes",
     "reports_set": {
-      "asset_labels": "Etiquetas de identificación de artículos",
-      "asset_labels_button": "Generador de Etiquetas",
-      "asset_labels_sub": "Genera un PDF para impresión de etiquetas para un rango de IDs de Activos. Estas etiquetas no son específicas para tu inventario, por lo que puedes imprimirlas con antelación y aplicarlas a tu inventario cuando las recibas.",
       "bill_of_materials": "Lista de Materiales",
       "bill_of_materials_button": "Generar Lista de Materiales",
       "bill_of_materials_sub": "Genera un archivo CSV (Valores Separados por Comas) que puede importarse a un programa de hojas de cálculo. Es un resumen de tu inventario con información básica sobre elementos y precios."

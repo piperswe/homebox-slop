@@ -17,6 +17,7 @@
   import QuickAddMenuItem from "~/components/QuickAdd/MenuItem.vue";
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import { ariaCurrent, sectionFor } from "~~/lib/navigation";
   import { resolveCenterAction, resolvePrimaryTab } from "~~/lib/mobile/tabs";
 
   defineProps<{
@@ -32,19 +33,21 @@
   const centerAction = computed(() => resolveCenterAction(preferences.value.mobileCenterAction));
 
   const leading = computed(() => [
-    { to: "/home", label: t("menu.home"), icon: MdiHome },
-    { to: "/search", label: t("global.items"), icon: MdiMagnify },
+    { id: "home", to: "/home", label: t("menu.home"), icon: MdiHome },
+    { id: "search", to: "/search", label: t("global.items"), icon: MdiMagnify },
   ]);
 
   const primary = computed(() =>
     resolvePrimaryTab(preferences.value.mobilePrimaryTab) === "tags"
-      ? { to: "/tags", label: t("global.tags"), icon: MdiTagMultiple }
-      : { to: "/locations", label: t("menu.locations"), icon: MdiFileTree }
+      ? { id: "tags", to: "/tags", label: t("global.tags"), icon: MdiTagMultiple }
+      : { id: "locations", to: "/locations", label: t("menu.locations"), icon: MdiFileTree }
   );
 
   const tabClass =
     "flex h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-  const stateClass = (to: string) => (route.path === to ? "font-semibold text-primary" : "text-foreground");
+  const pageSection = useNavigationSection();
+  const activeSection = computed(() => pageSection.value ?? sectionFor(route.path));
+  const stateClass = (id: string) => (activeSection.value === id ? "font-semibold text-primary" : "text-foreground");
 </script>
 
 <template>
@@ -58,8 +61,8 @@
       <li v-for="tab in leading" :key="tab.to" class="min-w-0">
         <NuxtLink
           :to="tab.to"
-          :class="[tabClass, stateClass(tab.to)]"
-          :aria-current="route.path === tab.to ? 'page' : undefined"
+          :class="[tabClass, stateClass(tab.id)]"
+          :aria-current="ariaCurrent(activeSection === tab.id, tab.to, route.path)"
         >
           <component :is="tab.icon" class="size-6" aria-hidden="true" />
           <span class="max-w-full truncate px-1">{{ tab.label }}</span>
@@ -99,8 +102,8 @@
       <li class="min-w-0">
         <NuxtLink
           :to="primary.to"
-          :class="[tabClass, stateClass(primary.to)]"
-          :aria-current="route.path === primary.to ? 'page' : undefined"
+          :class="[tabClass, stateClass(primary.id)]"
+          :aria-current="ariaCurrent(activeSection === primary.id, primary.to, route.path)"
         >
           <component :is="primary.icon" class="size-6" aria-hidden="true" />
           <span class="max-w-full truncate px-1">{{ primary.label }}</span>
