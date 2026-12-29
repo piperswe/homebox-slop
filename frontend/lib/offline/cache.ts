@@ -193,6 +193,13 @@ export async function refreshCachedData(options: RefreshOptions): Promise<Refres
     const tenant = url.searchParams.get("__tenant");
     url.searchParams.delete("__tenant");
     url.searchParams.delete("__owner");
+    // The worker serves a redacted inventory snapshot under the ordinary
+    // item key. Preserve the projection when refreshing that key manually.
+    if (/\/api\/v1\/entities\/[^/]+$/.test(url.pathname)) {
+      const source = (await cache.match(key))?.url;
+      if (source && new URL(source).searchParams.get("inventoryOnly") === "1")
+        url.searchParams.set("inventoryOnly", "1");
+    }
     const account = /\/api\/v1\/(users\/self|groups\/all|currencies)/.test(url.pathname);
     jobs.set(`${account ? (options.tenant ?? "") : (tenant ?? "")} ${url.href}`, {
       url: url.href,

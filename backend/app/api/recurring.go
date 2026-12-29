@@ -67,6 +67,11 @@ func registerPurgeTasks(app *app, runner *graceful.Runner) {
 			log.Err(err).Msg("purge expired attachment upload receipts")
 		}
 	}))
+	runner.AddPlugin(NewTask("recover-item-edits", time.Minute, func(ctx context.Context) {
+		if err := app.repos.Entities.RecoverDetailEdits(ctx, time.Now()); err != nil {
+			log.Err(err).Msg("recover item edits")
+		}
+	}))
 	runner.AddPlugin(NewTask("garage-receipt-expiry", time.Hour, func(ctx context.Context) {
 		now := time.Now()
 		if err := app.repos.Garage.PurgeCaptureDrafts(ctx, now); err != nil {

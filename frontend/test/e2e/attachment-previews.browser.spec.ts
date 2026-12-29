@@ -89,6 +89,10 @@ async function trackPreviewWorkers(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
+// Only these fault-injection cases need Playwright to own every attachment
+// read. Keep Workbox enabled for the production asset and decoder checks.
+const routedTest = test.extend({ serviceWorkers: "block" });
+
 test.describe("image attachment entry points", () => {
   test.describe.configure({ mode: "default" });
 
@@ -147,12 +151,12 @@ test.describe("image attachment entry points", () => {
         for (const file of files) await fixture.upload(id, file.name, file.type, png, file.mime);
         if (view === "detail") await fixture.upload(id, "gallery.png", "photo", png, "image/png");
         await setSessionCookies(page, fixture.session);
-        await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+        await page.route(/\/api\/v1\/entities\/[^/?]+(?:\/detail-(?:context|edit))?(?:\?.*)?$/, async route => {
           if (route.request().method() !== "GET") return route.continue();
           const response = await route.fetch();
           if (!response.ok()) return route.fulfill({ response });
           const data = await response.json();
-          for (const attachment of data.attachments ?? []) {
+          for (const attachment of (data.item ?? data).attachments ?? []) {
             if (attachment.title === "general.PNG") attachment.mimeType = "application/octet-stream";
           }
           await route.fulfill({ response, json: data });
@@ -204,12 +208,12 @@ test.describe("renamed raster originals", () => {
       }))
     );
     await setSessionCookies(page, fixture.session);
-    await page.route(/\/api\/v1\/entities\/[^/?]+(?:\?.*)?$/, async route => {
+    await page.route(/\/api\/v1\/entities\/[^/?]+(?:\/detail-(?:context|edit))?(?:\?.*)?$/, async route => {
       if (route.request().method() !== "GET") return route.continue();
       const response = await route.fetch();
       if (!response.ok()) return route.fulfill({ response });
       const data = await response.json();
-      for (const attachment of data.attachments ?? []) {
+      for (const attachment of (data.item ?? data).attachments ?? []) {
         const entry = entries.find(({ original }) => original === attachment.id);
         if (entry) {
           Object.assign(attachment, {
@@ -366,7 +370,7 @@ test("announces attachment audio and preserves the original category", async ({ 
   }
 });
 
-test("cancels the active preview, then deletes only the confirmed attachment", async ({ page, request }) => {
+routedTest("cancels the active preview, then deletes only the confirmed attachment", async ({ page, request }) => {
   const fixture = await createFixture(request);
   const slow = await fixture.upload(
     fixture.itemId,
@@ -391,17 +395,17 @@ test("cancels the active preview, then deletes only the confirmed attachment", a
   });
   for (const pauseRange of [true, false]) {
     const pause = Promise.withResolvers<void>();
-    const started = page.waitForRequest(
-      request => slowURL(new URL(request.url())) && Boolean(request.headers().range) === pauseRange
-    );
+    const started = Promise.withResolvers<void>();
     await page.route(slowURL, async route => {
-      if (route.request().method() === "GET" && Boolean(route.request().headers().range) === pauseRange)
+      if (route.request().method() === "GET" && Boolean(route.request().headers().range) === pauseRange) {
+        started.resolve();
         await pause.promise;
+      }
       await route.continue().catch(() => {});
     });
     try {
       const dialog = await openRow(page, "slow.json", "View attachment");
-      await started;
+      await started.promise;
       if (!pauseRange) await expect(dialog.getByRole("status").filter({ hasText: "Loading preview" })).toBeVisible();
       await dialog.getByRole("button", { name: "Close", exact: true }).click();
       await expect(dialog).toBeHidden();
@@ -684,7 +688,7 @@ test("keeps unsaved edits and dialog controls when a preview chunk fails", async
   }
 });
 
-test("reports an unavailable automatic preview after attachment reads fail", async ({ page, request }) => {
+routedTest("reports an unavailable automatic preview after attachment reads fail", async ({ page, request }) => {
   const fixture = await createFixture(request);
   const id = await fixture.upload(
     fixture.itemId,

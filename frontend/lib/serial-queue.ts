@@ -2,9 +2,16 @@
 export function createSerialQueue() {
   let tail: Promise<unknown> = Promise.resolve();
 
+  let pending = 0;
   return {
+    get busy() {
+      return pending > 0;
+    },
     run<T>(task: () => Promise<T>): Promise<T> {
-      const result = tail.then(task);
+      pending++;
+      const result = tail.then(task).finally(() => {
+        pending--;
+      });
       tail = result.catch(() => {});
       return result;
     },

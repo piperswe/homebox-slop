@@ -252,6 +252,9 @@ type HistoricalEvent func(*sql.Selector)
 // InvoiceAllocation is the predicate function for invoiceallocation builders.
 type InvoiceAllocation func(*sql.Selector)
 
+// ItemEditReceipt is the predicate function for itemeditreceipt builders.
+type ItemEditReceipt func(*sql.Selector)
+
 // LabelTemplate is the predicate function for labeltemplate builders.
 type LabelTemplate func(*sql.Selector)
 

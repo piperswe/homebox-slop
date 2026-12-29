@@ -16,8 +16,14 @@
 
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
-  const props = defineProps<{ item: EntityOut; detail: CableDetail; catalog: CablesCatalog }>();
-  const emit = defineEmits<{ changed: [revision: number] }>();
+  const props = defineProps<{
+    item: EntityOut;
+    detail: CableDetail;
+    catalog: CablesCatalog;
+    adaptive?: boolean;
+    readonly?: boolean;
+  }>();
+  const emit = defineEmits<{ changed: [revision: number]; uploaded: []; observed: [revision: number] }>();
 
   const { t } = useI18n();
   const { observation } = useCableDisplay();
@@ -47,6 +53,7 @@
         return;
       }
       attachments.value = result.data.attachments;
+      emit("uploaded");
       draft.value.attachmentId =
         attachments.value.find(attachment => attachment.id === result.data.attachmentId)?.id ?? null;
       notice.value = result.data.deduplicated
@@ -110,15 +117,40 @@
     if (r.source === "certification") return "certified";
     return props.catalog.methods[r.source] ? "tested" : "claimed";
   }
+  const historyFailed = ref(false);
+  const loading = ref(false);
+  let generation = 0;
+  const reviewLatest = computed(() => !!draft.value && draft.value.expectedRevision !== history.value?.revision);
   async function load() {
-    const result = await api.items.cableHistory(props.item.id);
-    if (result.error) {
+    const request = ++generation;
+    loading.value = true;
+    const result = await api.items.cableHistory(props.item.id).catch(() => null);
+    if (request !== generation) return;
+    loading.value = false;
+    if (!result || result.error || result.data.revision < props.detail.revision) {
+      historyFailed.value = true;
       notice.value = t("cables.ui.load_history");
       return;
     }
+    if (historyFailed.value) notice.value = "";
+    historyFailed.value = false;
     history.value = result.data;
+    if (result.data.revision > props.detail.revision) emit("observed", result.data.revision);
+    if (reviewLatest.value) preview.value = undefined;
   }
-  onMounted(load);
+  function acceptRevision() {
+    if (!draft.value || !history.value || historyFailed.value || loading.value) return;
+    draft.value.expectedRevision = history.value.revision;
+    revise();
+    notice.value = "";
+  }
+  watch(
+    () => props.detail.revision,
+    revision => {
+      if (history.value?.revision !== revision) void load();
+    },
+    { immediate: true }
+  );
   function start(r?: CableResult) {
     if (!history.value) return;
     notice.value = "";
@@ -156,7 +188,7 @@
       attachmentId: r?.attachmentId,
       correctsId: r?.runId,
       observedAt: r?.observedAt ?? new Date().toISOString(),
-      expectedRevision: props.detail.revision,
+      expectedRevision: history.value!.revision,
       measurements,
       requestKey: cableUUID(),
       preview: true,
@@ -169,17 +201,18 @@
   }
   async function submit() {
     const input = draft.value;
-    if (!input || busy.value) return;
+    if (!input || busy.value || loading.value || historyFailed.value || reviewLatest.value || props.readonly) return;
     const reviewing = !preview.value;
     busy.value = true;
     notice.value = "";
     try {
       const result = await api.items.recordCableTest(props.item.id, { ...input, preview: reviewing });
       if (result.error) {
-        notice.value =
-          result.status === 409
-            ? "The record changed. Reload before continuing."
-            : "Unable to record this run. Check the values and connection, then retry.";
+        notice.value = "Unable to record this run. Check the values and connection, then retry.";
+        if (result.status === 409) {
+          preview.value = undefined;
+          await load();
+        }
         return;
       }
       if (reviewing) {
@@ -209,6 +242,10 @@
     <p ref="feedback" role="status" tabindex="-1" class="scroll-mt-24">
       {{ busy ? $t("cables.ui.processing_evidence") : notice }}
     </p>
+    <Button v-if="historyFailed" type="button" :disabled="loading" @click="load">{{ $t("global.retry") }}</Button>
+    <Button v-else-if="reviewLatest" type="button" :disabled="loading" @click="acceptRevision">{{
+      $t("detail_tabs.review_test", { revision: history?.revision })
+    }}</Button>
     <template v-if="history">
       <div class="grid gap-2 md:grid-cols-2">
         <div v-for="g in groups" :key="g" class="rounded border p-2">
@@ -221,6 +258,7 @@
       </div>
       <div v-if="!draft" class="mt-3 space-y-3">
         <button
+          v-if="!readonly"
           ref="recordButton"
           :class="buttonVariants({ variant: 'outline' })"
           class="min-h-11 border-foreground/70"
@@ -248,10 +286,13 @@
             </p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
-              {{ attachments?.find(a => a.id === r.attachmentId)?.title }}
+              <NuxtLink v-if="adaptive && r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
+                attachments?.find(a => a.id === r.attachmentId)?.title || $t("detail_tabs.files")
+              }}</NuxtLink>
+              <span v-else>{{ attachments?.find(a => a.id === r.attachmentId)?.title }}</span>
             </p>
             <Button
-              v-if="r.runId && !r.corrected"
+              v-if="!readonly && r.runId && !r.corrected"
               type="button"
               variant="outline"
               class="border-foreground/70"
@@ -262,7 +303,7 @@
         </details>
       </div>
       <form v-else ref="editor" data-cable-editor @submit.prevent="submit">
-        <fieldset :disabled="busy">
+        <fieldset :disabled="busy || loading || historyFailed || reviewLatest || readonly">
           <template v-if="preview">
             <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24">Preview after submission</h4>
             <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>

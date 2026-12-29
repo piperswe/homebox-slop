@@ -19,6 +19,7 @@
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const list = ref<MeterList>();
   const history = ref<UsagePage>();
   const meter = ref("");
@@ -86,7 +87,7 @@
     const selectionAtStart = selectionVersion;
     try {
       const load = async (next?: string | null) => {
-        const result = await api.garage.meters(group, item, next, request.signal);
+        const result = await readMeters(group, item, next, request.signal);
         if (!compatible(group, item, user, request)) return;
         if (result.error || result.fromCache || result.data.groupId !== group || result.data.entityId !== item) {
           listError.value = true;
@@ -295,7 +296,14 @@
   function sourceLabel(source: string) {
     return t(`garage.usage.sources.${source}`, source);
   }
-  defineExpose({ panelVisible: show, refreshSnapshots });
+  defineExpose({
+    panelVisible: show,
+    refreshSnapshots,
+    history,
+    loading: computed(() => listLoading.value || historyLoading.value),
+    failed: computed(() => listError.value || historyError.value),
+    older: () => history.value?.nextCursor && loadHistory(history.value.nextCursor),
+  });
 </script>
 
 <template>

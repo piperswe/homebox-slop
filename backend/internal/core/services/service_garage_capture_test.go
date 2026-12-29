@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
@@ -227,6 +228,10 @@ func TestGarageCaptureBudgetChargesProviderAttempts(t *testing.T) {
 }
 
 func TestGarageCaptureDatabaseParity(t *testing.T) {
+	t.Run("migration", func(t *testing.T) { runCaptureParity(t, false) })
+	t.Run("multiple-originals", func(t *testing.T) { runCaptureParity(t, true) })
+}
+func runCaptureParity(t *testing.T, multiple bool) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
 			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), capturePreviousMigration)
@@ -245,8 +250,21 @@ func TestGarageCaptureDatabaseParity(t *testing.T) {
 			checkCSVConfirmation(t, f, ctx, item)
 			checkCaptureAppointment(t, f, ctx, item, meter.ID)
 			checkCaptureVisit(t, f, ctx, item, meter.ID)
-			checkCaptureArchive(t, f, ctx)
-			checkCaptureMigration(t, dialect, f, ctx)
+			if multiple {
+				checkInvoiceMatch(t, f, ctx, item)
+				checkManualHistoryEvidence(t, f, ctx, item, false)
+				checkManualHistoryEvidence(t, f, ctx, item, true)
+				fsys, err := migrations.Migrations(dialect)
+				require.NoError(t, err)
+				goose.SetBaseFS(fsys)
+				require.NoError(t, goose.SetDialect(dialect))
+				require.Error(t, goose.DownTo(f.client.Sql(), dialect, 20261231000039))
+				require.Equal(t, 11, f.client.CaptureSource.Query().CountX(ctx))
+				checkCaptureArchive(t, f, ctx, 11)
+			} else {
+				checkCaptureArchive(t, f, ctx, 10)
+				checkCaptureMigration(t, dialect, f, ctx)
+			}
 		})
 	}
 }
@@ -487,7 +505,7 @@ func checkCSVConfirmation(t *testing.T, f garageFixture, ctx Context, item repo.
 	require.NoError(t, err)
 }
 
-func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context) {
+func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context, sources int) {
 	t.Helper()
 	dst, err := f.repos.Groups.GroupCreate(ctx, "Restored capture fixture", ctx.UID)
 	require.NoError(t, err)
@@ -510,7 +528,7 @@ func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context) {
 	require.Equal(t, "completed", result.Status, result.Error)
 	got, err := f.client.CaptureSource.Query().Where(capturesource.GroupID(dst.ID)).All(ctx)
 	require.NoError(t, err)
-	require.Len(t, got, 10)
+	require.Len(t, got, sources)
 	require.Equal(t, 1, f.client.CaptureDraft.Query().CountX(ctx))
 	dest := ctx
 	dest.GID = dst.ID
@@ -783,4 +801,155 @@ func TestGarageReviewedCaptureHistoricalReading(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A08/US27: a new scan may add evidence, never another visit or charge.
+func checkInvoiceMatch(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
+	t.Helper()
+	s := f.svc.Garage
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 130, 85))))
+	file := captureAttachmentFixture(t, f, ctx, item, "second-scan.png", buf.Bytes())
+	preview, err := s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: file, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	draft, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	query := InvoiceSearch{Number: " AP-45 ", Provider: "Unknown shop"}
+	list, err := s.CaptureMatches(ctx, item.ID, draft.ID, query, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, 1, list.Total)
+	require.Len(t, list.Candidates, 1)
+	before, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	prior := list.Candidates[0]
+	require.False(t, prior.Linked)
+	require.Equal(t, "cad", prior.Currency)
+	other := ctx
+	other.GID = uuid.New()
+	_, err = s.CaptureMatches(other, item.ID, draft.ID, query, usageTestNow)
+	require.Error(t, err)
+	history := CaptureConfirmation{Reviewed: true, RequestKey: "history-no-match", Decisions: []CaptureDecision{{History: &repo.HistoricalServiceInput{}}}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, history, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	history.ReviewedNumber = &query.Number
+	history.Rejected = []repo.InvoiceRejection{{ID: prior.ID, Revision: prior.Revision + 1}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, history, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	fresh := CaptureConfirmation{Reviewed: true, RequestKey: "stale-no-match", Decisions: []CaptureDecision{{Visit: &repo.ServiceVisitInput{InvoiceNumber: "AP-45"}}}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	fresh.Rejected = []repo.InvoiceRejection{{ID: prior.ID, Revision: prior.Revision + 1}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	fresh.Rejected[0].Revision = prior.Revision
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, fresh, usageTestNow)
+	require.Error(t, err) // intentionally incomplete visit reached its own validation
+	require.NotErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	require.EqualValues(t, 12500, *prior.Amount)
+	blank, err := s.CaptureMatches(ctx, item.ID, draft.ID, InvoiceSearch{}, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, blank.Candidates)
+	_, err = s.CaptureMatches(ctx, uuid.New(), draft.ID, query, usageTestNow)
+	require.Error(t, err)
+	visits := f.client.ServiceVisit.Query().CountX(ctx)
+	spend := f.client.GarageExpense.Query().CountX(ctx)
+	in := CaptureConfirmation{Reviewed: true, RequestKey: "reuse-scan", Reuse: &InvoiceReuse{VisitID: prior.ID, AttachmentID: file, Revision: prior.Revision + 1, Number: " ap-45 "}}
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, in, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrInvoiceMatchesChanged)
+	in.Reuse.Revision = prior.Revision
+	concurrent := in
+	concurrent.RequestKey = "competing-scan"
+	type result struct {
+		accepted CaptureAcceptance
+		err      error
+		command  CaptureConfirmation
+	}
+	replies := make(chan result, 2)
+	for _, command := range []CaptureConfirmation{in, concurrent} {
+		go func() {
+			accepted, e := s.ConfirmCapture(ctx, item.ID, draft.ID, command, usageTestNow)
+			replies <- result{accepted, e, command}
+		}()
+	}
+	winner, loser := <-replies, <-replies
+	if winner.err != nil {
+		winner, loser = loser, winner
+	}
+	require.NoError(t, winner.err)
+	require.Error(t, loser.err)
+	replay, err := s.ConfirmCapture(ctx, item.ID, draft.ID, winner.command, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, winner.accepted, replay)
+	require.Equal(t, visits, f.client.ServiceVisit.Query().CountX(ctx))
+	require.Equal(t, spend, f.client.GarageExpense.Query().CountX(ctx))
+	visit, err := s.ServiceVisit(ctx, item.ID, prior.ID)
+	require.NoError(t, err)
+	require.Len(t, visit.Evidence, 2)
+	preview, err = s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: file, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	again, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	fresh.Decisions[0].Visit.InvoiceNumber = ""
+	fresh.Rejected = nil
+	_, err = s.ConfirmCapture(ctx, item.ID, again.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	_, err = s.ConfirmCapture(ctx, item.ID, again.ID, history, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, again.ID))
+	copyID := captureAttachmentFixture(t, f, ctx, item, "copy.png", buf.Bytes())
+	require.NotEqual(t, file, copyID)
+	preview, err = s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: copyID, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	copied, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	_, err = s.ConfirmCapture(ctx, item.ID, copied.ID, fresh, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, copied.ID))
+	after, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before.Totals, after.Totals)
+	require.EqualValues(t, 12500, *visit.TotalMinor)
+	_, err = s.CaptureDraft(ctx, item.ID, draft.ID, usageTestNow)
+	require.True(t, ent.IsNotFound(err))
+}
+
+func checkManualHistoryEvidence(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, expense bool) {
+	t.Helper()
+	s := f.svc.Garage
+	var buf bytes.Buffer
+	width := 126
+	if expense {
+		width++
+	}
+	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, width, 87))))
+	file := captureAttachmentFixture(t, f, ctx, item, "paid.png", buf.Bytes())
+	if expense {
+		_, err := s.SaveGarageExpense(ctx, item.ID, uuid.Nil, repo.GarageExpenseInput{Date: "2021-04-15", Category: garage.CostRepair, Kind: garage.ExpenseCharge, AmountMinor: new(int64(18450)), Title: "Repair receipt", AttachmentID: &file, RequestKey: "manual-repair-expense"}, usageTestNow)
+		require.NoError(t, err)
+	} else {
+		original, err := s.SaveGarageDocument(ctx, item.ID, uuid.Nil, repo.GarageDocumentUpdate{
+			ServiceCommand: repo.ServiceCommand{RequestKey: "manual-index"}, GarageDocumentFields: repo.GarageDocumentFields{AttachmentID: file, Title: "Paid", Category: captureInvoiceCategory}}, usageTestNow)
+		require.NoError(t, err)
+		event, err := s.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
+			ServiceCommand: repo.ServiceCommand{RequestKey: "paid-repair"}, Title: "Paid repair",
+			HistoricalDate: garage.HistoricalDate{Precision: "year", DateFrom: "2021-01-01", DateTo: "2021-12-31"},
+			Confidence:     captureReportedConfidence, Provenance: testInvoiceSource,
+			ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: testServiceActual, Currency: "usd", TotalMinor: new(int64(18450))},
+		}, usageTestNow)
+		require.NoError(t, err)
+		_, err = s.LinkGarageDocument(ctx, item.ID, original.ID, repo.GarageDocumentLinkUpdate{RequestKey: "paid-link", Target: repo.GarageDocumentTarget{Kind: "historical_event", ID: event.ID, ExpectedRevision: event.Revision}}, usageTestNow)
+		require.NoError(t, err)
+	}
+	before, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	preview, err := s.PreviewCapture(ctx, item.ID, CaptureSelection{AttachmentID: file, Task: config.CaptureInvoice})
+	require.NoError(t, err)
+	draft, err := s.RunCapture(ctx, item.ID, CaptureRun{CaptureSelection: preview.CaptureSelection, Provider: preview.Provider, Token: preview.Token, Consent: true}, usageTestNow)
+	require.NoError(t, err)
+	_, err = s.ConfirmCapture(ctx, item.ID, draft.ID, CaptureConfirmation{Reviewed: true, RequestKey: "duplicate-repair", Decisions: []CaptureDecision{{Visit: &repo.ServiceVisitInput{InvoiceNumber: "manual"}}}}, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrCaptureAlreadyUsed)
+	after, err := s.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before.Totals, after.Totals)
+	require.NoError(t, s.DismissCaptureDraft(ctx, item.ID, draft.ID))
 }

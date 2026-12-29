@@ -1,3 +1,4 @@
+import { adaptiveDetail } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import type { Locator, Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
@@ -136,10 +137,11 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
     "Equipment",
     "Ownership",
     "Contents",
+    ...(adaptiveDetail ? ["Issues", "Maintenance"] : []),
   ]);
-  const maintenance = bar.getByRole("link", { name: "Maintenance", exact: true });
-  const edit = bar.getByRole("link", { name: "Edit", exact: true });
-  await expect(maintenance).toHaveAttribute("href", `${path}/maintenance`);
+  const maintenance = bar.getByRole(adaptiveDetail ? "tab" : "link", { name: "Maintenance", exact: true });
+  const edit = (adaptiveDetail ? page : bar).getByRole("link", { name: "Edit", exact: true });
+  if (!adaptiveDetail) await expect(maintenance).toHaveAttribute("href", `${path}/maintenance`);
   await expect(edit).toHaveAttribute("href", `${path}/edit`);
 
   for (const colorScheme of ["light", "dark"] as const) {
@@ -154,9 +156,12 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   }
 
   await maintenance.press("Enter");
-  const current = page.getByRole("link", { name: "Maintenance", exact: true }).and(page.locator("[aria-current=page]"));
+  const current = adaptiveDetail
+    ? maintenance
+    : page.getByRole("link", { name: "Maintenance", exact: true }).and(page.locator("[aria-current=page]"));
   await expect(current).toBeVisible();
-  await expectToolbarAlignment(current.locator(".."), true);
+  if (adaptiveDetail) await expect(current).toHaveAttribute("aria-selected", "true");
+  await expectToolbarAlignment(adaptiveDetail ? bar : current.locator(".."), true);
 });
 
 test("switches item tabs by keyboard, keeps URL history, and opens old financial links", async ({ page }) => {
@@ -190,8 +195,8 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   await page.goForward();
   await expect(attachments).toHaveAttribute("aria-selected", "true");
   const bar = tabs.locator("..");
-  await expect(bar.getByRole("link", { name: "Maintenance" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
+  await expect(bar.getByRole(adaptiveDetail ? "tab" : "link", { name: "Maintenance" })).toBeVisible();
+  await expect((adaptiveDetail ? page : bar).getByRole("link", { name: "Edit", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Details", exact: true })).toHaveCount(0);
   expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
@@ -218,17 +223,37 @@ test("keeps a cable draft mounted through item tabs and Maintenance", async ({ p
   await page.getByRole("button", { name: "Add cable profile" }).click();
   const colors = page.getByLabel("Colors", { exact: true });
   await colors.fill("Draft violet");
+  if (adaptiveDetail) {
+    await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    const prompt = page.getByRole("alertdialog");
+    await expect(prompt).toContainText("Discard unsaved changes?");
+    await prompt.getByRole("button", { name: "Cancel" }).click();
+    await expect(colors).toHaveValue("Draft violet");
+    await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    await prompt.getByRole("button", { name: "Confirm" }).click();
+    await expect(equipment).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "Add cable profile" })).toBeVisible();
+    return;
+  }
   await tabs.getByRole("tab", { name: "Overview", exact: true }).click();
   await expect(colors).toBeHidden();
   await equipment.click();
   await expect(colors).toHaveValue("Draft violet");
-  await page.locator("#main-content").getByRole("link", { name: "Maintenance", exact: true }).click();
-  await expect(tabs).toHaveCount(0);
-  await expect(page.getByRole("tabpanel")).toHaveCount(0);
-  await expect(colors).toBeVisible();
-  await expect(colors).toHaveValue("Draft violet");
-  await expect(page.locator("#main-content a[aria-current=page]").filter({ hasText: "Maintenance" })).toBeVisible();
-  await page.getByRole("link", { name: "Equipment", exact: true }).press("Enter");
+  if (adaptiveDetail) {
+    await tabs.getByRole("tab", { name: "Maintenance" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Maintenance" })).toBeVisible();
+    await expect(colors).toBeHidden();
+    await equipment.focus();
+    await equipment.press("Enter");
+  } else {
+    await page.locator("#main-content").getByRole("link", { name: "Maintenance", exact: true }).click();
+    await expect(tabs).toHaveCount(0);
+    await expect(page.getByRole("tabpanel")).toHaveCount(0);
+    await expect(colors).toBeVisible();
+    await expect(colors).toHaveValue("Draft violet");
+    await expect(page.locator("#main-content a[aria-current=page]").filter({ hasText: "Maintenance" })).toBeVisible();
+    await page.getByRole("link", { name: "Equipment", exact: true }).press("Enter");
+  }
   await expect(equipment).toBeFocused();
   await expect(equipment).toHaveAttribute("aria-selected", "true");
   await expect(colors).toHaveValue("Draft violet");
@@ -321,6 +346,98 @@ test("shows location contents first and links straight to location notes or file
   await expect(page.getByRole("tabpanel", { name: "Contents" })).toContainText("Failed to load items");
 });
 
+test("US04 keeps unsaved inventory edits through a connectivity transition", async ({ page }) => {
+  await collection(page);
+  const item = await page.request.post("/api/v1/entities", { data: { name: "Mounted item", quantity: 1 } });
+  const { id } = await item.json();
+  await page.goto("/item/" + id + "/edit/");
+  const name = page.getByRole("textbox", { name: /^Name / });
+  await name.fill("Unsaved name");
+  await page.context().setOffline(true);
+  await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 15000 });
+  await page.context().setOffline(false);
+  await page
+    .getByTestId("offline-banner")
+    .getByRole("button", { name: "Retry connection" })
+    .click({ timeout: 1500 })
+    .catch(() => undefined);
+  await expect(page.getByTestId("offline-banner")).toHaveCount(0, { timeout: 15000 });
+  await expect(name).toHaveValue("Unsaved name");
+});
+
+test("legacy presentation opens links saved during the adaptive pilot", async ({ page }) => {
+  test.skip(adaptiveDetail, "Legacy and force-legacy presentations only");
+  await collection(page);
+  const id = await cableItem(page);
+  await page.goto("/item/" + id + "?qr&tab=testing");
+  await expect(page.getByRole("tab", { name: "Equipment" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\?qr&tab=equipment#cable-profile$/);
+  await page.goto("/item/" + id + "?tab=files");
+  await expect(page.getByRole("tab", { name: "Attachments" })).toHaveAttribute("aria-selected", "true");
+  const group = await (await page.request.get("/api/v1/groups")).json();
+  expect(
+    (
+      await page.request.put("/api/v1/groups", {
+        data: { name: group.name, currency: group.currency, garage: { enabled: true, timeZone: "UTC" } },
+      })
+    ).ok()
+  ).toBeTruthy();
+  expect(
+    (
+      await page.request.put("/api/v1/entities/" + id + "/vehicle", {
+        data: { kind: "automobile", requestKey: crypto.randomUUID() },
+      })
+    ).ok()
+  ).toBeTruthy();
+  await page.goto("/item/" + id + "?tab=more&section=activity");
+  await expect(page).toHaveURL(new RegExp("/garage/" + id + "\\?tab=activity$"));
+  await expect(page.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("legacy stock conflict refreshes profile fields before editing", async ({ page }) => {
+  test.skip(adaptiveDetail, "Legacy profile editor only");
+  await collection(page);
+  const id = await cableItem(page);
+  const root = "/api/v1/entities/" + id;
+  const profile = root + "/cable-profile";
+  const stock = root + "/wire-stock";
+  const initial = await page.request.put(profile, {
+    data: {
+      requestKey: crypto.randomUUID(),
+      profile: { kind: "bulk_wire_spool", lengthMm: 10000, lengthEvidence: "marked" },
+    },
+  });
+  expect(initial.ok(), await initial.text()).toBeTruthy();
+  await page.goto("/item/" + id + "?tab=equipment");
+  const panel = page.getByRole("region", { name: "Cable profile" });
+  await panel.getByText("Measure wire stock").click();
+  await panel.getByLabel("Remaining millimetres").fill("8500");
+  await panel.getByLabel("Measurement source", { exact: true }).fill("Workshop");
+  const first = await initial.json();
+  const concurrent = await page.request.put(profile, {
+    data: {
+      requestKey: crypto.randomUUID(),
+      expectedRevision: first.revision,
+      profile: { ...first.profile, colors: "Green" },
+    },
+  });
+  expect(concurrent.ok(), await concurrent.text()).toBeTruthy();
+  await page.route("**/cable-profile?**", route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+  const conflict = page.waitForResponse(r => new URL(r.url()).pathname === stock && r.request().method() === "POST");
+  await panel.getByText("Record measurement").click();
+  expect((await conflict).status()).toBe(409);
+  const edit = panel.getByRole("button", { name: "Edit cable profile" });
+  await expect(edit).toBeDisabled();
+  await panel.getByRole("alert").getByRole("button", { name: "Retry" }).click();
+  await expect(panel.getByLabel("Remaining millimetres")).toHaveValue("8500");
+  await edit.click();
+  await expect(panel.getByLabel("Colors")).toHaveValue("Green");
+  await panel.getByLabel("Original spool length").fill("11000");
+  await panel.getByRole("button", { name: "Save cable profile" }).click();
+  await expect(panel.getByText("Cable profile saved.")).toBeVisible();
+  expect((await (await page.request.get(profile)).json()).profile).toMatchObject({ colors: "Green", lengthMm: 11000 });
+});
+
 test("warranty-only details and template capture preserve meaningful typed values", async ({ page }) => {
   await collection(page);
   const name = "é".repeat(124);
@@ -408,6 +525,10 @@ test("item toolbar stays current with a query and trailing slash and copies upda
     ["maintenance", "Maintenance"],
   ] as const) {
     await page.goto(`${path}/${segment}/?fixture=one`);
+    if (adaptiveDetail && segment === "edit") {
+      await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeVisible();
+      continue;
+    }
     await expect(page.locator("#main-content").getByRole("link", { name: title, exact: true })).toHaveAttribute(
       "aria-current",
       "page"
@@ -471,7 +592,7 @@ test("item financial details show confirmed zero purchase and sale prices", asyn
   await page.goto(`/item/${id}`);
   const showEmpty = page.getByRole("switch", { name: "Show Empty" });
   if ((await showEmpty.getAttribute("aria-checked")) === "true") await showEmpty.click();
-  await page.getByRole("tab", { name: "Financial" }).click();
+  await page.getByRole("tab", { name: adaptiveDetail ? "Ownership" : "Financial" }).click();
   await expect(page.locator("#purchase-details").getByText("Purchase Price", { exact: true })).toBeVisible();
   await expect(page.getByText("Sold Price", { exact: true })).toBeVisible();
 });

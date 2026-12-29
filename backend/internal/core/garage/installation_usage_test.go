@@ -330,3 +330,28 @@ func TestMountedUsagePartialDirectAndAncestorCanCoverDisjointWindows(t *testing.
 	require.Equal(t, "100", got.Known)
 	require.Empty(t, got.GapPeriods)
 }
+
+func TestAdaptiveWinterDistance(t *testing.T) {
+	// A04. Two different baselines share one odometer.
+	host, meter, part := uuid.New(), uuid.New(), uuid.New()
+	first := mountRecord(mountPoint("01", "", 1), "40250", "mi")
+	repair := mountRecord(mountPoint("19", "", 1), "41620", "mi")
+	fill := mountRecord(mountPoint("20", "", 1), "41820", "mi")
+	measure := func(start UsageRecord) MountedUsage {
+		meters := map[uuid.UUID]MountMeter{host: mountMeter(t, meter, Distance, Counter, first, repair, fill)}
+		installed := []Installation{{ID: uuid.New(), PartID: part, HostID: host, Start: start.At, Revision: 1, StartReadings: map[uuid.UUID]uuid.UUID{meter: start.ID}}}
+		return CalculateMountedUsage(part, installed, meters, fill.At)
+	}
+	for _, tc := range []struct {
+		start UsageRecord
+		want  string
+	}{{first, "1570"}, {repair, "200"}} {
+		usage := measure(tc.start)
+		require.Zero(t, usage.Gaps)
+		got, err := DisplayQuantity(usage.Known, "mi", Distance)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, got)
+	}
+	fill.Transition = &CounterTransition{Kind: Replacement, Unit: "mi"}
+	require.NotZero(t, measure(first).Gaps&MountCounterDiscontinuity)
+}

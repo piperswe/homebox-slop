@@ -30,6 +30,7 @@
   const sourcesVersion = ref(0);
   const emptyPeriod = { from: "", through: "", stream: "" };
   const requestedPeriod = shallowRef(emptyPeriod);
+  const observedStreams = ref<string[]>([]);
   const appliedPeriod = shallowRef(emptyPeriod);
   const form = ref<InstanceType<typeof EnergyForm>>();
   const removing = ref(false);
@@ -65,6 +66,9 @@
         return false;
       }
       if (cursor && page.value) result.data.events = [...page.value.events, ...result.data.events];
+      observedStreams.value = [
+        ...new Set([...observedStreams.value, ...result.data.events.map(entry => entry.stream)]),
+      ];
       page.value = result.data;
       appliedPeriod.value = period;
     } catch {
@@ -100,6 +104,7 @@
       from.value = "";
       through.value = "";
       stream.value = "";
+      observedStreams.value = [];
       appliedPeriod.value = emptyPeriod;
       requestedPeriod.value = emptyPeriod;
       failedPeriod = undefined;
@@ -116,7 +121,31 @@
     if ((await refresh()) === false) throw new Error(t("garage.energy.load_error"));
   });
   onScopeDispose(() => request?.abort());
-  defineExpose({ refresh });
+  function filterStream(value: string) {
+    if (
+      stream.value === value &&
+      requestedPeriod.value.stream === value &&
+      !from.value &&
+      !through.value &&
+      !requestedPeriod.value.from &&
+      !requestedPeriod.value.through
+    )
+      return;
+    stream.value = value;
+    from.value = "";
+    through.value = "";
+    void applyPeriod();
+  }
+  defineExpose({
+    refresh,
+    page,
+    loading,
+    failed: computed(() => !!error.value),
+    filterStream,
+    appliedPeriod,
+    observedStreams,
+    older: () => page.value?.nextCursor && load(page.value.nextCursor),
+  });
 
   const displayUnit = computed(() => display.value || (page.value?.distanceUnit === "mi" ? "mi" : "km"));
   const costDistance = computed(() => (displayUnit.value === "km" ? "km" : "mi"));

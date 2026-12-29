@@ -87,6 +87,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -3982,6 +3983,87 @@ func init() {
 	invoiceallocationDescID := invoiceallocationMixinFields0[0].Descriptor()
 	// invoiceallocation.DefaultID holds the default value on creation for the id field.
 	invoiceallocation.DefaultID = invoiceallocationDescID.Default.(func() uuid.UUID)
+	itemeditreceiptMixin := schema.ItemEditReceipt{}.Mixin()
+	itemeditreceiptMixinFields0 := itemeditreceiptMixin[0].Fields()
+	_ = itemeditreceiptMixinFields0
+	itemeditreceiptFields := schema.ItemEditReceipt{}.Fields()
+	_ = itemeditreceiptFields
+	// itemeditreceiptDescCreatedAt is the schema descriptor for created_at field.
+	itemeditreceiptDescCreatedAt := itemeditreceiptMixinFields0[1].Descriptor()
+	// itemeditreceipt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	itemeditreceipt.DefaultCreatedAt = itemeditreceiptDescCreatedAt.Default.(func() time.Time)
+	// itemeditreceiptDescUpdatedAt is the schema descriptor for updated_at field.
+	itemeditreceiptDescUpdatedAt := itemeditreceiptMixinFields0[2].Descriptor()
+	// itemeditreceipt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	itemeditreceipt.DefaultUpdatedAt = itemeditreceiptDescUpdatedAt.Default.(func() time.Time)
+	// itemeditreceipt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	itemeditreceipt.UpdateDefaultUpdatedAt = itemeditreceiptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// itemeditreceiptDescCaller is the schema descriptor for caller field.
+	itemeditreceiptDescCaller := itemeditreceiptFields[0].Descriptor()
+	// itemeditreceipt.CallerValidator is a validator for the "caller" field. It is called by the builders before save.
+	itemeditreceipt.CallerValidator = func() func(string) error {
+		validators := itemeditreceiptDescCaller.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(caller string) error {
+			for _, fn := range fns {
+				if err := fn(caller); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// itemeditreceiptDescRequestKey is the schema descriptor for request_key field.
+	itemeditreceiptDescRequestKey := itemeditreceiptFields[2].Descriptor()
+	// itemeditreceipt.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
+	itemeditreceipt.RequestKeyValidator = func() func(string) error {
+		validators := itemeditreceiptDescRequestKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(request_key string) error {
+			for _, fn := range fns {
+				if err := fn(request_key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// itemeditreceiptDescPayloadDigest is the schema descriptor for payload_digest field.
+	itemeditreceiptDescPayloadDigest := itemeditreceiptFields[3].Descriptor()
+	// itemeditreceipt.PayloadDigestValidator is a validator for the "payload_digest" field. It is called by the builders before save.
+	itemeditreceipt.PayloadDigestValidator = func() func(string) error {
+		validators := itemeditreceiptDescPayloadDigest.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(payload_digest string) error {
+			for _, fn := range fns {
+				if err := fn(payload_digest); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// itemeditreceiptDescResultRef is the schema descriptor for result_ref field.
+	itemeditreceiptDescResultRef := itemeditreceiptFields[4].Descriptor()
+	// itemeditreceipt.ResultRefValidator is a validator for the "result_ref" field. It is called by the builders before save.
+	itemeditreceipt.ResultRefValidator = itemeditreceiptDescResultRef.Validators[0].(func(string) error)
+	// itemeditreceiptDescPending is the schema descriptor for pending field.
+	itemeditreceiptDescPending := itemeditreceiptFields[5].Descriptor()
+	// itemeditreceipt.DefaultPending holds the default value on creation for the pending field.
+	itemeditreceipt.DefaultPending = itemeditreceiptDescPending.Default.(bool)
+	// itemeditreceiptDescID is the schema descriptor for id field.
+	itemeditreceiptDescID := itemeditreceiptMixinFields0[0].Descriptor()
+	// itemeditreceipt.DefaultID holds the default value on creation for the id field.
+	itemeditreceipt.DefaultID = itemeditreceiptDescID.Default.(func() uuid.UUID)
 	labeltemplateMixin := schema.LabelTemplate{}.Mixin()
 	labeltemplateMixinFields0 := labeltemplateMixin[0].Fields()
 	_ = labeltemplateMixinFields0

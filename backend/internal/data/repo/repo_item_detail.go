@@ -1,0 +1,167 @@
+package repo
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/cableprofile"
+)
+
+// DetailInventory shadows the required legacy serial field so a passive
+// vehicle read omits the key altogether, even for an empty serial.
+type DetailInventory struct {
+	EntityOut
+	SerialNumber *string `json:"serialNumber,omitempty" extensions:"x-nullable,x-omitempty"`
+}
+
+// ItemDetailContext combines inventory with permitted profile and navigation details.
+type ItemDetailContext struct {
+	ActivityUnavailable bool            `json:"activityUnavailable"`
+	Latest              *ReadingView    `json:"latest,omitempty"        extensions:"x-nullable,x-omitempty"`
+	ReadingStale        bool            `json:"readingStale"`
+	ReadingUnavailable  bool            `json:"readingUnavailable"`
+	NextWork            []DetailWork    `json:"nextWork"`
+	WorkDeferred        bool            `json:"workDeferred"`
+	WorkLimited         bool            `json:"workLimited"`
+	WorkUnavailable     bool            `json:"workUnavailable"`
+	Item                DetailInventory `json:"item"`
+	Profile             string          `json:"profile"                 enums:"ordinary,vehicle,cable,conflict"`
+	Garage              VehicleDetail   `json:"garage"`
+	CableAccess         string          `json:"cableAccess"             enums:"disabled,denied,read,write"`
+	CableKind           string          `json:"cableKind,omitempty"     extensions:"x-nullable,x-omitempty"`
+	CableRevision       int64           `json:"cableRevision,omitempty" extensions:"x-nullable,x-omitempty"`
+	CanSetupCable       bool            `json:"canSetupCable"`
+	CanCreateIssue      bool            `json:"canCreateIssue"`
+	IdentityLocked      bool            `json:"identityLocked"`
+}
+
+// Resolve membership even for an unprofiled item, so the access result does
+// not distinguish a hidden profile from a collection with no cable data.
+func (r *EntityRepository) detailCableAccess(ctx context.Context, g Group) (string, error) {
+	if !g.CablesEnabled {
+		return "disabled", nil
+	}
+	err := cableAccess(ctx, r.db, g.ID, false)
+	if errors.Is(err, ErrCableAccess) {
+		return "denied", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	err = cableAccess(ctx, r.db, g.ID, true)
+	if errors.Is(err, ErrCableAccess) {
+		return CableRead, nil
+	}
+	return CableWrite, err
+}
+
+// ItemDetail reads the inventory projection and profile eligibility for one collection.
+func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityOut, vehicle VehicleDetail) (ItemDetailContext, error) {
+	access, err := r.detailCableAccess(ctx, g)
+	if err != nil {
+		return ItemDetailContext{}, err
+	}
+	profile, err := r.db.CableProfile.Query().Where(cableprofile.GroupID(g.ID), cableprofile.EntityID(item.ID)).Select(cableprofile.FieldRevision, cableprofile.FieldKind).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return ItemDetailContext{}, err
+	}
+	physical := item.Quantity == 1 && item.EntityType != nil && !item.EntityType.IsLocation
+	result := ItemDetailContext{NextWork: []DetailWork{}, Profile: "ordinary", CableAccess: access, IdentityLocked: profile != nil || vehicle.Profile != nil}
+	if vehicle.Profile != nil {
+		result.Profile = "vehicle"
+		item.SerialNumber = ""
+	} else {
+		result.Item.SerialNumber = &item.SerialNumber
+	}
+	result.Item.EntityOut = item
+	if profile != nil {
+		vehicle.CanEnable = false
+		if vehicle.Profile != nil {
+			result.Profile = "conflict"
+			vehicle = VehicleDetail{GroupID: g.ID, VehicleSummary: VehicleSummary{EntityID: item.ID}}
+		} else if access == CableRead || access == CableWrite {
+			result.Profile = "cable"
+			result.CableRevision = profile.Revision
+			result.CableKind = profile.Kind
+		}
+	}
+	result.CanSetupCable = physical && !result.IdentityLocked && access == CableWrite
+	result.Garage = vehicle
+	if vehicle.CanWrite && physical {
+		err = checkIssueWritable(ctx, r.db, g.ID, item.ID)
+		if err != nil && !errors.Is(err, ErrVehicleIneligible) && !errors.Is(err, ErrGarageIdentity) && !errors.Is(err, garage.ErrStockConflict) {
+			return ItemDetailContext{}, err
+		}
+		result.CanCreateIssue = err == nil
+	}
+	return result, nil
+}
+
+// DetailWork summarizes upcoming work and whether the projection succeeded.
+// A failed projection must not turn into a false "nothing due" message, or
+// prevent a member from seeing independent inventory data.
+type DetailWork struct {
+	RuleID    uuid.UUID            `json:"ruleId"`
+	Name      string               `json:"name"`
+	State     garage.ScheduleState `json:"state"`
+	Due       string               `json:"due"`
+	Remaining string               `json:"remaining"`
+	Unit      string               `json:"unit"`
+}
+
+// DetailReading loads the vehicle reading for the item header.
+func (r *GarageRepository) DetailReading(ctx context.Context, gid, id uuid.UUID, now time.Time) (*ReadingView, bool, error) {
+	// Select directly so a primary distance meter beyond page one still wins.
+	meters, err := usageMetersForItem(r.db, gid, id).Order(ent.Desc(usagemeter.FieldIsPrimary), ent.Asc(usagemeter.FieldID)).Limit(1).IDs(ctx)
+	if err != nil || len(meters) == 0 {
+		return nil, false, err
+	}
+	history, err := r.UsageHistory(ctx, gid, id, meters[0], uuid.Nil, 1, now)
+	return history.Latest, history.Stale, err
+}
+
+// SetUpcoming updates the header with the next scheduled work.
+func (out *ItemDetailContext) SetUpcoming(snapshot ServiceScheduleSnapshot) {
+	out.WorkLimited = snapshot.ProjectionLimited
+	if out.WorkLimited || len(snapshot.Upcoming) == 0 {
+		return
+	}
+	// UpcomingService has already ranked by actionability, urgency and confirmed
+	// deadline. Keep equally urgent work together, capped for Overview.
+	first := snapshot.Upcoming[0]
+	for _, group := range snapshot.Upcoming {
+		if len(out.NextWork) == 0 {
+			first = group
+		}
+		if group.State != first.State || group.Actionable != first.Actionable || group.EarliestDue != first.EarliestDue {
+			break
+		}
+		for _, reason := range group.Reasons {
+			if reason.Decision != nil {
+				out.WorkDeferred = true
+				continue
+			}
+			if reason.State != group.State {
+				continue
+			}
+			if len(out.NextWork) == 3 {
+				out.WorkLimited = true
+				return
+			}
+			work := DetailWork{RuleID: reason.RuleID, Name: reason.RuleName, State: reason.State, Due: group.EarliestDue}
+			if work.Name == "" {
+				work.Name = reason.Target.Operation
+			}
+			if u := reason.Usage; u != nil && !u.LowerBound && !reason.Unresolved {
+				work.Remaining, work.Unit = u.Remaining, u.Unit
+			}
+			out.NextWork = append(out.NextWork, work)
+		}
+	}
+}

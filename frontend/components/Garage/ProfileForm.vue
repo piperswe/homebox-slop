@@ -12,7 +12,12 @@
   import { usageRequestKey } from "~/lib/garage-usage";
   import { utf8Length } from "~/lib/utils";
 
-  const props = defineProps<{ detail: VehicleDetail; definitions: GarageVehicleDefinitions }>();
+  const props = defineProps<{
+    detail: VehicleDetail;
+    definitions: GarageVehicleDefinitions;
+    embedded?: boolean;
+    disabled?: boolean;
+  }>();
   const emit = defineEmits<{ saved: [detail: VehicleDetail]; cancel: [] }>();
   const { t, te } = useI18n();
   const api = useUserApi().garage;
@@ -37,6 +42,46 @@
     vin: profile?.identifiers?.vin ?? "",
     frameNumber: profile?.identifiers?.frameNumber ?? "",
   });
+  const initial = JSON.stringify(form);
+  const editingIdentifiers = ref(!props.embedded || !profile);
+  const originalIdentifiers = ref({ vin: form.vin, frameNumber: form.frameNumber });
+  async function editIdentifiers() {
+    if (busy.value || readOnly.value || props.detail.groupId !== tenant.value) return;
+    busy.value = true;
+    const request = new AbortController();
+    controller = request;
+    const response = await api.get(props.detail.groupId, props.detail.entityId, true, request.signal).catch(() => null);
+    if (controller !== request || request.signal.aborted) return;
+    busy.value = false;
+    if (
+      !response ||
+      response.error ||
+      response.data.groupId !== tenant.value ||
+      response.data.entityId !== props.detail.entityId ||
+      !response.data.profile?.identifiers ||
+      response.data.profile.revision !== profile?.revision
+    ) {
+      failure.value = t("garage.conflict");
+      return;
+    }
+    const { vin, frameNumber } = response.data.profile.identifiers;
+    originalIdentifiers.value = { vin, frameNumber };
+    form.vin = vin;
+    form.frameNumber = frameNumber;
+    editingIdentifiers.value = true;
+  }
+  function draft() {
+    const changeVin = form.vin !== originalIdentifiers.value.vin;
+    const changeFrame = form.frameNumber !== originalIdentifiers.value.frameNumber;
+    const vehicle = { ...form, vin: changeVin ? form.vin : "", frameNumber: changeFrame ? form.frameNumber : "" };
+    if (profile && JSON.stringify(vehicle) === initial && !changeVin && !changeFrame) return;
+    return { vehicle, changeVin, changeFrame };
+  }
+  function changed() {
+    const delta = draft();
+    return !!delta && (delta.changeVin || delta.changeFrame || JSON.stringify(delta.vehicle) !== initial);
+  }
+  defineExpose({ draft, changed });
   const options = props.definitions.options;
   const descriptionFields = ["market", "generation", "trim", "powertrain", "drivetrain", "paintCode"] as const;
   const capabilityFields: {
@@ -175,9 +220,13 @@
 </script>
 
 <template>
-  <form class="space-y-4 rounded-lg border bg-card p-4 sm:p-5" @submit.prevent="submit">
+  <component
+    :is="embedded ? 'section' : 'form'"
+    class="space-y-4 rounded-lg border bg-card p-4 sm:p-5"
+    @submit.prevent="!embedded && submit()"
+  >
     <h2 class="text-lg font-semibold">{{ $t(profile ? "garage.edit" : "garage.enable_vehicle") }}</h2>
-    <fieldset :disabled="busy || readOnly" class="space-y-4">
+    <fieldset :disabled="busy || readOnly || disabled" class="space-y-4">
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="block space-y-1 text-sm font-medium">
           <span>{{ $t("garage.kind") }}</span>
@@ -243,7 +292,10 @@
           </label>
         </div>
       </details>
-      <div v-if="showVIN || showFrame" class="space-y-2">
+      <Button v-if="!editingIdentifiers" type="button" variant="outline" @click="editIdentifiers">{{
+        t("detail_tabs.edit_identifiers")
+      }}</Button>
+      <div v-else-if="showVIN || showFrame" class="space-y-2">
         <label v-if="showVIN" class="block space-y-1 text-sm font-medium">
           <span>{{ $t("garage.fields.vin") }}</span>
           <Input v-model="form.vin" :aria-invalid="invalidVIN" autocomplete="off" spellcheck="false" />
@@ -266,12 +318,12 @@
         <li v-for="warning in warnings" :key="warning">{{ $t(`garage.warnings.${warning}`) }}</li>
       </ul>
       <p v-if="failure" role="alert">{{ failure }}</p>
-      <div class="flex flex-wrap gap-2">
+      <div v-if="!embedded" class="flex flex-wrap gap-2">
         <Button type="submit" :disabled="!form.kind">{{
           $t(warnings.length ? "garage.confirm_save" : "garage.save")
         }}</Button>
         <Button type="button" variant="outline" @click="emit('cancel')">{{ $t("global.cancel") }}</Button>
       </div>
     </fieldset>
-  </form>
+  </component>
 </template>

@@ -102,10 +102,10 @@
     initialLoadError.value = false;
     const [registry, item, ownership, stock] = await Promise.allSettled([
       api.group.currencies(),
-      api.items.getLive(itemId, groupId, request.signal),
+      api.items.garageInventory(itemId, groupId, request.signal),
       api.garage.ownership(groupId, itemId, request.signal),
       savedStock && existingStock?.id === savedStock
-        ? api.items.getLive(savedStock, groupId, request.signal)
+        ? api.items.garageInventory(savedStock, groupId, request.signal)
         : undefined,
     ]);
     if (!active()) return;

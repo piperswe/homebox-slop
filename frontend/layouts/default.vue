@@ -620,11 +620,16 @@
   const { tenant: garageTenant, session: garageSession } = useGarageContext();
   const garageNavigation = useGarageNavigation();
   const cableNavigation = useCableNavigation();
+  const presentation = useDetailPresentation();
   const app = useNuxtApp();
   watch(
-    [garageTenant, garageSession, () => authCtx.sessionVersion],
+    [garageTenant, garageSession, () => authCtx.sessionVersion, readOnly, presentation.attempt],
     ([tenant, session], _, onCleanup) => {
+      const prior = presentation.result.value;
+      if (prior?.tenant !== tenant || prior?.session !== session || prior?.mode === "failed")
+        presentation.result.value = null;
       if (!tenant || !session) return;
+
       const request = new AbortController();
       const { signal } = request;
       let pending = false;
@@ -637,10 +642,14 @@
         pending = true;
         try {
           const client = await app.runWithContext(() => useUserApi(tenant));
-          if (signal.aborted || !tenant) return;
+          if (signal.aborted || !tenant || !session) return;
           const response = await client.group.get(tenant, false, signal);
           if (signal.aborted) return;
           if (!response.error && response.data?.id === tenant) {
+            presentation.result.value =
+              response.fromCache || readOnly.value
+                ? { tenant, session, mode: "legacy", cached: true }
+                : { tenant, session, mode: response.data.adaptiveItemDetail ? "adaptive" : "legacy" };
             stopRecovery?.();
             stopRecovery = undefined;
             garageNavigation.setEnabled(tenant, response.data.garage.enabled);
@@ -654,6 +663,8 @@
         } catch (err) {
           if (!signal.aborted) console.error("Collection feature lookup failed", err);
         } finally {
+          if (!signal.aborted && !presentation.result.value && !readOnly.value && tenant && session)
+            presentation.result.value = { tenant, session, mode: "failed" };
           pending = false;
         }
       }

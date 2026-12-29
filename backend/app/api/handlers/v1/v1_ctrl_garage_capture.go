@@ -23,7 +23,7 @@ func captureError(err error) error {
 		errors.Is(err, services.ErrCaptureReview), errors.Is(err, repo.ErrInvalidAttachmentReference), errors.Is(err, repo.ErrCaptureSourceRead):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	case errors.Is(err, services.ErrCaptureConsent), errors.Is(err, repo.ErrCaptureAlreadyUsed),
-		errors.Is(err, repo.ErrCaptureSourceChanged), errors.Is(err, repo.ErrCaptureDraftLimit):
+		errors.Is(err, repo.ErrInvoiceMatchesChanged), errors.Is(err, repo.ErrCaptureSourceChanged), errors.Is(err, repo.ErrCaptureDraftLimit):
 		return validate.NewRequestError(err, http.StatusConflict)
 	case errors.Is(err, capture.ErrBusy):
 		return validate.NewRequestError(err, http.StatusTooManyRequests)
@@ -194,4 +194,20 @@ func (ctrl *V1Controller) HandleDismissCapture() errchain.HandlerFunc {
 	return captureQuery(true, http.StatusNoContent, func(ctx services.Context, itemID, draftID uuid.UUID, _ time.Time) (struct{}, error) {
 		return struct{}{}, ctrl.svc.Garage.DismissCaptureDraft(ctx, itemID, draftID)
 	})
+}
+
+// HandleCaptureMatches godoc
+//
+//	@Summary	Compare invoice candidates without creating work or costs
+//	@Tags		Garage
+//	@Accept		json
+//	@Produce	json
+//	@Param		id			path		string					true	"Item ID"
+//	@Param		recordId	path		string					true	"Draft ID"
+//	@Param		search		body		services.InvoiceSearch	true	"Reviewed invoice fields"
+//	@Success	200			{object}	repo.InvoiceCandidates
+//	@Router		/v1/entities/{id}/capture/{recordId}/matches [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleCaptureMatches() errchain.HandlerFunc {
+	return captureAction(true, http.StatusOK, ctrl.svc.Garage.CaptureMatches)
 }

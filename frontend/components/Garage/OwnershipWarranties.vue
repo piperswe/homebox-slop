@@ -17,6 +17,7 @@
   const emit = defineEmits<{ changed: [] }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const confirm = useConfirm();
   const { tenant: activeTenant, session, readOnly } = useGarageContext();
   const draft = ref<GarageCoverageUpdate>();
@@ -101,7 +102,7 @@
     metersLoading.value = true;
     metersFailed.value = false;
     try {
-      const res = await garageRequest(api.garage.meters(tenant, itemId, cursor, ctl.signal), ctl.signal);
+      const res = await garageRequest(readMeters(tenant, itemId, cursor, ctl.signal), ctl.signal);
       if (!res || tenant !== props.tenant || itemId !== props.itemId) return;
       if (res.error || res.data.groupId !== tenant || res.data.entityId !== itemId) {
         metersFailed.value = true;

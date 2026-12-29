@@ -16,7 +16,9 @@ describe("createSerialQueue", () => {
 
     void queue.run(task("a"));
     void queue.run(task("b"));
+    expect(queue.busy).toBe(true);
     await queue.idle();
+    expect(queue.busy).toBe(false);
 
     expect(log).toEqual(["start a", "end a", "start b", "end b"]);
   });

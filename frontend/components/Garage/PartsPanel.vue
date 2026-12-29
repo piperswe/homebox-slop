@@ -21,6 +21,7 @@
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const entries = ref<InstallationView[]>([]);
   const components = ref<ComponentView[]>([]);
   const componentProfilesLoaded = ref(false);
@@ -160,7 +161,7 @@
       const controller = new AbortController();
       cleanup(() => controller.abort());
       try {
-        const result = await api.garage.meters(group, item, undefined, controller.signal);
+        const result = await readMeters(group, item, undefined, controller.signal);
         if (!controller.signal.aborted && !result.error && !result.fromCache && stillCurrent(group, user, item)) {
           canWrite.value = result.data.canWrite;
           today.value = result.data.today;

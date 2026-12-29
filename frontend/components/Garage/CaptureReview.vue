@@ -7,6 +7,8 @@
   import { GarageDispositionKind } from "~/lib/api/types/data-contracts";
   import type {
     CaptureConfirmation,
+    InvoiceCandidate,
+    InvoiceCandidates,
     CaptureDecision,
     CaptureDraftView,
     ServiceAppointmentView,
@@ -36,6 +38,7 @@
     operations: ServiceOperation[];
     appointments: ServiceAppointmentView[];
     busy: boolean;
+    matchRevision: number;
   }>();
   const emit = defineEmits<{ confirm: [input: CaptureConfirmation]; dismiss: [] }>();
   const { t, locale } = useI18n();
@@ -94,9 +97,113 @@
       dispositionReviewed: false,
     }))
   );
+  const matches = shallowRef<InvoiceCandidates>();
+  const api = useUserApi();
+  const checking = ref(false);
+  const matchError = ref(false);
+  const dismissed = reactive(new Map<string, number>());
+  const rejected = computed({
+    get: () =>
+      !!matches.value?.candidates.length && matches.value.candidates.every(c => dismissed.get(c.id) === c.revision),
+    set: (value: boolean) => {
+      for (const c of matches.value?.candidates ?? []) {
+        if (value) dismissed.set(c.id, c.revision);
+        else dismissed.delete(c.id);
+      }
+      requestKey.value = crypto.randomUUID();
+    },
+  });
+  const offset = ref(0);
+  const matchProvider = computed(() => props.providers.find(p => p.id === provider.value)?.name || field("shop"));
+  let pending: AbortController | undefined;
+  async function compare(start = 0) {
+    pending?.abort();
+    matches.value = undefined;
+
+    matchError.value = false;
+    checking.value = false;
+    if (props.draft.task !== "invoice" || !invoice.value.trim()) return;
+    const ctl = new AbortController();
+    pending = ctl;
+    checking.value = true;
+    offset.value = start;
+    try {
+      const result = await api.garage.captureMatches(
+        props.groupId,
+        props.itemId,
+        props.draft.id,
+        { number: invoice.value, provider: matchProvider.value, offset: start },
+        ctl.signal
+      );
+      if (ctl.signal.aborted) return;
+      if (result.error) matchError.value = true;
+      else matches.value = result.data;
+    } catch {
+      if (!ctl.signal.aborted) matchError.value = true;
+    } finally {
+      if (!ctl.signal.aborted) checking.value = false;
+    }
+  }
+  watch(
+    [invoice, matchProvider, () => props.draft.id, () => props.matchRevision],
+    (_, __, onCleanup) => {
+      dismissed.clear();
+      pending?.abort();
+      matches.value = undefined;
+      checking.value = !!invoice.value.trim() && props.draft.task === "invoice";
+      const timer = setTimeout(() => void compare(), 180);
+      onCleanup(() => clearTimeout(timer));
+    },
+    { immediate: true, flush: "sync" }
+  );
+  watch(
+    () => props.matchRevision,
+    () => {
+      reviewed.value = false;
+      requestKey.value = crypto.randomUUID();
+    }
+  );
+  onScopeDispose(() => pending?.abort());
+  function fieldsFor(candidate: InvoiceCandidate) {
+    return [
+      ["shop", matchProvider.value, candidate.provider],
+      ["invoice", invoice.value, candidate.number],
+      ["date", date.value, String(candidate.date)],
+      ["total", recordCost.value ? total.value : field("total"), decimalAmount(candidate.amount, candidate.exponent)],
+      ["currency", recordCost.value ? props.currency : field("currency"), candidate.currency],
+    ].map(([key, incoming = "", existing = ""]) => ({
+      key,
+      incoming,
+      existing,
+      different:
+        !incoming ||
+        !existing ||
+        (key === "total" && /^-?\d+(\.\d+)?$/.test(incoming)
+          ? incoming.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") !==
+            existing.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "")
+          : incoming.trim().toLowerCase() !== existing.trim().toLowerCase()),
+    }));
+  }
+  const reuseKeys = new Map<string, string>();
+  function reuse(candidate: InvoiceCandidate) {
+    if (!reviewed.value || props.busy || !matches.value?.candidates.includes(candidate)) return;
+    const reuse = {
+      number: invoice.value,
+      revision: candidate.revision,
+      visitId: candidate.id,
+      attachmentId: props.draft.attachmentId,
+    };
+    const key = JSON.stringify(reuse);
+    const intent = reuseKeys.get(key) ?? crypto.randomUUID();
+    reuseKeys.set(key, intent);
+    emit("confirm", { reviewed: true, requestKey: intent, decisions: [], reuse });
+  }
   const ready = computed(
     () =>
       reviewed.value &&
+      !checking.value &&
+      !matchError.value &&
+      (!matches.value?.total || (rejected.value && dismissed.size === matches.value.total)) &&
       (reading.value || service.value || rows.value.some(row => row.selected)) &&
       !rows.value.some(row => row.selected && row.kind === "disposition" && !row.dispositionReviewed)
   );
@@ -382,7 +489,13 @@
     error.value = "";
     try {
       const decisions = props.draft.task === "csv" ? csvDecisions() : documentDecisions();
-      emit("confirm", { reviewed: reviewed.value, requestKey: requestKey.value, decisions });
+      emit("confirm", {
+        reviewed: reviewed.value,
+        requestKey: requestKey.value,
+        decisions,
+        ...(props.draft.task === "invoice" && service.value === "history" ? { reviewedNumber: invoice.value } : {}),
+        ...(dismissed.size ? { rejected: Array.from(dismissed, ([id, revision]) => ({ id, revision })) } : {}),
+      });
     } catch (err) {
       error.value = err instanceof Error ? err.message : t("capture.error");
     }
@@ -581,7 +694,7 @@
                 <option v-for="shop in providers" :key="shop.id" :value="shop.id">{{ shop.name }}</option>
               </select>
             </label>
-            <label v-if="service !== 'history'" class="grid gap-1"
+            <label v-if="service !== 'history' || draft.task === 'invoice'" class="grid gap-1"
               >{{ t("capture.fields.invoice") }}<input v-model="invoice" maxlength="200" :class="inputClass"
             /></label>
             <label class="grid gap-1"
@@ -628,6 +741,55 @@
           </template>
         </div>
       </template>
+      <section
+        v-if="checking || matchError || matches?.total"
+        class="space-y-3 rounded-md border p-3"
+        :aria-label="t('capture.matches.title')"
+      >
+        <h3 class="font-medium">{{ t("capture.matches.title") }}</h3>
+        <p v-if="checking" role="status">{{ t("global.loading") }}</p>
+        <p v-else-if="matchError" role="alert">
+          {{ t("capture.matches.error") }}
+          <Button type="button" variant="outline" @click="compare(offset)">{{ t("global.retry") }}</Button>
+        </p>
+        <template v-else-if="matches">
+          <p>{{ t("capture.matches.count", { count: matches.total }) }}</p>
+          <article
+            v-for="candidate in matches.candidates"
+            :key="candidate.id"
+            class="space-y-2 rounded-md bg-muted/40 p-3 text-sm"
+          >
+            <div class="grid grid-cols-2 gap-2 font-medium">
+              <span>{{ t("capture.matches.incoming") }}</span><span>{{ t("capture.matches.existing") }}</span>
+            </div>
+            <dl>
+              <div v-for="pair in fieldsFor(candidate)" :key="pair.key" class="grid grid-cols-2 gap-x-2 border-t py-2">
+                <dt class="col-span-2 text-muted-foreground">
+                  {{ t("capture.fields." + pair.key) }}
+                  <strong v-if="pair.different"> · {{ t("capture.matches.check") }}</strong>
+                </dt>
+                <dd class="min-w-0 break-words">{{ pair.incoming || t("capture.matches.missing") }}</dd>
+                <dd class="min-w-0 break-words">{{ pair.existing || t("capture.matches.missing") }}</dd>
+              </div>
+            </dl>
+            <p>{{ t(candidate.linked ? "capture.matches.linked" : "capture.matches.link") }}</p>
+            <Button type="button" :disabled="busy || !reviewed || rejected" @click="reuse(candidate)">{{
+              t("capture.matches.reuse")
+            }}</Button>
+          </article>
+          <div class="flex flex-wrap gap-2">
+            <Button v-if="offset" type="button" variant="outline" @click="compare(offset - 10)">{{
+              t("capture.matches.previous")
+            }}</Button>
+            <Button v-if="offset + 10 < matches.total" type="button" variant="outline" @click="compare(offset + 10)">{{
+              t("capture.matches.next")
+            }}</Button>
+          </div>
+          <label class="flex gap-2"
+            ><input v-model="rejected" type="checkbox" />{{ t("capture.matches.reject") }}</label
+          >
+        </template>
+      </section>
       <label class="flex gap-2">
         <input v-model="reviewed" type="checkbox" />
         {{ t("capture.reviewed") }}

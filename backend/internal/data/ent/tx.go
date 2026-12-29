@@ -176,6 +176,8 @@ type Tx struct {
 	HistoricalEvent *HistoricalEventClient
 	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
 	InvoiceAllocation *InvoiceAllocationClient
+	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
+	ItemEditReceipt *ItemEditReceiptClient
 	// LabelTemplate is the client for interacting with the LabelTemplate builders.
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
@@ -457,6 +459,7 @@ func (tx *Tx) init() {
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)
 	tx.InvoiceAllocation = NewInvoiceAllocationClient(tx.config)
+	tx.ItemEditReceipt = NewItemEditReceiptClient(tx.config)
 	tx.LabelTemplate = NewLabelTemplateClient(tx.config)
 	tx.MaintenanceEntry = NewMaintenanceEntryClient(tx.config)
 	tx.MeterSegment = NewMeterSegmentClient(tx.config)

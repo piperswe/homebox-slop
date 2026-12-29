@@ -1,3 +1,4 @@
+import { adaptiveDetail, vehicleTab, setupGarage } from "./garage-fixture";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import type {
@@ -62,11 +63,12 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await servicePanel.getByRole("button", { name: "Log service visit" }).click();
   const serviceTitle = servicePanel.getByLabel("Title", { exact: true });
   await serviceTitle.fill("Unsaved inspection notes");
-  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
   await page.getByRole("button", { name: "Record reading", exact: true }).click();
   const meterValue = page.getByLabel("Value shown on the counter", { exact: true });
   await meterValue.fill("8300");
-  await page.getByRole("tab", { name: "Imports", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Imports"), exact: true }).click();
+  if (adaptiveDetail) await page.getByRole("button", { name: "Imports", exact: true }).click();
   await page.getByRole("button", { name: "Capture documents and mileage" }).click();
   const panel = page
     .locator("section")
@@ -112,7 +114,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await checked.focus();
   await page.keyboard.press("Space");
   await expect(checked).toBeChecked();
-  const vehiclePath = `${root}/vehicle`;
+  const vehiclePath = `${root}/${adaptiveDetail ? "detail-context" : "vehicle"}`;
   await page.route(
     url => url.pathname === vehiclePath,
     route => route.fulfill({ status: 503, json: { error: "Vehicle refresh unavailable" } })
@@ -134,7 +136,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
   await page.getByRole("tab", { name: "Service", exact: true }).click();
   await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
-  await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+  await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
   await expect(meterValue).toHaveValue("8300");
 });
 
@@ -508,4 +510,108 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   expect(index.documents).toHaveLength(1);
   expect(index.documents[0].originalItemId).toBe(owner.id);
   expect(index.documents[0].links.map((link: { kind: string }) => link.kind)).toEqual(["historical_event"]);
+});
+
+test("A08 US26 US27 compares and rejects a similar invoice, links a distinct scan without spend", async ({
+  page,
+  request,
+}) => {
+  const { headers, session } = await setupGarage(request);
+  const { id } = await (
+    await request.post("/api/v1/entities", { headers, data: { name: "Receipt test", quantity: 1 } })
+  ).json();
+  const root = "/api/v1/entities/" + id;
+  const profile = await request.put(root + "/vehicle", {
+    headers,
+    data: { kind: "automobile", requestKey: "receipt-test" },
+  });
+  expect(profile.ok()).toBeTruthy();
+  const draft = {
+    id: crypto.randomUUID(),
+    attachmentId: crypto.randomUUID(),
+    task: "invoice",
+    provider: "fixture",
+    model: "fixture",
+    fields: Object.entries({
+      invoice: "1842",
+      date: "2026-06-15",
+      currency: "USD",
+      total: "65.00",
+      shop: "Original garage",
+    }).map(([kind, value]) => ({ kind, value, page: 1, uncertain: false })),
+    headers: [],
+    warnings: [],
+    csvRows: [],
+    pages: [1],
+    expiresAt: "2099-01-01T00:00:00Z",
+  };
+  const candidate = {
+    id: crypto.randomUUID(),
+    revision: 2,
+    provider: "Original garage",
+    number: "1842",
+    amount: 6500,
+    exponent: 2,
+    date: "2026-06-15",
+    currency: "usd",
+    linked: false,
+  };
+  const other = { ...candidate, id: crypto.randomUUID(), provider: "Different shop", amount: 5999 };
+  await page.route("**" + root + "/capture", r => r.fulfill({ json: [draft] }));
+  await page.route("**" + root + "/capture/" + draft.id, r => r.fulfill({ json: draft }));
+  await page.route("**" + root + "/capture/" + draft.id + "/matches", r => {
+    expect(r.request().postDataJSON()).toMatchObject({ number: "1842", provider: "Original garage" });
+    return r.fulfill({ json: { total: 2, candidates: [candidate, other] } });
+  });
+  const writes: CaptureConfirmation[] = [];
+  await page.route("**" + root + "/capture/" + draft.id + "/confirm", r => {
+    writes.push(r.request().postDataJSON());
+    if (writes.length === 1) {
+      candidate.revision++;
+      return r.fulfill({ status: 409, json: { error: "invoice matches changed" } });
+    }
+    if (writes.length === 2) return r.fulfill({ status: 503, json: { error: "Acknowledgement lost" } });
+    return r.fulfill({ json: { confirmationId: crypto.randomUUID(), count: 0 } });
+  });
+  await setSessionCookies(page, session);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/garage/" + id + "?tab=imports");
+  await page.getByRole("button", { name: "Capture documents and mileage" }).click();
+  await page.getByRole("button", { name: /Invoice or service evidence/ }).click();
+  const matches = page.getByRole("region", { name: "Possible duplicate invoices" });
+  await expect(matches.getByRole("article")).toHaveCount(2);
+  await expect(matches.getByRole("article").last()).toContainText("59.99");
+  await expect(matches.getByRole("article").last()).toContainText("Check difference");
+  const reuse = matches.getByRole("button", { name: "Use existing invoice" }).first();
+  await expect(reuse).toBeDisabled();
+  await page.getByRole("combobox", { name: "Record to add" }).selectOption("visit");
+  await page.getByRole("textbox", { name: "Title", exact: true }).fill("Separate job");
+  await page.getByRole("combobox", { name: "Operation suggestion", exact: true }).selectOption("vehicle.inspect");
+  await page.getByRole("checkbox", { name: /I checked the original/ }).check();
+  const save = page.getByRole("button", { name: "Confirm selected records" });
+  await expect(save).toBeDisabled();
+  await matches.getByRole("checkbox", { name: /These invoices are different/ }).check();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText(/The matching invoices changed/)).toBeVisible();
+  expect(writes[0]?.rejected).toEqual([
+    { id: candidate.id, revision: 2 },
+    { id: other.id, revision: 2 },
+  ]);
+  await expect(page.getByRole("combobox", { name: "Record to add" })).toHaveValue("visit");
+  await expect(matches.getByRole("checkbox", { name: /These invoices are different/ })).not.toBeChecked();
+  await matches.getByRole("checkbox", { name: /These invoices are different/ }).uncheck();
+  expect(writes).toHaveLength(1);
+  await page.getByRole("checkbox", { name: /I checked the original/ }).check();
+  await reuse.click();
+  await expect(page.getByText("Acknowledgement lost")).toBeVisible();
+  await reuse.click();
+  await expect(page.getByText("Linked to the existing invoice. No new charges.")).toBeVisible();
+  expect(writes).toHaveLength(3);
+  expect(writes[1]).toEqual(writes[2]);
+  expect(writes[2]).toMatchObject({
+    reviewed: true,
+    decisions: [],
+    reuse: { visitId: candidate.id, revision: 3, attachmentId: draft.attachmentId },
+  });
 });

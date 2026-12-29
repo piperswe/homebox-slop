@@ -2702,6 +2702,9 @@ func remapArchiveAttachment(row map[string]any, source, destination uuid.UUID, n
 // Reusing exportTables means new tables are wiped automatically once they're
 // added to the export schema — no separate list to keep in sync.
 func wipeGroup(ctx context.Context, db sqlExecer, dialect string, gid uuid.UUID) error {
+	if _, err := db.ExecContext(ctx, rebindPlaceholders("DELETE FROM item_edit_receipts WHERE group_id = ?", dialect), gid.String()); err != nil {
+		return err
+	}
 	if _, err := db.ExecContext(ctx, rebindPlaceholders("DELETE FROM attachment_upload_receipts WHERE group_id = ?", dialect), gid.String()); err != nil {
 		return err
 	}

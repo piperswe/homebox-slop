@@ -66,7 +66,7 @@
 
   async function loadFiles() {
     showFiles.value = true;
-    const result = await api.items.getLive(itemId, groupId);
+    const result = await api.items.garageInventory(itemId, groupId);
     if (!scopeMatches() || filesRequest.signal.aborted) return;
     error.value = result.error;
     const available = new Map<string, (typeof files.value)[number]>();

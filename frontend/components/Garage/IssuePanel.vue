@@ -26,6 +26,7 @@
   const emit = defineEmits<{ count: [count: number] }>();
   const { locale } = useI18n();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const { run, busy: recordBusy, error } = useGarageRecordScope(props.groupId);
   const listScope = useGarageRecordScope(props.groupId);
   const attachmentsScope = useGarageRecordScope(props.groupId);
@@ -277,8 +278,8 @@
     meters.value = [];
     const key = observation.value.requestKey;
     const [result, meterList] = await Promise.all([
-      attachmentsScope.run(() => api.items.getLive(item, group)),
-      metersScope.run(signal => api.garage.meters(group, item, undefined, signal)),
+      attachmentsScope.run(() => api.items.garageInventory(item, group)),
+      metersScope.run(signal => readMeters(group, item, undefined, signal)),
     ]);
     if (observation.value?.requestKey !== key) return;
     attachments.value = result?.attachments ?? [];

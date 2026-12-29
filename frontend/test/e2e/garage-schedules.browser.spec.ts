@@ -1,3 +1,4 @@
+import { adaptiveDetail, vehicleTab } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -744,17 +745,20 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     const choices = panel.getByRole("group", { name: "Recurring interval" }).getByLabel("Usage meter");
     await choices.selectOption(meter.id);
 
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
     await usage.getByRole("button", { name: "Record reading" }).click();
     await usage.getByLabel("Observation date").fill("2025-12-20");
     await usage.getByLabel("Value shown on the counter").fill("13500");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
     await expect(panel.getByText("-500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("Projected threshold date", { exact: true })).toHaveCount(0);
 
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
     await usage
       .getByRole("listitem")
       .filter({ hasText: "13,500 mi" })
@@ -763,30 +767,37 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Value shown on the counter").fill("12500");
     await usage.getByLabel("Reason for correction").fill("Checked the original reading");
     await usage.getByRole("button", { name: "Review change" }).click();
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(panel.getByText("Upcoming", { exact: true })).toBeVisible();
     await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("2026-02-08", { exact: true })).toBeVisible();
 
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
     await usage.getByRole("button", { name: "Edit meter", exact: true }).click();
     await usage.getByLabel("Meter name").fill("Renamed schedule odometer");
     await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(choices.locator("option").filter({ hasText: "Renamed schedule odometer" })).toHaveCount(1);
     await expect(choices).toHaveValue(meter.id);
     await expect(panel.getByText("2026-01-14", { exact: true })).toBeVisible();
 
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
     await usage.getByRole("button", { name: "Add meter" }).click();
     await usage.getByLabel("Meter name").fill("Additional service meter");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    if (view === "Garage detail") await page.getByRole("tab", { name: "Service", exact: true }).click();
+    if (adaptiveDetail || view === "Garage detail")
+      await page.getByRole("tab", { name: "Service", exact: true }).click();
     await expect(choices.locator("option").filter({ hasText: "Additional service meter" })).toHaveCount(1);
     await expect(choices).toHaveValue(meter.id);
     await expect(draft).toHaveValue("Unsaved interval draft");
@@ -1161,8 +1172,17 @@ test("drops the hidden skip reason and replays an unchanged snooze decision afte
   const save = panel.getByRole("button", { name: "Save", exact: true });
   await save.click();
   await expect(panel.getByRole("alert").filter({ hasText: "Synthetic lost decision response" })).toBeVisible();
+  const updated = adaptiveDetail
+    ? page.waitForResponse(r => new URL(r.url()).pathname === root + "/detail-context" && r.ok())
+    : undefined;
   await save.click();
   await expect(action).toHaveCount(0);
+  if (updated) {
+    const summary = await (await updated).json();
+    await page.getByRole("tab", { name: "Overview", exact: true }).click();
+    if (summary.workDeferred) await expect(page.getByText("Scheduled work is deferred")).toBeVisible();
+    expect(summary.workUnavailable).toBe(false);
+  }
   expect(commands).toHaveLength(2);
   expect(commands[0]?.reason).toBe("");
   expect(commands[1]).toEqual(commands[0]);

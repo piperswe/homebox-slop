@@ -147,3 +147,76 @@ func (ctrl *V1Controller) HandleVehiclePut() errchain.HandlerFunc {
 		return out, vehicleError(err)
 	}, http.StatusOK))
 }
+
+// HandleItemDetail godoc
+//
+//	@Summary	Read inventory and authorized profile facts without revealing vehicle identifiers
+//	@Tags		Entities
+//	@Produce	json
+//	@Param		id	path		string	true	"Item ID"
+//	@Success	200	{object}	repo.ItemDetailContext
+//	@Router		/v1/entities/{id}/detail-context [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleItemDetail() errchain.HandlerFunc {
+	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.ItemDetailContext, error) {
+		out, err := ctrl.svc.Garage.ItemDetail(services.NewContext(r.Context()), id)
+		return out, vehicleError(err)
+	}, http.StatusOK))
+}
+
+// HandleDetailActivity godoc
+//
+//	@Summary	Read a vehicle's activity in descending order
+//	@Tags		Entities
+//	@Produce	json
+//	@Param		id		path		string	true	"Item ID"
+//	@Param		cursor	query		string	false	"Next cursor from the preceding page"
+//	@Success	200		{object}	repo.DetailActivity
+//	@Router		/v1/entities/{id}/detail-context/activity [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleDetailActivity() errchain.HandlerFunc {
+	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.DetailActivity, error) {
+		auth := services.NewContext(r.Context())
+		if err := services.RequireGaragePrivateAccess(auth); err != nil {
+			return repo.DetailActivity{}, err
+		}
+		out, err := ctrl.repo.Garage.DetailActivity(auth, auth.GID, id, r.URL.Query().Get("cursor"), 30)
+		if errors.Is(err, repo.ErrActivityCursor) {
+			return out, validate.NewRequestError(err, http.StatusBadRequest)
+		}
+		return out, vehicleError(err)
+	}, http.StatusOK))
+}
+
+// HandleDetailReferences godoc
+//
+//	@Summary	List accessible uses of an inventory original
+//	@Tags		Entities
+//	@Produce	json
+//	@Param		id				path		string	true	"Original owner item ID"
+//	@Param		attachmentId	query		string	true	"Original attachment ID"
+//	@Param		cursor			query		string	false	"Next cursor from the preceding page"
+//	@Success	200				{object}	repo.DetailReferences
+//	@Router		/v1/entities/{id}/detail-context/references [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleDetailReferences() errchain.HandlerFunc {
+	return privateGarageResponse(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.DetailReferences, error) {
+		auth := services.NewContext(r.Context())
+		if err := services.RequireGaragePrivateAccess(auth); err != nil {
+			return repo.DetailReferences{}, err
+		}
+		file, err := uuid.Parse(r.URL.Query().Get("attachmentId"))
+		if err != nil {
+			return repo.DetailReferences{}, validate.NewRequestError(err, http.StatusBadRequest)
+		}
+		g, err := ctrl.repo.Groups.GroupByID(auth, auth.GID)
+		if err != nil {
+			return repo.DetailReferences{}, err
+		}
+		out, err := ctrl.repo.Entities.DetailReferences(auth, g, id, file, r.URL.Query().Get("cursor"), 25)
+		if errors.Is(err, repo.ErrReferenceCursor) {
+			return out, validate.NewRequestError(err, http.StatusBadRequest)
+		}
+		return out, vehicleError(err)
+	}, http.StatusOK))
+}

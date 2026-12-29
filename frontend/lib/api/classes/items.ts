@@ -28,6 +28,12 @@ import type {
   EntityPath,
   EntitySummary,
   EntityUpdate,
+  ItemDetailContext,
+  DetailActivity,
+  DetailReferences,
+  DetailEdit,
+  DetailDraft,
+  DetailResult,
   ItemAttachment,
   ItemAttachmentUpdate,
   MaintenanceEntry,
@@ -323,11 +329,69 @@ export class ItemsApi extends BaseAPI {
     return payload;
   }
 
+  editDraft(id: string, tenant: string, signal: AbortSignal) {
+    return this.http.get<DetailDraft>({
+      url: route(`/entities/${id}/detail-edit`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  saveDetail(id: string, tenant: string, body: DetailEdit, signal: AbortSignal) {
+    return this.http.put<DetailEdit, DetailResult>({
+      url: route(`/entities/${id}/detail-edit`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
+
+  fileUses(id: string, attachmentId: string, tenant: string, cursor: string, signal: AbortSignal) {
+    return this.http.get<DetailReferences>({
+      url: route(`/entities/${id}/detail-context/references`, { attachmentId, cursor }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+  detailActivity(id: string, tenant: string, cursor: string, signal: AbortSignal) {
+    return this.http.get<DetailActivity>({
+      url: route(`/entities/${id}/detail-context/activity`, { cursor }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  detailContext(id: string, tenant: string, signal?: AbortSignal) {
+    return this.http.get<ItemDetailContext>({
+      url: route(`/entities/${id}/detail-context`),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
+  inventorySnapshot(id: string, tenant: string, signal?: AbortSignal) {
+    return this.http.get<EntityOut>({
+      url: route(`/entities/${id}`, { inventoryOnly: 1 }),
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+
   async get(id: string) {
     return this.http.get<EntityOut>({ url: route(`/entities/${id}`) });
   }
 
   /** `get` that is never answered from the service worker's cache. */
+  // Garage panels fetch names or attachments, never identifiers. Keep
+  // these live reads separate from the inventory offline snapshot.
+  garageInventory(id: string, tenant: string, signal?: AbortSignal) {
+    return this.http.get<EntityOut>({
+      url: route(`/entities/${id}`, { live: 1, inventoryOnly: 1 }),
+      signal,
+      headers: { "X-Tenant": tenant },
+    });
+  }
+
   getLive(id: string, tenant?: string, signal?: AbortSignal) {
     return this.http.get<EntityOut>({
       url: route(`/entities/${id}`, { live: 1 }),
@@ -364,8 +428,10 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<CablesCatalog>({ url: route("/cable-definitions", { live: 1 }) });
   }
 
-  cableProfile(id: string) {
-    return this.http.get<CableDetail>({ url: route(`/entities/${id}/cable-profile`, { live: 1 }) });
+  cableProfile(id: string, overview = false) {
+    return this.http.get<CableDetail>({
+      url: route(`/entities/${id}/cable-profile`, { live: 1, ...(overview ? { overview: "true" } : {}) }),
+    });
   }
 
   saveCable(id: string, body: CableSave) {
@@ -415,10 +481,11 @@ export class ItemsApi extends BaseAPI {
     });
   }
 
-  async patch(id: string, item: EntityPatch, signal?: AbortSignal) {
+  async patch(id: string, item: EntityPatch, signal?: AbortSignal, tenant?: string) {
     return this.http.patch<EntityPatch, EntityOut>({
       signal,
-      url: route(`/entities/${id}`),
+      url: route(`/entities/${id}`, tenant ? { inventoryOnly: 1 } : {}),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
       body: this.dropFields(item),
     });
   }

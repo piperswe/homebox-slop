@@ -9,6 +9,8 @@ import type {
   CatalogObservationUpdate,
   CaptureAcceptance,
   CaptureConfirmation,
+  InvoiceCandidates,
+  InvoiceSearch,
   CaptureCSVInput,
   CaptureDraftSummary,
   CaptureDraftView,
@@ -193,6 +195,14 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
+  captureMatches(tenant: string, id: string, draftId: string, body: InvoiceSearch, signal: AbortSignal) {
+    return this.http.post<InvoiceSearch, InvoiceCandidates>({
+      url: route(`/entities/${id}/capture/${draftId}/matches`),
+      headers: { "X-Tenant": tenant },
+      body,
+      signal,
+    });
+  }
   captureConfirm(tenant: string, id: string, draftId: string, body: CaptureConfirmation, signal?: AbortSignal) {
     return this.http.post<CaptureConfirmation, CaptureAcceptance>({
       url: route(`/entities/${id}/capture/${draftId}/confirm`),

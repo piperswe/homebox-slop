@@ -29,22 +29,27 @@
   import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
   import { DialogID } from "../ui/dialog-provider/utils";
 
-  const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
-
   const nuxt = useNuxtApp();
   const { t } = useI18n();
   const confirm = useConfirm();
   const { openDialog } = useDialog();
 
   const props = defineProps({
+    acceptRecordLink: { type: Boolean, default: true },
+    vehicle: { type: Boolean, default: false },
     currentItemId: {
       type: String,
       default: undefined,
     },
   });
 
+  const maintenanceFilterStatus = ref(
+    props.vehicle
+      ? MaintenanceFilterStatus.MaintenanceFilterStatusBoth
+      : MaintenanceFilterStatus.MaintenanceFilterStatusScheduled
+  );
   const { tenant, session, readOnly } = useGarageContext();
-  const emit = defineEmits<{ serviceChanged: [] }>();
+  const emit = defineEmits<{ serviceChanged: []; recordLinkHandled: [kind: "appointment" | "visit", id: string] }>();
   const garageNavigation = useGarageNavigation();
   const servicePanel = ref<InstanceType<typeof ServicePanel>>();
   const draftFilters = reactive({
@@ -99,9 +104,13 @@
     loading.value = true;
     allEntries.value = null;
     try {
+      const entries = get({ ...applied.value, status: maintenanceFilterStatus.value });
+      const unfiltered =
+        maintenanceFilterStatus.value === MaintenanceFilterStatus.MaintenanceFilterStatusBoth &&
+        !Object.values(applied.value).some(value => value != null && value !== "");
       const [list, summary] = await Promise.all([
-        get({ ...applied.value, status: maintenanceFilterStatus.value }),
-        get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
+        entries,
+        unfiltered ? entries : get({ status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth }),
       ]);
       if (!current()) return false;
       const listFresh = !list.error && !list.fromCache;
@@ -165,12 +174,22 @@
     return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
   });
 
+  const displayedEntries = computed(() => {
+    if (!props.vehicle) return maintenanceDataList.value;
+    const date = (entry: MaintenanceEntryWithDetails) =>
+      String((isCompleted(entry) ? entry.completedDate : entry.scheduledDate) || "");
+    return [...maintenanceDataList.value].sort((a, b) => {
+      const completed = isCompleted(a);
+      if (completed !== isCompleted(b)) return completed ? 1 : -1;
+      return (completed ? -1 : 1) * date(a).localeCompare(date(b)) || a.id.localeCompare(b.id);
+    });
+  });
   const isCompleted = (entry: MaintenanceEntryWithDetails) => maintenanceUrgency(entry, today.value) === "completed";
   const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
   const stats = computed(() => {
     const count = maintenanceDataList.value.length;
-    const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
+    const included = maintenanceDataList.value.filter(row => row.countsAsSpend && (!props.vehicle || isCompleted(row)));
     const total = included.reduce((sum, row) => sum + (row.spendAmount ?? parseFloat(row.cost)), 0);
     const completed = included.filter(row => isCompleted(row) && dateOrEmpty(row.completedDate));
     const months = new Set(completed.map(row => dateOrEmpty(row.completedDate).slice(0, 7)));
@@ -226,7 +245,7 @@
     const { error, refused } = await action.api.maintenance.delete(entry.id, action.collection);
     if (!action.current() || refused) return;
     if (error) toast.error(t("maintenance.toast.failed_to_delete"));
-    else refresh();
+    else serviceChanged();
   }
 
   async function completeEntry(entry: MaintenanceEntryWithDetails) {
@@ -249,7 +268,7 @@
     );
     if (!action.current() || refused) return;
     if (error) toast.error(t("maintenance.toast.failed_to_update"));
-    else refresh();
+    else serviceChanged();
   }
 </script>
 
@@ -314,7 +333,7 @@
             params: { type: 'create', itemId: props.currentItemId },
             onClose: result => {
               if (result) {
-                refresh();
+                serviceChanged();
               }
             },
           })
@@ -326,11 +345,17 @@
     </div>
   </section>
   <ServicePanel
-    v-if="garageNavigation.enabled.value || maintenanceDataList.some(row => row.serviceVisitId || row.appointmentId)"
+    v-if="
+      vehicle ||
+      garageNavigation.enabled.value ||
+      maintenanceDataList.some(row => row.serviceVisitId || row.appointmentId)
+    "
     ref="servicePanel"
+    :accept-record-link="acceptRecordLink"
     maintenance
     :item-id="props.currentItemId"
     :show-history="maintenanceFilterStatus !== MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
+    @record-link-handled="(kind, id) => emit('recordLinkHandled', kind, id)"
     @changed="serviceChanged"
   />
   <section>
@@ -361,10 +386,11 @@
         <Button type="submit" size="sm">{{ t("service_log.apply_filters") }}</Button>
       </form>
     </details>
-    <div class="container space-y-6">
+    <div class="container space-y-6" :role="vehicle ? 'list' : undefined">
       <BaseCard
-        v-for="e in maintenanceDataList"
+        v-for="e in displayedEntries"
         :key="e.id"
+        :role="vehicle ? 'listitem' : undefined"
         :data-testid="`maintenance-entry-${e.id}`"
         :class="{ 'border-destructive': isOverdue(e) }"
       >
@@ -442,15 +468,24 @@
         </div>
         <ButtonGroup class="flex flex-wrap justify-end p-4">
           <template v-if="e.appointmentId">
-            <Button v-write-guard size="sm" @click="completeEntry(e)">
+            <Button
+              v-write-guard
+              size="sm"
+              :disabled="!!(e.appointmentId && currentItemId && !servicePanel?.ready)"
+              @click="completeEntry(e)"
+            >
               <MdiCheck />
               {{ $t("maintenance.list.complete") }}
             </Button>
           </template>
           <template v-else-if="e.serviceVisitId">
-            <Button v-if="props.currentItemId" size="sm" @click="servicePanel?.openVisit(e.serviceVisitId)">{{
-              t("service_log.details")
-            }}</Button>
+            <Button
+              v-if="props.currentItemId"
+              size="sm"
+              :disabled="!servicePanel?.ready"
+              @click="servicePanel?.openVisit(e.serviceVisitId)"
+              >{{ t("service_log.details") }}</Button
+            >
             <Button v-else as-child size="sm">
               <NuxtLink :to="{ path: `/item/${e.itemID}/maintenance`, query: { visit: e.serviceVisitId } }">{{
                 t("service_log.details")
@@ -463,6 +498,7 @@
               v-write-guard
               size="sm"
               variant="outline"
+              :disabled="!servicePanel?.ready"
               @click="servicePanel?.enrich(e)"
               >{{ t("service_log.enrich") }}</Button
             >
@@ -473,7 +509,7 @@
                   params: { type: 'update', maintenanceEntry: e },
                   onClose: result => {
                     if (result) {
-                      refresh();
+                      serviceChanged();
                     }
                   },
                 })
@@ -483,10 +519,11 @@
               {{ $t("maintenance.list.edit") }}
             </Button>
             <Button
-              v-if="!dateOrEmpty(e.completedDate)"
+              v-if="!isCompleted(e)"
               v-write-guard
               size="sm"
               variant="outline"
+              :disabled="!!(e.appointmentId && currentItemId && !servicePanel?.ready)"
               @click="completeEntry(e)"
             >
               <MdiCheck />
@@ -505,7 +542,7 @@
                   },
                   onClose: result => {
                     if (result) {
-                      refresh();
+                      serviceChanged();
                     }
                   },
                 })
@@ -531,7 +568,7 @@
               params: { type: 'create', itemId: props.currentItemId },
               onClose: result => {
                 if (result) {
-                  refresh();
+                  serviceChanged();
                 }
               },
             })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import FileUses from "~/components/Detail/FileUses.vue";
   import { useI18n } from "vue-i18n";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
@@ -14,7 +15,12 @@
     ServiceHistoryPage,
   } from "~~/lib/api/types/data-contracts";
 
-  const props = defineProps<{ tenant: string; itemId: string; ownership: GarageOwnershipSnapshot }>();
+  const props = defineProps<{
+    tenant: string;
+    itemId: string;
+    ownership: GarageOwnershipSnapshot;
+    showUses?: boolean;
+  }>();
   const emit = defineEmits<{ changed: [] }>();
   const api = useUserApi();
   const { t } = useI18n();
@@ -185,7 +191,7 @@
       draft.value === editing &&
       attachmentOwner.value === id;
     try {
-      const res = await api.items.getLive(id, group, ctl.signal);
+      const res = await api.items.garageInventory(id, group, ctl.signal);
       if (!isCurrent()) return;
       if (res.error || res.data.id !== id) attachmentFailed.value = true;
       else attachments.value = (res.data.attachments ?? []).filter(row => row.type !== "thumbnail");
@@ -595,6 +601,7 @@
         :alt="row.title"
         class="max-h-72 rounded-md object-contain"
       />
+      <FileUses v-if="showUses" :owner="row.originalItemId" :file="row.attachmentId" />
       <ul v-if="row.links.length" class="space-y-1 text-sm">
         <li v-for="link in row.links" :key="link.id" class="flex flex-wrap items-center gap-2">
           {{ $t(`garage.ownership.link_kinds.${link.kind}`) }}

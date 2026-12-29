@@ -27,6 +27,12 @@ func TestFinderChain(t *testing.T) {
 	require.Len(t, routes, 1)
 	require.Equal(t, a.ID, routes[0].Segments[0].ID)
 	require.Equal(t, b.ID, routes[0].Segments[1].ID)
+	// A16: the requested item may be an intermediate, but alternatives alone never qualify.
+	q.RequiredItemID = &b.ID
+	require.Len(t, q.Find(c, items).Routes, 1)
+	q.RequiredItemID = new(uuid.New())
+	require.Empty(t, q.Find(c, items).Routes)
+	q.RequiredItemID = nil
 	items[1].ID = a.ID
 	require.Empty(t, q.Find(c, items).Routes)
 	items[1] = b

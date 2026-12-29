@@ -39,9 +39,11 @@
     type ScheduleContextDraft,
   } from "~/lib/garage-schedules";
 
+  const emit = defineEmits<{ changed: [] }>();
   const props = defineProps<{ itemId: string }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
+  const readMeters = useDetailMeters();
   const confirm = useConfirm();
   const { tenant, session, readOnly } = useGarageContext();
   const data = shallowRef<ServiceScheduleSnapshot>();
@@ -251,7 +253,7 @@
   }
 
   async function loadMeterChoices(groupId: string, itemId: string, signal: AbortSignal) {
-    const first = await api.garage.meters(groupId, itemId, null, signal);
+    const first = await readMeters(groupId, itemId, null, signal);
     if (signal.aborted || first.error || first.data.groupId !== groupId || first.data.entityId !== itemId) return;
     const choices = [...first.data.meters];
     let cursor = first.data.nextCursor;
@@ -259,7 +261,7 @@
     while (cursor) {
       if (seen.has(cursor)) return;
       seen.add(cursor);
-      const page = await api.garage.meters(groupId, itemId, cursor, signal);
+      const page = await readMeters(groupId, itemId, cursor, signal);
       if (signal.aborted || page.error || page.data.groupId !== groupId || page.data.entityId !== itemId) return;
       choices.push(...page.data.meters);
       cursor = page.data.nextCursor;
@@ -397,6 +399,7 @@
   ) {
     return run(action, async () => {
       closeEditors();
+      emit("changed");
       await load();
     });
   }
@@ -803,7 +806,10 @@
       :roles="roles"
       :operations="operations"
       :can-write="canWrite"
-      @saved="load()"
+      @saved="
+        emit('changed');
+        load();
+      "
     />
     <AppointmentsPanel
       v-if="data?.enabled && session"

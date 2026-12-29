@@ -4,8 +4,8 @@
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const { length, optionLabel } = useCableDisplay();
-  const props = defineProps<{ itemId: string; revision: number }>();
-  const emit = defineEmits<{ changed: [] }>();
+  const props = defineProps<{ itemId: string; revision: number; readonly?: boolean }>();
+  const emit = defineEmits<{ changed: []; observed: [revision: number] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
   const remaining = ref<number | "">("");
@@ -18,11 +18,40 @@
   const error = ref("");
   let key = "",
     last = "";
-  onMounted(async () => {
+  const loading = ref(false);
+  const review = ref(false);
+  const failed = ref(false);
+  let generation = 0;
+  async function refresh() {
+    const seq = ++generation;
+    loading.value = true;
     const result = await api.items.wireStock(props.itemId);
-    if (result.error) error.value = "Could not load stock.";
-    else stock.value = result.data;
-  });
+    if (seq !== generation) return;
+    loading.value = false;
+    failed.value = result.error || result.data.revision < props.revision;
+    if (result.error || result.data.revision < props.revision) {
+      error.value = "Could not load stock.";
+      return;
+    }
+    if (result.data.revision > props.revision || (stock.value && stock.value.revision !== result.data.revision)) {
+      review.value = true;
+      reverse.value = correction.value = restock.value = false;
+      pending.value = undefined;
+    }
+    stock.value = result.data;
+    if (result.data.revision > props.revision) emit("observed", result.data.revision);
+    error.value = "";
+  }
+  watch(
+    () => props.revision,
+    revision => {
+      if (stock.value?.revision !== revision) void refresh();
+    },
+    { immediate: true }
+  );
+  const blocked = computed(
+    () => props.readonly || failed.value || loading.value || review.value || stock.value?.revision !== props.revision
+  );
   const lead = reactive({ name: "", lengthMm: 1, wasteMm: 0, source: "" });
   const pending = ref<{ input: CableCut; plan: CablesCutPlan }>();
   watch(
@@ -33,12 +62,12 @@
     { deep: true }
   );
   async function cut() {
-    if (!stock.value || busy.value) return;
+    if (blocked.value || !stock.value || busy.value) return;
     const preview = pending.value;
     const input = preview?.input ?? {
       ...lead,
       shareBps: reverse.value || share.value === "" ? null : Math.round(share.value * 100),
-      expectedRevision: Math.max(props.revision, stock.value.revision),
+      expectedRevision: stock.value.revision,
       leadId: reverse.value ? stock.value.movements[0]!.leadId! : cableUUID(),
       reverseId: reverse.value ? stock.value.movements[0]!.id : null,
       requestKey: cableUUID(),
@@ -48,6 +77,11 @@
     try {
       const result = await api.items.cutWire(props.itemId, { ...input, confirm: preview?.plan });
       if (result.error) {
+        if (result.status === 409) {
+          pending.value = undefined;
+          await refresh();
+          if (review.value || failed.value) return;
+        }
         error.value =
           result.status === 409
             ? "Stock changed. Reload before cutting."
@@ -61,12 +95,12 @@
     }
   }
   async function measure() {
-    if (!stock.value || busy.value) return;
+    if (blocked.value || !stock.value || busy.value) return;
     const payload = {
       restock: restock.value,
       remainingMm: remaining.value === "" ? null : remaining.value,
       source: source.value.trim(),
-      expectedRevision: Math.max(props.revision, stock.value.revision),
+      expectedRevision: stock.value.revision,
       correctsId: correction.value ? stock.value.movements[0]?.id : null,
     };
     const serialized = JSON.stringify(payload);
@@ -78,6 +112,11 @@
     try {
       const result = await api.items.measureWire(props.itemId, { ...payload, requestKey: key });
       if (result.error) {
+        if (result.status === 409) {
+          pending.value = undefined;
+          await refresh();
+          if (review.value || failed.value) return;
+        }
         error.value = result.status === 409 ? "Stock changed. Reload before recording." : "Could not record stock.";
         return;
       }
@@ -86,13 +125,18 @@
       busy.value = false;
     }
   }
+  const cableDestination = useCableDestination();
 </script>
 <template>
   <p role="status">{{ error }}</p>
+  <Button v-if="!loading && (failed || !stock || stock.revision !== revision)" type="button" @click="refresh">{{
+    $t("global.retry")
+  }}</Button>
   <form v-if="stock" @submit.prevent="measure">
     <p>
       {{ $t("cables.ui.remaining", { length: length(stock.movements[0]?.remainingMm) }) }}
     </p>
+    <Button v-if="review" type="button" @click="review = false">{{ $t("detail_tabs.review_balance") }}</Button>
     <details>
       <summary class="cable-disclosure">{{ $t("cables.ui.measure_stock") }}</summary>
       <label class="cable-label"
@@ -114,13 +158,11 @@
       <label v-if="!correction && stock.movements[0]?.remainingMm != null" class="cable-label"
         ><input v-model="restock" class="cable-field" type="checkbox" /> Record increased balance as restock</label
       >
-      <Button type="submit" :disabled="busy">Record measurement</Button>
+      <Button type="submit" :disabled="busy || blocked">Record measurement</Button>
       <p v-for="m in stock.movements" :key="m.id">
         {{ fmtDate(m.occurredAt, "short", "datetime") }} · {{ optionLabel(m.operation) }} ·
         {{ length(m.remainingMm) }} · {{ m.snapshot }}
-        <NuxtLink v-if="m.leadId" :to="'/item/' + m.leadId + '?tab=equipment'" class="underline"
-          >Open cut lead</NuxtLink
-        >
+        <NuxtLink v-if="m.leadId" :to="cableDestination(m.leadId)" class="underline">Open cut lead</NuxtLink>
       </p>
     </details>
   </form>
@@ -133,7 +175,7 @@
   >
     <summary class="cable-disclosure">{{ $t("cables.ui.cut_wire") }}</summary>
     <form @submit.prevent="cut">
-      <fieldset :disabled="busy" class="flex flex-col gap-2">
+      <fieldset :disabled="busy || blocked" class="flex flex-col gap-2">
         <label v-if="stock.movements[0]?.operation === 'cut' && stock.movements[0]?.leadId" class="cable-label">
           <input v-model="reverse" class="cable-field" type="checkbox" /> Reverse the latest cut recorded in error
         </label>

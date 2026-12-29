@@ -157,6 +157,27 @@ describe("cached data", () => {
     expect(await getCacheStats(storage)).toEqual({ api: 1, images: 0 });
   });
 
+  test("refresh keeps the redacted item projection without replaying unrelated parameters", async () => {
+    const { storage } = memoryStorage();
+    const key = url("/api/v1/entities/1?__tenant=c2&__owner=u1");
+    const snapshot = new Response("{}");
+    const clone = () =>
+      Object.defineProperty(new Response("{}"), "url", { value: url("/api/v1/entities/1?inventoryOnly=1&x=private") });
+    snapshot.clone = clone;
+    await (await storage.open(API_CACHE)).put(key, snapshot);
+    const fetcher = vi.fn(async (input: string) => new Response(input));
+    await refreshCachedData({
+      apiBase: url("/api/v1"),
+      owner: "u1",
+      tenant: "c2",
+      fetcher: fetcher as unknown as typeof fetch,
+      storage,
+    });
+    expect(fetcher.mock.calls.map(([input]) => input).filter(input => input.includes("/entities/1"))).toEqual([
+      url("/api/v1/entities/1?inventoryOnly=1"),
+    ]);
+  });
+
   test("stops a running download when cleared, without waiting for it", async () => {
     const { storage, put } = memoryStorage();
     await put(API_CACHE, "/api/v1/entities/1");

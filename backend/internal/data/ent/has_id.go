@@ -332,6 +332,10 @@ func (_m *InvoiceAllocation) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *ItemEditReceipt) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *LabelTemplate) GetID() uuid.UUID {
 	return _m.ID
 }

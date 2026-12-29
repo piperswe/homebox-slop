@@ -102,7 +102,7 @@ func (CaptureSource) Indexes() []ent.Index {
 		index.Fields("attachment_id"),
 		index.Fields("document_id"),
 		index.Fields("usage_reading_id").Unique(),
-		index.Fields("service_visit_id").Unique(),
+		index.Fields("service_visit_id"),
 		index.Fields("historical_event_id").Unique(),
 	}
 }

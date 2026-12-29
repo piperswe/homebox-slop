@@ -64,7 +64,28 @@ func (r *EntityRepository) FindCables(ctx context.Context, gid uuid.UUID, q cabl
 		return out, cables.ErrInvalid
 	}
 	const capItems = 500
-	profiles, err := r.db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.KindNEQ(cables.Spool), cableprofile.Reserved(false), cableprofile.HasEntityWith(entity.HasGroupWith(group.ID(gid)), entity.Quantity(1), entity.Archived(false), entity.SoldDateIsNil(), entity.GarageDispositionKind(""))).WithEntity(func(eq *ent.EntityQuery) { eq.WithLocation().WithParent() }).Order(ent.Asc(cableprofile.FieldID)).Limit(capItems + 1).All(ctx)
+	eligible := r.db.CableProfile.Query().Where(cableprofile.GroupID(gid), cableprofile.KindNEQ(cables.Spool), cableprofile.Reserved(false), cableprofile.HasEntityWith(entity.HasGroupWith(group.ID(gid)), entity.Quantity(1), entity.Archived(false), entity.SoldDateIsNil(), entity.GarageDispositionKind(""))).WithEntity(func(eq *ent.EntityQuery) { eq.WithLocation().WithParent() })
+	var profiles []*ent.CableProfile
+	if q.RequiredItemID != nil {
+		// Resolve the selected item before applying the collection-wide work
+		// bound. All normal availability and group restrictions still apply.
+		selected, err := eligible.Clone().Where(cableprofile.EntityID(*q.RequiredItemID)).Only(ctx)
+		if ent.IsNotFound(err) {
+			return cables.Suggestions{Routes: []cables.Proposal{}}, nil
+		}
+		if err != nil {
+			return out, err
+		}
+		profiles = append(profiles, selected)
+		eligible.Where(cableprofile.EntityIDNEQ(*q.RequiredItemID))
+	}
+	if q.RequiredItemID == nil || q.Intermediates > 0 {
+		rest, err := eligible.Order(ent.Asc(cableprofile.FieldID)).Limit(capItems + 1 - len(profiles)).All(ctx)
+		if err != nil {
+			return out, err
+		}
+		profiles = append(profiles, rest...)
+	}
 	if err != nil {
 		return out, err
 	}

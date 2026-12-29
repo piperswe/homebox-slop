@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "../playwright";
+import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -491,3 +491,85 @@ test("reuses an indexed document across an issue and a restoration project", asy
     issueURL ?? ""
   );
 });
+
+test("A03 US13 paid winter repair leaves verification to owner", async ({ page, request }) =>
+  verifyRepair(page, request, true));
+test("A13 US30 appliance inspection and repair without a profile", async ({ page, request }) =>
+  verifyRepair(page, request, false));
+async function verifyRepair(page: Page, request: APIRequestContext, vehicle: boolean) {
+  const { session, headers, group } = await issueCollection(request);
+  const item = await createIssueItem(request, headers, vehicle ? "Winter wagon" : "Washing machine");
+  const root = "/api/v1/entities/" + item.id;
+  if (vehicle)
+    expect(
+      (await request.put(root + "/vehicle", { headers, data: { kind: "automobile", requestKey: "winter-wagon" } })).ok()
+    ).toBeTruthy();
+  await setSessionCookies(page, session);
+  const check = vehicle ? "Slow leak on tire #314" : "Door seal leak";
+  await page.goto("/garage/" + item.id + "?tab=issues");
+  const panel = page.getByRole("region", { name: "Issues and restoration" });
+  const count = async () => (await (await request.get(root + "/issues", { headers })).json()).openCount;
+  await panel.getByRole("button", { name: "Inspections", exact: true }).click();
+  await panel.getByRole("button", { name: "New checklist" }).click();
+  await panel.getByLabel("Checklist name").fill("Winter check");
+  await panel.getByLabel("Check name", { exact: true }).fill(check);
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await panel.getByRole("button", { name: "Record inspection" }).click();
+  await panel.getByLabel("Inspection date").fill("2026-12-18");
+  await panel.getByRole("combobox", { name: "Result", exact: true }).selectOption("fail");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await panel.getByRole("button", { name: "Review failed check" }).click();
+  await panel.getByRole("button", { name: "Confirm new issue" }).click();
+  await expect(panel.getByRole("heading", { name: check })).toBeVisible();
+  expect(await count()).toBe(1);
+  const data = {
+    requestKey: "winter-repair",
+    title: "Winter repair",
+    invoiceNumber: "1842",
+    date: "2026-12-19",
+    payer: "current_owner",
+    costKind: "actual",
+    currency: group.currency,
+    totalMinor: 18450,
+    lines: [
+      {
+        operationKey: vehicle ? "engine_oil.replace" : "vehicle.service",
+        operationRevision: 1,
+        notes: "Oil",
+        amountMinor: 12650,
+      },
+      { operationKey: "vehicle.inspect", operationRevision: 1, notes: "Valve", amountMinor: 5800 },
+    ],
+  };
+  const visit = await recordGarage(request, headers, root + "/visits", data);
+  expect((await recordGarage(request, headers, root + "/visits", data)).id).toBe(visit.id);
+  expect(visit.totalMinor).toBe(18450);
+  await panel.getByRole("button", { name: "Link repair visit" }).click();
+  await panel.getByRole("combobox", { name: "Recorded service visit", exact: true }).selectOption(visit.id);
+  await panel.getByLabel("Private notes").fill("Private code 1842");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(panel.getByText("Winter repair", { exact: true })).toBeVisible();
+  expect(await count()).toBe(1);
+  for (const [state, notes, n] of [
+    ["resolved", "Pressure verified", 0],
+    ["reopened", "Leak returned", 1],
+  ] as const) {
+    await panel.getByRole("button", { name: "Change state" }).click();
+    await panel.getByRole("combobox", { name: "New state", exact: true }).selectOption(state);
+    await panel.getByLabel("Private notes").fill(notes);
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(panel.getByText(notes, { exact: true })).toBeVisible();
+    expect(await count()).toBe(n);
+  }
+  await panel.getByRole("button", { name: "Customer history preview" }).click();
+  const preview = panel.getByRole("heading", { name: "Customer history preview" }).locator("..");
+  await expect(preview.getByText(/Repair attempt/)).toHaveCount(1);
+  await expect(preview).not.toContainText("Private code");
+  const ctx = await (await request.get(root + "/detail-context", { headers })).json();
+  expect(ctx.profile).toBe(vehicle ? "vehicle" : "ordinary");
+  if (vehicle) {
+    const report = await (await request.get(root + "/ownership-costs", { headers })).json();
+    expect(report.totals.amounts).toHaveLength(1);
+    expect(JSON.stringify(report.totals.amounts)).toContain("184.50");
+  }
+}

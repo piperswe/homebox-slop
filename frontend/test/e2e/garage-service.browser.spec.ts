@@ -1,3 +1,4 @@
+import { adaptiveDetail } from "./garage-fixture";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import type {
   HistoricalService,
@@ -322,7 +323,9 @@ test("pull to refresh reloads Garage components and preserves an open fitment dr
   const draftSearch = panel.getByLabel("Search inventory", { exact: true });
   await draftSearch.fill("Spare dashboard unit");
   const refresh = page.waitForResponse(
-    response => new URL(response.url()).pathname === `/api/v1/entities/${host.id}/vehicle`
+    response =>
+      new URL(response.url()).pathname ===
+      `/api/v1/entities/${host.id}/${adaptiveDetail ? "detail-context" : "vehicle"}`
   );
   await pullToRefresh();
   await refresh;
@@ -551,6 +554,13 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
 
   await setSessionCookies(page, session);
   await page.goto(`/garage/${item.id}?tab=service`);
+  if (adaptiveDetail) {
+    // Only mounted panels need to reconcile a committed service visit.
+    for (const name of ["Usage", "Equipment", "Issues", "Service"]) {
+      await page.getByRole("tab", { name, exact: true }).click();
+      await expect(page.getByRole("tabpanel", { name, exact: true })).toBeVisible();
+    }
+  }
   await page.getByRole("button", { name: "Log service visit" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Oil service fixture");
   await page.getByRole("button", { name: "Detailed mode" }).press("Enter");
@@ -582,11 +592,16 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/maintenance");
   await page.getByRole("button", { name: "Completed", exact: true }).click();
-  await page.getByRole("link", { name: "Service details" }).click();
+  const detailsLink = page.getByRole("link", { name: "Service details" });
+  const target = new URL((await detailsLink.getAttribute("href"))!, page.url());
+  await detailsLink.click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Oil service fixture");
 
   const visitPath = new URL(page.url()).pathname;
-  const visitId = new URL(page.url()).searchParams.get("visit");
+  const visitId = target.searchParams.get("visit");
+  if (adaptiveDetail)
+    await expect(page).toHaveURL(url => url.pathname === "/item/" + item.id && url.search === "?tab=service");
+  else expect(new URL(page.url()).searchParams.get("visit")).toBe(visitId);
   expect(visitId).toBeTruthy();
   const deletePath = `/api/v1/entities/${item.id}/visits/${visitId}`;
   await page.evaluate(path => {
@@ -818,6 +833,8 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(editedVisit.lines[0]?.notes).toBe("Retained line with revised notes");
   expect(editedVisit.reading?.id).toBe(reading.id);
   expect(editedVisit.evidence.map(link => link.attachmentId)).toEqual([original]);
+  // The HTTP response precedes Vue closing the prior editor and refreshing the list.
+  await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Service details" }).click();
   await expect(page.getByLabel(/Total \(/)).toHaveValue("295.00");
@@ -841,10 +858,15 @@ test("edits allocated operations and retains visit links when correcting the inv
   expect(correctedVisit.lines).toEqual(editedVisit.lines);
   expect(correctedVisit.evidence).toEqual(editedVisit.evidence);
   expect(correctedVisit.reading).toEqual(editedVisit.reading);
+  // The HTTP response precedes Vue closing the prior editor and refreshing the list.
+  await expect(page.getByRole("button", { name: "Save service record", exact: true })).toHaveCount(0);
+  // Only the adaptive service feed has a clickable amount on the visit row.
+  if (adaptiveDetail) await expect(page.getByRole("button", { name: "$185.00", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Service details" }).click();
   const correctedIndex = corrected.visits.findIndex(v => v.id === visit.id);
   const readingAllocation = page.getByRole("group", { name: `Allocation ${correctedIndex + 1}`, exact: true });
+  await expect(readingAllocation.getByLabel("Amount", { exact: true }).first()).toHaveValue("185.00");
   const keepReading = readingAllocation.getByRole("checkbox", { name: "Keep the linked reading" });
   await expect(keepReading).toBeChecked();
   // Keeping a linked reading while changing its date must be explicitly refused.
@@ -1492,7 +1514,9 @@ test("opens one legacy Maintenance editor for an item with children and refreshe
   await expect(dialog.getByLabel("Entry Name")).toHaveValue("Edited once");
 });
 
-test("Garage root pulls require live results and preserve vehicles on failure", async ({ page, request }) => {
+// Keep the network-only and cached fixtures under Playwright route control.
+const routedTest = test.extend({ serviceWorkers: "block" });
+routedTest("Garage root pulls require live results and preserve vehicles on failure", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { session, headers } = await serviceSession(request);
   const vehicle = await serviceFixtureItem(request, headers, "Garage root pull fixture");

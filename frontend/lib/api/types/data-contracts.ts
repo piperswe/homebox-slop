@@ -387,6 +387,7 @@ export interface CablesFinder {
   minimumMm: number;
   outputMv?: number | null;
   protocol: string;
+  requiredItemId?: string | null;
   requirements: CablesRequirement[];
   signals: string[];
   source: CablesSocket;
@@ -2432,6 +2433,7 @@ export interface CableDetail {
   definitionVersion: number;
   entityId: string;
   id: string;
+  overview?: CableOverview | null;
   profile: CablesProfile;
   revision: number;
 }
@@ -2450,6 +2452,13 @@ export interface CableMeasurement {
   restock: boolean;
   /** @maxLength 255 */
   source: string;
+}
+
+export interface CableOverview {
+  current: CableResult[];
+  installed: string[];
+  remainingMm?: number | null;
+  snapshot: string;
 }
 
 export interface CablePage {
@@ -2905,6 +2914,142 @@ export interface CustomerIssueEvidence {
   firstDate: string;
   next?: IssueTimelineCursor | null;
   state: GarageIssueState;
+}
+
+export interface DetailActivity {
+  events: DetailEvent[];
+  groupId: string;
+  itemId: string;
+  nextCursor?: string | null;
+}
+
+export interface DetailDraft {
+  cable?: CableDetail | null;
+  canEditCable: boolean;
+  canEditVehicle: boolean;
+  fieldToken: string;
+  item: DetailInventory;
+  vehicle?: VehicleProfileData | null;
+}
+
+export interface DetailEdit {
+  cable?: CableSave | null;
+  changeFrame: boolean;
+  changeSerial: boolean;
+  changeVin: boolean;
+  fieldToken: string;
+  item?: EntityUpdate | null;
+  requestKey: string;
+  vehicle?: VehicleUpdate | null;
+}
+
+export interface DetailEvent {
+  at: string;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  kind: string;
+  name?: string | null;
+  precision: string;
+  recordId: string;
+  visitId?: string | null;
+}
+
+export interface DetailInventory {
+  archived: boolean;
+  /** @example "0" */
+  assetId: string;
+  attachments: ItemAttachment[];
+  /** Child locations (for entities whose entity_type.is_location = true). */
+  children: EntitySummary[];
+  createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
+  description: string;
+  dispositionRecorded?: boolean | null;
+  entityType?: EntityTypeSummary | null;
+  estimatedMarketValue?: number | null;
+  /** Estimated Used-Market Value */
+  estimatedMarketValueDate: Date | string;
+  estimatedMarketValueJustification: string;
+  fields: EntityFieldData[];
+  id: string;
+  imageId?: string | null;
+  insured: boolean;
+  /** Container-specific (populated when querying locations) */
+  itemCount: number;
+  /** Warranty */
+  lifetimeWarranty: boolean;
+  /**
+   * Location is resolved: this entity's own location, else the nearest
+   * location ancestor. Read-only — write via LocationID.
+   */
+  location?: EntitySummary | null;
+  /**
+   * LocationID is set only when this entity has its own location, nil when
+   * inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+   * doesn't pin an inherited location or drop an explicit one.
+   */
+  locationId?: string | null;
+  manufacturer: string;
+  matchingAttachmentIds: string[];
+  modelNumber: string;
+  name: string;
+  /** Extras */
+  notes: string;
+  notifyWarrantyExpiration: boolean;
+  parent?: EntitySummary | null;
+  /** Purchase */
+  purchaseDate: Date | string;
+  purchaseFrom: string;
+  purchasePrice: number;
+  purchasePriceKnown: boolean;
+  quantity: number;
+  serialNumber?: string | null;
+  /** Sold */
+  soldDate: Date | string;
+  soldNotes: string;
+  soldPrice: number;
+  soldPriceKnown: boolean;
+  soldTo: string;
+  syncChildEntityLocations: boolean;
+  tags: TagSummary[];
+  thumbnailId?: string | null;
+  /** Active inventory value for this entity's subtree, when computed. */
+  totalPrice?: number | null;
+  updatedAt: Date | string;
+  warrantyDetails: string;
+  warrantyExpires: Date | string;
+}
+
+export interface DetailReference {
+  id: string;
+  itemId: string;
+  kind: string;
+  recordId: string;
+}
+
+export interface DetailReferences {
+  attachmentId: string;
+  groupId: string;
+  nextCursor?: string | null;
+  ownerId: string;
+  uses: DetailReference[];
+}
+
+export interface DetailResult {
+  cableRevision?: number | null;
+  id: string;
+  updatedAt: Date | string;
+  vehicleRevision?: number | null;
+}
+
+export interface DetailWork {
+  due: string;
+  name: string;
+  remaining: string;
+  ruleId: string;
+  state: GarageScheduleState;
+  unit: string;
 }
 
 export interface DevicePort {
@@ -4028,6 +4173,23 @@ export interface InstallationView {
   voided: boolean;
 }
 
+export interface InvoiceCandidate {
+  amount?: number | null;
+  currency: string;
+  date: Date | string;
+  exponent: number;
+  id: string;
+  linked: boolean;
+  number: string;
+  provider: string;
+  revision: number;
+}
+
+export interface InvoiceCandidates {
+  candidates: InvoiceCandidate[];
+  total: number;
+}
+
 export interface InvoiceReceiptInput {
   answers: Record<string, GarageServiceAnswer>;
   key: string;
@@ -4039,6 +4201,11 @@ export interface InvoiceReceiptView {
   definition: GarageOperationDefinition;
   key: string;
   notes: string;
+}
+
+export interface InvoiceRejection {
+  id: string;
+  revision: number;
 }
 
 export interface IssueChecklistInput {
@@ -4232,6 +4399,26 @@ export interface ItemAttachmentUpdate {
   primary: boolean;
   title: string;
   type: string;
+}
+
+export interface ItemDetailContext {
+  activityUnavailable: boolean;
+  cableAccess: "disabled" | "denied" | "read" | "write";
+  cableKind?: string | null;
+  cableRevision?: number | null;
+  canCreateIssue: boolean;
+  canSetupCable: boolean;
+  garage: VehicleDetail;
+  identityLocked: boolean;
+  item: DetailInventory;
+  latest?: ReadingView | null;
+  nextWork: DetailWork[];
+  profile: "ordinary" | "vehicle" | "cable" | "conflict";
+  readingStale: boolean;
+  readingUnavailable: boolean;
+  workDeferred: boolean;
+  workLimited: boolean;
+  workUnavailable: boolean;
 }
 
 export interface LabelTemplateCreate {
@@ -5988,8 +6175,11 @@ export interface CaptureCSVInput {
 
 export interface CaptureConfirmation {
   decisions: CaptureDecision[];
+  rejected?: InvoiceRejection[] | null;
   requestKey: string;
+  reuse?: InvoiceReuse | null;
   reviewed: boolean;
+  reviewedNumber?: string | null;
 }
 
 export interface CaptureDecision {
@@ -6098,6 +6288,19 @@ export interface GarageExpenseView {
 
 export interface GarageOwnershipWrite {
   id: string;
+}
+
+export interface InvoiceReuse {
+  attachmentId: string;
+  number: string;
+  revision: number;
+  visitId: string;
+}
+
+export interface InvoiceSearch {
+  number: string;
+  offset: number;
+  provider: string;
 }
 
 export interface IssueWriteResult {
@@ -6299,6 +6502,19 @@ export interface GroupInvitationCreate {
    * @max 100
    */
   uses: number;
+}
+
+export interface GroupSettings {
+  adaptiveItemDetail: boolean;
+  cablesEnabled: boolean;
+  contactDetails: string;
+  contactMessage: string;
+  createdAt: Date | string;
+  currency: string;
+  garage: GarageSettings;
+  id: string;
+  name: string;
+  updatedAt: Date | string;
 }
 
 export interface LabelPreviewDimensions {

@@ -372,6 +372,9 @@ func (ctrl *V1Controller) HandleEntityGet() errchain.HandlerFunc {
 		if err != nil {
 			recordCtrlSpanError(span, err)
 		}
+		if r.URL.Query().Get("inventoryOnly") == "1" {
+			out.SerialNumber = ""
+		}
 		return out, err
 	}
 
@@ -536,6 +539,9 @@ func (ctrl *V1Controller) HandleEntityPatch() errchain.HandlerFunc {
 		out, err := ctrl.repo.Entities.GetOneByGroup(auth, auth.GID, ID)
 		if err != nil {
 			recordCtrlSpanError(span, err)
+		}
+		if r.URL.Query().Get("inventoryOnly") == "1" {
+			out.SerialNumber = ""
 		}
 		return out, err
 	}

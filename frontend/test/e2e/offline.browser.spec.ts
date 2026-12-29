@@ -1,3 +1,4 @@
+import { vehicleTab } from "./garage-fixture";
 import { createServer, request as forward, type Server } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
@@ -170,6 +171,12 @@ test("browses cached data read-only while the server is out of reach", async ({ 
   expect(created.ok()).toBeTruthy();
   const itemId = ((await created.json()) as { id: string }).id;
 
+  const child = await request.post("/api/v1/entities", {
+    headers: { Authorization: session.token },
+    data: { name: "Lantern bulb", quantity: 1, parentId: itemId },
+  });
+  expect(child.ok()).toBeTruthy();
+  const childId = (await child.json()).id;
   // The app under test is only there when the built frontend is served.
   const worker = await request.get("/sw.js");
   test.skip(!worker.headers()["content-type"]?.includes("javascript"), "needs the built app");
@@ -182,12 +189,25 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     const cookies = await page.context().cookies();
     await page.context().addCookies(cookies.map(c => ({ ...c, domain: "localhost" })));
 
-    await throughWorker(page, `${origin}/item/${itemId}`);
+    await throughWorker(page, `${origin}/item/${childId}`);
+    await page.goto(`${origin}/item/${itemId}`);
+    await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { name: "Offline lantern" })).toBeVisible();
     await expect(page.getByTestId("offline-banner")).toHaveCount(0);
 
     proxy.cut();
     proxy.state.writes.length = 0;
+    await page.context().setOffline(true);
+    await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("tab", { name: "Contents", exact: true }).click();
+    await page
+      .getByRole("link", { name: /Lantern bulb/ })
+      .first()
+      .click();
+    await expect(page.getByRole("heading", { name: "Lantern bulb", exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Offline lantern", exact: true })).toBeVisible();
+    await page.context().setOffline(false);
     await page.reload();
 
     // The app shell and the item both come from the cache.
@@ -304,6 +324,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
   expect(uploaded.ok()).toBeTruthy();
   const attachmentPath = `${inventoryPath}/attachments/${(await uploaded.json()).attachments[0].id}`;
   const paths = [
+    `${inventoryPath}/detail-context`,
     `${inventoryPath}/installations`,
     `${inventoryPath}/installations/usage?dimension=distance&unit=mi`,
     `${inventoryPath}/components`,
@@ -322,6 +343,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     `${attachmentPath}?garageEvidence=true`,
     "/api/v1/garage/warranties",
   ];
+  const projections = ["detail-context/activity", "detail-context/work"].map(path => inventoryPath + "/" + path);
   const ordinary = [`${inventoryPath}?legacy-inventory-fixture`, attachmentPath];
   const proxy = outage(baseURL!);
   const host = await proxy.start();
@@ -347,7 +369,7 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
     );
   try {
     await page.goto(host + "/api/v1/status");
-    await seed([...paths, ...ordinary]);
+    await seed([...paths, ...ordinary, ...projections]);
     // Register from a plain API document so account initialization cannot clear the fixture cache.
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js", { scope: "/" }));
     await expect
@@ -365,11 +387,23 @@ test("Garage private reads are purged on worker upgrade and bypass offline cache
       .toBe(true);
     expect(await cached(paths)).toEqual(paths.map(() => false));
     expect(await cached(ordinary)).toEqual([true, true]);
+    expect(await cached(projections)).toEqual(projections.map(() => false));
     expect(await fetchStatuses()).toEqual(paths.map(() => 200));
     expect(await cached(paths)).toEqual(paths.map(() => false));
 
-    await seed(paths);
+    await seed([...paths, ...projections]);
     proxy.cut();
+    const readOffline = await page.evaluate(async urls => {
+      return Promise.all(
+        urls.map(url =>
+          fetch(url).then(
+            response => response.ok,
+            () => false
+          )
+        )
+      );
+    }, projections);
+    expect(readOffline).toEqual(projections.map(() => false));
     expect(await fetchStatuses()).toEqual(paths.map(() => 0));
   } finally {
     await proxy.stop();
@@ -478,7 +512,7 @@ test("Garage private reads bypass cached responses after an account change", asy
     await expect(page.getByRole("heading", { name: "Private offline vehicle" })).toBeVisible();
     await page.getByRole("button", { name: "Show identifiers" }).click();
     await expect(page.getByText(vin, { exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: "Usage & Energy", exact: true }).click();
+    await page.getByRole("tab", { name: vehicleTab("Usage & Energy"), exact: true }).click();
     await expect(page.getByText("123,456.75 h", { exact: true }).first()).toBeVisible();
     for (const path of [appointmentsPath, connectorsPath, capturePath, costsPath, energyPath, energySourcesPath]) {
       expect(await page.evaluate(async url => (await fetch(url)).ok, path)).toBe(true);

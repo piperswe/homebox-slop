@@ -223,7 +223,7 @@
     attachmentRequest = request;
     const active = () => !request.signal.aborted && scopeIsCurrent(user) && requestKey === task.value?.requestKey;
     try {
-      const result = await api.items.getLive(item, group, request.signal);
+      const result = await api.items.garageInventory(item, group, request.signal);
       if (!active()) return;
       if (result.error || result.fromCache || result.data.id !== item) attachmentError.value = true;
       else attachments.value = result.data.attachments ?? [];

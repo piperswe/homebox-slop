@@ -1,3 +1,4 @@
+import { adaptiveDetail } from "./garage-fixture";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "../playwright";
 
@@ -540,11 +541,20 @@ test.describe("mobile media", () => {
       const fixture = await seed(request);
       await login(page, fixture);
       await page.goto(`/item/${fixture.itemId}/edit`);
-      const isSave = (url: URL) => url.pathname.endsWith(`/entities/${fixture.itemId}`);
+      const isSave = (url: URL) =>
+        url.pathname.endsWith(`/entities/${fixture.itemId}${adaptiveDetail ? "/detail-edit" : ""}`);
       await page.route(isSave, route => (route.request().method() === "PUT" ? route.abort() : route.fallback()));
 
       await page.getByTestId("attach-file-input").setInputFiles(video());
 
+      if (adaptiveDetail) {
+        await expect(page.getByRole("listitem").filter({ hasText: "clip.webm" })).toBeVisible();
+        await page.getByRole("textbox", { name: /^Name / }).fill("Saved after upload");
+        await page.getByRole("button", { name: "Save changes" }).click();
+        await expect(page.getByText(/The save could not be confirmed/)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Retry original save" })).toBeEnabled();
+        return;
+      }
       await expect(page.getByText("Failed to save item")).toBeVisible();
       await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     });
@@ -588,7 +598,9 @@ test.describe("mobile media", () => {
         await route.fallback();
       });
       await page.getByTestId("attach-file-input").setInputFiles(video());
-      const editLoaded = page.waitForResponse(r => new URL(r.url()).pathname.endsWith(`/entities/${fixture.itemId}`));
+      const editLoaded = page.waitForResponse(r =>
+        new URL(r.url()).pathname.endsWith(`/entities/${fixture.itemId}${adaptiveDetail ? "/detail-edit" : ""}`)
+      );
       await page.getByRole("link", { name: "Edit", exact: true }).click();
       await editLoaded;
 
@@ -603,7 +615,7 @@ test.describe("mobile media", () => {
       let refreshAnswered = () => {};
       const answered = new Promise<void>(resolve => (refreshAnswered = resolve));
       await page.route(
-        url => url.pathname.endsWith(`/entities/${fixture.itemId}`),
+        url => url.pathname.endsWith(`/entities/${fixture.itemId}${adaptiveDetail ? "/detail-context" : ""}`),
         async route => {
           const response = await route.fetch();
           refreshAnswered();

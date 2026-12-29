@@ -195,7 +195,7 @@
       const [available, existing, item, shops, ops, history, bookings] = await Promise.all([
         api.garage.captureOptions(gid, signal),
         api.garage.captureDrafts(gid, props.itemId, signal),
-        api.items.getLive(props.itemId, gid, signal),
+        api.items.garageInventory(props.itemId, gid, signal),
         api.garage.serviceProviders(gid, signal),
         api.garage.serviceOperations(gid, props.itemId, signal),
         api.garage.serviceHistory(gid, props.itemId, { limit: 1 }, signal),
@@ -331,17 +331,22 @@
     active.value = undefined;
   }
 
+  const matchRevision = ref(0);
   function confirm(input: CaptureConfirmation) {
     const id = active.value?.id;
     if (!id) return;
     void perform(async (gid, signal) => {
       const result = await api.garage.captureConfirm(gid, props.itemId, id, input, signal);
       if (signal.aborted) return;
+      if (result.error && result.status === 409 && fail(result.data).includes("invoice matches changed")) {
+        matchRevision.value++;
+        throw new Error(t("capture.matches.changed"));
+      }
       if (result.error) throw new Error(fail(result.data));
       removeDraft(id);
       const completed = input.decisions.find(decision => decision.appointment)?.appointment?.id;
       appointments.value = appointments.value.filter(appointment => appointment.id !== completed);
-      feedback.value = t("capture.saved", { count: result.data.count });
+      feedback.value = input.reuse ? t("capture.matches.saved") : t("capture.saved", { count: result.data.count });
       emit("changed");
     });
   }
@@ -496,6 +501,7 @@
       <CaptureReview
         v-if="active"
         :key="active.id"
+        :match-revision="matchRevision"
         :group-id="tenant ?? ''"
         :item-id="itemId"
         :draft="active"

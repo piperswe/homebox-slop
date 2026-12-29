@@ -1,5 +1,15 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import CablePanel from "~/components/Item/CablePanel.vue";
+  import ProfileForm from "~/components/Garage/ProfileForm.vue";
+  import DetailStatus from "~/components/Detail/Status.vue";
+  import { usageRequestKey } from "~/lib/garage-usage";
+  import type {
+    DetailDraft,
+    DetailEdit,
+    GarageVehicleDefinitions,
+    ItemDetailContext,
+  } from "~/lib/api/types/data-contracts";
   import { newUUID } from "~/lib/uuid";
   import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentCategoryLabel } from "~/lib/attachments/organization";
@@ -62,7 +72,38 @@
     middleware: ["auth"],
   });
 
+  const props = defineProps<{ adaptiveContext?: ItemDetailContext }>();
+  const adaptive = !!props.adaptiveContext;
+  const { readOnly } = useGarageContext();
+  let pristine = "";
+  let originalSerial = "";
   const route = useRoute();
+  const router = useRouter();
+  const groupId = props.adaptiveContext?.garage.groupId;
+  const draft = shallowRef<DetailDraft>();
+  const definitions = shallowRef<GarageVehicleDefinitions>();
+  const profileForm = ref<InstanceType<typeof ProfileForm>>();
+  const cableForm = ref<InstanceType<typeof CablePanel>>();
+  const setupCable = route.query.setup === "cable" && !!props.adaptiveContext?.canSetupCable;
+  const editingCable = computed(() => draft.value?.canEditCable || setupCable);
+  const setupVehicle =
+    route.query.setup === "vehicle" &&
+    !!props.adaptiveContext?.garage.canEnable &&
+    props.adaptiveContext.garage.canWrite;
+  const editorRequest = new AbortController();
+  const saveError = ref("");
+  const serialVisible = ref(false);
+  const editingVehicle = computed(() => {
+    if (!props.adaptiveContext || !draft.value || !(draft.value.canEditVehicle || setupVehicle)) return;
+    return { ...props.adaptiveContext.garage, profile: draft.value.vehicle, itemSerial: draft.value.item.serialNumber };
+  });
+  const destination = () => {
+    const base = "/item/" + itemId.value;
+    const prior = window.history.state?.itemReturn;
+    if (typeof prior === "string" && router.resolve(prior).path === base) return prior;
+    return base;
+  };
+  onScopeDispose(() => editorRequest.abort());
   const api = useUserApi();
   const preferences = useViewPreferences();
 
@@ -85,17 +126,31 @@
   const formToken = Symbol("edit-form");
   // The last upload finished before each fetch of the item began.
   const uploadSeqAtFetch = new WeakMap<EntityOut, number>();
+  async function loadDraft() {
+    if (!groupId) return api.items.get(itemId.value);
+    const result = await api.items.editDraft(itemId.value, groupId, editorRequest.signal);
+    if (result.error || result.data.item.id !== itemId.value || editorRequest.signal.aborted)
+      throw new Error(t("items.toast.failed_load_item"));
+    if (result.data.canEditVehicle || setupVehicle) {
+      const options = await api.garage.definitions(groupId, editorRequest.signal);
+      if (options.error || editorRequest.signal.aborted) throw new Error(t("garage.load_error"));
+      definitions.value = options.data;
+    }
+    draft.value = result.data;
+    return { ...result, data: { ...result.data.item, serialNumber: result.data.item.serialNumber ?? "" } };
+  }
   const unavailable = useUnavailableOffline(() => refresh());
   const {
     data: nullableItem,
     refresh,
     pending: requestPending,
+    error: draftError,
   } = useAsyncData(async () => {
     const target = pageContext.capture(itemId.value);
     await itemWrites.idle();
     if (!target.current()) return;
     const uploadSeq = uploader.stored.value?.seq ?? 0;
-    const result = await api.items.get(target.id);
+    const result = await loadDraft();
     if (!target.current()) return;
     if (unavailable(result)) return;
     const { data, error } = result;
@@ -140,6 +195,7 @@
         tagIds: fetched.tags.map(l => l.id) ?? [],
       };
 
+      if (adaptive) pristine = fieldSnapshot();
       // Files stored while this was loading may be missing from it.
       const missed = uploader.storedSince(uploadSeqAtFetch.get(fetched) ?? 0, fetched.id);
       item.value.attachments = uploader.withoutRemoved(withAdded(item.value.attachments, missed));
@@ -159,11 +215,14 @@
     if (!batch || batch.itemId !== item.value?.id) return;
     const target = pageContext.capture(batch.itemId);
     if (!target.current()) return;
-    if (batch.form === formToken) await saveItem(false);
+    if (!adaptive && batch.form === formToken) await saveItem(false);
     if (batch.needsRefresh && target.current() && batch.itemId === item.value?.id) {
       try {
         const seq = uploader.stored.value?.seq ?? 0;
-        const res = await api.items.get(batch.itemId);
+        const res =
+          adaptive && groupId
+            ? await api.items.garageInventory(batch.itemId, groupId)
+            : await api.items.get(batch.itemId);
         if (target.current() && batch.itemId === item.value?.id && !res.error && res.data.id === batch.itemId) {
           const missed = uploader.storedSince(seq, batch.itemId);
           item.value.attachments = uploader.withoutRemoved(withAdded(res.data.attachments, missed));
@@ -181,7 +240,7 @@
   });
 
   onMounted(() => {
-    refresh();
+    if (!adaptive) refresh();
   });
 
   const saving = ref(false);
@@ -215,7 +274,213 @@
     if (appliedBarcode === sent.applied) appliedBarcode = null;
   }
 
+  let leaving = false;
+  function fieldSnapshot() {
+    const { attachments, serialNumber, tagIds, ...fields } = item.value;
+    return JSON.stringify([
+      fields,
+      [...tagIds].sort(),
+      draft.value?.vehicle ? undefined : serialNumber,
+      parent.value?.id,
+      location.value?.id,
+      locationExplicit.value,
+    ]);
+  }
+  const dirty = computed(
+    () =>
+      !!item.value &&
+      (fieldSnapshot() !== pristine ||
+        profileForm.value?.changed() ||
+        cableForm.value?.changed() ||
+        (serialVisible.value && item.value.serialNumber !== originalSerial))
+  );
+  onBeforeRouteLeave(async () => {
+    if (!adaptive || leaving || !pageContext.sameScope()) return true;
+    if (saving.value) return false;
+    if (!dirty.value) return true;
+    return !!(await confirm.open(t("detail_tabs.discard"))).data;
+  });
+
+  async function showSerial() {
+    if (!groupId || !draft.value?.vehicle) return;
+    const result = await api.garage.get(groupId, itemId.value, true, editorRequest.signal).catch(() => null);
+    if (
+      !result ||
+      result.error ||
+      result.data.groupId !== groupId ||
+      result.data.entityId !== itemId.value ||
+      result.data.profile?.revision !== draft.value.vehicle.revision ||
+      editorRequest.signal.aborted
+    ) {
+      saveError.value = t("detail_tabs.review");
+      return;
+    }
+    item.value.serialNumber = result.data.itemSerial ?? "";
+    originalSerial = item.value.serialNumber;
+    serialVisible.value = true;
+  }
+
+  const errorNotice = ref<HTMLElement>();
+  watch(saveError, async message => {
+    if (message) {
+      await nextTick();
+      errorNotice.value?.focus();
+    }
+  });
+  const uncertain = ref<string>();
+  let intent = "",
+    lastBody = "";
+  async function checkSavedVersion() {
+    if (!groupId || !draft.value || !uncertain.value || saving.value || readOnly.value) return;
+    saving.value = true;
+    try {
+      const result = await api.items.editDraft(itemId.value, groupId, editorRequest.signal).catch(() => null);
+      if (!result || result.error || editorRequest.signal.aborted || result.data.item.id !== itemId.value) return;
+      if (result.data.fieldToken !== draft.value.fieldToken) {
+        saveError.value = t("detail_tabs.review");
+        return;
+      }
+      // The stored state still matches the original draft. Changing the payload
+      // now creates a fresh intent, with the original stale-field guard intact.
+      uncertain.value = undefined;
+      saveError.value = t("detail_tabs.unchanged");
+    } finally {
+      saving.value = false;
+    }
+  }
+  async function saveAdaptive(payload: EntityUpdate) {
+    if (!draft.value || !groupId || editorRequest.signal.aborted) return;
+    const id = itemId.value;
+    const cable = editingCable.value ? cableForm.value?.command() : undefined;
+    if ((setupCable || cableForm.value?.changed()) && !cable) {
+      saveError.value = t("cables.ui.load_details");
+      return;
+    }
+    const profile = profileForm.value?.draft();
+    if (setupVehicle && !profile) {
+      saveError.value = t("garage.save_error");
+      return;
+    }
+    // Only send fields accepted by the inventory writer. Attachment rows and
+    // nested summaries are independently owned, never part of this draft.
+    const fields: EntityUpdate = {
+      id,
+      name: payload.name,
+      description: payload.description,
+      assetId: payload.assetId,
+      quantity: payload.quantity,
+      insured: payload.insured,
+      archived: payload.archived,
+      parentId: payload.parentId,
+      locationId: payload.locationId,
+      entityTypeId: payload.entityTypeId,
+      tagIds: payload.tagIds,
+      fields: payload.fields,
+      syncChildEntityLocations: payload.syncChildEntityLocations,
+      manufacturer: payload.manufacturer,
+      modelNumber: payload.modelNumber,
+      serialNumber: payload.serialNumber,
+      warrantyDetails: payload.warrantyDetails,
+      warrantyExpires: payload.warrantyExpires,
+      lifetimeWarranty: payload.lifetimeWarranty,
+      notifyWarrantyExpiration: payload.notifyWarrantyExpiration,
+      purchasePrice: payload.purchasePrice,
+      purchaseFrom: payload.purchaseFrom,
+      purchaseDate: payload.purchaseDate,
+      estimatedMarketValue: payload.estimatedMarketValue,
+      estimatedMarketValueDate: payload.estimatedMarketValueDate,
+      estimatedMarketValueJustification: payload.estimatedMarketValueJustification,
+      soldDate: payload.soldDate,
+      soldPrice: payload.soldPrice,
+      soldTo: payload.soldTo,
+      soldNotes: payload.soldNotes,
+      notes: payload.notes,
+    };
+    let command: DetailEdit = {
+      item: fields,
+      fieldToken: draft.value.fieldToken,
+      requestKey: "",
+      changeSerial: !draft.value.vehicle || serialVisible.value,
+      changeVin: false,
+      changeFrame: false,
+      ...(setupCable || cableForm.value?.changed() ? { cable } : {}),
+      ...profile,
+    };
+    const fingerprint = JSON.stringify(command);
+    // Retry the exact accepted payload, including any warning acknowledgements.
+    // Switching intent after a lost response requires first reviewing persisted data.
+    if (uncertain.value && lastBody !== fingerprint) {
+      saveError.value = t("detail_tabs.unknown_save");
+      return;
+    }
+    if (lastBody !== fingerprint) {
+      intent = usageRequestKey();
+      lastBody = fingerprint;
+    }
+    command.requestKey = intent;
+    if (command.cable) command.cable.requestKey = intent;
+    if (command.vehicle) command.vehicle.requestKey = intent;
+    if (uncertain.value) command = JSON.parse(uncertain.value) as DetailEdit;
+    saveError.value = "";
+    const send = async () => {
+      if (editorRequest.signal.aborted || !pageContext.sameScope()) return null;
+      const response = await api.items.saveDetail(id, groupId, command, editorRequest.signal).catch(() => null);
+      if (response && response.status > 0 && response.status < 500) uncertain.value = undefined;
+      return response;
+    };
+    let result = await send();
+    if (editorRequest.signal.aborted) return;
+    if (await confirmGarageResume(id, result)) {
+      command.item!.confirmGarageResume = true;
+      result = await send();
+    }
+    const target = pageContext.capture(id);
+    if (!target.current() || editorRequest.signal.aborted) return;
+    const sale = await confirmGarageSale(id, String(fields.soldDate ?? ""), result, target.current);
+    if (!target.current() || sale.status === "stale" || sale.status === "canceled") return;
+    if (sale.status === "confirmed") {
+      Object.assign(command.item!, sale.parts);
+      result = await send();
+    }
+    if (
+      command.vehicle &&
+      result?.status === 409 &&
+      (result.data as { error?: string }).error === "review the identifier warnings before saving"
+    ) {
+      if (!(await confirm.open(t("detail_tabs.review_identifiers"))).data) return;
+      command.vehicle.reviewIdentifiers = true;
+      result = await send();
+    }
+    if (editorRequest.signal.aborted) return;
+    const unknown = !result || result.networkError || result.status === 0 || result.status >= 500;
+    uncertain.value = unknown ? JSON.stringify(command) : undefined;
+    if (!result || result.error) {
+      const reason = result?.data as { error?: string; fields?: string | Record<string, string> } | undefined;
+      const messages =
+        typeof reason?.fields === "string" ? reason.fields : Object.values(reason?.fields ?? {}).join(" ");
+      const conflict = result?.status === 409 && /revision|concurrent|changed/i.test(reason?.error ?? "");
+      saveError.value = unknown
+        ? t("detail_tabs.unknown_save")
+        : conflict
+          ? t("detail_tabs.review")
+          : messages || reason?.error || t("items.toast.failed_save");
+      return;
+    }
+    leaving = true;
+    toast.success(t("items.toast.item_saved"));
+    await navigateTo(
+      payload.entityTypeId && item.value.entityType?.isLocation
+        ? "/location/" + id
+        : setupCable
+          ? "/item/" + id + "?tab=specifications"
+          : setupVehicle
+            ? "/item/" + id
+            : destination()
+    );
+  }
+
   function saveItem(redirect: boolean) {
+    if (saving.value || (adaptive && (readOnly.value || uploader.busy.value))) return;
     const id = item.value?.id;
     if (!id) return;
     const target = pageContext.capture(id);
@@ -227,7 +492,11 @@
   async function putItem(redirect: boolean, target: ReturnType<typeof pageContext.capture>) {
     const id = target.id;
     if (!target.sameScope() || item.value?.id !== id) return;
-    if (!location.value?.id && !parent.value?.id) {
+    if (
+      !location.value?.id &&
+      !parent.value?.id &&
+      (!adaptive || nullableItem.value?.parent || nullableItem.value?.location)
+    ) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
     }
@@ -281,6 +550,14 @@
     };
 
     payload.fields = barcode.fields;
+    if (adaptive) {
+      try {
+        await saveAdaptive(payload);
+      } finally {
+        saving.value = false;
+      }
+      return;
+    }
 
     // fetch rejects when the connection drops; Save must work again afterwards.
     if (!target.sameScope() || item.value?.id !== id) {
@@ -788,6 +1065,10 @@
   async function syncChildEntityLocations(value: boolean) {
     const target = pageContext.capture(itemId.value);
     if (!target.current() || item.value?.id !== target.id) return;
+    if (adaptive) {
+      item.value.syncChildEntityLocations = value;
+      return;
+    }
     const intent = ++syncIntent;
     item.value.syncChildEntityLocations = value;
     const saved = await serially(() => putSyncChildEntityLocations(target, value));
@@ -841,7 +1122,8 @@
 </script>
 
 <template>
-  <div v-if="item" class="pb-8">
+  <DetailStatus v-if="adaptive && (!item || draftError)" :failed="!!draftError" @retry="refresh()" />
+  <div v-else-if="item" class="pb-8">
     <ItemAttachmentMetadataEditor
       :entity-id="itemId"
       :attachment="editingAttachment"
@@ -868,13 +1150,38 @@
             <TooltipContent>{{ $t("items.show_advanced_view_options") }}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <Button v-write-guard size="sm" :disabled="saving" @click="saveItem(true)">
+        <Button v-if="adaptive" size="sm" variant="outline" :disabled="saving" @click="navigateTo(destination())">{{
+          t("global.cancel")
+        }}</Button>
+        <Button
+          v-write-guard
+          size="sm"
+          :disabled="saving || (adaptive && (readOnly || uploader.busy.value))"
+          @click="saveItem(true)"
+        >
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
-          {{ $t("global.save") }}
+          {{ $t(uncertain ? "detail_tabs.retry_original" : adaptive ? "detail_tabs.save_changes" : "global.save") }}
         </Button>
       </div>
-      <div v-if="!requestPending" class="space-y-6">
+      <p v-if="saveError" ref="errorNotice" tabindex="-1" role="alert" class="mb-3 text-destructive">{{ saveError }}</p>
+      <Button v-if="uncertain" :disabled="saving || readOnly" variant="outline" @click="checkSavedVersion">{{
+        t("detail_tabs.check_version")
+      }}</Button>
+      <p v-if="adaptive && readOnly" role="status">{{ t("garage.offline") }}</p>
+      <div v-if="!requestPending" class="space-y-6" :inert="adaptive && (readOnly || saving || !!uncertain)">
+        <CablePanel v-if="editingCable && item && draft" ref="cableForm" embedded :current="draft.cable" :item="item" />
+        <ProfileForm
+          v-if="editingVehicle && definitions"
+          ref="profileForm"
+          :detail="editingVehicle"
+          :definitions="definitions"
+          embedded
+          :disabled="saving"
+        />
+        <Button v-if="draft?.vehicle && !serialVisible" variant="outline" @click="showSerial">{{
+          t("detail_tabs.edit_serial")
+        }}</Button>
         <BaseCard class="overflow-visible">
           <template #title> {{ $t("items.edit_details") }} </template>
           <div class="mb-6 grid gap-4 border-t px-5 pt-2 md:grid-cols-2">
@@ -910,6 +1217,7 @@
             <div class="flex flex-col gap-1">
               <Label class="px-1">{{ $t("global.entity_type") }}</Label>
               <EntitySelector
+                v-if="!adaptiveContext?.identityLocked"
                 :entity-types="entityTypeStore.allTypes"
                 :selected-entity-type="item.entityType?.id"
                 @entity-type-changed="id => (item.entityType = entityTypeStore.findById(id))"
@@ -936,7 +1244,15 @@
                 {{ $t("items.edit.lookup_barcode") }}
               </Button>
             </div>
-            <div v-for="field in mainFields" :key="field.ref" class="grid grid-cols-1 sm:divide-y">
+            <div
+              v-for="field in mainFields.filter(
+                f =>
+                  !(f.ref === 'serialNumber' && draft?.vehicle && !serialVisible) &&
+                  !(f.ref === 'quantity' && adaptiveContext?.identityLocked)
+              )"
+              :key="field.ref"
+              class="grid grid-cols-1 sm:divide-y"
+            >
               <div class="border-b px-4 pb-4 pt-2 sm:px-6">
                 <FormTextArea
                   v-if="field.type === 'textarea'"

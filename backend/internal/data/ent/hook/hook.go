@@ -993,6 +993,18 @@ func (f InvoiceAllocationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.InvoiceAllocationMutation", m)
 }
 
+// The ItemEditReceiptFunc type is an adapter to allow the use of ordinary
+// function as ItemEditReceipt mutator.
+type ItemEditReceiptFunc func(context.Context, *ent.ItemEditReceiptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ItemEditReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ItemEditReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ItemEditReceiptMutation", m)
+}
+
 // The LabelTemplateFunc type is an adapter to allow the use of ordinary
 // function as LabelTemplate mutator.
 type LabelTemplateFunc func(context.Context, *ent.LabelTemplateMutation) (ent.Value, error)

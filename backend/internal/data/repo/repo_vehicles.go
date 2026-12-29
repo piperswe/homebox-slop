@@ -154,7 +154,7 @@ func vehicleActivePredicate() predicate.Entity {
 func vehicleCandidateQuery(db *ent.Client, gid uuid.UUID) *ent.EntityQuery {
 	return db.Entity.Query().Where(
 		entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(false)),
-		entity.QuantityEQ(1), vehicleActivePredicate(), entity.Not(entity.HasVehicleProfile()),
+		entity.QuantityEQ(1), vehicleActivePredicate(), entity.Not(entity.HasVehicleProfile()), entity.Not(entity.HasCableProfile()),
 		func(sel *entsql.Selector) {
 			itemID := sel.C(entity.FieldID)
 			wheels := entsql.Table(garagewheelitem.Table)
@@ -273,7 +273,11 @@ func (r *GarageRepository) GetVehicle(ctx context.Context, gid, id uuid.UUID, it
 		if err != nil {
 			return VehicleDetail{}, err
 		}
-		if stock {
+		cable, err := r.db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.HasCableProfile()).Exist(ctx)
+		if err != nil {
+			return VehicleDetail{}, err
+		}
+		if stock || cable {
 			out.CanEnable = false
 		} else {
 			wheel, err := hasWheelMetadata(ctx, r.db, gid, id)

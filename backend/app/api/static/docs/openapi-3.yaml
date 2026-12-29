@@ -1731,6 +1731,11 @@ paths:
         - Cables
       summary: Get an item's cable profile
       parameters:
+        - description: Include current cable facts
+          name: overview
+          in: query
+          schema:
+            type: boolean
         - description: Item ID
           name: id
           in: path
@@ -2008,6 +2013,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/services.CaptureAcceptance"
+  "/v1/entities/{id}/capture/{recordId}/matches":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Garage
+      summary: Compare invoice candidates without creating work or costs
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Draft ID
+          name: recordId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/services.InvoiceSearch"
+        description: Reviewed invoice fields
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.InvoiceCandidates"
   "/v1/entities/{id}/catalog/adopt":
     post:
       security:
@@ -2490,6 +2529,140 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/repo.EntityDeletionPreview"
+  "/v1/entities/{id}/detail-context":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: Read inventory and authorized profile facts without revealing vehicle
+        identifiers
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.ItemDetailContext"
+  "/v1/entities/{id}/detail-context/activity":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: Read a vehicle's activity in descending order
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Next cursor from the preceding page
+          name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.DetailActivity"
+  "/v1/entities/{id}/detail-context/references":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: List accessible uses of an inventory original
+      parameters:
+        - description: Original owner item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Original attachment ID
+          name: attachmentId
+          in: query
+          required: true
+          schema:
+            type: string
+        - description: Next cursor from the preceding page
+          name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.DetailReferences"
+  "/v1/entities/{id}/detail-edit":
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: Get a consistent, redacted editor snapshot and field version
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.DetailDraft"
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Entities
+      summary: Atomically commit inventory and profile changes with retry protection
+      parameters:
+        - description: Item ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.DetailEdit"
+        description: Draft token, request key and changed sections
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.DetailResult"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   "/v1/entities/{id}/duplicate":
     post:
       security:
@@ -7254,7 +7427,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/repo.Group"
+                $ref: "#/components/schemas/v1.GroupSettings"
     put:
       security:
         - Bearer: []
@@ -7274,7 +7447,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/repo.Group"
+                $ref: "#/components/schemas/v1.GroupSettings"
     post:
       security:
         - Bearer: []
@@ -9753,6 +9926,10 @@ components:
           nullable: true
         protocol:
           type: string
+        requiredItemId:
+          type: string
+          x-omitempty: true
+          nullable: true
         requirements:
           type: array
           items:
@@ -13660,6 +13837,11 @@ components:
           type: string
         id:
           type: string
+        overview:
+          allOf:
+            - $ref: "#/components/schemas/repo.CableOverview"
+          x-omitempty: true
+          nullable: true
         profile:
           $ref: "#/components/schemas/cables.Profile"
         revision:
@@ -13695,6 +13877,22 @@ components:
         source:
           type: string
           maxLength: 255
+    repo.CableOverview:
+      type: object
+      properties:
+        current:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.CableResult"
+        installed:
+          type: array
+          items:
+            type: string
+        remainingMm:
+          type: integer
+          nullable: true
+        snapshot:
+          type: string
     repo.CablePage:
       type: object
       properties:
@@ -14659,6 +14857,309 @@ components:
           nullable: true
         state:
           $ref: "#/components/schemas/garage.IssueState"
+    repo.DetailActivity:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.DetailEvent"
+        groupId:
+          type: string
+        itemId:
+          type: string
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.DetailDraft:
+      type: object
+      properties:
+        cable:
+          allOf:
+            - $ref: "#/components/schemas/repo.CableDetail"
+          x-omitempty: true
+          nullable: true
+        canEditCable:
+          type: boolean
+        canEditVehicle:
+          type: boolean
+        fieldToken:
+          type: string
+        item:
+          $ref: "#/components/schemas/repo.DetailInventory"
+        vehicle:
+          allOf:
+            - $ref: "#/components/schemas/repo.VehicleProfileData"
+          x-omitempty: true
+          nullable: true
+    repo.DetailEdit:
+      type: object
+      required:
+        - fieldToken
+        - requestKey
+      properties:
+        cable:
+          allOf:
+            - $ref: "#/components/schemas/repo.CableSave"
+          x-omitempty: true
+          nullable: true
+        changeFrame:
+          type: boolean
+        changeSerial:
+          type: boolean
+        changeVin:
+          type: boolean
+        fieldToken:
+          type: string
+        item:
+          allOf:
+            - $ref: "#/components/schemas/repo.EntityUpdate"
+          x-omitempty: true
+          nullable: true
+        requestKey:
+          type: string
+        vehicle:
+          allOf:
+            - $ref: "#/components/schemas/repo.VehicleUpdate"
+          x-omitempty: true
+          nullable: true
+    repo.DetailEvent:
+      type: object
+      properties:
+        at:
+          type: string
+        dateFrom:
+          type: string
+          x-omitempty: true
+          nullable: true
+        dateTo:
+          type: string
+          x-omitempty: true
+          nullable: true
+        kind:
+          type: string
+        name:
+          type: string
+          x-omitempty: true
+          nullable: true
+        precision:
+          type: string
+        recordId:
+          type: string
+        visitId:
+          type: string
+          x-omitempty: true
+          nullable: true
+    repo.DetailInventory:
+      type: object
+      properties:
+        archived:
+          type: boolean
+        assetId:
+          type: string
+          example: "0"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.ItemAttachment"
+        children:
+          description: Child locations (for entities whose entity_type.is_location = true).
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.EntitySummary"
+        createdAt:
+          type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
+        description:
+          type: string
+        dispositionRecorded:
+          type: boolean
+          x-omitempty: true
+          nullable: true
+        entityType:
+          allOf:
+            - $ref: "#/components/schemas/repo.EntityTypeSummary"
+          x-omitempty: true
+          nullable: true
+        estimatedMarketValue:
+          type: number
+          x-omitempty: true
+          nullable: true
+        estimatedMarketValueDate:
+          description: Estimated Used-Market Value
+          type: string
+        estimatedMarketValueJustification:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.EntityFieldData"
+        id:
+          type: string
+        imageId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        insured:
+          type: boolean
+        itemCount:
+          description: Container-specific (populated when querying locations)
+          type: number
+        lifetimeWarranty:
+          description: Warranty
+          type: boolean
+        location:
+          description: |-
+            Location is resolved: this entity's own location, else the nearest
+            location ancestor. Read-only — write via LocationID.
+          allOf:
+            - $ref: "#/components/schemas/repo.EntitySummary"
+          x-omitempty: true
+          nullable: true
+        locationId:
+          description: >-
+            LocationID is set only when this entity has its own location, nil
+            when
+
+            inherited. Same name as the EntityUpdate field so a GET/PUT round trip
+
+            doesn't pin an inherited location or drop an explicit one.
+          type: string
+          x-omitempty: true
+          nullable: true
+        manufacturer:
+          type: string
+        matchingAttachmentIds:
+          type: array
+          items:
+            type: string
+          x-omitempty: true
+        modelNumber:
+          type: string
+        name:
+          type: string
+        notes:
+          description: Extras
+          type: string
+        notifyWarrantyExpiration:
+          type: boolean
+        parent:
+          allOf:
+            - $ref: "#/components/schemas/repo.EntitySummary"
+          x-omitempty: true
+          nullable: true
+        purchaseDate:
+          description: Purchase
+          type: string
+        purchaseFrom:
+          type: string
+        purchasePrice:
+          type: number
+        purchasePriceKnown:
+          type: boolean
+        quantity:
+          type: number
+        serialNumber:
+          type: string
+          x-omitempty: true
+          nullable: true
+        soldDate:
+          description: Sold
+          type: string
+        soldNotes:
+          type: string
+        soldPrice:
+          type: number
+        soldPriceKnown:
+          type: boolean
+        soldTo:
+          type: string
+        syncChildEntityLocations:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.TagSummary"
+        thumbnailId:
+          type: string
+          x-omitempty: true
+          nullable: true
+        totalPrice:
+          description: Active inventory value for this entity's subtree, when computed.
+          type: number
+          x-omitempty: true
+          nullable: true
+        updatedAt:
+          type: string
+        warrantyDetails:
+          type: string
+        warrantyExpires:
+          type: string
+    repo.DetailReference:
+      type: object
+      properties:
+        id:
+          type: string
+        itemId:
+          type: string
+        kind:
+          type: string
+        recordId:
+          type: string
+    repo.DetailReferences:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+        groupId:
+          type: string
+        nextCursor:
+          type: string
+          x-omitempty: true
+          nullable: true
+        ownerId:
+          type: string
+        uses:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.DetailReference"
+    repo.DetailResult:
+      type: object
+      properties:
+        cableRevision:
+          type: integer
+          x-omitempty: true
+          nullable: true
+        id:
+          type: string
+        updatedAt:
+          type: string
+        vehicleRevision:
+          type: integer
+          x-omitempty: true
+          nullable: true
+    repo.DetailWork:
+      type: object
+      properties:
+        due:
+          type: string
+        name:
+          type: string
+        remaining:
+          type: string
+        ruleId:
+          type: string
+        state:
+          $ref: "#/components/schemas/garage.ScheduleState"
+        unit:
+          type: string
     repo.DevicePort:
       type: object
       properties:
@@ -16986,6 +17487,38 @@ components:
           nullable: true
         voided:
           type: boolean
+    repo.InvoiceCandidate:
+      type: object
+      properties:
+        amount:
+          type: integer
+          x-omitempty: true
+          nullable: true
+        currency:
+          type: string
+        date:
+          type: string
+        exponent:
+          type: integer
+        id:
+          type: string
+        linked:
+          type: boolean
+        number:
+          type: string
+        provider:
+          type: string
+        revision:
+          type: integer
+    repo.InvoiceCandidates:
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InvoiceCandidate"
+        total:
+          type: integer
     repo.InvoiceReceiptInput:
       type: object
       properties:
@@ -17010,6 +17543,13 @@ components:
           type: string
         notes:
           type: string
+    repo.InvoiceRejection:
+      type: object
+      properties:
+        id:
+          type: string
+        revision:
+          type: integer
     repo.IssueChecklistInput:
       type: object
       required:
@@ -17450,6 +17990,62 @@ components:
           type: string
         type:
           type: string
+    repo.ItemDetailContext:
+      type: object
+      properties:
+        activityUnavailable:
+          type: boolean
+        cableAccess:
+          type: string
+          enum:
+            - disabled
+            - denied
+            - read
+            - write
+        cableKind:
+          type: string
+          x-omitempty: true
+          nullable: true
+        cableRevision:
+          type: integer
+          x-omitempty: true
+          nullable: true
+        canCreateIssue:
+          type: boolean
+        canSetupCable:
+          type: boolean
+        garage:
+          $ref: "#/components/schemas/repo.VehicleDetail"
+        identityLocked:
+          type: boolean
+        item:
+          $ref: "#/components/schemas/repo.DetailInventory"
+        latest:
+          allOf:
+            - $ref: "#/components/schemas/repo.ReadingView"
+          x-omitempty: true
+          nullable: true
+        nextWork:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.DetailWork"
+        profile:
+          type: string
+          enum:
+            - ordinary
+            - vehicle
+            - cable
+            - conflict
+        readingStale:
+          type: boolean
+        readingUnavailable:
+          type: boolean
+        workDeferred:
+          type: boolean
+        workLimited:
+          type: boolean
+        workUnavailable:
+          type: boolean
     repo.LabelTemplateCreate:
       type: object
       required:
@@ -21243,10 +21839,25 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/services.CaptureDecision"
+        rejected:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.InvoiceRejection"
+          x-omitempty: true
+          nullable: true
         requestKey:
           type: string
+        reuse:
+          allOf:
+            - $ref: "#/components/schemas/services.InvoiceReuse"
+          x-omitempty: true
+          nullable: true
         reviewed:
           type: boolean
+        reviewedNumber:
+          type: string
+          x-omitempty: true
+          nullable: true
     services.CaptureDecision:
       type: object
       properties:
@@ -21504,6 +22115,26 @@ components:
       type: object
       properties:
         id:
+          type: string
+    services.InvoiceReuse:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+        number:
+          type: string
+        revision:
+          type: integer
+        visitId:
+          type: string
+    services.InvoiceSearch:
+      type: object
+      properties:
+        number:
+          type: string
+        offset:
+          type: integer
+        provider:
           type: string
     services.IssueWriteResult:
       type: object
@@ -21925,6 +22556,29 @@ components:
           type: integer
           maximum: 100
           minimum: 1
+    v1.GroupSettings:
+      type: object
+      properties:
+        adaptiveItemDetail:
+          type: boolean
+        cablesEnabled:
+          type: boolean
+        contactDetails:
+          type: string
+        contactMessage:
+          type: string
+        createdAt:
+          type: string
+        currency:
+          type: string
+        garage:
+          $ref: "#/components/schemas/repo.GarageSettings"
+        id:
+          type: string
+        name:
+          type: string
+        updatedAt:
+          type: string
     v1.LabelPreviewDimensions:
       type: object
       required:

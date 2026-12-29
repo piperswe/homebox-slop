@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const mode = process.env.E2E_DETAIL_MODE;
+const project = (browser: string) => (mode ? browser + "-" + mode : browser);
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.browser.spec.ts",
@@ -14,15 +17,15 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
+      name: project("chromium"),
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: "firefox",
+      name: project("firefox"),
       use: { ...devices["Desktop Firefox"] },
     },
     {
-      name: "webkit",
+      name: project("webkit"),
       use: { ...devices["Desktop Safari"] },
     },
   ],

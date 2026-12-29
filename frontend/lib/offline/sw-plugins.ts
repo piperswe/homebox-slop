@@ -13,6 +13,9 @@
  */
 export const apiCacheKey = async ({ request }: { request: Request }): Promise<string> => {
   const url = new URL(request.url);
+  if (url.searchParams.get("inventoryOnly") === "1" && /\/api\/v1\/entities\/[^/]+$/.test(url.pathname)) {
+    url.searchParams.delete("inventoryOnly");
+  }
   const tenant = request.headers.get("X-Tenant");
   const owner = request.headers.get("X-HB-Owner");
   if (tenant && !/\/api\/v1\/(users\/self|groups\/all|currencies)/.test(url.pathname)) {

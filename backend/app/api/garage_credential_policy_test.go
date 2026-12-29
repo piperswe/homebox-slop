@@ -43,6 +43,8 @@ func TestGaragePrivateAccessMatchesRESTAndMCP(t *testing.T) {
 	}{
 		{http.MethodGet, path, ""},
 		{http.MethodGet, path + "/documents", ""},
+		{http.MethodGet, "/entities/" + item.String() + "/detail-context/activity", ""},
+		{http.MethodGet, "/entities/" + item.String() + "/detail-context/references?attachmentId=" + item.String(), ""},
 		{http.MethodPost, path + "/plates", privatePlate},
 	} {
 		response := garageRequest(o, federated.Raw, request.method, request.path, "application/json", strings.NewReader(request.body))
