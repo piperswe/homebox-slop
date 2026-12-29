@@ -128,6 +128,14 @@ func (_m *CatalogObservationLine) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *EnrichSecret) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichSettings) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *Entity) GetID() uuid.UUID {
 	return _m.ID
 }

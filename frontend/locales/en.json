@@ -1551,6 +1551,27 @@
       "title": "API request log"
     }
   },
+  "enrichment": {
+    "limits": {
+      "title": "Enrichment limits",
+      "summary": "Enrichment stops and says so when its spending on models and paid sources reaches a limit. Amounts are in US dollars. Use 0 for no limit.",
+      "per_item": "Per item",
+      "per_batch": "Per batch",
+      "per_day": "Per day",
+      "per_month": "Per month",
+      "order": "Each limit you set can’t be above the next one: per item, per batch, per day, per month.",
+      "save": "Save limits",
+      "saved": "Limits saved.",
+      "working": "Working…",
+      "reload": "Reload",
+      "offline": "Limits can’t be changed while offline.",
+      "invalid_amount": "{field} must be zero or more.",
+      "invalid_order": "{lower} can’t be above {upper}.",
+      "rejected": "These limits were not accepted. Check each amount and try again.",
+      "conflict": "Someone else changed these limits. Their values are shown now.",
+      "failed": "Could not reach the enrichment limits."
+    }
+  },
   "errors": {
     "api_failure": "Backend API call failed: "
   },

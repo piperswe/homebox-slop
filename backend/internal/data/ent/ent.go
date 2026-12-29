@@ -43,6 +43,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -220,6 +222,8 @@ func checkColumn(t, c string) error {
 			capturesource.Table:               capturesource.ValidColumn,
 			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,
 			catalogobservationline.Table:      catalogobservationline.ValidColumn,
+			enrichsecret.Table:                enrichsecret.ValidColumn,
+			enrichsettings.Table:              enrichsettings.ValidColumn,
 			entity.Table:                      entity.ValidColumn,
 			entityfield.Table:                 entityfield.ValidColumn,
 			entitytemplate.Table:              entitytemplate.ValidColumn,

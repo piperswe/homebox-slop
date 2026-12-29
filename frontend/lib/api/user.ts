@@ -18,6 +18,7 @@ import { LabelTemplatesApi } from "./classes/label-templates";
 import { ValueAPI } from "./classes/value";
 import { GarageAPI } from "./classes/garage";
 import { CoverageAPI } from "./classes/coverage";
+import { EnrichAPI } from "./classes/enrich";
 import type { Requests } from "~~/lib/requests";
 
 export class UserClient extends BaseAPI {
@@ -40,6 +41,7 @@ export class UserClient extends BaseAPI {
   backups: BackupsAPI;
   value: ValueAPI;
   coverage: CoverageAPI;
+  enrich: EnrichAPI;
 
   /** Backward-compat shim that delegates to the entities (items) API. */
   locations: {
@@ -73,6 +75,7 @@ export class UserClient extends BaseAPI {
     this.backups = new BackupsAPI(requests);
     this.value = new ValueAPI(requests);
     this.coverage = new CoverageAPI(requests);
+    this.enrich = new EnrichAPI(requests);
 
     // Backward-compat shim: api.locations.* delegates to api.items.*
     this.locations = {

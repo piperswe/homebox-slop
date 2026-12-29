@@ -541,6 +541,75 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/currencies.Currency"
+  /v1/enrichment/settings:
+    get:
+      security:
+        - Bearer: []
+      description: Owners only. Returns the defaults with version 0 until settings are
+        saved. Source keys are never returned, only their names.
+      tags:
+        - Enrichment
+      summary: Get the collection's enrichment settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.EnrichSettings"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+    put:
+      security:
+        - Bearer: []
+      description: Owners only. Send back the version that was read; a save over a
+        newer version is refused with 409. Ceilings are in micro-USD and 0 means
+        no ceiling.
+      tags:
+        - Enrichment
+      summary: Save the collection's enrichment settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.EnrichSettings"
+        description: Settings, with the version that was read
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.EnrichSettings"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/entities:
     get:
       security:
@@ -16560,6 +16629,77 @@ components:
           $ref: "#/components/schemas/garage.EnergyStream"
         unit:
           type: string
+    repo.EnrichSettings:
+      type: object
+      properties:
+        approvedArchives:
+          type: array
+          items:
+            type: string
+        conventions:
+          description: at most 8,000 characters
+          type: string
+        dailyMicros:
+          description: |-
+            DailyMicros and MonthlyMicros cap the collection's enrichment spend
+            across models and paid sources.
+          type: integer
+        disabledStages:
+          type: array
+          items:
+            type: string
+        maxFileBytes:
+          type: integer
+        maxItemBytes:
+          type: integer
+        monthlyMicros:
+          type: integer
+        parallelism:
+          description: 1–8
+          type: integer
+        perBatchMicros:
+          type: integer
+        perItemMicros:
+          type: integer
+        retiredFields:
+          description: at most 100
+          type: array
+          items:
+            type: string
+        revaluationDays:
+          type: integer
+        searchBackend:
+          description: '"exa" | "kagi"'
+          type: string
+        secretsSet:
+          description: |-
+            SecretsSet is read-only: the names that have a stored secret. The
+            values are never part of the settings.
+          type: array
+          items:
+            type: string
+        sources:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/repo.EnrichSourceConfig"
+        version:
+          description: Version is the token a save must send back. 0 means never saved.
+          type: integer
+        warrantyLeadDays:
+          type: integer
+    repo.EnrichSourceConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        options:
+          type: object
+          additionalProperties:
+            type: string
+        stages:
+          type: array
+          items:
+            type: string
     repo.EntityCreate:
       type: object
       required:

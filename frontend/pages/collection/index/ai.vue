@@ -8,6 +8,7 @@
   import { Badge } from "~/components/ui/badge";
   import ConnectionFields from "~/components/AI/ConnectionFields.vue";
   import ProfileFields from "~/components/AI/ProfileFields.vue";
+  import EnrichLimitsCard from "~/components/Enrich/LimitsCard.vue";
   import type {
     AiAdministration,
     AiSetup,
@@ -576,6 +577,7 @@
         {{ busy ? t("ai.working") : notice }}
       </p>
     </Card>
+    <EnrichLimitsCard />
     <Card v-if="impact" id="ai-impact" tabindex="-1" class="grid gap-3 p-5">
       <h3>{{ t(impact.rollback ? "ai.rollback" : "ai.plan") }}</h3>
       <p v-if="impact.blocked.length" role="alert">{{ t("ai.blocked") }} {{ impact.blocked.join(", ") }}</p>
