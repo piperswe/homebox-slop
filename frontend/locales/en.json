@@ -6969,6 +6969,11 @@
     },
     "no_model_list": "No model list is loaded for this connection, so type the exact ID as the provider writes it. Once the draft is saved, “Refresh model list” on the Connections tab loads a list to pick from.",
     "open_costs": "Open Usage and costs",
+    "status_partial": {
+      "unpriced": "Stopped part-way: a monthly spending limit is set, and a later request had no price per request to count against it. The requests already sent may be charged",
+      "budget": "Stopped part-way: this month’s spending limit was reached. The requests already sent may be charged",
+      "daily": "Stopped part-way: today’s request allowance ran out. The requests already sent count and may be charged. The allowance resets at midnight UTC"
+    },
     "cap_published": "Until you publish, the published limit still applies, also to tests: {amount}.",
     "cap_published_none": "Until you publish, there is no limit, as in the published settings.",
     "limit_reached": "This month’s spending limit has been reached. Requests are refused until you raise the limit and publish, or until next month.",

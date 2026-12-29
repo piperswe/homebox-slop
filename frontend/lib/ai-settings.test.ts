@@ -371,6 +371,11 @@ test("a test that was never sent says so, apart from a provider's limit", () => 
   expect(said("budget")).toMatch(/^Not sent: this month’s spending limit has been reached/);
   expect(said("quota")).toMatch(/^Failed: the provider’s rate limit was reached/);
   expect(said("daily")).toMatch(/^Not sent: today’s request allowance is used up/);
+  // Once a request went out, the test is not described as unsent.
+  const partly = (status: string) =>
+    describeOutcome({ status, attempts: 1 } as Parameters<typeof describeOutcome>[0], t, te);
+  for (const status of ["unpriced", "budget", "daily"]) expect(partly(status)).toMatch(/^Stopped part-way: /);
+  expect(partly("supported")).toBe("Passed");
 });
 
 test("a refusal without a name to give falls back to the general sentence", () => {

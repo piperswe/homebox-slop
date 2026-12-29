@@ -307,7 +307,9 @@ export function describeCost(e: AiEvidence, t: Translate): string {
 
 /** How a test went, in fixed words. The provider's own error text is never shown. */
 export function describeOutcome(e: AiEvidence, t: Translate, te: Exists): string {
-  const parts = [te("ai.status." + e.status) ? t("ai.status." + e.status) : e.status];
+  // A limit can stop a test after its first request went out, and that request may be charged.
+  const key = e.attempts && te("ai.status_partial." + e.status) ? "ai.status_partial." : "ai.status.";
+  const parts = [te(key + e.status) ? t(key + e.status) : e.status];
   if (e.httpStatus) parts.push(t("ai.http_status", { status: e.httpStatus }));
   if (e.detail && te("ai.detail." + e.detail)) parts.push(t("ai.detail." + e.detail));
   return parts.join(" · ");
