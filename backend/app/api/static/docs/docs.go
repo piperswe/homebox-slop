@@ -15241,6 +15241,13 @@ const docTemplate = `{
                 "canRebuild": {
                     "type": "boolean"
                 },
+                "costMicros": {
+                    "description": "Cost is what settled requests of this month are known to have cost.\nEstimated is the part of it that no provider stated. UnknownCost\ncounts the requests Cost leaves out.",
+                    "type": "integer"
+                },
+                "estimatedMicros": {
+                    "type": "integer"
+                },
                 "evidence": {
                     "type": "array",
                     "items": {
@@ -15269,10 +15276,14 @@ const docTemplate = `{
                     "$ref": "#/definitions/ai.Settings"
                 },
                 "spendMicros": {
+                    "description": "Spend is counted against the monthly limit and includes reservations.",
                     "type": "integer"
                 },
                 "state": {
                     "$ref": "#/definitions/ai.State"
+                },
+                "unknownCostRequests": {
+                    "type": "integer"
                 },
                 "warning": {
                     "type": "boolean"
@@ -15406,6 +15417,10 @@ const docTemplate = `{
                 "available": {
                     "type": "boolean"
                 },
+                "canonicalSlug": {
+                    "description": "CanonicalSlug is the name the provider answers with for this model.",
+                    "type": "string"
+                },
                 "contextLength": {
                     "type": "integer"
                 },
@@ -15417,6 +15432,14 @@ const docTemplate = `{
                 },
                 "lastSeen": {
                     "type": "integer"
+                },
+                "price": {
+                    "description": "Price is what the provider's catalog lists, if it lists a usable one.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ai.Rates"
+                        }
+                    ]
                 }
             }
         },
@@ -15520,8 +15543,28 @@ const docTemplate = `{
                         "$ref": "#/definitions/ai.Field"
                     }
                 },
+                "formats": {
+                    "description": "Formats lists the request formats an operation offers besides its default.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "id": {
                     "type": "string"
+                },
+                "models": {
+                    "description": "Models lists the operations of each model the provider documents.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
                 },
                 "name": {
                     "type": "string"
@@ -15593,11 +15636,18 @@ const docTemplate = `{
                 "costMicros": {
                     "type": "integer"
                 },
+                "detail": {
+                    "type": "string"
+                },
                 "dimensions": {
                     "type": "integer"
                 },
                 "feature": {
                     "type": "string"
+                },
+                "httpStatus": {
+                    "description": "HTTPStatus and Detail describe the last attempt when it failed.",
+                    "type": "integer"
                 },
                 "inputTokens": {
                     "type": "integer"
@@ -15611,8 +15661,16 @@ const docTemplate = `{
                 "profile": {
                     "type": "string"
                 },
+                "reportedCost": {
+                    "description": "Reported is true when the provider stated every cost counted here.\nOtherwise the cost is an estimate from a price.",
+                    "type": "boolean"
+                },
                 "revision": {
                     "type": "integer"
+                },
+                "servedModel": {
+                    "description": "Served is the model that answered when it is not the one requested.",
+                    "type": "string"
                 },
                 "signals": {
                     "type": "array",
@@ -15879,6 +15937,10 @@ const docTemplate = `{
                 "documentTask": {
                     "type": "string"
                 },
+                "format": {
+                    "description": "Format selects a request format the provider offers for the operation.",
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -15954,6 +16016,32 @@ const docTemplate = `{
                     }
                 },
                 "version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ai.Rates": {
+            "type": "object",
+            "properties": {
+                "generation": {
+                    "description": "Generation means a generated reply can cost extra, for reasoning,\ntools or other output that is not metered here.",
+                    "type": "boolean"
+                },
+                "imageInput": {
+                    "description": "ImageInput means image inputs cost extra, at a rate not metered here.",
+                    "type": "boolean"
+                },
+                "inputPerMillion": {
+                    "type": "integer"
+                },
+                "opaque": {
+                    "description": "Opaque means the catalog lists a charge whose meaning is not known.",
+                    "type": "boolean"
+                },
+                "outputPerMillion": {
+                    "type": "integer"
+                },
+                "request": {
                     "type": "integer"
                 }
             }
@@ -16143,6 +16231,9 @@ const docTemplate = `{
                 "errors": {
                     "type": "integer"
                 },
+                "estimatedMicros": {
+                    "type": "integer"
+                },
                 "feature": {
                     "type": "string"
                 },
@@ -16165,6 +16256,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "unknownCost": {
+                    "type": "integer"
+                },
+                "unsettled": {
                     "type": "integer"
                 }
             }

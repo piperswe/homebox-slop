@@ -8,6 +8,14 @@ definitions:
         type: array
       canRebuild:
         type: boolean
+      costMicros:
+        description: |-
+          Cost is what settled requests of this month are known to have cost.
+          Estimated is the part of it that no provider stated. UnknownCost
+          counts the requests Cost leaves out.
+        type: integer
+      estimatedMicros:
+        type: integer
       evidence:
         items:
           $ref: '#/definitions/ai.Evidence'
@@ -27,9 +35,12 @@ definitions:
       migration:
         $ref: '#/definitions/ai.Settings'
       spendMicros:
+        description: Spend is counted against the monthly limit and includes reservations.
         type: integer
       state:
         $ref: '#/definitions/ai.State'
+      unknownCostRequests:
+        type: integer
       warning:
         type: boolean
     type: object
@@ -116,6 +127,10 @@ definitions:
     properties:
       available:
         type: boolean
+      canonicalSlug:
+        description: CanonicalSlug is the name the provider answers with for this
+          model.
+        type: string
       contextLength:
         type: integer
       firstSeen:
@@ -124,6 +139,11 @@ definitions:
         type: string
       lastSeen:
         type: integer
+      price:
+        allOf:
+        - $ref: '#/definitions/ai.Rates'
+        description: Price is what the provider's catalog lists, if it lists a usable
+          one.
     type: object
   ai.Connection:
     properties:
@@ -191,8 +211,23 @@ definitions:
         items:
           $ref: '#/definitions/ai.Field'
         type: array
+      formats:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        description: Formats lists the request formats an operation offers besides
+          its default.
+        type: object
       id:
         type: string
+      models:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        description: Models lists the operations of each model the provider documents.
+        type: object
       name:
         type: string
       operations:
@@ -239,10 +274,15 @@ definitions:
         type: integer
       costMicros:
         type: integer
+      detail:
+        type: string
       dimensions:
         type: integer
       feature:
         type: string
+      httpStatus:
+        description: HTTPStatus and Detail describe the last attempt when it failed.
+        type: integer
       inputTokens:
         type: integer
       latencyMs:
@@ -251,8 +291,16 @@ definitions:
         type: integer
       profile:
         type: string
+      reportedCost:
+        description: |-
+          Reported is true when the provider stated every cost counted here.
+          Otherwise the cost is an estimate from a price.
+        type: boolean
       revision:
         type: integer
+      servedModel:
+        description: Served is the model that answered when it is not the one requested.
+        type: string
       signals:
         items:
           type: string
@@ -427,6 +475,9 @@ definitions:
         type: integer
       documentTask:
         type: string
+      format:
+        description: Format selects a request format the provider offers for the operation.
+        type: string
       id:
         type: string
       joint:
@@ -477,6 +528,28 @@ definitions:
           $ref: '#/definitions/ai.Descriptor'
         type: array
       version:
+        type: integer
+    type: object
+  ai.Rates:
+    properties:
+      generation:
+        description: |-
+          Generation means a generated reply can cost extra, for reasoning,
+          tools or other output that is not metered here.
+        type: boolean
+      imageInput:
+        description: ImageInput means image inputs cost extra, at a rate not metered
+          here.
+        type: boolean
+      inputPerMillion:
+        type: integer
+      opaque:
+        description: Opaque means the catalog lists a charge whose meaning is not
+          known.
+        type: boolean
+      outputPerMillion:
+        type: integer
+      request:
         type: integer
     type: object
   ai.Requirement:
@@ -603,6 +676,8 @@ definitions:
         type: string
       errors:
         type: integer
+      estimatedMicros:
+        type: integer
       feature:
         type: string
       inputTokens:
@@ -618,6 +693,8 @@ definitions:
       retries:
         type: integer
       unknownCost:
+        type: integer
+      unsettled:
         type: integer
     type: object
   attachment.Type:

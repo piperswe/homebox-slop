@@ -20,6 +20,7 @@
     AiCatalog,
     AiImpact,
     AiEvidence,
+    AiCatalogEntry,
     AIVersion,
   } from "~/lib/api/types/data-contracts";
   import type { TResponse } from "~/lib/requests";
@@ -78,6 +79,36 @@
   }
   function label(key: string) {
     return t("ai.features." + key);
+  }
+  // A cost is the provider's own figure, an estimate from a price, or unknown.
+  // Unknown is never shown as free.
+  function costLabel(e: AiEvidence) {
+    if (e.unknownCost && !e.costMicros) return t("ai.unknown");
+    const source = e.reportedCost ? "reported" : "estimated";
+    return t(`ai.cost_${e.unknownCost ? "partial_" : ""}${source}`, { amount: amount(e.costMicros) });
+  }
+  // The reason a test failed, in fixed words. Provider text is never shown.
+  function outcome(e: AiEvidence) {
+    const parts = [t("ai.status." + e.status)];
+    if (e.httpStatus) parts.push(t("ai.http_status", { status: e.httpStatus }));
+    if (e.detail) parts.push(t("ai.detail." + e.detail));
+    return parts.join(" · ");
+  }
+  function listedPrice(m: AiCatalogEntry) {
+    const p = m.price;
+    if (!p) return "";
+    const parts = (
+      [
+        ["rate_input", p.inputPerMillion],
+        ["rate_output", p.outputPerMillion],
+        ["rate_request", p.request],
+      ] as const
+    )
+      .filter(([, rate]) => rate)
+      .map(([key, rate]) => t("ai." + key, { amount: amount(rate!) }));
+    if (!parts.length) parts.push(t("ai.rate_free"));
+    if (p.imageInput || p.generation || p.opaque) parts.push(t("ai.rate_unmetered"));
+    return parts.join(" · ");
   }
   function id() {
     return crypto.randomUUID();
@@ -414,11 +445,21 @@
       if (client !== c) return;
       comparison.value = result;
       consent.value = false;
-      const latest = cleanResponse(await c.state());
-      if (client === c && view.value) {
-        view.value.evidence = latest.evidence;
-        view.value.facts = latest.facts;
-      }
+      // A test is a paid request, so the totals move without a reload.
+      const [latest, rows] = await Promise.all([c.state(), fetchUsage(c)]);
+      if (client !== c || !view.value) return;
+      const { evidence, facts, costMicros, estimatedMicros, unknownCostRequests, spendMicros, warning } =
+        cleanResponse(latest);
+      Object.assign(view.value, {
+        evidence,
+        facts,
+        costMicros,
+        estimatedMicros,
+        unknownCostRequests,
+        spendMicros,
+        warning,
+      });
+      usage.value = rows;
     });
   }
   function plan(rollback = false) {
@@ -470,12 +511,15 @@
       })
     );
   }
+  async function fetchUsage(c: Client) {
+    return (
+      cleanResponse(await c.usage(from.value || undefined, to.value || undefined, principal.value || undefined)) ?? []
+    );
+  }
   function reloadUsage() {
     return perform(async c => {
-      const rows = cleanResponse(
-        await c.usage(from.value || undefined, to.value || undefined, principal.value || undefined)
-      );
-      if (c === client) usage.value = rows ?? [];
+      const rows = await fetchUsage(c);
+      if (c === client) usage.value = rows;
     });
   }
   const latest = computed(() =>
@@ -519,10 +563,19 @@
           <div>
             <small>{{ t("ai.last_test") }}</small><b>{{ formatTime(latest) }}</b>
           </div>
-          <div>
-            <small>{{ t("ai.month") }}</small><b>{{ amount(view.spendMicros) }}</b>
+          <div data-ai-month>
+            <small>{{ t("ai.month") }}</small><b>{{ amount(view.costMicros) }}</b>
+            <small v-if="view.estimatedMicros">{{
+              t("ai.month_estimated", { amount: amount(view.estimatedMicros) })
+            }}</small>
+            <small v-if="view.unknownCostRequests">{{
+              t("ai.month_unknown", { count: view.unknownCostRequests }, view.unknownCostRequests)
+            }}</small>
           </div>
         </div>
+        <p v-if="draft?.monthlyMicros || draft?.warningMicros || view.spendMicros !== view.costMicros">
+          <small>{{ t("ai.month_limit", { amount: amount(view.spendMicros) }) }}</small>
+        </p>
         <p v-if="blockedFeatures.length" role="status">
           {{ t("ai.needs_review", { features: blockedFeatures.join(", ") }) }}
         </p>
@@ -754,6 +807,7 @@
               <div class="max-h-52 overflow-auto">
                 <p v-for="m in catalogs[c.id]?.models" :key="m.id">
                   {{ m.id }} {{ m.available ? "" : t("ai.unlisted") }}
+                  <small v-if="m.available && m.price">{{ listedPrice(m) }}</small>
                 </p>
               </div>
               <Button
@@ -799,11 +853,15 @@
               }}</Button>
             </div>
             <p v-if="!draft.connections.length">{{ t("ai.first") }}</p>
-            <p v-for="e in comparison" :key="e.profile">
-              {{ draft.profiles.find(p => p.id === e.profile)?.name }} · {{ e.status }} · {{ e.signals?.join(", ") }} ·
-              {{ e.dimensions }}D · {{ e.latencyMs }} ms · {{ e.attempts }} {{ t("ai.attempts") }} ·
-              {{ e.inputTokens }} / {{ e.outputTokens }} {{ t("ai.tokens") }} ·
-              {{ e.unknownCost ? t("ai.unknown") : amount(e.costMicros) }}
+            <p v-for="e in comparison" :key="e.profile" data-ai-result>
+              {{ draft.profiles.find(p => p.id === e.profile)?.name }} · {{ outcome(e) }} ·
+              <template v-if="e.signals?.length">{{ e.signals.join(", ") }} · </template>
+              <template v-if="e.dimensions">{{ e.dimensions }}D · </template>{{ e.latencyMs }} ms · {{ e.attempts }}
+              {{ t("ai.attempts") }}
+              <template v-if="e.attempts">
+                · {{ e.inputTokens }} / {{ e.outputTokens }} {{ t("ai.tokens") }} · {{ costLabel(e) }}
+              </template>
+              <template v-if="e.servedModel"> · {{ t("ai.served", { model: e.servedModel }) }}</template>
             </p>
           </Card>
           <Card v-for="(p, i) in draft.profiles" :key="p.id" class="grid min-w-0 gap-4 p-5">
@@ -833,10 +891,12 @@
             >
             <template v-if="matchesSaved(p)">
               <p v-for="e in view.evidence?.filter(e => e.profile === p.id)" :key="e.feature">
-                {{ label(e.feature) }} · {{ e.status }} · {{ e.signals?.join(", ") }} · {{ formatTime(e.testedAt) }}
+                {{ label(e.feature) }} · {{ outcome(e) }} · {{ e.signals?.join(", ") }} · {{ formatTime(e.testedAt) }}
                 <small v-if="e.testedAt"
                   >{{ t("ai.test_details", { revision: e.revision, latency: e.latencyMs }) }}
-                  {{ e.dimensions ? e.dimensions + "D" : "" }}</small
+                  {{ e.dimensions ? e.dimensions + "D" : "" }}
+                  <template v-if="e.attempts"> · {{ costLabel(e) }}</template>
+                  <template v-if="e.servedModel"> · {{ t("ai.served", { model: e.servedModel }) }}</template></small
                 >
               </p>
             </template>
@@ -1001,6 +1061,7 @@
             </template>
             <label>{{ t("ai.warn") }}<input v-model.number="draft.warningMicros" type="number" min="0" /></label>
             <label>{{ t("ai.cap") }}<input v-model.number="draft.monthlyMicros" type="number" min="0" /></label>
+            <small>{{ t("ai.month_limit", { amount: amount(view.spendMicros) }) }}</small>
           </Card>
           <Card class="grid min-w-0 gap-3 p-5">
             <h3>{{ t("ai.usage") }}</h3>
@@ -1026,7 +1087,8 @@
                         'latency',
                         'tokens',
                         'cost',
-                        'unknown',
+                        'estimated',
+                        'unknown_requests',
                       ]"
                       :key="k"
                     >
@@ -1048,7 +1110,8 @@
                     <td>{{ u.latencyMs }}</td>
                     <td>{{ u.inputTokens }} / {{ u.outputTokens }}</td>
                     <td>{{ amount(u.costMicros) }}</td>
-                    <td>{{ u.unknownCost }}</td>
+                    <td>{{ amount(u.estimatedMicros) }}</td>
+                    <td>{{ u.unknownCost + u.unsettled }}</td>
                   </tr>
                 </tbody>
               </table>
