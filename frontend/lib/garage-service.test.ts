@@ -41,6 +41,12 @@ describe("Garage service values", () => {
     expect(historicalBounds("unknown", "", "")).toEqual({});
     expect(historicalBounds("year", "2023", "")).toEqual({ dateFrom: "2023-01-01", dateTo: "2023-12-31" });
     expect(historicalBounds("month", "2024-02", "")).toEqual({ dateFrom: "2024-02-01", dateTo: "2024-02-29" });
+    expect(historicalBounds("month", "0100-02", "")).toEqual({ dateFrom: "0100-02-01", dateTo: "0100-02-28" });
+    expect(() => historicalBounds("month", "2024-13", "")).toThrow();
+    expect(() => historicalBounds("year", "0099", "")).toThrow();
+    expect(() => historicalBounds("day", "2023-02-29", "")).toThrow();
+    expect(() => historicalBounds("range", "2024-02-02", "2024-02-02")).toThrow();
+    expect(() => historicalBounds("range", "2024-02-02", "2024-02-01")).toThrow();
   });
 
   test("formats prices at stored precision and keeps a custom currency code visible", () => {

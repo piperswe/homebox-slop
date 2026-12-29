@@ -5,10 +5,33 @@
   import type { ScheduleContextDraft } from "~/lib/garage-schedules";
   import { useI18n } from "vue-i18n";
 
-  defineProps<{ contexts: ScheduleContextView[]; busy: boolean }>();
+  const props = defineProps<{ contexts: ScheduleContextView[]; busy: boolean }>();
   const draft = defineModel<ScheduleContextDraft>({ required: true });
   const emit = defineEmits<{ save: []; cancel: [] }>();
   const { t } = useI18n();
+
+  const activeSeries = computed(() =>
+    props.contexts.filter(
+      value =>
+        value.kind === "track" &&
+        !value.seriesId &&
+        !!value.seriesDate &&
+        !value.cancelled &&
+        value.repeatMonths + value.repeatDays > 0
+    )
+  );
+
+  function seriesChanged() {
+    const series = draft.value.seriesId;
+    if (!series) {
+      draft.value.occurrence = 1;
+      return;
+    }
+    const occupied = new Set(props.contexts.filter(value => value.seriesId === series).map(value => value.occurrence));
+    let next = 2;
+    while (occupied.has(next)) next++;
+    draft.value.occurrence = next;
+  }
 
   function kindChanged() {
     draft.value.seriesId = undefined;
@@ -38,23 +61,25 @@
       </label>
       <label v-if="!draft.expectedRevision && draft.kind === 'track'" class="grid gap-1"
         >{{ t("garage.schedules.series") }}
-        <select v-model="draft.seriesId" class="h-9 rounded-md border bg-background px-2">
+        <select v-model="draft.seriesId" class="h-9 rounded-md border bg-background px-2" @change="seriesChanged">
           <option :value="undefined">{{ t("garage.schedules.no_series") }}</option>
-          <option
-            v-for="context in contexts.filter(value => !value.seriesId && !!value.seriesDate && !value.cancelled)"
-            :key="context.id"
-            :value="context.id"
-          >
+          <option v-for="context in activeSeries" :key="context.id" :value="context.id">
             {{ context.name }}
           </option>
         </select>
       </label>
       <label v-if="draft.seriesId && !draft.expectedRevision" class="grid gap-1"
         >{{ t("garage.schedules.occurrence_number")
-        }}<Input v-model.number="draft.occurrence" type="number" min="2" required
+        }}<Input
+          :model-value="draft.occurrence"
+          type="number"
+          min="2"
+          required
+          @update:model-value="draft.occurrence = Number($event)"
       /></label>
       <label class="grid gap-1"
-        >{{ t("garage.schedules.name") }}<Input v-model="draft.name" :required="!draft.seriesId" maxlength="200"
+        >{{ t("garage.schedules.name")
+        }}<Input v-model="draft.name" :required="!draft.seriesId || !!draft.expectedRevision" maxlength="200"
       /></label>
       <template v-if="!draft.seriesId || draft.expectedRevision">
         <label class="grid gap-1"
@@ -71,25 +96,50 @@
       <template v-if="draft.kind === 'track' && !draft.seriesId">
         <label class="grid gap-1"
           >{{ t("garage.schedules.repeat_months")
-          }}<Input v-model.number="draft.repeatMonths" type="number" min="0" max="1200"
+          }}<Input
+            :model-value="draft.repeatMonths"
+            type="number"
+            min="0"
+            max="1200"
+            @update:model-value="draft.repeatMonths = Number($event)"
         /></label>
         <label class="grid gap-1"
           >{{ t("garage.schedules.repeat_days")
-          }}<Input v-model.number="draft.repeatDays" type="number" min="0" max="36600"
+          }}<Input
+            :model-value="draft.repeatDays"
+            type="number"
+            min="0"
+            max="36600"
+            @update:model-value="draft.repeatDays = Number($event)"
         /></label>
       </template>
       <template v-if="draft.kind !== 'storage' && (!draft.seriesId || draft.expectedRevision)">
         <label class="grid gap-1"
           >{{ t("garage.schedules.session_count")
-          }}<Input v-model.number="draft.sessionCount" type="number" min="0" :max="draft.kind === 'ride' ? 1 : 100"
+          }}<Input
+            :model-value="draft.sessionCount"
+            type="number"
+            min="0"
+            :max="draft.kind === 'ride' ? 1 : 100"
+            @update:model-value="draft.sessionCount = Number($event)"
         /></label>
         <label class="grid gap-1"
           >{{ t("garage.schedules.sessions_opened")
-          }}<Input v-model.number="draft.sessionsOpened" type="number" min="0" :max="draft.sessionCount"
+          }}<Input
+            :model-value="draft.sessionsOpened"
+            type="number"
+            min="0"
+            :max="draft.sessionCount"
+            @update:model-value="draft.sessionsOpened = Number($event)"
         /></label>
         <label class="grid gap-1"
           >{{ t("garage.schedules.sessions_closed")
-          }}<Input v-model.number="draft.sessionsClosed" type="number" min="0" :max="draft.sessionsOpened"
+          }}<Input
+            :model-value="draft.sessionsClosed"
+            type="number"
+            min="0"
+            :max="draft.sessionsOpened"
+            @update:model-value="draft.sessionsClosed = Number($event)"
         /></label>
       </template>
       <template v-if="draft.kind === 'track' && (!draft.seriesId || draft.expectedRevision)">

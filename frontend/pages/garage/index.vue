@@ -13,6 +13,7 @@
     type VehiclePage,
   } from "~/lib/api/types/data-contracts";
   import { garagePhotoURL, vehicleKindName } from "~/lib/garage";
+  import { utf8Length } from "~/lib/utils";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, te } = useI18n();
@@ -24,6 +25,10 @@
   const kind = ref("");
   const submittedSearch = ref("");
   const search = ref("");
+  const searchTooLong = computed(() => utf8Length(search.value.trim()) > 255);
+  function submitSearch() {
+    if (!searchTooLong.value) submittedSearch.value = search.value.trim();
+  }
   const view = ref<"list" | "suggestions" | "all">("list");
   const loading = ref(false);
   const failure = ref(false);
@@ -34,14 +39,22 @@
   const location = ref<EntitySummary | null>(null);
   let request: AbortController | undefined;
   let createRequest: AbortController | undefined;
+  const query = computed(() => JSON.stringify([view.value, lifecycle.value, kind.value, submittedSearch.value]));
+  const loadedQuery = ref("");
+  const loadedView = ref<typeof view.value>();
+  const matchesQuery = computed(() => loadedQuery.value === query.value);
+  const viewPage = computed(() => (loadedView.value === view.value ? page.value : undefined));
+  const canCreate = computed(
+    () => !!page.value?.canWrite && !readOnly.value && !creating.value && !!name.value.trim() && !!location.value
+  );
 
   const vehicleItems = computed(
-    () => page.value?.vehicles.flatMap(vehicle => (vehicle.item ? [vehicle.item] : [])) ?? []
+    () => viewPage.value?.vehicles.flatMap(vehicle => (vehicle.item ? [vehicle.item] : [])) ?? []
   );
   const vehicleDetails = computed(
     () =>
       new Map(
-        page.value?.vehicles.map(vehicle => [
+        viewPage.value?.vehicles.map(vehicle => [
           vehicle.entityId,
           [
             vehicle.modelYear,
@@ -64,43 +77,65 @@
   const lifecycleOptions = [GarageLifecycle.Active, GarageLifecycle.Former, GarageLifecycle.Archived];
   useHead({ title: () => `HomeBox | ${t("garage.title")}` });
 
-  async function load(cursor?: string) {
+  let retryCursor: string | undefined;
+
+  async function load(cursor?: string): Promise<boolean> {
+    if (cursor && !matchesQuery.value) return false;
     request?.abort();
-    const current = new AbortController();
-    request = current;
-    if (!cursor) page.value = undefined;
+    const pending = new AbortController();
+    request = pending;
     failure.value = false;
+    retryCursor = cursor;
     const groupId = tenant.value;
-    if (!groupId || !session.value || readOnly.value) return;
-    const previous = page.value?.vehicles ?? [];
+    const owner = session.value;
+    const requestQuery = query.value;
+    const requestView = view.value;
+    if (!groupId || !owner || readOnly.value) return false;
+    const isCurrent = () =>
+      !pending.signal.aborted && groupId === tenant.value && owner === session.value && !readOnly.value;
+    const resultCurrent = () => isCurrent() && requestQuery === query.value;
+    const previous = cursor ? (page.value?.vehicles ?? []) : [];
     const params = {
       q: submittedSearch.value,
       includeItem: true,
       ...(cursor ? { cursor } : {}),
       ...(view.value === "list"
         ? { lifecycle: lifecycle.value, kind: kind.value }
-        : {
-            candidates: true,
-            suggested: view.value === "suggestions",
-          }),
+        : { candidates: true, suggested: view.value === "suggestions" }),
     };
     loading.value = true;
-    const result = await garageRequest(api.list(groupId, params, current.signal), current.signal);
-    if (!result || groupId !== tenant.value) return;
-    loading.value = false;
-    if (result.error || result.data.groupId !== groupId || result.data.vehicles.some(v => v.item?.id !== v.entityId)) {
-      failure.value = true;
-      return;
+    try {
+      const result = await garageRequest(api.list(groupId, params, pending.signal), pending.signal);
+      if (!resultCurrent() || !result) return false;
+      if (
+        result.error ||
+        result.fromCache ||
+        result.data.groupId !== groupId ||
+        result.data.vehicles.some(vehicle => vehicle.item?.id !== vehicle.entityId)
+      ) {
+        failure.value = true;
+        return false;
+      }
+      page.value = { ...result.data, vehicles: [...previous, ...result.data.vehicles] };
+      loadedQuery.value = requestQuery;
+      loadedView.value = requestView;
+      return true;
+    } catch {
+      if (resultCurrent()) failure.value = true;
+      return false;
+    } finally {
+      if (isCurrent()) loading.value = false;
     }
-    page.value = { ...result.data, vehicles: [...previous, ...result.data.vehicles] };
   }
 
   watch(
-    [tenant, session, readOnly],
-    ([groupId, userSession, offline], _, onCleanup) => {
+    [tenant, session],
+    () => {
       request?.abort();
       createRequest?.abort();
       page.value = undefined;
+      loadedQuery.value = "";
+      loadedView.value = undefined;
       loading.value = false;
       creating.value = false;
       name.value = "";
@@ -108,18 +143,40 @@
       showCreate.value = false;
       creationFailed.value = false;
       kinds.value = [];
+    },
+    { immediate: true, flush: "sync" }
+  );
+  watch(
+    [tenant, session, readOnly],
+    ([groupId, userSession, offline], _, onCleanup) => {
       const current = new AbortController();
       onCleanup(() => current.abort());
       if (!groupId || !userSession || offline) return;
-      void garageRequest(api.definitions(groupId, current.signal), current.signal).then(result => {
-        if (result && !result.error) kinds.value = result.data.kinds;
-      });
+      void garageRequest(api.definitions(groupId, current.signal), current.signal)
+        .then(result => {
+          if (result && !result.error && !current.signal.aborted) kinds.value = result.data.kinds;
+        })
+        .catch(() => undefined);
     },
     { immediate: true, flush: "sync" }
   );
 
-  watch([tenant, session, readOnly, lifecycle, kind, submittedSearch, view], () => void load(), { immediate: true });
-  onPageRefresh(() => load());
+  watch([tenant, session, lifecycle, kind, submittedSearch, view], () => void load(), { immediate: true });
+  watch(
+    readOnly,
+    offline => {
+      if (offline) {
+        request?.abort();
+        loading.value = false;
+      } else {
+        void load();
+      }
+    },
+    { flush: "sync" }
+  );
+  onPageRefresh(async () => {
+    if (!(await load())) throw new Error("failed to reload Garage vehicles");
+  });
 
   function changeView(next: typeof view.value) {
     search.value = "";
@@ -130,24 +187,31 @@
 
   async function createItem() {
     const groupId = tenant.value;
-    if (!groupId || !name.value.trim() || !location.value || !page.value?.canWrite || readOnly.value || creating.value)
-      return;
+    const owner = session.value;
+    const parentId = location.value?.id;
+    if (!groupId || !owner || !parentId || !canCreate.value) return;
     const current = new AbortController();
     createRequest = current;
+    const isCurrent = () => !current.signal.aborted && groupId === tenant.value && owner === session.value;
     creating.value = true;
     creationFailed.value = false;
-    const result = await garageRequest(
-      items.create(
-        { name: name.value.trim(), description: "", quantity: 1, tagIds: [], parentId: location.value.id },
-        current.signal,
-        groupId
-      ),
-      current.signal
-    );
-    if (!result) return;
-    creating.value = false;
-    creationFailed.value = result.error;
-    if (!result.error) await navigateTo(`/garage/${result.data.id}`);
+    try {
+      const result = await garageRequest(
+        items.create(
+          { name: name.value.trim(), description: "", quantity: 1, tagIds: [], parentId },
+          current.signal,
+          groupId
+        ),
+        current.signal
+      );
+      if (!result || !isCurrent()) return;
+      creationFailed.value = result.error || !result.data?.id;
+      if (!creationFailed.value && !readOnly.value) await navigateTo(`/garage/${result.data.id}`);
+    } catch {
+      if (isCurrent()) creationFailed.value = true;
+    } finally {
+      if (isCurrent()) creating.value = false;
+    }
   }
 
   onScopeDispose(() => {
@@ -214,23 +278,25 @@
           <label for="garage-new-name" class="block text-sm font-medium">{{ $t("global.name") }}</label>
           <Input id="garage-new-name" v-model="name" maxlength="255" required />
           <LocationSelector v-model="location" />
-          <Button type="submit" :disabled="creating || !name.trim() || !location">{{
-            $t("garage.create_continue")
-          }}</Button>
+          <Button type="submit" :disabled="!canCreate">{{ $t("garage.create_continue") }}</Button>
           <p v-if="creationFailed" role="alert">{{ $t("garage.create_error") }}</p>
         </form>
       </div>
 
-      <form class="flex flex-col gap-2 sm:flex-row sm:items-end" @submit.prevent="submittedSearch = search.trim()">
+      <form class="flex flex-col gap-2 sm:flex-row sm:items-end" @submit.prevent="submitSearch">
         <div class="min-w-0 flex-1 space-y-1">
           <label for="garage-search" class="text-sm font-medium">{{ $t("garage.search") }}</label>
           <Input
             id="garage-search"
             v-model="search"
             type="search"
-            maxlength="255"
-            @search="submittedSearch = search.trim()"
+            :aria-invalid="searchTooLong"
+            :aria-describedby="searchTooLong ? 'garage-search-error' : undefined"
+            @search="submitSearch"
           />
+          <p v-if="searchTooLong" id="garage-search-error" role="alert" class="text-sm text-destructive">
+            {{ $t("components.form.too_long_bytes", { max: 255 }) }}
+          </p>
         </div>
         <div v-if="view === 'list'" class="space-y-1">
           <label for="garage-kind" class="block text-sm font-medium">{{ $t("garage.kind") }}</label>
@@ -251,9 +317,9 @@
       <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ $t("global.loading") }}</p>
       <div v-if="failure" role="alert" class="flex flex-wrap items-center gap-3">
         <p>{{ $t("garage.load_error") }}</p>
-        <Button variant="outline" @click="load(page?.nextCursor ?? undefined)">{{ $t("garage.retry") }}</Button>
+        <Button variant="outline" @click="load(retryCursor)">{{ $t("garage.retry") }}</Button>
       </div>
-      <div v-if="page && !page.vehicles.length" class="space-y-3 rounded-lg border bg-card p-4">
+      <div v-if="matchesQuery && page && !page.vehicles.length" class="space-y-3 rounded-lg border bg-card p-4">
         <p>
           {{
             $t(
@@ -274,10 +340,10 @@
         :items="vehicleItems"
         :browse="browse"
         :title="view === 'list' ? $t('garage.vehicles') : undefined"
-        :hide-count="!!page?.nextCursor"
+        :hide-count="!!viewPage?.nextCursor"
       />
       <Button
-        v-if="page?.nextCursor"
+        v-if="matchesQuery && page?.nextCursor"
         variant="outline"
         :disabled="loading"
         @click="load(page.nextCursor ?? undefined)"

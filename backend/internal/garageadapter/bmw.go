@@ -58,10 +58,23 @@ type BMWConsent struct {
 	AccessToken string `json:"accessToken"`
 }
 
+// Tokens are opaque, but must fit in a single printable bearer value.
+func validBMWAccessToken(token string) bool {
+	if token == "" {
+		return false
+	}
+	for i := range len(token) {
+		if token[i] < '!' || token[i] > '~' {
+			return false
+		}
+	}
+	return true
+}
+
 // Read obtains a single odometer sample from an active, odometer-only customer
 // container. The access token must come from BMW's authorized customer flow.
 func (b BMW) Read(ctx context.Context, consent BMWConsent) (garage.ConnectorReading, error) {
-	if consent.AccessToken == "" {
+	if !validBMWAccessToken(consent.AccessToken) {
 		return garage.ConnectorReading{}, ErrConsent
 	}
 	if !bmwVIN.MatchString(consent.VIN) || !bmwContainer.MatchString(consent.ContainerID) {

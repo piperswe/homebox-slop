@@ -38,6 +38,7 @@ func TestGaragePartsDatabaseParity(t *testing.T) {
 			checkPartsInstallations(t, f, sc, host, part)
 			checkSupplyHistoryExclusivity(t, f, sc, host)
 			checkHistoricalComponentBounds(t, f, sc, host, part)
+			checkSupersededInstallationRestore(t, f, sc)
 			checkPartsRoundTrip(t, f, sc, host, supply)
 			checkInstallDuringService(t, f, sc, host, supply)
 			checkRoleAndSaleReview(t, f, sc)
@@ -683,4 +684,58 @@ func checkPartsRoundTrip(t *testing.T, f garageFixture, sc Context, host, supply
 		require.Equal(t, copyOfSupply.ID, row.ItemID)
 		require.Equal(t, ledger[0].SourceLineID, row.SourceLineID)
 	}
+}
+
+func checkSupersededInstallationRestore(t *testing.T, f garageFixture, sc Context) {
+	t.Helper()
+	g := f.svc.Garage
+	host := newGaragePartItem(t, f, sc, "Host with superseded installation evidence", 1)
+	alternate := newGaragePartItem(t, f, sc, "Host for reversed transfer", 1)
+	part := newGaragePartItem(t, f, sc, "Part with corrected installation evidence", 1)
+	meter, err := g.SaveMeter(sc, host.ID, uuid.Nil, repo.MeterUpdate{
+		RequestKey: "installation-archive-meter",
+		MeterSettings: repo.MeterSettings{
+			Name: "Fitting odometer", Dimension: garage.Distance, Mode: garage.Counter, DisplayUnit: "mi",
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+	start := garage.UsagePoint{Date: "2025-02-10", Order: 1}
+	reading, err := g.RecordReading(sc, testCounterReading(host.ID, meter.ID, start.Date, "100", "mi", "old-fit-reading"), usageTestNow)
+	require.NoError(t, err)
+	fit := repo.InstallationChangeInput{
+		Kind: garage.FitPart, PartID: part.ID, HostID: &host.ID, At: start,
+		FitReadings: []repo.InstallationReadingInput{{MeterID: meter.ID, ReadingID: reading.ID}},
+	}
+	change := func(key, reason string, changes ...repo.InstallationChangeInput) repo.InstallationActionView {
+		t.Helper()
+		result, err := g.ChangeInstallations(sc, repo.InstallationCommandInput{
+			RequestKey: key, Reason: reason, Changes: changes,
+		}, false, usageTestNow)
+		require.NoError(t, err)
+		return result
+	}
+	undo := func(key string, id *uuid.UUID) {
+		t.Helper()
+		_, err := g.ChangeInstallations(sc, repo.InstallationCommandInput{
+			RequestKey: key, Reason: "Correct the selected relationship", UndoOfID: id,
+		}, false, usageTestNow)
+		require.NoError(t, err)
+	}
+	fitted := change("initial-fit-with-evidence", "", fit)
+	current := fitted.Changes[0]
+	moved := change("transfer-before-stacked-undo", "", repo.InstallationChangeInput{
+		Kind: garage.TransferPart, PartID: part.ID, HostID: &alternate.ID, InstallationID: &current.ID,
+		ExpectedRevision: current.Revision, At: garage.UsagePoint{Date: "2025-02-13", Order: 1},
+	})
+	undo("undo-archived-transfer", moved.ID)
+	undo("undo-archived-original-fit", fitted.ID)
+
+	// Once the original fit is voided, its reading can be corrected without
+	// changing the archived evidence that describes the original observation.
+	correction := testCounterReading(host.ID, meter.ID, "2025-02-11", "100", "mi", "correct-superseded-reading")
+	correction.ReadingID = reading.ID
+	correction.Update.ExpectedRevision = reading.Revision
+	correction.Update.Reason = "Correct the observation date shown on the receipt"
+	_, err = g.RecordReading(sc, correction, usageTestNow)
+	require.NoError(t, err)
 }

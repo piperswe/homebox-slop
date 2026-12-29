@@ -10,7 +10,6 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
 )
@@ -40,7 +39,7 @@ type AuthTokensEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
 	// Roles holds the value of the roles edge.
-	Roles *AuthRoles `json:"roles,omitempty"`
+	Roles []*AuthRoles `json:"roles,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [2]bool
@@ -58,12 +57,10 @@ func (e AuthTokensEdges) UserOrErr() (*User, error) {
 }
 
 // RolesOrErr returns the Roles value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e AuthTokensEdges) RolesOrErr() (*AuthRoles, error) {
-	if e.Roles != nil {
+// was not loaded in eager-loading.
+func (e AuthTokensEdges) RolesOrErr() ([]*AuthRoles, error) {
+	if e.loadedTypes[1] {
 		return e.Roles, nil
-	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: authroles.Label}
 	}
 	return nil, &NotLoadedError{edge: "roles"}
 }

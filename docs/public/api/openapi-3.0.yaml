@@ -1298,6 +1298,11 @@ paths:
                 $ref: "#/components/schemas/services.AttachmentUploadResponse"
         "201":
           description: Created
+          headers:
+            X-Homebox-Attachment-ID:
+              description: UUID of the newly created attachment
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -5837,6 +5842,16 @@ paths:
           in: query
           schema:
             type: integer
+        - description: Calendar date for historical positions
+          name: positionDate
+          in: query
+          schema:
+            type: string
+        - description: Event order on the position date
+          name: positionOrder
+          in: query
+          schema:
+            type: integer
       responses:
         "200":
           description: OK
@@ -7401,7 +7416,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/repo.UserSummary"
+                  $ref: "#/components/schemas/repo.GroupMemberSummary"
   "/v1/groups/members/{id}/cables":
     put:
       security:
@@ -8059,6 +8074,39 @@ paths:
       responses:
         "204":
           description: No Content
+  "/v1/maintenance/{id}/complete":
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Maintenance
+      summary: Complete Maintenance Entry
+      parameters:
+        - description: Maintenance ID
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - description: Local time zone when the collection calendar is disabled
+          name: timeZone
+          in: query
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/repo.MaintenanceCompletion"
+        description: Completion date
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/repo.MaintenanceCompletion"
   /v1/notifiers:
     get:
       security:
@@ -8661,17 +8709,18 @@ paths:
     get:
       security:
         - Bearer: []
-      description: >-
-        handleAuthRefresh returns a handler that will issue a new token from an
-        existing token.
-
-        This does not validate that the user still exists within the database.
+      description: Rotate a live session token and its attachment token, preserving
+        the session duration.
       tags:
         - Authentication
       summary: User Token Refresh
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/v1.TokenResponse"
   /v1/users/register:
     post:
       tags:
@@ -10459,6 +10508,9 @@ components:
     ent.AuthRoles:
       type: object
       properties:
+        auth_tokens_roles:
+          description: AuthTokensRoles holds the value of the "auth_tokens_roles" field.
+          type: string
         edges:
           description: >-
             Edges holds the relations/edges for other nodes in the graph.
@@ -10512,8 +10564,9 @@ components:
       properties:
         roles:
           description: Roles holds the value of the roles edge.
-          allOf:
-            - $ref: "#/components/schemas/ent.AuthRoles"
+          type: array
+          items:
+            $ref: "#/components/schemas/ent.AuthRoles"
         user:
           description: User holds the value of the user edge.
           allOf:
@@ -11224,6 +11277,9 @@ components:
     ent.MaintenanceEntry:
       type: object
       properties:
+        actual_cost:
+          description: ActualCost holds the value of the "actual_cost" field.
+          type: number
         cost:
           description: Cost holds the value of the "cost" field.
           type: number
@@ -11246,8 +11302,14 @@ components:
         entity_id:
           description: EntityID holds the value of the "entity_id" field.
           type: string
+        estimated_cost:
+          description: EstimatedCost holds the value of the "estimated_cost" field.
+          type: number
         id:
           description: ID of the ent.
+          type: string
+        legacy_cost_status:
+          description: LegacyCostStatus holds the value of the "legacy_cost_status" field.
           type: string
         name:
           description: Name holds the value of the "name" field.
@@ -13418,6 +13480,13 @@ components:
           type: string
         search_engine_name:
           type: string
+    repo.BookingTarget:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+        occurrence:
+          $ref: "#/components/schemas/garage.ServiceOccurrenceKey"
     repo.CableBatch:
       type: object
       required:
@@ -14959,6 +15028,12 @@ components:
       properties:
         booleanValue:
           type: boolean
+        clientRef:
+          description: ClientRef correlates new fields with server-assigned IDs in an
+            update response.
+          type: string
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         name:
@@ -15005,6 +15080,13 @@ components:
             $ref: "#/components/schemas/repo.EntitySummary"
         createdAt:
           type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
         description:
           type: string
         dispositionRecorded:
@@ -15090,6 +15172,8 @@ components:
           type: string
         purchasePrice:
           type: number
+        purchasePriceKnown:
+          type: boolean
         quantity:
           type: number
         serialNumber:
@@ -15101,6 +15185,8 @@ components:
           type: string
         soldPrice:
           type: number
+        soldPriceKnown:
+          type: boolean
         soldTo:
           type: string
         syncChildEntityLocations:
@@ -15893,6 +15979,9 @@ components:
           type: string
         kind:
           type: string
+        label:
+          type: string
+          x-omitempty: true
         targetId:
           type: string
     repo.GarageDocumentLinkUpdate:
@@ -16470,6 +16559,17 @@ components:
           type: string
         uses:
           type: integer
+    repo.GroupMemberSummary:
+      type: object
+      properties:
+        email:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/usergroup.Role"
     repo.GroupStatistics:
       type: object
       properties:
@@ -17523,9 +17623,18 @@ components:
         width:
           type: number
           maximum: 1000
+    repo.MaintenanceCompletion:
+      type: object
+      properties:
+        completedDate:
+          type: string
     repo.MaintenanceEntry:
       type: object
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -17533,8 +17642,14 @@ components:
           example: "0"
         description:
           type: string
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         id:
           type: string
+        legacyCostEligible:
+          type: boolean
         name:
           type: string
         scheduledDate:
@@ -17544,6 +17659,10 @@ components:
       required:
         - name
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -17551,6 +17670,10 @@ components:
           example: "0"
         description:
           type: string
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         name:
           type: string
         scheduledDate:
@@ -17560,6 +17683,10 @@ components:
       required:
         - name
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         completedDate:
           type: string
         cost:
@@ -17567,6 +17694,10 @@ components:
           example: "0"
         description:
           type: string
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         name:
           type: string
         scheduledDate:
@@ -17574,6 +17705,10 @@ components:
     repo.MaintenanceEntryWithDetails:
       type: object
       properties:
+        actualCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         appointmentId:
           type: string
           x-omitempty: true
@@ -17593,12 +17728,18 @@ components:
           type: string
         effectiveStatus:
           $ref: "#/components/schemas/repo.MaintenanceFilterStatus"
+        estimatedCost:
+          type: number
+          x-omitempty: true
+          nullable: true
         id:
           type: string
         itemID:
           type: string
         itemName:
           type: string
+        legacyCostEligible:
+          type: boolean
         legacyCostOmitted:
           type: boolean
         name:
@@ -17620,6 +17761,10 @@ components:
           nullable: true
         serviceVisitId:
           type: string
+          x-omitempty: true
+          nullable: true
+        spendAmount:
+          type: number
           x-omitempty: true
           nullable: true
         timeZone:
@@ -17647,6 +17792,8 @@ components:
           type: string
         groupId:
           type: string
+        hasPrimaryMeter:
+          type: boolean
         lifecycle:
           $ref: "#/components/schemas/garage.Lifecycle"
         meters:
@@ -18911,6 +19058,12 @@ components:
     repo.ServiceAppointmentPage:
       type: object
       properties:
+        bookedTargets:
+          type: array
+          items:
+            $ref: "#/components/schemas/repo.BookingTarget"
+          x-omitempty: true
+          nullable: true
         items:
           type: array
           items:
@@ -19996,15 +20149,6 @@ components:
           type: string
         oidcSubject:
           type: string
-    repo.UserSummary:
-      type: object
-      properties:
-        email:
-          type: string
-        id:
-          type: string
-        name:
-          type: string
     repo.UserUpdate:
       type: object
       properties:
@@ -20917,6 +21061,13 @@ components:
             $ref: "#/components/schemas/repo.EntitySummary"
         createdAt:
           type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
         deduplicated:
           type: boolean
         description:
@@ -21010,6 +21161,8 @@ components:
           type: string
         purchasePrice:
           type: number
+        purchasePriceKnown:
+          type: boolean
         quantity:
           type: number
         serialNumber:
@@ -21023,6 +21176,8 @@ components:
           type: string
         soldPrice:
           type: number
+        soldPriceKnown:
+          type: boolean
         soldTo:
           type: string
         syncChildEntityLocations:
@@ -21603,6 +21758,13 @@ components:
             $ref: "#/components/schemas/repo.EntitySummary"
         createdAt:
           type: string
+        createdFieldIds:
+          description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+          type: object
+          additionalProperties:
+            type: string
+          x-omitempty: true
+          nullable: true
         description:
           type: string
         dispositionRecorded:
@@ -21688,6 +21850,8 @@ components:
           type: string
         purchasePrice:
           type: number
+        purchasePriceKnown:
+          type: boolean
         quantity:
           type: number
         serialNumber:
@@ -21699,6 +21863,8 @@ components:
           type: string
         soldPrice:
           type: number
+        soldPriceKnown:
+          type: boolean
         soldTo:
           type: string
         syncChildEntityLocations:

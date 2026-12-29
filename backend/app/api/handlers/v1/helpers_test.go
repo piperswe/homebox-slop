@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -124,6 +125,29 @@ func TestSecureBaseURL(t *testing.T) {
 			}
 			assert.Equal(t, tc.expectURL, got)
 		})
+	}
+}
+
+func TestGetHBURLValidatesTrustedForwardedHost(t *testing.T) {
+	const fallbackOrigin = "https://fallback.example"
+	for _, tc := range []struct {
+		host, forwarded, referer, expected string
+		trusted                            bool
+	}{
+		{"HTTPS://configured.example/", "proxy.example", "", "HTTPS://configured.example", true},
+		{" ", "Proxy.Example:0443, internal.example", "", "https://proxy.example", true},
+		{"", "proxy.example", "https://referer.example/path", "https://referer.example", false},
+		{"", ", proxy.example", "", fallbackOrigin, true},
+		{"", "proxy.example/", "", fallbackOrigin, true},
+		{"", "proxy.example/path?x=1", "", fallbackOrigin, true},
+		{"", "user@proxy.example", "", fallbackOrigin, true},
+		{"", "https://proxy.example", "", fallbackOrigin, true},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "http://internal.example", nil)
+		req.Header.Set("X-Forwarded-Proto", "https, http")
+		req.Header.Set("X-Forwarded-Host", tc.forwarded)
+		req.Header.Set("Referer", tc.referer)
+		assert.Equal(t, tc.expected, GetHBURL(req, &config.Options{Hostname: tc.host, TrustProxy: tc.trusted}, fallbackOrigin))
 	}
 }
 

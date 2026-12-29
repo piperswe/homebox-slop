@@ -285,12 +285,11 @@ func (r *PasskeyRepository) UpdateAfterLogin(
 // DeleteIfHasOtherMethod atomically locks the user row, reads the user's live
 // authentication fields and remaining passkey count inside the same
 // transaction, and deletes the passkey only when another usable sign-in method
-// remains (or when allowLocalLogin is false, so admins disabling local login
-// never block credential cleanup).
+// remains. An unusable passkey can be deleted without that guard.
 func (r *PasskeyRepository) DeleteIfHasOtherMethod(
 	ctx context.Context,
 	userID, passkeyID uuid.UUID,
-	allowLocalLogin, oidcAvailable bool,
+	passkeysUsable, oidcAvailable bool,
 	oidcIssuer string,
 ) error {
 	ctx, span := entityTracer().Start(ctx, "repo.PasskeyRepository.DeleteIfHasOtherMethod",
@@ -393,7 +392,7 @@ func (r *PasskeyRepository) DeleteIfHasOtherMethod(
 		}
 	}
 
-	if allowLocalLogin {
+	if passkeysUsable {
 		hasUsablePassword := pwNull.Valid && pwNull.String != ""
 		hasUsableOIDC := oidcAvailable &&
 			oidcIssuer != "" &&
@@ -452,6 +451,9 @@ func (r *PasskeyRepository) CreateChallenge(
 		trace.WithAttributes(attribute.String("passkey.purpose", string(purpose))))
 	defer span.End()
 
+	if !validChallengeOwner(purpose, userID) {
+		return ErrPasskeyChallengeInvalid
+	}
 	if maxTotal <= 0 {
 		maxTotal = DefaultMaxTotalChallenges
 	}
@@ -607,6 +609,17 @@ func (r *PasskeyRepository) CreateChallenge(
 	return nil
 }
 
+func validChallengeOwner(purpose passkeychallenge.Purpose, userID *uuid.UUID) bool {
+	switch purpose {
+	case passkeychallenge.PurposeLogin:
+		return userID == nil
+	case passkeychallenge.PurposeRegister:
+		return userID != nil && *userID != uuid.Nil
+	default:
+		return false
+	}
+}
+
 // ClaimChallenge atomically deletes the matching unexpired challenge row and
 // returns its session_data and optional binding_hash. Because the row is
 // deleted on claim, replay always fails and retained rows stay bounded.
@@ -621,13 +634,13 @@ func (r *PasskeyRepository) ClaimChallenge(
 		trace.WithAttributes(attribute.String("passkey.purpose", string(purpose))))
 	defer span.End()
 
+	if !validChallengeOwner(purpose, expectedUserID) {
+		return nil, nil, ErrPasskeyChallengeInvalid
+	}
 	now = now.UTC()
 	var row *sql.Row
 	if r.isPostgres() {
 		if purpose == passkeychallenge.PurposeRegister {
-			if expectedUserID == nil {
-				return nil, nil, ErrPasskeyChallengeInvalid
-			}
 			row = r.db.Sql().QueryRowContext(ctx,
 				`DELETE FROM passkey_challenges
 				 WHERE token = $1 AND purpose = $2 AND user_id = $3 AND expires_at > $4
@@ -644,9 +657,6 @@ func (r *PasskeyRepository) ClaimChallenge(
 		}
 	} else {
 		if purpose == passkeychallenge.PurposeRegister {
-			if expectedUserID == nil {
-				return nil, nil, ErrPasskeyChallengeInvalid
-			}
 			row = r.db.Sql().QueryRowContext(ctx,
 				`DELETE FROM passkey_challenges
 				 WHERE token = ? AND purpose = ? AND user_id = ? AND expires_at > ?

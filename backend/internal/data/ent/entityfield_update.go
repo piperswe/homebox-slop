@@ -30,6 +30,38 @@ func (_u *EntityFieldUpdate) Where(ps ...predicate.EntityField) *EntityFieldUpda
 	return _u
 }
 
+// SetSearchFoldTextValue sets the "search_fold_text_value" field.
+func (_u *EntityFieldUpdate) SetSearchFoldTextValue(v []byte) *EntityFieldUpdate {
+	_u.mutation.SetSearchFoldTextValue(v)
+	return _u
+}
+
+// ClearSearchFoldTextValue clears the value of the "search_fold_text_value" field.
+func (_u *EntityFieldUpdate) ClearSearchFoldTextValue() *EntityFieldUpdate {
+	_u.mutation.ClearSearchFoldTextValue()
+	return _u
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_u *EntityFieldUpdate) SetSearchFoldWrite(v string) *EntityFieldUpdate {
+	_u.mutation.SetSearchFoldWrite(v)
+	return _u
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_u *EntityFieldUpdate) SetNillableSearchFoldWrite(v *string) *EntityFieldUpdate {
+	if v != nil {
+		_u.SetSearchFoldWrite(*v)
+	}
+	return _u
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (_u *EntityFieldUpdate) ClearSearchFoldWrite() *EntityFieldUpdate {
+	_u.mutation.ClearSearchFoldWrite()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *EntityFieldUpdate) SetUpdatedAt(v time.Time) *EntityFieldUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -191,7 +223,9 @@ func (_u *EntityFieldUpdate) ClearEntity() *EntityFieldUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *EntityFieldUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -218,11 +252,15 @@ func (_u *EntityFieldUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EntityFieldUpdate) defaults() {
+func (_u *EntityFieldUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if entityfield.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entityfield.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := entityfield.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -261,6 +299,18 @@ func (_u *EntityFieldUpdate) sqlSave(ctx context.Context) (_node int, err error)
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.SearchFoldTextValue(); ok {
+		_spec.SetField(entityfield.FieldSearchFoldTextValue, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldTextValueCleared() {
+		_spec.ClearField(entityfield.FieldSearchFoldTextValue, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(entityfield.FieldSearchFoldWrite, field.TypeString, value)
+	}
+	if _u.mutation.SearchFoldWriteCleared() {
+		_spec.ClearField(entityfield.FieldSearchFoldWrite, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(entityfield.FieldUpdatedAt, field.TypeTime, value)
@@ -345,6 +395,38 @@ type EntityFieldUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *EntityFieldMutation
+}
+
+// SetSearchFoldTextValue sets the "search_fold_text_value" field.
+func (_u *EntityFieldUpdateOne) SetSearchFoldTextValue(v []byte) *EntityFieldUpdateOne {
+	_u.mutation.SetSearchFoldTextValue(v)
+	return _u
+}
+
+// ClearSearchFoldTextValue clears the value of the "search_fold_text_value" field.
+func (_u *EntityFieldUpdateOne) ClearSearchFoldTextValue() *EntityFieldUpdateOne {
+	_u.mutation.ClearSearchFoldTextValue()
+	return _u
+}
+
+// SetSearchFoldWrite sets the "search_fold_write" field.
+func (_u *EntityFieldUpdateOne) SetSearchFoldWrite(v string) *EntityFieldUpdateOne {
+	_u.mutation.SetSearchFoldWrite(v)
+	return _u
+}
+
+// SetNillableSearchFoldWrite sets the "search_fold_write" field if the given value is not nil.
+func (_u *EntityFieldUpdateOne) SetNillableSearchFoldWrite(v *string) *EntityFieldUpdateOne {
+	if v != nil {
+		_u.SetSearchFoldWrite(*v)
+	}
+	return _u
+}
+
+// ClearSearchFoldWrite clears the value of the "search_fold_write" field.
+func (_u *EntityFieldUpdateOne) ClearSearchFoldWrite() *EntityFieldUpdateOne {
+	_u.mutation.ClearSearchFoldWrite()
+	return _u
 }
 
 // SetUpdatedAt sets the "updated_at" field.
@@ -521,7 +603,9 @@ func (_u *EntityFieldUpdateOne) Select(field string, fields ...string) *EntityFi
 
 // Save executes the query and returns the updated EntityField entity.
 func (_u *EntityFieldUpdateOne) Save(ctx context.Context) (*EntityField, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -548,11 +632,15 @@ func (_u *EntityFieldUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EntityFieldUpdateOne) defaults() {
+func (_u *EntityFieldUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if entityfield.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized entityfield.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := entityfield.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -608,6 +696,18 @@ func (_u *EntityFieldUpdateOne) sqlSave(ctx context.Context) (_node *EntityField
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.SearchFoldTextValue(); ok {
+		_spec.SetField(entityfield.FieldSearchFoldTextValue, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldTextValueCleared() {
+		_spec.ClearField(entityfield.FieldSearchFoldTextValue, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldWrite(); ok {
+		_spec.SetField(entityfield.FieldSearchFoldWrite, field.TypeString, value)
+	}
+	if _u.mutation.SearchFoldWriteCleared() {
+		_spec.ClearField(entityfield.FieldSearchFoldWrite, field.TypeString)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(entityfield.FieldUpdatedAt, field.TypeTime, value)

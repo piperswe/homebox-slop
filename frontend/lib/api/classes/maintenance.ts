@@ -1,5 +1,6 @@
 import { BaseAPI, route } from "../base";
 import type {
+  MaintenanceCompletion,
   MaintenanceEntry,
   MaintenanceEntryUpdate,
   MaintenanceEntryWithDetails,
@@ -18,9 +19,10 @@ export interface MaintenanceFilters {
 }
 
 export class MaintenanceAPI extends BaseAPI {
-  getAll(filters: MaintenanceFilters, tenant?: string) {
+  getAll(filters: MaintenanceFilters, tenant?: string, signal?: AbortSignal) {
     return this.http.get<MaintenanceEntryWithDetails[]>({
       url: route("/maintenance", maintenanceQuery(filters)),
+      signal,
       headers: tenant ? { "X-Tenant": tenant } : undefined,
     });
   }
@@ -32,11 +34,20 @@ export class MaintenanceAPI extends BaseAPI {
     });
   }
 
-  update(id: string, data: MaintenanceEntryUpdate, tenant?: string) {
+  complete(id: string, body: MaintenanceCompletion, tenant?: string, timeZone?: string) {
+    return this.http.post<MaintenanceCompletion, MaintenanceCompletion>({
+      url: route(`/maintenance/${id}/complete`, timeZone ? { timeZone } : {}),
+      headers: tenant ? { "X-Tenant": tenant } : undefined,
+      body,
+    });
+  }
+
+  update(id: string, data: MaintenanceEntryUpdate, tenant?: string, signal?: AbortSignal) {
     return this.http.put<MaintenanceEntryUpdate, MaintenanceEntry>({
       url: route("/maintenance/" + id),
       headers: tenant ? { "X-Tenant": tenant } : undefined,
       body: data,
+      signal,
     });
   }
 }

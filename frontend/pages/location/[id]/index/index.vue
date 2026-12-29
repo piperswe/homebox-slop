@@ -5,7 +5,7 @@
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
-  import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
+  import type { Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
@@ -59,6 +59,8 @@
   const preferences = useViewPreferences();
 
   const locationId = computed<string>(() => route.params.id as string);
+  const pageContext = useItemDetailContext(locationId);
+  const viewKey = computed(() => `${pageContext.scopeKey}:${locationId.value}:${pageContext.scopeCurrent.value}`);
   const viewerDeletedIds = new Set<string>();
 
   const unavailable = useUnavailableOffline(() => refreshLocation());
@@ -66,39 +68,42 @@
     data: location,
     pending,
     refresh: refreshLocation,
-  } = useAsyncData(locationId.value, async () => {
-    const result = await api.items.getLocation(locationId.value);
-    if (unavailable(result)) return;
-    const { data, error } = result;
-    if (error) {
-      toast.error(t("locations.toast.failed_load_location"));
-      navigateTo("/home");
-      return;
+  } = useAsyncData(
+    () => `location-detail:${viewKey.value}`,
+    async () => {
+      const target = pageContext.capture(locationId.value);
+      const result = await api.items.getLocation(target.id).catch(() => null);
+      if (!target.current() || (result && unavailable(result))) return;
+      if (!result || result.error || result.data?.id !== target.id) {
+        toast.error(t("locations.toast.failed_load_location"));
+        return;
+      }
+      return { ...result.data, attachments: result.data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     }
-
-    return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
-  });
+  );
 
   const reloadLocation = onDataRefresh(
     location,
     pending,
     async () => {
-      const data = unwrap(await api.items.getLocation(locationId.value));
+      const target = pageContext.capture(locationId.value);
+      const data = unwrap(await api.items.getLocation(target.id));
+      if (!target.current() || data.id !== target.id) throw new Error("Location changed");
       return { ...data, attachments: data.attachments.filter(a => !viewerDeletedIds.has(a.id)) };
     },
-    () => locationId.value
+    () => viewKey.value
   );
 
   const confirm = useConfirm();
 
   async function confirmDelete() {
+    const target = pageContext.capture(locationId.value);
     const { isCanceled } = await confirm.open(t("locations.location_items_delete_confirm"));
-    if (isCanceled) {
-      return;
-    }
+    if (isCanceled || !target.current() || location.value?.id !== target.id) return;
 
-    const { error } = await api.items.deleteLocation(locationId.value);
-    if (error) {
+    const result = await api.items.deleteLocation(target.id).catch(() => null);
+    if (!target.current() || location.value?.id !== target.id) return;
+    if (!result || result.status !== 204) {
       toast.error(t("locations.toast.failed_delete_location"));
       return;
     }
@@ -229,12 +234,18 @@
         type: "markdown",
         text: location.value.notes,
       },
-      ...(location.value.fields ?? []).map(field => {
-        return {
-          name: field.name,
-          literalName: true,
-          text: field.textValue,
-        } as AnyDetail;
+      ...(location.value.fields ?? []).map((field): Details[number] => {
+        const label = { id: field.id, name: field.name, literalName: true };
+        switch (field.type) {
+          case "number":
+            return { ...label, text: String(field.numberValue) };
+          case "boolean":
+            return { ...label, text: t(field.booleanValue ? "global.yes" : "global.no") };
+          case "time":
+            return { ...label, type: "date", text: field.timeValue, date: false };
+          default:
+            return { ...label, text: field.textValue };
+        }
       }),
     ];
 
@@ -246,42 +257,36 @@
   });
 
   const itemListFailed = ref(false);
-  const {
-    data: items,
-    pending: itemsPending,
-    refresh: refreshItemList,
-  } = useAsyncData(
-    () => locationId.value + "_item_list",
+  const { data: items, pending: itemsPending } = useAsyncData(
+    () => `location-contents:${viewKey.value}`,
     async () => {
-      if (!locationId.value) {
-        return [];
-      }
-
-      const resp = await api.items.getAll({
-        parentIds: [locationId.value],
-      });
-
-      itemListFailed.value = Boolean(resp.error);
-      if (resp.error) {
+      const target = pageContext.capture(locationId.value);
+      const result = await api.items.getAll({ parentIds: [target.id] }).catch(() => null);
+      if (!target.current()) return;
+      itemListFailed.value = !result || result.error;
+      if (!result || result.error) {
         toast.error(t("items.toast.failed_load_items"));
-        return [];
+        return;
       }
-
-      return resp.data.items;
-    },
-    {
-      watch: [locationId],
+      return result.data;
     }
   );
-  onDataRefresh(
+  const reloadContents = onDataRefresh(
     items,
     itemsPending,
     async () => {
-      const result = unwrap(await api.items.getAll({ parentIds: [locationId.value] }));
-      itemListFailed.value = false;
-      return result.items;
+      const target = pageContext.capture(locationId.value);
+      try {
+        const result = unwrap(await api.items.getAll({ parentIds: [target.id] }));
+        if (!target.current()) throw new Error("Location changed");
+        itemListFailed.value = false;
+        return result;
+      } catch (error) {
+        if (target.current()) itemListFailed.value = true;
+        throw error;
+      }
     },
-    () => locationId.value
+    () => viewKey.value
   );
 
   const detailTabs = computed(() => {
@@ -295,7 +300,7 @@
   const { selectedTab, selectTab, shareUrl } = useDetailTabs(detailTabs, "contents");
 
   async function refreshContents() {
-    await Promise.allSettled([refreshItemList(), reloadLocation()]);
+    await Promise.allSettled([reloadContents(), reloadLocation()]);
   }
 </script>
 
@@ -305,7 +310,7 @@
     <ItemDocumentDialog />
     <ItemVideoDialog />
 
-    <div v-if="location">
+    <div v-if="location && location.id === locationId && pageContext.scopeCurrent.value">
       <!-- set page title -->
       <Title>{{ location.name }}</Title>
 
@@ -325,7 +330,7 @@
             >
               <component :is="getIconComponent(location.entityType?.icon, MdiMapMarker)" class="size-7" />
             </div>
-            <div>
+            <div class="min-w-0 max-w-full">
               <Breadcrumb v-if="location?.parent">
                 <BreadcrumbList>
                   <BreadcrumbItem>
@@ -347,6 +352,10 @@
                 </Badge>
               </div>
               <div class="flex flex-wrap gap-1 text-xs">
+                <div v-if="location.assetId && location.assetId !== '000-000'" class="flex gap-1">
+                  <span>{{ $t("items.asset_id") }}</span>
+                  <span>{{ location.assetId }}</span>
+                </div>
                 <div>
                   {{ $t("global.created") }}
                   <DateTime :date="location?.createdAt" />
@@ -358,7 +367,7 @@
             </div>
             <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
               <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
-              <PageQRCode :name="location.name" :url="shareUrl" />
+              <PageQRCode :name="location.name" :url="shareUrl" :asset-id="location.assetId" />
               <Button as-child variant="outline" class="w-9 md:w-auto">
                 <NuxtLink
                   :to="{
@@ -424,7 +433,10 @@
         <TabsContent value="contents" class="space-y-4">
           <!-- Items in this location -->
           <section v-if="items && !itemListFailed">
-            <ItemViewSelectable :items="items" @refresh="refreshContents" />
+            <p v-if="items.totalPrice != null && items.items.length" class="mb-2 text-sm text-muted-foreground">
+              {{ $t("locations.list_value") }} <Currency :amount="items.totalPrice" />
+            </p>
+            <ItemViewSelectable :items="items.items" @refresh="refreshContents" />
           </section>
 
           <p v-else-if="itemListFailed" class="rounded-lg border bg-card p-4">

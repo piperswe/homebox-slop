@@ -233,6 +233,42 @@ test("fits an inventory part and undoes the fit from the Garage component panel"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+test("retries installation history and keeps selected inventory visible while searching", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const host = await serviceFixtureItem(request, headers, "Installation picker test vehicle");
+  const add = async (name: string) => {
+    const response = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1 } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()).id as string;
+  };
+  const amplifier = await add("Fixture amplifier");
+  const adapter = await add("Fixture harness adapter");
+  const path = `**/api/v1/entities/${host.id}/installations`;
+  await page.route(path, route => route.fulfill({ status: 503, json: { error: "Installation list unavailable" } }));
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${host.id}?tab=equipment`);
+  const panel = page.getByRole("region", { name: "Components", exact: true });
+  await expect(panel.getByRole("alert").filter({ hasText: "Could not load the installation history." })).toBeVisible();
+  await expect(panel.getByText("No installation history yet.")).toHaveCount(0);
+  await page.unroute(path);
+  await panel.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(panel.getByText("No installation history yet.")).toBeVisible();
+  await expect(panel.getByRole("alert").filter({ hasText: "Could not load the installation history." })).toHaveCount(0);
+
+  await panel.getByRole("button", { name: "Fit existing part" }).click();
+  const search = panel.getByLabel("Search inventory", { exact: true });
+  const partSelect = panel.getByRole("combobox", { name: "Part", exact: true });
+  const adapterSelect = panel.getByRole("combobox", { name: "Adapter item", exact: true });
+  await search.fill("Fixture amplifier");
+  await partSelect.selectOption(amplifier);
+  await search.fill("Fixture harness adapter");
+  await adapterSelect.selectOption(adapter);
+  await expect(partSelect).toHaveValue(amplifier);
+  await partSelect.selectOption(adapter);
+  await expect(adapterSelect.locator("option:checked")).toHaveText("Choose…");
+  await expect(partSelect).toHaveValue(adapter);
+});
+
 test("pull to refresh reloads Garage components and preserves an open fitment draft", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { session, headers } = await serviceSession(request);
@@ -524,7 +560,16 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   const preview = page.waitForResponse(response => response.url().endsWith("/visits/preview"));
   await page.getByRole("button", { name: "Preview effects" }).click();
   expect((await preview).ok()).toBeTruthy();
+  const dependencyPaths = ["meters", "tire-sets", "installations", "issues"];
+  const refreshed = dependencyPaths.map(path =>
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `/api/v1/entities/${item.id}/${path}` &&
+        response.request().method() === "GET"
+    )
+  );
   await page.getByRole("button", { name: "Save service record" }).click();
+  for (const response of await Promise.all(refreshed)) expect(response.ok()).toBeTruthy();
   await expect(page.getByText("Oil service fixture", { exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 
@@ -825,7 +870,7 @@ test("edits allocated operations and retains visit links when correcting the inv
 });
 
 test.describe("legacy Maintenance east of UTC", () => {
-  test.use({ timezoneId: "Australia/Sydney" });
+  test.use({ timezoneId: "Australia/Sydney", serviceWorkers: "block" });
 
   test("completes and filters an entry on the browser's local date", async ({ page, request }) => {
     const { session, headers } = await serviceSession(request, false);
@@ -835,21 +880,89 @@ test.describe("legacy Maintenance east of UTC", () => {
     });
     expect(item.ok(), await item.text()).toBeTruthy();
     const { id } = await item.json();
-    const utcDay = new Date().toISOString().slice(0, 10);
+    // Pick a local midnight that has already passed on the API server.
+    const evening = new Date();
+    evening.setUTCHours(21, 0, 0, 0);
+    if (evening.getTime() > Date.now()) evening.setUTCDate(evening.getUTCDate() - 1);
+    const utcDay = evening.toISOString().slice(0, 10);
+    const tomorrowUTC = new Date(evening);
+    tomorrowUTC.setUTCDate(tomorrowUTC.getUTCDate() + 1);
+    const localDay = tomorrowUTC.toISOString().slice(0, 10);
     const entry = await request.post(`/api/v1/entities/${id}/maintenance`, {
       headers,
       data: { name: "Local completion fixture", scheduledDate: utcDay, cost: "0" },
     });
     expect(entry.ok(), await entry.text()).toBeTruthy();
-    await page.clock.setFixedTime(new Date(`${utcDay}T21:00:00Z`));
+    await page.clock.setFixedTime(evening);
     await setSessionCookies(page, session);
     await page.goto(`/item/${id}/maintenance`);
+    const completed = page.waitForResponse(response =>
+      /\/maintenance\/[^/]+\/complete$/.test(new URL(response.url()).pathname)
+    );
     await page.getByRole("button", { name: "Complete", exact: true }).click();
+    const response = await completed;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    expect((await response.json()).completedDate).toBe(localDay);
     await expect(page.getByText("Local completion fixture")).toHaveCount(0);
     await page.getByRole("button", { name: "Completed", exact: true }).click();
     await expect(page.getByText("Local completion fixture")).toBeVisible();
     await expect(page.getByRole("button", { name: "Complete", exact: true })).toHaveCount(0);
   });
+});
+
+test("changes a package vehicle filter while retaining an unchanged retired step", async ({ page, request }) => {
+  const { session, headers } = await serviceSession(request);
+  const item = await serviceFixtureItem(request, headers, "Retired service package vehicle");
+  const garage = "/api/v1/garage";
+  const definition = {
+    key: "custom.original-package-check",
+    label: "Original workshop check",
+    component: "custom",
+    category: "custom",
+    action: "custom",
+    effect: "custom",
+  };
+  const operation = await request.post(garage + "/operations", {
+    headers,
+    data: { definition, requestKey: crypto.randomUUID() },
+  });
+  expect(operation.ok(), await operation.text()).toBeTruthy();
+  const original = await request.post(garage + "/service-packages", {
+    headers,
+    data: {
+      name: "Retired-step package",
+      steps: [{ operation: definition.key, quantity: 1 }],
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(original.ok(), await original.text()).toBeTruthy();
+  const pkg = await original.json();
+  const retire = await request.post(garage + "/operations", {
+    headers,
+    data: {
+      definition,
+      expectedRevision: (await operation.json()).revision,
+      retired: true,
+      requestKey: crypto.randomUUID(),
+    },
+  });
+  expect(retire.ok(), await retire.text()).toBeTruthy();
+
+  await setSessionCookies(page, session);
+  await page.goto(`/garage/${item.id}?tab=service`);
+  await page.getByRole("button", { name: "Providers, roles and operations", exact: true }).click();
+  await page.getByRole("button", { name: "Service packages", exact: true }).click();
+  await page.getByRole("combobox", { name: "Service package", exact: true }).selectOption(pkg.id);
+  await page.getByRole("checkbox", { name: "Automobile", exact: true }).check();
+  const save = page.waitForResponse(
+    response => response.url().endsWith(`${garage}/service-packages/${pkg.id}`) && response.request().method() === "PUT"
+  );
+  await page.getByRole("button", { name: "Save service package", exact: true }).click();
+  const updated = await save;
+  expect(updated.ok(), await updated.text()).toBeTruthy();
+  const result = await updated.json();
+  expect(result.kinds).toEqual(["automobile"]);
+  expect(result.steps).toEqual(pkg.steps);
 });
 
 test("finds Garage operations by alias and confirms package work alongside a receipt note", async ({
@@ -1377,4 +1490,67 @@ test("opens one legacy Maintenance editor for an item with children and refreshe
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(dialogs).toHaveCount(1);
   await expect(dialog.getByLabel("Entry Name")).toHaveValue("Edited once");
+});
+
+test("Garage root pulls require live results and preserve vehicles on failure", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { session, headers } = await serviceSession(request);
+  const vehicle = await serviceFixtureItem(request, headers, "Garage root pull fixture");
+  await setSessionCookies(page, session);
+  await page.goto("/garage");
+  const current = page.getByText("Garage root pull fixture", { exact: true });
+  await expect(current).toBeVisible();
+
+  const pull = () =>
+    page
+      .getByRole("main")
+      .first()
+      .evaluate(main => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        for (const [type, y] of [
+          ["touchstart", 300],
+          ["touchmove", 530],
+          ["touchend", 530],
+        ] as const) {
+          const event = new Event(type, { bubbles: true });
+          Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+          main.dispatchEvent(event);
+        }
+      });
+  let mode = "live";
+  const attempts: string[] = [];
+  await page.route(
+    url => url.pathname === "/api/v1/garage",
+    route => {
+      attempts.push(route.request().headers()["x-hb-network-only"] ?? "");
+      if (mode === "live") return route.continue();
+      if (mode === "cached") return route.fulfill({ headers: { "X-HB-Cache": "hit" }, json: { vehicles: [] } });
+      return route.fulfill({ status: 500, json: { error: "Unavailable fixture" } });
+    }
+  );
+  await serviceFixtureItem(request, headers, "Garage root fresh vehicle");
+  const fresh = page.getByText("Garage root fresh vehicle", { exact: true });
+  await expect(fresh).toHaveCount(0);
+  await pull();
+  await expect(fresh).toBeVisible();
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  mode = "cached";
+  await pull();
+  await expect.poll(() => attempts.length).toBe(2);
+  await expect(page.getByText(/Could not refresh\. Showing/)).toBeVisible();
+  await expect(current).toBeVisible();
+  mode = "failed";
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  await pull();
+  await expect.poll(() => attempts.length).toBe(3);
+  await expect(current).toBeVisible();
+  expect(attempts).toEqual(["1", "1", "1"]);
+
+  await page.goto(`/item/${vehicle.id}/edit`);
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY))
+    .toBe("contain");
+  await pull();
+  await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+  expect(attempts).toHaveLength(3);
 });

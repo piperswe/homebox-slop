@@ -95,15 +95,20 @@ describe("Garage sale confirmation", () => {
     });
     const confirm = useConfirmGarageSale();
     await expect(
-      confirm("car", "2026-03-01", {
-        status: 409,
-        data: { error: "review fitted and retained components before recording the sale" },
-      })
+      confirm(
+        "car",
+        "2026-03-01",
+        { status: 409, data: { error: "review fitted and retained components before recording the sale" } },
+        () => true
+      )
     ).resolves.toEqual({
-      garageSaleIncludes: [{ id: "fit-a", revision: 3 }],
-      garageSaleKeeps: [{ partId: "spare", revision: 2 }],
+      status: "confirmed",
+      parts: {
+        garageSaleIncludes: [{ id: "fit-a", revision: 3 }],
+        garageSaleKeeps: [{ partId: "spare", revision: 2 }],
+      },
     });
-    expect(installations).toHaveBeenCalledWith("first-collection", "assembly", "next");
+    expect(installations).toHaveBeenCalledWith("first-collection", "assembly", "next", undefined);
     expect(open).toHaveBeenCalledTimes(1);
   });
 });

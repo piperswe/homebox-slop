@@ -11,6 +11,8 @@
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
   import { Checkbox } from "@/components/ui/checkbox";
   import BaseContainer from "@/components/Base/Container.vue";
+  import { printLabelInBrowser } from "~/lib/label-printing";
+  import { downloadBlob } from "~/lib/share";
 
   // Asset ID labels: print-ahead tags for a range of asset IDs, rendered from a
   // label template. Asset IDs no item has yet get a label with just the ID and
@@ -29,9 +31,12 @@
     title: computed(() => `HomeBox | ${t("reports.label_generator.title")}`),
   });
 
-  const api = useUserApi();
-  const { templates, pending: templatesPending } = useLabelTemplates();
-  const { presets } = useLabelPresets();
+  const app = useNuxtApp();
+  const auth = useAuthContext();
+  const preferences = useViewPreferences();
+  const tenant = computed(() => preferences.value.collectionId ?? auth.user?.defaultGroupId ?? null);
+  const { templates, pending: templatesPending, error: templateError, refresh: refreshTemplates } = useLabelTemplates();
+  const { presets, pending: presetsPending, error: presetsError, refresh: refreshPresets } = useLabelPresets();
 
   const selectedTemplateId = ref<string>("");
   const selectedTemplate = computed(() => templates.value?.find(tpl => tpl.id === selectedTemplateId.value) ?? null);
@@ -44,6 +49,9 @@
     return layout ? layout.columns * layout.rows : null;
   });
 
+  const needsPreset = computed(() => Boolean(selectedTemplate.value?.preset && !selectedTemplate.value.sheetLayout));
+  const waitingForPreset = computed(() => needsPreset.value && (presetsPending.value || !!presetsError.value));
+
   const startAssetId = ref(1);
   const endAssetId = ref(30);
   const skip = ref(0);
@@ -51,80 +59,87 @@
   const showCutGuides = ref(false);
   const isRendering = ref(false);
 
-  // Default to filling the rest of one sheet when a sheet template is picked
-  watch([sheetCapacity, skip], ([capacity]) => {
-    if (capacity) {
-      endAssetId.value = startAssetId.value + Math.max(capacity - skip.value, 1) - 1;
-    }
+  const automaticEnd = ref(true);
+  const editedEnd = computed({
+    get: () => endAssetId.value,
+    set: value => {
+      automaticEnd.value = false;
+      endAssetId.value = value;
+    },
+  });
+  const maxSkip = computed(() => Math.min(MAX_RANGE, (sheetCapacity.value ?? MAX_RANGE + 1) - 1));
+  const validSkip = computed(() => Number.isInteger(skip.value) && skip.value >= 0 && skip.value <= maxSkip.value);
+  const validStart = computed(() => Number.isSafeInteger(startAssetId.value) && startAssetId.value >= 1);
+
+  watch([sheetCapacity, startAssetId, validStart, skip, validSkip], ([capacity, start, canStart, offset, canSkip]) => {
+    if (!automaticEnd.value || !capacity || !canStart || !canSkip) return;
+    endAssetId.value = start + Math.min(capacity - offset - 1, MAX_RANGE - 1, Number.MAX_SAFE_INTEGER - start);
   });
 
   const labelCount = computed(() => endAssetId.value - startAssetId.value + 1);
-
   const rangeError = computed(() => {
-    if (!Number.isInteger(startAssetId.value) || startAssetId.value < 1) {
-      return t("reports.label_generator.errors.start_invalid");
-    }
-    if (!Number.isInteger(endAssetId.value) || endAssetId.value < startAssetId.value) {
+    if (!validStart.value) return t("reports.label_generator.errors.start_invalid");
+    if (!validSkip.value) return t("reports.label_generator.errors.skip_invalid", { max: maxSkip.value });
+    if (!Number.isSafeInteger(endAssetId.value) || endAssetId.value < startAssetId.value) {
       return t("reports.label_generator.errors.end_before_start");
     }
-    if (labelCount.value > MAX_RANGE) {
-      return t("reports.label_generator.errors.too_many", { max: MAX_RANGE });
-    }
-    if (!Number.isInteger(skip.value) || skip.value < 0) {
-      return t("reports.label_generator.errors.skip_invalid");
-    }
+    if (labelCount.value > MAX_RANGE) return t("reports.label_generator.errors.too_many", { max: MAX_RANGE });
     return null;
   });
 
-  const canGenerate = computed(() => !!selectedTemplateId.value && !rangeError.value && !isRendering.value);
+  const canGenerate = computed(
+    () => !!selectedTemplate.value && !waitingForPreset.value && !rangeError.value && !isRendering.value
+  );
 
-  async function renderPDF(): Promise<Blob | null> {
-    if (!canGenerate.value) return null;
+  let activeRequest: AbortController | undefined;
 
+  function cancelRender() {
+    activeRequest?.abort();
+    activeRequest = undefined;
+    isRendering.value = false;
+  }
+
+  watch([tenant, () => auth.sessionVersion], cancelRender, { flush: "sync" });
+  onScopeDispose(cancelRender);
+
+  async function generate(action: "download" | "print") {
+    if (!canGenerate.value) return;
+    const id = selectedTemplateId.value;
+    const collection = tenant.value;
+    const body = {
+      startAssetId: startAssetId.value,
+      endAssetId: endAssetId.value,
+      skipLabels: skip.value,
+      format: "pdf" as const,
+      pageSize: pageSize.value,
+      showCutGuides: showCutGuides.value,
+    };
+    const request = new AbortController();
+    activeRequest = request;
     isRendering.value = true;
-    try {
-      return await api.labelTemplates.renderAssets(selectedTemplateId.value, {
-        startAssetId: startAssetId.value,
-        endAssetId: endAssetId.value,
-        skipLabels: skip.value,
-        format: "pdf",
-        pageSize: pageSize.value,
-        showCutGuides: showCutGuides.value,
-      });
-    } catch {
-      toast.error(t("components.label_template.toast.render_failed"));
-      return null;
-    } finally {
-      isRendering.value = false;
+    async function render() {
+      const api = await app.runWithContext(() => useUserApi(collection));
+      request.signal.throwIfAborted();
+      const blob = await api.labelTemplates.renderAssets(id, body, request.signal);
+      request.signal.throwIfAborted();
+      return blob;
     }
-  }
-
-  async function handleDownload() {
-    const blob = await renderPDF();
-    if (!blob) return;
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `asset-labels-${startAssetId.value}-${endAssetId.value}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    toast.success(t("components.label_template.toast.downloaded"));
-  }
-
-  async function handlePrint() {
-    const blob = await renderPDF();
-    if (!blob) return;
-
-    const url = URL.createObjectURL(blob);
-    const printWindow = window.open(url, "_blank");
-    if (printWindow) {
-      printWindow.onload = () => {
-        printWindow.print();
-      };
+    try {
+      if (action === "download") {
+        const blob = await render();
+        if (request.signal.aborted) return;
+        downloadBlob(blob, `asset-labels-${body.startAssetId}-${body.endAssetId}.pdf`);
+        toast.success(t("components.label_template.toast.downloaded"));
+      } else if (!(await printLabelInBrowser(render)) && !request.signal.aborted) {
+        toast.error(t("components.label_template.toast.render_failed"));
+      }
+    } catch {
+      if (!request.signal.aborted) toast.error(t("components.label_template.toast.render_failed"));
+    } finally {
+      if (activeRequest === request) {
+        activeRequest = undefined;
+        isRendering.value = false;
+      }
     }
   }
 </script>
@@ -143,6 +158,10 @@
       </CardHeader>
       <CardContent>
         <div v-if="templatesPending" class="text-muted-foreground">{{ $t("global.loading") }}</div>
+        <div v-else-if="templateError" class="space-y-2" role="alert">
+          <p>{{ $t("reports.label_generator.errors.templates_load_failed") }}</p>
+          <Button variant="outline" @click="refreshTemplates()">{{ $t("global.retry") }}</Button>
+        </div>
         <div v-else-if="!templates || templates.length === 0" class="text-muted-foreground">
           {{ $t("pages.label_templates.batch.no_templates") }}
           <NuxtLink to="/label-templates" class="text-primary underline">
@@ -161,7 +180,12 @@
               </SelectItem>
             </SelectContent>
           </Select>
-          <p v-if="sheetCapacity" class="text-sm text-muted-foreground">
+          <p v-if="needsPreset && presetsPending" class="text-sm">{{ $t("global.loading") }}</p>
+          <div v-else-if="needsPreset && presetsError" class="space-y-2" role="alert">
+            <p>{{ $t("reports.label_generator.errors.presets_load_failed") }}</p>
+            <Button variant="outline" @click="refreshPresets()">{{ $t("global.retry") }}</Button>
+          </div>
+          <p v-else-if="sheetCapacity" class="text-sm text-muted-foreground">
             {{ $t("reports.label_generator.sheet_capacity", { count: sheetCapacity }) }}
           </p>
         </div>
@@ -181,11 +205,11 @@
           </div>
           <div class="space-y-2">
             <Label for="endAssetId">{{ $t("reports.label_generator.asset_end") }}</Label>
-            <Input id="endAssetId" v-model.number="endAssetId" type="number" min="1" step="1" />
+            <Input id="endAssetId" v-model.number="editedEnd" type="number" min="1" step="1" />
           </div>
           <div class="space-y-2">
             <Label for="skip">{{ $t("reports.label_generator.skip_first_labels") }}</Label>
-            <Input id="skip" v-model.number="skip" type="number" min="0" step="1" />
+            <Input id="skip" v-model.number="skip" type="number" min="0" :max="maxSkip" step="1" />
           </div>
         </div>
         <p v-if="rangeError" class="text-sm text-destructive">{{ rangeError }}</p>
@@ -218,12 +242,12 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <Button :disabled="!canGenerate" @click="handleDownload">
+          <Button :disabled="!canGenerate" @click="generate('download')">
             <MdiLoading v-if="isRendering" class="mr-2 size-4 animate-spin" />
             <MdiDownload v-else class="mr-2 size-4" />
             {{ $t("reports.label_generator.download_pdf") }}
           </Button>
-          <Button variant="outline" :disabled="!canGenerate" @click="handlePrint">
+          <Button variant="outline" :disabled="!canGenerate" @click="generate('print')">
             <MdiPrinter class="mr-2 size-4" />
             {{ $t("reports.label_generator.print_pdf") }}
           </Button>

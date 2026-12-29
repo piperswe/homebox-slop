@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -65,6 +66,20 @@ func (s *IOSheet) validateImportHeaders() error {
 // HasQuantity reports whether the imported row supplied a quantity, including zero.
 func (s *IOSheet) HasQuantity(index int) bool {
 	return index >= 0 && index < len(s.quantityProvided) && s.quantityProvided[index]
+}
+
+// RetainRows keeps parsed rows and their parallel cell metadata together.
+func (s *IOSheet) RetainRows(keep func(int) bool) {
+	n := 0
+	for i := range s.Rows {
+		if keep(i) {
+			s.Rows[n], s.cells[n], s.quantityProvided[n] = s.Rows[i], s.cells[i], s.quantityProvided[i]
+			n++
+		}
+	}
+	s.Rows = s.Rows[:n]
+	s.cells = s.cells[:n]
+	s.quantityProvided = s.quantityProvided[:n]
 }
 
 func (s *IOSheet) indexHeaders() {
@@ -214,6 +229,10 @@ func (s *IOSheet) Read(data io.Reader) error {
 			} else {
 				ptrField.Set(reflect.ValueOf(v))
 			}
+		}
+
+		if err := s.readPreciseNames(row, i+2, &rowData); err != nil {
+			return err
 		}
 
 		// Older standard exports identify locations by the entity URL.
@@ -516,6 +535,8 @@ func (s *IOSheet) ReadItems(ctx context.Context, entities []repo.EntityOut, gid 
 		s.headers = append(s.headers, primaryCSVTag(tag))
 	}
 
+	s.headers = append(s.headers, CSVLocationPathJSON, CSVTagsJSON)
+
 	// Repeated columns retain the original field name. The importer already
 	// reads custom fields by column position, ignoring unused cells.
 	for _, name := range customHeaders {
@@ -605,6 +626,26 @@ func (s *IOSheet) CSV() ([][]string, error) {
 			memcsv[rowIdx][col] = v
 		}
 
+		for _, cell := range []struct {
+			header string
+			names  []string
+			legacy []string
+		}{
+			{CSVLocationPathJSON, row.Location, parseLocationString(row.Location.String())},
+			{CSVTagsJSON, row.TagStr, parseTagString(row.TagStr.String())},
+		} {
+			if slices.Equal(cell.names, cell.legacy) {
+				continue
+			}
+			if col, ok := s.GetColumn(cell.header); ok {
+				encoded, err := writeCSVNames(cell.names)
+				if err != nil {
+					return nil, fmt.Errorf("%w: CSV row %d %s: %w", ErrInvalidCSV, rowIdx+1, cell.header, err)
+				}
+				memcsv[rowIdx][col] = encoded
+			}
+		}
+
 		clear(fieldPositions)
 		for _, f := range row.Fields {
 			header := customFieldHeader(f)
@@ -620,4 +661,26 @@ func (s *IOSheet) CSV() ([][]string, error) {
 	}
 
 	return memcsv, nil
+}
+
+func (s *IOSheet) readPreciseNames(raw []string, rowNumber int, row *ExportCSVRow) error {
+	if col, ok := s.GetColumn(CSVLocationPathJSON); ok {
+		names, err := readCSVNames(raw[col])
+		if err != nil {
+			return fmt.Errorf("%w: CSV row %d %s: %w", ErrInvalidCSV, rowNumber, CSVLocationPathJSON, err)
+		}
+		if names != nil {
+			row.Location = names
+		}
+	}
+	if col, ok := s.GetColumn(CSVTagsJSON); ok {
+		names, err := readCSVNames(raw[col])
+		if err != nil {
+			return fmt.Errorf("%w: CSV row %d %s: %w", ErrInvalidCSV, rowNumber, CSVTagsJSON, err)
+		}
+		if names != nil {
+			row.TagStr = lo.Uniq(names)
+		}
+	}
+	return nil
 }

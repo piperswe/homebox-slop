@@ -16,6 +16,7 @@ export type StoredUpload = {
 
 export type FinishedBatch = {
   itemId: string;
+  needsRefresh: boolean;
   /** The edit form that started the batch and saves itself afterwards. */
   form?: symbol;
 };
@@ -194,10 +195,9 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
   const progress = reactive({ current: 0, total: 0 });
   const stored = shallowRef<StoredUpload | null>(null);
   const finished = shallowRef<FinishedBatch | null>(null);
-  const removed = shallowRef<{ attachmentId: string } | null>(null);
+  const removed = shallowRef<ReadonlySet<string>>(new Set());
   const maxUploadMB = ref<number | null>(null);
   const history: StoredUpload[] = [];
-  const removedIds = new Set<string>();
 
   onMounted(async () => {
     try {
@@ -236,9 +236,9 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
       const result = await uploadBatch<EntityOut & AttachmentUploadOutcome>(files, category, {
         send: (file, type) => sendWithDuplicateChoice(id, file, type, { customCategoryId }),
         maxUploadMB: maxUploadMB.value,
-        onStored: entity => {
-          const attachment = entity.attachments.find(attachment => attachment.id === entity.attachmentId);
-          if (attachment) {
+        onStored: (entity, attachmentId) => {
+          const attachment = entity.attachments.find(a => a.id === attachmentId);
+          if (attachment && entity.id === id && !removed.value.has(attachmentId)) {
             stored.value = { seq: history.length + 1, itemId: id, attachment };
             history.push(stored.value);
           }
@@ -250,34 +250,33 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
         toast.error(t(`components.item.upload_controls.failure.${reason}`, { name, limit: maxUploadMB.value ?? 0 }));
       }
 
-      if (!deferFinish) finishBatch(id, result.uploaded, result.reused ?? 0, form);
+      if (!deferFinish) finishBatch(id, result.uploaded, result.reused ?? 0, form, result.needsRefresh);
       return result;
     } finally {
       busy.value = false;
     }
   }
 
-  function finishBatch(id: string, uploaded: number, reused: number, form?: symbol) {
+  function finishBatch(id: string, uploaded: number, reused: number, form?: symbol, needsRefresh = false) {
     if (id !== itemId.value) return;
     if (reused) toast.info(t("attachment_catalog.already_attached"));
     if (uploaded) toast.success(t("items.toast.attachment_uploaded"));
-    if (uploaded || reused) finished.value = { itemId: id, form };
+    if (uploaded || reused) finished.value = { itemId: id, form, needsRefresh };
   }
 
   /** Tells whichever tab is mounted that an attachment is gone. */
   function remove(attachmentId: string) {
-    removedIds.add(attachmentId);
-    removed.value = { attachmentId };
+    removed.value = new Set([...removed.value, attachmentId]);
   }
 
   /** Uploads newer than `seq`, for a page whose data was fetched before them. */
   function storedSince(seq: number, forItem: string): ItemAttachment[] {
     return history
-      .filter(entry => entry.seq > seq && entry.itemId === forItem && !removedIds.has(entry.attachment.id))
+      .filter(entry => entry.seq > seq && entry.itemId === forItem && !removed.value.has(entry.attachment.id))
       .map(entry => entry.attachment);
   }
 
-  const withoutRemoved = (attachments: ItemAttachment[]) => attachments.filter(a => !removedIds.has(a.id));
+  const withoutRemoved = (attachments: ItemAttachment[]) => attachments.filter(a => !removed.value.has(a.id));
 
   async function addLink(url: string, title: string, type: string, customCategoryId?: string) {
     if (readOnly.value || busy.value) return false;
@@ -306,7 +305,7 @@ export function useAttachmentUploader(itemId: Ref<string>, entityKind: "item" | 
     progress,
     stored,
     finished,
-    removed,
+    removed: readonly(removed),
     maxUploadMB,
     upload,
     finishBatch,

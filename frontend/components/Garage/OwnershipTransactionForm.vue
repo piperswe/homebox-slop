@@ -26,7 +26,13 @@
   const owner = session.value;
   const gid = props.report.groupId;
   const id = props.itemId;
-  const current = () => owner === session.value && gid === tenant.value && !readOnly.value;
+  const current = () =>
+    owner === session.value &&
+    gid === tenant.value &&
+    !readOnly.value &&
+    gid === props.report.groupId &&
+    id === props.itemId &&
+    !controller.signal.aborted;
   const version = props.report.itemUpdatedAt;
   const existing = props.report.disposition;
   const isDisposition = props.kind === "disposition";
@@ -61,19 +67,49 @@
   const busy = ref(false);
   const error = ref("");
   const checklist = ref<GarageSaleChecklist>();
+  const checklistLoading = ref(false);
+  const checklistError = ref("");
+  type SaveResult = { error: boolean; status: number };
+  const retryConfirmed = shallowRef<() => Promise<SaveResult>>();
   const requestKey = crypto.randomUUID();
   const controller = new AbortController();
   const exponent = props.valuation?.price.currencyExponent ?? props.report.currencyExponent;
 
-  onMounted(async () => {
-    if (!needsReview) return;
-    const result = await garageRequest(api.garage.saleChecklist(gid, id, controller.signal), controller.signal);
-    if (!result || !current()) return;
-    if (result.error) error.value = t("ownership.load_error");
-    else if (String(result.data.updatedAt) !== String(version)) error.value = t("ownership.reload");
-    else checklist.value = result.data;
-  });
+  async function loadChecklist() {
+    if (!needsReview || !current() || checklistLoading.value) return;
+    checklistLoading.value = true;
+    checklistError.value = "";
+    try {
+      const result = await garageRequest(api.garage.saleChecklist(gid, id, controller.signal), controller.signal);
+      if (!result || !current()) return;
+      if (result.error) checklistError.value = t("ownership.load_error");
+      else if (String(result.data.updatedAt) !== String(version)) checklistError.value = t("ownership.reload");
+      else checklist.value = result.data;
+    } catch {
+      if (current()) checklistError.value = t("ownership.load_error");
+    } finally {
+      checklistLoading.value = false;
+    }
+  }
+
+  onMounted(loadChecklist);
   onBeforeUnmount(() => controller.abort());
+
+  async function reviewedWrite<Response extends SaveResult & { data: unknown }>(
+    day: string,
+    write: (
+      parts?: Extract<Awaited<ReturnType<typeof confirmGarageSale>>, { status: "confirmed" }>["parts"]
+    ) => Promise<Response>
+  ) {
+    const preliminary = await write();
+    if (!current()) return;
+    const review = await confirmGarageSale(id, day, preliminary, current, controller.signal);
+    if (review.status === "unneeded") return preliminary;
+    if (review.status === "unavailable") error.value = t("ownership.load_error");
+    if (review.status !== "confirmed" || !current()) return;
+    retryConfirmed.value = () => write(review.parts);
+    return await retryConfirmed.value();
+  }
 
   async function save() {
     if (busy.value || !current() || !version || (needsReview && (!checklist.value || !reviewSale.value))) return;
@@ -81,8 +117,10 @@
     error.value = "";
     try {
       const amountMinor = minorUnits(amount.value, exponent, locale.value);
-      let result: { error: boolean; status: number };
-      if (props.kind === "valuation") {
+      let result: SaveResult | undefined;
+      if (retryConfirmed.value) {
+        result = await retryConfirmed.value();
+      } else if (props.kind === "valuation") {
         if (amountMinor == null) throw new Error(t("ownership.save_error"));
         result = await api.garage.saveValuation(
           gid,
@@ -109,14 +147,12 @@
           reviewDisposition: reviewSale.value,
           requestKey,
         };
-        const transaction = await api.garage.saveDisposition(gid, id, input, controller.signal);
-        result = transaction;
-        if (precision.value === GarageDispositionPrecision.DispositionDay && current() && !controller.signal.aborted) {
-          const parts = await confirmGarageSale(id, dispositionDate.value, transaction);
-          if (parts && current() && !controller.signal.aborted) {
-            result = await api.garage.saveDisposition(gid, id, { ...input, ...parts }, controller.signal);
-          }
-        }
+        result =
+          precision.value === GarageDispositionPrecision.DispositionDay
+            ? await reviewedWrite(dispositionDate.value, parts =>
+                api.garage.saveDisposition(gid, id, { ...input, ...parts }, controller.signal)
+              )
+            : await api.garage.saveDisposition(gid, id, input, controller.signal);
       } else {
         const kind = props.kind;
         const input = {
@@ -126,22 +162,15 @@
           reviewSale: reviewSale.value,
           requestKey,
         };
-        const transaction = await api.garage.saveOwnershipTransaction(gid, id, kind, input, controller.signal);
-        result = transaction;
-        if (kind === "sale" && current() && !controller.signal.aborted) {
-          const parts = await confirmGarageSale(id, input.date, transaction);
-          if (parts && current() && !controller.signal.aborted) {
-            result = await api.garage.saveOwnershipTransaction(
-              gid,
-              id,
-              kind,
-              { ...input, ...parts },
-              controller.signal
-            );
-          }
-        }
+        result =
+          kind === "sale"
+            ? await reviewedWrite(input.date, parts =>
+                api.garage.saveOwnershipTransaction(gid, id, kind, { ...input, ...parts }, controller.signal)
+              )
+            : await api.garage.saveOwnershipTransaction(gid, id, kind, input, controller.signal);
       }
-      if (!current() || controller.signal.aborted) return;
+      if (!current() || !result) return;
+      if (result.status < 500) retryConfirmed.value = undefined;
       if (result.error) error.value = result.status === 409 ? t("ownership.reload") : t("ownership.save_error");
       else emit("saved");
     } catch {
@@ -180,7 +209,7 @@
 <template>
   <form class="space-y-4 rounded-lg border p-4" @submit.prevent="save">
     <h3 class="font-semibold">{{ t(`ownership.record_${kind}`) }}</h3>
-    <fieldset :disabled="busy" class="grid gap-3 sm:grid-cols-2">
+    <fieldset :disabled="busy || !!retryConfirmed" class="grid gap-3 sm:grid-cols-2">
       <template v-if="isDisposition">
         <label class="grid gap-1 text-sm">
           {{ t("ownership.disposition.type") }}
@@ -245,8 +274,14 @@
         <Input v-model="source" maxlength="255" required />
       </label>
       <template v-if="needsReview">
-        <p v-if="!checklist && !error" role="status" class="text-sm sm:col-span-2">
+        <p v-if="checklistLoading" role="status" class="text-sm sm:col-span-2">
           {{ t("ownership.loading") }}
+        </p>
+        <p v-if="checklistError" role="alert" class="text-sm text-destructive sm:col-span-2">
+          {{ checklistError }}
+          <Button type="button" variant="ghost" size="sm" @click="loadChecklist">{{
+            t("components.overview.retry")
+          }}</Button>
         </p>
         <div v-if="checklist" class="space-y-2 rounded border p-3 sm:col-span-2">
           <h4 class="font-medium">
@@ -296,12 +331,12 @@
         v-if="isDisposition && existing"
         type="button"
         variant="outline"
-        :disabled="busy || !confirmClear"
+        :disabled="busy || !!retryConfirmed || !confirmClear"
         @click="clearDisposition"
       >
         {{ t("ownership.disposition.clear") }}
       </Button>
-      <Button type="button" variant="outline" @click="emit('close')">{{ t("global.cancel") }}</Button>
+      <Button type="button" variant="outline" :disabled="busy" @click="emit('close')">{{ t("global.cancel") }}</Button>
     </div>
   </form>
 </template>

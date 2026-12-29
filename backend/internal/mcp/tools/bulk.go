@@ -65,7 +65,40 @@ func errorCodeFrom(err error) (string, bool) {
 	if errors.As(err, &se) {
 		return se.Code, se.Code == errCodeConflict
 	}
+	var fields validate.FieldErrors
+	switch {
+	case errors.Is(err, repo.ErrInvalidEntityUpdateReference), errors.As(err, &fields):
+		return errCodeValidation, false
+	case ent.IsNotFound(err):
+		return errCodeNotFound, false
+	}
 	return errCodeError, false
+}
+
+func batchMutationError(index int, id uuid.UUID, err error) bulkItemResult {
+	code, conflict := errorCodeFrom(err)
+	status := errCodeError
+	if conflict {
+		status = errCodeConflict
+	}
+	return bulkItemResult{Index: index, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()}
+}
+
+func batchItemMutation(sc services.Context, env *Env, index int, existing repo.EntityOut, upd repo.EntityUpdate, dryRun bool, previewStatus, successStatus string) bulkItemResult {
+	row := bulkItemResult{Index: index, ID: existing.ID.String(), AssetID: existing.AssetID.String(), Status: previewStatus}
+	if dryRun {
+		if err := env.Repos.Entities.PreviewUpdateByGroupVersioned(sc.Context, sc.GID, upd, existing.UpdatedAt); err != nil {
+			return batchMutationError(index, existing.ID, versionConflict(err))
+		}
+		return row
+	}
+	saved, err := updateVersionedItem(sc.Context, env, sc.GID, existing, upd)
+	if err != nil {
+		return batchMutationError(index, existing.ID, err)
+	}
+	row.AssetID = saved.AssetID.String()
+	row.Status = successStatus
+	return row
 }
 
 func batchCreateItem(sc services.Context, env *Env, index int, args map[string]any, dryRun bool) bulkItemResult {
@@ -157,7 +190,7 @@ func applyExtendedItemArgs(args map[string]any, existing repo.EntityOut, upd *re
 		}
 	}
 	if err := applyItemUpdate(clean, existing, upd); err != nil {
-		return err
+		return NewStructuredError(errCodeValidation, err.Error())
 	}
 
 	// Explicit null on estimatedMarketValue clears it to nil (distinct from 0).
@@ -202,6 +235,23 @@ func applyExtendedItemArgs(args map[string]any, existing repo.EntityOut, upd *re
 	return validate.Check(upd)
 }
 
+func formatBatchEntityView(e repo.EntityOut, byID map[uuid.UUID]repo.EntityOut, view string) map[string]any {
+	if view == "full" {
+		if location := effectiveLocation(byID, e); location != nil {
+			// The single-item response only loads the location's type edge.
+			summary := location.EntitySummary
+			summary.Parent, summary.Location = nil, nil
+			summary.ImageID, summary.ThumbnailId = nil, nil
+			summary.Tags = []repo.TagSummary{}
+			e.Location = &summary
+		}
+		if location, ok := overrideLocation(byID, e); ok {
+			e.LocationID = &location.ID
+		}
+	}
+	return formatEntityView(e, byID, view, nil)
+}
+
 func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool registration
 	return []ToolDef{
 		{
@@ -220,8 +270,14 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					return nil, err
 				}
 				maxItems := env.maxBulkItems()
-				ids := getStringSlice(args, "ids")
-				assetIDs := getStringSlice(args, "assetIds")
+				ids, err := getStringSlice(args, "ids")
+				if err != nil {
+					return nil, err
+				}
+				assetIDs, err := getStringSlice(args, "assetIds")
+				if err != nil {
+					return nil, err
+				}
 				if len(ids)+len(assetIDs) == 0 {
 					return nil, NewStructuredError(errCodeValidation, "provide at least one entry in ids or assetIds")
 				}
@@ -265,7 +321,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						ID:      entOut.ID.String(),
 						AssetID: entOut.AssetID.String(),
 						Status:  "ok",
-						Item:    formatEntityView(entOut, byID, view, nil),
+						Item:    formatBatchEntityView(entOut, byID, view),
 					})
 					idx++
 				}
@@ -293,7 +349,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						ID:      entOut.ID.String(),
 						AssetID: entOut.AssetID.String(),
 						Status:  "ok",
-						Item:    formatEntityView(entOut, byID, view, nil),
+						Item:    formatBatchEntityView(entOut, byID, view),
 					})
 					idx++
 				}
@@ -310,7 +366,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyItems: map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"name":                               propStr("Item name (required)"),
 							keyDescription:                       propStr(""),
@@ -377,7 +434,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"updates": map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"id":                                 propSafeID("Entity UUID"),
 							keyIfUpdatedAt:                       propStr("Optional optimistic concurrency precondition (RFC3339)"),
@@ -448,11 +506,11 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					}
 					existing, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, id)
 					if err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeNotFound, Error: err.Error()})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
 					if err := checkIfUpdatedAt(m, existing.UpdatedAt); err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeConflict, Code: errCodeConflict, Conflict: true, Error: err.Error()})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
 					upd, err := existing.AsUpdate()
@@ -461,25 +519,10 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						continue
 					}
 					if err := applyExtendedItemArgs(m, existing, &upd); err != nil {
-						code, conf := errorCodeFrom(err)
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: code, Conflict: conf, Error: err.Error()})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
-					if dryRun {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), AssetID: existing.AssetID.String(), Status: "would_update"})
-						continue
-					}
-					saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
-					if err != nil {
-						code, conflict := errorCodeFrom(err)
-						status := errCodeError
-						if conflict {
-							status = errCodeConflict
-						}
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
-						continue
-					}
-					results = append(results, bulkItemResult{Index: i, ID: saved.ID.String(), AssetID: saved.AssetID.String(), Status: "updated"})
+					results = append(results, batchItemMutation(sc, env, i, existing, upd, dryRun, "would_update", "updated"))
 				}
 				return summarizeBulkResults(dryRun, maxItems, results), nil
 			},
@@ -622,25 +665,12 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						return nil, NewStructuredError(errCodeNotFound, fmt.Sprintf("locationId %s is not a valid location in current group", locID))
 					}
 				}
-				allEnts, err := env.Repos.Entities.GetAll(ctx, sc.GID)
-				if err != nil {
-					return nil, err
-				}
-				byID := indexEntities(allEnts)
 
 				results := make([]bulkItemResult, 0, len(ids))
 				for i, id := range ids {
 					existing, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, id)
 					if err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeNotFound, Error: "entity not found"})
-						continue
-					}
-					if parentID == id || (parentID != uuid.Nil && isUnder(byID, byID[parentID], id)) {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeValidation, Error: "an entity cannot be placed inside itself or something it contains"})
-						continue
-					}
-					if dryRun {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "would_move"})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
 					upd, err := existing.AsUpdate()
@@ -659,18 +689,7 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeValidation, Error: err.Error()})
 						continue
 					}
-					if _, err := updateVersionedItem(ctx, env, sc.GID, existing, upd); err != nil {
-						code, conflict := errorCodeFrom(err)
-						status := errCodeError
-						if conflict {
-							status = errCodeConflict
-						} else if code == errCodeError {
-							code = errCodeValidation
-						}
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
-						continue
-					}
-					results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "moved"})
+					results = append(results, batchItemMutation(sc, env, i, existing, upd, dryRun, "would_move", "moved"))
 				}
 				return summarizeBulkResults(dryRun, maxItems, results), nil
 			},
@@ -685,7 +704,8 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"entries": map[string]any{
 					"type": schemaTypeArray,
 					keyItems: map[string]any{
-						"type": schemaTypeObject,
+						"type":                        schemaTypeObject,
+						schemaKeyAdditionalProperties: false,
 						schemaKeyProperties: map[string]any{
 							"id":                                 propSafeID("Entity UUID"),
 							keyIfUpdatedAt:                       propStr("Optional optimistic concurrency precondition (RFC3339)"),
@@ -726,11 +746,11 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 					}
 					existing, err := env.Repos.Entities.GetOneByGroup(ctx, sc.GID, id)
 					if err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: errCodeNotFound, Error: err.Error()})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
 					if err := checkIfUpdatedAt(m, existing.UpdatedAt); err != nil {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeConflict, Code: errCodeConflict, Conflict: true, Error: err.Error()})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
 					upd, err := existing.AsUpdate()
@@ -739,25 +759,10 @@ func bulkTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 						continue
 					}
 					if err := applyExtendedItemArgs(m, existing, &upd); err != nil {
-						code, conf := errorCodeFrom(err)
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: errCodeError, Code: code, Conflict: conf, Error: err.Error()})
+						results = append(results, batchMutationError(i, id, err))
 						continue
 					}
-					if dryRun {
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: "would_update"})
-						continue
-					}
-					saved, err := updateVersionedItem(ctx, env, sc.GID, existing, upd)
-					if err != nil {
-						code, conflict := errorCodeFrom(err)
-						status := errCodeError
-						if conflict {
-							status = errCodeConflict
-						}
-						results = append(results, bulkItemResult{Index: i, ID: id.String(), Status: status, Code: code, Conflict: conflict, Error: err.Error()})
-						continue
-					}
-					results = append(results, bulkItemResult{Index: i, ID: saved.ID.String(), AssetID: saved.AssetID.String(), Status: "updated"})
+					results = append(results, batchItemMutation(sc, env, i, existing, upd, dryRun, "would_update", "updated"))
 				}
 				return summarizeBulkResults(dryRun, maxItems, results), nil
 			},

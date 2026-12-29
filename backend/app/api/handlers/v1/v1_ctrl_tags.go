@@ -72,7 +72,7 @@ func (ctrl *V1Controller) HandleTagDelete() errchain.HandlerFunc {
 	fn := func(r *http.Request, ID uuid.UUID) (any, error) {
 		auth := services.NewContext(r.Context())
 		err := ctrl.repo.Tags.DeleteByGroup(auth, auth.GID, ID)
-		return nil, err
+		return nil, tagError(err)
 	}
 
 	return adapters.CommandID("id", fn, http.StatusNoContent)

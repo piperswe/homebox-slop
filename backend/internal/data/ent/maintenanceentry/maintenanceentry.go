@@ -31,6 +31,12 @@ const (
 	FieldDescription = "description"
 	// FieldCost holds the string denoting the cost field in the database.
 	FieldCost = "cost"
+	// FieldEstimatedCost holds the string denoting the estimated_cost field in the database.
+	FieldEstimatedCost = "estimated_cost"
+	// FieldActualCost holds the string denoting the actual_cost field in the database.
+	FieldActualCost = "actual_cost"
+	// FieldLegacyCostStatus holds the string denoting the legacy_cost_status field in the database.
+	FieldLegacyCostStatus = "legacy_cost_status"
 	// EdgeEntity holds the string denoting the entity edge name in mutations.
 	EdgeEntity = "entity"
 	// Table holds the table name of the maintenanceentry in the database.
@@ -55,6 +61,9 @@ var Columns = []string{
 	FieldName,
 	FieldDescription,
 	FieldCost,
+	FieldEstimatedCost,
+	FieldActualCost,
+	FieldLegacyCostStatus,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -80,6 +89,8 @@ var (
 	DescriptionValidator func(string) error
 	// DefaultCost holds the default value on creation for the "cost" field.
 	DefaultCost float64
+	// DefaultLegacyCostStatus holds the default value on creation for the "legacy_cost_status" field.
+	DefaultLegacyCostStatus string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -130,6 +141,21 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByCost orders the results by the cost field.
 func ByCost(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCost, opts...).ToFunc()
+}
+
+// ByEstimatedCost orders the results by the estimated_cost field.
+func ByEstimatedCost(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEstimatedCost, opts...).ToFunc()
+}
+
+// ByActualCost orders the results by the actual_cost field.
+func ByActualCost(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActualCost, opts...).ToFunc()
+}
+
+// ByLegacyCostStatus orders the results by the legacy_cost_status field.
+func ByLegacyCostStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLegacyCostStatus, opts...).ToFunc()
 }
 
 // ByEntityField orders the results by entity field.

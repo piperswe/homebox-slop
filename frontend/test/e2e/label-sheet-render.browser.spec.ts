@@ -20,14 +20,15 @@ test("PNG sheet endpoints retain all selected labels and honor skipped slots", a
   const headers = { Authorization: token.startsWith("Bearer") ? token : `Bearer ${token}` };
   const templates: string[] = [];
   const locations: string[] = [];
-  async function createTemplate(contentSource: "asset_id" | "name", sheet: boolean) {
+  async function createTemplate(contentSource: "asset_id" | "name", sheet: boolean, rotatedPreset = false) {
     const response = await request.post("/api/v1/label-templates", {
       headers,
       data: {
         name: `PNG sheet regression ${contentSource} ${sheet} ${Date.now()}`,
         description: "",
-        width: 30,
-        height: 20,
+        width: rotatedPreset ? 25.4 : 30,
+        height: rotatedPreset ? 66.7 : 20,
+        ...(rotatedPreset ? { preset: "avery_5160", offsetX: 1, offsetY: 2 } : {}),
         dpi: 180,
         outputFormat: "png",
         isShared: false,
@@ -62,7 +63,7 @@ test("PNG sheet endpoints retain all selected labels and honor skipped slots", a
           : {}),
       },
     });
-    expect(response.ok()).toBeTruthy();
+    expect(response.ok(), await response.text()).toBeTruthy();
     const { id } = (await response.json()) as { id: string };
     templates.push(id);
     return id;
@@ -70,7 +71,7 @@ test("PNG sheet endpoints retain all selected labels and honor skipped slots", a
 
   async function decode(path: string, data: object) {
     const response = await request.post(path, { headers, data });
-    expect(response.ok()).toBeTruthy();
+    expect(response.ok(), await response.text()).toBeTruthy();
     return (
       await readBarcodes(new Uint8Array(await response.body()), {
         formats: ["QRCode"],
@@ -108,6 +109,32 @@ test("PNG sheet endpoints retain all selected labels and honor skipped slots", a
       });
       expect(created.ok()).toBeTruthy();
       locations.push((await created.json()).id);
+    }
+    const rotated = await createTemplate("asset_id", false, true);
+    const rotatedCodes = await decode(`/api/v1/label-templates/${rotated}/render-assets`, {
+      ...body,
+      endAssetId: 103,
+      skipLabels: 2,
+    });
+    expect(rotatedCodes.map(result => result.text).sort()).toEqual(["000-101", "000-102", "000-103"]);
+    expect(rotatedCodes.find(result => result.text === "000-101")!.position.topLeft.x).toBeGreaterThan(1700);
+    expect(rotatedCodes.find(result => result.text === "000-102")!.position.topLeft.y).toBeGreaterThan(400);
+    const renderPath = `/api/v1/label-templates/${rotated}/render`;
+    for (const [previewDimensions, expected] of [
+      [undefined, [180, 472]],
+      [{ width: 30, height: 80, dpi: 180 }, [212, 566]],
+    ] as const) {
+      const png = await request.post(renderPath, {
+        headers,
+        data: {
+          format: "png",
+          itemIds: [locations[0]],
+          ...(previewDimensions ? { previewDimensions, canvasData: JSON.stringify({ objects: [] }) } : {}),
+        },
+      });
+      expect(png.ok(), await png.text()).toBeTruthy();
+      const bytes = await png.body();
+      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(expected);
     }
     const locationCodes = await decode(`/api/v1/label-templates/${names}/render-locations`, {
       locationIds: locations,

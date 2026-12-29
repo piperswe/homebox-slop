@@ -40,9 +40,9 @@
   }
 
   function toPx(value: string): number | null {
-    const n = parseFloat(value);
-    if (Number.isNaN(n)) return null;
-    return n * pxPerUnit.value;
+    if (!value.trim()) return null;
+    const px = Number(value) * pxPerUnit.value;
+    return Number.isFinite(px) ? px : null;
   }
 
   const type = computed(() => String(object.value?.type || "").toLowerCase());
@@ -61,9 +61,9 @@
     return {
       left: toUnit(obj.left || 0),
       top: toUnit(obj.top || 0),
-      width: toUnit((obj.width || 0) * (obj.scaleX || 1)),
-      height: toUnit((obj.height || 0) * (obj.scaleY || 1)),
-      angle: Math.round(obj.angle || 0),
+      width: toUnit((obj.width || 0) * Math.abs(obj.scaleX || 1)),
+      height: toUnit((obj.height || 0) * Math.abs(obj.scaleY || 1)),
+      angle: obj.angle || 0,
     };
   });
 
@@ -78,8 +78,9 @@
     const px = toPx(value);
     if (px === null || px <= 0 || !object.value) return;
     if (isText.value) {
-      // Text is never scaled: the box (frame) itself changes size and the font stays put.
-      const size = Math.round(px);
+      // Change the frame's local size without changing the glyph transform.
+      const scale = Math.abs((prop === "width" ? object.value.scaleX : object.value.scaleY) || 1);
+      const size = Math.max(1, Math.round(px / scale));
       const data = object.value.data || {};
       if (prop === "width") emit("updateObject", { width: size, data: { ...data, fixedWidth: size } });
       else emit("updateObject", { data: { ...data, fixedHeight: size } });
@@ -90,10 +91,10 @@
   }
 
   function handleAngleChange(value: string) {
-    let numValue = parseInt(value, 10);
-    if (Number.isNaN(numValue)) return;
-    numValue = ((numValue % 360) + 360) % 360;
-    emit("updateObject", { angle: numValue });
+    const degrees = Number(value);
+    if (!value.trim() || !Number.isFinite(degrees)) return;
+    const angle = degrees % 360;
+    emit("updateObject", { angle: angle < 0 ? angle + 360 : angle || 0 });
   }
 </script>
 
@@ -176,7 +177,7 @@
           class="h-8 w-28"
           min="0"
           max="360"
-          step="1"
+          step="any"
           @change="handleAngleChange(($event.target as HTMLInputElement).value)"
         />
         <span class="text-xs text-muted-foreground">°</span>

@@ -56,6 +56,16 @@ func IDLTE(id uuid.UUID) predicate.EntityField {
 	return predicate.EntityField(sql.FieldLTE(FieldID, id))
 }
 
+// SearchFoldTextValue applies equality check predicate on the "search_fold_text_value" field. It's identical to SearchFoldTextValueEQ.
+func SearchFoldTextValue(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldEQ(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldWrite applies equality check predicate on the "search_fold_write" field. It's identical to SearchFoldWriteEQ.
+func SearchFoldWrite(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldEQ(FieldSearchFoldWrite, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.EntityField {
 	return predicate.EntityField(sql.FieldEQ(FieldCreatedAt, v))
@@ -94,6 +104,131 @@ func BooleanValue(v bool) predicate.EntityField {
 // TimeValue applies equality check predicate on the "time_value" field. It's identical to TimeValueEQ.
 func TimeValue(v time.Time) predicate.EntityField {
 	return predicate.EntityField(sql.FieldEQ(FieldTimeValue, v))
+}
+
+// SearchFoldTextValueEQ applies the EQ predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueEQ(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldEQ(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldTextValueNEQ applies the NEQ predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueNEQ(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldNEQ(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldTextValueIn applies the In predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueIn(vs ...[]byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldIn(FieldSearchFoldTextValue, vs...))
+}
+
+// SearchFoldTextValueNotIn applies the NotIn predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueNotIn(vs ...[]byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldNotIn(FieldSearchFoldTextValue, vs...))
+}
+
+// SearchFoldTextValueGT applies the GT predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueGT(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldGT(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldTextValueGTE applies the GTE predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueGTE(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldGTE(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldTextValueLT applies the LT predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueLT(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldLT(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldTextValueLTE applies the LTE predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueLTE(v []byte) predicate.EntityField {
+	return predicate.EntityField(sql.FieldLTE(FieldSearchFoldTextValue, v))
+}
+
+// SearchFoldTextValueIsNil applies the IsNil predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueIsNil() predicate.EntityField {
+	return predicate.EntityField(sql.FieldIsNull(FieldSearchFoldTextValue))
+}
+
+// SearchFoldTextValueNotNil applies the NotNil predicate on the "search_fold_text_value" field.
+func SearchFoldTextValueNotNil() predicate.EntityField {
+	return predicate.EntityField(sql.FieldNotNull(FieldSearchFoldTextValue))
+}
+
+// SearchFoldWriteEQ applies the EQ predicate on the "search_fold_write" field.
+func SearchFoldWriteEQ(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldEQ(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteNEQ applies the NEQ predicate on the "search_fold_write" field.
+func SearchFoldWriteNEQ(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldNEQ(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteIn applies the In predicate on the "search_fold_write" field.
+func SearchFoldWriteIn(vs ...string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldIn(FieldSearchFoldWrite, vs...))
+}
+
+// SearchFoldWriteNotIn applies the NotIn predicate on the "search_fold_write" field.
+func SearchFoldWriteNotIn(vs ...string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldNotIn(FieldSearchFoldWrite, vs...))
+}
+
+// SearchFoldWriteGT applies the GT predicate on the "search_fold_write" field.
+func SearchFoldWriteGT(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldGT(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteGTE applies the GTE predicate on the "search_fold_write" field.
+func SearchFoldWriteGTE(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldGTE(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteLT applies the LT predicate on the "search_fold_write" field.
+func SearchFoldWriteLT(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldLT(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteLTE applies the LTE predicate on the "search_fold_write" field.
+func SearchFoldWriteLTE(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldLTE(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteContains applies the Contains predicate on the "search_fold_write" field.
+func SearchFoldWriteContains(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldContains(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteHasPrefix applies the HasPrefix predicate on the "search_fold_write" field.
+func SearchFoldWriteHasPrefix(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldHasPrefix(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteHasSuffix applies the HasSuffix predicate on the "search_fold_write" field.
+func SearchFoldWriteHasSuffix(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldHasSuffix(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteIsNil applies the IsNil predicate on the "search_fold_write" field.
+func SearchFoldWriteIsNil() predicate.EntityField {
+	return predicate.EntityField(sql.FieldIsNull(FieldSearchFoldWrite))
+}
+
+// SearchFoldWriteNotNil applies the NotNil predicate on the "search_fold_write" field.
+func SearchFoldWriteNotNil() predicate.EntityField {
+	return predicate.EntityField(sql.FieldNotNull(FieldSearchFoldWrite))
+}
+
+// SearchFoldWriteEqualFold applies the EqualFold predicate on the "search_fold_write" field.
+func SearchFoldWriteEqualFold(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldEqualFold(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteContainsFold applies the ContainsFold predicate on the "search_fold_write" field.
+func SearchFoldWriteContainsFold(v string) predicate.EntityField {
+	return predicate.EntityField(sql.FieldContainsFold(FieldSearchFoldWrite, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

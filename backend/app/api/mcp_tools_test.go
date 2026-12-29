@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -27,6 +28,63 @@ type mcpOwner struct {
 	r        *chi.Mux
 	token    string
 	uid, gid uuid.UUID
+}
+
+func TestMCPLocationsRequireLocationAndDeclaredArguments(t *testing.T) {
+	o := newMCPOwner(t)
+	location := o.location("Workshop", uuid.Nil)
+	item := o.item("Lamp", location)
+	o.fails("locations_get", map[string]any{"id": item}, "is not a location")
+	require.Contains(t, o.ok("locations_get", map[string]any{"id": location}), "Workshop")
+	for _, value := range []any{uuid.New(), nil} {
+		o.fails("locations_create", map[string]any{"name": "Invalid", "entityTypeId": value}, "entityTypeId")
+	}
+	o.fails("items_batch_create", map[string]any{"items": []map[string]any{{"name": "Unknown field", "typo": nil}}}, "typo")
+}
+
+func TestMCPNotifierPatchUsesOwnedCollection(t *testing.T) {
+	o := newMCPOwner(t)
+	ctx := t.Context()
+	token, err := o.a.services.User.Login(ctx, mcpTestEmail, mcpTestPassword, false)
+	require.NoError(t, err)
+	other, err := o.a.services.User.GetSelf(ctx, token.Raw)
+	require.NoError(t, err)
+	collection, err := o.a.repos.Groups.GroupCreate(ctx, "Alternate notifier collection", other.ID)
+	require.NoError(t, err)
+	require.NoError(t, o.a.db.UserGroup.Create().SetUserID(o.uid).SetGroupID(collection.ID).Exec(ctx))
+	const notifierURL = "generic+https://example.com/notify"
+	record, err := o.a.repos.Notifiers.Create(ctx, collection.ID, o.uid, repo.NotifierCreate{
+		Name: "Stored in other collection", URL: notifierURL, IsActive: true,
+	})
+	require.NoError(t, err)
+	const update = "notifiers_update"
+	args := map[string]any{"id": record.ID}
+	var out repo.NotifierOut
+	require.NoError(t, json.Unmarshal([]byte(o.ok(update, args)), &out))
+	require.True(t, out.UpdatedAt.Equal(record.UpdatedAt))
+	o.fails(update, map[string]any{"id": record.ID, "name": ""}, "Name")
+	o.fails(update, map[string]any{"id": record.ID, "url": ""}, "URL")
+	require.NoError(t, json.Unmarshal([]byte(o.ok(update, map[string]any{"id": record.ID, "isActive": false})), &out))
+	require.False(t, out.IsActive)
+	require.Equal(t, record.Name, out.Name)
+	require.Equal(t, notifierURL, out.URL)
+	require.Equal(t, collection.ID, out.GroupID)
+	forbidden, failed := o.callAs(token.Raw, update, args)
+	require.True(t, failed)
+	require.Contains(t, forbidden, "not_found")
+
+	_, err = o.a.repos.Groups.RemoveMember(ctx, collection.ID, o.uid, other.ID)
+	require.NoError(t, err)
+	o.fails(update, args, "not_found")
+	listed, err := o.a.repos.Notifiers.GetByUser(ctx, o.uid, collection.ID)
+	require.NoError(t, err)
+	require.Empty(t, listed)
+	stored, err := o.a.db.Notifier.Get(ctx, record.ID)
+	require.NoError(t, err)
+	require.Equal(t, out.Name, stored.Name)
+	require.Equal(t, out.URL, stored.URL)
+	require.Equal(t, out.IsActive, stored.IsActive)
+	require.True(t, out.UpdatedAt.Equal(stored.UpdatedAt))
 }
 
 func newMCPOwner(t *testing.T, tune ...func(*config.Config)) *mcpOwner {
@@ -587,4 +645,73 @@ func TestMCPItemsListDescription(t *testing.T) {
 		}
 	}
 	t.Fatal("items_list not listed")
+}
+
+func TestMCPUserProfilePartialUpdateAndOpenRegistration(t *testing.T) {
+	o := newMCPOwner(t)
+	const email = "new-profile@example.invalid"
+	const name = "New Profile"
+	const password = "valid test password"
+	o.fails("users_register", map[string]any{"name": " \t", keyEmail: email, keyPassword: password}, "name is required")
+	created := o.create("users_register", map[string]any{"name": " " + name + " ", keyEmail: email, keyPassword: password})
+	user, err := o.a.repos.Users.GetOneID(t.Context(), created)
+	require.NoError(t, err)
+	require.Equal(t, name, user.Name)
+
+	o.fails("users_self_update", map[string]any{"name": " \t"}, "name is required")
+	o.ok("users_self_update", map[string]any{"name": " Changed profile "})
+	o.ok("users_self_update", map[string]any{keyEmail: "changed-profile@example.invalid"})
+	user, err = o.a.repos.Users.GetOneID(t.Context(), o.uid)
+	require.NoError(t, err)
+	require.Equal(t, "Changed profile", user.Name)
+	require.Equal(t, "changed-profile@example.invalid", user.Email)
+}
+
+func TestMCPGroupPatchAndInvitationBounds(t *testing.T) {
+	o := newMCPOwner(t)
+	const currencyKey = "currency"
+	update := func(args map[string]any) *httptest.ResponseRecorder {
+		return mcpPost(o.r, o.token, map[string]any{
+			keyJSONRPC: "2.0", "id": 1, keyMethod: mcpToolsCall,
+			mcpParamsKey: map[string]any{"name": "group_update", mcpArgumentsKey: args},
+		})
+	}
+	start := make(chan struct{})
+	results := make(chan *httptest.ResponseRecorder, 2)
+	for _, args := range []map[string]any{{"name": "Concurrently renamed"}, {currencyKey: "EUR"}} {
+		go func() {
+			<-start
+			results <- update(args)
+		}()
+	}
+	close(start)
+	for range 2 {
+		response := <-results
+		require.Equal(t, 200, response.Code, response.Body.String())
+		require.NotContains(t, response.Body.String(), `"isError":true`)
+	}
+	ctx := t.Context()
+	group, err := o.a.repos.Groups.GroupByID(ctx, o.gid)
+	require.NoError(t, err)
+	require.Equal(t, "Concurrently renamed", group.Name)
+	require.Equal(t, "EUR", group.Currency)
+	o.ok("group_update", map[string]any{"name": nil, currencyKey: nil})
+	o.fails("group_create", map[string]any{"name": "   "}, "group name cannot be empty")
+	o.fails("group_update", map[string]any{"name": "   "}, "group name cannot be empty")
+	actual, err := o.a.repos.Groups.GroupByID(ctx, o.gid)
+	require.NoError(t, err)
+	require.Equal(t, group.Name, actual.Name)
+	require.Equal(t, group.Currency, actual.Currency)
+
+	for _, expiry := range []time.Time{time.Now().Add(-time.Hour), time.Now()} {
+		o.fails("group_invitations_create", map[string]any{"expiresAt": expiry.Format(time.RFC3339Nano)}, "expiration must be in the future")
+	}
+	invitations, err := o.a.repos.Groups.InvitationGetAll(ctx, o.gid)
+	require.NoError(t, err)
+	require.Empty(t, invitations)
+	o.ok("group_invitations_create", map[string]any{"expiresAt": time.Now().Add(48 * time.Hour).Format(time.RFC3339)})
+	o.ok("group_invitations_create", nil)
+	invitations, err = o.a.repos.Groups.InvitationGetAll(ctx, o.gid)
+	require.NoError(t, err)
+	require.Len(t, invitations, 2)
 }

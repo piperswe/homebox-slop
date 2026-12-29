@@ -2,10 +2,12 @@ package v1
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
@@ -15,10 +17,12 @@ import (
 //
 //	@Summary	Read a wheel layout, current positions and tire sets
 //	@Tags		Garage
-//	@Param		id		path		string	true	"Vehicle or wheel set item UUID"
-//	@Param		cursor	query		string	false	"Next tire set cursor"
-//	@Param		limit	query		int		false	"Page size"
-//	@Success	200		{object}	repo.TireSetsPage
+//	@Param		id				path		string	true	"Vehicle or wheel set item UUID"
+//	@Param		cursor			query		string	false	"Next tire set cursor"
+//	@Param		limit			query		int		false	"Page size"
+//	@Param		positionDate	query		string	false	"Calendar date for historical positions"
+//	@Param		positionOrder	query		int		false	"Event order on the position date"
+//	@Success	200				{object}	repo.TireSetsPage
 //	@Router		/v1/entities/{id}/tire-sets [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleTireSets() errchain.HandlerFunc {
@@ -31,7 +35,16 @@ func (ctrl *V1Controller) HandleTireSets() errchain.HandlerFunc {
 		if err != nil {
 			return repo.TireSetsPage{}, serviceError(err)
 		}
-		out, err := ctrl.svc.Garage.TireSets(services.NewContext(r.Context()), id, cursor, limit, time.Now())
+		var at *garage.UsagePoint
+		query := r.URL.Query()
+		if query.Has("positionDate") || query.Has("positionOrder") {
+			order, err := strconv.Atoi(query.Get("positionOrder"))
+			if err != nil {
+				return repo.TireSetsPage{}, serviceError(garage.ErrUsageInput)
+			}
+			at = &garage.UsagePoint{Date: query.Get("positionDate"), Order: order}
+		}
+		out, err := ctrl.svc.Garage.TireSetsAt(services.NewContext(r.Context()), id, cursor, limit, time.Now(), at)
 		return out, serviceError(err)
 	}, http.StatusOK))
 }

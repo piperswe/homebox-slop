@@ -33,7 +33,7 @@ type HistoricalEventQuery struct {
 	withProvider        *GarageProviderQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the HistoricalEventQuery builder.
@@ -70,7 +70,7 @@ func (_q *HistoricalEventQuery) Order(o ...historicalevent.OrderOption) *Histori
 // QueryGroup chains the current query on the "group" edge.
 func (_q *HistoricalEventQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *HistoricalEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -85,14 +85,14 @@ func (_q *HistoricalEventQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEntity chains the current query on the "entity" edge.
 func (_q *HistoricalEventQuery) QueryEntity() *EntityQuery {
 	query := (&EntityClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *HistoricalEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -107,14 +107,14 @@ func (_q *HistoricalEventQuery) QueryEntity() *EntityQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryReconciledVisit chains the current query on the "reconciled_visit" edge.
 func (_q *HistoricalEventQuery) QueryReconciledVisit() *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *HistoricalEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -129,14 +129,14 @@ func (_q *HistoricalEventQuery) QueryReconciledVisit() *ServiceVisitQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryProvider chains the current query on the "provider" edge.
 func (_q *HistoricalEventQuery) QueryProvider() *GarageProviderQuery {
 	query := (&GarageProviderClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *HistoricalEventQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -151,7 +151,7 @@ func (_q *HistoricalEventQuery) QueryProvider() *GarageProviderQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -171,7 +171,7 @@ func (_q *HistoricalEventQuery) First(ctx context.Context) (*HistoricalEvent, er
 // FirstX is like First, but panics if an error occurs.
 func (_q *HistoricalEventQuery) FirstX(ctx context.Context) *HistoricalEvent {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -194,7 +194,7 @@ func (_q *HistoricalEventQuery) FirstID(ctx context.Context) (id uuid.UUID, err 
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *HistoricalEventQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -276,7 +276,7 @@ func (_q *HistoricalEventQuery) AllX(ctx context.Context) []*HistoricalEvent {
 
 // IDs executes the query and returns a list of HistoricalEvent IDs.
 func (_q *HistoricalEventQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -353,7 +353,7 @@ func (_q *HistoricalEventQuery) Clone() *HistoricalEventQuery {
 		withProvider:        _q.withProvider.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -465,8 +465,8 @@ func (_q *HistoricalEventQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -668,7 +668,7 @@ func (_q *HistoricalEventQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

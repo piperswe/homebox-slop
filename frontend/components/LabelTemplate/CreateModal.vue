@@ -80,6 +80,9 @@
           <template v-else-if="selectedPreset?.twoColor">
             {{ $t("components.label_template.form.two_color_hint") }}
           </template>
+          <template v-else-if="isTape">
+            {{ $t("components.label_template.form.tape_hint") }}
+          </template>
           <template v-else-if="selectedPreset?.continuous">
             {{ $t("components.label_template.form.continuous_hint") }}
           </template>
@@ -144,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+  import { validLabelTemplate } from "~/lib/label-template-validation";
   import { labelPresetDimensions } from "~/lib/label-preset";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
@@ -295,33 +299,30 @@
     return selectedPreset.value ? !!selectedPreset.value.tapeMm || !selectedPreset.value.continuous : false;
   });
 
-  function handlePresetChange(value: unknown) {
-    const v = String(value || "");
-
-    if (v === "none" || v === "custom") {
-      form.preset = "";
-      // Don't reset dimensions - let user keep custom values
-      return;
-    }
-
-    form.preset = v;
-    form.canvasData = {};
-    starter.value = "blank";
-
-    // Find the preset and update dimensions
-    const preset = labelPresets.value.find(p => p.key === v);
-    if (preset) {
-      Object.assign(form, labelPresetDimensions(preset));
-      if (preset.tapeMm) form.canvasData = withAutoLength({}, true);
-    }
-  }
-
   const starter = ref("blank");
+  let starterName = "";
+  const defaultSize = { width: 62, height: 29, dpi: 300 };
+  let customSize = { ...defaultSize };
+  let paperDpi = defaultSize.dpi;
+
+  function handlePresetChange(value: unknown) {
+    const preset = labelPresets.value.find(p => p.key === value && p.key !== "custom");
+    if (!form.preset) customSize = { width: form.width, height: form.height, dpi: form.dpi };
+    if (!isTape.value) paperDpi = form.dpi;
+
+    form.preset = preset?.key ?? "";
+    if (preset) Object.assign(form, { dpi: paperDpi, ...labelPresetDimensions(preset) });
+    else Object.assign(form, customSize);
+    form.canvasData = withAutoLength(form.canvasData ?? {}, !!preset?.tapeMm);
+  }
 
   function handleStarterChange(value: unknown) {
     const chosen = STARTERS.find(s => s.key === value);
+    const nameWasAutomatic = !form.name || form.name === starterName;
     if (!chosen) {
       resetDesign();
+      if (nameWasAutomatic) form.name = "";
+      starterName = "";
       return;
     }
     starter.value = chosen.key;
@@ -330,29 +331,33 @@
     form.height = chosen.height;
     form.dpi = chosen.dpi;
     // The editor changes canvas data in place, so hand it a copy.
-    form.canvasData = JSON.parse(JSON.stringify(chosen.canvasData));
-    form.name ||= t(`components.label_template.create_modal.starter_${chosen.key}`);
+    form.canvasData = structuredClone(chosen.canvasData);
+    starterName = t(`components.label_template.create_modal.starter_${chosen.key}`);
+    if (nameWasAutomatic) form.name = starterName;
   }
 
   function resetDesign() {
     starter.value = "blank";
-    form.width = 62;
-    form.height = 29;
-    form.preset = "";
-    form.dpi = 300;
-    form.canvasData = {};
+    customSize = { ...defaultSize };
+    paperDpi = defaultSize.dpi;
+    Object.assign(form, defaultSize, { preset: "", canvasData: {} });
   }
 
   async function handleSubmit() {
+    if (isSubmitting.value) return;
     if (!form.name.trim()) {
       toast.error(t("components.label_template.validation.name_required"));
       return;
     }
 
+    if (!validLabelTemplate(form)) {
+      toast.error(t("components.label_template.validation.invalid_settings"));
+      return;
+    }
     isSubmitting.value = true;
 
     try {
-      const template = await create(form);
+      const template = await create({ ...form, name: form.name.trim() });
       if (template) {
         toast.success(t("components.label_template.toast.created"));
         emit("created", template.id);
@@ -371,13 +376,13 @@
 
   function resetForm() {
     form.name = "";
+    starterName = "";
     form.description = "";
     resetDesign();
     form.isShared = false;
     form.outputFormat = "png";
   }
 
-  registerOpenDialogCallback(DialogID.CreateLabelTemplate, () => {
-    resetForm();
-  });
+  const unregister = registerOpenDialogCallback(DialogID.CreateLabelTemplate, resetForm);
+  onBeforeUnmount(unregister);
 </script>

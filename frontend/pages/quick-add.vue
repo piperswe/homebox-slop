@@ -17,7 +17,8 @@
     title: computed(() => `HomeBox | ${t("menu.quick_add")}`),
   });
 
-  const quickAdd = shallowRef(useQuickAdd());
+  const scope = effectScope();
+  const quickAdd = shallowRef(scope.run(() => useQuickAdd()));
   const active = computed(() => quickAdd.value?.active.value ?? false);
   const nuxt = useNuxtApp();
   const auth = useAuthContext();
@@ -34,7 +35,7 @@
       const result = await api.user.self();
       if (!disposed && !result.error && result.data?.item) {
         auth.user = result.data.item;
-        const restored = await nuxt.runWithContext(() => useQuickAdd());
+        const restored = await nuxt.runWithContext(() => scope.run(() => useQuickAdd()));
         if (!disposed) quickAdd.value = restored;
       }
     } catch (error) {

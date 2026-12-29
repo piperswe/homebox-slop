@@ -22,6 +22,22 @@ type Entity struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
+	// SearchFoldName holds the value of the "search_fold_name" field.
+	SearchFoldName []byte `json:"-"`
+	// SearchFoldDescription holds the value of the "search_fold_description" field.
+	SearchFoldDescription []byte `json:"-"`
+	// SearchFoldSerialNumber holds the value of the "search_fold_serial_number" field.
+	SearchFoldSerialNumber []byte `json:"-"`
+	// SearchFoldModelNumber holds the value of the "search_fold_model_number" field.
+	SearchFoldModelNumber []byte `json:"-"`
+	// SearchFoldManufacturer holds the value of the "search_fold_manufacturer" field.
+	SearchFoldManufacturer []byte `json:"-"`
+	// SearchFoldNotes holds the value of the "search_fold_notes" field.
+	SearchFoldNotes []byte `json:"-"`
+	// SearchFoldPurchaseFrom holds the value of the "search_fold_purchase_from" field.
+	SearchFoldPurchaseFrom []byte `json:"-"`
+	// SearchFoldWrite holds the value of the "search_fold_write" field.
+	SearchFoldWrite string `json:"-"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -280,13 +296,15 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case entity.FieldSearchFoldName, entity.FieldSearchFoldDescription, entity.FieldSearchFoldSerialNumber, entity.FieldSearchFoldModelNumber, entity.FieldSearchFoldManufacturer, entity.FieldSearchFoldNotes, entity.FieldSearchFoldPurchaseFrom:
+			values[i] = new([]byte)
 		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration, entity.FieldGaragePurchasePriceKnown, entity.FieldMergeValuesTransferred, entity.FieldGarageSalePriceKnown:
 			values[i] = new(sql.NullBool)
 		case entity.FieldQuantity, entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue, entity.FieldSoldPrice:
 			values[i] = new(sql.NullFloat64)
 		case entity.FieldAssetID:
 			values[i] = new(sql.NullInt64)
-		case entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldGarageDispositionKind, entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate, entity.FieldGarageDispositionNotes, entity.FieldSoldNotes:
+		case entity.FieldSearchFoldWrite, entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldGarageDispositionKind, entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate, entity.FieldGarageDispositionNotes, entity.FieldSoldNotes:
 			values[i] = new(sql.NullString)
 		case entity.FieldCreatedAt, entity.FieldUpdatedAt, entity.FieldWarrantyExpires, entity.FieldPurchaseDate, entity.FieldEstimatedMarketValueDate, entity.FieldSoldDate:
 			values[i] = new(sql.NullTime)
@@ -320,6 +338,54 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
+			}
+		case entity.FieldSearchFoldName:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_name", values[i])
+			} else if value != nil {
+				_m.SearchFoldName = *value
+			}
+		case entity.FieldSearchFoldDescription:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_description", values[i])
+			} else if value != nil {
+				_m.SearchFoldDescription = *value
+			}
+		case entity.FieldSearchFoldSerialNumber:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_serial_number", values[i])
+			} else if value != nil {
+				_m.SearchFoldSerialNumber = *value
+			}
+		case entity.FieldSearchFoldModelNumber:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_model_number", values[i])
+			} else if value != nil {
+				_m.SearchFoldModelNumber = *value
+			}
+		case entity.FieldSearchFoldManufacturer:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_manufacturer", values[i])
+			} else if value != nil {
+				_m.SearchFoldManufacturer = *value
+			}
+		case entity.FieldSearchFoldNotes:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_notes", values[i])
+			} else if value != nil {
+				_m.SearchFoldNotes = *value
+			}
+		case entity.FieldSearchFoldPurchaseFrom:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_purchase_from", values[i])
+			} else if value != nil {
+				_m.SearchFoldPurchaseFrom = *value
+			}
+		case entity.FieldSearchFoldWrite:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_write", values[i])
+			} else if value.Valid {
+				_m.SearchFoldWrite = value.String
 			}
 		case entity.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -666,6 +732,30 @@ func (_m *Entity) String() string {
 	var builder strings.Builder
 	builder.WriteString("Entity(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("search_fold_name=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldName))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_description=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldDescription))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_serial_number=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldSerialNumber))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_model_number=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldModelNumber))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_manufacturer=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldManufacturer))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_notes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldNotes))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_purchase_from=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldPurchaseFrom))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_write=")
+	builder.WriteString(_m.SearchFoldWrite)
+	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")

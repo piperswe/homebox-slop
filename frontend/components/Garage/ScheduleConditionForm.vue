@@ -5,10 +5,19 @@
   import type { ScheduleConditionDraft } from "~/lib/garage-schedules";
   import { useI18n } from "vue-i18n";
 
-  defineProps<{ roles: ServiceRole[]; visits: ServiceVisit[]; busy: boolean }>();
+  const props = defineProps<{ roles: ServiceRole[]; visits: ServiceVisit[]; busy: boolean }>();
   const draft = defineModel<ScheduleConditionDraft>({ required: true });
   const emit = defineEmits<{ save: []; cancel: [] }>();
   const { t } = useI18n();
+
+  function visitChanged() {
+    if (!draft.value.visitId) {
+      draft.value.afterService = false;
+      return;
+    }
+    const visit = props.visits.find(row => row.id === draft.value.visitId);
+    if (visit) draft.value.date = String(visit.date).slice(0, 10);
+  }
 </script>
 
 <template>
@@ -25,15 +34,12 @@
         </select>
       </label>
       <label class="grid gap-1"
-        >{{ t("garage.schedules.observed_on") }}<Input v-model="draft.date" type="date" required
+        >{{ t("garage.schedules.observed_on")
+        }}<Input v-model="draft.date" type="date" :disabled="!!draft.visitId" required
       /></label>
       <label class="grid gap-1"
         >{{ t("garage.schedules.visit") }}
-        <select
-          v-model="draft.visitId"
-          class="h-9 rounded-md border bg-background px-2"
-          @change="!draft.visitId && (draft.afterService = false)"
-        >
+        <select v-model="draft.visitId" class="h-9 rounded-md border bg-background px-2" @change="visitChanged">
           <option :value="undefined">{{ t("garage.schedules.no_visit") }}</option>
           <option v-if="draft.visitId && !visits.some(visit => visit.id === draft.visitId)" :value="draft.visitId">
             {{ t("garage.schedules.linked_visit_unloaded", { id: draft.visitId }) }}

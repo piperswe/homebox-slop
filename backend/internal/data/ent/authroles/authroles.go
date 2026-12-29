@@ -14,6 +14,8 @@ const (
 	Label = "auth_roles"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldAuthTokensRoles holds the string denoting the auth_tokens_roles field in the database.
+	FieldAuthTokensRoles = "auth_tokens_roles"
 	// FieldRole holds the string denoting the role field in the database.
 	FieldRole = "role"
 	// EdgeToken holds the string denoting the token edge name in mutations.
@@ -32,24 +34,14 @@ const (
 // Columns holds all SQL columns for authroles fields.
 var Columns = []string{
 	FieldID,
+	FieldAuthTokensRoles,
 	FieldRole,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "auth_roles"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"auth_tokens_roles",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -91,6 +83,11 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
+// ByAuthTokensRoles orders the results by the auth_tokens_roles field.
+func ByAuthTokensRoles(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthTokensRoles, opts...).ToFunc()
+}
+
 // ByRole orders the results by the role field.
 func ByRole(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRole, opts...).ToFunc()
@@ -106,6 +103,6 @@ func newTokenStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(TokenInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, true, TokenTable, TokenColumn),
+		sqlgraph.Edge(sqlgraph.M2O, true, TokenTable, TokenColumn),
 	)
 }

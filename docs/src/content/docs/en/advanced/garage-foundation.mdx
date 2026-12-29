@@ -45,6 +45,16 @@ Use **Log service visit** in the vehicle’s **Service** tab or the item's Maint
 
 Schedule rules can track separate PDK gearbox and clutch oil services, full factory intermediate and major inspections, and BMW Inspection I and II. Log the specific operation to complete its rule. The bundled 2015 Macan PDK rules still use the generic transmission-fluid exchange operation because the catalog source does not identify the oil circuit. A generic rule continues to require its own operation even when specific PDK records exist.
 
+Use **Inspect chassis and assembly rubber mounts and bellows** for the Porsche
+991.1 inspection of ancillary-unit and chassis mounts and boots. Generic
+suspension checks and mount replacements leave that schedule rule due.
+[PCNA 991.1 maintenance checklist](https://houseautogroup.com/wp-content/uploads/2014-2016-991.1-Maintenance-Checklist.pdf#page=2)
+
+For BMW models whose Inspection II requires it, use **Replace cabin
+recirculation air filter** for the IHKA recirculated-air filters. A cabin
+microfilter replacement leaves this separate rule due.
+[BMW North America 2001 maintenance checklist](https://manuals.plus/m/811a56fd4468c08b34589ce05393d731a4796e103ef9bb133b59b0dba439913f.pdf#page=2)
+
 Use **Check tire repair kit and sealant expiration** to record the inspection and its documented expiry date. If replacement is conditional, use the separate replacement operation in a condition rule with a dedicated signal such as `tire_repair_kit_expired`. Record a condition observation when the kit or sealant is due for replacement.
 
 Operation details can include measurements with units, findings, follow-up and parts, labor or discounts. **Preview effects** validates the same inputs used to save and shows the unallocated amount. An inspection, top-up or adjustment records its own effect. The operation revision and recorded provider name stay attached to the visit when the catalog or directory changes. Use **Find previous answers** to review answers from another visit with the same operation revision and role.

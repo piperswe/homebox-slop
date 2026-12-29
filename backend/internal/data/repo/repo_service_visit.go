@@ -125,15 +125,16 @@ func writePlannedVisit(ctx context.Context, tx *ent.Tx, gid, itemID, id uuid.UUI
 	if err := writeServiceLines(ctx, tx, gid, itemID, parent, w.in.Lines, w.in.TotalMinor, w.in.ReplaceReceiptLines); err != nil {
 		return uuid.Nil, err
 	}
+	dateChanged := w.old != nil && w.in.Date != types.DateFromDBTime(w.old.Edges.Entry.Date).String()
 	if w.old != nil {
-		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, w.in.Date, w.in.Date, parent.lines()); err != nil {
+		unchangedEvidence := !dateChanged && optionalID(w.old.ReadingID) == optionalID(w.readingID)
+		if err := checkComponentServiceDates(ctx, tx.Client(), gid, itemID, w.in.Date, w.in.Date, unchangedEvidence, parent.lines()); err != nil {
 			return uuid.Nil, err
 		}
 		if err := checkWheelMeasurementLines(ctx, tx.Client(), gid, parent.lines()); err != nil {
 			return uuid.Nil, err
 		}
 	}
-	dateChanged := w.old != nil && w.in.Date != types.DateFromDBTime(w.old.Edges.Entry.Date).String()
 	if w.old != nil && (dateChanged || w.in.Title != w.old.Edges.Entry.Name) {
 		// Keep repair history current while the visit exists. If it is deleted,
 		// the last corrected title and date remain on the timeline.
@@ -217,7 +218,7 @@ func (r *GarageRepository) planVisit(ctx context.Context, tx *ent.Tx, gid, itemI
 	if err != nil {
 		return w, err
 	}
-	w.readingID, err = visitReading(ctx, r, tx, gid, itemID, in.Date, in.Reading, now)
+	w.readingID, err = visitReading(ctx, tx, gid, itemID, in.Date, in.Reading, now)
 	return w, err
 }
 

@@ -9,9 +9,12 @@
     </Label>
     <Textarea
       :id="id"
+      ref="field"
       v-model="value"
       :placeholder="placeholder"
+      :maxlength="maxLength >= 0 ? maxLength : undefined"
       class="min-h-[112px] w-full resize-none"
+      @input="handleInput"
       @keydown="handleKeyDown"
     />
   </div>
@@ -25,10 +28,13 @@
     </Label>
     <Textarea
       :id="id"
+      ref="field"
       v-model="value"
       autosize
       :placeholder="placeholder"
+      :maxlength="maxLength >= 0 ? maxLength : undefined"
       class="col-span-3 mt-2 w-full resize-none"
+      @input="handleInput"
       @keydown="handleKeyDown"
     />
   </div>
@@ -36,7 +42,8 @@
 
 <script lang="ts" setup>
   import { computed } from "vue";
-  import { utf8Length } from "@/lib/utils";
+  import { useI18n } from "vue-i18n";
+  import { fieldLengthIndicator, fieldLengthIssue } from "./field-length";
   import { Label } from "~/components/ui/label";
   import { Textarea } from "~/components/ui/textarea";
 
@@ -70,36 +77,38 @@
   });
 
   const id = useId();
-  const value = useVModel(props, "modelValue");
+  const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+  const value = useVModel(props, "modelValue", emit);
+  const field = useTemplateRef<InstanceType<typeof Textarea>>("field");
+  const { t } = useI18n();
 
-  const isLengthInvalid = computed(() => {
-    if (typeof value.value !== "string") return false;
-    const len = utf8Length(value.value);
-    const max = props.maxLength;
-    const min = props.minLength;
-    // invalid if max length exists and is exceeded OR min length exists and is not met
-    return (max !== -1 && len > max) || (min !== -1 && len < min);
-  });
-
+  const isLengthInvalid = computed(() => Boolean(fieldLengthIssue(value.value, props.minLength, props.maxLength)));
   const lengthIndicator = computed(() => {
-    if (typeof value.value !== "string") return "";
-    const max = props.maxLength;
-    if (max !== -1) {
-      return `${utf8Length(value.value)}/${max}`;
-    }
-    return "";
+    const minLabel = props.minLength >= 0 ? t("components.form.min_length", { min: props.minLength }) : "";
+    return fieldLengthIndicator(value.value, props.maxLength, minLabel);
   });
+
+  function updateValidity(element: HTMLTextAreaElement | null | undefined, text: string) {
+    const issue = fieldLengthIssue(text, props.minLength, props.maxLength);
+    let message = "";
+    if (issue === "min") message = t("components.form.too_short_bytes", { min: props.minLength });
+    if (issue === "max") message = t("components.form.too_long_bytes", { max: props.maxLength });
+    element?.setCustomValidity(message);
+  }
+
+  function handleInput(event: Event) {
+    if (event.target instanceof HTMLTextAreaElement) {
+      updateValidity(event.target, event.target.value);
+    }
+  }
+
+  watchPostEffect(() => updateValidity(field.value?.element, value.value));
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.ctrlKey && event.key === "Enter") {
-      // find the closest ancestor form element
-      const targetElement = event.target as HTMLElement;
-      const form = targetElement.closest("form");
-
-      if (form) {
-        event.preventDefault();
-        form.requestSubmit();
-      }
-    }
+    if (!(event.ctrlKey || event.metaKey) || event.key !== "Enter" || event.isComposing || event.repeat) return;
+    const form = field.value?.element?.form;
+    if (!form) return;
+    event.preventDefault();
+    form.requestSubmit();
   };
 </script>

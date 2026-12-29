@@ -2,6 +2,8 @@ package services
 
 import (
 	"context"
+	"errors"
+	"os"
 	"sync"
 	"testing"
 
@@ -12,7 +14,72 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usergroup"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
+
+func TestEnsureDefaultEntityTypesDoesNotLeavePartialDefaults(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx := t.Context()
+			sc, _ := usageFixture(t, f)
+			member, err := f.repos.Users.Create(ctx, repo.UserCreate{Name: "Member", Email: "seed-member@example.test", DefaultGroupID: sc.GID})
+			require.NoError(t, err)
+			failure := errors.New("location default rejected")
+			type injectKey struct{}
+			failing := context.WithValue(ctx, injectKey{}, true)
+			f.client.EntityType.Use(func(next ent.Mutator) ent.Mutator {
+				return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+					if create, ok := m.(*ent.EntityTypeMutation); ok && m.Op().Is(ent.OpCreate) && ctx.Value(injectKey{}) == true {
+						if location, _ := create.IsLocation(); location {
+							return nil, failure
+						}
+					}
+					return next.Mutate(ctx, m)
+				})
+			})
+			counts := func() [4]int {
+				return [4]int{f.client.Group.Query().CountX(ctx), f.client.User.Query().CountX(ctx),
+					f.client.UserGroup.Query().CountX(ctx), f.client.EntityType.Query().CountX(ctx)}
+			}
+			requireDefaults := func(gid uuid.UUID) {
+				t.Helper()
+				names, err := f.client.EntityType.Query().Where(entitytype.HasGroupWith(group.ID(gid))).Select(entitytype.FieldName).Strings(ctx)
+				require.NoError(t, err)
+				require.ElementsMatch(t, []string{"Item", "Location"}, names)
+			}
+			before := counts()
+			_, err = f.repos.Groups.GroupCreate(failing, "Extra collection", sc.UID)
+			require.ErrorIs(t, err, failure)
+			require.Equal(t, before, counts())
+			created, err := f.repos.Groups.GroupCreate(ctx, "Extra collection", sc.UID)
+			require.NoError(t, err)
+			requireDefaults(created.ID)
+
+			before = counts()
+			input := repo.UserCreate{Name: "New user", Email: "seed-new-user@example.test"}
+			seed := repo.PersonalCollectionSeed{Name: "Personal collection"}
+			_, err = f.repos.Users.CreatePersonal(failing, input, seed)
+			require.ErrorIs(t, err, failure)
+			require.Equal(t, before, counts())
+			person, err := f.repos.Users.CreatePersonal(ctx, input, seed)
+			require.NoError(t, err)
+			requireDefaults(person.DefaultGroupID)
+
+			before = counts()
+			_, err = f.repos.Groups.RemoveMember(failing, sc.GID, member.ID, sc.UID)
+			require.ErrorIs(t, err, failure)
+			require.Equal(t, before, counts())
+			require.True(t, f.client.UserGroup.Query().Where(usergroup.UserID(member.ID), usergroup.GroupID(sc.GID)).ExistX(ctx))
+			_, err = f.repos.Groups.RemoveMember(ctx, sc.GID, member.ID, sc.UID)
+			require.NoError(t, err)
+			reassigned, err := f.repos.Users.GetOneID(ctx, member.ID)
+			require.NoError(t, err)
+			require.NotEqual(t, sc.GID, reassigned.DefaultGroupID)
+			requireDefaults(reassigned.DefaultGroupID)
+		})
+	}
+}
 
 func TestDeleteSelf_FinalMemberRemovesCollectionAndInventory(t *testing.T) {
 	ctx := context.Background()

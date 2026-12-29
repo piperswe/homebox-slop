@@ -78,7 +78,12 @@ type Catalog struct {
 	versions   map[string]string
 	rules      map[string]Rule
 	byModel    map[string][]Rule
-	identities []Identity
+	identities []catalogIdentity
+}
+
+type catalogIdentity struct {
+	Identity
+	legacyMake string
 }
 
 var builtIn = func() *Catalog {
@@ -86,7 +91,9 @@ var builtIn = func() *Catalog {
 	if err != nil {
 		panic(err)
 	}
-	return newCatalog(data)
+	catalog := newCatalog(data)
+	catalog.projectBundledIdentities()
+	return catalog
 }()
 
 func BuiltIn() *Catalog { return builtIn }
@@ -113,7 +120,8 @@ func Load(localPath string) (*Catalog, error) {
 		return nil, err
 	}
 	combined := &Catalog{versions: map[string]string{}, rules: map[string]Rule{}, byModel: map[string][]Rule{}}
-	combined.add(Bundle{Namespace: BuiltinNamespace, Version: builtIn.versions[BuiltinNamespace], Identities: builtIn.identities})
+	combined.versions[BuiltinNamespace] = builtIn.versions[BuiltinNamespace]
+	combined.identities = slices.Clone(builtIn.identities)
 	for _, rule := range builtIn.rules {
 		combined.addRule(rule)
 	}
@@ -179,11 +187,17 @@ func newCatalog(bundle Bundle) *Catalog {
 
 func (c *Catalog) add(bundle Bundle) {
 	c.versions[bundle.Namespace] = bundle.Version
-	c.identities = append(c.identities, bundle.Identities...)
+	for _, identity := range bundle.Identities {
+		c.identities = append(c.identities, catalogIdentity{Identity: identity})
+	}
 	for _, rule := range bundle.Rules {
 		c.addRule(rule)
 	}
-	slices.SortFunc(c.identities, func(a, b Identity) int {
+	c.sortIdentities()
+}
+
+func (c *Catalog) sortIdentities() {
+	slices.SortFunc(c.identities, func(a, b catalogIdentity) int {
 		return strings.Compare(a.sortKey(), b.sortKey())
 	})
 }
@@ -243,7 +257,12 @@ func (c *Catalog) Search(kind, query string, offset, limit int) IdentityPage {
 	query = normalized(query)
 	start := offset
 	for _, identity := range c.identities {
-		if kind != "" && kind != identity.Kind || !strings.Contains(normalized(identity.Make+" "+identity.Model), query) {
+		if kind != "" && kind != identity.Kind {
+			continue
+		}
+		matchesName := strings.Contains(normalized(identity.Make+" "+identity.Model), query)
+		matchesLegacy := identity.legacyMake != "" && strings.Contains(normalized(identity.legacyMake+" "+identity.Model), query)
+		if !matchesName && !matchesLegacy {
 			continue
 		}
 		if offset > 0 {
@@ -254,7 +273,7 @@ func (c *Catalog) Search(kind, query string, offset, limit int) IdentityPage {
 			out.NextOffset = start + limit
 			return out
 		}
-		out.Identities = append(out.Identities, identity)
+		out.Identities = append(out.Identities, identity.Identity)
 	}
 	return out
 }

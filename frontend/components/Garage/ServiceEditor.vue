@@ -65,9 +65,23 @@
   const providerId = ref(existing?.providerId ?? "");
   const invoiceNumber = ref(props.visit?.invoiceNumber ?? "");
   const payer = ref(existing?.payer ?? (props.historical ? "unknown" : "current_owner"));
-  const costKind = ref(existing?.costKind ?? (props.legacy && Number(props.legacy.cost) > 0 ? "actual" : "unknown"));
+  const legacyActual =
+    props.legacy?.actualCost ?? (props.legacy?.legacyCostEligible ? Number(props.legacy.cost) : undefined);
+  const legacyEstimate = props.legacy?.estimatedCost;
+  const costKind = ref(
+    existing?.costKind ??
+      (legacyActual != null
+        ? legacyActual === 0
+          ? "no_charge"
+          : "actual"
+        : legacyEstimate != null
+          ? "estimate"
+          : "unknown")
+  );
   const amount = ref(
-    existing ? decimalAmount(existing.totalMinor, existing.currencyExponent) : (props.legacy?.cost ?? "")
+    existing
+      ? decimalAmount(existing.totalMinor, existing.currencyExponent)
+      : ((legacyActual ?? legacyEstimate)?.toString() ?? "")
   );
   const precision = ref(props.history?.precision ?? "unknown");
   const historicalDate = ref(
@@ -83,6 +97,28 @@
   const readingOrder = ref(1);
   const sameDay = ref(false);
   const preserveReading = ref(!!props.visit?.reading);
+  const originalVisitDate = props.visit?.date && String(props.visit.date);
+  const readingCanBePreserved = computed(() => !!props.visit?.reading && date.value === originalVisitDate);
+  const historicalDates = new Map<string, string>();
+  watch(
+    precision,
+    (next, previous) => {
+      historicalDates.set(previous, historicalDate.value);
+      const source = historicalDate.value || props.history?.dateFrom || "";
+      historicalDate.value =
+        historicalDates.get(next) ??
+        (next === "year"
+          ? source.slice(0, 4)
+          : next === "month"
+            ? source.slice(0, 7)
+            : next === "unknown"
+              ? ""
+              : source.length === 10
+                ? source
+                : "");
+    },
+    { flush: "sync" }
+  );
   const confirmLegacyDate = ref(false);
   const evidence = ref<EvidenceLink[]>(existing?.evidence?.map(link => ({ ...link })) ?? []);
   const attachmentId = ref("");
@@ -171,12 +207,19 @@
     const next = select.value;
     select.value = costKind.value;
     if (!current.value || busy.value || next === costKind.value) return;
-    if (next === "unknown" && lines.value.some(line => serviceLinePriceFields.some(field => line[field] !== ""))) {
+    if (
+      (next === "unknown" || next === "no_charge") &&
+      lines.value.some(line => serviceLinePriceFields.some(field => line[field] !== ""))
+    ) {
       const result = await confirm.open(t("service_log.clear_line_prices_confirm"));
       if (result.isCanceled || !current.value) return;
       for (const line of lines.value) {
         for (const field of serviceLinePriceFields) line[field] = "";
       }
+    }
+    if (next === "no_charge") {
+      converted.value = "";
+      conversionSource.value = "";
     }
     costKind.value = next;
   }
@@ -198,6 +241,9 @@
 
   function readingPayload(): VisitReading | undefined {
     if (meter.value && readingValue.value) {
+      if (!Number.isInteger(readingOrder.value) || readingOrder.value < 1 || readingOrder.value > 1000000) {
+        throw new Error(t("service_log.invalid_reading_order"));
+      }
       return {
         meterId: meter.value.id,
         confirmSameDay: sameDay.value,
@@ -208,7 +254,7 @@
         },
       };
     }
-    if (preserveReading.value && props.visit?.reading) {
+    if (readingCanBePreserved.value && preserveReading.value && props.visit?.reading) {
       return { readingId: props.visit.reading.id, confirmSameDay: false };
     }
   }
@@ -216,6 +262,10 @@
   async function submit(check = false) {
     if (!current.value || busy.value) return;
     error.value = "";
+    if (lines.value.some(line => line.partSelectionInvalid)) {
+      error.value = t("garage_parts.choose_valid_part");
+      return;
+    }
     busy.value = true;
     try {
       const total =
@@ -224,6 +274,22 @@
           : costKind.value === "no_charge"
             ? 0
             : minorUnits(String(amount.value), priceExponent.value, locale.value);
+      const noCharge = costKind.value === "no_charge";
+      if (
+        noCharge &&
+        lines.value.some(line =>
+          serviceLinePriceFields.some(
+            field => line[field] !== "" && minorUnits(line[field], priceExponent.value, locale.value) !== 0
+          )
+        )
+      )
+        throw new Error(t("service_log.invalid_no_charge_prices"));
+      const retainZeroConversion =
+        noCharge &&
+        props.visit?.costKind === "no_charge" &&
+        props.visit.converted?.amountMinor === 0 &&
+        converted.value !== "" &&
+        minorUnits(converted.value, convertedExponent.value, locale.value) === 0;
       const common = {
         requestKey: key.value,
         expectedRevision: existing?.revision ?? 0,
@@ -232,7 +298,11 @@
         payer: payer.value,
         costKind: costKind.value,
         currency: total == null ? undefined : transactionCurrency.value,
-        ...(total != null && !props.historical && foreign.value && converted.value !== ""
+        ...(total != null &&
+        (!noCharge || retainZeroConversion) &&
+        !props.historical &&
+        foreign.value &&
+        converted.value !== ""
           ? {
               converted: {
                 amountMinor: minorUnits(converted.value, convertedExponent.value, locale.value) ?? 0,
@@ -260,8 +330,17 @@
         legacyEntryId: props.legacy?.id,
         confirmLegacyDate: confirmLegacyDate.value,
         invoiceNumber: invoiceNumber.value,
-        reading: readingPayload(),
+        reading: props.historical ? undefined : readingPayload(),
       };
+      const bounds = props.historical
+        ? historicalBounds(
+            precision.value,
+            historicalDate.value,
+            historicalEnd.value,
+            t("service_log.invalid_history_date")
+          )
+        : undefined;
+      if (bounds?.dateTo && bounds.dateTo > props.today) throw new Error(t("service_log.invalid_history_date"));
       const result = props.appointment
         ? await api.garage.completeServiceAppointment(
             props.groupId,
@@ -279,7 +358,7 @@
           ? await api.garage.saveHistoricalService(props.groupId, props.itemId, props.history?.id, {
               ...common,
               precision: precision.value,
-              ...historicalBounds(precision.value, historicalDate.value, historicalEnd.value),
+              ...bounds,
               confidence: confidence.value,
               provenance: provenance.value,
               reportedReading: reportedReading.value,
@@ -453,7 +532,7 @@
             </option>
           </select>
         </label>
-        <template v-if="!historical && costKind !== 'unknown' && foreign">
+        <template v-if="!historical && costKind !== 'unknown' && costKind !== 'no_charge' && foreign">
           <label class="grid gap-1"
             >{{ t("ownership.converted", { currency: currency.toUpperCase() }) }}
             <input v-model="converted" inputmode="decimal" class="min-h-10 rounded border bg-background px-2" />
@@ -571,7 +650,7 @@
               ><input v-model="sameDay" type="checkbox" />{{ t("service_log.same_day") }}</label
             >
           </template>
-          <label v-if="visit?.reading" class="flex items-center gap-2"
+          <label v-if="readingCanBePreserved" class="flex items-center gap-2"
             ><input v-model="preserveReading" type="checkbox" />{{ t("service_log.keep_reading") }}</label
           >
         </div>
@@ -623,7 +702,7 @@
           :item-id="itemId"
           :day="date"
           :price-exponent="priceExponent"
-          :price-lines="costKind !== 'unknown'"
+          :price-lines="costKind !== 'unknown' && costKind !== 'no_charge'"
           :operations="operations"
           :roles="roles"
           :historical="historical"

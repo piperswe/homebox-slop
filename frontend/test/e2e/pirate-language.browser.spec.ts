@@ -10,11 +10,19 @@ test("legacy Pirate preference and selecting Pirate render the profile and colle
   }).toPass({ intervals: [5_000], timeout: 60_000 });
   const login = await request.post("/api/v1/users/login", { data: { username: email, password } });
   expect(login.ok()).toBeTruthy();
-  await setSessionCookies(page, await login.json());
+  const session = await login.json();
+  const headers = { Authorization: session.token };
+  const identity = await request.get("/api/v1/users/self", { headers });
+  expect(identity.ok()).toBeTruthy();
+  const { item: user } = await identity.json();
+  const saved = await request.put("/api/v1/users/self/settings", { headers, data: { language: "en@pirate" } });
+  expect(saved.ok()).toBeTruthy();
+  await setSessionCookies(page, session);
 
-  await page.addInitScript(() => {
+  await page.addInitScript((owner: string) => {
     localStorage.setItem("homebox/preferences/location", JSON.stringify({ language: "en@pirate" }));
-  });
+    localStorage.setItem("homebox/preferences/owner", owner);
+  }, user.id);
   await page.goto("/collection/members");
   await expect(page.getByRole("heading", { name: /Captain the Hoard/ })).toBeVisible();
 

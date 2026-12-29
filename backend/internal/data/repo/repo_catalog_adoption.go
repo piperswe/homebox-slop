@@ -187,7 +187,7 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	if err != nil {
 		return out, err
 	}
-	out.actions, err = buildCatalogActions(ctx, db, gid, before, planID, index, in, data, catalogVehicle(item, data.profile))
+	out.actions, err = buildCatalogActions(ctx, db, gid, before, out.before.revisions, planID, index, in, data, catalogVehicle(item, data.profile))
 	if err != nil {
 		return out, err
 	}
@@ -197,11 +197,16 @@ func prepareCatalogAdoption(ctx context.Context, db *ent.Client, gid, itemID, pl
 	}
 	var scopeHashes []string
 	for _, action := range out.actions {
+		baselines := make([]string, len(action.draft.Limits))
+		for i, limit := range action.draft.Limits {
+			baselines[i] = limit.catalogBaseline
+		}
 		scopeHashes = append(scopeHashes, catalog.Digest(struct {
 			Snapshot    string
 			Observation *uuid.UUID
 			Draft       ScheduleRuleUpdate
-		}{action.source.Digest, action.source.ObservationID, action.draft}))
+			Baselines   []string
+		}{action.source.Digest, action.source.ObservationID, action.draft, baselines}))
 	}
 	in.PreviewToken, in.RequestKey = "", ""
 	revision := 0
@@ -247,8 +252,12 @@ func loadCatalogPreviewEvidence(ctx context.Context, db *ent.Client, gid, itemID
 	if err != nil {
 		return out, err
 	}
+	historicalMeters, err := loadHistoricalScheduleMeters(ctx, db, lines, out.Meters)
+	if err != nil {
+		return out, err
+	}
 	for _, line := range lines {
-		_, completion := scheduleServiceEvidence(line)
+		_, completion := scheduleEvidenceWithHistoricalUsage(line, historicalMeters, out.Meters)
 		out.Completions[completion.ID] = completion
 	}
 	for _, condition := range data.conditions[itemID] {
@@ -319,7 +328,7 @@ func catalogDecisionSnapshot(data scheduleData, item *ent.Entity, collection *en
 	return before, nil
 }
 
-func buildCatalogActions(ctx context.Context, db *ent.Client, gid uuid.UUID, before ServiceScheduleSnapshot, planID uuid.UUID,
+func buildCatalogActions(ctx context.Context, db *ent.Client, gid uuid.UUID, before ServiceScheduleSnapshot, revisions map[uuid.UUID]*ent.ScheduleRuleRevision, planID uuid.UUID,
 	index *catalog.Catalog, in CatalogAdoptionInput, data catalogStatusData, vehicle catalog.Vehicle) ([]catalogAction, error) {
 	actions := make([]catalogAction, 0, len(in.Selections))
 	seen := map[string]bool{}
@@ -368,7 +377,15 @@ func buildCatalogActions(ctx context.Context, db *ent.Client, gid uuid.UUID, bef
 		if err != nil {
 			return nil, err
 		}
-		draft, err := catalogScheduleDraft(ctx, db, gid, before.ItemID, snapshot, selection, previous)
+		var storedLimits []ScheduleLimitSettings
+		if previous != nil {
+			if revision := revisions[previous.ID]; revision != nil && revision.ID == previous.RevisionID {
+				storedLimits = scheduleDefinitionFromRow(revision).Limits
+			} else {
+				return nil, ErrServiceRevision
+			}
+		}
+		draft, err := catalogScheduleDraft(ctx, db, gid, before.ItemID, snapshot, selection, previous, storedLimits)
 		if err != nil {
 			return nil, err
 		}

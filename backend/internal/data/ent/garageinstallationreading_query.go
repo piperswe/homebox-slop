@@ -31,7 +31,7 @@ type GarageInstallationReadingQuery struct {
 	withReading  *UsageReadingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GarageInstallationReadingQuery builder.
@@ -68,7 +68,7 @@ func (_q *GarageInstallationReadingQuery) Order(o ...garageinstallationreading.O
 // QueryRevision chains the current query on the "revision" edge.
 func (_q *GarageInstallationReadingQuery) QueryRevision() *GarageInstallationRevisionQuery {
 	query := (&GarageInstallationRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageInstallationReadingQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -83,14 +83,14 @@ func (_q *GarageInstallationReadingQuery) QueryRevision() *GarageInstallationRev
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryMeter chains the current query on the "meter" edge.
 func (_q *GarageInstallationReadingQuery) QueryMeter() *UsageMeterQuery {
 	query := (&UsageMeterClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageInstallationReadingQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -105,14 +105,14 @@ func (_q *GarageInstallationReadingQuery) QueryMeter() *UsageMeterQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryReading chains the current query on the "reading" edge.
 func (_q *GarageInstallationReadingQuery) QueryReading() *UsageReadingQuery {
 	query := (&UsageReadingClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GarageInstallationReadingQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -127,7 +127,7 @@ func (_q *GarageInstallationReadingQuery) QueryReading() *UsageReadingQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -147,7 +147,7 @@ func (_q *GarageInstallationReadingQuery) First(ctx context.Context) (*GarageIns
 // FirstX is like First, but panics if an error occurs.
 func (_q *GarageInstallationReadingQuery) FirstX(ctx context.Context) *GarageInstallationReading {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -170,7 +170,7 @@ func (_q *GarageInstallationReadingQuery) FirstID(ctx context.Context) (id uuid.
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GarageInstallationReadingQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -252,7 +252,7 @@ func (_q *GarageInstallationReadingQuery) AllX(ctx context.Context) []*GarageIns
 
 // IDs executes the query and returns a list of GarageInstallationReading IDs.
 func (_q *GarageInstallationReadingQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -328,7 +328,7 @@ func (_q *GarageInstallationReadingQuery) Clone() *GarageInstallationReadingQuer
 		withReading:  _q.withReading.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -429,8 +429,8 @@ func (_q *GarageInstallationReadingQuery) prepareQuery(ctx context.Context) erro
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -590,7 +590,7 @@ func (_q *GarageInstallationReadingQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

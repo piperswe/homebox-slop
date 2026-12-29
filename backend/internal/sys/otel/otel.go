@@ -3,8 +3,10 @@ package otel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -35,12 +37,15 @@ import (
 
 // Provider wraps the OpenTelemetry providers with additional functionality.
 type Provider struct {
-	tp             *sdktrace.TracerProvider
-	mp             *sdkmetric.MeterProvider
-	lp             *sdklog.LoggerProvider
-	cfg            *config.OTelConfig
-	shutdown       func(context.Context) error
-	serviceVersion string
+	tp                     *sdktrace.TracerProvider
+	mp                     *sdkmetric.MeterProvider
+	lp                     *sdklog.LoggerProvider
+	cfg                    *config.OTelConfig
+	shutdown               func(context.Context) error
+	serviceVersion         string
+	databaseMetricsMu      sync.Mutex
+	databaseMetrics        []metric.Registration
+	databaseMetricsStopped bool
 }
 
 // TracerProvider returns the underlying OpenTelemetry TracerProvider.
@@ -82,12 +87,24 @@ func (p *Provider) Logger(name string, opts ...otellog.LoggerOption) otellog.Log
 	return p.LoggerProvider().Logger(name, opts...)
 }
 
-// Shutdown gracefully shuts down the trace provider.
+// Shutdown releases database statistics registrations and stops the providers.
 func (p *Provider) Shutdown(ctx context.Context) error {
-	if p == nil || p.shutdown == nil {
+	if p == nil {
 		return nil
 	}
-	return p.shutdown(ctx)
+	p.databaseMetricsMu.Lock()
+	p.databaseMetricsStopped = true
+	registrations := p.databaseMetrics
+	p.databaseMetrics = nil
+	p.databaseMetricsMu.Unlock()
+	var err error
+	for _, registration := range registrations {
+		err = errors.Join(err, registration.Unregister())
+	}
+	if p.shutdown != nil {
+		err = errors.Join(err, p.shutdown(ctx))
+	}
+	return err
 }
 
 // IsEnabled returns true if OpenTelemetry tracing is enabled.

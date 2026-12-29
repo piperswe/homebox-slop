@@ -62,7 +62,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	scope := entity.HasGroupWith(group.ID(gid))
 	var prepared map[uuid.UUID]mergeEvidence
 	var err error
-	if !opts.DryRun && (opts.AttachmentMode == "copy" || opts.AttachmentMode == "move") {
+	if opts.AttachmentMode == "copy" || opts.AttachmentMode == "move" {
 		prepared, err = r.attachments.prepareMergeAttachments(ctx, gid, opts, scope)
 		if err != nil {
 			return result, err
@@ -124,7 +124,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 	if err != nil {
 		return result, err
 	}
-	if err := updateEntityByGroup(ctx, tx, gid, updated); err != nil {
+	if err := updateEntityByGroup(ctx, tx, gid, updated, nil); err != nil {
 		return result, err
 	}
 	if opts.MoveChildren {

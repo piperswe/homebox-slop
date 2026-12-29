@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -12,7 +13,49 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
+
+func TestMaintenanceRequestValidationPreservesEntry(t *testing.T) {
+	f := newConnectorFixture(t)
+	ctx := t.Context()
+	entry, err := f.owner.a.repos.MaintEntry.Create(ctx, f.owner.gid, f.item, repo.MaintenanceEntryCreate{
+		Name: "Original maintenance", ScheduledDate: types.DateFromString(testDate),
+	})
+	require.NoError(t, err)
+	for _, endpoint := range []struct{ method, path string }{
+		{http.MethodPost, f.path + "/maintenance"},
+		{http.MethodPut, "/api/v1/maintenance/" + entry.ID.String()},
+	} {
+		for _, tc := range []struct {
+			name, description, date string
+			status                  int
+		}{
+			{"Entry", "", "", http.StatusBadRequest},
+			{"", "", testDate, http.StatusUnprocessableEntity},
+			{strings.Repeat("é", 128), "", testDate, http.StatusUnprocessableEntity},
+			{"Entry", strings.Repeat("x", 2501), testDate, http.StatusUnprocessableEntity},
+		} {
+			body := map[string]string{"name": tc.name, keyDescription: tc.description}
+			if tc.date != "" {
+				body["scheduledDate"] = tc.date
+			}
+			data, err := json.Marshal(body)
+			require.NoError(t, err)
+			req := httptest.NewRequest(endpoint.method, endpoint.path, bytes.NewReader(data))
+			req.Header.Set("Authorization", "Bearer "+f.owner.token)
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			f.owner.r.ServeHTTP(rec, req)
+			require.Equal(t, tc.status, rec.Code, rec.Body.String())
+		}
+	}
+	unchanged, err := f.owner.a.db.MaintenanceEntry.Get(ctx, entry.ID)
+	require.NoError(t, err)
+	require.Equal(t, entry.Name, unchanged.Name)
+	require.Equal(t, entry.Description, unchanged.Description)
+	require.True(t, entry.ScheduledDate.Time().Equal(unchanged.ScheduledDate))
+}
 
 func TestInventoryRequestValidation(t *testing.T) {
 	f := newConnectorFixture(t)
@@ -124,4 +167,38 @@ func TestLegacyMixedCaseEmailConflictResponse(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTagHierarchyRequestErrors(t *testing.T) {
+	owner := newContactOwner(t)
+	call := func(method string, id uuid.UUID, body string, status int, message string) {
+		t.Helper()
+		request := httptest.NewRequest(method, "/api/v1/tags/"+id.String(), strings.NewReader(body))
+		request.Header.Set("Authorization", "Bearer "+owner.token)
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		owner.r.ServeHTTP(recorder, request)
+		require.Equal(t, status, recorder.Code, recorder.Body.String())
+		if message != "" {
+			require.Contains(t, recorder.Body.String(), message)
+		}
+	}
+	create := func(name string, parent uuid.UUID) uuid.UUID {
+		t.Helper()
+		tag, err := owner.a.repos.Tags.Create(t.Context(), owner.gid, repo.TagCreate{Name: name, ParentID: parent})
+		require.NoError(t, err)
+		return tag.ID
+	}
+	update := func(parent uuid.UUID) string { return `{"name":"fixture","parentId":"` + parent.String() + `"}` }
+	root := create("root", uuid.Nil)
+	child := create("child", root)
+	deep := create("deep", create("lower", create("upper", child)))
+	call(http.MethodPut, uuid.New(), update(uuid.New()), http.StatusNotFound, repo.ErrTagNotFound.Error())
+	call(http.MethodPut, root, update(uuid.New()), http.StatusNotFound, repo.ErrTagParentNotFound.Error())
+	call(http.MethodPut, root, update(child), http.StatusConflict, repo.ErrTagCycle.Error())
+	other := create("other", uuid.Nil)
+	call(http.MethodPut, other, update(deep), http.StatusConflict, repo.ErrTagMaxDepth.Error())
+	call(http.MethodDelete, uuid.New(), "", http.StatusNotFound, repo.ErrTagNotFound.Error())
+	call(http.MethodDelete, other, "", http.StatusNoContent, "")
+	owner.fails("tags_delete", map[string]any{"id": other}, "not_found")
 }

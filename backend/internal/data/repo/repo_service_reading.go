@@ -12,46 +12,67 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagereading"
 )
 
-func visitReading(ctx context.Context, r *GarageRepository, tx *ent.Tx, gid, itemID uuid.UUID, date string, in *VisitReading, now time.Time) (*uuid.UUID, error) {
+func visitReading(ctx context.Context, tx *ent.Tx, gid, itemID uuid.UUID, date string, in *VisitReading, now time.Time) (*uuid.UUID, error) {
 	if in == nil {
 		return nil, nil
 	}
-	if in.ReadingID != nil {
-		if in.MeterID != nil || in.Observation != nil {
-			return nil, garage.ErrServiceInput
-		}
-		reading, err := tx.UsageReading.Query().Where(usagereading.ID(*in.ReadingID),
-			usagereading.HasMeterWith(usagemeter.EntityID(itemID), usagemeter.ModeEQ(usagemeter.ModeCounter))).Only(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if reading.ObservedDate != date {
-			return nil, fmt.Errorf("%w: the selected reading is on a different calendar day", ErrServiceReading)
-		}
-		return in.ReadingID, nil
-	}
-	if in.MeterID == nil || in.Observation == nil || in.Observation.At.Date != date || in.Observation.TripStart != nil || in.Observation.Transition != nil {
-		return nil, fmt.Errorf("%w: enter an observation on the visit date or select an existing reading", garage.ErrServiceInput)
-	}
-	meter, err := usageMetersForItem(tx.Client(), gid, itemID).Where(usagemeter.ID(*in.MeterID), usagemeter.ModeEQ(usagemeter.ModeCounter)).Only(ctx)
+	plan, err := planVisitReading(ctx, tx.Client(), gid, itemID, date, in, now)
 	if err != nil {
 		return nil, err
+	}
+	id, err := plan.record(ctx, tx, now)
+	return &id, err
+}
+
+type visitReadingPlan struct {
+	existing   uuid.UUID
+	newReading *plannedUsageReading
+}
+
+func (p visitReadingPlan) record(ctx context.Context, tx *ent.Tx, now time.Time) (uuid.UUID, error) {
+	if p.newReading == nil {
+		return p.existing, nil
+	}
+	return p.newReading.insert(ctx, tx, "", now)
+}
+
+func planVisitReading(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, date string, in *VisitReading, now time.Time) (visitReadingPlan, error) {
+	if in.ReadingID != nil {
+		if in.MeterID != nil || in.Observation != nil {
+			return visitReadingPlan{}, garage.ErrServiceInput
+		}
+		reading, err := db.UsageReading.Query().Where(usagereading.ID(*in.ReadingID),
+			usagereading.HasMeterWith(usagemeter.EntityID(itemID), usagemeter.ModeEQ(usagemeter.ModeCounter))).Only(ctx)
+		if err != nil {
+			return visitReadingPlan{}, err
+		}
+		if reading.ObservedDate != date {
+			return visitReadingPlan{}, fmt.Errorf("%w: the selected reading is on a different calendar day", ErrServiceReading)
+		}
+		return visitReadingPlan{existing: *in.ReadingID}, nil
+	}
+	if in.MeterID == nil || in.Observation == nil || in.Observation.At.Date != date || in.Observation.TripStart != nil || in.Observation.Transition != nil {
+		return visitReadingPlan{}, fmt.Errorf("%w: enter an observation on the visit date or select an existing reading", garage.ErrServiceInput)
+	}
+	meter, err := usageMetersForItem(db, gid, itemID).Where(usagemeter.ID(*in.MeterID), usagemeter.ModeEQ(usagemeter.ModeCounter)).Only(ctx)
+	if err != nil {
+		return visitReadingPlan{}, err
 	}
 	normalized, err := garage.NormalizeQuantity(in.Observation.RawValue, in.Observation.Unit, garage.Dimension(meter.Dimension))
 	if err != nil {
-		return nil, err
+		return visitReadingPlan{}, err
 	}
-	rows, err := tx.UsageReading.Query().Where(usagereading.MeterID(meter.ID), usagereading.ObservedDate(date)).
+	rows, err := db.UsageReading.Query().Where(usagereading.MeterID(meter.ID), usagereading.ObservedDate(date)).
 		Order(ent.Asc(usagereading.FieldDayOrder)).All(ctx)
 	if err != nil {
-		return nil, err
+		return visitReadingPlan{}, err
 	}
 	var match *uuid.UUID
 	matching := 0
 	for _, row := range rows {
 		if row.NormalizedValue == normalized {
 			if row.DayOrder == in.Observation.At.Order {
-				return &row.ID, nil
+				return visitReadingPlan{existing: row.ID}, nil
 			}
 			matching++
 			match = &row.ID
@@ -62,17 +83,20 @@ func visitReading(ctx context.Context, r *GarageRepository, tx *ent.Tx, gid, ite
 	// reading with the same value.
 	if !in.ConfirmSameDay {
 		if matching > 1 {
-			return nil, ErrServiceReading
+			return visitReadingPlan{}, ErrServiceReading
 		}
 		if match != nil {
-			return match, nil
+			return visitReadingPlan{existing: *match}, nil
 		}
 		if len(rows) > 0 {
-			return nil, ErrServiceReading
+			return visitReadingPlan{}, ErrServiceReading
 		}
 	}
 	change := UsageReadingChange{ItemID: itemID, MeterID: meter.ID, Source: "manual",
 		Update: ReadingUpdate{UsageObservation: *in.Observation}}
-	id, err := r.ApplyUsageReading(ctx, tx, gid, change, now)
-	return &id, err
+	planned, err := planUsageReading(ctx, db, gid, change, now)
+	if err != nil {
+		return visitReadingPlan{}, err
+	}
+	return visitReadingPlan{newReading: &planned}, nil
 }

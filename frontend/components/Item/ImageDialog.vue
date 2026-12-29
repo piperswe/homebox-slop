@@ -92,7 +92,7 @@
 <template>
   <Dialog :dialog-id="DialogID.ItemImage">
     <DialogContent
-      class="max-h-[90svh] w-auto max-w-[min(calc(100vw_-_1rem),32rem)] overflow-auto border-transparent bg-transparent p-0 md:max-w-lg"
+      class="max-h-[90svh] w-auto min-w-[min(calc(100vw_-_1rem),16rem)] max-w-[min(calc(100vw_-_1rem),32rem)] grid-cols-[minmax(0,1fr)] overflow-auto border-transparent bg-transparent p-0"
       disable-close
     >
       <DialogTitle class="sr-only">{{ image.title || $t("items.photo") }}</DialogTitle>
@@ -102,10 +102,10 @@
         :key="image.originalSrc"
         :src="image.fallback ? image.thumbnailSrc : image.originalSrc"
         :alt="image.title || $t('items.photo')"
-        class="max-h-[74svh] min-w-64 max-w-[min(calc(100vw_-_1rem),32rem)] object-contain md:w-auto md:max-w-lg"
+        class="max-h-[74svh] min-w-0 max-w-full justify-self-center object-contain"
         @error="unavailable"
       />
-      <div v-if="activeDialog === DialogID.ItemImage && image.originalSrc" class="min-w-64 rounded bg-background p-2">
+      <div v-if="activeDialog === DialogID.ItemImage && image.originalSrc" class="min-w-0 rounded bg-background p-2">
         <AttachmentInspector
           :key="image.originalSrc"
           :source="image.originalSrc"

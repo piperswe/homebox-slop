@@ -70,7 +70,7 @@ func captureTools(env *Env) []ToolDef {
 				"id":                     propSafeID("Item UUID"),
 				garageImportAttachmentID: propSafeID("CSV attachment on the same item"),
 				"documentId":             propSafeID("Indexed Garage document on this item, with original in the same collection"),
-				"mapping":                map[string]any{"type": "object", "maxProperties": 11, "additionalProperties": map[string]any{"type": "string"}},
+				"mapping":                map[string]any{"type": "object", "maxProperties": 11, schemaKeyAdditionalProperties: map[string]any{"type": "string"}},
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, itemID, _, err := serviceArgs(ctx, args)

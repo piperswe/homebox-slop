@@ -129,7 +129,7 @@ async function attachmentCount(request: APIRequestContext, fixture: Fixture, id:
 test.describe.configure({ mode: "serial" });
 
 test.describe("paste image from clipboard", () => {
-  test("pastes into the entity create modal", async ({ page, request }) => {
+  test("pastes into the entity create modal without crypto.randomUUID", async ({ page, request }) => {
     test.skip(!(await supportsSyntheticPaste(page)), "browser cannot carry a file in a synthetic paste");
 
     const fixture = await seed(request);
@@ -142,6 +142,7 @@ test.describe("paste image from clipboard", () => {
     // real control - so anchor on the input itself.
     await expect(page.locator("input#photo-uploader")).toBeAttached();
 
+    await page.evaluate(() => Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined }));
     await pasteImage(page);
 
     // The pasted image shows up as a preview thumbnail before the item is created.
@@ -230,9 +231,14 @@ test.describe("paste image from clipboard", () => {
   }) => {
     const fixture = await seed(request);
     await login(page, fixture);
+    const search = page.getByRole("combobox", { name: "Quick menu" });
+    const home = page.getByRole("link", { name: "Home", exact: true }).first();
     const openQuickMenu = async () => {
+      await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(0);
+      await home.focus();
+      await expect(home).toBeFocused();
       await page.keyboard.press("Control+Backquote");
-      await expect(page.getByRole("combobox", { name: "Quick menu" })).toBeVisible();
+      await expect(search).toBeFocused();
     };
     for (const [text, label, shortcut] of [
       ["Item / Asset", /^Item Name/, "Shift+1"],
@@ -246,15 +252,17 @@ test.describe("paste image from clipboard", () => {
       await action.click();
       await expect(page.getByLabel(label)).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(page.getByLabel(label)).not.toBeVisible();
+      await expect(page.getByLabel(label)).toHaveCount(0);
     }
     await openQuickMenu();
-    const search = page.getByRole("combobox", { name: "Quick menu" });
-    await search.press("1");
-    await expect(search).toHaveValue("1");
-    await search.fill("");
-    await search.press("Shift+Digit2");
+    await page.keyboard.press("Shift+2");
     await expect(page.getByLabel(/^Location Name/)).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await openQuickMenu();
+    await page.keyboard.press("1");
+    await expect(search).toHaveValue("1");
+    await expect(page.getByLabel(/^Item Name/)).toHaveCount(0);
     await page.keyboard.press("Escape");
   });
 
@@ -523,6 +531,7 @@ test.describe("barcode product images", () => {
       icon: "",
       isLocation: false,
     });
+    let createdId: string | undefined;
     try {
       await login(page, fixture);
       await page.goto(`/location/${fixture.locationId}`);
@@ -542,7 +551,18 @@ test.describe("barcode product images", () => {
       await picker.click();
       await page.getByRole("option", { name: kind.name }).click();
       await expect(input).toHaveValue(barcode);
+      await dialog.getByLabel(/ Name/).fill("First item with the default template");
+      const created = page.waitForResponse(
+        response => response.request().method() === "POST" && response.url().includes(`/templates/${template.id}/`)
+      );
+      await dialog.getByRole("button", { name: "Create and Add Another" }).click();
+      const response = await created;
+      expect(response.ok(), await response.text()).toBeTruthy();
+      createdId = (await response.json()).id;
+      await expect(dialog.getByRole("button", { name: "Create and Add Another" })).toBeEnabled();
+      await expect(input).toHaveValue(barcode);
     } finally {
+      if (createdId) await api(request, fixture.token, "delete", `/entities/${createdId}`);
       await api(request, fixture.token, "delete", `/entity-types/${kind.id}`);
       await api(request, fixture.token, "delete", `/entity-types/${plainKind.id}`);
     }

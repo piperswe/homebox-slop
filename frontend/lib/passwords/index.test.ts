@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { PASSWORD_MIN_LENGTH, scorePassword } from ".";
+import { countPasswordCharacters, PASSWORD_MIN_LENGTH, scorePassword } from ".";
+
+test("counts Unicode code points for the password floor", () => {
+  expect(countPasswordCharacters("😀😀😀")).toBe(3);
+  expect(countPasswordCharacters("漢字語かな字")).toBe(PASSWORD_MIN_LENGTH);
+  expect(scorePassword("😀😀😀")).toBe(0);
+});
 
 describe("scorePassword tests", () => {
   test("flagged words should return negative number", () => {

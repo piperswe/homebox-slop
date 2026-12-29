@@ -1,5 +1,6 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+  import { newUUID } from "~/lib/uuid";
   import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
@@ -68,10 +69,13 @@
   const entityTypeStore = useEntityTypeStore();
 
   const itemId = computed<string>(() => route.params.id as string);
+  const pageContext = useItemDetailContext(itemId);
 
   // The stored barcode as last loaded or saved, and the last one a lookup put in.
   let savedBarcode = snapshotProductBarcode([]);
   let appliedBarcode: ProductBarcode | null = null;
+  let committedSyncChildren = false;
+  let syncIntent = 0;
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -87,20 +91,21 @@
     refresh,
     pending: requestPending,
   } = useAsyncData(async () => {
+    const target = pageContext.capture(itemId.value);
     await itemWrites.idle();
+    if (!target.current()) return;
     const uploadSeq = uploader.stored.value?.seq ?? 0;
-    const result = await api.items.get(itemId.value);
+    const result = await api.items.get(target.id);
+    if (!target.current()) return;
     if (unavailable(result)) return;
     const { data, error } = result;
-    if (error) {
+    if (error || data?.id !== target.id) {
       toast.error(t("items.toast.failed_load_item"));
       navigateTo("/home");
       return;
     }
 
-    if (data.parent && data.parent.entityType && !data.parent.entityType.isLocation) {
-      parent.value = data.parent;
-    }
+    parent.value = data.parent?.entityType && !data.parent.entityType.isLocation ? data.parent : null;
 
     // The "Location" selector shows the resolved location (nearest ancestor
     // that is a location-type entity), not the direct parent — when the item
@@ -117,16 +122,18 @@
   });
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
-  const serially = useSerialEntitySave();
+  const serially = useSerialEntitySave(itemWrites);
 
   // A watch, not a watchEffect: an upload finishing must not copy the fetched
   // item over the form again.
   watch(
     nullableItem,
     fetched => {
-      if (!fetched) {
+      if (!fetched || !pageContext.sameScope() || fetched.id !== itemId.value) {
         return;
       }
+      committedSyncChildren = fetched.syncChildEntityLocations;
+      syncIntent++;
       item.value = {
         ...fetched,
         fields: fetched.fields ?? [],
@@ -143,19 +150,32 @@
   // Only a mounted form reacts, so an upload that outlasts it never writes its
   // stale fields back.
   watch(uploader.stored, upload => {
-    if (upload && item.value && upload.itemId === item.value.id) {
-      item.value.attachments = withAdded(item.value.attachments, [upload.attachment]);
+    if (upload && pageContext.sameScope() && item.value && upload.itemId === item.value.id) {
+      item.value.attachments = uploader.withoutRemoved(withAdded(item.value.attachments, [upload.attachment]));
     }
   });
 
   watch(uploader.finished, async batch => {
-    if (batch && batch.form === formToken && batch.itemId === item.value?.id) {
-      await saveItem(false);
+    if (!batch || batch.itemId !== item.value?.id) return;
+    const target = pageContext.capture(batch.itemId);
+    if (!target.current()) return;
+    if (batch.form === formToken) await saveItem(false);
+    if (batch.needsRefresh && target.current() && batch.itemId === item.value?.id) {
+      try {
+        const seq = uploader.stored.value?.seq ?? 0;
+        const res = await api.items.get(batch.itemId);
+        if (target.current() && batch.itemId === item.value?.id && !res.error && res.data.id === batch.itemId) {
+          const missed = uploader.storedSince(seq, batch.itemId);
+          item.value.attachments = uploader.withoutRemoved(withAdded(res.data.attachments, missed));
+        }
+      } catch {
+        if (target.current()) toast.error(t("items.toast.failed_load_item"));
+      }
     }
   });
 
-  watch(uploader.removed, removal => {
-    if (removal && item.value) {
+  watch(uploader.removed, () => {
+    if (pageContext.sameScope() && item.value) {
       item.value.attachments = uploader.withoutRemoved(item.value.attachments);
     }
   });
@@ -184,16 +204,29 @@
     };
   }
 
-  function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut["fields"]) {
-    // The form may have been edited while the save was on its way.
-    item.value.fields = reconcileSavedBarcode(item.value.fields, sent.entered, stored);
-    savedBarcode = snapshotProductBarcode(stored);
+  function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut) {
+    // Assign only server IDs; drafts can still change while a request is in flight.
+    for (const field of item.value.fields) {
+      const id = field.clientRef && stored.createdFieldIds?.[field.clientRef];
+      if (!field.id && id) field.id = id;
+    }
+    item.value.fields = reconcileSavedBarcode(item.value.fields, sent.entered, stored.fields);
+    savedBarcode = snapshotProductBarcode(stored.fields);
     if (appliedBarcode === sent.applied) appliedBarcode = null;
   }
 
-  const saveItem = (redirect: boolean) => serially(() => putItem(redirect));
+  function saveItem(redirect: boolean) {
+    const id = item.value?.id;
+    if (!id) return;
+    const target = pageContext.capture(id);
+    if (!target.current()) return;
+    // Queue synchronously, before leaving Edit can enqueue a detail reload.
+    return serially(() => putItem(redirect, target));
+  }
 
-  async function putItem(redirect: boolean) {
+  async function putItem(redirect: boolean, target: ReturnType<typeof pageContext.capture>) {
+    const id = target.id;
+    if (!target.sameScope() || item.value?.id !== id) return;
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
@@ -204,8 +237,12 @@
     saving.value = true;
     const isConvertingToLocation = item.value.entityType?.isLocation;
     if (isConvertingToLocation) {
+      if (!target.current()) {
+        saving.value = false;
+        return;
+      }
       const { isCanceled } = await confirm.open(t("items.edit.change_entity_type_confirm"));
-      if (isCanceled) {
+      if (isCanceled || !target.current()) {
         saving.value = false;
         return;
       }
@@ -222,9 +259,6 @@
     const rawMarketVal = item.value.estimatedMarketValue as number | string | null | undefined;
     const estimatedMarketValue =
       rawMarketVal === "" || rawMarketVal === null || rawMarketVal === undefined ? null : Number(rawMarketVal);
-
-    console.log((item.value.purchasePrice ??= 0));
-    console.log((item.value.soldPrice ??= 0));
 
     const payload: EntityUpdate = {
       ...item.value,
@@ -249,29 +283,39 @@
     payload.fields = barcode.fields;
 
     // fetch rejects when the connection drops; Save must work again afterwards.
-    const id = itemId.value;
+    if (!target.sameScope() || item.value?.id !== id) {
+      saving.value = false;
+      return;
+    }
     let response = await api.items.update(id, payload).catch(() => null);
-    if ((await confirmGarageResume(id, response)) && itemId.value === id) {
+    if (target.current() && (await confirmGarageResume(id, response)) && target.current()) {
       response = await api.items.update(id, { ...payload, confirmGarageResume: true }).catch(() => null);
     }
-    const sale = await confirmGarageSale(id, String(payload.soldDate ?? ""), response);
-    if (sale && itemId.value === id) {
-      response = await api.items.update(id, { ...payload, ...sale }).catch(() => null);
+    if (target.current()) {
+      const sale = await confirmGarageSale(id, String(payload.soldDate ?? ""), response, () => target.current());
+      if (sale.status === "confirmed" && target.current()) {
+        response = await api.items.update(id, { ...payload, ...sale.parts }).catch(() => null);
+      } else if (sale.status === "canceled" || sale.status === "stale") {
+        saving.value = false;
+        return;
+      }
     }
 
     saving.value = false;
 
-    if (!response || response.error) {
+    if (!target.current() || item.value?.id !== id) return;
+    if (!response || response.error || response.data?.id !== id) {
       toast.error(t("items.toast.failed_save"));
       return;
     }
-    fieldsSaved(barcode, response.data.fields);
+    fieldsSaved(barcode, response.data);
+    committedSyncChildren = response.data.syncChildEntityLocations;
 
     toast.success(t("items.toast.item_saved"));
     if (isConvertingToLocation) {
-      navigateTo("/location/" + itemId.value);
+      navigateTo("/location/" + id);
     } else if (redirect) {
-      navigateTo("/item/" + itemId.value);
+      navigateTo("/item/" + id);
     }
   }
 
@@ -552,7 +596,7 @@
     }
 
     toast.success(t("items.toast.attachment_uploaded"));
-    item.value.attachments = data.attachments;
+    if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
   }
 
   async function uploadAttachment(files: File[] | null, type: AttachmentTypes) {
@@ -562,21 +606,26 @@
   const confirm = useConfirm();
 
   async function deleteAttachment(attachmentId: string) {
+    const id = item.value?.id;
+    if (!id || !item.value.attachments.some(a => a.id === attachmentId)) return;
+    const target = pageContext.capture(id);
+    if (!target.current()) return;
     const confirmed = await confirm.open(t("items.delete_attachment_confirm"));
+    if (confirmed.isCanceled || !confirmed.data || !target.current()) return;
 
-    if (confirmed.isCanceled) {
+    const response = await api.items.attachments.delete(id, attachmentId).catch(() => null);
+    if (!response || response.error || response.status !== 204) {
+      if (target.current()) toast.error(t("items.toast.failed_delete_attachment"));
       return;
     }
-
-    const { error } = await api.items.attachments.delete(itemId.value, attachmentId);
-
-    if (error) {
-      toast.error(t("items.toast.failed_delete_attachment"));
-      return;
+    if (!target.sameScope()) return;
+    // Propagate the deletion to the mounted parent and any pending whole-item
+    // response even if this edit tab was left after the request was dispatched.
+    uploader.remove(attachmentId);
+    if (target.current() && item.value?.id === id) {
+      toast.success(t("items.toast.attachment_deleted"));
+      item.value.attachments = uploader.withoutRemoved(item.value.attachments);
     }
-
-    toast.success(t("items.toast.attachment_deleted"));
-    item.value.attachments = item.value.attachments.filter(a => a.id !== attachmentId);
   }
 
   // - Product barcode
@@ -628,7 +677,7 @@
       toast.error(t("items.toast.failed_upload_attachment"));
       return;
     }
-    item.value.attachments = data.attachments;
+    if (item.value?.id === data.id) item.value.attachments = uploader.withoutRemoved(data.attachments);
     if (data.deduplicated) toast.info(t("attachment_catalog.already_attached"));
     else toast.success(t("items.toast.attachment_uploaded"));
   }
@@ -643,6 +692,7 @@
   function addField() {
     item.value.fields.push({
       id: null,
+      clientRef: newUUID(),
       name: "Field Name",
       type: "text",
       textValue: "",
@@ -666,36 +716,27 @@
   const locationExplicit = ref(false);
 
   async function keyboardSave(e: KeyboardEvent) {
-    // Cmd + S
-    if (e.metaKey && e.key === "s") {
-      e.preventDefault();
-      await saveItem(!e.shiftKey);
-    }
-
-    // Ctrl + S
-    if (e.ctrlKey && e.key === "s") {
-      e.preventDefault();
-      await saveItem(!e.shiftKey);
-    }
+    if ((!e.metaKey && !e.ctrlKey) || e.key.toLowerCase() !== "s" || e.repeat) return;
+    e.preventDefault();
+    await saveItem(!e.shiftKey);
   }
 
   let locationPreviewRequest = 0;
   async function maybeSyncWithParentLocation() {
     const request = ++locationPreviewRequest;
+    const target = pageContext.capture(itemId.value);
     if (parent.value && parent.value.id) {
       const parentId = parent.value.id;
-      const { data, error } = await api.items.get(parentId);
+      const current = () => target.current() && request === locationPreviewRequest && parent.value?.id === parentId;
+      const result = await api.items.get(parentId).catch(() => null);
 
-      // The parent was changed again while this one loaded; its own call wins.
-      if (request !== locationPreviewRequest || parent.value?.id !== parentId) {
-        return;
-      }
-
-      if (error) {
+      if (!current()) return;
+      if (!result || result.error) {
         toast.error(t("items.toast.error_loading_parent_data"));
         return;
       }
 
+      const data = result.data;
       let parentLocation;
       try {
         parentLocation = await inheritedLocationForChild(data, async id => {
@@ -704,12 +745,12 @@
           return ancestor.data;
         });
       } catch {
-        if (request === locationPreviewRequest && parent.value?.id === parentId) {
+        if (current()) {
           toast.error(t("items.toast.error_loading_parent_data"));
         }
         return;
       }
-      if (request !== locationPreviewRequest || parent.value?.id !== parentId) return;
+      if (!current()) return;
 
       // A syncing parent clears its children's own locations whenever it is
       // saved, so an own location picked here wouldn't stick.
@@ -744,16 +785,26 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  const syncChildEntityLocations = () => serially(putSyncChildEntityLocations);
+  async function syncChildEntityLocations(value: boolean) {
+    const target = pageContext.capture(itemId.value);
+    if (!target.current() || item.value?.id !== target.id) return;
+    const intent = ++syncIntent;
+    item.value.syncChildEntityLocations = value;
+    const saved = await serially(() => putSyncChildEntityLocations(target, value));
+    if (!saved && target.current() && item.value?.id === target.id && intent === syncIntent) {
+      item.value.syncChildEntityLocations = committedSyncChildren;
+    }
+  }
 
-  async function putSyncChildEntityLocations() {
+  async function putSyncChildEntityLocations(target: ReturnType<typeof pageContext.capture>, value: boolean) {
+    if (!target.current() || item.value?.id !== target.id) return false;
     if (!location.value?.id && !parent.value?.id) {
       toast.error(t("items.toast.failed_save_no_location"));
-      return;
+      return false;
     }
 
     const barcode = fieldsToSave();
-    if (!barcode) return;
+    if (!barcode) return false;
 
     const payload: EntityUpdate = {
       ...item.value,
@@ -761,24 +812,23 @@
       locationId: parent.value?.id && locationExplicit.value ? location.value?.id || null : null,
       tagIds: item.value.tagIds,
       assetId: item.value.assetId,
-      syncChildEntityLocations: item.value.syncChildEntityLocations,
+      syncChildEntityLocations: value,
+      fields: barcode.fields,
     };
 
-    payload.fields = barcode.fields;
-
-    const { data: stored, error } = await api.items.update(itemId.value, payload);
-
-    if (error) {
+    const result = await api.items.update(target.id, payload).catch(() => null);
+    if (!target.current() || item.value?.id !== target.id) return false;
+    if (!result || result.error || result.data?.id !== target.id) {
       toast.error(t("items.toast.failed_save"));
-      return;
+      return false;
     }
-    fieldsSaved(barcode, stored.fields);
 
-    if (!item.value.syncChildEntityLocations) {
-      toast.success(t("items.toast.child_items_location_no_longer_synced"));
-    } else {
-      toast.success(t("items.toast.child_items_location_synced"));
-    }
+    fieldsSaved(barcode, result.data);
+    committedSyncChildren = result.data.syncChildEntityLocations;
+    toast.success(
+      t(value ? "items.toast.child_items_location_synced" : "items.toast.child_items_location_no_longer_synced")
+    );
+    return true;
   }
 
   onMounted(() => {
@@ -795,7 +845,7 @@
     <ItemAttachmentMetadataEditor
       :entity-id="itemId"
       :attachment="editingAttachment"
-      @updated="item.attachments = $event"
+      @updated="item.attachments = uploader.withoutRemoved($event)"
     />
 
     <section class="relative">
@@ -851,9 +901,9 @@
               <Label for="sync-child-locations" class="px-1">{{ $t("items.sync_child_locations") }}</Label>
               <Switch
                 id="sync-child-locations"
-                v-model="item.syncChildEntityLocations"
                 v-write-guard
-                @update:model-value="syncChildEntityLocations()"
+                :model-value="item.syncChildEntityLocations"
+                @update:model-value="syncChildEntityLocations"
               />
             </div>
             <TagSelector v-model="item.tagIds" :tags="tags" />
@@ -943,7 +993,7 @@
           <div class="space-y-4 divide-y border-t px-5">
             <div
               v-for="(field, idx) in item.fields"
-              :key="`field-${idx}`"
+              :key="field.clientRef || field.id || `field-${idx}`"
               class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
             >
               <!-- <FormSelect v-model:value="field.type" label="Field Type" :items="fieldTypes" value-key="value" /> -->

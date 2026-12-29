@@ -27,13 +27,13 @@ func serviceProviderTools(env *Env) []ToolDef {
 		serviceRequestKey:       propStr("Stable retry key; reuse only for the same request"),
 		serviceExpectedRevision: propInt("Zero to create or reuse; current revision to edit", intPtr(0), nil),
 	}, serviceRequestKey, serviceExpectedRevision)
-	providerSettings["additionalProperties"] = false
+	providerSettings[schemaKeyAdditionalProperties] = false
 	linkSettings := schemaObj(map[string]any{
 		"providerId":            propNullableID("Existing active provider UUID, or explicit null to clear"),
 		serviceRequestKey:       propStr("Stable retry key; reuse only for the same request"),
 		serviceExpectedRevision: propInt("Current service record revision", intPtr(1), nil),
 	}, "providerId", serviceRequestKey, serviceExpectedRevision)
-	linkSettings["additionalProperties"] = false
+	linkSettings[schemaKeyAdditionalProperties] = false
 	return []ToolDef{
 		{
 			Name:        "vehicles_service_providers_list",

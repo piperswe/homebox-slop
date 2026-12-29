@@ -89,9 +89,6 @@ func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid
 		if current.PartID != target.PartID || optionalID(current.InstallationID) != optionalID(target.InstallationID) {
 			return fmt.Errorf("%w: create a replacement line when changing the physical component target", ErrServiceRevision)
 		}
-		if target.InstallationID != nil {
-			return checkComponentTargetInstallation(ctx, tx.Client(), gid, host, first, last, line, target)
-		}
 		return nil
 	}
 	if _, err := serviceItem(ctx, tx.Client(), gid, target.PartID); err != nil {
@@ -105,7 +102,7 @@ func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid
 		if first == "" || first != last {
 			return fmt.Errorf("%w: an exact service day is required to select a physical installation", garage.ErrInstallationInput)
 		}
-		if err := checkComponentTargetInstallation(ctx, tx.Client(), gid, host, first, last, line, target); err != nil {
+		if err := checkComponentTargetInstallation(ctx, tx.Client(), gid, host, first, last, line, target, false); err != nil {
 			return err
 		}
 	}
@@ -113,7 +110,7 @@ func writeServiceComponentTarget(ctx context.Context, tx *ent.Tx, gid, host uuid
 		SetNillableInstallationID(target.InstallationID).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
 }
 
-func checkComponentTargetInstallation(ctx context.Context, db *ent.Client, gid, host uuid.UUID, first, last string, line *ent.ServiceLine, target ServiceComponentTarget) error {
+func checkComponentTargetInstallation(ctx context.Context, db *ent.Client, gid, host uuid.UUID, first, last string, line *ent.ServiceLine, target ServiceComponentTarget, legacyCoverage bool) error {
 	row, err := db.GarageInstallation.Query().Where(garageinstallation.ID(*target.InstallationID), garageinstallation.GroupID(gid),
 		garageinstallation.PartID(target.PartID)).WithRevisions(func(q *ent.GarageInstallationRevisionQuery) {
 		q.Where(garageinstallationrevision.Current(true), garageinstallationrevision.Voided(false))
@@ -145,7 +142,7 @@ func checkComponentTargetInstallation(ctx context.Context, db *ent.Client, gid, 
 			return err
 		}
 	}
-	if timeline.supportsWheelVisit(host, states[row.ID], first, line, true) {
+	if timeline.supportsWheelVisit(host, states[row.ID], first, line, true, legacyCoverage) {
 		return nil
 	}
 	return fmt.Errorf("%w: choose a matching installation on the service date", garage.ErrInstallationConflict)
@@ -171,7 +168,7 @@ func populateComponentTargets(ctx context.Context, db *ent.Client, gid uuid.UUID
 	return nil
 }
 
-func checkComponentServiceDates(ctx context.Context, db *ent.Client, gid, host uuid.UUID, first, last string, filters ...predicate.ServiceLine) error {
+func checkComponentServiceDates(ctx context.Context, db *ent.Client, gid, host uuid.UUID, first, last string, legacyCoverage bool, filters ...predicate.ServiceLine) error {
 	rows, err := db.GarageServiceComponent.Query().Where(garageservicecomponent.GroupID(gid),
 		garageservicecomponent.InstallationIDNotNil(), garageservicecomponent.HasLineWith(filters...)).WithLine().All(ctx)
 	if err != nil {
@@ -180,7 +177,7 @@ func checkComponentServiceDates(ctx context.Context, db *ent.Client, gid, host u
 	for _, row := range rows {
 		if err := checkComponentTargetInstallation(ctx, db, gid, host, first, last, row.Edges.Line, ServiceComponentTarget{
 			PartID: row.PartID, InstallationID: row.InstallationID,
-		}); err != nil {
+		}, legacyCoverage); err != nil {
 			return err
 		}
 	}
@@ -213,7 +210,7 @@ func checkComponentInstallations(ctx context.Context, db *ent.Client, gid uuid.U
 		if state.HostID == host && sameRole(line.RoleID, state.RoleID) && installationOverlapsDates(state.Start.Date, end, first, last) {
 			continue
 		}
-		if first != last || !timeline.supportsWheelVisit(host, state, first, line, true) {
+		if first != last || !timeline.supportsWheelVisit(host, state, first, line, true, true) {
 			return fmt.Errorf("%w: the new fitment excludes a linked service operation", garage.ErrInstallationConflict)
 		}
 	}

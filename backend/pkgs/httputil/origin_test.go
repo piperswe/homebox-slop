@@ -28,13 +28,18 @@ func TestGetScheme(t *testing.T) {
 
 func TestNormalizeOrigin(t *testing.T) {
 	valid := map[string]string{
-		"https://Example.COM/":     "https://example.com",
-		"https://example.com:443":  "https://example.com",
-		"http://example.com:80/":   "http://example.com",
-		"http://localhost:7745":    "http://localhost:7745",
-		"https://[::1]:8443/":      "https://[::1]:8443",
-		"http://[::1]:80":          "http://[::1]",
-		"https://home.example.com": "https://home.example.com",
+		"https://Example.COM/":      "https://example.com",
+		"https://example.com:443":   "https://example.com",
+		"http://example.com:80/":    "http://example.com",
+		"http://localhost:7745":     "http://localhost:7745",
+		"https://[::1]:8443/":       "https://[::1]:8443",
+		"http://[::1]:80":           "http://[::1]",
+		"https://home.example.com":  "https://home.example.com",
+		"HTTPS://Example.COM:0443":  "https://example.com",
+		"http://example.com:0080":   "http://example.com",
+		"http://fixture_host:0090":  "http://fixture_host:90",
+		"http://[0:0:0:0:0:0:0:1]":  "http://[::1]",
+		"http://[::ffff:127.0.0.1]": "http://[::ffff:127.0.0.1]",
 	}
 	gotTrimmed, okTrimmed := NormalizeOrigin("  https://home.example.com ")
 	assert.True(t, okTrimmed)
@@ -43,6 +48,9 @@ func TestNormalizeOrigin(t *testing.T) {
 		got, ok := NormalizeOrigin(in)
 		assert.True(t, ok, "expected valid: %q", in)
 		assert.Equal(t, want, got, "input: %q", in)
+		again, valid := NormalizeOrigin(got)
+		assert.True(t, valid)
+		assert.Equal(t, got, again)
 	}
 
 	invalid := []string{
@@ -53,6 +61,14 @@ func TestNormalizeOrigin(t *testing.T) {
 		"https://example.com/subpath",
 		"https://example.com?a=1",
 		"https://example.com#frag",
+		"https://example.com?",
+		"https://example.com#",
+		"https://example.com:",
+		"https://example.com:0",
+		"https://example.com:65536",
+		"https://[fe80::1%25eth0]",
+		"https://example.com///",
+		"https://example.com/%2F",
 	}
 	for _, in := range invalid {
 		_, ok := NormalizeOrigin(in)
@@ -71,6 +87,11 @@ func TestCanonicalRequestOrigin(t *testing.T) {
 	assert.Equal(t, "http://home.example", CanonicalRequestOrigin(req, "home.example", false))
 	assert.Equal(t, "https://internal:7745", CanonicalRequestOrigin(req, "", true))
 	assert.Equal(t, "http://internal:7745", CanonicalRequestOrigin(req, "", false))
+	for _, invalid := range []string{"https:", "https://", "https:///", "internal/extra", "https://internal#", "user@internal", "internal?"} {
+		assert.Empty(t, CanonicalRequestOrigin(req, invalid, true), invalid)
+	}
+	req.Host = "internal/"
+	assert.Empty(t, CanonicalRequestOrigin(req, "", true))
 }
 
 func TestIsSecureRequest(t *testing.T) {

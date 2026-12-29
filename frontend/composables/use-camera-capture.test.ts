@@ -83,3 +83,52 @@ describe("useCameraCapture", () => {
     expect(camera.status.value).toBe("idle");
   });
 });
+
+it("starts when the video arrives, then follows a replacement without accepting old playback", async () => {
+  const firstPlay = Promise.withResolvers<void>();
+  const { camera, track } = setup(undefined, () => firstPlay.promise);
+  const first = camera.video.value!;
+  camera.video.value = null;
+  await camera.start();
+  expect(camera.status.value).toBe("idle");
+  camera.video.value = first;
+  await vi.waitFor(() => expect(first.srcObject).not.toBeNull());
+  const replacement = { play: async () => {}, srcObject: null } as unknown as HTMLVideoElement;
+  camera.video.value = replacement;
+  await vi.waitFor(() => expect(camera.status.value).toBe("live"));
+  firstPlay.reject(new Error("detached playback"));
+  await firstPlay.promise.catch(() => {});
+  expect(first.srcObject).toBeNull();
+  expect(replacement.srcObject).not.toBeNull();
+  expect(camera.status.value).toBe("live");
+  expect(track.stop).toHaveBeenCalled();
+});
+
+it("keeps a track end terminal when the earlier playback promise resolves", async () => {
+  const play = Promise.withResolvers<void>();
+  const { camera, track } = setup(undefined, () => play.promise);
+  const starting = camera.start();
+  await vi.waitFor(() => expect(track.onended).toBeTypeOf("function"));
+  track.readyState = "ended";
+  track.onended!();
+  play.resolve();
+  await starting;
+  expect(camera.status.value).toBe("error");
+  expect(camera.video.value?.srcObject).toBeNull();
+});
+
+it("defers acquisition while hidden and deduplicates repeated visible notifications", async () => {
+  const doc = Object.assign(new EventTarget(), { visibilityState: "hidden" });
+  vi.stubGlobal("document", doc);
+  const acquisition = Promise.withResolvers<unknown>();
+  const acquire = vi.fn(() => acquisition.promise);
+  const { camera, stream } = setup(acquire);
+  await camera.start();
+  expect(acquire).not.toHaveBeenCalled();
+  doc.visibilityState = "visible";
+  doc.dispatchEvent(new Event("visibilitychange"));
+  doc.dispatchEvent(new Event("visibilitychange"));
+  expect(acquire).toHaveBeenCalledOnce();
+  acquisition.resolve(stream);
+  await vi.waitFor(() => expect(camera.status.value).toBe("live"));
+});

@@ -33,6 +33,7 @@ type MaintenanceEntryWithDetails struct {
 	ProviderName      string                  `json:"providerName,omitempty"     extensions:"x-nullable,x-omitempty"`
 	ServiceCost       *garage.ServiceCost     `json:"serviceCost,omitempty"      extensions:"x-nullable,x-omitempty"`
 	CurrencyExponent  int                     `json:"currencyExponent,omitempty" extensions:"x-nullable,x-omitempty"`
+	SpendAmount       *float64                `json:"spendAmount,omitempty"      extensions:"x-nullable,x-omitempty"`
 	CountsAsSpend     bool                    `json:"countsAsSpend"`
 	LegacyCostOmitted bool                    `json:"legacyCostOmitted"`
 }
@@ -71,6 +72,15 @@ func (r *MaintenanceEntryRepository) GetAllMaintenance(ctx context.Context, grou
 	return r.listMaintenance(ctx, groupID, nil, filters, time.Now())
 }
 
+func maintenanceCalendar(collection *ent.Group, now time.Time) (today, zone string, err error) {
+	settings := GarageSettings{Enabled: collection.GarageEnabled, TimeZone: collection.GarageTimeZone}
+	if !settings.UsesCollectionCalendar() {
+		return now.UTC().Format(time.DateOnly), "", nil
+	}
+	today, err = serviceDay(settings.TimeZone, now)
+	return today, settings.TimeZone, err
+}
+
 func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uuid.UUID, itemID *uuid.UUID, filters MaintenanceFilters, now time.Time) ([]MaintenanceEntryWithDetails, error) {
 	g, err := r.db.Group.Get(ctx, gid)
 	if ent.IsNotFound(err) {
@@ -79,16 +89,11 @@ func (r *MaintenanceEntryRepository) listMaintenance(ctx context.Context, gid uu
 	if err != nil {
 		return nil, err
 	}
-	today := now.UTC().Format(time.DateOnly)
-	zone := ""
-	settings := GarageSettings{Enabled: g.GarageEnabled, TimeZone: g.GarageTimeZone}
-	if settings.UsesCollectionCalendar() {
-		zone = settings.TimeZone
-		today, err = serviceDay(zone, now)
-		if err != nil {
-			return nil, err
-		}
-	} else if filters.LocalDate != "" {
+	today, zone, err := maintenanceCalendar(g, now)
+	if err != nil {
+		return nil, err
+	}
+	if zone == "" && filters.LocalDate != "" {
 		if !garage.ValidServiceDay(filters.LocalDate) {
 			return nil, fmt.Errorf("%w: invalid local calendar day", garage.ErrServiceInput)
 		}
@@ -232,16 +237,17 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 	out := make([]MaintenanceEntryWithDetails, 0, len(rows))
 	for _, row := range rows {
 		mapped := MaintenanceEntryWithDetails{MaintenanceEntry: mapMaintenanceEntry(row), ItemName: row.Edges.Entity.Name,
-			ItemID: row.EntityID, Today: today, TimeZone: zone, EffectiveStatus: MaintenanceFilterStatusScheduled, CountsAsSpend: true}
+			ItemID: row.EntityID, Today: today, TimeZone: zone, EffectiveStatus: MaintenanceFilterStatusScheduled}
 		if day := mapped.CompletedDate.String(); garage.HasInventoryDate(mapped.CompletedDate.Time()) && day <= today {
 			mapped.EffectiveStatus = MaintenanceFilterStatusCompleted
 		}
+		mapped.SpendAmount = maintenanceInventorySpend(row, mapped.EffectiveStatus == MaintenanceFilterStatusCompleted)
 		if zone == "" {
 			mapped.Today = ""
 		}
 		if id := booked[row.ID]; id != nil {
 			mapped.AppointmentID = id
-			mapped.CountsAsSpend = false
+			mapped.SpendAmount = nil
 		}
 		v := byEntry[row.ID]
 		var visitID uuid.UUID
@@ -251,8 +257,12 @@ func (r *MaintenanceEntryRepository) maintenanceDetails(ctx context.Context, gid
 			mapped.ServiceVisitID, mapped.ServiceCost = &v.ID, &cost
 			mapped.ProviderID, mapped.ProviderName, mapped.CurrencyExponent = v.ProviderID, v.ProviderName, v.CurrencyExponent
 			mapped.LegacyCostOmitted = cost.CountsAsSpend() && v.TransactionCurrency != nil && cost.Converted == nil
-			mapped.CountsAsSpend = cost.CountsAsSpend() && !mapped.LegacyCostOmitted
+			mapped.SpendAmount = nil
+			if cost.CountsAsSpend() && !mapped.LegacyCostOmitted {
+				mapped.SpendAmount = &mapped.Cost
+			}
 		}
+		mapped.CountsAsSpend = mapped.SpendAmount != nil
 		if matcher.matches(mapped, v, withOperation[visitID]) {
 			out = append(out, mapped)
 		}

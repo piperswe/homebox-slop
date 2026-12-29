@@ -55,36 +55,49 @@
   const auth = useAuthContext();
   const baseline = shallowRef<AttachmentDetails>();
   const conflict = ref(false);
-  watch([() => preferences.value.collectionId, () => auth.sessionVersion, () => props.entityId], () => {
-    operation++;
-    closeDialog(DialogID.AttachmentEdit);
-  });
+  const refreshFailed = ref(false);
+  watch(
+    [() => preferences.value.collectionId, () => auth.sessionVersion, () => props.entityId],
+    () => {
+      operation++;
+      closeDialog(DialogID.AttachmentEdit);
+    },
+    { flush: "sync" }
+  );
+  onBeforeUnmount(() => operation++);
+
+  function useDetails(value: AttachmentDetails) {
+    draft.value = { ...value };
+    baseline.value = { ...value };
+    category.value = value.customCategoryId ?? value.type ?? props.attachment?.type ?? "";
+    for (const key of Object.keys(metadata)) Reflect.deleteProperty(metadata, key);
+    Object.assign(metadata, value.metadata ?? {});
+    targets.value = (value.targets ?? []).map(target => ({ ...target }));
+  }
 
   watch(
-    [() => props.attachment, activeDialog, reload],
-    async ([attachment, dialog]) => {
+    [() => props.attachment?.id, activeDialog, reload],
+    async ([attachmentId, dialog]) => {
       const ticket = ++operation;
       draft.value = undefined;
+      baseline.value = undefined;
+      busy.value = false;
+      refreshFailed.value = false;
       replacing.value = false;
       replacementFile.value = undefined;
       for (const key of Object.keys(decisions)) Reflect.deleteProperty(decisions, key);
       error.value = "";
       conflict.value = false;
-      if (!attachment || dialog !== DialogID.AttachmentEdit) return;
-      const result = await api.items.attachments.details(props.entityId, attachment.id);
+      if (!attachmentId || dialog !== DialogID.AttachmentEdit) return;
+      const result = await api.items.attachments.details(props.entityId, attachmentId).catch(() => null);
       if (ticket !== operation) return;
-      if (result.error) {
-        error.value = t("items.toast.failed_update_attachment");
+      if (!result || result.error) {
+        error.value = t("attachment_catalog.load_failed");
         return;
       }
-      draft.value = result.data;
-      baseline.value = { ...result.data };
-      category.value = result.data.customCategoryId ?? result.data.type ?? attachment.type;
-      for (const key of Object.keys(metadata)) Reflect.deleteProperty(metadata, key);
-      Object.assign(metadata, result.data.metadata ?? {});
-      targets.value = (result.data.targets ?? []).map(target => ({ ...target }));
+      useDetails(result.data);
     },
-    { immediate: true }
+    { immediate: true, flush: "sync" }
   );
 
   const categoryGroup = computed(
@@ -120,6 +133,29 @@
     return value === "" ? null : kind === "number" && Number.isFinite(Number(value)) ? Number(value) : value;
   }
 
+  async function finishSaved(entity: string, ticket: number) {
+    const response = await api.items.getLive(entity).catch(() => null);
+    if (ticket !== operation) return;
+    if (!response || response.error) {
+      refreshFailed.value = true;
+      error.value = t("attachment_catalog.refresh_after_save_failed");
+      return;
+    }
+    emit("updated", response.data.attachments);
+    closeDialog(DialogID.AttachmentEdit);
+  }
+
+  async function retryRefresh() {
+    if (busy.value) return;
+    busy.value = true;
+    const ticket = operation;
+    try {
+      await finishSaved(props.entityId, ticket);
+    } finally {
+      if (ticket === operation) busy.value = false;
+    }
+  }
+
   async function replaceFile() {
     const attachment = baseline.value;
     const file = replacementFile.value;
@@ -149,12 +185,13 @@
         );
         return;
       }
-      const response = await api.items.getLive(entity);
-      if (ticket !== operation) return;
-      if (!response.error) emit("updated", response.data.attachments);
-      closeDialog(DialogID.AttachmentEdit);
+      replacing.value = false;
+      replacementFile.value = undefined;
+      await finishSaved(entity, ticket);
+    } catch {
+      if (ticket === operation) error.value = t("items.toast.failed_update_attachment");
     } finally {
-      busy.value = false;
+      if (ticket === operation) busy.value = false;
     }
   }
 
@@ -197,12 +234,12 @@
         );
         return;
       }
-      const refreshed = await api.items.getLive(entity);
-      if (ticket !== operation) return;
-      if (!refreshed.error) emit("updated", refreshed.data.attachments);
-      closeDialog(DialogID.AttachmentEdit);
+      useDetails(result.data);
+      await finishSaved(entity, ticket);
+    } catch {
+      if (ticket === operation) error.value = t("items.toast.failed_update_attachment");
     } finally {
-      busy.value = false;
+      if (ticket === operation) busy.value = false;
     }
   }
 </script>
@@ -219,10 +256,13 @@
         }}</DialogDescription>
       </DialogHeader>
       <p v-if="error" role="alert">{{ error }}</p>
-      <Button v-if="conflict" type="button" variant="outline" @click="reload++">{{
+      <Button v-if="refreshFailed" type="button" variant="outline" :disabled="busy" @click="retryRefresh">{{
+        $t("global.retry")
+      }}</Button>
+      <Button v-else-if="conflict || (error && !draft)" type="button" variant="outline" @click="reload++">{{
         $t("attachment_catalog.reload")
       }}</Button>
-      <form v-if="draft && replacing" class="grid gap-3" @submit.prevent="replaceFile">
+      <form v-if="!refreshFailed && draft && replacing" class="grid gap-3" @submit.prevent="replaceFile">
         <p>{{ $t("attachment_catalog.replace_info") }}</p>
         <Label class="grid gap-1"
           >{{ $t("attachment_catalog.replacement_file") }}
@@ -245,7 +285,7 @@
           }}</Button>
         </DialogFooter>
       </form>
-      <template v-else-if="draft">
+      <template v-else-if="draft && !refreshFailed">
         <FormTextField v-model="draft.title" :label="$t('items.edit.edit_attachment_dialog.attachment_title')" />
         <ItemAttachmentCategoryPicker v-model="category" @catalog="catalog = $event" />
         <p v-if="attachment?.type === 'photo' && category !== 'photo'" class="text-sm text-muted-foreground">

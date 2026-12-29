@@ -75,3 +75,20 @@ func TestHomeBoxConnectorRejectsRedirectAndInsecureDestination(t *testing.T) {
 	require.ErrorContains(t, err, "307")
 	require.EqualValues(t, 1, hits.Load())
 }
+
+func TestHomeBoxConnectorRejectsMalformedGrant(t *testing.T) {
+	for _, grant := range []string{
+		"hbg_" + strings.Repeat("!", 43),
+		"hbg_" + strings.Repeat("A", 42) + "\n",
+		"hbg_" + strings.Repeat("A", 42) + "B",
+		"hbg_" + strings.Repeat("A", 44),
+		strings.Repeat("A", 43),
+	} {
+		_, err := NewHomeBox("https://homebox.example", grant)
+		require.ErrorIs(t, err, ErrConsent)
+	}
+	issued, err := garage.NewConnectorSecret()
+	require.NoError(t, err)
+	_, err = NewHomeBox("https://homebox.example", issued)
+	require.NoError(t, err)
+}

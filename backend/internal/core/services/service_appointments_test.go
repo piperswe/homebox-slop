@@ -447,9 +447,59 @@ func TestGarageNotifierOutcomesOnLoopback(t *testing.T) {
 	}
 }
 
+func TestGarageReminderSendHonorsCancellation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	started := make(chan struct{})
+	finished := make(chan struct{})
+	stop := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		defer close(finished)
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(started)
+		select {
+		case <-r.Context().Done():
+		case <-stop:
+		}
+	}))
+	defer server.Close()
+	defer close(stop)
+	worker := BackgroundService{notifierConfig: &config.NotifierConf{AllowNets: []string{"127.0.0.1/32"}}}
+	dispatch := reminders.Dispatch{URL: "generic+" + server.URL, ItemName: "Garage cancellation fixture"}
+	result := make(chan reminders.Result, 1)
+	go func() { result <- worker.sendGarageReminder(ctx, dispatch) }()
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal("notification delivery did not start")
+	}
+	cancel()
+	select {
+	case got := <-result:
+		require.Equal(t, reminders.Unknown, got)
+	case <-time.After(time.Second):
+		t.Fatal("notification delivery did not return after cancellation")
+	}
+	select {
+	case <-finished:
+	case <-time.After(time.Second):
+		t.Fatal("notification HTTP request was not canceled")
+	}
+	require.Equal(t, reminders.Rejected, worker.sendGarageReminder(ctx, dispatch))
+}
+
 func TestGarageFirstEnableUsesServerZone(t *testing.T) {
 	t.Setenv("TZ", "America/New_York")
-	f := newGarageFixture(t, config.DriverSqlite3, "", 0)
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			verifyGarageZoneSettings(t, f)
+		})
+	}
+}
+
+func verifyGarageZoneSettings(t *testing.T, f garageFixture) {
+	t.Helper()
 	ctx := t.Context()
 	for _, test := range []struct {
 		name     string
@@ -474,6 +524,8 @@ func TestGarageFirstEnableUsesServerZone(t *testing.T) {
 			require.Equal(t, test.want, save(true, test.explicit).Garage.TimeZone)
 			require.Equal(t, test.want, save(false, nil).Garage.TimeZone)
 			require.Equal(t, test.want, save(true, nil).Garage.TimeZone)
+			require.Equal(t, "Pacific/Chatham", save(false, new("Pacific/Chatham")).Garage.TimeZone)
+			require.Equal(t, "America/New_York", save(true, new(repo.InitialGarageTimeZone())).Garage.TimeZone)
 		})
 	}
 }
@@ -740,6 +792,8 @@ func verifyAppointmentLifecycle(t *testing.T, f garageFixture) {
 	require.Equal(t, []repo.MaintenanceEntry{ordinary}, legacy)
 	_, changed, err := f.repos.MaintEntry.Complete(sc, sc.GID, appointment.EntryID, date)
 	require.ErrorIs(t, err, repo.ErrBookedMaintenance)
+	_, patchErr := f.repos.MaintEntry.Patch(sc, sc.GID, appointment.EntryID, repo.MaintenanceEntryPatch{Cost: new(0.0)})
+	require.ErrorIs(t, patchErr, repo.ErrBookedMaintenance)
 	require.False(t, changed)
 	_, changed, err = f.repos.MaintEntry.Complete(sc, sc.GID, ordinary.ID, date)
 	require.NoError(t, err)

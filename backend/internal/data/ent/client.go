@@ -1302,7 +1302,7 @@ func (c *APIKeyClient) GetX(ctx context.Context, id uuid.UUID) *APIKey {
 // QueryUser queries the user edge of a APIKey.
 func (c *APIKeyClient) QueryUser(_m *APIKey) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(apikey.Table, apikey.FieldID, id),
@@ -1451,7 +1451,7 @@ func (c *AttachmentClient) GetX(ctx context.Context, id uuid.UUID) *Attachment {
 // QueryEntity queries the entity edge of a Attachment.
 func (c *AttachmentClient) QueryEntity(_m *Attachment) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachment.Table, attachment.FieldID, id),
@@ -1467,7 +1467,7 @@ func (c *AttachmentClient) QueryEntity(_m *Attachment) *EntityQuery {
 // QueryCustomCategory queries the custom_category edge of a Attachment.
 func (c *AttachmentClient) QueryCustomCategory(_m *Attachment) *AttachmentCategoryQuery {
 	query := (&AttachmentCategoryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachment.Table, attachment.FieldID, id),
@@ -1483,7 +1483,7 @@ func (c *AttachmentClient) QueryCustomCategory(_m *Attachment) *AttachmentCatego
 // QueryThumbnail queries the thumbnail edge of a Attachment.
 func (c *AttachmentClient) QueryThumbnail(_m *Attachment) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachment.Table, attachment.FieldID, id),
@@ -1632,7 +1632,7 @@ func (c *AttachmentCategoryClient) GetX(ctx context.Context, id uuid.UUID) *Atta
 // QueryGroup queries the group edge of a AttachmentCategory.
 func (c *AttachmentCategoryClient) QueryGroup(_m *AttachmentCategory) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachmentcategory.Table, attachmentcategory.FieldID, id),
@@ -2047,7 +2047,7 @@ func (c *AttachmentPreferenceClient) GetX(ctx context.Context, id uuid.UUID) *At
 // QueryGroup queries the group edge of a AttachmentPreference.
 func (c *AttachmentPreferenceClient) QueryGroup(_m *AttachmentPreference) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachmentpreference.Table, attachmentpreference.FieldID, id),
@@ -2063,7 +2063,7 @@ func (c *AttachmentPreferenceClient) QueryGroup(_m *AttachmentPreference) *Group
 // QueryUser queries the user edge of a AttachmentPreference.
 func (c *AttachmentPreferenceClient) QueryUser(_m *AttachmentPreference) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachmentpreference.Table, attachmentpreference.FieldID, id),
@@ -2212,7 +2212,7 @@ func (c *AttachmentTargetClient) GetX(ctx context.Context, id uuid.UUID) *Attach
 // QueryAttachment queries the attachment edge of a AttachmentTarget.
 func (c *AttachmentTargetClient) QueryAttachment(_m *AttachmentTarget) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachmenttarget.Table, attachmenttarget.FieldID, id),
@@ -2361,7 +2361,7 @@ func (c *AttachmentUploadReceiptClient) GetX(ctx context.Context, id uuid.UUID) 
 // QueryGroup queries the group edge of a AttachmentUploadReceipt.
 func (c *AttachmentUploadReceiptClient) QueryGroup(_m *AttachmentUploadReceipt) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(attachmentuploadreceipt.Table, attachmentuploadreceipt.FieldID, id),
@@ -2510,12 +2510,12 @@ func (c *AuthRolesClient) GetX(ctx context.Context, id int) *AuthRoles {
 // QueryToken queries the token edge of a AuthRoles.
 func (c *AuthRolesClient) QueryToken(_m *AuthRoles) *AuthTokensQuery {
 	query := (&AuthTokensClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authroles.Table, authroles.FieldID, id),
 			sqlgraph.To(authtokens.Table, authtokens.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, authroles.TokenTable, authroles.TokenColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, authroles.TokenTable, authroles.TokenColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2659,7 +2659,7 @@ func (c *AuthTokensClient) GetX(ctx context.Context, id uuid.UUID) *AuthTokens {
 // QueryUser queries the user edge of a AuthTokens.
 func (c *AuthTokensClient) QueryUser(_m *AuthTokens) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authtokens.Table, authtokens.FieldID, id),
@@ -2675,12 +2675,12 @@ func (c *AuthTokensClient) QueryUser(_m *AuthTokens) *UserQuery {
 // QueryRoles queries the roles edge of a AuthTokens.
 func (c *AuthTokensClient) QueryRoles(_m *AuthTokens) *AuthRolesQuery {
 	query := (&AuthRolesClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(authtokens.Table, authtokens.FieldID, id),
 			sqlgraph.To(authroles.Table, authroles.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, authtokens.RolesTable, authtokens.RolesColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, authtokens.RolesTable, authtokens.RolesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2824,7 +2824,7 @@ func (c *CableAssertionClient) GetX(ctx context.Context, id uuid.UUID) *CableAss
 // QueryGroup queries the group edge of a CableAssertion.
 func (c *CableAssertionClient) QueryGroup(_m *CableAssertion) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2840,7 +2840,7 @@ func (c *CableAssertionClient) QueryGroup(_m *CableAssertion) *GroupQuery {
 // QueryProfile queries the profile edge of a CableAssertion.
 func (c *CableAssertionClient) QueryProfile(_m *CableAssertion) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2856,7 +2856,7 @@ func (c *CableAssertionClient) QueryProfile(_m *CableAssertion) *CableProfileQue
 // QueryPath queries the path edge of a CableAssertion.
 func (c *CableAssertionClient) QueryPath(_m *CableAssertion) *CablePathQuery {
 	query := (&CablePathClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2872,7 +2872,7 @@ func (c *CableAssertionClient) QueryPath(_m *CableAssertion) *CablePathQuery {
 // QueryEndpoint queries the endpoint edge of a CableAssertion.
 func (c *CableAssertionClient) QueryEndpoint(_m *CableAssertion) *CableEndpointQuery {
 	query := (&CableEndpointClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2888,7 +2888,7 @@ func (c *CableAssertionClient) QueryEndpoint(_m *CableAssertion) *CableEndpointQ
 // QueryConfiguration queries the configuration edge of a CableAssertion.
 func (c *CableAssertionClient) QueryConfiguration(_m *CableAssertion) *CableConfigurationQuery {
 	query := (&CableConfigurationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2904,7 +2904,7 @@ func (c *CableAssertionClient) QueryConfiguration(_m *CableAssertion) *CableConf
 // QueryChannel queries the channel edge of a CableAssertion.
 func (c *CableAssertionClient) QueryChannel(_m *CableAssertion) *CableChannelQuery {
 	query := (&CableChannelClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2920,7 +2920,7 @@ func (c *CableAssertionClient) QueryChannel(_m *CableAssertion) *CableChannelQue
 // QueryEvidence queries the evidence edge of a CableAssertion.
 func (c *CableAssertionClient) QueryEvidence(_m *CableAssertion) *CableEvidenceQuery {
 	query := (&CableEvidenceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2936,7 +2936,7 @@ func (c *CableAssertionClient) QueryEvidence(_m *CableAssertion) *CableEvidenceQ
 // QueryCorrections queries the corrections edge of a CableAssertion.
 func (c *CableAssertionClient) QueryCorrections(_m *CableAssertion) *CableAssertionQuery {
 	query := (&CableAssertionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -2952,7 +2952,7 @@ func (c *CableAssertionClient) QueryCorrections(_m *CableAssertion) *CableAssert
 // QuerySupersedes queries the supersedes edge of a CableAssertion.
 func (c *CableAssertionClient) QuerySupersedes(_m *CableAssertion) *CableAssertionQuery {
 	query := (&CableAssertionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableassertion.Table, cableassertion.FieldID, id),
@@ -3101,7 +3101,7 @@ func (c *CableChannelClient) GetX(ctx context.Context, id uuid.UUID) *CableChann
 // QueryGroup queries the group edge of a CableChannel.
 func (c *CableChannelClient) QueryGroup(_m *CableChannel) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablechannel.Table, cablechannel.FieldID, id),
@@ -3117,7 +3117,7 @@ func (c *CableChannelClient) QueryGroup(_m *CableChannel) *GroupQuery {
 // QueryPath queries the path edge of a CableChannel.
 func (c *CableChannelClient) QueryPath(_m *CableChannel) *CablePathQuery {
 	query := (&CablePathClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablechannel.Table, cablechannel.FieldID, id),
@@ -3266,7 +3266,7 @@ func (c *CableConfigurationClient) GetX(ctx context.Context, id uuid.UUID) *Cabl
 // QueryGroup queries the group edge of a CableConfiguration.
 func (c *CableConfigurationClient) QueryGroup(_m *CableConfiguration) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableconfiguration.Table, cableconfiguration.FieldID, id),
@@ -3282,7 +3282,7 @@ func (c *CableConfigurationClient) QueryGroup(_m *CableConfiguration) *GroupQuer
 // QueryProfile queries the profile edge of a CableConfiguration.
 func (c *CableConfigurationClient) QueryProfile(_m *CableConfiguration) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableconfiguration.Table, cableconfiguration.FieldID, id),
@@ -3431,7 +3431,7 @@ func (c *CableConverterClient) GetX(ctx context.Context, id uuid.UUID) *CableCon
 // QueryGroup queries the group edge of a CableConverter.
 func (c *CableConverterClient) QueryGroup(_m *CableConverter) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableconverter.Table, cableconverter.FieldID, id),
@@ -3447,7 +3447,7 @@ func (c *CableConverterClient) QueryGroup(_m *CableConverter) *GroupQuery {
 // QueryPath queries the path edge of a CableConverter.
 func (c *CableConverterClient) QueryPath(_m *CableConverter) *CablePathQuery {
 	query := (&CablePathClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableconverter.Table, cableconverter.FieldID, id),
@@ -3596,7 +3596,7 @@ func (c *CableDefinitionClient) GetX(ctx context.Context, id uuid.UUID) *CableDe
 // QueryGroup queries the group edge of a CableDefinition.
 func (c *CableDefinitionClient) QueryGroup(_m *CableDefinition) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cabledefinition.Table, cabledefinition.FieldID, id),
@@ -3745,7 +3745,7 @@ func (c *CableEndpointClient) GetX(ctx context.Context, id uuid.UUID) *CableEndp
 // QueryGroup queries the group edge of a CableEndpoint.
 func (c *CableEndpointClient) QueryGroup(_m *CableEndpoint) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
@@ -3761,7 +3761,7 @@ func (c *CableEndpointClient) QueryGroup(_m *CableEndpoint) *GroupQuery {
 // QueryProfile queries the profile edge of a CableEndpoint.
 func (c *CableEndpointClient) QueryProfile(_m *CableEndpoint) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
@@ -3777,7 +3777,7 @@ func (c *CableEndpointClient) QueryProfile(_m *CableEndpoint) *CableProfileQuery
 // QueryHost queries the host edge of a CableEndpoint.
 func (c *CableEndpointClient) QueryHost(_m *CableEndpoint) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
@@ -3793,7 +3793,7 @@ func (c *CableEndpointClient) QueryHost(_m *CableEndpoint) *EntityQuery {
 // QueryPhoto queries the photo edge of a CableEndpoint.
 func (c *CableEndpointClient) QueryPhoto(_m *CableEndpoint) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableendpoint.Table, cableendpoint.FieldID, id),
@@ -3942,7 +3942,7 @@ func (c *CableEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *CableEvid
 // QueryGroup queries the group edge of a CableEvidence.
 func (c *CableEvidenceClient) QueryGroup(_m *CableEvidence) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
@@ -3958,7 +3958,7 @@ func (c *CableEvidenceClient) QueryGroup(_m *CableEvidence) *GroupQuery {
 // QueryProfile queries the profile edge of a CableEvidence.
 func (c *CableEvidenceClient) QueryProfile(_m *CableEvidence) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
@@ -3974,7 +3974,7 @@ func (c *CableEvidenceClient) QueryProfile(_m *CableEvidence) *CableProfileQuery
 // QueryRun queries the run edge of a CableEvidence.
 func (c *CableEvidenceClient) QueryRun(_m *CableEvidence) *CableRunQuery {
 	query := (&CableRunClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
@@ -3990,7 +3990,7 @@ func (c *CableEvidenceClient) QueryRun(_m *CableEvidence) *CableRunQuery {
 // QueryAttachment queries the attachment edge of a CableEvidence.
 func (c *CableEvidenceClient) QueryAttachment(_m *CableEvidence) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableevidence.Table, cableevidence.FieldID, id),
@@ -4139,7 +4139,7 @@ func (c *CableLinkClient) GetX(ctx context.Context, id uuid.UUID) *CableLink {
 // QueryGroup queries the group edge of a CableLink.
 func (c *CableLinkClient) QueryGroup(_m *CableLink) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
@@ -4155,7 +4155,7 @@ func (c *CableLinkClient) QueryGroup(_m *CableLink) *GroupQuery {
 // QueryEndpoint queries the endpoint edge of a CableLink.
 func (c *CableLinkClient) QueryEndpoint(_m *CableLink) *CableEndpointQuery {
 	query := (&CableEndpointClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
@@ -4171,7 +4171,7 @@ func (c *CableLinkClient) QueryEndpoint(_m *CableLink) *CableEndpointQuery {
 // QueryPort queries the port edge of a CableLink.
 func (c *CableLinkClient) QueryPort(_m *CableLink) *CablePortQuery {
 	query := (&CablePortClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
@@ -4187,7 +4187,7 @@ func (c *CableLinkClient) QueryPort(_m *CableLink) *CablePortQuery {
 // QueryConfiguration queries the configuration edge of a CableLink.
 func (c *CableLinkClient) QueryConfiguration(_m *CableLink) *CableConfigurationQuery {
 	query := (&CableConfigurationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablelink.Table, cablelink.FieldID, id),
@@ -4336,7 +4336,7 @@ func (c *CableMatingRuleClient) GetX(ctx context.Context, id uuid.UUID) *CableMa
 // QueryGroup queries the group edge of a CableMatingRule.
 func (c *CableMatingRuleClient) QueryGroup(_m *CableMatingRule) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablematingrule.Table, cablematingrule.FieldID, id),
@@ -4485,7 +4485,7 @@ func (c *CablePathClient) GetX(ctx context.Context, id uuid.UUID) *CablePath {
 // QueryGroup queries the group edge of a CablePath.
 func (c *CablePathClient) QueryGroup(_m *CablePath) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
@@ -4501,7 +4501,7 @@ func (c *CablePathClient) QueryGroup(_m *CablePath) *GroupQuery {
 // QueryProfile queries the profile edge of a CablePath.
 func (c *CablePathClient) QueryProfile(_m *CablePath) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
@@ -4517,7 +4517,7 @@ func (c *CablePathClient) QueryProfile(_m *CablePath) *CableProfileQuery {
 // QueryFromEndpoint queries the fromEndpoint edge of a CablePath.
 func (c *CablePathClient) QueryFromEndpoint(_m *CablePath) *CableEndpointQuery {
 	query := (&CableEndpointClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
@@ -4533,7 +4533,7 @@ func (c *CablePathClient) QueryFromEndpoint(_m *CablePath) *CableEndpointQuery {
 // QueryToEndpoint queries the toEndpoint edge of a CablePath.
 func (c *CablePathClient) QueryToEndpoint(_m *CablePath) *CableEndpointQuery {
 	query := (&CableEndpointClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
@@ -4549,7 +4549,7 @@ func (c *CablePathClient) QueryToEndpoint(_m *CablePath) *CableEndpointQuery {
 // QueryConfiguration queries the configuration edge of a CablePath.
 func (c *CablePathClient) QueryConfiguration(_m *CablePath) *CableConfigurationQuery {
 	query := (&CableConfigurationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablepath.Table, cablepath.FieldID, id),
@@ -4698,7 +4698,7 @@ func (c *CablePortClient) GetX(ctx context.Context, id uuid.UUID) *CablePort {
 // QueryGroup queries the group edge of a CablePort.
 func (c *CablePortClient) QueryGroup(_m *CablePort) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableport.Table, cableport.FieldID, id),
@@ -4714,7 +4714,7 @@ func (c *CablePortClient) QueryGroup(_m *CablePort) *GroupQuery {
 // QueryEntity queries the entity edge of a CablePort.
 func (c *CablePortClient) QueryEntity(_m *CablePort) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableport.Table, cableport.FieldID, id),
@@ -4863,7 +4863,7 @@ func (c *CableProfileClient) GetX(ctx context.Context, id uuid.UUID) *CableProfi
 // QueryGroup queries the group edge of a CableProfile.
 func (c *CableProfileClient) QueryGroup(_m *CableProfile) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableprofile.Table, cableprofile.FieldID, id),
@@ -4879,7 +4879,7 @@ func (c *CableProfileClient) QueryGroup(_m *CableProfile) *GroupQuery {
 // QueryEntity queries the entity edge of a CableProfile.
 func (c *CableProfileClient) QueryEntity(_m *CableProfile) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cableprofile.Table, cableprofile.FieldID, id),
@@ -5028,7 +5028,7 @@ func (c *CableReceiptClient) GetX(ctx context.Context, id uuid.UUID) *CableRecei
 // QueryGroup queries the group edge of a CableReceipt.
 func (c *CableReceiptClient) QueryGroup(_m *CableReceipt) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablereceipt.Table, cablereceipt.FieldID, id),
@@ -5177,7 +5177,7 @@ func (c *CableRunClient) GetX(ctx context.Context, id uuid.UUID) *CableRun {
 // QueryGroup queries the group edge of a CableRun.
 func (c *CableRunClient) QueryGroup(_m *CableRun) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
@@ -5193,7 +5193,7 @@ func (c *CableRunClient) QueryGroup(_m *CableRun) *GroupQuery {
 // QueryProfile queries the profile edge of a CableRun.
 func (c *CableRunClient) QueryProfile(_m *CableRun) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
@@ -5209,7 +5209,7 @@ func (c *CableRunClient) QueryProfile(_m *CableRun) *CableProfileQuery {
 // QueryTester queries the tester edge of a CableRun.
 func (c *CableRunClient) QueryTester(_m *CableRun) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
@@ -5225,7 +5225,7 @@ func (c *CableRunClient) QueryTester(_m *CableRun) *EntityQuery {
 // QueryCorrections queries the corrections edge of a CableRun.
 func (c *CableRunClient) QueryCorrections(_m *CableRun) *CableRunQuery {
 	query := (&CableRunClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
@@ -5241,7 +5241,7 @@ func (c *CableRunClient) QueryCorrections(_m *CableRun) *CableRunQuery {
 // QueryCorrects queries the corrects edge of a CableRun.
 func (c *CableRunClient) QueryCorrects(_m *CableRun) *CableRunQuery {
 	query := (&CableRunClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablerun.Table, cablerun.FieldID, id),
@@ -5390,7 +5390,7 @@ func (c *CableStockMovementClient) GetX(ctx context.Context, id uuid.UUID) *Cabl
 // QueryGroup queries the group edge of a CableStockMovement.
 func (c *CableStockMovementClient) QueryGroup(_m *CableStockMovement) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
@@ -5406,7 +5406,7 @@ func (c *CableStockMovementClient) QueryGroup(_m *CableStockMovement) *GroupQuer
 // QuerySpool queries the spool edge of a CableStockMovement.
 func (c *CableStockMovementClient) QuerySpool(_m *CableStockMovement) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
@@ -5422,7 +5422,7 @@ func (c *CableStockMovementClient) QuerySpool(_m *CableStockMovement) *EntityQue
 // QueryLead queries the lead edge of a CableStockMovement.
 func (c *CableStockMovementClient) QueryLead(_m *CableStockMovement) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
@@ -5438,7 +5438,7 @@ func (c *CableStockMovementClient) QueryLead(_m *CableStockMovement) *EntityQuer
 // QueryCorrections queries the corrections edge of a CableStockMovement.
 func (c *CableStockMovementClient) QueryCorrections(_m *CableStockMovement) *CableStockMovementQuery {
 	query := (&CableStockMovementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
@@ -5454,7 +5454,7 @@ func (c *CableStockMovementClient) QueryCorrections(_m *CableStockMovement) *Cab
 // QueryCorrects queries the corrects edge of a CableStockMovement.
 func (c *CableStockMovementClient) QueryCorrects(_m *CableStockMovement) *CableStockMovementQuery {
 	query := (&CableStockMovementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablestockmovement.Table, cablestockmovement.FieldID, id),
@@ -5603,7 +5603,7 @@ func (c *CableTipClient) GetX(ctx context.Context, id uuid.UUID) *CableTip {
 // QueryGroup queries the group edge of a CableTip.
 func (c *CableTipClient) QueryGroup(_m *CableTip) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
@@ -5619,7 +5619,7 @@ func (c *CableTipClient) QueryGroup(_m *CableTip) *GroupQuery {
 // QueryConfiguration queries the configuration edge of a CableTip.
 func (c *CableTipClient) QueryConfiguration(_m *CableTip) *CableConfigurationQuery {
 	query := (&CableConfigurationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
@@ -5635,7 +5635,7 @@ func (c *CableTipClient) QueryConfiguration(_m *CableTip) *CableConfigurationQue
 // QueryInterface queries the interface edge of a CableTip.
 func (c *CableTipClient) QueryInterface(_m *CableTip) *CableEndpointQuery {
 	query := (&CableEndpointClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
@@ -5651,7 +5651,7 @@ func (c *CableTipClient) QueryInterface(_m *CableTip) *CableEndpointQuery {
 // QueryTip queries the tip edge of a CableTip.
 func (c *CableTipClient) QueryTip(_m *CableTip) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cabletip.Table, cabletip.FieldID, id),
@@ -5800,7 +5800,7 @@ func (c *CableValueClient) GetX(ctx context.Context, id uuid.UUID) *CableValue {
 // QueryGroup queries the group edge of a CableValue.
 func (c *CableValueClient) QueryGroup(_m *CableValue) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, id),
@@ -5816,7 +5816,7 @@ func (c *CableValueClient) QueryGroup(_m *CableValue) *GroupQuery {
 // QueryAssertion queries the assertion edge of a CableValue.
 func (c *CableValueClient) QueryAssertion(_m *CableValue) *CableAssertionQuery {
 	query := (&CableAssertionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(cablevalue.Table, cablevalue.FieldID, id),
@@ -5965,7 +5965,7 @@ func (c *CaptureDraftClient) GetX(ctx context.Context, id uuid.UUID) *CaptureDra
 // QueryGroup queries the group edge of a CaptureDraft.
 func (c *CaptureDraftClient) QueryGroup(_m *CaptureDraft) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
@@ -5981,7 +5981,7 @@ func (c *CaptureDraftClient) QueryGroup(_m *CaptureDraft) *GroupQuery {
 // QueryEntity queries the entity edge of a CaptureDraft.
 func (c *CaptureDraftClient) QueryEntity(_m *CaptureDraft) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
@@ -5997,7 +5997,7 @@ func (c *CaptureDraftClient) QueryEntity(_m *CaptureDraft) *EntityQuery {
 // QueryAttachment queries the attachment edge of a CaptureDraft.
 func (c *CaptureDraftClient) QueryAttachment(_m *CaptureDraft) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
@@ -6013,7 +6013,7 @@ func (c *CaptureDraftClient) QueryAttachment(_m *CaptureDraft) *AttachmentQuery 
 // QueryDocument queries the document edge of a CaptureDraft.
 func (c *CaptureDraftClient) QueryDocument(_m *CaptureDraft) *GarageDocumentQuery {
 	query := (&GarageDocumentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturedraft.Table, capturedraft.FieldID, id),
@@ -6162,7 +6162,7 @@ func (c *CaptureSourceClient) GetX(ctx context.Context, id uuid.UUID) *CaptureSo
 // QueryGroup queries the group edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryGroup(_m *CaptureSource) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6178,7 +6178,7 @@ func (c *CaptureSourceClient) QueryGroup(_m *CaptureSource) *GroupQuery {
 // QueryEntity queries the entity edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryEntity(_m *CaptureSource) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6194,7 +6194,7 @@ func (c *CaptureSourceClient) QueryEntity(_m *CaptureSource) *EntityQuery {
 // QueryAttachment queries the attachment edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryAttachment(_m *CaptureSource) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6210,7 +6210,7 @@ func (c *CaptureSourceClient) QueryAttachment(_m *CaptureSource) *AttachmentQuer
 // QueryDocument queries the document edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryDocument(_m *CaptureSource) *GarageDocumentQuery {
 	query := (&GarageDocumentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6226,7 +6226,7 @@ func (c *CaptureSourceClient) QueryDocument(_m *CaptureSource) *GarageDocumentQu
 // QueryUsageReading queries the usage_reading edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryUsageReading(_m *CaptureSource) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6242,7 +6242,7 @@ func (c *CaptureSourceClient) QueryUsageReading(_m *CaptureSource) *UsageReading
 // QueryServiceVisit queries the service_visit edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryServiceVisit(_m *CaptureSource) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6258,7 +6258,7 @@ func (c *CaptureSourceClient) QueryServiceVisit(_m *CaptureSource) *ServiceVisit
 // QueryHistoricalEvent queries the historical_event edge of a CaptureSource.
 func (c *CaptureSourceClient) QueryHistoricalEvent(_m *CaptureSource) *HistoricalEventQuery {
 	query := (&HistoricalEventClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(capturesource.Table, capturesource.FieldID, id),
@@ -6407,7 +6407,7 @@ func (c *CatalogComponentObservationClient) GetX(ctx context.Context, id uuid.UU
 // QueryRole queries the role edge of a CatalogComponentObservation.
 func (c *CatalogComponentObservationClient) QueryRole(_m *CatalogComponentObservation) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, id),
@@ -6423,7 +6423,7 @@ func (c *CatalogComponentObservationClient) QueryRole(_m *CatalogComponentObserv
 // QueryAccountedLine queries the accounted_line edge of a CatalogComponentObservation.
 func (c *CatalogComponentObservationClient) QueryAccountedLine(_m *CatalogComponentObservation) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, id),
@@ -6439,7 +6439,7 @@ func (c *CatalogComponentObservationClient) QueryAccountedLine(_m *CatalogCompon
 // QueryAccountedLines queries the accounted_lines edge of a CatalogComponentObservation.
 func (c *CatalogComponentObservationClient) QueryAccountedLines(_m *CatalogComponentObservation) *CatalogObservationLineQuery {
 	query := (&CatalogObservationLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(catalogcomponentobservation.Table, catalogcomponentobservation.FieldID, id),
@@ -6588,7 +6588,7 @@ func (c *CatalogObservationLineClient) GetX(ctx context.Context, id uuid.UUID) *
 // QueryObservation queries the observation edge of a CatalogObservationLine.
 func (c *CatalogObservationLineClient) QueryObservation(_m *CatalogObservationLine) *CatalogComponentObservationQuery {
 	query := (&CatalogComponentObservationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(catalogobservationline.Table, catalogobservationline.FieldID, id),
@@ -6604,7 +6604,7 @@ func (c *CatalogObservationLineClient) QueryObservation(_m *CatalogObservationLi
 // QueryLine queries the line edge of a CatalogObservationLine.
 func (c *CatalogObservationLineClient) QueryLine(_m *CatalogObservationLine) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(catalogobservationline.Table, catalogobservationline.FieldID, id),
@@ -6753,7 +6753,7 @@ func (c *EntityClient) GetX(ctx context.Context, id uuid.UUID) *Entity {
 // QueryGroup queries the group edge of a Entity.
 func (c *EntityClient) QueryGroup(_m *Entity) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6769,7 +6769,7 @@ func (c *EntityClient) QueryGroup(_m *Entity) *GroupQuery {
 // QueryParent queries the parent edge of a Entity.
 func (c *EntityClient) QueryParent(_m *Entity) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6785,7 +6785,7 @@ func (c *EntityClient) QueryParent(_m *Entity) *EntityQuery {
 // QueryChildren queries the children edge of a Entity.
 func (c *EntityClient) QueryChildren(_m *Entity) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6801,7 +6801,7 @@ func (c *EntityClient) QueryChildren(_m *Entity) *EntityQuery {
 // QueryLocation queries the location edge of a Entity.
 func (c *EntityClient) QueryLocation(_m *Entity) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6817,7 +6817,7 @@ func (c *EntityClient) QueryLocation(_m *Entity) *EntityQuery {
 // QueryLocationEntities queries the location_entities edge of a Entity.
 func (c *EntityClient) QueryLocationEntities(_m *Entity) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6833,7 +6833,7 @@ func (c *EntityClient) QueryLocationEntities(_m *Entity) *EntityQuery {
 // QueryTag queries the tag edge of a Entity.
 func (c *EntityClient) QueryTag(_m *Entity) *TagQuery {
 	query := (&TagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6849,7 +6849,7 @@ func (c *EntityClient) QueryTag(_m *Entity) *TagQuery {
 // QueryEntityType queries the entity_type edge of a Entity.
 func (c *EntityClient) QueryEntityType(_m *Entity) *EntityTypeQuery {
 	query := (&EntityTypeClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6865,7 +6865,7 @@ func (c *EntityClient) QueryEntityType(_m *Entity) *EntityTypeQuery {
 // QueryCableProfile queries the cable_profile edge of a Entity.
 func (c *EntityClient) QueryCableProfile(_m *Entity) *CableProfileQuery {
 	query := (&CableProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6881,7 +6881,7 @@ func (c *EntityClient) QueryCableProfile(_m *Entity) *CableProfileQuery {
 // QueryVehicleProfile queries the vehicle_profile edge of a Entity.
 func (c *EntityClient) QueryVehicleProfile(_m *Entity) *VehicleProfileQuery {
 	query := (&VehicleProfileClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6897,7 +6897,7 @@ func (c *EntityClient) QueryVehicleProfile(_m *Entity) *VehicleProfileQuery {
 // QueryGarageCoverageTerms queries the garage_coverage_terms edge of a Entity.
 func (c *EntityClient) QueryGarageCoverageTerms(_m *Entity) *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6913,7 +6913,7 @@ func (c *EntityClient) QueryGarageCoverageTerms(_m *Entity) *GarageCoverageTermQ
 // QueryGarageRenewalTerms queries the garage_renewal_terms edge of a Entity.
 func (c *EntityClient) QueryGarageRenewalTerms(_m *Entity) *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6929,7 +6929,7 @@ func (c *EntityClient) QueryGarageRenewalTerms(_m *Entity) *GarageRenewalTermQue
 // QueryFields queries the fields edge of a Entity.
 func (c *EntityClient) QueryFields(_m *Entity) *EntityFieldQuery {
 	query := (&EntityFieldClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6945,7 +6945,7 @@ func (c *EntityClient) QueryFields(_m *Entity) *EntityFieldQuery {
 // QueryMaintenanceEntries queries the maintenance_entries edge of a Entity.
 func (c *EntityClient) QueryMaintenanceEntries(_m *Entity) *MaintenanceEntryQuery {
 	query := (&MaintenanceEntryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6961,7 +6961,7 @@ func (c *EntityClient) QueryMaintenanceEntries(_m *Entity) *MaintenanceEntryQuer
 // QueryAttachments queries the attachments edge of a Entity.
 func (c *EntityClient) QueryAttachments(_m *Entity) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entity.Table, entity.FieldID, id),
@@ -6976,7 +6976,8 @@ func (c *EntityClient) QueryAttachments(_m *Entity) *AttachmentQuery {
 
 // Hooks returns the client hooks.
 func (c *EntityClient) Hooks() []Hook {
-	return c.hooks.Entity
+	hooks := c.hooks.Entity
+	return append(hooks[:len(hooks):len(hooks)], entity.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -7110,7 +7111,7 @@ func (c *EntityFieldClient) GetX(ctx context.Context, id uuid.UUID) *EntityField
 // QueryEntity queries the entity edge of a EntityField.
 func (c *EntityFieldClient) QueryEntity(_m *EntityField) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entityfield.Table, entityfield.FieldID, id),
@@ -7125,7 +7126,8 @@ func (c *EntityFieldClient) QueryEntity(_m *EntityField) *EntityQuery {
 
 // Hooks returns the client hooks.
 func (c *EntityFieldClient) Hooks() []Hook {
-	return c.hooks.EntityField
+	hooks := c.hooks.EntityField
+	return append(hooks[:len(hooks):len(hooks)], entityfield.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -7259,7 +7261,7 @@ func (c *EntityTemplateClient) GetX(ctx context.Context, id uuid.UUID) *EntityTe
 // QueryGroup queries the group edge of a EntityTemplate.
 func (c *EntityTemplateClient) QueryGroup(_m *EntityTemplate) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entitytemplate.Table, entitytemplate.FieldID, id),
@@ -7275,7 +7277,7 @@ func (c *EntityTemplateClient) QueryGroup(_m *EntityTemplate) *GroupQuery {
 // QueryFields queries the fields edge of a EntityTemplate.
 func (c *EntityTemplateClient) QueryFields(_m *EntityTemplate) *TemplateFieldQuery {
 	query := (&TemplateFieldClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entitytemplate.Table, entitytemplate.FieldID, id),
@@ -7291,7 +7293,7 @@ func (c *EntityTemplateClient) QueryFields(_m *EntityTemplate) *TemplateFieldQue
 // QueryLocation queries the location edge of a EntityTemplate.
 func (c *EntityTemplateClient) QueryLocation(_m *EntityTemplate) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entitytemplate.Table, entitytemplate.FieldID, id),
@@ -7440,7 +7442,7 @@ func (c *EntityTypeClient) GetX(ctx context.Context, id uuid.UUID) *EntityType {
 // QueryGroup queries the group edge of a EntityType.
 func (c *EntityTypeClient) QueryGroup(_m *EntityType) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entitytype.Table, entitytype.FieldID, id),
@@ -7456,7 +7458,7 @@ func (c *EntityTypeClient) QueryGroup(_m *EntityType) *GroupQuery {
 // QueryEntities queries the entities edge of a EntityType.
 func (c *EntityTypeClient) QueryEntities(_m *EntityType) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entitytype.Table, entitytype.FieldID, id),
@@ -7472,7 +7474,7 @@ func (c *EntityTypeClient) QueryEntities(_m *EntityType) *EntityQuery {
 // QueryDefaultTemplate queries the default_template edge of a EntityType.
 func (c *EntityTypeClient) QueryDefaultTemplate(_m *EntityType) *EntityTemplateQuery {
 	query := (&EntityTemplateClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(entitytype.Table, entitytype.FieldID, id),
@@ -7621,7 +7623,7 @@ func (c *EquipmentRoleClient) GetX(ctx context.Context, id uuid.UUID) *Equipment
 // QueryEntity queries the entity edge of a EquipmentRole.
 func (c *EquipmentRoleClient) QueryEntity(_m *EquipmentRole) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(equipmentrole.Table, equipmentrole.FieldID, id),
@@ -7770,7 +7772,7 @@ func (c *ExportClient) GetX(ctx context.Context, id uuid.UUID) *Export {
 // QueryGroup queries the group edge of a Export.
 func (c *ExportClient) QueryGroup(_m *Export) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(export.Table, export.FieldID, id),
@@ -7919,7 +7921,7 @@ func (c *FederatedCredentialClient) GetX(ctx context.Context, id uuid.UUID) *Fed
 // QueryUser queries the user edge of a FederatedCredential.
 func (c *FederatedCredentialClient) QueryUser(_m *FederatedCredential) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(federatedcredential.Table, federatedcredential.FieldID, id),
@@ -7935,7 +7937,7 @@ func (c *FederatedCredentialClient) QueryUser(_m *FederatedCredential) *UserQuer
 // QueryTokens queries the tokens edge of a FederatedCredential.
 func (c *FederatedCredentialClient) QueryTokens(_m *FederatedCredential) *FederatedTokenQuery {
 	query := (&FederatedTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(federatedcredential.Table, federatedcredential.FieldID, id),
@@ -8084,7 +8086,7 @@ func (c *FederatedTokenClient) GetX(ctx context.Context, id uuid.UUID) *Federate
 // QueryCredential queries the credential edge of a FederatedToken.
 func (c *FederatedTokenClient) QueryCredential(_m *FederatedToken) *FederatedCredentialQuery {
 	query := (&FederatedCredentialClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(federatedtoken.Table, federatedtoken.FieldID, id),
@@ -8233,7 +8235,7 @@ func (c *GarageCommandReceiptClient) GetX(ctx context.Context, id uuid.UUID) *Ga
 // QueryGroup queries the group edge of a GarageCommandReceipt.
 func (c *GarageCommandReceiptClient) QueryGroup(_m *GarageCommandReceipt) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecommandreceipt.Table, garagecommandreceipt.FieldID, id),
@@ -8382,7 +8384,7 @@ func (c *GarageCompatibilityEvidenceClient) GetX(ctx context.Context, id uuid.UU
 // QueryGroup queries the group edge of a GarageCompatibilityEvidence.
 func (c *GarageCompatibilityEvidenceClient) QueryGroup(_m *GarageCompatibilityEvidence) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
@@ -8398,7 +8400,7 @@ func (c *GarageCompatibilityEvidenceClient) QueryGroup(_m *GarageCompatibilityEv
 // QueryPart queries the part edge of a GarageCompatibilityEvidence.
 func (c *GarageCompatibilityEvidenceClient) QueryPart(_m *GarageCompatibilityEvidence) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
@@ -8414,7 +8416,7 @@ func (c *GarageCompatibilityEvidenceClient) QueryPart(_m *GarageCompatibilityEvi
 // QueryRole queries the role edge of a GarageCompatibilityEvidence.
 func (c *GarageCompatibilityEvidenceClient) QueryRole(_m *GarageCompatibilityEvidence) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
@@ -8430,7 +8432,7 @@ func (c *GarageCompatibilityEvidenceClient) QueryRole(_m *GarageCompatibilityEvi
 // QueryAdapter queries the adapter edge of a GarageCompatibilityEvidence.
 func (c *GarageCompatibilityEvidenceClient) QueryAdapter(_m *GarageCompatibilityEvidence) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecompatibilityevidence.Table, garagecompatibilityevidence.FieldID, id),
@@ -8579,7 +8581,7 @@ func (c *GarageComponentClient) GetX(ctx context.Context, id uuid.UUID) *GarageC
 // QueryPart queries the part edge of a GarageComponent.
 func (c *GarageComponentClient) QueryPart(_m *GarageComponent) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
@@ -8595,7 +8597,7 @@ func (c *GarageComponentClient) QueryPart(_m *GarageComponent) *EntityQuery {
 // QueryOriginalHost queries the original_host edge of a GarageComponent.
 func (c *GarageComponentClient) QueryOriginalHost(_m *GarageComponent) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
@@ -8611,7 +8613,7 @@ func (c *GarageComponentClient) QueryOriginalHost(_m *GarageComponent) *EntityQu
 // QueryDesignatedHost queries the designated_host edge of a GarageComponent.
 func (c *GarageComponentClient) QueryDesignatedHost(_m *GarageComponent) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
@@ -8627,7 +8629,7 @@ func (c *GarageComponentClient) QueryDesignatedHost(_m *GarageComponent) *Entity
 // QueryPriorUsage queries the prior_usage edge of a GarageComponent.
 func (c *GarageComponentClient) QueryPriorUsage(_m *GarageComponent) *GarageComponentPriorUsageQuery {
 	query := (&GarageComponentPriorUsageClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecomponent.Table, garagecomponent.FieldID, id),
@@ -8776,7 +8778,7 @@ func (c *GarageComponentPriorUsageClient) GetX(ctx context.Context, id uuid.UUID
 // QueryComponent queries the component edge of a GarageComponentPriorUsage.
 func (c *GarageComponentPriorUsageClient) QueryComponent(_m *GarageComponentPriorUsage) *GarageComponentQuery {
 	query := (&GarageComponentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecomponentpriorusage.Table, garagecomponentpriorusage.FieldID, id),
@@ -8925,7 +8927,7 @@ func (c *GarageConnectorDraftClient) GetX(ctx context.Context, id uuid.UUID) *Ga
 // QueryGrant queries the grant edge of a GarageConnectorDraft.
 func (c *GarageConnectorDraftClient) QueryGrant(_m *GarageConnectorDraft) *GarageConnectorGrantQuery {
 	query := (&GarageConnectorGrantClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageconnectordraft.Table, garageconnectordraft.FieldID, id),
@@ -9074,7 +9076,7 @@ func (c *GarageConnectorGrantClient) GetX(ctx context.Context, id uuid.UUID) *Ga
 // QueryGroup queries the group edge of a GarageConnectorGrant.
 func (c *GarageConnectorGrantClient) QueryGroup(_m *GarageConnectorGrant) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageconnectorgrant.Table, garageconnectorgrant.FieldID, id),
@@ -9090,7 +9092,7 @@ func (c *GarageConnectorGrantClient) QueryGroup(_m *GarageConnectorGrant) *Group
 // QueryEntity queries the entity edge of a GarageConnectorGrant.
 func (c *GarageConnectorGrantClient) QueryEntity(_m *GarageConnectorGrant) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageconnectorgrant.Table, garageconnectorgrant.FieldID, id),
@@ -9106,7 +9108,7 @@ func (c *GarageConnectorGrantClient) QueryEntity(_m *GarageConnectorGrant) *Enti
 // QueryMeter queries the meter edge of a GarageConnectorGrant.
 func (c *GarageConnectorGrantClient) QueryMeter(_m *GarageConnectorGrant) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageconnectorgrant.Table, garageconnectorgrant.FieldID, id),
@@ -9122,7 +9124,7 @@ func (c *GarageConnectorGrantClient) QueryMeter(_m *GarageConnectorGrant) *Usage
 // QueryDrafts queries the drafts edge of a GarageConnectorGrant.
 func (c *GarageConnectorGrantClient) QueryDrafts(_m *GarageConnectorGrant) *GarageConnectorDraftQuery {
 	query := (&GarageConnectorDraftClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageconnectorgrant.Table, garageconnectorgrant.FieldID, id),
@@ -9271,7 +9273,7 @@ func (c *GarageCorrectionClient) GetX(ctx context.Context, id uuid.UUID) *Garage
 // QueryEntity queries the entity edge of a GarageCorrection.
 func (c *GarageCorrectionClient) QueryEntity(_m *GarageCorrection) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecorrection.Table, garagecorrection.FieldID, id),
@@ -9287,7 +9289,7 @@ func (c *GarageCorrectionClient) QueryEntity(_m *GarageCorrection) *EntityQuery 
 // QueryActor queries the actor edge of a GarageCorrection.
 func (c *GarageCorrectionClient) QueryActor(_m *GarageCorrection) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecorrection.Table, garagecorrection.FieldID, id),
@@ -9436,7 +9438,7 @@ func (c *GarageCoverageTermClient) GetX(ctx context.Context, id uuid.UUID) *Gara
 // QueryEntity queries the entity edge of a GarageCoverageTerm.
 func (c *GarageCoverageTermClient) QueryEntity(_m *GarageCoverageTerm) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
@@ -9452,7 +9454,7 @@ func (c *GarageCoverageTermClient) QueryEntity(_m *GarageCoverageTerm) *EntityQu
 // QueryPrevious queries the previous edge of a GarageCoverageTerm.
 func (c *GarageCoverageTermClient) QueryPrevious(_m *GarageCoverageTerm) *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
@@ -9468,7 +9470,7 @@ func (c *GarageCoverageTermClient) QueryPrevious(_m *GarageCoverageTerm) *Garage
 // QueryNext queries the next edge of a GarageCoverageTerm.
 func (c *GarageCoverageTermClient) QueryNext(_m *GarageCoverageTerm) *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
@@ -9484,7 +9486,7 @@ func (c *GarageCoverageTermClient) QueryNext(_m *GarageCoverageTerm) *GarageCove
 // QueryMeter queries the meter edge of a GarageCoverageTerm.
 func (c *GarageCoverageTermClient) QueryMeter(_m *GarageCoverageTerm) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
@@ -9500,7 +9502,7 @@ func (c *GarageCoverageTermClient) QueryMeter(_m *GarageCoverageTerm) *UsageMete
 // QueryBaselineReading queries the baseline_reading edge of a GarageCoverageTerm.
 func (c *GarageCoverageTermClient) QueryBaselineReading(_m *GarageCoverageTerm) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
@@ -9516,7 +9518,7 @@ func (c *GarageCoverageTermClient) QueryBaselineReading(_m *GarageCoverageTerm) 
 // QueryWheelSource queries the wheel_source edge of a GarageCoverageTerm.
 func (c *GarageCoverageTermClient) QueryWheelSource(_m *GarageCoverageTerm) *GarageWheelItemQuery {
 	query := (&GarageWheelItemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagecoverageterm.Table, garagecoverageterm.FieldID, id),
@@ -9665,7 +9667,7 @@ func (c *GarageDeadlineClient) GetX(ctx context.Context, id uuid.UUID) *GarageDe
 // QueryEntity queries the entity edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryEntity(_m *GarageDeadline) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9681,7 +9683,7 @@ func (c *GarageDeadlineClient) QueryEntity(_m *GarageDeadline) *EntityQuery {
 // QueryAppointment queries the appointment edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryAppointment(_m *GarageDeadline) *ServiceAppointmentQuery {
 	query := (&ServiceAppointmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9697,7 +9699,7 @@ func (c *GarageDeadlineClient) QueryAppointment(_m *GarageDeadline) *ServiceAppo
 // QueryIssueFollowup queries the issue_followup edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryIssueFollowup(_m *GarageDeadline) *GarageIssueFollowupQuery {
 	query := (&GarageIssueFollowupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9713,7 +9715,7 @@ func (c *GarageDeadlineClient) QueryIssueFollowup(_m *GarageDeadline) *GarageIss
 // QueryScheduleRevision queries the schedule_revision edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryScheduleRevision(_m *GarageDeadline) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9729,7 +9731,7 @@ func (c *GarageDeadlineClient) QueryScheduleRevision(_m *GarageDeadline) *Schedu
 // QueryRenewalTerm queries the renewal_term edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryRenewalTerm(_m *GarageDeadline) *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9745,7 +9747,7 @@ func (c *GarageDeadlineClient) QueryRenewalTerm(_m *GarageDeadline) *GarageRenew
 // QueryCoverageTerm queries the coverage_term edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryCoverageTerm(_m *GarageDeadline) *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9761,7 +9763,7 @@ func (c *GarageDeadlineClient) QueryCoverageTerm(_m *GarageDeadline) *GarageCove
 // QueryBaselineLine queries the baseline_line edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryBaselineLine(_m *GarageDeadline) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9777,7 +9779,7 @@ func (c *GarageDeadlineClient) QueryBaselineLine(_m *GarageDeadline) *ServiceLin
 // QueryContext queries the context edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryContext(_m *GarageDeadline) *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9793,7 +9795,7 @@ func (c *GarageDeadlineClient) QueryContext(_m *GarageDeadline) *ScheduleContext
 // QueryConditionReport queries the condition_report edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryConditionReport(_m *GarageDeadline) *ScheduleConditionReportQuery {
 	query := (&ScheduleConditionReportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9809,7 +9811,7 @@ func (c *GarageDeadlineClient) QueryConditionReport(_m *GarageDeadline) *Schedul
 // QueryWheelMeasurement queries the wheel_measurement edge of a GarageDeadline.
 func (c *GarageDeadlineClient) QueryWheelMeasurement(_m *GarageDeadline) *GarageWheelMeasurementQuery {
 	query := (&GarageWheelMeasurementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedeadline.Table, garagedeadline.FieldID, id),
@@ -9958,7 +9960,7 @@ func (c *GarageDeliveryClient) GetX(ctx context.Context, id uuid.UUID) *GarageDe
 // QueryDeadline queries the deadline edge of a GarageDelivery.
 func (c *GarageDeliveryClient) QueryDeadline(_m *GarageDelivery) *GarageDeadlineQuery {
 	query := (&GarageDeadlineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedelivery.Table, garagedelivery.FieldID, id),
@@ -9974,7 +9976,7 @@ func (c *GarageDeliveryClient) QueryDeadline(_m *GarageDelivery) *GarageDeadline
 // QueryDestination queries the destination edge of a GarageDelivery.
 func (c *GarageDeliveryClient) QueryDestination(_m *GarageDelivery) *NotifierQuery {
 	query := (&NotifierClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedelivery.Table, garagedelivery.FieldID, id),
@@ -10123,7 +10125,7 @@ func (c *GarageDocumentClient) GetX(ctx context.Context, id uuid.UUID) *GarageDo
 // QueryEntity queries the entity edge of a GarageDocument.
 func (c *GarageDocumentClient) QueryEntity(_m *GarageDocument) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocument.Table, garagedocument.FieldID, id),
@@ -10139,7 +10141,7 @@ func (c *GarageDocumentClient) QueryEntity(_m *GarageDocument) *EntityQuery {
 // QueryAttachment queries the attachment edge of a GarageDocument.
 func (c *GarageDocumentClient) QueryAttachment(_m *GarageDocument) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocument.Table, garagedocument.FieldID, id),
@@ -10155,7 +10157,7 @@ func (c *GarageDocumentClient) QueryAttachment(_m *GarageDocument) *AttachmentQu
 // QueryEvidence queries the evidence edge of a GarageDocument.
 func (c *GarageDocumentClient) QueryEvidence(_m *GarageDocument) *GarageDocumentEvidenceQuery {
 	query := (&GarageDocumentEvidenceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocument.Table, garagedocument.FieldID, id),
@@ -10304,7 +10306,7 @@ func (c *GarageDocumentEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *
 // QueryDocument queries the document edge of a GarageDocumentEvidence.
 func (c *GarageDocumentEvidenceClient) QueryDocument(_m *GarageDocumentEvidence) *GarageDocumentQuery {
 	query := (&GarageDocumentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
@@ -10320,7 +10322,7 @@ func (c *GarageDocumentEvidenceClient) QueryDocument(_m *GarageDocumentEvidence)
 // QueryProvenance queries the provenance edge of a GarageDocumentEvidence.
 func (c *GarageDocumentEvidenceClient) QueryProvenance(_m *GarageDocumentEvidence) *GarageProvenanceQuery {
 	query := (&GarageProvenanceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
@@ -10336,7 +10338,7 @@ func (c *GarageDocumentEvidenceClient) QueryProvenance(_m *GarageDocumentEvidenc
 // QueryRenewal queries the renewal edge of a GarageDocumentEvidence.
 func (c *GarageDocumentEvidenceClient) QueryRenewal(_m *GarageDocumentEvidence) *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
@@ -10352,7 +10354,7 @@ func (c *GarageDocumentEvidenceClient) QueryRenewal(_m *GarageDocumentEvidence) 
 // QueryCoverage queries the coverage edge of a GarageDocumentEvidence.
 func (c *GarageDocumentEvidenceClient) QueryCoverage(_m *GarageDocumentEvidence) *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
@@ -10368,7 +10370,7 @@ func (c *GarageDocumentEvidenceClient) QueryCoverage(_m *GarageDocumentEvidence)
 // QueryObservation queries the observation edge of a GarageDocumentEvidence.
 func (c *GarageDocumentEvidenceClient) QueryObservation(_m *GarageDocumentEvidence) *CatalogComponentObservationQuery {
 	query := (&CatalogComponentObservationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagedocumentevidence.Table, garagedocumentevidence.FieldID, id),
@@ -10517,7 +10519,7 @@ func (c *GarageEnergyEventClient) GetX(ctx context.Context, id uuid.UUID) *Garag
 // QueryEntity queries the entity edge of a GarageEnergyEvent.
 func (c *GarageEnergyEventClient) QueryEntity(_m *GarageEnergyEvent) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageenergyevent.Table, garageenergyevent.FieldID, id),
@@ -10533,7 +10535,7 @@ func (c *GarageEnergyEventClient) QueryEntity(_m *GarageEnergyEvent) *EntityQuer
 // QueryExpense queries the expense edge of a GarageEnergyEvent.
 func (c *GarageEnergyEventClient) QueryExpense(_m *GarageEnergyEvent) *GarageExpenseQuery {
 	query := (&GarageExpenseClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageenergyevent.Table, garageenergyevent.FieldID, id),
@@ -10549,7 +10551,7 @@ func (c *GarageEnergyEventClient) QueryExpense(_m *GarageEnergyEvent) *GarageExp
 // QueryReading queries the reading edge of a GarageEnergyEvent.
 func (c *GarageEnergyEventClient) QueryReading(_m *GarageEnergyEvent) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageenergyevent.Table, garageenergyevent.FieldID, id),
@@ -10698,7 +10700,7 @@ func (c *GarageExpenseClient) GetX(ctx context.Context, id uuid.UUID) *GarageExp
 // QueryGroup queries the group edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryGroup(_m *GarageExpense) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10714,7 +10716,7 @@ func (c *GarageExpenseClient) QueryGroup(_m *GarageExpense) *GroupQuery {
 // QueryEntity queries the entity edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryEntity(_m *GarageExpense) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10730,7 +10732,7 @@ func (c *GarageExpenseClient) QueryEntity(_m *GarageExpense) *EntityQuery {
 // QueryAttachment queries the attachment edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryAttachment(_m *GarageExpense) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10746,7 +10748,7 @@ func (c *GarageExpenseClient) QueryAttachment(_m *GarageExpense) *AttachmentQuer
 // QueryCreditVisit queries the credit_visit edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryCreditVisit(_m *GarageExpense) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10762,7 +10764,7 @@ func (c *GarageExpenseClient) QueryCreditVisit(_m *GarageExpense) *ServiceVisitQ
 // QueryPurchaseItem queries the purchase_item edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryPurchaseItem(_m *GarageExpense) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10778,7 +10780,7 @@ func (c *GarageExpenseClient) QueryPurchaseItem(_m *GarageExpense) *EntityQuery 
 // QueryRenewalTerm queries the renewal_term edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryRenewalTerm(_m *GarageExpense) *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10794,7 +10796,7 @@ func (c *GarageExpenseClient) QueryRenewalTerm(_m *GarageExpense) *GarageRenewal
 // QueryCoverageTerm queries the coverage_term edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryCoverageTerm(_m *GarageExpense) *GarageCoverageTermQuery {
 	query := (&GarageCoverageTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10810,7 +10812,7 @@ func (c *GarageExpenseClient) QueryCoverageTerm(_m *GarageExpense) *GarageCovera
 // QueryProject queries the project edge of a GarageExpense.
 func (c *GarageExpenseClient) QueryProject(_m *GarageExpense) *GarageRestorationProjectQuery {
 	query := (&GarageRestorationProjectClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageexpense.Table, garageexpense.FieldID, id),
@@ -10959,7 +10961,7 @@ func (c *GarageInspectionClient) GetX(ctx context.Context, id uuid.UUID) *Garage
 // QueryEntity queries the entity edge of a GarageInspection.
 func (c *GarageInspectionClient) QueryEntity(_m *GarageInspection) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinspection.Table, garageinspection.FieldID, id),
@@ -10975,7 +10977,7 @@ func (c *GarageInspectionClient) QueryEntity(_m *GarageInspection) *EntityQuery 
 // QueryChecklist queries the checklist edge of a GarageInspection.
 func (c *GarageInspectionClient) QueryChecklist(_m *GarageInspection) *GarageInspectionChecklistQuery {
 	query := (&GarageInspectionChecklistClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinspection.Table, garageinspection.FieldID, id),
@@ -10991,7 +10993,7 @@ func (c *GarageInspectionClient) QueryChecklist(_m *GarageInspection) *GarageIns
 // QueryVisit queries the visit edge of a GarageInspection.
 func (c *GarageInspectionClient) QueryVisit(_m *GarageInspection) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinspection.Table, garageinspection.FieldID, id),
@@ -11140,7 +11142,7 @@ func (c *GarageInspectionChecklistClient) GetX(ctx context.Context, id uuid.UUID
 // QueryEntity queries the entity edge of a GarageInspectionChecklist.
 func (c *GarageInspectionChecklistClient) QueryEntity(_m *GarageInspectionChecklist) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinspectionchecklist.Table, garageinspectionchecklist.FieldID, id),
@@ -11289,7 +11291,7 @@ func (c *GarageInstallationClient) GetX(ctx context.Context, id uuid.UUID) *Gara
 // QueryGroup queries the group edge of a GarageInstallation.
 func (c *GarageInstallationClient) QueryGroup(_m *GarageInstallation) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
@@ -11305,7 +11307,7 @@ func (c *GarageInstallationClient) QueryGroup(_m *GarageInstallation) *GroupQuer
 // QueryPart queries the part edge of a GarageInstallation.
 func (c *GarageInstallationClient) QueryPart(_m *GarageInstallation) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
@@ -11321,7 +11323,7 @@ func (c *GarageInstallationClient) QueryPart(_m *GarageInstallation) *EntityQuer
 // QueryHost queries the host edge of a GarageInstallation.
 func (c *GarageInstallationClient) QueryHost(_m *GarageInstallation) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
@@ -11337,7 +11339,7 @@ func (c *GarageInstallationClient) QueryHost(_m *GarageInstallation) *EntityQuer
 // QueryRevisions queries the revisions edge of a GarageInstallation.
 func (c *GarageInstallationClient) QueryRevisions(_m *GarageInstallation) *GarageInstallationRevisionQuery {
 	query := (&GarageInstallationRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallation.Table, garageinstallation.FieldID, id),
@@ -11486,7 +11488,7 @@ func (c *GarageInstallationActionClient) GetX(ctx context.Context, id uuid.UUID)
 // QueryGroup queries the group edge of a GarageInstallationAction.
 func (c *GarageInstallationActionClient) QueryGroup(_m *GarageInstallationAction) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
@@ -11502,7 +11504,7 @@ func (c *GarageInstallationActionClient) QueryGroup(_m *GarageInstallationAction
 // QueryUndoOf queries the undo_of edge of a GarageInstallationAction.
 func (c *GarageInstallationActionClient) QueryUndoOf(_m *GarageInstallationAction) *GarageInstallationActionQuery {
 	query := (&GarageInstallationActionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
@@ -11518,7 +11520,7 @@ func (c *GarageInstallationActionClient) QueryUndoOf(_m *GarageInstallationActio
 // QueryUndoneBy queries the undone_by edge of a GarageInstallationAction.
 func (c *GarageInstallationActionClient) QueryUndoneBy(_m *GarageInstallationAction) *GarageInstallationActionQuery {
 	query := (&GarageInstallationActionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
@@ -11534,7 +11536,7 @@ func (c *GarageInstallationActionClient) QueryUndoneBy(_m *GarageInstallationAct
 // QueryRevisions queries the revisions edge of a GarageInstallationAction.
 func (c *GarageInstallationActionClient) QueryRevisions(_m *GarageInstallationAction) *GarageInstallationRevisionQuery {
 	query := (&GarageInstallationRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationaction.Table, garageinstallationaction.FieldID, id),
@@ -11683,7 +11685,7 @@ func (c *GarageInstallationReadingClient) GetX(ctx context.Context, id uuid.UUID
 // QueryRevision queries the revision edge of a GarageInstallationReading.
 func (c *GarageInstallationReadingClient) QueryRevision(_m *GarageInstallationReading) *GarageInstallationRevisionQuery {
 	query := (&GarageInstallationRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationreading.Table, garageinstallationreading.FieldID, id),
@@ -11699,7 +11701,7 @@ func (c *GarageInstallationReadingClient) QueryRevision(_m *GarageInstallationRe
 // QueryMeter queries the meter edge of a GarageInstallationReading.
 func (c *GarageInstallationReadingClient) QueryMeter(_m *GarageInstallationReading) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationreading.Table, garageinstallationreading.FieldID, id),
@@ -11715,7 +11717,7 @@ func (c *GarageInstallationReadingClient) QueryMeter(_m *GarageInstallationReadi
 // QueryReading queries the reading edge of a GarageInstallationReading.
 func (c *GarageInstallationReadingClient) QueryReading(_m *GarageInstallationReading) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationreading.Table, garageinstallationreading.FieldID, id),
@@ -11864,7 +11866,7 @@ func (c *GarageInstallationRevisionClient) GetX(ctx context.Context, id uuid.UUI
 // QueryInstallation queries the installation edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryInstallation(_m *GarageInstallationRevision) *GarageInstallationQuery {
 	query := (&GarageInstallationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -11880,7 +11882,7 @@ func (c *GarageInstallationRevisionClient) QueryInstallation(_m *GarageInstallat
 // QueryAction queries the action edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryAction(_m *GarageInstallationRevision) *GarageInstallationActionQuery {
 	query := (&GarageInstallationActionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -11896,7 +11898,7 @@ func (c *GarageInstallationRevisionClient) QueryAction(_m *GarageInstallationRev
 // QueryRole queries the role edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryRole(_m *GarageInstallationRevision) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -11912,7 +11914,7 @@ func (c *GarageInstallationRevisionClient) QueryRole(_m *GarageInstallationRevis
 // QueryStartLine queries the start_line edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryStartLine(_m *GarageInstallationRevision) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -11928,7 +11930,7 @@ func (c *GarageInstallationRevisionClient) QueryStartLine(_m *GarageInstallation
 // QueryEndLine queries the end_line edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryEndLine(_m *GarageInstallationRevision) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -11944,7 +11946,7 @@ func (c *GarageInstallationRevisionClient) QueryEndLine(_m *GarageInstallationRe
 // QueryAdapter queries the adapter edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryAdapter(_m *GarageInstallationRevision) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -11960,7 +11962,7 @@ func (c *GarageInstallationRevisionClient) QueryAdapter(_m *GarageInstallationRe
 // QueryReadings queries the readings edge of a GarageInstallationRevision.
 func (c *GarageInstallationRevisionClient) QueryReadings(_m *GarageInstallationRevision) *GarageInstallationReadingQuery {
 	query := (&GarageInstallationReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageinstallationrevision.Table, garageinstallationrevision.FieldID, id),
@@ -12109,7 +12111,7 @@ func (c *GarageIssueClient) GetX(ctx context.Context, id uuid.UUID) *GarageIssue
 // QueryEntity queries the entity edge of a GarageIssue.
 func (c *GarageIssueClient) QueryEntity(_m *GarageIssue) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissue.Table, garageissue.FieldID, id),
@@ -12125,7 +12127,7 @@ func (c *GarageIssueClient) QueryEntity(_m *GarageIssue) *EntityQuery {
 // QueryInspection queries the inspection edge of a GarageIssue.
 func (c *GarageIssueClient) QueryInspection(_m *GarageIssue) *GarageInspectionQuery {
 	query := (&GarageInspectionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissue.Table, garageissue.FieldID, id),
@@ -12274,7 +12276,7 @@ func (c *GarageIssueEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *Gar
 // QueryObservation queries the observation edge of a GarageIssueEvidence.
 func (c *GarageIssueEvidenceClient) QueryObservation(_m *GarageIssueEvidence) *GarageObservationQuery {
 	query := (&GarageObservationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissueevidence.Table, garageissueevidence.FieldID, id),
@@ -12290,7 +12292,7 @@ func (c *GarageIssueEvidenceClient) QueryObservation(_m *GarageIssueEvidence) *G
 // QueryInspection queries the inspection edge of a GarageIssueEvidence.
 func (c *GarageIssueEvidenceClient) QueryInspection(_m *GarageIssueEvidence) *GarageInspectionQuery {
 	query := (&GarageInspectionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissueevidence.Table, garageissueevidence.FieldID, id),
@@ -12306,7 +12308,7 @@ func (c *GarageIssueEvidenceClient) QueryInspection(_m *GarageIssueEvidence) *Ga
 // QueryTask queries the task edge of a GarageIssueEvidence.
 func (c *GarageIssueEvidenceClient) QueryTask(_m *GarageIssueEvidence) *GarageRestorationTaskQuery {
 	query := (&GarageRestorationTaskClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissueevidence.Table, garageissueevidence.FieldID, id),
@@ -12322,7 +12324,7 @@ func (c *GarageIssueEvidenceClient) QueryTask(_m *GarageIssueEvidence) *GarageRe
 // QueryAttachment queries the attachment edge of a GarageIssueEvidence.
 func (c *GarageIssueEvidenceClient) QueryAttachment(_m *GarageIssueEvidence) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissueevidence.Table, garageissueevidence.FieldID, id),
@@ -12471,7 +12473,7 @@ func (c *GarageIssueFollowupClient) GetX(ctx context.Context, id uuid.UUID) *Gar
 // QueryIssue queries the issue edge of a GarageIssueFollowup.
 func (c *GarageIssueFollowupClient) QueryIssue(_m *GarageIssueFollowup) *GarageIssueQuery {
 	query := (&GarageIssueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissuefollowup.Table, garageissuefollowup.FieldID, id),
@@ -12620,7 +12622,7 @@ func (c *GarageIssueTransitionClient) GetX(ctx context.Context, id uuid.UUID) *G
 // QueryIssue queries the issue edge of a GarageIssueTransition.
 func (c *GarageIssueTransitionClient) QueryIssue(_m *GarageIssueTransition) *GarageIssueQuery {
 	query := (&GarageIssueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissuetransition.Table, garageissuetransition.FieldID, id),
@@ -12769,7 +12771,7 @@ func (c *GarageIssueVisitClient) GetX(ctx context.Context, id uuid.UUID) *Garage
 // QueryIssue queries the issue edge of a GarageIssueVisit.
 func (c *GarageIssueVisitClient) QueryIssue(_m *GarageIssueVisit) *GarageIssueQuery {
 	query := (&GarageIssueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissuevisit.Table, garageissuevisit.FieldID, id),
@@ -12785,7 +12787,7 @@ func (c *GarageIssueVisitClient) QueryIssue(_m *GarageIssueVisit) *GarageIssueQu
 // QueryVisit queries the visit edge of a GarageIssueVisit.
 func (c *GarageIssueVisitClient) QueryVisit(_m *GarageIssueVisit) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageissuevisit.Table, garageissuevisit.FieldID, id),
@@ -12934,7 +12936,7 @@ func (c *GarageObservationClient) GetX(ctx context.Context, id uuid.UUID) *Garag
 // QueryIssue queries the issue edge of a GarageObservation.
 func (c *GarageObservationClient) QueryIssue(_m *GarageObservation) *GarageIssueQuery {
 	query := (&GarageIssueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageobservation.Table, garageobservation.FieldID, id),
@@ -12950,7 +12952,7 @@ func (c *GarageObservationClient) QueryIssue(_m *GarageObservation) *GarageIssue
 // QueryReading queries the reading edge of a GarageObservation.
 func (c *GarageObservationClient) QueryReading(_m *GarageObservation) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageobservation.Table, garageobservation.FieldID, id),
@@ -13099,7 +13101,7 @@ func (c *GaragePlatePeriodClient) GetX(ctx context.Context, id uuid.UUID) *Garag
 // QueryEntity queries the entity edge of a GaragePlatePeriod.
 func (c *GaragePlatePeriodClient) QueryEntity(_m *GaragePlatePeriod) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageplateperiod.Table, garageplateperiod.FieldID, id),
@@ -13248,7 +13250,7 @@ func (c *GarageProvenanceClient) GetX(ctx context.Context, id uuid.UUID) *Garage
 // QueryEntity queries the entity edge of a GarageProvenance.
 func (c *GarageProvenanceClient) QueryEntity(_m *GarageProvenance) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageprovenance.Table, garageprovenance.FieldID, id),
@@ -13264,7 +13266,7 @@ func (c *GarageProvenanceClient) QueryEntity(_m *GarageProvenance) *EntityQuery 
 // QueryPart queries the part edge of a GarageProvenance.
 func (c *GarageProvenanceClient) QueryPart(_m *GarageProvenance) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageprovenance.Table, garageprovenance.FieldID, id),
@@ -13413,7 +13415,7 @@ func (c *GarageProviderClient) GetX(ctx context.Context, id uuid.UUID) *GaragePr
 // QueryGroup queries the group edge of a GarageProvider.
 func (c *GarageProviderClient) QueryGroup(_m *GarageProvider) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageprovider.Table, garageprovider.FieldID, id),
@@ -13562,7 +13564,7 @@ func (c *GarageReminderRunClient) GetX(ctx context.Context, id uuid.UUID) *Garag
 // QueryGroup queries the group edge of a GarageReminderRun.
 func (c *GarageReminderRunClient) QueryGroup(_m *GarageReminderRun) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagereminderrun.Table, garagereminderrun.FieldID, id),
@@ -13711,7 +13713,7 @@ func (c *GarageRenewalTermClient) GetX(ctx context.Context, id uuid.UUID) *Garag
 // QueryEntity queries the entity edge of a GarageRenewalTerm.
 func (c *GarageRenewalTermClient) QueryEntity(_m *GarageRenewalTerm) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
@@ -13727,7 +13729,7 @@ func (c *GarageRenewalTermClient) QueryEntity(_m *GarageRenewalTerm) *EntityQuer
 // QueryPrevious queries the previous edge of a GarageRenewalTerm.
 func (c *GarageRenewalTermClient) QueryPrevious(_m *GarageRenewalTerm) *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
@@ -13743,7 +13745,7 @@ func (c *GarageRenewalTermClient) QueryPrevious(_m *GarageRenewalTerm) *GarageRe
 // QueryNext queries the next edge of a GarageRenewalTerm.
 func (c *GarageRenewalTermClient) QueryNext(_m *GarageRenewalTerm) *GarageRenewalTermQuery {
 	query := (&GarageRenewalTermClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerenewalterm.Table, garagerenewalterm.FieldID, id),
@@ -13892,7 +13894,7 @@ func (c *GarageRestorationProjectClient) GetX(ctx context.Context, id uuid.UUID)
 // QueryEntity queries the entity edge of a GarageRestorationProject.
 func (c *GarageRestorationProjectClient) QueryEntity(_m *GarageRestorationProject) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerestorationproject.Table, garagerestorationproject.FieldID, id),
@@ -14041,7 +14043,7 @@ func (c *GarageRestorationTaskClient) GetX(ctx context.Context, id uuid.UUID) *G
 // QueryProject queries the project edge of a GarageRestorationTask.
 func (c *GarageRestorationTaskClient) QueryProject(_m *GarageRestorationTask) *GarageRestorationProjectQuery {
 	query := (&GarageRestorationProjectClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerestorationtask.Table, garagerestorationtask.FieldID, id),
@@ -14057,7 +14059,7 @@ func (c *GarageRestorationTaskClient) QueryProject(_m *GarageRestorationTask) *G
 // QueryIssue queries the issue edge of a GarageRestorationTask.
 func (c *GarageRestorationTaskClient) QueryIssue(_m *GarageRestorationTask) *GarageIssueQuery {
 	query := (&GarageIssueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerestorationtask.Table, garagerestorationtask.FieldID, id),
@@ -14073,7 +14075,7 @@ func (c *GarageRestorationTaskClient) QueryIssue(_m *GarageRestorationTask) *Gar
 // QueryVisit queries the visit edge of a GarageRestorationTask.
 func (c *GarageRestorationTaskClient) QueryVisit(_m *GarageRestorationTask) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerestorationtask.Table, garagerestorationtask.FieldID, id),
@@ -14089,7 +14091,7 @@ func (c *GarageRestorationTaskClient) QueryVisit(_m *GarageRestorationTask) *Ser
 // QueryPart queries the part edge of a GarageRestorationTask.
 func (c *GarageRestorationTaskClient) QueryPart(_m *GarageRestorationTask) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerestorationtask.Table, garagerestorationtask.FieldID, id),
@@ -14105,7 +14107,7 @@ func (c *GarageRestorationTaskClient) QueryPart(_m *GarageRestorationTask) *Enti
 // QueryLocation queries the location edge of a GarageRestorationTask.
 func (c *GarageRestorationTaskClient) QueryLocation(_m *GarageRestorationTask) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagerestorationtask.Table, garagerestorationtask.FieldID, id),
@@ -14254,7 +14256,7 @@ func (c *GarageServiceComponentClient) GetX(ctx context.Context, id uuid.UUID) *
 // QueryGroup queries the group edge of a GarageServiceComponent.
 func (c *GarageServiceComponentClient) QueryGroup(_m *GarageServiceComponent) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
@@ -14270,7 +14272,7 @@ func (c *GarageServiceComponentClient) QueryGroup(_m *GarageServiceComponent) *G
 // QueryLine queries the line edge of a GarageServiceComponent.
 func (c *GarageServiceComponentClient) QueryLine(_m *GarageServiceComponent) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
@@ -14286,7 +14288,7 @@ func (c *GarageServiceComponentClient) QueryLine(_m *GarageServiceComponent) *Se
 // QueryPart queries the part edge of a GarageServiceComponent.
 func (c *GarageServiceComponentClient) QueryPart(_m *GarageServiceComponent) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
@@ -14302,7 +14304,7 @@ func (c *GarageServiceComponentClient) QueryPart(_m *GarageServiceComponent) *En
 // QueryInstallation queries the installation edge of a GarageServiceComponent.
 func (c *GarageServiceComponentClient) QueryInstallation(_m *GarageServiceComponent) *GarageInstallationQuery {
 	query := (&GarageInstallationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageservicecomponent.Table, garageservicecomponent.FieldID, id),
@@ -14451,7 +14453,7 @@ func (c *GarageStockMovementClient) GetX(ctx context.Context, id uuid.UUID) *Gar
 // QueryGroup queries the group edge of a GarageStockMovement.
 func (c *GarageStockMovementClient) QueryGroup(_m *GarageStockMovement) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
@@ -14467,7 +14469,7 @@ func (c *GarageStockMovementClient) QueryGroup(_m *GarageStockMovement) *GroupQu
 // QueryItem queries the item edge of a GarageStockMovement.
 func (c *GarageStockMovementClient) QueryItem(_m *GarageStockMovement) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
@@ -14483,7 +14485,7 @@ func (c *GarageStockMovementClient) QueryItem(_m *GarageStockMovement) *EntityQu
 // QueryLine queries the line edge of a GarageStockMovement.
 func (c *GarageStockMovementClient) QueryLine(_m *GarageStockMovement) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
@@ -14499,7 +14501,7 @@ func (c *GarageStockMovementClient) QueryLine(_m *GarageStockMovement) *ServiceL
 // QueryPurchaseItem queries the purchase_item edge of a GarageStockMovement.
 func (c *GarageStockMovementClient) QueryPurchaseItem(_m *GarageStockMovement) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
@@ -14515,7 +14517,7 @@ func (c *GarageStockMovementClient) QueryPurchaseItem(_m *GarageStockMovement) *
 // QueryReversalOf queries the reversal_of edge of a GarageStockMovement.
 func (c *GarageStockMovementClient) QueryReversalOf(_m *GarageStockMovement) *GarageStockMovementQuery {
 	query := (&GarageStockMovementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
@@ -14531,7 +14533,7 @@ func (c *GarageStockMovementClient) QueryReversalOf(_m *GarageStockMovement) *Ga
 // QueryReversedBy queries the reversed_by edge of a GarageStockMovement.
 func (c *GarageStockMovementClient) QueryReversedBy(_m *GarageStockMovement) *GarageStockMovementQuery {
 	query := (&GarageStockMovementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagestockmovement.Table, garagestockmovement.FieldID, id),
@@ -14680,7 +14682,7 @@ func (c *GarageValuationPointClient) GetX(ctx context.Context, id uuid.UUID) *Ga
 // QueryGroup queries the group edge of a GarageValuationPoint.
 func (c *GarageValuationPointClient) QueryGroup(_m *GarageValuationPoint) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagevaluationpoint.Table, garagevaluationpoint.FieldID, id),
@@ -14696,7 +14698,7 @@ func (c *GarageValuationPointClient) QueryGroup(_m *GarageValuationPoint) *Group
 // QueryEntity queries the entity edge of a GarageValuationPoint.
 func (c *GarageValuationPointClient) QueryEntity(_m *GarageValuationPoint) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagevaluationpoint.Table, garagevaluationpoint.FieldID, id),
@@ -14845,7 +14847,7 @@ func (c *GarageWheelItemClient) GetX(ctx context.Context, id uuid.UUID) *GarageW
 // QueryItem queries the item edge of a GarageWheelItem.
 func (c *GarageWheelItemClient) QueryItem(_m *GarageWheelItem) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagewheelitem.Table, garagewheelitem.FieldID, id),
@@ -14994,7 +14996,7 @@ func (c *GarageWheelMeasurementClient) GetX(ctx context.Context, id uuid.UUID) *
 // QueryGroup queries the group edge of a GarageWheelMeasurement.
 func (c *GarageWheelMeasurementClient) QueryGroup(_m *GarageWheelMeasurement) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
@@ -15010,7 +15012,7 @@ func (c *GarageWheelMeasurementClient) QueryGroup(_m *GarageWheelMeasurement) *G
 // QueryItem queries the item edge of a GarageWheelMeasurement.
 func (c *GarageWheelMeasurementClient) QueryItem(_m *GarageWheelMeasurement) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
@@ -15026,7 +15028,7 @@ func (c *GarageWheelMeasurementClient) QueryItem(_m *GarageWheelMeasurement) *En
 // QueryTire queries the tire edge of a GarageWheelMeasurement.
 func (c *GarageWheelMeasurementClient) QueryTire(_m *GarageWheelMeasurement) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
@@ -15042,7 +15044,7 @@ func (c *GarageWheelMeasurementClient) QueryTire(_m *GarageWheelMeasurement) *En
 // QueryRole queries the role edge of a GarageWheelMeasurement.
 func (c *GarageWheelMeasurementClient) QueryRole(_m *GarageWheelMeasurement) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
@@ -15058,7 +15060,7 @@ func (c *GarageWheelMeasurementClient) QueryRole(_m *GarageWheelMeasurement) *Eq
 // QueryLine queries the line edge of a GarageWheelMeasurement.
 func (c *GarageWheelMeasurementClient) QueryLine(_m *GarageWheelMeasurement) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garagewheelmeasurement.Table, garagewheelmeasurement.FieldID, id),
@@ -15207,7 +15209,7 @@ func (c *GarageWorkDocumentClient) GetX(ctx context.Context, id uuid.UUID) *Gara
 // QueryIssue queries the issue edge of a GarageWorkDocument.
 func (c *GarageWorkDocumentClient) QueryIssue(_m *GarageWorkDocument) *GarageIssueQuery {
 	query := (&GarageIssueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageworkdocument.Table, garageworkdocument.FieldID, id),
@@ -15223,7 +15225,7 @@ func (c *GarageWorkDocumentClient) QueryIssue(_m *GarageWorkDocument) *GarageIss
 // QueryProject queries the project edge of a GarageWorkDocument.
 func (c *GarageWorkDocumentClient) QueryProject(_m *GarageWorkDocument) *GarageRestorationProjectQuery {
 	query := (&GarageRestorationProjectClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageworkdocument.Table, garageworkdocument.FieldID, id),
@@ -15239,7 +15241,7 @@ func (c *GarageWorkDocumentClient) QueryProject(_m *GarageWorkDocument) *GarageR
 // QueryDocument queries the document edge of a GarageWorkDocument.
 func (c *GarageWorkDocumentClient) QueryDocument(_m *GarageWorkDocument) *GarageDocumentQuery {
 	query := (&GarageDocumentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(garageworkdocument.Table, garageworkdocument.FieldID, id),
@@ -15388,7 +15390,7 @@ func (c *GroupClient) GetX(ctx context.Context, id uuid.UUID) *Group {
 // QueryUsers queries the users edge of a Group.
 func (c *GroupClient) QueryUsers(_m *Group) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15404,7 +15406,7 @@ func (c *GroupClient) QueryUsers(_m *Group) *UserQuery {
 // QueryEntityTypes queries the entity_types edge of a Group.
 func (c *GroupClient) QueryEntityTypes(_m *Group) *EntityTypeQuery {
 	query := (&EntityTypeClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15420,7 +15422,7 @@ func (c *GroupClient) QueryEntityTypes(_m *Group) *EntityTypeQuery {
 // QueryEntities queries the entities edge of a Group.
 func (c *GroupClient) QueryEntities(_m *Group) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15436,7 +15438,7 @@ func (c *GroupClient) QueryEntities(_m *Group) *EntityQuery {
 // QueryTags queries the tags edge of a Group.
 func (c *GroupClient) QueryTags(_m *Group) *TagQuery {
 	query := (&TagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15452,7 +15454,7 @@ func (c *GroupClient) QueryTags(_m *Group) *TagQuery {
 // QueryInvitationTokens queries the invitation_tokens edge of a Group.
 func (c *GroupClient) QueryInvitationTokens(_m *Group) *GroupInvitationTokenQuery {
 	query := (&GroupInvitationTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15468,7 +15470,7 @@ func (c *GroupClient) QueryInvitationTokens(_m *Group) *GroupInvitationTokenQuer
 // QueryNotifiers queries the notifiers edge of a Group.
 func (c *GroupClient) QueryNotifiers(_m *Group) *NotifierQuery {
 	query := (&NotifierClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15484,7 +15486,7 @@ func (c *GroupClient) QueryNotifiers(_m *Group) *NotifierQuery {
 // QueryEntityTemplates queries the entity_templates edge of a Group.
 func (c *GroupClient) QueryEntityTemplates(_m *Group) *EntityTemplateQuery {
 	query := (&EntityTemplateClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15500,7 +15502,7 @@ func (c *GroupClient) QueryEntityTemplates(_m *Group) *EntityTemplateQuery {
 // QueryExports queries the exports edge of a Group.
 func (c *GroupClient) QueryExports(_m *Group) *ExportQuery {
 	query := (&ExportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15516,7 +15518,7 @@ func (c *GroupClient) QueryExports(_m *Group) *ExportQuery {
 // QueryLabelTemplates queries the label_templates edge of a Group.
 func (c *GroupClient) QueryLabelTemplates(_m *Group) *LabelTemplateQuery {
 	query := (&LabelTemplateClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15532,7 +15534,7 @@ func (c *GroupClient) QueryLabelTemplates(_m *Group) *LabelTemplateQuery {
 // QueryValueSnapshots queries the value_snapshots edge of a Group.
 func (c *GroupClient) QueryValueSnapshots(_m *Group) *ValueSnapshotQuery {
 	query := (&ValueSnapshotClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15548,7 +15550,7 @@ func (c *GroupClient) QueryValueSnapshots(_m *Group) *ValueSnapshotQuery {
 // QueryUserGroups queries the user_groups edge of a Group.
 func (c *GroupClient) QueryUserGroups(_m *Group) *UserGroupQuery {
 	query := (&UserGroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(group.Table, group.FieldID, id),
@@ -15697,7 +15699,7 @@ func (c *GroupInvitationTokenClient) GetX(ctx context.Context, id uuid.UUID) *Gr
 // QueryGroup queries the group edge of a GroupInvitationToken.
 func (c *GroupInvitationTokenClient) QueryGroup(_m *GroupInvitationToken) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(groupinvitationtoken.Table, groupinvitationtoken.FieldID, id),
@@ -15846,7 +15848,7 @@ func (c *HistoricalEventClient) GetX(ctx context.Context, id uuid.UUID) *Histori
 // QueryGroup queries the group edge of a HistoricalEvent.
 func (c *HistoricalEventClient) QueryGroup(_m *HistoricalEvent) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
@@ -15862,7 +15864,7 @@ func (c *HistoricalEventClient) QueryGroup(_m *HistoricalEvent) *GroupQuery {
 // QueryEntity queries the entity edge of a HistoricalEvent.
 func (c *HistoricalEventClient) QueryEntity(_m *HistoricalEvent) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
@@ -15878,7 +15880,7 @@ func (c *HistoricalEventClient) QueryEntity(_m *HistoricalEvent) *EntityQuery {
 // QueryReconciledVisit queries the reconciled_visit edge of a HistoricalEvent.
 func (c *HistoricalEventClient) QueryReconciledVisit(_m *HistoricalEvent) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
@@ -15894,7 +15896,7 @@ func (c *HistoricalEventClient) QueryReconciledVisit(_m *HistoricalEvent) *Servi
 // QueryProvider queries the provider edge of a HistoricalEvent.
 func (c *HistoricalEventClient) QueryProvider(_m *HistoricalEvent) *GarageProviderQuery {
 	query := (&GarageProviderClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(historicalevent.Table, historicalevent.FieldID, id),
@@ -16043,7 +16045,7 @@ func (c *InvoiceAllocationClient) GetX(ctx context.Context, id uuid.UUID) *Invoi
 // QueryInvoice queries the invoice edge of a InvoiceAllocation.
 func (c *InvoiceAllocationClient) QueryInvoice(_m *InvoiceAllocation) *ServiceInvoiceQuery {
 	query := (&ServiceInvoiceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(invoiceallocation.Table, invoiceallocation.FieldID, id),
@@ -16059,7 +16061,7 @@ func (c *InvoiceAllocationClient) QueryInvoice(_m *InvoiceAllocation) *ServiceIn
 // QueryVisit queries the visit edge of a InvoiceAllocation.
 func (c *InvoiceAllocationClient) QueryVisit(_m *InvoiceAllocation) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(invoiceallocation.Table, invoiceallocation.FieldID, id),
@@ -16208,7 +16210,7 @@ func (c *LabelTemplateClient) GetX(ctx context.Context, id uuid.UUID) *LabelTemp
 // QueryGroup queries the group edge of a LabelTemplate.
 func (c *LabelTemplateClient) QueryGroup(_m *LabelTemplate) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(labeltemplate.Table, labeltemplate.FieldID, id),
@@ -16224,7 +16226,7 @@ func (c *LabelTemplateClient) QueryGroup(_m *LabelTemplate) *GroupQuery {
 // QueryOwner queries the owner edge of a LabelTemplate.
 func (c *LabelTemplateClient) QueryOwner(_m *LabelTemplate) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(labeltemplate.Table, labeltemplate.FieldID, id),
@@ -16373,7 +16375,7 @@ func (c *MaintenanceEntryClient) GetX(ctx context.Context, id uuid.UUID) *Mainte
 // QueryEntity queries the entity edge of a MaintenanceEntry.
 func (c *MaintenanceEntryClient) QueryEntity(_m *MaintenanceEntry) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(maintenanceentry.Table, maintenanceentry.FieldID, id),
@@ -16522,7 +16524,7 @@ func (c *MeterSegmentClient) GetX(ctx context.Context, id uuid.UUID) *MeterSegme
 // QueryMeter queries the meter edge of a MeterSegment.
 func (c *MeterSegmentClient) QueryMeter(_m *MeterSegment) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(metersegment.Table, metersegment.FieldID, id),
@@ -16671,7 +16673,7 @@ func (c *NotifierClient) GetX(ctx context.Context, id uuid.UUID) *Notifier {
 // QueryGroup queries the group edge of a Notifier.
 func (c *NotifierClient) QueryGroup(_m *Notifier) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(notifier.Table, notifier.FieldID, id),
@@ -16687,7 +16689,7 @@ func (c *NotifierClient) QueryGroup(_m *Notifier) *GroupQuery {
 // QueryUser queries the user edge of a Notifier.
 func (c *NotifierClient) QueryUser(_m *Notifier) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(notifier.Table, notifier.FieldID, id),
@@ -16836,7 +16838,7 @@ func (c *PasskeyChallengeClient) GetX(ctx context.Context, id uuid.UUID) *Passke
 // QueryUser queries the user edge of a PasskeyChallenge.
 func (c *PasskeyChallengeClient) QueryUser(_m *PasskeyChallenge) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(passkeychallenge.Table, passkeychallenge.FieldID, id),
@@ -16985,7 +16987,7 @@ func (c *PasskeyCredentialClient) GetX(ctx context.Context, id uuid.UUID) *Passk
 // QueryUser queries the user edge of a PasskeyCredential.
 func (c *PasskeyCredentialClient) QueryUser(_m *PasskeyCredential) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(passkeycredential.Table, passkeycredential.FieldID, id),
@@ -17134,7 +17136,7 @@ func (c *PasswordResetTokensClient) GetX(ctx context.Context, id uuid.UUID) *Pas
 // QueryUser queries the user edge of a PasswordResetTokens.
 func (c *PasswordResetTokensClient) QueryUser(_m *PasswordResetTokens) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(passwordresettokens.Table, passwordresettokens.FieldID, id),
@@ -17283,7 +17285,7 @@ func (c *ScheduleCatalogSourceClient) GetX(ctx context.Context, id uuid.UUID) *S
 // QueryScheduleRevision queries the schedule_revision edge of a ScheduleCatalogSource.
 func (c *ScheduleCatalogSourceClient) QueryScheduleRevision(_m *ScheduleCatalogSource) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecatalogsource.Table, schedulecatalogsource.FieldID, id),
@@ -17299,7 +17301,7 @@ func (c *ScheduleCatalogSourceClient) QueryScheduleRevision(_m *ScheduleCatalogS
 // QueryObservation queries the observation edge of a ScheduleCatalogSource.
 func (c *ScheduleCatalogSourceClient) QueryObservation(_m *ScheduleCatalogSource) *CatalogComponentObservationQuery {
 	query := (&CatalogComponentObservationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecatalogsource.Table, schedulecatalogsource.FieldID, id),
@@ -17448,7 +17450,7 @@ func (c *ScheduleCompletionClient) GetX(ctx context.Context, id uuid.UUID) *Sche
 // QueryScheduleRevision queries the schedule_revision edge of a ScheduleCompletion.
 func (c *ScheduleCompletionClient) QueryScheduleRevision(_m *ScheduleCompletion) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecompletion.Table, schedulecompletion.FieldID, id),
@@ -17464,7 +17466,7 @@ func (c *ScheduleCompletionClient) QueryScheduleRevision(_m *ScheduleCompletion)
 // QueryContext queries the context edge of a ScheduleCompletion.
 func (c *ScheduleCompletionClient) QueryContext(_m *ScheduleCompletion) *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecompletion.Table, schedulecompletion.FieldID, id),
@@ -17480,7 +17482,7 @@ func (c *ScheduleCompletionClient) QueryContext(_m *ScheduleCompletion) *Schedul
 // QueryLine queries the line edge of a ScheduleCompletion.
 func (c *ScheduleCompletionClient) QueryLine(_m *ScheduleCompletion) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecompletion.Table, schedulecompletion.FieldID, id),
@@ -17629,7 +17631,7 @@ func (c *ScheduleConditionReportClient) GetX(ctx context.Context, id uuid.UUID) 
 // QueryEntity queries the entity edge of a ScheduleConditionReport.
 func (c *ScheduleConditionReportClient) QueryEntity(_m *ScheduleConditionReport) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduleconditionreport.Table, scheduleconditionreport.FieldID, id),
@@ -17645,7 +17647,7 @@ func (c *ScheduleConditionReportClient) QueryEntity(_m *ScheduleConditionReport)
 // QueryRole queries the role edge of a ScheduleConditionReport.
 func (c *ScheduleConditionReportClient) QueryRole(_m *ScheduleConditionReport) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduleconditionreport.Table, scheduleconditionreport.FieldID, id),
@@ -17661,7 +17663,7 @@ func (c *ScheduleConditionReportClient) QueryRole(_m *ScheduleConditionReport) *
 // QueryVisit queries the visit edge of a ScheduleConditionReport.
 func (c *ScheduleConditionReportClient) QueryVisit(_m *ScheduleConditionReport) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduleconditionreport.Table, scheduleconditionreport.FieldID, id),
@@ -17810,7 +17812,7 @@ func (c *ScheduleContextClient) GetX(ctx context.Context, id uuid.UUID) *Schedul
 // QueryEntity queries the entity edge of a ScheduleContext.
 func (c *ScheduleContextClient) QueryEntity(_m *ScheduleContext) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecontext.Table, schedulecontext.FieldID, id),
@@ -17826,7 +17828,7 @@ func (c *ScheduleContextClient) QueryEntity(_m *ScheduleContext) *EntityQuery {
 // QuerySeries queries the series edge of a ScheduleContext.
 func (c *ScheduleContextClient) QuerySeries(_m *ScheduleContext) *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecontext.Table, schedulecontext.FieldID, id),
@@ -17842,7 +17844,7 @@ func (c *ScheduleContextClient) QuerySeries(_m *ScheduleContext) *ScheduleContex
 // QueryOccurrences queries the occurrences edge of a ScheduleContext.
 func (c *ScheduleContextClient) QueryOccurrences(_m *ScheduleContext) *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulecontext.Table, schedulecontext.FieldID, id),
@@ -17991,7 +17993,7 @@ func (c *ScheduleDecisionClient) GetX(ctx context.Context, id uuid.UUID) *Schedu
 // QueryScheduleRevision queries the schedule_revision edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryScheduleRevision(_m *ScheduleDecision) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
@@ -18007,7 +18009,7 @@ func (c *ScheduleDecisionClient) QueryScheduleRevision(_m *ScheduleDecision) *Sc
 // QueryBaselineLine queries the baseline_line edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryBaselineLine(_m *ScheduleDecision) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
@@ -18023,7 +18025,7 @@ func (c *ScheduleDecisionClient) QueryBaselineLine(_m *ScheduleDecision) *Servic
 // QueryContext queries the context edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryContext(_m *ScheduleDecision) *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
@@ -18039,7 +18041,7 @@ func (c *ScheduleDecisionClient) QueryContext(_m *ScheduleDecision) *ScheduleCon
 // QueryConditionReport queries the condition_report edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryConditionReport(_m *ScheduleDecision) *ScheduleConditionReportQuery {
 	query := (&ScheduleConditionReportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
@@ -18055,7 +18057,7 @@ func (c *ScheduleDecisionClient) QueryConditionReport(_m *ScheduleDecision) *Sch
 // QueryWheelMeasurement queries the wheel_measurement edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryWheelMeasurement(_m *ScheduleDecision) *GarageWheelMeasurementQuery {
 	query := (&GarageWheelMeasurementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
@@ -18071,7 +18073,7 @@ func (c *ScheduleDecisionClient) QueryWheelMeasurement(_m *ScheduleDecision) *Ga
 // QueryUntilMeter queries the until_meter edge of a ScheduleDecision.
 func (c *ScheduleDecisionClient) QueryUntilMeter(_m *ScheduleDecision) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduledecision.Table, scheduledecision.FieldID, id),
@@ -18220,7 +18222,7 @@ func (c *SchedulePlanClient) GetX(ctx context.Context, id uuid.UUID) *SchedulePl
 // QueryEntity queries the entity edge of a SchedulePlan.
 func (c *SchedulePlanClient) QueryEntity(_m *SchedulePlan) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduleplan.Table, scheduleplan.FieldID, id),
@@ -18236,7 +18238,7 @@ func (c *SchedulePlanClient) QueryEntity(_m *SchedulePlan) *EntityQuery {
 // QueryRules queries the rules edge of a SchedulePlan.
 func (c *SchedulePlanClient) QueryRules(_m *SchedulePlan) *ScheduleRuleQuery {
 	query := (&ScheduleRuleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(scheduleplan.Table, scheduleplan.FieldID, id),
@@ -18385,7 +18387,7 @@ func (c *ScheduleRuleClient) GetX(ctx context.Context, id uuid.UUID) *ScheduleRu
 // QueryPlan queries the plan edge of a ScheduleRule.
 func (c *ScheduleRuleClient) QueryPlan(_m *ScheduleRule) *SchedulePlanQuery {
 	query := (&SchedulePlanClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerule.Table, schedulerule.FieldID, id),
@@ -18401,7 +18403,7 @@ func (c *ScheduleRuleClient) QueryPlan(_m *ScheduleRule) *SchedulePlanQuery {
 // QueryRevisions queries the revisions edge of a ScheduleRule.
 func (c *ScheduleRuleClient) QueryRevisions(_m *ScheduleRule) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerule.Table, schedulerule.FieldID, id),
@@ -18550,7 +18552,7 @@ func (c *ScheduleRuleLimitClient) GetX(ctx context.Context, id uuid.UUID) *Sched
 // QueryScheduleRevision queries the schedule_revision edge of a ScheduleRuleLimit.
 func (c *ScheduleRuleLimitClient) QueryScheduleRevision(_m *ScheduleRuleLimit) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulelimit.Table, schedulerulelimit.FieldID, id),
@@ -18566,7 +18568,7 @@ func (c *ScheduleRuleLimitClient) QueryScheduleRevision(_m *ScheduleRuleLimit) *
 // QueryMeter queries the meter edge of a ScheduleRuleLimit.
 func (c *ScheduleRuleLimitClient) QueryMeter(_m *ScheduleRuleLimit) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulelimit.Table, schedulerulelimit.FieldID, id),
@@ -18582,7 +18584,7 @@ func (c *ScheduleRuleLimitClient) QueryMeter(_m *ScheduleRuleLimit) *UsageMeterQ
 // QueryBaselineReading queries the baseline_reading edge of a ScheduleRuleLimit.
 func (c *ScheduleRuleLimitClient) QueryBaselineReading(_m *ScheduleRuleLimit) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulelimit.Table, schedulerulelimit.FieldID, id),
@@ -18731,7 +18733,7 @@ func (c *ScheduleRuleRevisionClient) GetX(ctx context.Context, id uuid.UUID) *Sc
 // QueryRule queries the rule edge of a ScheduleRuleRevision.
 func (c *ScheduleRuleRevisionClient) QueryRule(_m *ScheduleRuleRevision) *ScheduleRuleQuery {
 	query := (&ScheduleRuleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
@@ -18747,7 +18749,7 @@ func (c *ScheduleRuleRevisionClient) QueryRule(_m *ScheduleRuleRevision) *Schedu
 // QueryRole queries the role edge of a ScheduleRuleRevision.
 func (c *ScheduleRuleRevisionClient) QueryRole(_m *ScheduleRuleRevision) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
@@ -18763,7 +18765,7 @@ func (c *ScheduleRuleRevisionClient) QueryRole(_m *ScheduleRuleRevision) *Equipm
 // QueryOperation queries the operation edge of a ScheduleRuleRevision.
 func (c *ScheduleRuleRevisionClient) QueryOperation(_m *ScheduleRuleRevision) *ServiceOperationRevisionQuery {
 	query := (&ServiceOperationRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
@@ -18779,7 +18781,7 @@ func (c *ScheduleRuleRevisionClient) QueryOperation(_m *ScheduleRuleRevision) *S
 // QueryLimits queries the limits edge of a ScheduleRuleRevision.
 func (c *ScheduleRuleRevisionClient) QueryLimits(_m *ScheduleRuleRevision) *ScheduleRuleLimitQuery {
 	query := (&ScheduleRuleLimitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
@@ -18795,7 +18797,7 @@ func (c *ScheduleRuleRevisionClient) QueryLimits(_m *ScheduleRuleRevision) *Sche
 // QueryCatalogSources queries the catalog_sources edge of a ScheduleRuleRevision.
 func (c *ScheduleRuleRevisionClient) QueryCatalogSources(_m *ScheduleRuleRevision) *ScheduleCatalogSourceQuery {
 	query := (&ScheduleCatalogSourceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(schedulerulerevision.Table, schedulerulerevision.FieldID, id),
@@ -18944,7 +18946,7 @@ func (c *ServiceAppointmentClient) GetX(ctx context.Context, id uuid.UUID) *Serv
 // QueryEntity queries the entity edge of a ServiceAppointment.
 func (c *ServiceAppointmentClient) QueryEntity(_m *ServiceAppointment) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointment.Table, serviceappointment.FieldID, id),
@@ -18960,7 +18962,7 @@ func (c *ServiceAppointmentClient) QueryEntity(_m *ServiceAppointment) *EntityQu
 // QueryEntry queries the entry edge of a ServiceAppointment.
 func (c *ServiceAppointmentClient) QueryEntry(_m *ServiceAppointment) *MaintenanceEntryQuery {
 	query := (&MaintenanceEntryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointment.Table, serviceappointment.FieldID, id),
@@ -18976,7 +18978,7 @@ func (c *ServiceAppointmentClient) QueryEntry(_m *ServiceAppointment) *Maintenan
 // QueryTargets queries the targets edge of a ServiceAppointment.
 func (c *ServiceAppointmentClient) QueryTargets(_m *ServiceAppointment) *ServiceAppointmentTargetQuery {
 	query := (&ServiceAppointmentTargetClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointment.Table, serviceappointment.FieldID, id),
@@ -19125,7 +19127,7 @@ func (c *ServiceAppointmentTargetClient) GetX(ctx context.Context, id uuid.UUID)
 // QueryAppointment queries the appointment edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryAppointment(_m *ServiceAppointmentTarget) *ServiceAppointmentQuery {
 	query := (&ServiceAppointmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19141,7 +19143,7 @@ func (c *ServiceAppointmentTargetClient) QueryAppointment(_m *ServiceAppointment
 // QueryScheduleRevision queries the schedule_revision edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryScheduleRevision(_m *ServiceAppointmentTarget) *ScheduleRuleRevisionQuery {
 	query := (&ScheduleRuleRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19157,7 +19159,7 @@ func (c *ServiceAppointmentTargetClient) QueryScheduleRevision(_m *ServiceAppoin
 // QueryBaselineLine queries the baseline_line edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryBaselineLine(_m *ServiceAppointmentTarget) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19173,7 +19175,7 @@ func (c *ServiceAppointmentTargetClient) QueryBaselineLine(_m *ServiceAppointmen
 // QueryContext queries the context edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryContext(_m *ServiceAppointmentTarget) *ScheduleContextQuery {
 	query := (&ScheduleContextClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19189,7 +19191,7 @@ func (c *ServiceAppointmentTargetClient) QueryContext(_m *ServiceAppointmentTarg
 // QueryConditionReport queries the condition_report edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryConditionReport(_m *ServiceAppointmentTarget) *ScheduleConditionReportQuery {
 	query := (&ScheduleConditionReportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19205,7 +19207,7 @@ func (c *ServiceAppointmentTargetClient) QueryConditionReport(_m *ServiceAppoint
 // QueryWheelMeasurement queries the wheel_measurement edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryWheelMeasurement(_m *ServiceAppointmentTarget) *GarageWheelMeasurementQuery {
 	query := (&GarageWheelMeasurementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19221,7 +19223,7 @@ func (c *ServiceAppointmentTargetClient) QueryWheelMeasurement(_m *ServiceAppoin
 // QueryPerformedLine queries the performed_line edge of a ServiceAppointmentTarget.
 func (c *ServiceAppointmentTargetClient) QueryPerformedLine(_m *ServiceAppointmentTarget) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceappointmenttarget.Table, serviceappointmenttarget.FieldID, id),
@@ -19370,7 +19372,7 @@ func (c *ServiceEvidenceClient) GetX(ctx context.Context, id uuid.UUID) *Service
 // QueryVisit queries the visit edge of a ServiceEvidence.
 func (c *ServiceEvidenceClient) QueryVisit(_m *ServiceEvidence) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
@@ -19386,7 +19388,7 @@ func (c *ServiceEvidenceClient) QueryVisit(_m *ServiceEvidence) *ServiceVisitQue
 // QueryHistoricalEvent queries the historical_event edge of a ServiceEvidence.
 func (c *ServiceEvidenceClient) QueryHistoricalEvent(_m *ServiceEvidence) *HistoricalEventQuery {
 	query := (&HistoricalEventClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
@@ -19402,7 +19404,7 @@ func (c *ServiceEvidenceClient) QueryHistoricalEvent(_m *ServiceEvidence) *Histo
 // QueryInvoice queries the invoice edge of a ServiceEvidence.
 func (c *ServiceEvidenceClient) QueryInvoice(_m *ServiceEvidence) *ServiceInvoiceQuery {
 	query := (&ServiceInvoiceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
@@ -19418,7 +19420,7 @@ func (c *ServiceEvidenceClient) QueryInvoice(_m *ServiceEvidence) *ServiceInvoic
 // QueryAttachment queries the attachment edge of a ServiceEvidence.
 func (c *ServiceEvidenceClient) QueryAttachment(_m *ServiceEvidence) *AttachmentQuery {
 	query := (&AttachmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceevidence.Table, serviceevidence.FieldID, id),
@@ -19567,7 +19569,7 @@ func (c *ServiceInvoiceClient) GetX(ctx context.Context, id uuid.UUID) *ServiceI
 // QueryGroup queries the group edge of a ServiceInvoice.
 func (c *ServiceInvoiceClient) QueryGroup(_m *ServiceInvoice) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceinvoice.Table, serviceinvoice.FieldID, id),
@@ -19583,7 +19585,7 @@ func (c *ServiceInvoiceClient) QueryGroup(_m *ServiceInvoice) *GroupQuery {
 // QueryProvider queries the provider edge of a ServiceInvoice.
 func (c *ServiceInvoiceClient) QueryProvider(_m *ServiceInvoice) *GarageProviderQuery {
 	query := (&GarageProviderClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceinvoice.Table, serviceinvoice.FieldID, id),
@@ -19732,7 +19734,7 @@ func (c *ServiceInvoiceDetailClient) GetX(ctx context.Context, id uuid.UUID) *Se
 // QueryInvoice queries the invoice edge of a ServiceInvoiceDetail.
 func (c *ServiceInvoiceDetailClient) QueryInvoice(_m *ServiceInvoiceDetail) *ServiceInvoiceQuery {
 	query := (&ServiceInvoiceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceinvoicedetail.Table, serviceinvoicedetail.FieldID, id),
@@ -19881,7 +19883,7 @@ func (c *ServiceLineClient) GetX(ctx context.Context, id uuid.UUID) *ServiceLine
 // QueryVisit queries the visit edge of a ServiceLine.
 func (c *ServiceLineClient) QueryVisit(_m *ServiceLine) *ServiceVisitQuery {
 	query := (&ServiceVisitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
@@ -19897,7 +19899,7 @@ func (c *ServiceLineClient) QueryVisit(_m *ServiceLine) *ServiceVisitQuery {
 // QueryHistoricalEvent queries the historical_event edge of a ServiceLine.
 func (c *ServiceLineClient) QueryHistoricalEvent(_m *ServiceLine) *HistoricalEventQuery {
 	query := (&HistoricalEventClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
@@ -19913,7 +19915,7 @@ func (c *ServiceLineClient) QueryHistoricalEvent(_m *ServiceLine) *HistoricalEve
 // QueryRole queries the role edge of a ServiceLine.
 func (c *ServiceLineClient) QueryRole(_m *ServiceLine) *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
@@ -19929,7 +19931,7 @@ func (c *ServiceLineClient) QueryRole(_m *ServiceLine) *EquipmentRoleQuery {
 // QueryCustomRevision queries the custom_revision edge of a ServiceLine.
 func (c *ServiceLineClient) QueryCustomRevision(_m *ServiceLine) *ServiceOperationRevisionQuery {
 	query := (&ServiceOperationRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
@@ -19945,7 +19947,7 @@ func (c *ServiceLineClient) QueryCustomRevision(_m *ServiceLine) *ServiceOperati
 // QueryRelatedLine queries the related_line edge of a ServiceLine.
 func (c *ServiceLineClient) QueryRelatedLine(_m *ServiceLine) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
@@ -19961,7 +19963,7 @@ func (c *ServiceLineClient) QueryRelatedLine(_m *ServiceLine) *ServiceLineQuery 
 // QueryReferringLines queries the referring_lines edge of a ServiceLine.
 func (c *ServiceLineClient) QueryReferringLines(_m *ServiceLine) *ServiceLineQuery {
 	query := (&ServiceLineClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceline.Table, serviceline.FieldID, id),
@@ -20110,7 +20112,7 @@ func (c *ServiceOperationRevisionClient) GetX(ctx context.Context, id uuid.UUID)
 // QueryGroup queries the group edge of a ServiceOperationRevision.
 func (c *ServiceOperationRevisionClient) QueryGroup(_m *ServiceOperationRevision) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(serviceoperationrevision.Table, serviceoperationrevision.FieldID, id),
@@ -20259,7 +20261,7 @@ func (c *ServicePackageClient) GetX(ctx context.Context, id uuid.UUID) *ServiceP
 // QueryGroup queries the group edge of a ServicePackage.
 func (c *ServicePackageClient) QueryGroup(_m *ServicePackage) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(servicepackage.Table, servicepackage.FieldID, id),
@@ -20408,7 +20410,7 @@ func (c *ServiceVisitClient) GetX(ctx context.Context, id uuid.UUID) *ServiceVis
 // QueryGroup queries the group edge of a ServiceVisit.
 func (c *ServiceVisitClient) QueryGroup(_m *ServiceVisit) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
@@ -20424,7 +20426,7 @@ func (c *ServiceVisitClient) QueryGroup(_m *ServiceVisit) *GroupQuery {
 // QueryEntity queries the entity edge of a ServiceVisit.
 func (c *ServiceVisitClient) QueryEntity(_m *ServiceVisit) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
@@ -20440,7 +20442,7 @@ func (c *ServiceVisitClient) QueryEntity(_m *ServiceVisit) *EntityQuery {
 // QueryEntry queries the entry edge of a ServiceVisit.
 func (c *ServiceVisitClient) QueryEntry(_m *ServiceVisit) *MaintenanceEntryQuery {
 	query := (&MaintenanceEntryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
@@ -20456,7 +20458,7 @@ func (c *ServiceVisitClient) QueryEntry(_m *ServiceVisit) *MaintenanceEntryQuery
 // QueryProvider queries the provider edge of a ServiceVisit.
 func (c *ServiceVisitClient) QueryProvider(_m *ServiceVisit) *GarageProviderQuery {
 	query := (&GarageProviderClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
@@ -20472,7 +20474,7 @@ func (c *ServiceVisitClient) QueryProvider(_m *ServiceVisit) *GarageProviderQuer
 // QueryReading queries the reading edge of a ServiceVisit.
 func (c *ServiceVisitClient) QueryReading(_m *ServiceVisit) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(servicevisit.Table, servicevisit.FieldID, id),
@@ -20621,7 +20623,7 @@ func (c *TagClient) GetX(ctx context.Context, id uuid.UUID) *Tag {
 // QueryGroup queries the group edge of a Tag.
 func (c *TagClient) QueryGroup(_m *Tag) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(tag.Table, tag.FieldID, id),
@@ -20637,7 +20639,7 @@ func (c *TagClient) QueryGroup(_m *Tag) *GroupQuery {
 // QueryEntities queries the entities edge of a Tag.
 func (c *TagClient) QueryEntities(_m *Tag) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(tag.Table, tag.FieldID, id),
@@ -20653,7 +20655,7 @@ func (c *TagClient) QueryEntities(_m *Tag) *EntityQuery {
 // QueryParent queries the parent edge of a Tag.
 func (c *TagClient) QueryParent(_m *Tag) *TagQuery {
 	query := (&TagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(tag.Table, tag.FieldID, id),
@@ -20669,7 +20671,7 @@ func (c *TagClient) QueryParent(_m *Tag) *TagQuery {
 // QueryChildren queries the children edge of a Tag.
 func (c *TagClient) QueryChildren(_m *Tag) *TagQuery {
 	query := (&TagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(tag.Table, tag.FieldID, id),
@@ -20684,7 +20686,8 @@ func (c *TagClient) QueryChildren(_m *Tag) *TagQuery {
 
 // Hooks returns the client hooks.
 func (c *TagClient) Hooks() []Hook {
-	return c.hooks.Tag
+	hooks := c.hooks.Tag
+	return append(hooks[:len(hooks):len(hooks)], tag.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -20818,7 +20821,7 @@ func (c *TemplateFieldClient) GetX(ctx context.Context, id uuid.UUID) *TemplateF
 // QueryEntityTemplate queries the entity_template edge of a TemplateField.
 func (c *TemplateFieldClient) QueryEntityTemplate(_m *TemplateField) *EntityTemplateQuery {
 	query := (&EntityTemplateClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(templatefield.Table, templatefield.FieldID, id),
@@ -20967,7 +20970,7 @@ func (c *UsageCorrectionLinkClient) GetX(ctx context.Context, id uuid.UUID) *Usa
 // QueryReading queries the reading edge of a UsageCorrectionLink.
 func (c *UsageCorrectionLinkClient) QueryReading(_m *UsageCorrectionLink) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagecorrectionlink.Table, usagecorrectionlink.FieldID, id),
@@ -20983,7 +20986,7 @@ func (c *UsageCorrectionLinkClient) QueryReading(_m *UsageCorrectionLink) *Usage
 // QueryCorrection queries the correction edge of a UsageCorrectionLink.
 func (c *UsageCorrectionLinkClient) QueryCorrection(_m *UsageCorrectionLink) *GarageCorrectionQuery {
 	query := (&GarageCorrectionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagecorrectionlink.Table, usagecorrectionlink.FieldID, id),
@@ -21132,7 +21135,7 @@ func (c *UsageMeterClient) GetX(ctx context.Context, id uuid.UUID) *UsageMeter {
 // QueryEntity queries the entity edge of a UsageMeter.
 func (c *UsageMeterClient) QueryEntity(_m *UsageMeter) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagemeter.Table, usagemeter.FieldID, id),
@@ -21148,7 +21151,7 @@ func (c *UsageMeterClient) QueryEntity(_m *UsageMeter) *EntityQuery {
 // QuerySegments queries the segments edge of a UsageMeter.
 func (c *UsageMeterClient) QuerySegments(_m *UsageMeter) *MeterSegmentQuery {
 	query := (&MeterSegmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagemeter.Table, usagemeter.FieldID, id),
@@ -21164,7 +21167,7 @@ func (c *UsageMeterClient) QuerySegments(_m *UsageMeter) *MeterSegmentQuery {
 // QueryReadings queries the readings edge of a UsageMeter.
 func (c *UsageMeterClient) QueryReadings(_m *UsageMeter) *UsageReadingQuery {
 	query := (&UsageReadingClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagemeter.Table, usagemeter.FieldID, id),
@@ -21313,7 +21316,7 @@ func (c *UsageReadingClient) GetX(ctx context.Context, id uuid.UUID) *UsageReadi
 // QueryMeter queries the meter edge of a UsageReading.
 func (c *UsageReadingClient) QueryMeter(_m *UsageReading) *UsageMeterQuery {
 	query := (&UsageMeterClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagereading.Table, usagereading.FieldID, id),
@@ -21329,7 +21332,7 @@ func (c *UsageReadingClient) QueryMeter(_m *UsageReading) *UsageMeterQuery {
 // QuerySegment queries the segment edge of a UsageReading.
 func (c *UsageReadingClient) QuerySegment(_m *UsageReading) *MeterSegmentQuery {
 	query := (&MeterSegmentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagereading.Table, usagereading.FieldID, id),
@@ -21345,7 +21348,7 @@ func (c *UsageReadingClient) QuerySegment(_m *UsageReading) *MeterSegmentQuery {
 // QueryCorrectionLinks queries the correction_links edge of a UsageReading.
 func (c *UsageReadingClient) QueryCorrectionLinks(_m *UsageReading) *UsageCorrectionLinkQuery {
 	query := (&UsageCorrectionLinkClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(usagereading.Table, usagereading.FieldID, id),
@@ -21494,7 +21497,7 @@ func (c *UserClient) GetX(ctx context.Context, id uuid.UUID) *User {
 // QueryGroups queries the groups edge of a User.
 func (c *UserClient) QueryGroups(_m *User) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21510,7 +21513,7 @@ func (c *UserClient) QueryGroups(_m *User) *GroupQuery {
 // QueryAuthTokens queries the auth_tokens edge of a User.
 func (c *UserClient) QueryAuthTokens(_m *User) *AuthTokensQuery {
 	query := (&AuthTokensClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21526,7 +21529,7 @@ func (c *UserClient) QueryAuthTokens(_m *User) *AuthTokensQuery {
 // QueryPasswordResetTokens queries the password_reset_tokens edge of a User.
 func (c *UserClient) QueryPasswordResetTokens(_m *User) *PasswordResetTokensQuery {
 	query := (&PasswordResetTokensClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21542,7 +21545,7 @@ func (c *UserClient) QueryPasswordResetTokens(_m *User) *PasswordResetTokensQuer
 // QueryAPIKeys queries the api_keys edge of a User.
 func (c *UserClient) QueryAPIKeys(_m *User) *APIKeyQuery {
 	query := (&APIKeyClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21558,7 +21561,7 @@ func (c *UserClient) QueryAPIKeys(_m *User) *APIKeyQuery {
 // QueryFederatedCredentials queries the federated_credentials edge of a User.
 func (c *UserClient) QueryFederatedCredentials(_m *User) *FederatedCredentialQuery {
 	query := (&FederatedCredentialClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21574,7 +21577,7 @@ func (c *UserClient) QueryFederatedCredentials(_m *User) *FederatedCredentialQue
 // QueryPasskeyCredentials queries the passkey_credentials edge of a User.
 func (c *UserClient) QueryPasskeyCredentials(_m *User) *PasskeyCredentialQuery {
 	query := (&PasskeyCredentialClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21590,7 +21593,7 @@ func (c *UserClient) QueryPasskeyCredentials(_m *User) *PasskeyCredentialQuery {
 // QueryPasskeyChallenges queries the passkey_challenges edge of a User.
 func (c *UserClient) QueryPasskeyChallenges(_m *User) *PasskeyChallengeQuery {
 	query := (&PasskeyChallengeClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21606,7 +21609,7 @@ func (c *UserClient) QueryPasskeyChallenges(_m *User) *PasskeyChallengeQuery {
 // QueryNotifiers queries the notifiers edge of a User.
 func (c *UserClient) QueryNotifiers(_m *User) *NotifierQuery {
 	query := (&NotifierClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21622,7 +21625,7 @@ func (c *UserClient) QueryNotifiers(_m *User) *NotifierQuery {
 // QueryLabelTemplates queries the label_templates edge of a User.
 func (c *UserClient) QueryLabelTemplates(_m *User) *LabelTemplateQuery {
 	query := (&LabelTemplateClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21638,7 +21641,7 @@ func (c *UserClient) QueryLabelTemplates(_m *User) *LabelTemplateQuery {
 // QueryUserGroups queries the user_groups edge of a User.
 func (c *UserClient) QueryUserGroups(_m *User) *UserGroupQuery {
 	query := (&UserGroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
@@ -21903,7 +21906,7 @@ func (c *ValueSnapshotClient) GetX(ctx context.Context, id uuid.UUID) *ValueSnap
 // QueryGroup queries the group edge of a ValueSnapshot.
 func (c *ValueSnapshotClient) QueryGroup(_m *ValueSnapshot) *GroupQuery {
 	query := (&GroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(valuesnapshot.Table, valuesnapshot.FieldID, id),
@@ -22052,7 +22055,7 @@ func (c *VehicleProfileClient) GetX(ctx context.Context, id uuid.UUID) *VehicleP
 // QueryEntity queries the entity edge of a VehicleProfile.
 func (c *VehicleProfileClient) QueryEntity(_m *VehicleProfile) *EntityQuery {
 	query := (&EntityClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(vehicleprofile.Table, vehicleprofile.FieldID, id),

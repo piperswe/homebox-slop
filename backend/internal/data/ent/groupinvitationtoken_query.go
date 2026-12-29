@@ -28,7 +28,7 @@ type GroupInvitationTokenQuery struct {
 	withFKs    bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the GroupInvitationTokenQuery builder.
@@ -65,7 +65,7 @@ func (_q *GroupInvitationTokenQuery) Order(o ...groupinvitationtoken.OrderOption
 // QueryGroup chains the current query on the "group" edge.
 func (_q *GroupInvitationTokenQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *GroupInvitationTokenQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -80,7 +80,7 @@ func (_q *GroupInvitationTokenQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -100,7 +100,7 @@ func (_q *GroupInvitationTokenQuery) First(ctx context.Context) (*GroupInvitatio
 // FirstX is like First, but panics if an error occurs.
 func (_q *GroupInvitationTokenQuery) FirstX(ctx context.Context) *GroupInvitationToken {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -123,7 +123,7 @@ func (_q *GroupInvitationTokenQuery) FirstID(ctx context.Context) (id uuid.UUID,
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *GroupInvitationTokenQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -205,7 +205,7 @@ func (_q *GroupInvitationTokenQuery) AllX(ctx context.Context) []*GroupInvitatio
 
 // IDs executes the query and returns a list of GroupInvitationToken IDs.
 func (_q *GroupInvitationTokenQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -279,7 +279,7 @@ func (_q *GroupInvitationTokenQuery) Clone() *GroupInvitationTokenQuery {
 		withGroup:  _q.withGroup.Clone(),
 		// clone intermediate query.
 		sql:     _q.sql.Clone(),
-		path:    _q.path,
+		path:    _q.path.clone(),
 		withFKs: _q.withFKs,
 	}
 }
@@ -359,8 +359,8 @@ func (_q *GroupInvitationTokenQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -458,7 +458,7 @@ func (_q *GroupInvitationTokenQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

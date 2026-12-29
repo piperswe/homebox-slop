@@ -5,6 +5,7 @@ package entity
 import (
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -15,6 +16,22 @@ const (
 	Label = "entity"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldSearchFoldName holds the string denoting the search_fold_name field in the database.
+	FieldSearchFoldName = "search_fold_name"
+	// FieldSearchFoldDescription holds the string denoting the search_fold_description field in the database.
+	FieldSearchFoldDescription = "search_fold_description"
+	// FieldSearchFoldSerialNumber holds the string denoting the search_fold_serial_number field in the database.
+	FieldSearchFoldSerialNumber = "search_fold_serial_number"
+	// FieldSearchFoldModelNumber holds the string denoting the search_fold_model_number field in the database.
+	FieldSearchFoldModelNumber = "search_fold_model_number"
+	// FieldSearchFoldManufacturer holds the string denoting the search_fold_manufacturer field in the database.
+	FieldSearchFoldManufacturer = "search_fold_manufacturer"
+	// FieldSearchFoldNotes holds the string denoting the search_fold_notes field in the database.
+	FieldSearchFoldNotes = "search_fold_notes"
+	// FieldSearchFoldPurchaseFrom holds the string denoting the search_fold_purchase_from field in the database.
+	FieldSearchFoldPurchaseFrom = "search_fold_purchase_from"
+	// FieldSearchFoldWrite holds the string denoting the search_fold_write field in the database.
+	FieldSearchFoldWrite = "search_fold_write"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -204,6 +221,14 @@ const (
 // Columns holds all SQL columns for entity fields.
 var Columns = []string{
 	FieldID,
+	FieldSearchFoldName,
+	FieldSearchFoldDescription,
+	FieldSearchFoldSerialNumber,
+	FieldSearchFoldModelNumber,
+	FieldSearchFoldManufacturer,
+	FieldSearchFoldNotes,
+	FieldSearchFoldPurchaseFrom,
+	FieldSearchFoldWrite,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldName,
@@ -271,7 +296,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/sysadminsmedia/homebox/backend/internal/data/ent/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -348,6 +379,11 @@ type OrderOption func(*sql.Selector)
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// BySearchFoldWrite orders the results by the search_fold_write field.
+func BySearchFoldWrite(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSearchFoldWrite, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

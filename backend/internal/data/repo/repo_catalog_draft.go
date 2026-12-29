@@ -13,7 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/usagemeter"
 )
 
-func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, snapshot catalog.Snapshot, in CatalogSelection, previous *ScheduleRuleView) (ScheduleRuleUpdate, error) {
+func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, snapshot catalog.Snapshot, in CatalogSelection, previous *ScheduleRuleView, storedLimits []ScheduleLimitSettings) (ScheduleRuleUpdate, error) {
 	rule := snapshot.Rule
 	op, _ := garage.BuiltinOperation(rule.Operation)
 	def := ScheduleRuleDefinition{Name: strings.TrimSpace(in.Name), Mode: rule.Mode, OperationRevision: rule.OperationRevision, Confirmed: true,
@@ -56,14 +56,16 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	for _, limit := range rule.Limits {
 		var old *ScheduleLimitSettings
+		var exactBaseline string
 		if previous != nil {
 			ix := slices.IndexFunc(previous.Limits, func(line ScheduleLimitSettings) bool { return line.Variant == limit.Variant })
 			if ix < 0 {
 				return ScheduleRuleUpdate{}, fmt.Errorf("%w: the source changed an interval phase", catalog.ErrInput)
 			}
 			old = &previous.Limits[ix]
+			exactBaseline = catalogStoredBaseline(storedLimits, limit.Variant)
 		}
-		settings, err := catalogScheduleLimit(ctx, db, gid, itemID, limit, choices[limit.Variant], old)
+		settings, err := catalogScheduleLimit(ctx, db, gid, itemID, limit, choices[limit.Variant], old, exactBaseline)
 		if err != nil {
 			return ScheduleRuleUpdate{}, err
 		}
@@ -74,6 +76,15 @@ func catalogScheduleDraft(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	preserveCatalogSource(&def, &snapshot, nil)
 	return ScheduleRuleUpdate{ScheduleRuleDefinition: def, ExpectedRevision: in.ExpectedRevision}, nil
+}
+
+func catalogStoredBaseline(limits []ScheduleLimitSettings, variant string) string {
+	for _, limit := range limits {
+		if limit.Variant == variant {
+			return limit.BaselineTotal
+		}
+	}
+	return ""
 }
 
 func preserveCatalogDraftSettings(def *ScheduleRuleDefinition, in CatalogSelection, previous *ScheduleRuleView) error {
@@ -96,7 +107,7 @@ func preserveCatalogDraftSettings(def *ScheduleRuleDefinition, in CatalogSelecti
 	return nil
 }
 
-func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, limit catalog.Limit, choice CatalogLimitChoice, old *ScheduleLimitSettings) (ScheduleLimitSettings, error) {
+func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.UUID, limit catalog.Limit, choice CatalogLimitChoice, old *ScheduleLimitSettings, exactBaseline string) (ScheduleLimitSettings, error) {
 	out := ScheduleLimitSettings{Variant: limit.Variant, Dimension: limit.Dimension, MeterID: choice.MeterID,
 		BaselineReading: choice.BaselineReadingID}
 	months, days, err := limit.CalendarInterval()
@@ -107,10 +118,10 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	if old != nil {
 		if (choice.MeterID != nil && optionalScheduleID(choice.MeterID) != optionalScheduleID(old.MeterID)) ||
 			(choice.BaselineReadingID != nil && optionalScheduleID(choice.BaselineReadingID) != optionalScheduleID(old.BaselineReading)) ||
-			(choice.BaselineLifetime != "" && choice.BaselineLifetime != old.BaselineTotal) || old.Dimension != limit.Dimension {
+			old.Dimension != limit.Dimension {
 			return out, fmt.Errorf("%w: an update preserves the selected meter and baseline", catalog.ErrInput)
 		}
-		out.MeterID, out.BaselineReading, out.BaselineTotal = old.MeterID, old.BaselineReading, old.BaselineTotal
+		out.MeterID, out.BaselineReading, out.BaselineTotal = old.MeterID, old.BaselineReading, exactBaseline
 		out.LeadUsage = old.LeadUsage
 		preserveCatalogCalendarOverride(&out, old)
 	}
@@ -129,16 +140,6 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 		if old != nil && (old.Amount != old.SourceAmount || old.Unit != old.SourceUnit) {
 			out.Amount, out.Unit = old.Amount, old.Unit
 		}
-		if old != nil && out.Unit != old.Unit && out.BaselineTotal != "" {
-			base, err := garage.NormalizeQuantity(out.BaselineTotal, old.Unit, out.Dimension)
-			if err != nil {
-				return out, err
-			}
-			out.BaselineTotal, err = garage.DisplayQuantity(base, out.Unit, out.Dimension)
-			if err != nil {
-				return out, err
-			}
-		}
 	}
 	if err := applyCatalogThresholdOverride(&out, choice.Override); err != nil {
 		return out, err
@@ -148,8 +149,35 @@ func catalogScheduleLimit(ctx context.Context, db *ent.Client, gid, itemID uuid.
 	}
 	if old == nil {
 		out.BaselineTotal = choice.BaselineLifetime
+	} else {
+		if !matchesCatalogBaseline(choice.BaselineLifetime, exactBaseline, out.Unit, out.Dimension) {
+			return out, fmt.Errorf("%w: an update preserves the selected meter and baseline", catalog.ErrInput)
+		}
+		out.catalogBaseline = exactBaseline
 	}
 	return out, nil
+}
+
+func matchesCatalogBaseline(input, exact, unit string, dimension garage.Dimension) bool {
+	if input == "" {
+		return true
+	}
+	if exact == "" {
+		return false
+	}
+	normalized, err := garage.NormalizeQuantity(input, unit, dimension)
+	if err != nil {
+		return false
+	}
+	if normalized == exact {
+		return true
+	}
+	displayed, err := garage.DisplayQuantity(exact, unit, dimension)
+	if err != nil {
+		return false
+	}
+	rounded, err := garage.NormalizeQuantity(displayed, unit, dimension)
+	return err == nil && normalized == rounded
 }
 
 func preserveCatalogCalendarOverride(out, old *ScheduleLimitSettings) {

@@ -40,7 +40,7 @@ func vehicleTools(env *Env) []ToolDef {
 		},
 		{
 			Name:        "vehicles_get",
-			Description: "Get a Garage vehicle by its Homebox item UUID. Returns its kind, capabilities, lifecycle and recent activity. Request identifiers only when needed.",
+			Description: "Get an eligible inventory item by UUID, including its Garage setup eligibility, capabilities, lifecycle and recent activity. Request identifiers only when needed.",
 			InputSchema: schemaObj(map[string]any{
 				"id":          propSafeID("Homebox item UUID"),
 				"identifiers": propBool("Include VIN, frame number and inventory serial (default false)"),
@@ -55,7 +55,7 @@ func vehicleTools(env *Env) []ToolDef {
 					return nil, err
 				}
 				identifiers, _ := getBool(args, "identifiers")
-				return env.Services.Garage.Vehicle(sc, id, identifiers, true)
+				return env.Services.Garage.Vehicle(sc, id, identifiers, false)
 			},
 		},
 	}...)

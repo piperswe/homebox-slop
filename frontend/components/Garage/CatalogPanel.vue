@@ -9,7 +9,7 @@
     catalogSelection,
     normalizedCatalogLabel,
   } from "~/lib/garage-catalog";
-  import { wholeItemRole } from "~/lib/garage-schedules";
+  import { wholeItemRole, validScheduleInteger } from "~/lib/garage-schedules";
   import {
     GarageServicePlanBasis,
     type CatalogAdoptionInput,
@@ -294,6 +294,18 @@
   async function preview() {
     if (!props.canWrite || !matchIsCurrent.value) return;
     const payload: CatalogAdoptionInput = JSON.parse(JSON.stringify(input.value));
+    if (
+      payload.selections.some(selection =>
+        selection.limits?.some(
+          ({ override }) =>
+            override &&
+            (!validScheduleInteger(override.months, 0, 1200) || !validScheduleInteger(override.days, 0, 36600))
+        )
+      )
+    ) {
+      error.value = t("garage.catalog.request_failed");
+      return;
+    }
     const revision = evidenceRevision;
     const value = await run((groupId, signal) => api.garage.previewCatalog(groupId, props.itemId, payload, signal));
     if (value && evidenceRevision === revision)

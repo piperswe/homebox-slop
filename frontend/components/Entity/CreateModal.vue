@@ -68,7 +68,7 @@
     </template>
 
     <form class="flex min-w-0 flex-col gap-2" @submit.prevent="create()">
-      <LocationSelector v-model="form.location" />
+      <LocationSelector v-model="form.location" @update:model-value="locationChosen = !!$event?.id" />
 
       <!-- Template Info Display - Collapsible banner with distinct styling -->
       <div v-if="templateData" class="rounded-lg border-l-4 border-l-primary bg-primary/5 p-3">
@@ -215,7 +215,7 @@
         "
         :max-length="1000"
       />
-      <TagSelector v-model="form.tags" :tags="tags ?? []" />
+      <TagSelector v-model="form.tags" :tags="tags ?? []" @update:model-value="tagsChosen = true" />
       <PhotoUploader
         :label="
           $t('components.entity.create_modal.entity_photo', {
@@ -256,6 +256,7 @@
 </template>
 
 <script setup lang="ts">
+  import { newUUID } from "~/lib/uuid";
   import { useI18n } from "vue-i18n";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { toast } from "@/components/ui/sonner";
@@ -367,6 +368,10 @@
   // Opening a new dialog invalidates earlier work, even before a template
   // request starts. Within one dialog, the newest template choice wins.
   let dialogGeneration = 0;
+  let draftGeneration = 0;
+  let locationChosen = false;
+  let tagsChosen = false;
+  let templateIntent: { id: string; explicit: boolean } | undefined;
   let templateRequestGeneration = 0;
   const templateLoading = ref(false);
   const initializingParent = ref(false);
@@ -407,7 +412,11 @@
   const entityTypes = computed(() => entityTypeStore.allTypes);
   const selectedEntityType = ref<EntityTypeSummary | null>(null);
 
-  async function onEntityTypeChanged(typeId: string) {
+  function onEntityTypeChanged(typeId: string) {
+    if (!loading.value) void applyTypeTemplate(typeId);
+  }
+
+  async function applyTypeTemplate(typeId: string) {
     const et = entityTypes.value.find(t => t.id === typeId);
     selectedEntityType.value = et || null;
 
@@ -420,9 +429,10 @@
 
     // If the selected type has a default template and is not a location, auto-apply it
     if (et?.isLocation || !et?.defaultTemplateId || !et.defaultTemplate) {
-      clearTemplate();
+      resetTemplateSelection();
     } else {
       resetTemplateSelection();
+      templateIntent = { id: et.defaultTemplateId, explicit: false };
       const result = await fetchTemplate(et.defaultTemplateId);
       if (result && !result.error && result.data) {
         const { data } = result;
@@ -435,13 +445,7 @@
         form.quantity = data.defaultQuantity;
         if (!importedProduct) applyTemplateText(data);
         applyTemplateBarcode(data);
-        if (data.defaultLocation) {
-          const found = locations.value.find(l => l.id === data.defaultLocation!.id);
-          if (found) form.location = found;
-        }
-        if (data.defaultTags && data.defaultTags.length > 0) {
-          form.tags = data.defaultTags.map(l => l.id);
-        }
+        applyTemplateContext(data);
         toast.success(t("components.template.toast.applied", { name: data.name }));
       }
     }
@@ -488,7 +492,8 @@
     if (data.defaultName) form.name = autoFilled.name = data.defaultName;
     if (data.defaultDescription) form.description = autoFilled.description = data.defaultDescription;
   }
-  type CreatePhoto = PhotoPreview & { barcodeCover?: true };
+  type PhotoDraft = PhotoPreview & { barcodeCover?: true };
+  type CreatePhoto = PhotoDraft & { id: string };
   const form = reactive({
     location: (locations.value[0] ?? null) as EntitySummary | null,
     parentId: null,
@@ -505,7 +510,23 @@
     photos: [] as CreatePhoto[],
   });
 
+  function routeTag() {
+    return tags.value.find(tag => tag.id === tagId.value)?.id;
+  }
+
+  function applyTemplateContext(data: EntityTemplateOut) {
+    if (!locationChosen && !locationId.value && !form.parentId && data.defaultLocation) {
+      const found = locations.value.find(location => location.id === data.defaultLocation!.id);
+      if (found) form.location = found;
+    }
+    if (!tagsChosen) {
+      const tag = routeTag();
+      form.tags = [...new Set([...(data.defaultTags?.map(entry => entry.id) ?? []), ...(tag ? [tag] : [])])];
+    }
+  }
+
   async function handleTemplateSelected(template: EntityTemplateSummary | null) {
+    if (loading.value) return;
     if (!template) {
       clearTemplate();
       return;
@@ -515,6 +536,7 @@
     templateUserSelected.value = true;
     showTemplateDetails.value = false;
 
+    templateIntent = { id: template.id, explicit: true };
     const result = await fetchTemplate(template.id);
     if (!result) return;
     if (result.error || !result.data) {
@@ -531,17 +553,7 @@
     form.quantity = data.defaultQuantity;
     if (!importedProduct) applyTemplateText(data);
     applyTemplateBarcode(data);
-    // Pre-fill location if template has one and current form doesn't
-    if (data.defaultLocation && !form.location?.id) {
-      const found = locations.value.find(l => l.id === data.defaultLocation!.id);
-      if (found) {
-        form.location = found;
-      }
-    }
-    // Pre-fill tags from template
-    if (data.defaultTags && data.defaultTags.length > 0) {
-      form.tags = data.defaultTags.map(l => l.id);
-    }
+    applyTemplateContext(data);
 
     // Save template ID to localStorage for persistence
     localStorage.setItem(LAST_TEMPLATE_KEY, template.id);
@@ -553,12 +565,13 @@
     const lastTemplateId = localStorage.getItem(LAST_TEMPLATE_KEY);
     if (!lastTemplateId) return;
 
-    // Load the template details
+    templateIntent = { id: lastTemplateId, explicit: true };
     const result = await fetchTemplate(lastTemplateId);
     if (!result) return;
     if (result.error || !result.data) {
       // Template might have been deleted, clear the stored ID
-      localStorage.removeItem(LAST_TEMPLATE_KEY);
+      templateIntent = undefined;
+      if (localStorage.getItem(LAST_TEMPLATE_KEY) === lastTemplateId) localStorage.removeItem(LAST_TEMPLATE_KEY);
       return;
     }
 
@@ -575,21 +588,12 @@
     form.quantity = data.defaultQuantity;
     applyTemplateText(data);
     applyTemplateBarcode(data);
-    // Pre-fill location if template has one
-    if (data.defaultLocation) {
-      const found = locations.value.find(l => l.id === data.defaultLocation!.id);
-      if (found) {
-        form.location = found;
-      }
-    }
-    // Pre-fill tags from template
-    if (data.defaultTags && data.defaultTags.length > 0) {
-      form.tags = data.defaultTags.map(l => l.id);
-    }
+    applyTemplateContext(data);
   }
 
   function resetTemplateSelection() {
     invalidateTemplateRequest();
+    templateIntent = undefined;
     selectedTemplate.value = null;
     templateData.value = null;
     templateUserSelected.value = false;
@@ -677,8 +681,8 @@
   watch(parent, resolveParent, { immediate: true, flush: "sync" });
 
   const { shift } = useMagicKeys();
-  function appendPhotos(photos: CreatePhoto[]) {
-    form.photos.push(...photos);
+  function appendPhotos(photos: PhotoDraft[]) {
+    form.photos.push(...photos.map(photo => ({ ...photo, id: newUUID() })));
   }
 
   function deletePhotoAt(index: number) {
@@ -699,7 +703,11 @@
 
     try {
       const rotated = await rotatePhotoPreview(photo);
-      if (form.photos[index] === photo) form.photos[index] = rotated;
+      const currentIndex = form.photos.findIndex(
+        candidate => candidate.id === photo.id && candidate.file === photo.file
+      );
+      const current = form.photos[currentIndex];
+      if (current) form.photos[currentIndex] = { ...current, file: rotated.file, fileBase64: rotated.fileBase64 };
     } catch (error) {
       toast.error(t("components.entity.create_modal.toast.rotate_process_failed"));
       console.error(error);
@@ -713,8 +721,14 @@
       const incoming = params.baseType === "item" && !!(params.product || params.barcode);
       const previousTypeId = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value?.id : null;
       // A lookup started from this form keeps what is in it.
-      if (draft) invalidateTemplateRequest();
-      else resetTemplateSelection();
+      if (draft) {
+        invalidateTemplateRequest();
+      } else {
+        draftGeneration++;
+        resetDraft();
+        locationChosen = false;
+        form.location = params.baseType === "location" ? null : (locations.value[0] ?? null);
+      }
       const openingTemplateRequest = templateRequestGeneration;
       initializingParent.value = false;
       let parentItemLocationId: string | null = null;
@@ -728,28 +742,7 @@
         form.parentId = null;
         parentPending = params.baseType === "item" && !!params.subItem;
       }
-      if (!draft) {
-        // These values belong to the previous dialog invocation and must never
-        // leak into a regular create or a later barcode import.
-        form.fields = [];
-        form.manufacturer = "";
-        form.modelNumber = "";
-        // A looked-up product starts a new item, and nothing of an imported one
-        // survives into the next.
-        if (importedProduct || incoming) {
-          form.name = "";
-          form.description = "";
-          form.tags = [];
-          form.barcode = "";
-          appliedBarcode = null;
-          autoBarcode = "";
-        }
-        autoFilled = {};
-        importedFor = "";
-        importedProduct = incoming;
-      } else {
-        importedProduct ||= incoming;
-      }
+      importedProduct ||= incoming;
       // A confirmed cover stays with its draft until another product takes over.
       const otherProduct =
         params.baseType === "item" &&
@@ -803,8 +796,8 @@
         }
 
         // Leaving for the lookup cancelled a template still loading.
-        if (draft && selectedTemplate.value && !templateData.value) {
-          await restoreDraftTemplate(selectedTemplate.value.id);
+        if (draft && templateIntent && !templateData.value) {
+          await restoreDraftTemplate(templateIntent);
           if (dialog !== dialogGeneration) return;
         }
 
@@ -851,7 +844,7 @@
           // its default template here when no explicit saved template was restored.
           const initialType = selectedEntityType.value;
           if (!templateUserSelected.value && initialType?.defaultTemplateId) {
-            const applying = onEntityTypeChanged(initialType.id);
+            const applying = applyTypeTemplate(initialType.id);
             const applyRequest = templateRequestGeneration;
             await applying;
             if (dialog !== dialogGeneration || applyRequest !== templateRequestGeneration) return;
@@ -864,16 +857,15 @@
       const locId = locationId.value ? locationId.value : parentItemLocationId;
 
       // A draft keeps its location, unless its parent has only now arrived.
-      if (locId && !(draft && form.location?.id && !parentItemLocationId)) {
+      if (locId && !locationChosen && !(draft && form.location?.id && !parentItemLocationId)) {
         const found = locations.value.find(l => l.id === locId);
         if (found) {
           form.location = found;
         }
       }
 
-      if (tagId.value && !draft) {
-        form.tags = tags.value.filter(l => l.id === tagId.value).map(l => l.id);
-      }
+      const tag = routeTag();
+      if (tag && !draft && !tagsChosen && !form.tags.includes(tag)) form.tags = [...form.tags, tag];
     });
 
     onUnmounted(cleanup);
@@ -886,15 +878,15 @@
       return false;
     }
     templateBarcode = "";
-    autoBarcode = replaceable ? barcode.code : "";
+    autoBarcode = barcode.code;
     form.barcode = barcode.code;
     appliedBarcode = barcode;
     return true;
   }
 
   /** Reloads a template for a kept draft, without undoing anything the user did. */
-  async function restoreDraftTemplate(templateId: string) {
-    const result = await fetchTemplate(templateId);
+  async function restoreDraftTemplate(intent: { id: string; explicit: boolean }) {
+    const result = await fetchTemplate(intent.id);
     // Null means a newer choice replaced this request.
     if (!result) return;
     if (result.error || !result.data) {
@@ -904,7 +896,11 @@
       return;
     }
     const { data } = result;
+    selectedTemplate.value = { id: data.id, name: data.name, description: data.description } as EntityTemplateSummary;
+    templateUserSelected.value = intent.explicit;
     templateData.value = data;
+    if (intent.explicit) localStorage.setItem(LAST_TEMPLATE_KEY, data.id);
+    applyTemplateContext(data);
     if (form.quantity === 1) form.quantity = data.defaultQuantity;
     applyTemplateBarcode(data);
     if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
@@ -958,6 +954,9 @@
     if (shift?.value) close = false;
 
     const dialog = dialogGeneration;
+    const draft = draftGeneration;
+    const chosenType = selectedEntityType.value;
+    const typeName = chosenType?.name ?? t("global.entity");
     const photos = [...form.photos];
     const isLocation = !!selectedEntityType.value?.isLocation;
     const chosenLocationId = form.location?.id || null;
@@ -967,126 +966,141 @@
     const locationOverride =
       form.parentId && chosenLocationId !== inheritedLocation.value?.locationId ? chosenLocationId : null;
 
-    let error, data;
+    try {
+      let error, data;
 
-    // If the selected entity type is a location, use the location creation endpoint
-    if (isLocation) {
-      const result = await api.items.createLocation({
-        name: form.name,
-        description: form.description,
-        parentId: form.location?.id || null,
-        entityTypeId: selectedEntityType.value?.id || "",
-        quantity: 1,
-        tagIds: form.tags,
-        fields,
-      });
-      error = result.error;
-      data = result.data;
-    } else if (templateData.value) {
-      // If a template is selected, use the template creation endpoint
-      const templateRequest = {
-        name: form.name,
-        description: form.description,
-        manufacturer: form.manufacturer,
-        modelNumber: form.modelNumber,
-        fields: displaceTemplateBarcode(fields, templateData.value.fields),
-        parentId: parentId as string,
-        locationId: locationOverride,
-        tagIds: form.tags,
-        quantity: form.quantity,
-        entityTypeId: selectedEntityType.value?.id || "",
-      };
+      // If the selected entity type is a location, use the location creation endpoint
+      if (isLocation) {
+        const result = await api.items.createLocation({
+          name: form.name,
+          description: form.description,
+          parentId: form.location?.id || null,
+          entityTypeId: selectedEntityType.value?.id || "",
+          quantity: 1,
+          tagIds: form.tags,
+          fields,
+        });
+        error = result.error;
+        data = result.data;
+      } else if (templateData.value) {
+        // If a template is selected, use the template creation endpoint
+        const templateRequest = {
+          name: form.name,
+          description: form.description,
+          manufacturer: form.manufacturer,
+          modelNumber: form.modelNumber,
+          fields: displaceTemplateBarcode(fields, templateData.value.fields),
+          parentId: parentId as string,
+          locationId: locationOverride,
+          tagIds: form.tags,
+          quantity: form.quantity,
+          entityTypeId: selectedEntityType.value?.id || "",
+        };
 
-      const result = await api.templates.createItem(templateData.value.id, templateRequest);
-      error = result.error;
-      data = result.data;
-    } else {
-      const out: EntityCreate = {
-        parentId,
-        locationId: locationOverride,
-        name: form.name,
-        quantity: form.quantity,
-        description: form.description,
-        manufacturer: form.manufacturer,
-        modelNumber: form.modelNumber,
-        fields,
-        tagIds: form.tags,
-        entityTypeId: selectedEntityType.value?.id || "",
-      };
+        const result = await api.templates.createItem(templateData.value.id, templateRequest);
+        error = result.error;
+        data = result.data;
+      } else {
+        const out: EntityCreate = {
+          parentId,
+          locationId: locationOverride,
+          name: form.name,
+          quantity: form.quantity,
+          description: form.description,
+          manufacturer: form.manufacturer,
+          modelNumber: form.modelNumber,
+          fields,
+          tagIds: form.tags,
+          entityTypeId: selectedEntityType.value?.id || "",
+        };
 
-      const result = await api.items.create(out);
-      error = result.error;
-      data = result.data;
-    }
-
-    if (error) {
-      loading.value = false;
-      toast.error(
-        t("components.entity.create_modal.toast.create_failed", {
-          type: selectedEntityType.value?.name ?? t("global.entity"),
-        })
-      );
-      return;
-    }
-
-    toast.success(
-      t("components.entity.create_modal.toast.create_success", {
-        type: selectedEntityType.value?.name ?? t("global.entity"),
-      })
-    );
-
-    if (photos.length > 0) {
-      toast.info(
-        t("components.entity.create_modal.toast.uploading_photos", {
-          count: photos.length,
-        })
-      );
-      let uploadError = false;
-      let createdPhotos = 0;
-      for (const photo of photos) {
-        const { error: attachError, data: uploaded } = await uploadWithChoice(
-          data.id,
-          photo.file,
-          AttachmentTypes.Photo,
-          {
-            filename: photo.photoName,
-            kind: isLocation ? "location" : "item",
-            primary: photo.primary || undefined,
-          }
-        );
-
-        if (attachError) {
-          uploadError = true;
-          toast.error(
-            t("components.entity.create_modal.toast.upload_failed", {
-              photoName: photo.photoName,
-            })
-          );
-          console.error(attachError);
-        } else if (uploaded.deduplicated) {
-          toast.info(t("attachment_catalog.already_attached"));
-        } else {
-          createdPhotos++;
-        }
+        const result = await api.items.create(out);
+        error = result.error;
+        data = result.data;
       }
-      if (uploadError) {
-        toast.warning(
-          t("components.entity.create_modal.toast.some_photos_failed", {
+
+      if (error) {
+        loading.value = false;
+        toast.error(
+          t("components.entity.create_modal.toast.create_failed", {
+            type: typeName,
+          })
+        );
+        return;
+      }
+
+      toast.success(
+        t("components.entity.create_modal.toast.create_success", {
+          type: typeName,
+        })
+      );
+
+      if (photos.length > 0) {
+        toast.info(
+          t("components.entity.create_modal.toast.uploading_photos", {
             count: photos.length,
           })
         );
-      } else if (createdPhotos) {
-        toast.success(
-          t("components.entity.create_modal.toast.upload_success", {
-            count: createdPhotos,
-          })
-        );
+        let failedPhotos = 0;
+        let createdPhotos = 0;
+        for (const photo of photos) {
+          const upload = await uploadWithChoice(data.id, photo.file, AttachmentTypes.Photo, {
+            filename: photo.photoName,
+            kind: isLocation ? "location" : "item",
+            primary: photo.primary || undefined,
+          }).catch(() => undefined);
+
+          if (!upload || upload.error || !upload.data) {
+            failedPhotos++;
+            toast.error(
+              t("components.entity.create_modal.toast.upload_failed", {
+                photoName: photo.photoName,
+              })
+            );
+          } else if (upload.data.deduplicated) {
+            toast.info(t("attachment_catalog.already_attached"));
+          } else {
+            createdPhotos++;
+          }
+        }
+        if (failedPhotos) {
+          toast.warning(
+            t("components.entity.create_modal.toast.some_photos_failed", {
+              count: failedPhotos,
+            })
+          );
+        } else if (createdPhotos) {
+          toast.success(
+            t("components.entity.create_modal.toast.upload_success", {
+              count: createdPhotos,
+            })
+          );
+        }
       }
+
+      if (draft !== draftGeneration) return;
+      resetDraft();
+      if (dialog !== dialogGeneration) return;
+      if (close) {
+        closeDialog(DialogID.CreateEntity);
+        await navigateTo(isLocation ? `/location/${data.id}` : `/item/${data.id}`);
+      } else if (!isLocation && chosenType) {
+        const tag = routeTag();
+        if (tag) form.tags = [tag];
+        await restoreLastTemplate();
+        if (dialog === dialogGeneration && !templateUserSelected.value && chosenType.defaultTemplateId) {
+          await applyTypeTemplate(chosenType.id);
+        }
+      }
+    } catch (error) {
+      toast.error(t("components.entity.create_modal.toast.create_failed", { type: typeName }));
+      console.error(error);
+    } finally {
+      loading.value = false;
     }
+  }
 
-    loading.value = false;
-    if (dialog !== dialogGeneration) return;
-
+  function resetDraft() {
     importedProduct = false;
     form.name = "";
     form.description = "";
@@ -1101,22 +1115,9 @@
     form.fields = [];
     form.photos = [];
     form.tags = [];
+    tagsChosen = false;
     resetTemplateSelection();
     focused.value = false;
-
-    if (close) {
-      closeDialog(DialogID.CreateEntity);
-      if (isLocation) {
-        navigateTo(`/location/${data.id}`);
-      } else {
-        navigateTo(`/item/${data.id}`);
-      }
-    } else if (!isLocation) {
-      // "Create and Add Another" keeps the dialog open, so the open-dialog
-      // callback (which normally restores the persisted template) never
-      // fires — re-apply it here so the selection isn't cleared (#1489).
-      await restoreLastTemplate();
-    }
   }
 
   function openQrScannerPage() {

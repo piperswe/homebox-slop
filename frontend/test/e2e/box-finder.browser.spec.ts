@@ -342,10 +342,13 @@ test("falls back to ImageData frame capture when createImageBitmap is unavailabl
   page.on("pageerror", error => errors.push(error));
   const headers = await login(page);
   const { locationId, itemName } = await inventory(page, headers);
+  const location = await page.request.get(`/api/v1/entities/${locationId}`, { headers });
+  expect(location.ok()).toBe(true);
+  const { assetId } = await location.json();
 
   await page.goto(`/box-finder?location=${locationId}`);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
-  await show(page, locationId, "Code128");
+  await show(page, assetId, "Code128");
   await expect(page.getByTestId("box-finder-status")).toContainText("Found", {
     timeout: 15_000,
   });
@@ -390,7 +393,8 @@ test("an item's actual location wins over legacy Box Code fields", async ({ page
   expect(response.ok()).toBe(true);
   const { id } = await response.json();
 
-  await page.goto(`/box-finder?item=${id}`);
+  await page.goto(`/box-finder?item=${id}&pick=0.5`);
+  await expect(page.getByRole("button", { name: locationName })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("box-finder-target")).toContainText(locationName);
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera", { timeout: 15_000 });
   await show(page, code);
@@ -408,7 +412,8 @@ test("a dismissed target picker can be opened again", async ({ page }) => {
 
   await page.goto("/box-finder");
   await expect(page.getByRole("heading", { name: "What are you looking for?" })).toBeVisible();
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "What are you looking for?" })).toBeHidden();
   await page.getByRole("button", { name: "Choose target" }).click();
   await expect(page.getByRole("heading", { name: "What are you looking for?" })).toBeVisible();
 });
@@ -421,4 +426,278 @@ test("an item that cannot be loaded does not claim to be scanning for it", async
   await expect(page.getByRole("alert")).toContainText("Could not load the target.");
   await expect(page.getByRole("alert")).not.toContainText("still matches");
   await expect(page.getByTestId("box-finder-status")).toHaveText("");
+});
+
+test("rejects an invalid URL and accepts a canonical asset submitted by the picker", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  await login(page);
+  await page.route("**/api/v1/assets/123?*", route => route.fulfill({ json: { items: [] } }));
+  await page.goto("/box-finder?asset=000-000");
+  const heading = page.getByRole("heading", { name: "What are you looking for?" });
+  await expect(heading).toBeVisible();
+  await expect(page.getByTestId("box-finder-target")).toHaveCount(0);
+  await page.getByRole("textbox", { name: /asset/i }).fill("000-123");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await expect(page).toHaveURL(/asset=123$/);
+  await expect(page.getByTestId("box-finder-status")).toContainText("Scanning for the label text");
+  await show(page, "000-123");
+  await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /contents/i })).toHaveCount(0);
+  await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
+});
+
+test("preserves exact asset IDs above the JavaScript safe integer range", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  await login(page);
+  await page.route("**/api/v1/assets/9007199254740992?*", route => route.fulfill({ json: { items: [] } }));
+  await page.goto("/box-finder");
+  await page.getByRole("textbox", { name: /asset/i }).fill("900-7199254740992");
+  const lookup = page.waitForRequest("**/api/v1/assets/9007199254740992?*");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await lookup;
+  await expect(page).toHaveURL(/asset=9007199254740992$/);
+  await expect(page.getByTestId("box-finder-status")).toContainText("Scanning for the label text");
+});
+
+test("matches a failed location lookup by ID and never presents unknown contents", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId } = await inventory(page, headers);
+  await page.route(`**/api/v1/entities/${locationId}`, route => route.fulfill({ status: 500 }));
+  await page.goto(`/box-finder?location=${locationId}`);
+  await expect(page.getByRole("alert")).toContainText("Could not load the target");
+  await expect(page.getByTestId("box-finder-target")).toContainText(locationId);
+  await show(page, `${new URL(page.url()).origin}/location/${locationId}`);
+  await expect(page.getByTestId("box-finder-status")).toContainText(`Found ${locationId}`, { timeout: 15_000 });
+  await expect(page.getByRole("alert")).toContainText("Could not load the target");
+  await expect(page.getByRole("button", { name: /contents/i })).toHaveCount(0);
+  await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
+});
+
+test("shows actual empty contents for an uppercase location ID and closes from header focus", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const types = await (await page.request.get("/api/v1/entity-types", { headers })).json();
+  const response = await page.request.post("/api/v1/entities", {
+    headers,
+    data: {
+      name: "Empty Finder shelf",
+      description: "",
+      quantity: 1,
+      entityTypeId: types.find((type: { isLocation: boolean }) => type.isLocation).id,
+    },
+  });
+  expect(response.ok()).toBe(true);
+  const { id } = await response.json();
+  await page.goto(`/box-finder?location=${id.toUpperCase()}`);
+  await expect(page.getByTestId("box-finder-target")).toContainText("Empty Finder shelf");
+  await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera");
+  await show(page, `${new URL(page.url()).origin}/location/${id}`);
+  const empty = page.getByText("Nothing is recorded in this container.");
+  await expect(empty).toBeVisible({ timeout: 15_000 });
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await back.focus();
+  await expect(back).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(empty).toBeHidden();
+});
+
+test("a stale lookup cannot resolve or clear a newer target lookup", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const first = await inventory(page, headers);
+  const second = await inventory(page, headers);
+  const firstStarted = Promise.withResolvers<void>();
+  const secondStarted = Promise.withResolvers<void>();
+  const firstRelease = Promise.withResolvers<void>();
+  const secondRelease = Promise.withResolvers<void>();
+  await page.route(`**/api/v1/entities/${first.locationId}`, async route => {
+    firstStarted.resolve();
+    await firstRelease.promise;
+    await route.continue();
+  });
+  await page.route(`**/api/v1/entities/${second.locationId}`, async route => {
+    secondStarted.resolve();
+    await secondRelease.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(`/box-finder?location=${first.locationId}`);
+    await firstStarted.promise;
+    await page.getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByRole("textbox", { name: /asset/i }).fill(second.locationName);
+    await page.getByRole("button", { name: second.locationName }).click();
+    await secondStarted.promise;
+
+    const completed = page.waitForResponse(response => response.url().endsWith(`/api/v1/entities/${first.locationId}`));
+    firstRelease.resolve();
+    await (await completed).finished();
+    await expect(page.getByTestId("box-finder-status")).toContainText("Looking up the target");
+    await expect(page.getByTestId("box-finder-target")).not.toContainText(first.locationName);
+
+    secondRelease.resolve();
+    await expect(page.getByTestId("box-finder-target")).toContainText(second.locationName);
+    await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera");
+  } finally {
+    firstRelease.resolve();
+    secondRelease.resolve();
+  }
+});
+
+test("AR Scanner shows the total of priced inventory nested inside a location", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId, locationName, itemId } = await inventory(page, headers);
+  const parent = await (await page.request.get(`/api/v1/entities/${itemId}`, { headers })).json();
+  const childInput = { name: "Priced AR fixture", quantity: 1, parentId: itemId, entityTypeId: parent.entityType.id };
+  const created = await page.request.post("/api/v1/entities", {
+    headers,
+    data: childInput,
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const child = await created.json();
+  const priced = await page.request.put(`/api/v1/entities/${child.id}`, {
+    headers,
+    data: { ...childInput, id: child.id, purchasePrice: 123.45 },
+  });
+  expect(priced.ok(), await priced.text()).toBeTruthy();
+  const detail = await page.request.get(`/api/v1/entities/${locationId}`, { headers });
+  expect(detail.ok()).toBeTruthy();
+  expect((await detail.json()).totalPrice).toBe(123.45);
+
+  await page.goto("/scanner-ar");
+  await show(page, `${new URL(page.url()).origin}/location/${locationId}`);
+  await expect(page.getByText(locationName, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("$123.45", { exact: true })).toBeVisible();
+});
+
+test("AR Scanner maps the card border box to perspective corners and falls back below a collinear scan", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 480 });
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId, locationName } = await inventory(page, headers);
+  const perspective = [
+    { x: 185, y: 100 },
+    { x: 420, y: 115 },
+    { x: 395, y: 275 },
+    { x: 200, y: 263 },
+  ];
+  const crossed = [
+    { x: 100, y: 100 },
+    { x: 300, y: 100 },
+    { x: 100, y: 300 },
+    { x: 300, y: 300 },
+  ];
+  const collinear = [
+    { x: 110, y: 100 },
+    { x: 410, y: 100 },
+    { x: 375, y: 100 },
+    { x: 145, y: 100 },
+  ];
+  await page.addInitScript(
+    ({ perspective, collinear, crossed, locationId }) => {
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          if (!String(url).includes("barcode-detector")) {
+            super(url, options);
+            return;
+          }
+          const testQuad = sessionStorage.getItem("ar-test-quad");
+          const corners = testQuad === "collinear" ? collinear : testQuad === "crossed" ? crossed : perspective;
+          const minX = Math.min(...corners.map(point => point.x));
+          const minY = Math.min(...corners.map(point => point.y));
+          const frame = {
+            width: 640,
+            height: 480,
+            unreadable: [],
+            barcodes: [
+              {
+                format: "QRCode",
+                rawValue: `${location.origin}/location/${locationId}`,
+                cornerPoints: corners,
+                boundingBox: {
+                  x: minX,
+                  y: minY,
+                  width: Math.max(...corners.map(point => point.x)) - minX,
+                  height: Math.max(...corners.map(point => point.y)) - minY,
+                },
+              },
+            ],
+          };
+          const script = new Blob(
+            [
+              `
+          self.postMessage({ type: "ready", hasOffscreenCanvas: false });
+          self.onmessage = ({ data }) => {
+            if (data.type === "detect") self.postMessage({ type: "result", id: data.id, frame: ${JSON.stringify(frame)} });
+          };
+        `,
+            ],
+            { type: "text/javascript" }
+          );
+          super(URL.createObjectURL(script), options);
+        }
+      };
+    },
+    { perspective, collinear, crossed, locationId }
+  );
+  const card = page.locator("div[style*='transform-origin']").filter({
+    has: page.getByText(locationName, { exact: true }),
+  });
+  await page.goto("/scanner-ar");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS("transform", /^matrix3d\(/);
+  const geometry = await card.evaluate(element => {
+    const node = element as HTMLElement;
+    const m = new DOMMatrix(getComputedStyle(node).transform);
+    const points = [
+      [0, 0],
+      [node.offsetWidth, 0],
+      [node.offsetWidth, node.offsetHeight],
+      [0, node.offsetHeight],
+    ].map(([x, y]) => {
+      const p = m.transformPoint(new DOMPoint(x, y));
+      return { x: p.x / p.w, y: p.y / p.w };
+    });
+    const box = node.getBoundingClientRect();
+    return {
+      points,
+      aspect: node.offsetHeight / node.offsetWidth,
+      box: { x: box.x, y: box.y, right: box.right, bottom: box.bottom },
+    };
+  });
+  const edgePoint = (side: number, distance: number) => {
+    const top = perspective[side === 0 ? 0 : 1]!;
+    const bottom = perspective[side === 0 ? 3 : 2]!;
+    const dx = bottom.x - top.x;
+    const dy = bottom.y - top.y;
+    const factor = 8 / Math.hypot(dx, dy) + distance;
+    return { x: bottom.x + dx * factor, y: bottom.y + dy * factor };
+  };
+  const expected = [edgePoint(0, 0), edgePoint(1, 0), edgePoint(1, geometry.aspect), edgePoint(0, geometry.aspect)];
+  for (const [i, point] of expected.entries()) {
+    expect(Math.abs(geometry.points[i]!.x - point.x)).toBeLessThan(0.5);
+    expect(Math.abs(geometry.points[i]!.y - point.y)).toBeLessThan(0.5);
+  }
+  expect(geometry.box.x).toBeCloseTo(Math.min(...geometry.points.map(point => point.x)), 1);
+  expect(geometry.box.bottom).toBeCloseTo(Math.max(...geometry.points.map(point => point.y)), 1);
+
+  await page.evaluate(() => sessionStorage.setItem("ar-test-quad", "collinear"));
+  await page.reload();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS("transform", /^matrix\(/);
+  const flat = (await card.boundingBox())!;
+  expect(flat.x + flat.width / 2).toBeCloseTo(260, 1);
+  expect(flat.y).toBeCloseTo(108, 1);
+
+  await page.evaluate(() => sessionStorage.setItem("ar-test-quad", "crossed"));
+  await page.reload();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS("transform", /^matrix\(/);
+  const crossedFallback = (await card.boundingBox())!;
+  expect(crossedFallback.x + crossedFallback.width / 2).toBeCloseTo(200, 1);
+  expect(crossedFallback.y).toBeCloseTo(308, 1);
 });

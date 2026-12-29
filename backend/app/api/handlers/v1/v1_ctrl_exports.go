@@ -129,8 +129,8 @@ func (ctrl *V1Controller) HandleExportDownload() errchain.HandlerFunc {
 		// Defence in depth: refuse to stream anything that doesn't live under the
 		// caller's group prefix. The repo Get above already enforces ownership;
 		// this catches a stale row whose artifact_path was tampered with.
-		expectedPrefix := ctx.GID.String() + "/exports/"
-		if !strings.HasPrefix(out.ArtifactPath, expectedPrefix) {
+		artifact, owned := repo.CollectionArtifactPath(ctx.GID, out.Kind, out.ArtifactPath)
+		if out.Kind != "export" || !owned {
 			return validate.NewRequestError(errors.New("artifact outside group prefix"), http.StatusForbidden)
 		}
 
@@ -141,7 +141,7 @@ func (ctrl *V1Controller) HandleExportDownload() errchain.HandlerFunc {
 		}
 		defer func() { _ = bucket.Close() }()
 
-		reader, err := bucket.NewReader(r.Context(), ctrl.repo.Attachments.GetFullPath(out.ArtifactPath), nil)
+		reader, err := bucket.NewReader(r.Context(), ctrl.repo.Attachments.GetFullPath(artifact), nil)
 		if err != nil {
 			log.Err(err).Str("artifact_path", out.ArtifactPath).Msg("export download: open reader")
 			return validate.NewRequestError(err, http.StatusInternalServerError)

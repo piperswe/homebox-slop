@@ -54,8 +54,8 @@ export class LabelTemplatesApi extends BaseAPI {
 
   // Rendering returns binary (PNG/PDF). Go through the shared Requests client so the
   // Authorization header and X-Tenant header are sent like every other API call.
-  private async renderBlob<T>(url: string, body: T): Promise<Blob> {
-    const resp = await this.http.post<T, unknown>({ url, body });
+  private async renderBlob<T>(url: string, body: T, signal?: AbortSignal): Promise<Blob> {
+    const resp = await this.http.post<T, unknown>({ url, body, signal });
     if (resp.error) {
       throw new Error(`Failed to render label: ${resp.response.statusText || resp.status}`);
     }
@@ -67,8 +67,8 @@ export class LabelTemplatesApi extends BaseAPI {
   }
 
   // Labels for a range of asset IDs; unused IDs get a blank tag with the ID and its /a/ link
-  renderAssets(id: string, body: LabelTemplateRenderAssetsRequest): Promise<Blob> {
-    return this.renderBlob(route(`/label-templates/${id}/render-assets`), body);
+  renderAssets(id: string, body: LabelTemplateRenderAssetsRequest, signal?: AbortSignal): Promise<Blob> {
+    return this.renderBlob(route(`/label-templates/${id}/render-assets`), body, signal);
   }
 
   print(id: string, body: LabelTemplatePrintRequest) {

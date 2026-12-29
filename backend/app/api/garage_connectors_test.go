@@ -30,7 +30,7 @@ func newConnectorFixture(t *testing.T) connectorFixture {
 	item := o.create("items_create", map[string]any{"name": "Adapter vehicle"})
 	path := "/api/v1/entities/" + item.String()
 	f := connectorFixture{owner: o, item: item, path: path}
-	profile := f.request(http.MethodPut, path+"/vehicle", o.token, o.gid.String(), repo.VehicleUpdate{Kind: "automobile", RequestKey: "adapter-profile"})
+	profile := f.request(http.MethodPut, path+"/vehicle", o.token, o.gid.String(), repo.VehicleUpdate{Kind: testGarageAutomobile, RequestKey: "adapter-profile"})
 	require.Equal(t, 200, profile.Code, profile.Body.String())
 	f.meter = f.createMeter(t, "Fixture odometer", true)
 	f.input = repo.ConnectorGrantInput{Source: garage.ConnectorBMW, MeterID: &f.meter, AllowReadings: true,

@@ -40,6 +40,7 @@ class API:
                 payload = response.read()
                 return payload if raw else json.loads(payload) if payload else None
         except HTTPError as exc:
+            exc.close()
             if missing and exc.code == 404:
                 return None
             # Do not dump tokens, passwords or response bodies to CI logs.
@@ -151,7 +152,7 @@ def verify(api, path):
                 parent = result.get("parent") or {}
                 location = result.get("location") or {}
                 assert entity["parent"] in {result.get("parentId"), result.get("locationId"), parent.get("id"), location.get("id")}, "parent location lost"
-                attachment = next(a for a in result["attachments"] if a.get("title", a.get("name")) == entity["attachment"])
+                attachment = next(a for a in result["attachments"] if (a.get("title") or a.get("name")) == entity["attachment"])
                 actual = api.call("GET", f"/entities/{entity['id']}/attachments/{attachment['id']}", token=token, raw=True)
                 assert actual == entity["contents"].encode(), "attachment bytes lost"
     print("Verified all accounts, group membership, entities, tags, notifiers and attachment bytes.")

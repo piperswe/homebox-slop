@@ -6,6 +6,7 @@
       :placeholder="localizedPlaceholder"
       :label="localizedLabel"
       :type="inputType"
+      password-length
     />
     <TooltipProvider :delay-duration="0">
       <Tooltip>
@@ -65,5 +66,6 @@
     return rest;
   }
 
-  const value = useVModel(props, "modelValue");
+  const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+  const value = useVModel(props, "modelValue", emit);
 </script>

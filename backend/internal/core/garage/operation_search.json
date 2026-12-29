@@ -1,4 +1,6 @@
 {
+  "cabin_recirculation_filter.replace": {"aliases": ["IHKA recirculated air filter", "Cabin secondary recirculation filter"]},
+  "chassis_mounts_and_bellows.inspect": {"aliases": ["Ancillary unit rubber mounts and boots", "Running gear mounting and bellows visual inspection"]},
   "abs_module.repair": {"aliases": ["ABS pump rebuild", "modulator"]},
   "ac_circuit.test": {"aliases": ["Refrigerant leak check"]},
   "ac_compressor.replace": {"aliases": ["A/C compressor"]},

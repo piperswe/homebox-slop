@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, effectScope, ref } from "vue";
+import { effectScope, ref } from "vue";
 
 import type { NewEntry } from "../lib/label-queue";
 import { useLabelQueue } from "./use-label-queue";
@@ -24,8 +24,6 @@ beforeEach(() => {
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => void data.set(key, value),
   });
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal("ref", ref);
   vi.stubGlobal("useAuthContext", () => auth);
   vi.stubGlobal("useViewPreferences", () => preferences);
 });

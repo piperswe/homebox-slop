@@ -17,6 +17,7 @@ type Entity struct {
 
 func (Entity) Mixin() []ent.Mixin {
 	return []ent.Mixin{
+		searchFoldMixin{table: "entities"},
 		mixins.BaseMixin{},
 		mixins.DetailsMixin{},
 		GroupMixin{ref: "entities"},

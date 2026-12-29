@@ -39,7 +39,6 @@ func (AuthTokens) Edges() []ent.Edge {
 			Ref("auth_tokens").
 			Unique(),
 		edge.To("roles", AuthRoles.Type).
-			Unique().
 			Annotations(entsql.Annotation{
 				OnDelete: entsql.Cascade,
 			}),

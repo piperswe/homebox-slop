@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
+import { PNG } from "pngjs";
 import { expect, test, type APIRequestContext, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -90,6 +91,47 @@ test.describe.configure({ mode: "serial" });
 
 test.describe("image attachment entry points", () => {
   test.describe.configure({ mode: "default" });
+
+  test("landscape image preview fits the bordered dialog at desktop and narrow widths", async ({
+    page,
+    request,
+  }, info) => {
+    const fixture = await createFixture(request);
+    const png = new PNG({ width: 1000, height: 584 });
+    for (let offset = 0; offset < png.data.length; offset += 4) {
+      const x = (offset / 4) % png.width;
+      const y = Math.floor(offset / 4 / png.width);
+      const band = Math.floor(x / 150);
+      png.data[offset] = 37 + band * 20;
+      png.data[offset + 1] = 118 + band * 12;
+      png.data[offset + 2] = 180 - Math.floor(y / 6);
+      png.data[offset + 3] = 255;
+    }
+    const file = "landscape-fit-fixture.png";
+    await fixture.upload(fixture.itemId, file, "identification", PNG.sync.write(png), "image/png");
+    await setSessionCookies(page, fixture.session);
+    await page.goto(`/item/${fixture.itemId}?tab=attachments`);
+    for (const width of [1280, 390, 275]) {
+      await page.setViewportSize({ width, height: 800 });
+      const dialog = await openRow(page, file, "View Image");
+      const image = dialog.getByRole("img", { name: file });
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1000);
+      const fits = () => dialog.evaluate(element => element.scrollWidth <= element.clientWidth);
+      await expect.poll(fits).toBe(true);
+      const infoButton = dialog.getByRole("button", { name: "File information" });
+      await expect(infoButton).toBeVisible();
+      await infoButton.click();
+      await expect(dialog.getByText("SHA-256", { exact: false }).first()).toBeVisible();
+      await expect.poll(fits).toBe(true);
+      await expect(dialog.getByRole("link", { name: "Download", exact: true })).toBeInViewport();
+      await expect(dialog.getByRole("button", { name: "Delete", exact: true })).toBeInViewport();
+      if (process.env.E2E_CAPTURE_SCREENSHOTS && width === 1280) {
+        await dialog.screenshot({ path: info.outputPath("landscape-attachment-preview.png"), animations: "disabled" });
+      }
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+  });
 
   for (const kind of ["item", "location"] as const) {
     for (const view of ["detail", "edit"] as const) {

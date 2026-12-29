@@ -1950,6 +1950,12 @@ const docTemplate = `{
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/services.AttachmentUploadResponse"
+                        },
+                        "headers": {
+                            "X-Homebox-Attachment-ID": {
+                                "type": "string",
+                                "description": "UUID of the newly created attachment"
+                            }
                         }
                     },
                     "404": {
@@ -8904,6 +8910,18 @@ const docTemplate = `{
                         "description": "Page size",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Calendar date for historical positions",
+                        "name": "positionDate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Event order on the position date",
+                        "name": "positionOrder",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -11418,7 +11436,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/repo.UserSummary"
+                                "$ref": "#/definitions/repo.GroupMemberSummary"
                             }
                         }
                     }
@@ -12422,6 +12440,54 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/maintenance/{id}/complete": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Complete Maintenance Entry",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Maintenance ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Completion date",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenanceCompletion"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Local time zone when the collection calendar is disabled",
+                        "name": "timeZone",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenanceCompletion"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/notifiers": {
             "get": {
                 "security": [
@@ -13356,14 +13422,20 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "handleAuthRefresh returns a handler that will issue a new token from an existing token.\nThis does not validate that the user still exists within the database.",
+                "description": "Rotate a live session token and its attachment token, preserving the session duration.",
+                "produces": [
+                    "application/json"
+                ],
                 "tags": [
                     "Authentication"
                 ],
                 "summary": "User Token Refresh",
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.TokenResponse"
+                        }
                     }
                 }
             }
@@ -15756,6 +15828,10 @@ const docTemplate = `{
         "ent.AuthRoles": {
             "type": "object",
             "properties": {
+                "auth_tokens_roles": {
+                    "description": "AuthTokensRoles holds the value of the \"auth_tokens_roles\" field.",
+                    "type": "string"
+                },
                 "edges": {
                     "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the AuthRolesQuery when eager-loading is set.",
                     "allOf": [
@@ -15832,11 +15908,10 @@ const docTemplate = `{
             "properties": {
                 "roles": {
                     "description": "Roles holds the value of the roles edge.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ent.AuthRoles"
-                        }
-                    ]
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.AuthRoles"
+                    }
                 },
                 "user": {
                     "description": "User holds the value of the user edge.",
@@ -16829,6 +16904,10 @@ const docTemplate = `{
         "ent.MaintenanceEntry": {
             "type": "object",
             "properties": {
+                "actual_cost": {
+                    "description": "ActualCost holds the value of the \"actual_cost\" field.",
+                    "type": "number"
+                },
                 "cost": {
                     "description": "Cost holds the value of the \"cost\" field.",
                     "type": "number"
@@ -16857,8 +16936,16 @@ const docTemplate = `{
                     "description": "EntityID holds the value of the \"entity_id\" field.",
                     "type": "string"
                 },
+                "estimated_cost": {
+                    "description": "EstimatedCost holds the value of the \"estimated_cost\" field.",
+                    "type": "number"
+                },
                 "id": {
                     "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "legacy_cost_status": {
+                    "description": "LegacyCostStatus holds the value of the \"legacy_cost_status\" field.",
                     "type": "string"
                 },
                 "name": {
@@ -19978,6 +20065,17 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.BookingTarget": {
+            "type": "object",
+            "properties": {
+                "appointmentId": {
+                    "type": "string"
+                },
+                "occurrence": {
+                    "$ref": "#/definitions/garage.ServiceOccurrenceKey"
+                }
+            }
+        },
         "repo.CableBatch": {
             "type": "object",
             "required": [
@@ -22257,6 +22355,12 @@ const docTemplate = `{
                 "booleanValue": {
                     "type": "boolean"
                 },
+                "clientRef": {
+                    "description": "ClientRef correlates new fields with server-assigned IDs in an update response.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -22325,6 +22429,15 @@ const docTemplate = `{
                 },
                 "createdAt": {
                     "type": "string"
+                },
+                "createdFieldIds": {
+                    "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "description": {
                     "type": "string"
@@ -22438,6 +22551,9 @@ const docTemplate = `{
                 "purchasePrice": {
                     "type": "number"
                 },
+                "purchasePriceKnown": {
+                    "type": "boolean"
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -22453,6 +22569,9 @@ const docTemplate = `{
                 },
                 "soldPrice": {
                     "type": "number"
+                },
+                "soldPriceKnown": {
+                    "type": "boolean"
                 },
                 "soldTo": {
                     "type": "string"
@@ -23552,6 +23671,10 @@ const docTemplate = `{
                 "kind": {
                     "type": "string"
                 },
+                "label": {
+                    "type": "string",
+                    "x-omitempty": true
+                },
                 "targetId": {
                     "type": "string"
                 }
@@ -24408,6 +24531,23 @@ const docTemplate = `{
                 },
                 "uses": {
                     "type": "integer"
+                }
+            }
+        },
+        "repo.GroupMemberSummary": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/usergroup.Role"
                 }
             }
         },
@@ -25935,9 +26075,22 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.MaintenanceCompletion": {
+            "type": "object",
+            "properties": {
+                "completedDate": {
+                    "type": "string"
+                }
+            }
+        },
         "repo.MaintenanceEntry": {
             "type": "object",
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -25948,8 +26101,16 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
+                },
+                "legacyCostEligible": {
+                    "type": "boolean"
                 },
                 "name": {
                     "type": "string"
@@ -25965,6 +26126,11 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -25974,6 +26140,11 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "name": {
                     "type": "string"
@@ -25989,6 +26160,11 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "completedDate": {
                     "type": "string"
                 },
@@ -25998,6 +26174,11 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string"
+                },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "name": {
                     "type": "string"
@@ -26010,6 +26191,11 @@ const docTemplate = `{
         "repo.MaintenanceEntryWithDetails": {
             "type": "object",
             "properties": {
+                "actualCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "appointmentId": {
                     "type": "string",
                     "x-nullable": true,
@@ -26036,6 +26222,11 @@ const docTemplate = `{
                 "effectiveStatus": {
                     "$ref": "#/definitions/repo.MaintenanceFilterStatus"
                 },
+                "estimatedCost": {
+                    "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "id": {
                     "type": "string"
                 },
@@ -26044,6 +26235,9 @@ const docTemplate = `{
                 },
                 "itemName": {
                     "type": "string"
+                },
+                "legacyCostEligible": {
+                    "type": "boolean"
                 },
                 "legacyCostOmitted": {
                     "type": "boolean"
@@ -26075,6 +26269,11 @@ const docTemplate = `{
                 },
                 "serviceVisitId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "spendAmount": {
+                    "type": "number",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -26113,6 +26312,9 @@ const docTemplate = `{
                 },
                 "groupId": {
                     "type": "string"
+                },
+                "hasPrimaryMeter": {
+                    "type": "boolean"
                 },
                 "lifecycle": {
                     "$ref": "#/definitions/garage.Lifecycle"
@@ -28009,6 +28211,14 @@ const docTemplate = `{
         "repo.ServiceAppointmentPage": {
             "type": "object",
             "properties": {
+                "bookedTargets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.BookingTarget"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "items": {
                     "type": "array",
                     "items": {
@@ -29599,20 +29809,6 @@ const docTemplate = `{
                 }
             }
         },
-        "repo.UserSummary": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
         "repo.UserUpdate": {
             "type": "object",
             "properties": {
@@ -30949,6 +31145,15 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "createdFieldIds": {
+                    "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "deduplicated": {
                     "type": "boolean"
                 },
@@ -31073,6 +31278,9 @@ const docTemplate = `{
                 "purchasePrice": {
                     "type": "number"
                 },
+                "purchasePriceKnown": {
+                    "type": "boolean"
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -31091,6 +31299,9 @@ const docTemplate = `{
                 },
                 "soldPrice": {
                     "type": "number"
+                },
+                "soldPriceKnown": {
+                    "type": "boolean"
                 },
                 "soldTo": {
                     "type": "string"
@@ -31947,6 +32158,15 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "createdFieldIds": {
+                    "description": "CreatedFieldIDs is returned by PUT for new fields with a clientRef.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "description": {
                     "type": "string"
                 },
@@ -32059,6 +32279,9 @@ const docTemplate = `{
                 "purchasePrice": {
                     "type": "number"
                 },
+                "purchasePriceKnown": {
+                    "type": "boolean"
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -32074,6 +32297,9 @@ const docTemplate = `{
                 },
                 "soldPrice": {
                     "type": "number"
+                },
+                "soldPriceKnown": {
+                    "type": "boolean"
                 },
                 "soldTo": {
                     "type": "string"

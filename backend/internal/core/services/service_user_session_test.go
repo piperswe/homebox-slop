@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authroles"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/authtokens"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/user"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/hasher"
 )
 
@@ -28,6 +30,38 @@ func countUserSessions(t *testing.T, ctx context.Context, uid uuid.UUID) int {
 		Count(ctx)
 	require.NoError(t, err)
 	return c
+}
+
+func TestRenewTokenKeepsLegacySessionDurationWithoutAttachmentRow(t *testing.T) {
+	ctx := t.Context()
+	usr := newTestUserWithPassword(t, "renew-legacy-session-duration")
+	for _, tc := range []struct {
+		name       string
+		oldTTL     time.Duration
+		remembered bool
+		newTTL     time.Duration
+	}{
+		{name: "ordinary", oldTTL: oneWeek, newTTL: oneWeek},
+		{name: "remembered", oldTTL: 4 * oneWeek, remembered: true, newTTL: 4 * oneWeek},
+		{name: "longer grant", oldTTL: 30*24*time.Hour + time.Hour, newTTL: oneWeek},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prior := hasher.GenerateTokenCtx(ctx)
+			_, err := tRepos.AuthTokens.CreateToken(ctx, repo.UserAuthTokenCreate{
+				UserID: usr.ID, TokenHash: prior.Hash, ExpiresAt: time.Now().Add(tc.oldTTL),
+			}, authroles.RoleUser)
+			require.NoError(t, err)
+			renewed, err := tSvc.User.RenewToken(ctx, prior.Raw)
+			require.NoError(t, err)
+			require.Equal(t, tc.remembered, renewed.Remembered)
+			require.WithinDuration(t, time.Now().Add(tc.newTTL), renewed.ExpiresAt, 5*time.Second)
+			_, err = tSvc.User.RenewToken(ctx, renewed.AttachmentToken)
+			require.ErrorIs(t, err, ErrorInvalidToken)
+			next, err := tSvc.User.RenewToken(ctx, renewed.Raw)
+			require.NoError(t, err)
+			require.Equal(t, renewed.Remembered, next.Remembered)
+		})
+	}
 }
 
 // M1: RenewToken must invalidate the token it rotated, leaving only the new

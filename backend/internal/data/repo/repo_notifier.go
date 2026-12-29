@@ -48,6 +48,13 @@ type (
 		URL      *string `json:"url"      validate:"omitempty,shoutrrr"     extensions:"x-nullable"`
 	}
 
+	// NotifierPatch updates only fields supplied by the owner.
+	NotifierPatch struct {
+		Name     *string `json:"name"     validate:"omitnil,min=1,max=255"`
+		IsActive *bool   `json:"isActive"`
+		URL      *string `json:"url"      validate:"omitnil,shoutrrr"`
+	}
+
 	NotifierOut struct {
 		ID        uuid.UUID `json:"id"`
 		UserID    uuid.UUID `json:"userId"`
@@ -149,6 +156,11 @@ func (r *NotifierRepository) Create(ctx context.Context, groupID, userID uuid.UU
 }
 
 func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uuid.UUID, input NotifierUpdate) (NotifierOut, error) {
+	return r.Patch(ctx, userID, id, NotifierPatch{Name: &input.Name, IsActive: &input.IsActive, URL: input.URL})
+}
+
+// Patch updates only supplied fields for a notifier the caller still owns.
+func (r *NotifierRepository) Patch(ctx context.Context, userID, id uuid.UUID, input NotifierPatch) (NotifierOut, error) {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return NotifierOut{}, err
@@ -159,16 +171,14 @@ func (r *NotifierRepository) Update(ctx context.Context, userID uuid.UUID, id uu
 		return NotifierOut{}, err
 	}
 
-	q := tx.Notifier.
-		UpdateOneID(id).
-		SetName(input.Name).
-		SetIsActive(input.IsActive)
-
-	if input.URL != nil {
-		q.SetURL(*input.URL)
+	if input.Name == nil && input.IsActive == nil && input.URL == nil {
+		return r.mapper.Map(owned), nil
 	}
-
-	updated, err := q.Save(ctx)
+	updated, err := tx.Notifier.UpdateOneID(id).
+		SetNillableName(input.Name).
+		SetNillableIsActive(input.IsActive).
+		SetNillableURL(input.URL).
+		Save(ctx)
 	if err != nil {
 		return NotifierOut{}, err
 	}

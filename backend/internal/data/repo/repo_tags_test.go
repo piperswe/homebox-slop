@@ -337,3 +337,31 @@ func TestTagRepository_IsVehiclePreserved(t *testing.T) {
 	assert.True(t, update("Automobiles", nil).IsVehicle, "nil must leave the flag alone")
 	assert.False(t, update("Automobiles", &no).IsVehicle)
 }
+
+func TestTagDetailAndScopedDeletion(t *testing.T) {
+	ctx := t.Context()
+	create := func(parent uuid.UUID) TagOut {
+		t.Helper()
+		data := tagFactory()
+		data.ParentID = parent
+		out, err := tRepos.Tags.Create(ctx, tGroup.ID, data)
+		require.NoError(t, err)
+		return out
+	}
+	root := create(uuid.Nil)
+	parent := create(root.ID)
+	leaf := create(parent.ID)
+	require.NotNil(t, leaf.Parent)
+	require.Equal(t, root.ID, leaf.Parent.ParentID)
+	read, err := tRepos.Tags.GetOne(ctx, tGroup.ID, leaf.ID)
+	require.NoError(t, err)
+	require.NotNil(t, read.Parent)
+	require.Equal(t, root.ID, read.Parent.ParentID)
+	require.ErrorIs(t, tRepos.Tags.DeleteByGroup(ctx, uuid.New(), parent.ID), ErrTagNotFound)
+	require.ErrorIs(t, tRepos.Tags.DeleteByGroup(ctx, tGroup.ID, uuid.New()), ErrTagNotFound)
+	require.NoError(t, tRepos.Tags.DeleteByGroup(ctx, tGroup.ID, parent.ID))
+	read, err = tRepos.Tags.GetOne(ctx, tGroup.ID, leaf.ID)
+	require.NoError(t, err)
+	require.Nil(t, read.Parent)
+	require.Equal(t, uuid.Nil, read.ParentID)
+}

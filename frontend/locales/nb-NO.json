@@ -69,6 +69,7 @@
         "invites": "Invitasjoner",
         "invites_delete_confirm": "Vil du slette denne invitasjonen?",
         "leave_collection": "Forlat samlingen",
+        "action_unavailable": "Samlingen kan ikke endres",
         "leave_confirm": "Vil du forlate denne samlingen?",
         "left_collection": "Du har forlatt samlingen.",
         "manage_collection": "Administrer samlingen",
@@ -287,6 +288,7 @@
             }
         },
         "form": {
+            "too_long_bytes": "Bruk høyst {max} byte.",
             "min_length": "minst {min}",
             "password": {
                 "toggle_show": "Vis eller skjul passord"
@@ -693,6 +695,7 @@
                 "sheet_labels": "Etikettark",
                 "continuous_labels": "Kontinuerlige ruller",
                 "die_cut_labels": "Utstansede etiketter",
+                "tape_hint": "Høyde og oppløsning er fast for tapen. Angi minste etikettlengde.",
                 "continuous_hint": "Rullen bestemmer bredden. Angi ønsket etikettlengde.",
                 "die_cut_hint": "Målene bestemmes av den valgte etikettstørrelsen.",
                 "two_color": "Svart/rød",
@@ -713,6 +716,7 @@
                 "auto_length_description": "Etiketten forlenges slik at teksten får plass. Bredden angir minste lengde."
             },
             "validation": {
+                "invalid_settings": "Kontroller malens navn, beskrivelse, dimensjoner, oppløsning og utdataformat.",
                 "name_required": "Malnavn er påkrevd"
             },
             "toast": {
@@ -738,6 +742,7 @@
                 "import_failed": "Kunne ikke importere etikettmalen"
             },
             "editor": {
+                "confirm_discard": "Forkaste ulagrede endringer i denne etikettmalen?",
                 "title": "Rediger etikettmal",
                 "toolbar": {
                     "add_text": "Legg til tekst",
@@ -774,6 +779,8 @@
                     "content": "Innholdskilde"
                 },
                 "barcode_sources": {
+                    "location_name": "Plasseringsnavn",
+                    "page_url": "URL til entitetens side",
                     "item_url": "Objektets nettadresse",
                     "location_url": "Lokasjonens nettadresse",
                     "asset_url": "Nettadresse for Asset-ID",
@@ -883,6 +890,7 @@
                 "design": "Utforming",
                 "inspector": "Egenskaper",
                 "sheet": {
+                    "invalid": "Kontroller arkdimensjoner, rader, kolonner, marger, mellomrom og utskriftsforskyvning.",
                     "columns": "Kolonner",
                     "custom_hint": "Denne malen har et egendefinert oppsett. Tilbakestill for å bruke de forhåndsinnstilte målene igjen.",
                     "disabled_hint": "Slå på for å få flere etiketter per side i PDF-filer, basert på målene til etikettarket.",
@@ -1097,6 +1105,7 @@
         "api_failure": "Kallet til serverens API mislyktes: "
     },
     "capture": {
+        "more_documents": "Last inn flere dokumenter",
         "title": "Registrer dokumenter og kilometerstand",
         "task": "Registreringstype",
         "invoice": "Faktura eller servicedokumentasjon",
@@ -2335,7 +2344,9 @@
                 "unknown_fixed_adoption_slot": "Bekreft den første faste milepælen",
                 "uncertain_measurement_chronology": "Rekkefølgen på observasjonene må gjennomgås",
                 "unmeasured_condition": "Ingen bekreftet måling etter service",
-                "condition_reported_due": "Indikatoren viser at service må utføres",
+        "missing_condition_measurement": "Målingen må kontrolleres",
+        "condition_not_due": "Indikatoren melder ikke om servicebehov",
+        "condition_reported_due": "Indikatoren viser at service må utføres",
                 "incompatible_condition_measurement": "Observasjonen bruker en annen måleenhet",
                 "condition_threshold_exceeded": "Målingen har overskredet grenseverdien",
                 "condition_threshold_reached": "Målingen har nådd grenseverdien",
@@ -2369,7 +2380,7 @@
         "create_item": "Opprett et objekt",
         "delete": {
             "bulk_preview": "Objekter med garasjehistorikk i utvalget: {count}. Arkiver dem for å beholde historikken.",
-            "preview": "Vil du slette dette objektet permanent? Dette sletter også {vehicleProfiles} kjøretøyprofiler, {garageCorrections} garasjekorrigeringer, {usageMeters} målere, {usageReadings} avlesninger, {energyEvents} fyllinger eller ladeøkter, {maintenanceEntries} vedlikeholdsoppføringer, {schedulePlans} serviceplaner, {scheduleContexts} arrangements- eller lagringsoppføringer, {scheduleConditions} tilstandsrapporter, {garageDocuments} indekserte dokumenter, {garageProvenance} kildeoppføringer, {garageCoverageTerms} garantier, {garageRenewalTerms} oppføringer om lovpålagte fornyelser, {garagePlatePeriods} skiltoppføringer, {issues} problemer, {inspectionChecklists} sjekklister for kontroll, {inspections} kontrollresultater, {restorationProjects} restaureringsprosjekter og {attachments} vedlegg. Arkiver objektet for å beholde historikken."
+            "preview": "Vil du slette dette objektet permanent? Dette sletter også {vehicleProfiles} kjøretøyprofiler, {garageCorrections} garasjekorrigeringer, {usageMeters} målere, {usageReadings} avlesninger, {energyEvents} fyllinger eller ladeøkter, {maintenanceEntries} vedlikeholdsoppføringer, {serviceAppointments} serviceavtaler, {schedulePlans} serviceplaner, {scheduleContexts} arrangements- eller lagringsoppføringer, {scheduleConditions} tilstandsrapporter, {garageDocuments} indekserte dokumenter, {garageProvenance} kildeoppføringer, {garageCoverageTerms} garantier, {garageRenewalTerms} oppføringer om lovpålagte fornyelser, {garagePlatePeriods} skiltoppføringer, {issues} problemer, {inspectionChecklists} sjekklister for kontroll, {inspections} kontrollresultater, {restorationProjects} restaureringsprosjekter og {attachments} vedlegg. Arkiver objektet for å beholde historikken."
         },
         "usage": {
             "title": "Bruk",
@@ -3025,6 +3036,7 @@
     "languages.en@pirate": "Engelsk (pirat)",
     "languages.sr-RS": "Serbisk (Serbia)",
     "locations": {
+        "list_value": "Verdi for viste gjenstander",
         "child_locations": "Underlokasjoner",
         "collapse_tree": "Skjul alle underlokasjoner",
         "expand_tree": "Vis alle underlokasjoner",
@@ -3045,7 +3057,9 @@
         "quick_print_success": "Etiketten er sendt til skriveren",
         "quick_print_failed": "Kunne ikke skrive ut etiketten",
         "hide_empty": "Skjul tomme lokasjoner",
-        "no_matches": "Ingen lokasjoner samsvarer med søket",
+        "load_failed": "Kunne ikke laste vedleggsdetaljer.",
+    "refresh_after_save_failed": "Endringene ble lagret, men vedleggslisten kunne ikke oppdateres.",
+    "no_matches": "Ingen lokasjoner samsvarer med søket",
         "search": "Søk i lokasjoner"
     },
     "maintenance": {
@@ -3063,6 +3077,9 @@
             "new": "Ny"
         },
         "modal": {
+            "estimated_cost": "Anslått kostnad",
+            "actual_cost": "Faktisk kostnad",
+            "legacy_cost": "Tidligere kostnad",
             "completed_date": "Fullføringsdato",
             "cost": "Kostnad",
             "delete_confirmation": "Vil du slette denne oppføringen?",
@@ -3140,6 +3157,7 @@
             "refresh": "Oppdater mellomlagrede data",
             "refreshed": "Mellomlagrede data er oppdatert.",
             "refresh_partial": "Kunne ikke oppdatere {failed} av {total}.",
+            "refresh_failed": "Kunne ikke oppdatere mellomlagrede data.",
             "clear": "Slett mellomlagrede inventardata",
             "clear_confirm": "Vil du fjerne alle mellomlagrede inventardata fra denne enheten? Du forblir logget inn og beholder innstillingene dine.",
             "cleared": "Mellomlagrede inventardata er slettet.",
@@ -3434,6 +3452,8 @@
             "account_deleted": "Kontoen din er slettet.",
             "api_key_created": "API-nøkkelen er opprettet.",
             "api_key_deleted": "API-nøkkelen er tilbakekalt.",
+            "failed_api_key_load": "Kunne ikke laste API-nøkler.",
+            "api_key_invalid_expiry": "Velg en gyldig utløpsdato.",
             "failed_api_key_create": "Kunne ikke opprette API-nøkkelen.",
             "failed_api_key_delete": "Kunne ikke tilbakekalle API-nøkkelen.",
             "failed_change_password": "Kunne ikke endre passordet.",
@@ -3579,6 +3599,8 @@
         "unsupported": "Nettleseren støtter ikke AR-skanning"
     },
     "tags": {
+        "name_required": "Skriv inn et etikettnavn.",
+        "ancestors": "Overordnede etiketter",
         "no_results": "Fant ingen merkelapper",
         "tag_delete_confirm": "Er du sikker på at du vil slette denne merkelappen? Handlingen kan ikke angres.",
         "toast": {
@@ -3822,6 +3844,8 @@
         "window_days": "{days} dager"
     },
     "garage_wheels": {
+        "marking_length": "Hjulmerking kan ikke overstige 80 byte.",
+        "invalid_manufactured_date": "Angi en produksjonsdato mellom 1800 og i dag.",
         "title": "Hjul og dekk",
         "item_kind": "Objekttype",
         "edit_specs": "Rediger spesifikasjoner",
@@ -3940,6 +3964,10 @@
         }
     },
     "garage_parts": {
+        "no_host_roles": "Dette objektet har ingen tilgjengelige utstyrsroller.",
+      "inventory_load_failed": "Kunne ikke laste lagergjenstander.",
+      "history_load_failed": "Kunne ikke laste installasjonshistorikken.",
+      "choose_valid_part": "Velg en gyldig del for hver installasjonsendring.",
         "title": "Komponenter",
         "parts_and_supplies": "Deler og forbruksmateriell",
         "find_inventory": "Søk i inventaret",
@@ -4161,6 +4189,7 @@
             "historical": "Historisk oppføring"
         },
         "warnings": {
+            "annual_date_exclusions": "Kostnader med datoer som strekker seg over flere år, er med i periodetotalen, men utelatt fra årsoversikten.",
             "partial_period": "Velg et datointervall som slutter i dag eller tidligere for å avgrense perioden.",
             "ownership_period_gap": "Den valgte perioden går utenfor de kjente eierdatoene.",
             "usage_gap": "Sammenlignbar, bekreftet bruk ved begge ender av perioden er ikke tilgjengelig.",
@@ -4252,6 +4281,11 @@
         }
     },
     "service_log": {
+      "invalid_no_charge_prices": "Et kostnadsfritt besøk kan ikke ha en linjepris ulik null.",
+      "invalid_operation_fields": "Bruk opptil 25 felt og angi minst ett valg for hvert valgfelt.",
+      "invalid_package_steps": "Velg kompatible operasjoner og angi 1 til 25 enheter per trinn, opptil 100 enheter totalt.",
+      "invalid_reading_order": "Angi en avlesningsrekkefølge mellom 1 og 1 000 000.",
+      "invalid_history_date": "Angi en gyldig historisk dato eller et stigende datointervall.",
         "field_labels": {
             "window_film": {
                 "install": {

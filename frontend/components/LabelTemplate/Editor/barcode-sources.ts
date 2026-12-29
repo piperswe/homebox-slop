@@ -1,4 +1,4 @@
-import { LabelmakerContentType, type LabelmakerBarcodeFormatInfo } from "~~/lib/api/types/data-contracts";
+import { LabelmakerContentType, type LabelmakerBarcodeFormatInfo } from "../../../lib/api/types/data-contracts";
 
 /**
  * Content type compatibility between a barcode symbology and the data it encodes:
@@ -18,15 +18,17 @@ export const FIXED_VALUE_SOURCE = "__fixed__";
 // Items and locations are both entities and share every field. Only the page
 // links differ, so they are listed separately.
 export const entityBarcodeContentSources: BarcodeContentSource[] = [
-  { value: "asset_id", labelKey: "asset_id", contentType: "alphanumeric" },
+  { value: "asset_id", labelKey: "asset_id", contentType: "numeric" },
   { value: "serial_number", labelKey: "serial_number", contentType: "alphanumeric" },
   { value: "model_number", labelKey: "model_number", contentType: "alphanumeric" },
   { value: "name", labelKey: "name", contentType: "alphanumeric" },
+  { value: "location_name", labelKey: "location_name", contentType: "alphanumeric" },
   { value: "location_path", labelKey: "location_path", contentType: "any" },
   { value: "id", labelKey: "id", contentType: "any" },
 ];
 
 export const linkBarcodeContentSources: BarcodeContentSource[] = [
+  { value: "url", labelKey: "page_url", contentType: "any" },
   { value: "item_url", labelKey: "item_url", contentType: "any" },
   { value: "location_url", labelKey: "location_url", contentType: "any" },
   { value: "asset_url", labelKey: "asset_url", contentType: "any" },
@@ -36,10 +38,8 @@ const allSources = [...entityBarcodeContentSources, ...linkBarcodeContentSources
 
 // Names saved by templates from before the lists were merged; the renderer still resolves them
 const legacySources: Record<string, string> = {
-  location_name: "name",
   item_name: "name",
   path: "location_path",
-  url: "item_url",
 };
 
 const knownSourceValues = new Set([...allSources.map(s => s.value), ...Object.keys(legacySources)]);
@@ -88,13 +88,34 @@ export function estimateLinearModules(format: string, content: string): number |
   if (n === 0) return null;
   switch (format) {
     case "code128": {
-      // Start, check and stop take 35 modules; each character 11, or 11 per pair of digits (code set C).
-      const symbols = /^\d+$/.test(content) ? Math.ceil(n / 2) : n;
+      // These are the printable characters accepted by the encoder's B table.
+      if ([...content].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) > 127)) return null;
+      let symbols = 0;
+      let inCodeC = false;
+      // The renderer enters code C for four leading digits and stays there
+      // for each subsequent pair. A trailing odd digit needs a switch to B.
+      for (const run of content.match(/\d+|\D+/g) ?? []) {
+        const usesCodeC = /^\d/.test(run) && run.length >= 4;
+        if (usesCodeC) {
+          if (symbols) symbols++;
+          symbols += Math.floor(run.length / 2);
+          if (run.length % 2) symbols += 2;
+          inCodeC = run.length % 2 === 0;
+        } else {
+          if (inCodeC) symbols++;
+          symbols += run.length;
+          inCodeC = false;
+        }
+      }
       return 35 + 11 * symbols;
     }
-    case "code39":
-      // 15 modules per character plus a 1-module gap; start and stop characters included.
-      return 16 * (n + 2) - 1;
+    case "code39": {
+      if ([...content].some(char => char.charCodeAt(0) > 127)) return null;
+      // Full ASCII expands non-native characters. The renderer omits the
+      // optional check symbol so scanners preserve asset IDs verbatim.
+      const expanded = [...content].reduce((length, char) => length + (/^[A-Z0-9 .-]$/.test(char) ? 1 : 2), 0);
+      return 13 * (expanded + 2) - 1;
+    }
     case "ean13":
     case "upca":
       return 95;
@@ -111,8 +132,8 @@ export function sampleContentForSource(source: string): string {
   const uuid = "00000000-0000-0000-0000-000000000000";
   switch (source) {
     case "item_url":
-    case "url":
       return `${origin}/item/${uuid}`;
+    case "url":
     case "location_url":
       return `${origin}/location/${uuid}`;
     case "asset_url":
@@ -126,8 +147,9 @@ export function sampleContentForSource(source: string): string {
       return "ABC-12345678";
     case "name":
     case "item_name":
-    case "location_name":
       return "Garage shelf";
+    case "location_name":
+      return "Garage";
     case "location_path":
     case "path":
       return "Garage > Shelf B > Box 3";
@@ -146,7 +168,7 @@ export const MIN_DOTS_PER_MODULE = 2;
  */
 export function dotsPerModule(format: string, content: string, widthPx: number, dpi: number): number | null {
   const modules = estimateLinearModules(format, content);
-  if (!modules || widthPx <= 0 || dpi <= 0) return null;
-  const dots = (widthPx * dpi) / 96;
+  if (!modules || !Number.isFinite(widthPx) || !Number.isFinite(dpi) || widthPx <= 0 || dpi <= 0) return null;
+  const dots = Math.trunc((widthPx * dpi) / 96);
   return dots / modules;
 }

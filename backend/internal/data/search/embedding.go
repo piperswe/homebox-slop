@@ -22,6 +22,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/searchfold"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/textutils"
 )
@@ -316,9 +317,6 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 			e.regionProvider = embed.NewHTTPRegionProvider(cfg)
 		}
 	}
-	if e.experimental && e.lexicalWeight == 0 && e.semanticWeight == 0 {
-		e.lexicalWeight, e.semanticWeight = 1.2, 1
-	}
 
 	if bus != nil {
 		onMutation := func(data any) {
@@ -471,7 +469,18 @@ func (e *EmbeddingEngine) Rank(ctx context.Context, gid uuid.UUID, query string)
 	}
 
 	combinedPred := entity.Or(vectorPred, dbPred)
-	ranked := e.buildTieredRanking(ctx, gid, trimmed, groupCache, qvec, vecIDs, dbPred)
+	var exactIDs []uuid.UUID
+	if exactPred := e.exactMatchPredicate(ctx, gid, trimmed); exactPred != nil {
+		combinedPred = entity.Or(exactPred, combinedPred)
+		exact, err := e.db.Entity.Query().Where(exactPred).
+			Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).Limit(e.maxHits).IDs(ctx)
+		if err != nil {
+			log.Warn().Err(err).Msg("embedding search: exact match lookup failed")
+		} else {
+			exactIDs = exact
+		}
+	}
+	ranked := e.buildTieredRanking(ctx, gid, groupCache, qvec, exactIDs, vecIDs, dbPred)
 	return combinedPred, ranked, nil
 }
 
@@ -511,21 +520,14 @@ func (e *EmbeddingEngine) scoreGroupVectors(groupCache *cachedGroup, qvec []floa
 //  1. Exact matches on name, model_number, or serial_number.
 //  2. Semantic vector hits sorted by descending cosine similarity.
 //  3. Remaining keyword-only hits scored by cached vector similarity.
-func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID, trimmed string, groupCache *cachedGroup, qvec []float32, vecIDs []uuid.UUID, dbPred predicate.Entity) []uuid.UUID {
-	seen := make(map[uuid.UUID]struct{}, len(vecIDs)+32)
-	ranked := make([]uuid.UUID, 0, len(vecIDs)+32)
+func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID, groupCache *cachedGroup, qvec []float32, exactIDs, vecIDs []uuid.UUID, dbPred predicate.Entity) []uuid.UUID {
+	seen := make(map[uuid.UUID]struct{}, len(vecIDs)+len(exactIDs)+32)
+	ranked := make([]uuid.UUID, 0, len(vecIDs)+len(exactIDs)+32)
 
 	// Tier 1: exact (case/accent-insensitive) matches on name, model_number, or serial_number.
-	exactIDs, exactErr := e.findExactMatches(ctx, gid, trimmed)
-	if exactErr != nil {
-		log.Warn().Err(exactErr).Msg("embedding search: exact match lookup failed")
-	} else {
-		for _, id := range exactIDs {
-			if _, ok := seen[id]; !ok {
-				seen[id] = struct{}{}
-				ranked = append(ranked, id)
-			}
-		}
+	for _, id := range exactIDs {
+		seen[id] = struct{}{}
+		ranked = append(ranked, id)
 	}
 
 	// Tier 2: semantic vector hits sorted by descending cosine similarity.
@@ -534,6 +536,10 @@ func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID,
 			seen[id] = struct{}{}
 			ranked = append(ranked, id)
 		}
+	}
+
+	if len(ranked) >= e.maxHits {
+		return ranked[:e.maxHits]
 	}
 
 	// Tier 3: score all eligible keyword-only candidates before applying maxHits.
@@ -580,14 +586,28 @@ func (e *EmbeddingEngine) buildTieredRanking(ctx context.Context, gid uuid.UUID,
 	return ranked
 }
 
-func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, query string) ([]uuid.UUID, error) {
-	folded := textutils.Fold(strings.TrimSpace(query))
+func (e *EmbeddingEngine) exactMatchPredicate(ctx context.Context, gid uuid.UUID, query string) predicate.Entity {
+	query = strings.TrimSpace(query)
+	if strings.HasPrefix(query, `"`) {
+		if tokens := Tokenize(query); len(tokens) == 1 {
+			query = strings.TrimSpace(tokens[0])
+		}
+	}
+	folded := textutils.Fold(query)
 	if folded == "" {
-		return nil, nil
+		return nil
 	}
 
+	storedFolds := e.fallback.usesStoredFolds(ctx)
 	eqFold := func(col string) func(*entsql.Selector) {
 		return func(s *entsql.Selector) {
+			if storedFolds {
+				s.Where(entsql.P(func(b *entsql.Builder) {
+					postgresFoldedText(b, s.C(searchfold.Column(col)))
+					b.WriteString(" = ").Arg(folded)
+				}))
+				return
+			}
 			if e.dialect == dialect.Postgres {
 				unaccent := e.fallback.unaccentAvailable(ctx)
 				s.Where(entsql.P(func(b *entsql.Builder) {
@@ -605,17 +625,14 @@ func (e *EmbeddingEngine) findExactMatches(ctx context.Context, gid uuid.UUID, q
 		}
 	}
 
-	return e.db.Entity.Query().
-		Where(
-			entity.HasGroupWith(group.ID(gid)),
-			entity.Or(
-				predicate.Entity(eqFold(entity.FieldName)),
-				predicate.Entity(eqFold(entity.FieldModelNumber)),
-				predicate.Entity(eqFold(entity.FieldSerialNumber)),
-			),
-		).
-		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
-		IDs(ctx)
+	return entity.And(
+		entity.HasGroupWith(group.ID(gid)),
+		entity.Or(
+			predicate.Entity(eqFold(entity.FieldName)),
+			predicate.Entity(eqFold(entity.FieldModelNumber)),
+			predicate.Entity(eqFold(entity.FieldSerialNumber)),
+		),
+	)
 }
 
 // --- Indexing worker ---------------------------------------------------------
@@ -1447,7 +1464,7 @@ func buildLocationPath(row *ent.Entity, byID map[uuid.UUID]*ent.Entity, skipRoot
 		if next == nil {
 			break
 		}
-		if skipRoot && next.Edges.Parent == nil {
+		if skipRoot && next.Edges.Parent == nil && next.Edges.Location == nil {
 			break
 		}
 		if next.Edges.EntityType != nil && next.Edges.EntityType.IsLocation {

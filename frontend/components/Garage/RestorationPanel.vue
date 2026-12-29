@@ -5,6 +5,7 @@
   import IssueEvidencePicker from "~/components/Garage/IssueEvidencePicker.vue";
   import WorkDocumentLinks from "~/components/Garage/WorkDocumentLinks.vue";
   import type {
+    CurrenciesCurrency,
     EntitySummary,
     IssueSummary,
     ItemAttachment,
@@ -17,13 +18,29 @@
   } from "~/lib/api/types/data-contracts";
   import { decimalAmount, formattedServiceAmount, minorUnits } from "~/lib/garage-service";
   import { usageDate } from "~/lib/garage-usage";
+  import { utf8Length } from "~/lib/utils";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; currency: string }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
-  const { run, busy, error } = useGarageRecordScope(props.groupId);
   const group = props.groupId;
   const item = props.itemId;
+  const { tenant, session, readOnly } = useGarageContext();
+  const { run, busy: saving, error } = useGarageRecordScope(group);
+  const listing = useGarageRecordScope(group);
+  const reading = useGarageRecordScope(group);
+  const choices = useGarageRecordScope(group);
+  const busy = computed(() => saving.value || listing.busy.value || reading.busy.value);
+  const registry = shallowRef<CurrenciesCurrency[]>([]);
+  const currencyError = ref(false);
+  const attachmentError = ref(false);
+  const searchErrors = reactive({ part: false, location: false });
+  const validationError = ref("");
+  const maxTasks = 100;
+  let detailRequest = 0;
+  let currencyRequest = 0;
+  let attachmentRequest: AbortController | undefined;
+  const searches: Partial<Record<"part" | "location", AbortController>> = {};
   const statuses = ["planned", "active", "blocked", "completed"];
   const phases = ["teardown", "storage", "sourcing", "work", "reassembly", "verification"];
   const data = shallowRef<RestorationProjectsPage>();
@@ -49,41 +66,104 @@
   );
   const taskCurrency = computed(() => taskRecord.value?.planningCurrency || props.currency);
 
+  const projectExponent = computed(() => exponent(projectCurrency.value));
+  const taskExponent = computed(() => exponent(taskCurrency.value));
+  const taskLimitReached = computed(() => (current.value?.tasks.length ?? 0) >= maxTasks);
+  const currencyAvailable = computed(() => exponent(props.currency) !== undefined);
+
   function exponent(code: string) {
-    return /^[A-Za-z]{3}$/.test(code)
-      ? (new Intl.NumberFormat(locale.value, { style: "currency", currency: code }).resolvedOptions()
-          .maximumFractionDigits ?? 2)
-      : 2;
+    return registry.value.find(row => row.code.toLowerCase() === code.toLowerCase())?.decimals;
   }
 
   function amount(value: number, currency: string) {
-    return formattedServiceAmount(value, exponent(currency), currency, locale.value);
+    const precision = exponent(currency);
+    return precision === undefined
+      ? t("garage.issues.currency_unavailable", { currency })
+      : formattedServiceAmount(value, precision, currency, locale.value);
+  }
+
+  function scopeIsCurrent(user: typeof session.value) {
+    return (
+      !!user &&
+      tenant.value === group &&
+      session.value === user &&
+      props.groupId === group &&
+      props.itemId === item &&
+      !readOnly.value
+    );
+  }
+
+  async function loadCurrencies() {
+    const user = session.value;
+    if (!scopeIsCurrent(user)) return;
+    const request = ++currencyRequest;
+    const active = () => request === currencyRequest && scopeIsCurrent(user);
+    currencyError.value = false;
+    try {
+      const result = await api.group.currencies();
+      if (!active()) return;
+      if (result.error) currencyError.value = true;
+      else registry.value = result.data;
+    } catch {
+      if (active()) currencyError.value = true;
+    }
   }
 
   async function load(cursor?: string | null) {
-    const page = await run(signal => api.garage.restorationProjects(group, item, cursor ? { cursor } : {}, signal));
+    const page = await listing.run(signal =>
+      api.garage.restorationProjects(group, item, cursor ? { cursor } : {}, signal)
+    );
     if (page) data.value = { ...page, projects: [...(cursor ? (data.value?.projects ?? []) : []), ...page.projects] };
   }
-  onMounted(() => void load());
+
+  function cancelTaskReads() {
+    attachmentRequest?.abort();
+    searches.part?.abort();
+    searches.location?.abort();
+  }
+
+  onMounted(() => void Promise.all([load(), loadCurrencies()]));
+  onScopeDispose(() => {
+    cancelTaskReads();
+    currencyRequest++;
+  });
+  watch([tenant, session, readOnly], () => {
+    close();
+    currencyRequest++;
+    selected.value = "";
+    current.value = undefined;
+    data.value = undefined;
+    registry.value = [];
+    if (scopeIsCurrent(session.value)) void Promise.all([load(), loadCurrencies()]);
+  });
 
   function close() {
+    cancelTaskReads();
     project.value = undefined;
     task.value = undefined;
     taskRecord.value = undefined;
     error.value = "";
+    validationError.value = "";
+  }
+
+  async function readProject(id: string) {
+    const ticket = ++detailRequest;
+    const record = await reading.run(signal => api.garage.restorationProject(group, item, id, {}, signal));
+    if (record && ticket === detailRequest && selected.value === id) current.value = record;
   }
 
   async function select(id: string) {
     close();
     selected.value = id;
     current.value = undefined;
-    const record = await run(signal => api.garage.restorationProject(group, item, id, {}, signal));
-    if (record && selected.value === id) current.value = record;
+    await readProject(id);
   }
 
   function editProject(row?: RestorationProjectView) {
+    const precision = exponent(row?.budgetCurrency || props.currency);
+    if (precision === undefined) return;
     close();
-    budget.value = decimalAmount(row?.budgetMinor, exponent(row?.budgetCurrency || props.currency));
+    budget.value = decimalAmount(row?.budgetMinor, precision);
     project.value = {
       expectedRevision: row?.revision ?? 0,
       name: row?.name ?? "",
@@ -94,38 +174,67 @@
   }
 
   async function loadVisits(cursor?: string) {
-    const page = await run(signal => api.garage.serviceHistory(group, item, cursor ? { cursor } : {}, signal));
-    if (!page) return;
+    const requestKey = task.value?.requestKey;
+    const page = await choices.run(signal => api.garage.serviceHistory(group, item, cursor ? { cursor } : {}, signal));
+    if (!page || requestKey !== task.value?.requestKey) return;
     visits.value = [...(cursor ? visits.value : []), ...page.visits];
     visitCursor.value = page.nextVisit ?? undefined;
   }
 
   async function loadIssues(cursor?: string) {
-    const page = await run(signal => api.garage.issues(group, item, cursor ? { cursor } : {}, signal));
-    if (!page) return;
+    const requestKey = task.value?.requestKey;
+    const page = await choices.run(signal => api.garage.issues(group, item, cursor ? { cursor } : {}, signal));
+    if (!page || requestKey !== task.value?.requestKey) return;
     issues.value = [...(cursor ? issues.value : []), ...page.issues];
     issueCursor.value = page.nextCursor ?? undefined;
   }
 
   async function searchInventory(location: boolean) {
-    const page = await run(() =>
-      api.items.getAll(
-        {
-          q: location ? locationQuery.value : partQuery.value,
-          pageSize: 35,
-          live: 1,
-          isLocation: location,
-          includeArchived: true,
-        },
-        group
-      )
-    );
-    if (!page) return;
-    if (location) locations.value = page.items;
-    else parts.value = page.items.filter(row => row.id !== item);
+    const user = session.value;
+    const requestKey = task.value?.requestKey;
+    if (!requestKey || !scopeIsCurrent(user) || saving.value) return;
+    const key = location ? "location" : "part";
+    const query = location ? locationQuery : partQuery;
+    const text = query.value;
+    searches[key]?.abort();
+    const request = new AbortController();
+    searches[key] = request;
+    const active = () =>
+      !request.signal.aborted && scopeIsCurrent(user) && requestKey === task.value?.requestKey && query.value === text;
+    searchErrors[key] = false;
+    try {
+      const result = await api.items.getAll(
+        { q: text, pageSize: 35, live: 1, isLocation: location, includeArchived: true },
+        group,
+        request.signal
+      );
+      if (!active()) return;
+      if (result.error || result.fromCache) searchErrors[key] = true;
+      else if (location) locations.value = result.data.items;
+      else parts.value = result.data.items.filter(row => row.id !== item);
+    } catch {
+      if (active()) searchErrors[key] = true;
+    }
+  }
+
+  async function loadAttachments(requestKey: string) {
+    const user = session.value;
+    const request = new AbortController();
+    attachmentRequest = request;
+    const active = () => !request.signal.aborted && scopeIsCurrent(user) && requestKey === task.value?.requestKey;
+    try {
+      const result = await api.items.getLive(item, group, request.signal);
+      if (!active()) return;
+      if (result.error || result.fromCache || result.data.id !== item) attachmentError.value = true;
+      else attachments.value = result.data.attachments ?? [];
+    } catch {
+      if (active()) attachmentError.value = true;
+    }
   }
 
   async function editTask(row?: RestorationTaskView) {
+    const precision = exponent(row?.planningCurrency || props.currency);
+    if ((!row && taskLimitReached.value) || precision === undefined) return;
     close();
     taskRecord.value = row;
     task.value = {
@@ -147,22 +256,51 @@
       privateNotes: row?.privateNotes ?? "",
       evidence: [...(row?.evidence ?? [])],
     };
-    estimate.value = decimalAmount(row?.estimateMinor, exponent(taskCurrency.value));
-    commitment.value = decimalAmount(row?.commitmentMinor, exponent(taskCurrency.value));
+    estimate.value = decimalAmount(row?.estimateMinor, precision);
+    commitment.value = decimalAmount(row?.commitmentMinor, precision);
     partQuery.value = "";
     locationQuery.value = "";
-    const original = await run(() => api.items.getLive(item, group));
-    if (original) attachments.value = original.attachments ?? [];
-    await Promise.all([loadVisits(), loadIssues(), searchInventory(false), searchInventory(true)]);
+    parts.value = [];
+    locations.value = [];
+    visits.value = [];
+    issues.value = [];
+    visitCursor.value = undefined;
+    issueCursor.value = undefined;
+    attachments.value = [];
+    attachmentError.value = false;
+    await Promise.all([
+      loadAttachments(task.value.requestKey),
+      loadVisits(),
+      loadIssues(),
+      searchInventory(false),
+      searchInventory(true),
+    ]);
+  }
+
+  function validateText(fields: [string, string | null | undefined, number][]) {
+    const invalid = fields.find(([, value, limit]) => utf8Length(value?.trim() ?? "") > limit);
+    validationError.value = invalid
+      ? t("garage.issues.text_byte_limit", { field: t(invalid[0]), count: invalid[2] })
+      : "";
+    return !invalid;
   }
 
   async function save() {
-    if (!props.canWrite || busy.value) return;
+    if (!props.canWrite || saving.value || !scopeIsCurrent(session.value)) return;
     try {
       if (project.value) {
+        const precision = projectExponent.value;
+        if (
+          precision === undefined ||
+          !validateText([
+            ["garage.issues.project_name", project.value.name, 200],
+            ["garage.issues.private_notes", project.value.privateNotes, 4000],
+          ])
+        )
+          return;
         const input = {
           ...project.value,
-          budgetMinor: minorUnits(budget.value, exponent(projectCurrency.value), locale.value),
+          budgetMinor: minorUnits(budget.value, precision, locale.value),
         };
         const result = await run(signal =>
           api.garage.saveRestorationProject(
@@ -173,20 +311,36 @@
             signal
           )
         );
-        if (result) {
-          await load();
-          await select(result.id);
+        if (result && input.requestKey === project.value?.requestKey) {
+          await Promise.all([load(), select(result.id)]);
         }
       } else if (task.value) {
+        const precision = taskExponent.value;
+        if (
+          (!taskRecord.value && taskLimitReached.value) ||
+          precision === undefined ||
+          !validateText([
+            ["garage.issues.task_name", task.value.name, 200],
+            ["garage.issues.task_field.storageLabel", task.value.storageLabel, 200],
+            ["garage.issues.task_field.partWanted", task.value.partWanted, 200],
+            ["garage.issues.task_field.sourcing", task.value.sourcing, 600],
+            ["garage.issues.task_field.reversal", task.value.reversal, 4000],
+            ["garage.issues.private_notes", task.value.privateNotes, 4000],
+          ])
+        )
+          return;
         const input = {
           ...task.value,
-          estimateMinor: minorUnits(estimate.value, exponent(taskCurrency.value), locale.value),
-          commitmentMinor: minorUnits(commitment.value, exponent(taskCurrency.value), locale.value),
+          estimateMinor: minorUnits(estimate.value, precision, locale.value),
+          commitmentMinor: minorUnits(commitment.value, precision, locale.value),
         };
         const result = await run(signal =>
           api.garage.saveRestorationTask(group, item, selected.value, taskRecord.value?.id, input, signal)
         );
-        if (result) await select(selected.value);
+        if (result && input.requestKey === task.value?.requestKey) {
+          close();
+          await readProject(selected.value);
+        }
       }
     } catch {
       error.value = t("garage.issues.invalid_amount");
@@ -200,11 +354,17 @@
       <p v-if="data && !data.projects.length" class="text-sm text-muted-foreground">
         {{ $t("garage.issues.no_projects") }}
       </p>
-      <Button v-if="canWrite" :disabled="busy" type="button" @click="editProject()">{{
+      <Button v-if="canWrite" :disabled="busy || !currencyAvailable" type="button" @click="editProject()">{{
         $t("garage.issues.new_project")
       }}</Button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="listing.error.value" role="alert">{{ listing.error.value }}</p>
+    <p v-if="reading.error.value" role="alert">{{ reading.error.value }}</p>
+    <div v-if="currencyError" class="flex items-center gap-2">
+      <p role="alert">{{ t("garage.issues.currency_unavailable", { currency }) }}</p>
+      <Button type="button" variant="outline" @click="loadCurrencies">{{ t("global.retry") }}</Button>
+    </div>
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <ul v-if="data?.projects.length" class="space-y-2">
       <li
@@ -224,6 +384,9 @@
         <span class="text-sm">{{ $t(`garage.issues.project_status.${entry.status}`) }}</span>
       </li>
     </ul>
+    <Button v-if="listing.error.value" type="button" variant="outline" :disabled="busy" @click="load()">{{
+      t("global.retry")
+    }}</Button>
     <Button v-if="data?.nextCursor" type="button" variant="outline" :disabled="busy" @click="load(data.nextCursor)">{{
       $t("garage.load_more")
     }}</Button>
@@ -239,22 +402,33 @@
       </p>
       <p v-if="current.privateNotes" class="whitespace-pre-wrap break-words text-sm">{{ current.privateNotes }}</p>
       <div v-if="canWrite" class="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" :disabled="busy" @click="editProject(current)">{{
-          $t("global.edit")
-        }}</Button>
-        <Button type="button" variant="outline" :disabled="busy" @click="editTask()">{{
-          $t("garage.issues.add_task")
-        }}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="busy || exponent(current.budgetCurrency || currency) === undefined"
+          @click="editProject(current)"
+          >{{ $t("global.edit") }}</Button
+        >
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="busy || !currencyAvailable || taskLimitReached"
+          @click="editTask()"
+          >{{ $t("garage.issues.add_task") }}</Button
+        >
       </div>
+      <p v-if="canWrite && taskLimitReached" class="text-sm text-muted-foreground">
+        {{ t("garage.issues.task_limit", { count: maxTasks }) }}
+      </p>
       <WorkDocumentLinks
         :key="current.id"
         :group-id="group"
         :item-id="item"
         :owner-id="current.id"
-        :can-write="canWrite"
+        :can-write="canWrite && !saving"
         :links="current.documents"
         owner="restoration-projects"
-        @changed="select(current.id)"
+        @changed="readProject(current.id)"
       />
       <p v-if="!current.tasks.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.no_tasks") }}</p>
       <ol class="space-y-3">
@@ -266,7 +440,7 @@
               type="button"
               variant="outline"
               size="sm"
-              :disabled="busy"
+              :disabled="busy || exponent(entry.planningCurrency || currency) === undefined"
               @click="editTask(entry)"
               >{{ $t("garage.issues.edit_task") }}</Button
             >
@@ -318,6 +492,8 @@
     </article>
 
     <form v-if="canWrite && (project || task)" class="space-y-3 rounded-md border p-3" @submit.prevent="save">
+      <p v-if="validationError" role="alert">{{ validationError }}</p>
+      <p v-if="task && choices.error.value" role="alert">{{ choices.error.value }}</p>
       <div v-if="project" class="grid gap-3 sm:grid-cols-2">
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.project_name") }} <Input v-model="project.name" required maxlength="200"
@@ -463,6 +639,7 @@
             <Button type="button" size="sm" variant="outline" :disabled="busy" @click="searchInventory(false)">{{
               $t("global.search")
             }}</Button>
+            <p v-if="searchErrors.part" role="alert">{{ t("garage.issues.request_error") }}</p>
             <label class="grid gap-1 text-sm"
               >{{ $t("garage.issues.inventory_part") }}
               <select v-model="task.partId" class="h-9 rounded-md border bg-background px-2">
@@ -482,6 +659,7 @@
             <Button type="button" size="sm" variant="outline" :disabled="busy" @click="searchInventory(true)">{{
               $t("global.search")
             }}</Button>
+            <p v-if="searchErrors.location" role="alert">{{ t("garage.issues.request_error") }}</p>
             <label class="grid gap-1 text-sm"
               >{{ $t("global.location") }}
               <select v-model="task.locationId" class="h-9 rounded-md border bg-background px-2">
@@ -499,6 +677,7 @@
             </label>
           </div>
         </div>
+        <p v-if="attachmentError" role="alert">{{ t("garage.issues.attachments_unavailable") }}</p>
         <IssueEvidencePicker
           v-model="task.evidence"
           :record-key="task.requestKey"

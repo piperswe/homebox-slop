@@ -462,13 +462,16 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 			Name:        "items_maintenance_create",
 			Description: "Add a maintenance entry to an item.",
 			Write:       true,
+			StrictNulls: true,
 			InputSchema: schemaObj(map[string]any{
-				"id":            propSafeID("Entity UUID"),
-				"name":          propStr(""),
-				keyDescription:  propStr(""),
-				"cost":          propNum(""),
-				"scheduledDate": propStr("YYYY-MM-DD"),
-				"completedDate": propStr("YYYY-MM-DD"),
+				"id":                     propSafeID("Entity UUID"),
+				"name":                   propStr(""),
+				keyDescription:           propStr(""),
+				"cost":                   propNum("Legacy amount in the collection currency"),
+				maintenanceEstimatedCost: propNullableNum("Planned estimate in the collection currency"),
+				maintenanceActualCost:    propNullableNum("Actual expense in the collection currency, including zero"),
+				"scheduledDate":          propStr("YYYY-MM-DD"),
+				maintenanceCompletedDate: propStr("YYYY-MM-DD"),
 			}, "id", "name"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				sc, err := authContext(ctx)

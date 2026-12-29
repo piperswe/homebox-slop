@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -441,4 +442,84 @@ func TestWorkloadIdentityExactNumericClaimConditions(t *testing.T) {
 			}
 		})
 	}
+}
+
+type issuerDiscoveryTransport func(*http.Request) (*http.Response, error)
+
+func (transport issuerDiscoveryTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return transport(request)
+}
+
+func TestWorkloadIdentityDiscoveryIsolatedPerIssuer(t *testing.T) {
+	slow := testidp.New(t)
+	fast := testidp.New(t)
+	svc := newWorkloadIdentityTest(t, slow.Issuer(), fast.Issuer())
+	fastCred := createTestCredential(t, svc, fast.Issuer(), nil)
+	fastToken := fast.Token(t, nil)
+	slowCred := createTestCredential(t, svc, slow.Issuer(), nil)
+	slowToken := slow.Token(t, nil)
+
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var released sync.Once
+	releaseDiscovery := func() { released.Do(func() { close(release) }) }
+	defer releaseDiscovery()
+	var hits atomic.Int64
+	svc.client.Transport = issuerDiscoveryTransport(func(req *http.Request) (*http.Response, error) {
+		if strings.HasPrefix(req.URL.String(), slow.Issuer()+"/.well-known/") {
+			if hits.Add(1) == 1 {
+				close(started)
+			}
+			select {
+			case <-release:
+			case <-req.Context().Done():
+				return nil, req.Context().Err()
+			}
+		}
+		return http.DefaultTransport.RoundTrip(req)
+	})
+
+	initiator, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	first := make(chan error, 1)
+	go func() {
+		_, err := svc.provider(initiator, slow.Issuer())
+		first <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("slow fixture discovery did not start")
+	}
+
+	waiter, stopWaiting := context.WithCancel(t.Context())
+	defer stopWaiting()
+	second := make(chan error, 1)
+	go func() {
+		_, err := svc.provider(waiter, slow.Issuer())
+		second <- err
+	}()
+	cancel()
+	stopWaiting()
+	for _, result := range []chan error{first, second} {
+		select {
+		case err := <-result:
+			require.ErrorIs(t, err, context.Canceled)
+		case <-time.After(3 * time.Second):
+			t.Fatal("canceling a waiter blocked on discovery")
+		}
+	}
+
+	for range 2 {
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		_, err := svc.Exchange(ctx, fastCred.ID, fastToken)
+		cancel()
+		require.NoError(t, err)
+	}
+	require.Equal(t, int64(1), fast.DiscoveryHits.Load())
+	releaseDiscovery()
+	_, err := svc.Exchange(t.Context(), slowCred.ID, slowToken)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), hits.Load())
+	require.Equal(t, int64(1), slow.DiscoveryHits.Load())
 }

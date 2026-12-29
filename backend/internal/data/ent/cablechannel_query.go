@@ -29,7 +29,7 @@ type CableChannelQuery struct {
 	withPath   *CablePathQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the CableChannelQuery builder.
@@ -66,7 +66,7 @@ func (_q *CableChannelQuery) Order(o ...cablechannel.OrderOption) *CableChannelQ
 // QueryGroup chains the current query on the "group" edge.
 func (_q *CableChannelQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableChannelQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -81,14 +81,14 @@ func (_q *CableChannelQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryPath chains the current query on the "path" edge.
 func (_q *CableChannelQuery) QueryPath() *CablePathQuery {
 	query := (&CablePathClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableChannelQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -103,7 +103,7 @@ func (_q *CableChannelQuery) QueryPath() *CablePathQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -123,7 +123,7 @@ func (_q *CableChannelQuery) First(ctx context.Context) (*CableChannel, error) {
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableChannelQuery) FirstX(ctx context.Context) *CableChannel {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -146,7 +146,7 @@ func (_q *CableChannelQuery) FirstID(ctx context.Context) (id uuid.UUID, err err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableChannelQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -228,7 +228,7 @@ func (_q *CableChannelQuery) AllX(ctx context.Context) []*CableChannel {
 
 // IDs executes the query and returns a list of CableChannel IDs.
 func (_q *CableChannelQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -303,7 +303,7 @@ func (_q *CableChannelQuery) Clone() *CableChannelQuery {
 		withPath:   _q.withPath.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -393,8 +393,8 @@ func (_q *CableChannelQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -518,7 +518,7 @@ func (_q *CableChannelQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

@@ -17,10 +17,14 @@
   const query = ref("");
   const items = ref<EntitySummary[]>([]);
   const installed = ref<InstallationView[]>([]);
-  const expanded = ref(!!line.value.stock?.length);
+  const expanded = ref(!!line.value.stock?.length || !!line.value.partActions?.length);
+  const rememberedParts = new Map<string, EntitySummary>();
   const loading = ref(false);
   const historyLoaded = ref(false);
-  let searchVersion = 0;
+  const historyFailed = ref(false);
+  const inventoryFailed = ref(false);
+  const historyRetry = ref(0);
+  const inventoryRetry = ref(0);
 
   const existingParts = computed(() => items.value.filter(item => item.quantity === 1 && item.id !== props.itemId));
   const roleHistory = computed(() => installed.value.filter(item => (item.roleId ?? "") === line.value.roleId));
@@ -47,42 +51,106 @@
     });
   }
 
-  watch(
-    [query, expanded, () => props.current, () => props.itemId, () => props.tenant],
-    async ([text, open, allowed, item, tenant], previous) => {
-      const version = ++searchVersion;
-      if (item !== previous?.[3] || tenant !== previous?.[4]) items.value = [];
-      if (!open || !allowed) return;
-      loading.value = true;
-      const inventory = await api.items.getAll({ q: text, pageSize: 40, isLocation: false, live: 1 }, tenant);
-      if (version !== searchVersion || !props.current) return;
-      loading.value = false;
-      if (!inventory.error) items.value = inventory.data.items.filter(item => !item.archived);
+  const removalUnavailable = (action: ServicePartAction) =>
+    action.kind === FitAction.RemovePart &&
+    !!action.installationId &&
+    historyLoaded.value &&
+    !removals(action).some(row => row.id === action.installationId);
+
+  watchEffect(
+    () => {
+      line.value.partSelectionInvalid =
+        line.value.partActions?.some(
+          action =>
+            removalUnavailable(action) ||
+            (action.kind === FitAction.RemovePart && (!action.installationId || historyFailed.value)) ||
+            (action.kind === FitAction.FitPart && !action.newPart && !action.partId)
+        ) ?? false;
     },
-    { immediate: true }
+    { flush: "sync" }
+  );
+
+  function fitOptions(action: ServicePartAction) {
+    const id = action.partId;
+    if (!id || existingParts.value.some(item => item.id === id)) return existingParts.value;
+    return [rememberedParts.get(id) ?? { id, name: id }, ...existingParts.value];
+  }
+
+  function partChanged(action: ServicePartAction) {
+    const selectedPart = existingParts.value.find(item => item.id === action.partId);
+    if (selectedPart) rememberedParts.set(selectedPart.id, selectedPart);
+    if (action.partId === action.adapterId || props.itemId === action.adapterId) action.adapterId = undefined;
+  }
+
+  watch(
+    [query, expanded, () => props.current, () => props.itemId, () => props.tenant, inventoryRetry],
+    async ([text, open, allowed, item, tenant], previous, cleanup) => {
+      loading.value = false;
+      inventoryFailed.value = false;
+      if (item !== previous?.[3] || tenant !== previous?.[4]) {
+        items.value = [];
+        rememberedParts.clear();
+      }
+      if (!open || !allowed) return;
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      loading.value = true;
+      try {
+        const inventory = await garageRequest(
+          api.items.getAll({ q: text, pageSize: 40, isLocation: false, live: 1 }, tenant, controller.signal),
+          controller.signal
+        );
+        if (!inventory || controller.signal.aborted || !props.current) return;
+        inventoryFailed.value = inventory.error || !!inventory.fromCache;
+        if (!inventoryFailed.value) {
+          items.value = inventory.data.items.filter(option => !option.archived);
+          for (const action of line.value.partActions ?? []) {
+            const selectedPart = items.value.find(option => option.id === action.partId);
+            if (selectedPart) rememberedParts.set(selectedPart.id, selectedPart);
+          }
+        }
+      } catch {
+        if (!controller.signal.aborted && props.current) inventoryFailed.value = true;
+      } finally {
+        if (!controller.signal.aborted) loading.value = false;
+      }
+    },
+    { immediate: true, flush: "sync" }
   );
 
   watch(
-    [expanded, () => props.current, () => props.itemId, () => props.tenant, () => props.allowFit],
-    async ([open, allowed, item, tenant, allowFit], _, onCleanup) => {
-      installed.value = [];
-      historyLoaded.value = false;
+    [expanded, () => props.current, () => props.itemId, () => props.tenant, () => props.allowFit, historyRetry],
+    async ([open, allowed, item, tenant, allowFit], previous, cleanup) => {
+      if (item !== previous?.[2] || tenant !== previous?.[3] || !allowed || !allowFit) {
+        installed.value = [];
+        historyLoaded.value = false;
+        historyFailed.value = false;
+      }
       if (!open || !allowed || !allowFit) return;
       const controller = new AbortController();
-      onCleanup(() => controller.abort());
+      cleanup(() => controller.abort());
+      historyFailed.value = false;
       const matches: InstallationView[] = [];
-      let cursor: string | null | undefined;
-      do {
-        const page = await garageRequest(
-          api.garage.installations(tenant, item, cursor, controller.signal),
-          controller.signal
-        );
-        if (!page || page.error || !props.current || props.tenant !== tenant || props.itemId !== item) return;
-        matches.push(...page.data.installations.filter(row => row.hostId === item && !row.voided));
-        cursor = page.data.nextCursor;
-      } while (cursor);
-      installed.value = matches;
-      historyLoaded.value = true;
+      try {
+        let cursor: string | null | undefined;
+        do {
+          const page = await garageRequest(
+            api.garage.installations(tenant, item, cursor, controller.signal),
+            controller.signal
+          );
+          if (!page || controller.signal.aborted) return;
+          if (page.error || page.fromCache) {
+            historyFailed.value = true;
+            return;
+          }
+          matches.push(...page.data.installations.filter(row => row.hostId === item && !row.voided));
+          cursor = page.data.nextCursor;
+        } while (cursor);
+        installed.value = matches;
+        historyLoaded.value = true;
+      } catch {
+        if (!controller.signal.aborted) historyFailed.value = true;
+      }
     },
     { immediate: true, flush: "sync" }
   );
@@ -139,6 +207,14 @@
       <input v-model="query" class="rounded-md border bg-background px-3 py-2" />
     </label>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
+    <div v-if="inventoryFailed" class="flex flex-wrap items-center gap-2">
+      <p role="alert">{{ t("garage_parts.inventory_load_failed") }}</p>
+      <Button type="button" size="sm" variant="outline" @click="inventoryRetry++">{{ t("global.retry") }}</Button>
+    </div>
+    <div v-if="historyFailed" class="flex flex-wrap items-center gap-2">
+      <p role="alert">{{ t("garage_parts.history_load_failed") }}</p>
+      <Button type="button" size="sm" variant="outline" @click="historyRetry++">{{ t("global.retry") }}</Button>
+    </div>
     <label v-if="allowFit && (targets.length || line.physicalTarget)" class="grid gap-1 text-sm"
       >{{ t("garage_parts.service_target") }}
       <select
@@ -198,9 +274,14 @@
       </label>
       <label v-else-if="action.kind === 'fit'" class="grid gap-1 text-sm"
         >{{ t("garage_parts.part") }}
-        <select v-model="action.partId" class="rounded-md border bg-background p-2" required>
+        <select
+          v-model="action.partId"
+          class="rounded-md border bg-background p-2"
+          required
+          @change="partChanged(action)"
+        >
           <option value="">{{ t("service_log.choose") }}</option>
-          <option v-for="item in existingParts" :key="item.id" :value="item.id">{{ item.name }}</option>
+          <option v-for="item in fitOptions(action)" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </label>
       <label v-else class="grid gap-1 text-sm"
@@ -212,8 +293,17 @@
           @change="chooseRemoval(index, ($event.target as HTMLSelectElement).value)"
         >
           <option value="">{{ t("service_log.choose") }}</option>
+          <option
+            v-if="action.installationId && !removals(action).some(item => item.id === action.installationId)"
+            :value="action.installationId"
+          >
+            {{ installed.find(row => row.id === action.installationId)?.partName ?? action.installationId }}
+          </option>
           <option v-for="item in removals(action)" :key="item.id" :value="item.id">{{ item.partName }}</option>
         </select>
+        <span v-if="removalUnavailable(action)" role="alert" class="text-destructive">
+          {{ t("garage_parts.target_outside_visit") }}
+        </span>
       </label>
       <label v-if="action.kind === FitAction.FitPart" class="grid gap-1 text-sm">
         {{ t("garage_parts.adapter") }}

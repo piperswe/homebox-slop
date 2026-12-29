@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -123,7 +124,7 @@ func HashPasswordCtx(ctx context.Context, password string) (string, error) {
 	b64Salt := base64.RawStdEncoding.EncodeToString(salt)
 	b64Hash := base64.RawStdEncoding.EncodeToString(hash)
 
-	encodedHash := fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, 64*1024, 3, 2, b64Salt, b64Hash)
+	encodedHash := fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, p.memory, p.iterations, p.parallelism, b64Salt, b64Hash)
 	span.SetAttributes(attribute.Int("password.encoded_hash.length", len(encodedHash)))
 	return encodedHash, nil
 }
@@ -245,7 +246,17 @@ func CheckPasswordHashCtx(ctx context.Context, password, hash string) (bool, boo
 		return true, false
 	}
 
-	// Argon2 failed or didn't match — try bcrypt as a legacy fallback.
+	if decodeErr == nil && compareErr == nil {
+		span.SetAttributes(
+			attribute.String("password.algorithm", "argon2id"),
+			attribute.Bool("password.match", false),
+			attribute.Bool("password.rehash_needed", false),
+			attribute.String("password.outcome", "rejected_argon2_mismatch_and_not_bcrypt"),
+		)
+		return false, false
+	}
+
+	// Try legacy bcrypt when the stored credential cannot be verified as Argon2id.
 	_, bcryptSpan := hasherTracer().Start(ctx, "hasher.CheckPasswordHash.bcrypt")
 	bcryptErr := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	bcryptSpan.SetAttributes(
@@ -349,19 +360,33 @@ func decodeHash(encodedHash string) (out *params, salt, hash []byte, err error) 
 		return nil, nil, nil, fmt.Errorf("invalid hash format: expected 6 segments, got %d", len(vals))
 	}
 
-	var version int
-	_, err = fmt.Sscanf(vals[2], "v=%d", &version)
+	if vals[0] != "" || vals[1] != "argon2id" {
+		return nil, nil, nil, errors.New("unsupported Argon2id hash format")
+	}
+
+	version, err := parseHashParameter(vals[2], "v=", 32)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("invalid version segment %q: %w", vals[2], err)
+		return nil, nil, nil, errors.New("invalid version segment")
 	}
 	if version != argon2.Version {
 		return nil, nil, nil, fmt.Errorf("unsupported argon2 version: got %d, want %d", version, argon2.Version)
 	}
 
-	out = &params{}
-	_, err = fmt.Sscanf(vals[3], "m=%d,t=%d,p=%d", &out.memory, &out.iterations, &out.parallelism)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("invalid params segment %q: %w", vals[3], err)
+	fields := strings.Split(vals[3], ",")
+	if len(fields) != 3 {
+		return nil, nil, nil, errors.New("invalid params segment")
+	}
+	memory, memoryErr := parseHashParameter(fields[0], "m=", 32)
+	iterations, iterationErr := parseHashParameter(fields[1], "t=", 32)
+	parallelism, parallelismErr := parseHashParameter(fields[2], "p=", 8)
+	if memoryErr != nil || iterationErr != nil || parallelismErr != nil {
+		return nil, nil, nil, errors.New("invalid params segment")
+	}
+
+	out = &params{memory: uint32(memory), iterations: uint32(iterations), parallelism: uint8(parallelism)}
+
+	if out.memory == 0 || out.iterations == 0 || out.parallelism == 0 {
+		return nil, nil, nil, errors.New("invalid Argon2id parameters")
 	}
 
 	salt, err = base64.RawStdEncoding.Strict().DecodeString(vals[4])
@@ -374,9 +399,20 @@ func decodeHash(encodedHash string) (out *params, salt, hash []byte, err error) 
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("invalid key: %w", err)
 	}
+	if len(salt) == 0 || len(hash) == 0 {
+		return nil, nil, nil, errors.New("empty Argon2id salt or key")
+	}
 	out.keyLength = uint32(len(hash))
 
 	return out, salt, hash, nil
+}
+
+func parseHashParameter(field, prefix string, bits int) (uint64, error) {
+	value, found := strings.CutPrefix(field, prefix)
+	if !found {
+		return 0, errors.New("missing Argon2id parameter prefix")
+	}
+	return strconv.ParseUint(value, 10, bits)
 }
 
 // hashPrefix returns the algorithm prefix of an encoded hash if recognizable, without

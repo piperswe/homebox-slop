@@ -364,6 +364,16 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
   }
 });
 
+async function useNorwegianCatalog(page: Page) {
+  allowLocaleFallback("nb-NO");
+  const url = "/api/v1/users/self/settings";
+  const current = await page.request.get(url);
+  expect(current.ok()).toBeTruthy();
+  const { item } = await current.json();
+  const saved = await page.request.put(url, { data: { ...item, language: "nb-NO" } });
+  expect(saved.ok()).toBeTruthy();
+}
+
 test("Cable Library round trips a proprietary connector and a modular tip", async ({ page }) => {
   // These multi-page round trips can exceed the default test budget on hosted WebKit.
   test.setTimeout(60_000);
@@ -420,12 +430,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
     `/item/${tip}?tab=equipment`
   );
 
-  allowLocaleFallback("nb-NO");
-  await page.addInitScript(() => {
-    const key = "homebox/preferences/location";
-    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...preferences, language: "nb-NO" }));
-  });
+  await useNorwegianCatalog(page);
   await page.goto("/cables");
   await expect(page.getByRole("heading", { name: "Kabelbibliotek" })).toBeVisible();
   await expect(page.getByText(/1 profil\b/)).toBeVisible();
@@ -613,12 +618,7 @@ test("Cable Library restores exact filters and keeps declarations separate from 
   await expect(page.getByText(/No cable matched/)).toBeVisible();
   await expect(item).toHaveCount(0);
 
-  allowLocaleFallback("nb-NO");
-  await page.addInitScript(() => {
-    const key = "homebox/preferences/location";
-    const preferences = JSON.parse(localStorage.getItem(key) ?? "{}");
-    localStorage.setItem(key, JSON.stringify({ ...preferences, language: "nb-NO" }));
-  });
+  await useNorwegianCatalog(page);
   await page.goto("/cables");
   await expect(page.getByRole("heading", { name: "1 treff" })).toBeVisible();
   const localizedDownload = page.waitForEvent("download");
@@ -640,7 +640,12 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
 
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
   const { id } = await created.json();
+  // A successful empty wheel response must not create a phantom profile.
+  const wheelPath = `/api/v1/entities/${id}/wheel-item`;
+  await page.route(`**${wheelPath}`, route => route.fulfill({ status: 204 }));
+  const wheelResponse = page.waitForResponse(response => new URL(response.url()).pathname === wheelPath);
   await page.goto(`/item/${id}?tab=equipment`);
+  await wheelResponse;
   const panel = page.getByRole("region", { name: "Cable profile" });
   await panel.getByText("Batch creation and lot conversion").click();
   await panel.getByLabel("Split this pair", { exact: false }).check();
@@ -900,4 +905,344 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
   expect(unprofiled.ok()).toBeTruthy();
   await page.goto(`/item/${(await unprofiled.json()).id}?tab=equipment`);
   await expectCableBoundary(panel.getByRole("combobox", { name: "Template", exact: true }));
+});
+
+test("collection settings reset the zone, use saved contact values and keep pending drafts", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  const zone = page.getByRole("textbox", { name: "Garage time zone (IANA)" });
+  const message = page.getByPlaceholder(/Thanks for scanning!/);
+  const details = page.getByPlaceholder("Email address, phone number…");
+  const button = page.getByRole("button", { name: "Update Group" });
+  const saved = () => page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  const save = async () => {
+    const response = saved();
+    await button.click();
+    return await response;
+  };
+  await expect(zone).toHaveValue("");
+  const initial = await save();
+  expect(initial.ok()).toBeTruthy();
+  expect(initial.request().postDataJSON().garage).not.toHaveProperty("timeZone");
+  await expect(zone).toHaveValue("");
+
+  await zone.fill("Pacific/Chatham");
+  expect((await save()).ok()).toBeTruthy();
+  await expect(zone).toHaveValue("Pacific/Chatham");
+  await zone.clear();
+  const reset = await save();
+  expect(reset.ok()).toBeTruthy();
+  expect(reset.request().postDataJSON().garage.timeZone).toBe("");
+  const serverZone = (await reset.json()).garage.timeZone;
+  const visibleZone = serverZone === "UTC" ? "" : serverZone;
+  await expect(zone).toHaveValue(visibleZone);
+
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    "**/api/v1/groups",
+    async route => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      started.resolve();
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  await message.fill("  First message  ");
+  await details.fill("  Saved details  ");
+  const pending = saved();
+  await button.click();
+  await started.promise;
+  await message.fill("  Draft while waiting  ");
+  release.resolve();
+  expect((await pending).ok()).toBeTruthy();
+  await expect(message).toHaveValue("  Draft while waiting  ");
+  await expect(details).toHaveValue("Saved details");
+  expect((await save()).ok()).toBeTruthy();
+  await expect(message).toHaveValue("Draft while waiting");
+  await page.reload();
+  await expect(zone).toHaveValue(visibleZone);
+  await expect(message).toHaveValue("Draft while waiting");
+  await expect(details).toHaveValue("Saved details");
+
+  await page.route(
+    "**/api/v1/groups",
+    async route => {
+      const request = route.request();
+      if (request.method() !== "PUT") return route.fallback();
+      await route.continue({
+        postData: JSON.stringify({ ...request.postDataJSON(), contactMessage: "a".repeat(1001) }),
+      });
+    },
+    { times: 1 }
+  );
+  await message.fill("Draft kept after validation");
+  const invalid = await save();
+  expect(invalid.status()).toBe(422);
+  const reason = (await invalid.json()).fields.ContactMessage;
+  expect(reason).toBeTruthy();
+  await expect(page.getByRole("alert").filter({ hasText: reason })).toBeVisible();
+  await expect(message).toHaveValue("Draft kept after validation");
+});
+
+test("entity type location conversions discard hidden templates and keep literal names", async ({ page }) => {
+  await registerOwner(page);
+  const templateResponse = await page.request.post("/api/v1/templates", {
+    data: { name: "Default fixture", defaultQuantity: 1 },
+  });
+  expect(templateResponse.ok()).toBeTruthy();
+  const template = await templateResponse.json();
+  const original = await page.request.post("/api/v1/entity-types", {
+    data: { name: "global.welcome", isLocation: false, defaultTemplateId: template.id },
+  });
+  expect(original.ok(), await original.text()).toBeTruthy();
+  const { id } = await original.json();
+  await page.goto("/collection/entity-types");
+  const card = page.getByText("global.welcome", { exact: true }).locator("../../..");
+  await expect(card).toBeVisible();
+  const toggle = page.getByRole("checkbox", { name: "Is a container / location type" });
+  const readType = async (typeId: string) => {
+    const list = await page.request.get("/api/v1/entity-types");
+    expect(list.ok()).toBeTruthy();
+    return (await list.json()).find((type: { id: string }) => type.id === typeId);
+  };
+  await expect.poll(async () => (await readType(id)).defaultTemplateId).toBe(template.id);
+  await card.getByRole("button", { name: "Edit", exact: true }).click();
+  await toggle.check();
+  await page.getByRole("dialog").getByRole("button", { name: "Update", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await readType(id)).toMatchObject({ isLocation: true });
+  expect((await readType(id)).defaultTemplateId).toBeUndefined();
+
+  await card.getByRole("button", { name: "Edit", exact: true }).click();
+  await toggle.uncheck();
+  await page.getByRole("dialog").getByRole("button", { name: "Update", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await readType(id)).toMatchObject({ isLocation: false });
+  expect((await readType(id)).defaultTemplateId).toBeUndefined();
+
+  await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+  const create = page.getByRole("dialog", { name: "Create Entity Type" });
+  await create.getByRole("textbox", { name: /^Name(?: |$)/ }).fill("menu.home");
+  await create.getByRole("combobox", { name: "Template (Optional)" }).click();
+  await page.getByRole("option", { name: template.name }).click();
+  await toggle.check();
+  const response = page.waitForResponse(
+    result => result.request().method() === "POST" && result.url().endsWith("/entity-types")
+  );
+  await create.getByRole("button", { name: "Create", exact: true }).click();
+  const created = await response;
+  expect(created.ok()).toBeTruthy();
+  expect(created.request().postDataJSON()).not.toHaveProperty("defaultTemplateId");
+  await expect(page.getByText("menu.home", { exact: true })).toBeVisible();
+});
+
+test("entity-type submission is single-flight and a refresh retry leaves a reopened form intact", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/entity-types");
+  const open = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
+  const name = dialog.getByRole("textbox", { name: /^Name(?: |$)/ });
+  const save = dialog.getByRole("button", { name: "Create", exact: true });
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let writes = 0;
+  let failRead = false;
+  let retried = false;
+  await page.route("**/api/v1/entity-types", async route => {
+    if (route.request().method() === "POST") {
+      writes++;
+      started.resolve();
+      await release.promise;
+      const response = await route.fetch();
+      failRead = true;
+      return route.fulfill({ response });
+    }
+    if (failRead) {
+      failRead = false;
+      return route.fulfill({ status: 500, json: { error: "synthetic refresh failure" } });
+    }
+    if (writes) retried = true;
+    await route.continue();
+  });
+  try {
+    await open.click();
+    await name.fill("One committed fixture");
+    await save.click();
+    await started.promise;
+    await expect(save).toBeDisabled();
+    await dialog.locator("form").dispatchEvent("submit");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await open.click();
+    await name.fill("Independent newer draft");
+    release.resolve();
+    await expect(page.getByText("Could not refresh entity types.", { exact: true })).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(name).toHaveValue("Independent newer draft");
+    expect(writes).toBe(1);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(page.getByText("One committed fixture", { exact: true })).toBeVisible();
+    expect(retried).toBeTruthy();
+    expect(writes).toBe(1);
+  } finally {
+    release.resolve();
+  }
+});
+
+for (const failure of ["server error", "transport error"] as const) {
+  test(`sign-out keeps the current page after a ${failure} and retries once`, async ({ page }) => {
+    await registerOwner(page);
+    await page.goto("/collection/settings");
+    const button = page.getByTestId("logout-button");
+    await expect(button).toBeEnabled();
+    let calls = 0;
+    let release!: () => void;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/users/logout", async route => {
+      calls++;
+      if (calls === 1) {
+        if (failure === "transport error") {
+          await route.abort("failed");
+        } else {
+          await route.fulfill({ status: 500, json: { error: "temporarily unavailable" } });
+        }
+        return;
+      }
+      await held;
+      await route.continue();
+    });
+    try {
+      await button.click();
+      await expect(page.getByText("Could not sign out. Try again.")).toBeVisible();
+      await expect(page).toHaveURL(/\/collection\/settings$/);
+      await expect(button).toBeEnabled();
+      await button.click();
+      await expect(button).toBeDisabled();
+      await button.evaluate(el => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+      expect(calls).toBe(2);
+      release();
+      await expect(page).toHaveURL(/\/$/);
+    } finally {
+      release();
+    }
+  });
+}
+
+for (const status of [500, 502]) {
+  test(`shell retries collection feature discovery after HTTP ${status}`, async ({ page }) => {
+    await registerOwner(page);
+    const response = await page.request.get("/api/v1/groups");
+    expect(response.ok()).toBeTruthy();
+    const group = await response.json();
+    const configured = await page.request.put("/api/v1/groups", {
+      data: { name: group.name, currency: group.currency, garage: { enabled: true } },
+    });
+    expect(configured.ok()).toBeTruthy();
+    const groupPath = (url: URL) => url.pathname === "/api/v1/groups";
+    async function isFeatureLookup(request: Request) {
+      return request.method() === "GET" && (await request.headerValue("x-tenant")) === group.id;
+    }
+    let injected = false;
+    await page.route(groupPath, async route => {
+      if ((await isFeatureLookup(route.request())) && !injected) {
+        injected = true;
+        await route.fulfill({ status, json: { error: "temporarily unavailable" } });
+        return;
+      }
+      await route.continue();
+    });
+    const failure = page.waitForResponse(
+      async response =>
+        groupPath(new URL(response.url())) &&
+        response.status() === status &&
+        (await isFeatureLookup(response.request()))
+    );
+    await page.goto("/home");
+    await failure;
+    await expect(page.getByRole("link", { name: "Garage", exact: true }).first()).toBeVisible();
+    await page.keyboard.press("Control+Backquote");
+    await expect(
+      page.getByRole("dialog", { name: "Quick menu" }).getByRole("option", { name: "Garage" })
+    ).toBeVisible();
+  });
+}
+
+test("shell updates the greeting when the profile becomes available without a reload", async ({ page }) => {
+  await registerOwner(page);
+  await page.route("**/api/v1/users/self", route => route.abort("failed"));
+  await page.goto("/home");
+  const fallback = page.getByText("Welcome, User", { exact: true });
+  await expect(fallback).toBeVisible();
+  await page.unroute("**/api/v1/users/self");
+  await page.getByRole("link", { name: "Locations", exact: true }).first().click();
+  await expect(page.getByText("Welcome, Garage Owner", { exact: true })).toBeVisible();
+});
+
+test("an expired session still leaves the protected page on sign-out", async ({ page }) => {
+  await registerOwner(page);
+  await page.goto("/collection/settings");
+  let calls = 0;
+  await page.route("**/api/v1/users/logout", route => {
+    calls++;
+    return route.fulfill({ status: 401, json: { error: "expired session" } });
+  });
+  await page.getByTestId("logout-button").click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Could not sign out. Try again.")).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
+test("a collection feature response cannot enable Garage after switching collections", async ({ page }) => {
+  await registerOwner(page);
+  const response = await page.request.get("/api/v1/groups");
+  expect(response.ok()).toBeTruthy();
+  const group = await response.json();
+  const second = await addCollection(page, "Collection with Garage");
+  const configured = await page.request.put("/api/v1/groups", {
+    headers: { "X-Tenant": second.id },
+    data: { name: "Collection with Garage", currency: group.currency, garage: { enabled: true } },
+  });
+  expect(configured.ok()).toBeTruthy();
+  await page.goto("/home");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(group.id);
+
+  const selectCollection = async (name: string) => {
+    await page.getByRole("combobox", { name: "Select Collection" }).click();
+    await Promise.all([page.waitForNavigation(), page.getByRole("option", { name, exact: true }).click()]);
+  };
+  const held = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  const settled = Promise.withResolvers<void>();
+  await page.route("**/api/v1/groups", async route => {
+    const request = route.request();
+    if (request.method() === "GET" && request.headers()["x-tenant"] === second.id) {
+      requested.resolve();
+      const result = await route.fetch();
+      await held.promise;
+      await route.fulfill({ response: result }).catch(() => {});
+      settled.resolve();
+      return;
+    }
+    await route.continue();
+  });
+  try {
+    await selectCollection("Collection with Garage");
+    await requested.promise;
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(second.id);
+    await selectCollection(group.name);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(group.id);
+    held.resolve();
+    await settled.promise;
+    await expect(page.getByRole("link", { name: "Garage", exact: true })).toHaveCount(0);
+    await selectCollection("Collection with Garage");
+    await expect(page.getByRole("link", { name: "Garage", exact: true }).first()).toBeVisible();
+  } finally {
+    held.resolve();
+  }
 });

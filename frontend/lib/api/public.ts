@@ -42,8 +42,8 @@ export type StatusResult = {
 };
 
 export class PublicApi extends BaseAPI {
-  public status() {
-    return this.http.get<APISummary>({ url: route("/status") });
+  public status(options?: { signal?: AbortSignal; cache?: RequestCache }) {
+    return this.http.get<APISummary>({ url: route("/status"), ...options });
   }
 
   public contact(target: ContactTarget) {

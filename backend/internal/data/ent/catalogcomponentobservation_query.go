@@ -32,7 +32,7 @@ type CatalogComponentObservationQuery struct {
 	withAccountedLines *CatalogObservationLineQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the CatalogComponentObservationQuery builder.
@@ -69,7 +69,7 @@ func (_q *CatalogComponentObservationQuery) Order(o ...catalogcomponentobservati
 // QueryRole chains the current query on the "role" edge.
 func (_q *CatalogComponentObservationQuery) QueryRole() *EquipmentRoleQuery {
 	query := (&EquipmentRoleClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CatalogComponentObservationQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -84,14 +84,14 @@ func (_q *CatalogComponentObservationQuery) QueryRole() *EquipmentRoleQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAccountedLine chains the current query on the "accounted_line" edge.
 func (_q *CatalogComponentObservationQuery) QueryAccountedLine() *ServiceLineQuery {
 	query := (&ServiceLineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CatalogComponentObservationQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -106,14 +106,14 @@ func (_q *CatalogComponentObservationQuery) QueryAccountedLine() *ServiceLineQue
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryAccountedLines chains the current query on the "accounted_lines" edge.
 func (_q *CatalogComponentObservationQuery) QueryAccountedLines() *CatalogObservationLineQuery {
 	query := (&CatalogObservationLineClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CatalogComponentObservationQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -128,7 +128,7 @@ func (_q *CatalogComponentObservationQuery) QueryAccountedLines() *CatalogObserv
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -148,7 +148,7 @@ func (_q *CatalogComponentObservationQuery) First(ctx context.Context) (*Catalog
 // FirstX is like First, but panics if an error occurs.
 func (_q *CatalogComponentObservationQuery) FirstX(ctx context.Context) *CatalogComponentObservation {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -171,7 +171,7 @@ func (_q *CatalogComponentObservationQuery) FirstID(ctx context.Context) (id uui
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CatalogComponentObservationQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -253,7 +253,7 @@ func (_q *CatalogComponentObservationQuery) AllX(ctx context.Context) []*Catalog
 
 // IDs executes the query and returns a list of CatalogComponentObservation IDs.
 func (_q *CatalogComponentObservationQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -329,7 +329,7 @@ func (_q *CatalogComponentObservationQuery) Clone() *CatalogComponentObservation
 		withAccountedLines: _q.withAccountedLines.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -430,8 +430,8 @@ func (_q *CatalogComponentObservationQuery) prepareQuery(ctx context.Context) er
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -602,7 +602,7 @@ func (_q *CatalogComponentObservationQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

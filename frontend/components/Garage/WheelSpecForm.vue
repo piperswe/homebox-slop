@@ -1,5 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { parseDateOnly } from "~/lib/datelib/dateOnly";
+  import { utf8Length } from "~/lib/utils";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import { Button } from "~/components/ui/button";
   import type {
@@ -14,6 +16,8 @@
     itemId: string;
     item?: WheelItemView | null;
     layouts: GarageWheelLayout[];
+    today: string;
+    distanceUnit: "mi" | "km";
     defaultLayout?: string;
   }>();
   const emit = defineEmits<{ saved: [item: WheelItemView]; cancel: [] }>();
@@ -44,54 +48,91 @@
     manufactureCode: original?.manufactureCode ?? "",
     manufacturedOn: original?.manufacturedOn ?? "",
     breakInDistance: original?.breakInDistance ?? "",
-    breakInUnit: original?.breakInUnit ?? "",
+    breakInUnit: original?.breakInUnit || props.distanceUnit,
     expectedRevision: original?.revision ?? 0,
     requestKey: crypto.randomUUID(),
   });
   const originalPrior: WheelStartingDistance = {
     value: "",
-    unit: "mi",
+    unit: props.distanceUnit,
     complete: false,
     ...original?.startingDistance,
   };
   const prior = ref<WheelStartingDistance>({ ...originalPrior });
   const coverage = computed(() => props.layouts.find(layout => layout.key === draft.value.layout)?.positions ?? []);
 
+  const positionsByLayout = new Map<string, string[]>();
   watch(
     () => draft.value.layout,
-    () => {
-      draft.value.positions = [];
-    }
+    (layout, previous) => {
+      positionsByLayout.set(previous, [...draft.value.positions]);
+      draft.value.positions = [...(positionsByLayout.get(layout) ?? [])];
+    },
+    { flush: "sync" }
   );
+  let current = true;
+  onBeforeUnmount(() => {
+    current = false;
+  });
 
   async function save() {
     const user = session.value;
     if (!user || activeTenant.value !== props.tenant || readOnly.value || busy.value) return;
-    const payload = { ...draft.value, breakInDistance: inputUsageDecimal(draft.value.breakInDistance, locale.value) };
+    error.value = "";
+    const payload = { ...draft.value, positions: [...draft.value.positions] };
+    for (const field of fieldNames) {
+      if (!fields.value.includes(field)) payload[field] = "";
+      if (utf8Length(payload[field] ?? "") > 80) {
+        error.value = t("garage_wheels.marking_length");
+        return;
+      }
+    }
+    if (
+      payload.manufacturedOn &&
+      (!parseDateOnly(payload.manufacturedOn) ||
+        payload.manufacturedOn < "1800-01-01" ||
+        payload.manufacturedOn > props.today)
+    ) {
+      error.value = t("garage_wheels.invalid_manufactured_date");
+      return;
+    }
+    if (payload.kind !== "tire" && payload.kind !== "tire_set") {
+      payload.construction = "";
+      payload.direction = "";
+    }
     if (payload.kind !== "tire_set") {
       payload.layout = "";
       payload.positions = [];
       payload.rearSize = "";
     }
-    payload.breakInUnit = payload.breakInDistance ? payload.breakInUnit || "mi" : "";
-    const changedPrior =
-      prior.value.value !== originalPrior.value ||
-      prior.value.unit !== originalPrior.unit ||
-      prior.value.complete !== originalPrior.complete;
-    if (changedPrior && (prior.value.value || original?.startingDistance)) {
-      payload.startingDistance = { ...prior.value, unit: prior.value.value ? prior.value.unit : "" };
-    }
-    if (payload.startingDistance)
-      payload.startingDistance.value = inputUsageDecimal(payload.startingDistance.value, locale.value);
     busy.value = true;
-    error.value = "";
-    const result = await api.garage.saveWheelItem(props.tenant, props.itemId, payload);
-    busy.value = false;
-    if (activeTenant.value !== props.tenant || session.value !== user || readOnly.value) return;
-    if (result.error) {
-      error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
-    } else {
-      emit("saved", result.data);
+    try {
+      payload.breakInDistance = inputUsageDecimal(payload.breakInDistance, locale.value);
+      payload.breakInUnit = payload.breakInDistance ? payload.breakInUnit || props.distanceUnit : "";
+      const changedPrior =
+        prior.value.value !== originalPrior.value ||
+        prior.value.unit !== originalPrior.unit ||
+        prior.value.complete !== originalPrior.complete;
+      if (changedPrior && (prior.value.value || original?.startingDistance)) {
+        payload.startingDistance = {
+          ...prior.value,
+          value: inputUsageDecimal(prior.value.value, locale.value),
+          unit: prior.value.value ? prior.value.unit : "",
+        };
+      }
+      const result = await api.garage.saveWheelItem(props.tenant, props.itemId, payload);
+      if (!current || activeTenant.value !== props.tenant || session.value !== user || readOnly.value) return;
+      if (result.error) {
+        error.value = result.status === 409 ? t("garage_wheels.conflict") : t("garage_wheels.save_error");
+      } else {
+        emit("saved", result.data);
+      }
+    } catch {
+      if (current && activeTenant.value === props.tenant && session.value === user && !readOnly.value) {
+        error.value = t("garage_wheels.save_error");
+      }
+    } finally {
+      busy.value = false;
     }
   }
 </script>
@@ -150,7 +191,13 @@
       </label>
       <label class="grid gap-1 text-sm">
         {{ t("garage_wheels.fields.manufacturedOn") }}
-        <input v-model="draft.manufacturedOn" type="date" class="min-w-0 rounded border bg-background p-2" />
+        <input
+          v-model="draft.manufacturedOn"
+          type="date"
+          min="1800-01-01"
+          :max="today"
+          class="min-w-0 rounded border bg-background p-2"
+        />
       </label>
       <div class="grid grid-cols-[1fr_auto] gap-2 text-sm">
         <label class="grid min-w-0 gap-1">
@@ -164,7 +211,6 @@
         <label class="grid gap-1">
           {{ t("garage_wheels.unit") }}
           <select v-model="draft.breakInUnit" class="rounded border bg-background p-2">
-            <option value="">mi</option>
             <option value="mi">mi</option>
             <option value="km">km</option>
           </select>

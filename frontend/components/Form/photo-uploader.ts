@@ -105,12 +105,12 @@ export async function rotatePhotoPreview(photo: PhotoPreview): Promise<PhotoPrev
   };
 }
 
-export function setPrimaryPhoto(photos: PhotoPreview[], index: number): PhotoPreview[] {
+export function setPrimaryPhoto<Photo extends PhotoPreview>(photos: Photo[], index: number): Photo[] {
   if (!Number.isInteger(index) || index < 0 || index >= photos.length) return photos;
   return photos.map((photo, photoIndex) => ({ ...photo, primary: photoIndex === index }));
 }
 
-export function deletePhoto(photos: PhotoPreview[], index: number): PhotoPreview[] {
+export function deletePhoto<Photo extends PhotoPreview>(photos: Photo[], index: number): Photo[] {
   const nextPhotos = photos.filter((_, photoIndex) => photoIndex !== index);
   if (nextPhotos.length > 0 && !nextPhotos.some(photo => photo.primary)) {
     nextPhotos[0] = { ...nextPhotos[0]!, primary: true };

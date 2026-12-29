@@ -4,6 +4,7 @@
   import { Input } from "~/components/ui/input";
   import DateTime from "~/components/global/DateTime.vue";
   import type {
+    BookingTarget,
     GarageServiceOccurrenceKey,
     GarageServicePlanProgress,
     ServiceAppointmentUpdate,
@@ -30,6 +31,8 @@
     () => !!owner && owner === session.value && tenant.value === props.groupId && !readOnly.value
   );
   const rows = shallowRef<ServiceAppointmentView[]>([]);
+  const bookedTargets = shallowRef<BookingTarget[]>([]);
+  const bookingSummaryReady = ref(false);
   const nextCursor = ref<string>();
   const draft = ref<Omit<ServiceAppointmentUpdate, "scheduledDate"> & { scheduledDate: string }>();
   const editId = ref<string>();
@@ -61,17 +64,21 @@
   const chosen = computed(() => new Set(draft.value?.targets.map(key)));
   const occupied = computed(
     () =>
-      new Set(
-        rows.value.flatMap(row =>
+      new Set([
+        ...bookedTargets.value
+          .filter(target => target.appointmentId !== editId.value)
+          .map(target => key(target.occurrence)),
+        ...rows.value.flatMap(row =>
           row.id !== editId.value && row.state === "pending"
             ? row.targets.filter(target => target.outcome === "pending").map(target => key(target.occurrence))
             : []
-        )
-      )
+        ),
+      ])
   );
   const invalidTargets = computed(() =>
     (draft.value?.targets ?? []).filter(
-      target => !candidates.value.some(status => key(status.occurrence) === key(target))
+      target =>
+        occupied.value.has(key(target)) || !candidates.value.some(status => key(status.occurrence) === key(target))
     )
   );
 
@@ -82,6 +89,7 @@
     const controller = new AbortController();
     request = controller;
     loading.value = true;
+    if (!cursor) bookingSummaryReady.value = false;
     try {
       const result = await garageRequest(
         api.garage.serviceAppointments(groupId, itemId, cursor, controller.signal),
@@ -91,9 +99,16 @@
       loadFailed.value = !!result.error;
       if (!result.error) {
         rows.value = cursor ? [...rows.value, ...result.data.items] : result.data.items;
+        if (!cursor) {
+          bookedTargets.value = result.data.bookedTargets ?? [];
+          bookingSummaryReady.value = true;
+        }
         nextCursor.value = result.data.nextCursor ?? undefined;
       }
       return !loadFailed.value;
+    } catch {
+      if (current.value && request === controller && !controller.signal.aborted) loadFailed.value = true;
+      return false;
     } finally {
       if (!controller.signal.aborted) loading.value = false;
     }
@@ -112,9 +127,16 @@
     error.value = "";
   }
 
+  function discardDraft() {
+    draft.value = undefined;
+    editId.value = undefined;
+    error.value = "";
+  }
+
   function toggle(occurrence: GarageServiceOccurrenceKey) {
     if (!draft.value) return;
     const id = key(occurrence);
+    if (occupied.value.has(id) && !chosen.value.has(id)) return;
     draft.value.targets = chosen.value.has(id)
       ? draft.value.targets.filter(target => key(target) !== id)
       : [...draft.value.targets, occurrence];
@@ -126,6 +148,7 @@
       !props.canWrite ||
       props.projectionLimited ||
       !draft.value ||
+      !bookingSummaryReady.value ||
       busy.value ||
       invalidTargets.value.length
     )
@@ -138,7 +161,7 @@
       if (result.error) error.value = (result.data as { error?: string })?.error || t("garage.appointments.save_error");
       else {
         rows.value = [result.data, ...rows.value.filter(row => row.id !== result.data.id)];
-        draft.value = undefined;
+        discardDraft();
         await runPageRefresh();
       }
     } finally {
@@ -149,7 +172,7 @@
   async function cancel(row: ServiceAppointmentView) {
     if (!current.value || !props.canWrite || busy.value) return;
     const result = await confirm.open(t("garage.appointments.cancel_confirm"));
-    if (result.isCanceled || !current.value || !props.canWrite) return;
+    if (result.isCanceled || !current.value || !props.canWrite || busy.value) return;
     busy.value = true;
     error.value = "";
     const command = `${row.id}/${row.revision}`;
@@ -166,7 +189,8 @@
       else {
         cancellationKeys.delete(command);
         rows.value = rows.value.map(appointment => (appointment.id === row.id ? response.data : appointment));
-        draft.value = undefined;
+        bookedTargets.value = bookedTargets.value.filter(target => target.appointmentId !== row.id);
+        if (editId.value === row.id) discardDraft();
         await runPageRefresh();
       }
     } finally {
@@ -187,6 +211,8 @@
       if (!value) {
         request?.abort();
         rows.value = [];
+        bookedTargets.value = [];
+        bookingSummaryReady.value = false;
         draft.value = undefined;
         nextCursor.value = undefined;
         loading.value = false;
@@ -256,13 +282,18 @@
             <input
               class="mt-1"
               type="checkbox"
-              :disabled="occupied.has(key(status.occurrence))"
+              :disabled="occupied.has(key(status.occurrence)) && !chosen.has(key(status.occurrence))"
               :checked="chosen.has(key(status.occurrence))"
               @change="toggle(status.occurrence)"
             />
             <span>
               {{
-                [status.ruleName, roleNames[status.target.roleId], status.planName, serviceDateRange(status.window)]
+                [
+                  status.ruleName,
+                  roleNames[status.target.roleId],
+                  status.planName,
+                  serviceDateRange(status.calendar?.due ?? status.window),
+                ]
                   .filter(Boolean)
                   .join(" · ")
               }}
@@ -278,16 +309,18 @@
           </label>
         </fieldset>
         <div class="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" :disabled="!draft.targets.length || !!invalidTargets.length">
+          <Button
+            type="submit"
+            size="sm"
+            :disabled="!bookingSummaryReady || !draft.targets.length || !!invalidTargets.length"
+          >
             {{ t("garage.appointments.save") }}
           </Button>
-          <Button type="button" size="sm" variant="ghost" @click="draft = undefined">{{
-            t("service_log.cancel")
-          }}</Button>
+          <Button type="button" size="sm" variant="ghost" @click="discardDraft">{{ t("service_log.cancel") }}</Button>
         </div>
       </fieldset>
     </form>
-    <p v-if="!loading && !rows.length && !draft" class="text-sm text-muted-foreground">
+    <p v-if="!loading && !loadFailed && !rows.length && !draft" class="text-sm text-muted-foreground">
       {{ t("garage.appointments.empty") }}
     </p>
     <ul v-if="rows.length" class="divide-y">

@@ -54,31 +54,30 @@ type (
 	}
 )
 
-func (ctrl *V1Controller) ensurePasskeyBindCookie(w http.ResponseWriter, r *http.Request) []byte {
-	var val string
+func passkeyBindValue(r *http.Request) string {
 	if c, err := r.Cookie(cookieNamePasskeyBind); err == nil {
 		if raw, dErr := base64.RawURLEncoding.DecodeString(c.Value); dErr == nil && len(raw) == 32 {
-			val = c.Value
+			return c.Value
 		}
 	}
-	if val == "" {
-		buf := make([]byte, 32)
-		if _, err := rand.Read(buf); err != nil {
-			panic("crypto/rand failed: " + err.Error())
-		}
-		val = base64.RawURLEncoding.EncodeToString(buf)
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		panic("crypto/rand failed: " + err.Error())
 	}
+	return base64.RawURLEncoding.EncodeToString(buf)
+}
+
+func (ctrl *V1Controller) setPasskeyBindCookie(w http.ResponseWriter, r *http.Request, value string) {
 	ttl := ctrl.svc.Passkeys.ChallengeTTL()
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieNamePasskeyBind,
-		Value:    val,
+		Value:    value,
 		Path:     ctrl.config.Web.AppBase,
 		MaxAge:   int(ttl.Seconds()),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   ctrl.secureCookies(r),
 	})
-	return hasher.HashToken(val)
 }
 
 func (ctrl *V1Controller) readPasskeyBindHash(r *http.Request) ([]byte, bool) {
@@ -149,14 +148,14 @@ func (ctrl *V1Controller) HandlePasskeyLoginBegin() errchain.HandlerFunc {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxPasskeyBeginBody)
 
-		bindHash := ctrl.ensurePasskeyBindCookie(w, r)
-		chID, opts, err := ctrl.svc.Passkeys.BeginLogin(spanCtx, bindHash)
+		binding := passkeyBindValue(r)
+		chID, opts, err := ctrl.svc.Passkeys.BeginLogin(spanCtx, hasher.HashToken(binding))
 		if err != nil {
-			ctrl.clearPasskeyBindCookie(w, r)
 			recordCtrlSpanError(span, err)
 			return mapPasskeyError(w, err)
 		}
 
+		ctrl.setPasskeyBindCookie(w, r, binding)
 		return server.JSON(w, http.StatusOK, PasskeyChallengeResponse{
 			ChallengeID: chID,
 			Options:     opts,
@@ -207,12 +206,12 @@ func (ctrl *V1Controller) HandlePasskeyLoginFinish() errchain.HandlerFunc {
 		}
 
 		tok, err := ctrl.svc.Passkeys.FinishLogin(spanCtx, body.ChallengeID, bindHash, body.StayLoggedIn, parsed)
-		ctrl.clearPasskeyBindCookie(w, r)
 		if err != nil {
 			recordCtrlSpanError(span, err)
 			return mapPasskeyError(w, err)
 		}
 
+		ctrl.clearPasskeyBindCookie(w, r)
 		return ctrl.issueSessionResponse(w, r, tok, body.StayLoggedIn)
 	}
 }
@@ -314,6 +313,12 @@ func (ctrl *V1Controller) HandlePasskeyRegisterFinish() errchain.HandlerFunc {
 		out, err := ctrl.svc.Passkeys.FinishRegistration(spanCtx, actor.ID, body.ChallengeID, body.Name, parsed)
 		if err != nil {
 			recordCtrlSpanError(span, err)
+			switch {
+			case errors.Is(err, repo.ErrPasskeyChallengeInvalid):
+				return validate.NewRequestError(repo.ErrPasskeyChallengeInvalid, http.StatusBadRequest)
+			case errors.Is(err, services.ErrPasskeyAuthFailed):
+				return validate.NewRequestError(services.ErrPasskeyAuthFailed, http.StatusBadRequest)
+			}
 			return mapPasskeyError(w, err)
 		}
 

@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/ardanlabs/conf/v3"
+	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
 
 // redactedValue is the sentinel substituted for any sensitive field when the
@@ -151,22 +153,27 @@ func (c MCPConf) Validate() error {
 	if c.CodemodeMaxResultBytes <= 0 {
 		return errors.New("mcp.codemode_max_result_bytes must be a positive integer")
 	}
-	if raw := strings.TrimSpace(c.PublicURL); raw != "" {
-		u, err := url.Parse(raw)
-		if err != nil || u.Scheme == "" || u.Host == "" {
-			return fmt.Errorf("mcp.public_url must be an HTTPS origin with no path, got: %q", raw)
-		}
-		hostname := u.Hostname()
-		local := u.Scheme == "http" && (hostname == "localhost" || hostname == "127.0.0.1")
-		if u.Scheme != httpsScheme && !local {
-			return fmt.Errorf("mcp.public_url must use https (or http for localhost/127.0.0.1), got: %q", raw)
-		}
-		origin := u.Scheme + "://" + u.Host
-		if u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") || (raw != origin && raw != origin+"/") {
-			return fmt.Errorf("mcp.public_url must be an origin with no path, query, or fragment, got: %q", raw)
-		}
+	_, err := normalizeMCPPublicURL(c.PublicURL)
+	return err
+}
+
+func normalizeMCPPublicURL(raw string) (string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return "", nil
 	}
-	return nil
+	origin, ok := httputil.NormalizeOrigin(raw)
+	if !ok {
+		return "", errors.New("mcp.public_url must be an origin with no path, credentials, query or fragment")
+	}
+	parsed, err := url.Parse(origin)
+	if err != nil {
+		return "", errors.New("mcp.public_url must be an origin")
+	}
+	host := parsed.Hostname()
+	if parsed.Scheme != httpsScheme && host != "localhost" && host != "127.0.0.1" && host != "::1" {
+		return "", errors.New("mcp.public_url must use https except for localhost and loopback origins")
+	}
+	return origin, nil
 }
 
 // SearchConf selects and configures the free-text search engine. The default
@@ -367,11 +374,13 @@ func (c EmbeddingConf) Validate() error {
 		if !c.RobustSearch() || err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != httpsScheme) || strings.TrimSpace(c.RobustRerankModel) == "" {
 			return errors.New("robust reranker requires experimental search, model, and HTTP(S) endpoint without credentials/query/fragment")
 		}
-		if c.RobustRerankAllowRemote && u.Scheme != httpsScheme {
-			return errors.New("remote reranking requires https")
-		}
-		if ip := net.ParseIP(u.Hostname()); ip != nil && !IsLocalNetworkIP(ip) && !c.RobustRerankAllowRemote {
-			return errors.New("public reranker requires explicit robust_rerank_allow_remote")
+		if publicLiteralEndpoint(u) {
+			if u.Scheme != httpsScheme {
+				return errors.New("remote reranking requires https")
+			}
+			if !c.RobustRerankAllowRemote {
+				return errors.New("public reranker requires explicit robust_rerank_allow_remote")
+			}
 		}
 	}
 	if c.GeminiDimensions < 0 || c.GeminiDimensions > 3072 {
@@ -397,11 +406,13 @@ func (c EmbeddingConf) Validate() error {
 		if !c.ImageSearch || !c.ImageRegions || err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != httpsScheme) || c.ImageRegionModel == "" {
 			return errors.New("image region endpoint requires enabled regions, model and HTTP(S) URL")
 		}
-		if c.ImageAllowRemote && u.Scheme != httpsScheme {
-			return errors.New("remote region endpoint requires https")
-		}
-		if ip := net.ParseIP(u.Hostname()); ip != nil && !IsLocalNetworkIP(ip) && !c.ImageAllowRemote {
-			return errors.New("public region endpoint requires explicit image_allow_remote")
+		if publicLiteralEndpoint(u) {
+			if u.Scheme != httpsScheme {
+				return errors.New("remote region endpoint requires https")
+			}
+			if !c.ImageAllowRemote {
+				return errors.New("public region endpoint requires explicit image_allow_remote")
+			}
 		}
 	}
 	if c.ImageEndpoint != "" {
@@ -409,11 +420,13 @@ func (c EmbeddingConf) Validate() error {
 		if !c.ImageSearch || err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != httpsScheme) || c.ImageModel == "" || c.ImageDimensions <= 0 || c.ImageDimensions > 8192 {
 			return errors.New("search.embedding.image_endpoint requires enabled image search, an HTTP(S) URL without credentials/query/fragment, model, and 1–8192 dimensions")
 		}
-		if c.ImageAllowRemote && u.Scheme != httpsScheme {
-			return errors.New("remote image embeddings require https")
-		}
-		if ip := net.ParseIP(u.Hostname()); ip != nil && !IsLocalNetworkIP(ip) && !c.ImageAllowRemote {
-			return errors.New("public image provider requires explicit image_allow_remote")
+		if publicLiteralEndpoint(u) {
+			if u.Scheme != httpsScheme {
+				return errors.New("remote image embeddings require https")
+			}
+			if !c.ImageAllowRemote {
+				return errors.New("public image provider requires explicit image_allow_remote")
+			}
 		}
 	}
 
@@ -494,6 +507,11 @@ func (c MeilisearchConf) MarshalJSON() ([]byte, error) {
 // Docker Compose service name) can only be checked once resolved, so the
 // Meilisearch client enforces the same rule on every connection it dials.
 func (c MeilisearchConf) Validate() error {
+	// Each matching ID becomes a SQL parameter. Leave room for other filters
+	// under the supported SQLite and PostgreSQL bind limits.
+	if c.MaxHits < 1 || c.MaxHits > 10000 {
+		return errors.New("search.meilisearch.max_hits must be between 1 and 10000")
+	}
 	if c.Host == "" {
 		return errors.New("search.meilisearch.host must not be empty")
 	}
@@ -525,6 +543,13 @@ func (c MeilisearchConf) Validate() error {
 // plaintext http may be used for.
 func IsLocalNetworkIP(ip net.IP) bool {
 	return ip.IsLoopback() || ip.IsPrivate()
+}
+
+// Hostnames are resolved at dial time, where the hardened HTTP client
+// restricts plaintext connections to local addresses.
+func publicLiteralEndpoint(u *url.URL) bool {
+	ip := net.ParseIP(u.Hostname())
+	return ip != nil && !IsLocalNetworkIP(ip)
 }
 
 type Options struct {
@@ -768,18 +793,7 @@ func formatOriginHost(host string) string {
 }
 
 func validateRPID(raw string) error {
-	if strings.ContainsAny(raw, "/?#@\\") || strings.Contains(raw, "://") {
-		return fmt.Errorf("must be a bare hostname without scheme, path, query, or fragment, got %q", raw)
-	}
-	// Reject host:port (unless bare IPv6 literal without port).
-	if strings.Count(raw, ":") == 1 {
-		return fmt.Errorf("must not include a port, got %q", raw)
-	}
-	u, err := url.Parse(httpsScheme + "://" + formatOriginHost(raw))
-	if err != nil || u.Hostname() == "" || u.Port() != "" || u.Path != "" || u.User != nil {
-		return fmt.Errorf("invalid hostname %q", raw)
-	}
-	return nil
+	return protocol.ValidateRPID(strings.ToLower(strings.TrimSpace(raw)))
 }
 
 func validatePasskeyOrigin(raw string) (string, error) {
@@ -954,10 +968,10 @@ func New(buildstr string, description string) (*Config, error) {
 		return &cfg, fmt.Errorf("loading config from files: %w", err)
 	}
 
-	help, err := conf.Parse(prefix, &cfg)
+	output, err := conf.Parse(prefix, &cfg)
 	if err != nil {
-		if errors.Is(err, conf.ErrHelpWanted) {
-			fmt.Println(help)
+		if errors.Is(err, conf.ErrHelpWanted) || errors.Is(err, conf.ErrVersionWanted) {
+			fmt.Println(output)
 			os.Exit(0)
 		}
 		return &cfg, fmt.Errorf("parsing config: %w", err)
@@ -994,6 +1008,10 @@ func New(buildstr string, description string) (*Config, error) {
 	if err := cfg.MCP.Validate(); err != nil {
 		return &cfg, fmt.Errorf("invalid mcp config: %w", err)
 	}
+	cfg.MCP.PublicURL, err = normalizeMCPPublicURL(cfg.MCP.PublicURL)
+	if err != nil {
+		return &cfg, fmt.Errorf("invalid mcp config: %w", err)
+	}
 
 	cfg.Web.AppBase, err = normalizePath(cfg.Web.AppBase)
 	if err != nil {
@@ -1017,6 +1035,11 @@ func normalizePath(p string) (string, error) {
 	}
 	if strings.Contains(p, "//") {
 		return "", fmt.Errorf("HBOX_WEB_APP_BASE must not contain %q (%q)", "//", p)
+	}
+	for _, segment := range strings.Split(p, "/") {
+		if segment == "." || segment == ".." {
+			return "", fmt.Errorf("HBOX_WEB_APP_BASE must not contain dot segments (%q)", p)
+		}
 	}
 	if !strings.HasPrefix(p, "/") {
 		p = "/" + p

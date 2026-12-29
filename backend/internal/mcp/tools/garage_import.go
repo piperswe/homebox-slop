@@ -25,11 +25,11 @@ const (
 // the Garage UI. They intentionally do not fetch URLs or upload file bytes.
 func garageImportSave[T any, R any](env *Env, name, description string, fields map[string]any, required []string, save func(*services.GarageService, services.Context, uuid.UUID, uuid.UUID, T, time.Time) (R, error)) ToolDef {
 	fields = maps.Clone(fields)
-	fields[serviceRequestKey] = propStr("Stable, unique retry key; reuse only for an identical request")
+	fields[serviceRequestKey] = garageRequestKeySchema("Stable, unique retry key; reuse only for an identical request")
 	fields[serviceExpectedRevision] = propInt("0 to create, current revision to edit", intPtr(0), nil)
 	required = append(required, serviceRequestKey, serviceExpectedRevision)
 	settings := schemaObj(fields, required...)
-	settings["additionalProperties"] = false
+	settings[schemaKeyAdditionalProperties] = false
 	return ToolDef{
 		Name: name, Description: description + " Omit recordId to create; supply it and the current revision to replace the record's metadata. Omitted optional fields are cleared.",
 		Write: true,
@@ -53,13 +53,25 @@ func garageImportSave[T any, R any](env *Env, name, description string, fields m
 	}
 }
 
+func garageRequestKeySchema(description string) map[string]any {
+	key := propStr(description)
+	key["minLength"], key["maxLength"] = 1, 255
+	key["pattern"] = `\S`
+	return key
+}
+
 func garageImportError(err error) error {
 	switch {
 	case ent.IsNotFound(err):
 		return NewStructuredError(errCodeNotFound, "Garage item, record or attachment not found in the active collection")
-	case errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrOwnershipConflict):
+	case errors.Is(err, repo.ErrOwnershipRevision), errors.Is(err, repo.ErrServiceRevision), errors.Is(err, repo.ErrOwnershipConflict),
+		errors.Is(err, repo.ErrGarageRequestConflict), errors.Is(err, repo.ErrServiceReconciled), errors.Is(err, repo.ErrGarageIdentity),
+		errors.Is(err, repo.ErrGarageDisabled), errors.Is(err, repo.ErrGarageEmergencyStop), errors.Is(err, garage.ErrStockConflict),
+		errors.Is(err, repo.ErrCableIdentity),
+		errors.Is(err, repo.ErrVehicleRevision), errors.Is(err, repo.ErrVehicleReview), errors.Is(err, repo.ErrVehicleKind), errors.Is(err, repo.ErrVehicleIneligible):
 		return NewStructuredError(errCodeConflict, err.Error())
-	case errors.Is(err, garage.ErrOwnershipInput), errors.Is(err, garage.ErrServiceInput):
+	case errors.Is(err, garage.ErrOwnershipInput), errors.Is(err, garage.ErrServiceInput),
+		errors.Is(err, garage.ErrOwnershipCost), errors.Is(err, garage.ErrUsageInput), errors.Is(err, garage.ErrInstallationInput), errors.Is(err, services.ErrVehicleInput):
 		return NewStructuredError(errCodeValidation, err.Error())
 	default:
 		return err
@@ -99,7 +111,7 @@ func garageImportTools(env *Env) []ToolDef {
 	line := historical["lines"].(map[string]any)[keyItems].(map[string]any)[schemaKeyProperties].(map[string]any)
 	delete(line, "stock")
 	delete(line, "partActions")
-	historical["lines"].(map[string]any)[keyItems].(map[string]any)["additionalProperties"] = false
+	historical["lines"].(map[string]any)[keyItems].(map[string]any)[schemaKeyAdditionalProperties] = false
 	garageDateFields(historical)
 	historical["confidence"] = propEnum("Confidence", "verified", "reported", "uncertain")
 	historical["provenance"] = propEnum("Source type", "invoice", "service_book", "seller", "recollection", "other")
@@ -159,7 +171,7 @@ func garageImportTools(env *Env) []ToolDef {
 			InputSchema: schemaObj(map[string]any{
 				"id": propSafeID("Vehicle item UUID"), scheduleRecordArg: propSafeID("Garage document UUID"),
 				"settings": schemaObj(map[string]any{
-					serviceRequestKey: propStr("Stable unique retry key"),
+					serviceRequestKey: garageRequestKeySchema("Stable unique retry key"),
 					"target": schemaObj(map[string]any{
 						"kind": propEnum("Evidence target type", "visit", "invoice", "historical_event", "provenance", "renewal", "coverage", "component_observation"),
 						"id":   propSafeID("Target record UUID"), serviceExpectedRevision: propInt("Target's current revision", intPtr(0), nil),
@@ -244,7 +256,7 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 	}
 	profile := schemaObj(map[string]any{
 		"kind":                  propEnum("Vehicle kind", "automobile", "motorcycle", "bicycle"),
-		serviceRequestKey:       propStr("Stable unique retry key"),
+		serviceRequestKey:       garageRequestKeySchema("Stable unique retry key"),
 		serviceExpectedRevision: propInt("0 to enable Garage, current revision to edit", intPtr(0), nil),
 		"modelYear":             propInt("Documented model year", intPtr(1800), intPtr(2200)),
 		"market":                propStr("Market"), "generation": propStr("Generation"), "trim": propStr("Trim"),
@@ -254,7 +266,7 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 		"reviewIdentifiers": propBool("Confirm reviewed identifier warnings"),
 		"capabilities":      schemaObj(capabilities, "identifierFormat", "wheelLayout", "propulsion", "finalDrive", "suspension", "battery", "distanceUnit", "registration", "ridingHours"),
 	}, "kind", serviceRequestKey, serviceExpectedRevision, "vin", "frameNumber")
-	profile["additionalProperties"] = false
+	profile[schemaKeyAdditionalProperties] = false
 	input := schemaObj(map[string]any{"id": propSafeID("Existing inventory item UUID"), "settings": profile}, "id", "settings")
 	return []ToolDef{
 		{
@@ -283,7 +295,8 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				return env.Services.Garage.PreviewVehicle(sc, id, in)
+				out, err := env.Services.Garage.PreviewVehicle(sc, id, in)
+				return out, garageImportError(err)
 			},
 		},
 		{
@@ -302,7 +315,8 @@ func vehicleImportProfileTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				return env.Services.Garage.SaveVehicle(sc, id, in, time.Now())
+				out, err := env.Services.Garage.SaveVehicle(sc, id, in, time.Now())
+				return out, garageImportError(err)
 			},
 		},
 	}

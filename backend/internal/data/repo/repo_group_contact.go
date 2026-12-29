@@ -16,8 +16,8 @@ type PublicContact struct {
 }
 
 // PublicContact returns the contact details to show a visitor who followed a
-// link to an entity or asset ID; either may be zero. An instance with a single
-// collection always answers with it. Otherwise the answer is empty unless the
+// link to an entity or asset ID; either may be zero. When both IDs are present they must describe the same entity. An instance
+// with a single collection otherwise answers with it. Otherwise the answer is empty unless the
 // link identifies exactly one collection: asset IDs repeat across collections,
 // and showing the wrong owner's details would be worse than showing none.
 func (r *GroupRepository) PublicContact(ctx context.Context, entityID uuid.UUID, assetID AssetID) (PublicContact, error) {
@@ -26,8 +26,10 @@ func (r *GroupRepository) PublicContact(ctx context.Context, entityID uuid.UUID,
 		return PublicContact{}, err
 	}
 
-	if len(groups) > 1 {
+	if len(groups) > 1 || (entityID != uuid.Nil && assetID > 0) {
 		switch {
+		case entityID != uuid.Nil && assetID > 0:
+			groups, err = r.db.Group.Query().Where(group.HasEntitiesWith(entity.ID(entityID), entity.AssetID(int64(assetID)))).Limit(2).All(ctx)
 		case entityID != uuid.Nil:
 			groups, err = r.db.Group.Query().Where(group.HasEntitiesWith(entity.ID(entityID))).Limit(2).All(ctx)
 		case assetID > 0:

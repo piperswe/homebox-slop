@@ -5,6 +5,7 @@ package authroles
 import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
@@ -53,6 +54,41 @@ func IDLTE(id int) predicate.AuthRoles {
 	return predicate.AuthRoles(sql.FieldLTE(FieldID, id))
 }
 
+// AuthTokensRoles applies equality check predicate on the "auth_tokens_roles" field. It's identical to AuthTokensRolesEQ.
+func AuthTokensRoles(v uuid.UUID) predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldEQ(FieldAuthTokensRoles, v))
+}
+
+// AuthTokensRolesEQ applies the EQ predicate on the "auth_tokens_roles" field.
+func AuthTokensRolesEQ(v uuid.UUID) predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldEQ(FieldAuthTokensRoles, v))
+}
+
+// AuthTokensRolesNEQ applies the NEQ predicate on the "auth_tokens_roles" field.
+func AuthTokensRolesNEQ(v uuid.UUID) predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldNEQ(FieldAuthTokensRoles, v))
+}
+
+// AuthTokensRolesIn applies the In predicate on the "auth_tokens_roles" field.
+func AuthTokensRolesIn(vs ...uuid.UUID) predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldIn(FieldAuthTokensRoles, vs...))
+}
+
+// AuthTokensRolesNotIn applies the NotIn predicate on the "auth_tokens_roles" field.
+func AuthTokensRolesNotIn(vs ...uuid.UUID) predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldNotIn(FieldAuthTokensRoles, vs...))
+}
+
+// AuthTokensRolesIsNil applies the IsNil predicate on the "auth_tokens_roles" field.
+func AuthTokensRolesIsNil() predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldIsNull(FieldAuthTokensRoles))
+}
+
+// AuthTokensRolesNotNil applies the NotNil predicate on the "auth_tokens_roles" field.
+func AuthTokensRolesNotNil() predicate.AuthRoles {
+	return predicate.AuthRoles(sql.FieldNotNull(FieldAuthTokensRoles))
+}
+
 // RoleEQ applies the EQ predicate on the "role" field.
 func RoleEQ(v Role) predicate.AuthRoles {
 	return predicate.AuthRoles(sql.FieldEQ(FieldRole, v))
@@ -78,7 +114,7 @@ func HasToken() predicate.AuthRoles {
 	return predicate.AuthRoles(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, TokenTable, TokenColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, TokenTable, TokenColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})

@@ -169,6 +169,7 @@ const (
 	schemaTypeObject                     = "object"
 	schemaTypeString                     = "string"
 	schemaKeyProperties                  = "properties"
+	schemaKeyAdditionalProperties        = "additionalProperties"
 	attTypeAttachment                    = "attachment"
 	fieldTypeBoolean                     = "boolean"
 	fieldTypeNumber                      = "number"
@@ -192,6 +193,7 @@ type ToolDef struct {
 	Name         string
 	Description  string
 	Write        bool
+	StrictNulls  bool
 	Annotations  *ToolAnnotations
 	InputSchema  map[string]any
 	OutputSchema map[string]any
@@ -204,8 +206,9 @@ func schemaObj(props map[string]any, required ...string) map[string]any {
 		props = map[string]any{}
 	}
 	s := map[string]any{
-		"type":              schemaTypeObject,
-		schemaKeyProperties: props,
+		"type":                        schemaTypeObject,
+		schemaKeyProperties:           props,
+		schemaKeyAdditionalProperties: false,
 	}
 	if len(required) > 0 {
 		s["required"] = required
@@ -431,48 +434,53 @@ func getFloat(args map[string]any, key string) (float64, bool) {
 	return 0, false
 }
 
-func getStringSlice(args map[string]any, key string) []string {
+func getStringSlice(args map[string]any, key string) ([]string, error) {
 	v, ok := args[key]
 	if !ok || v == nil {
-		return nil
+		return nil, nil
 	}
 	switch arr := v.(type) {
 	case []string:
-		return arr
+		return arr, nil
 	case []any:
 		out := make([]string, 0, len(arr))
 		for _, elem := range arr {
-			if s, ok := elem.(string); ok {
-				out = append(out, s)
+			s, ok := elem.(string)
+			if !ok {
+				return nil, NewStructuredError(errCodeValidation, fmt.Sprintf("%s must contain only strings", key))
 			}
+			out = append(out, s)
 		}
-		return out
+		return out, nil
 	}
-	return nil
+	return nil, NewStructuredError(errCodeValidation, fmt.Sprintf("%s must be an array of strings", key))
 }
 
 func requireUUID(args map[string]any, key string) (uuid.UUID, error) {
 	s, ok := getString(args, key)
 	if !ok || s == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", key)
+		return uuid.Nil, NewStructuredError(errCodeValidation, fmt.Sprintf("%s is required", key))
 	}
 	id, err := uuid.Parse(s)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("%s must be a valid UUID: %w", key, err)
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, NewStructuredError(errCodeValidation, fmt.Sprintf("%s must be a valid UUID", key))
 	}
 	return id, nil
 }
 
 func parseUUIDSlice(args map[string]any, key string) ([]uuid.UUID, error) {
-	raw := getStringSlice(args, key)
+	raw, err := getStringSlice(args, key)
+	if err != nil {
+		return nil, err
+	}
 	if len(raw) == 0 {
 		return nil, nil
 	}
 	out := make([]uuid.UUID, 0, len(raw))
 	for _, s := range raw {
 		id, err := uuid.Parse(s)
-		if err != nil {
-			return nil, fmt.Errorf("%s contains invalid UUID %q: %w", key, s, err)
+		if err != nil || id == uuid.Nil {
+			return nil, NewStructuredError(errCodeValidation, fmt.Sprintf("%s contains invalid UUID %q", key, s))
 		}
 		out = append(out, id)
 	}

@@ -16,6 +16,7 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { usbSupported } from "~/lib/ptouch/usb";
+  import { downloadBlob } from "~/lib/share";
 
   const props = withDefaults(
     defineProps<{
@@ -46,9 +47,9 @@
   const canQueue = computed(() => !!findPreset(defaultTemplate.value?.preset)?.tapeMm && usbSupported());
 
   function addToQueue() {
-    queueLabels([
-      { templateId: defaultTemplate.value!.id, kind: props.type, entityId: props.id, name: props.name, copies: 1 },
-    ]);
+    const template = defaultTemplate.value;
+    if (busy.value || !template || !canQueue.value) return;
+    queueLabels([{ templateId: template.id, kind: props.type, entityId: props.id, name: props.name, copies: 1 }]);
   }
 
   function openChooser() {
@@ -57,7 +58,12 @@
     });
   }
 
+  function chooseTemplate() {
+    if (!busy.value) openChooser();
+  }
+
   async function quickPrint() {
+    if (busy.value) return;
     if (!isQuickPrintAvailable.value) {
       openChooser();
       return;
@@ -78,24 +84,17 @@
   }
 
   async function downloadPng() {
-    if (!defaultTemplateId.value) {
+    if (busy.value) return;
+    const template = defaultTemplate.value;
+    if (!template) {
       openChooser();
       return;
     }
+    const { id, type } = props;
     busy.value = true;
     try {
-      const blob =
-        props.type === "item"
-          ? await render(defaultTemplateId.value, [props.id])
-          : await renderLocations(defaultTemplateId.value, [props.id]);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `label-${props.id}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const blob = type === "item" ? await render(template.id, [id]) : await renderLocations(template.id, [id]);
+      downloadBlob(blob, `label-${id}.png`);
       toast.success(t("components.label_template.toast.downloaded"));
     } catch {
       toast.error(t("components.label_template.toast.render_failed"));
@@ -124,6 +123,7 @@
           <Button
             :variant="variant"
             size="icon"
+            :disabled="busy"
             class="w-8 border-l border-l-white/30"
             :aria-label="$t('components.label_template.print_button.more')"
           >
@@ -132,7 +132,7 @@
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-80">
           <template v-if="isQuickPrintAvailable && defaultTemplate">
-            <DropdownMenuItem class="flex-col items-start gap-0.5" @click="quickPrint">
+            <DropdownMenuItem class="flex-col items-start gap-0.5" :disabled="busy" @click="quickPrint">
               <span class="font-medium">
                 {{ $t("components.label_template.print_button.quick_with", { template: defaultTemplate.name }) }}
               </span>
@@ -144,17 +144,17 @@
           <DropdownMenuLabel v-else class="font-normal text-muted-foreground">
             {{ $t("components.label_template.print_button.no_defaults") }}
           </DropdownMenuLabel>
-          <DropdownMenuItem @click="openChooser">
+          <DropdownMenuItem :disabled="busy" @click="chooseTemplate">
             {{ $t("components.label_template.print_button.choose") }}
           </DropdownMenuItem>
-          <DropdownMenuItem v-if="canQueue" @click="addToQueue">
+          <DropdownMenuItem v-if="canQueue" :disabled="busy" @click="addToQueue">
             {{ $t("components.label_template.queue.add") }}
           </DropdownMenuItem>
-          <DropdownMenuItem @click="downloadPng">
+          <DropdownMenuItem :disabled="busy" @click="downloadPng">
             {{ $t("components.label_template.print_button.download_png") }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem v-if="labelPrinting" as-child>
+          <DropdownMenuItem v-if="labelPrinting" :disabled="busy" as-child>
             <NuxtLink to="/label-templates" class="text-muted-foreground">
               {{
                 $t(

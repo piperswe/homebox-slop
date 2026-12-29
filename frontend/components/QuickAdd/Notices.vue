@@ -32,7 +32,7 @@
       <p class="[overflow-wrap:anywhere]">{{ $t("pages.quick_add.interrupted", { name: pending.name }) }}</p>
       <div class="flex flex-wrap items-center gap-3">
         <NuxtLink class="underline" :to="`/item/${pending.itemId}`">{{ $t("pages.quick_add.open_item") }}</NuxtLink>
-        <Button type="button" variant="outline" size="sm" @click="quickAdd.dismiss(pending.saveId)">
+        <Button type="button" variant="outline" size="sm" @click="dismissInterrupted(pending.saveId)">
           {{ $t("pages.quick_add.dismiss") }}
         </Button>
       </div>
@@ -74,7 +74,7 @@
         <NuxtLink v-else class="underline" :to="searchFor(report.name)">
           {{ $t("pages.quick_add.unresolved.search") }}
         </NuxtLink>
-        <Button type="button" variant="outline" size="sm" @click="quickAdd.dismiss(report.saveId)">
+        <Button type="button" variant="outline" size="sm" @click="quickAdd.dismissReport(report.saveId)">
           {{ $t("pages.quick_add.dismiss") }}
         </Button>
       </div>
@@ -105,4 +105,7 @@
 
   // A leading "#" would search for an asset ID instead.
   const searchFor = (name: string) => ({ path: "/search", query: { q: name.replace(/^#+/, "") } });
+  async function dismissInterrupted(saveId: string) {
+    if (!(await props.quickAdd.dismissInterrupted(saveId))) toast.error(t("pages.quick_add.toast.busy"));
+  }
 </script>

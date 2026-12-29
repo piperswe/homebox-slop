@@ -52,6 +52,7 @@ func (GarageInstallationAction) Fields() []ent.Field {
 		field.String("kind").MaxLen(24).Immutable(),
 		field.String("actor_label").MaxLen(255).Immutable(),
 		field.String("reason").MaxLen(1000).Default("").Immutable(),
+		field.Text("wheel_warnings").Optional().Nillable().Immutable(),
 	}
 }
 

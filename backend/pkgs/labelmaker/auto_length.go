@@ -165,7 +165,7 @@ func (r *TemplateRenderer) elementExtent(elem CanvasElement, entity *EntityData,
 				height = min(height, ctx.frameHeight)
 			}
 		}
-		return float64(start), 0, float64(end), float64(height), true, nil
+		return float64(start) * ctx.frameScaleX, 0, float64(end) * ctx.frameScaleX, float64(height) * ctx.frameScaleY, true, nil
 	}
 	switch dataType {
 	case "barcode":

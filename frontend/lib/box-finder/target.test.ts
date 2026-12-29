@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   assetIdFromInput,
+  assetIdFromQuery,
   assetIdFromLabel,
   emptyTarget,
   matchesTarget,
@@ -82,4 +83,13 @@ describe("matchesTarget", () => {
 
 test("non-native labels do not match an asset", () => {
   expect(matchesTarget("CRATE:000-012", target({ assetIds: ["12"] }))).toBe(false);
+});
+
+test("retains all positive signed 64-bit asset IDs without rounding them", () => {
+  expect(assetIdFromQuery("123")).toBe("123");
+  expect(assetIdFromInput("900-7199254740992")).toBe("9007199254740992");
+  expect(assetIdFromQuery("9007199254740992")).toBe("9007199254740992");
+  expect(assetIdFromQuery("9223372036854775807")).toBe("9223372036854775807");
+  expect(assetIdFromQuery("9223372036854775808")).toBeNull();
+  expect(assetIdFromInput("922-3372036854775808")).toBeNull();
 });

@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -37,21 +38,21 @@ func userTools(env *Env) []ToolDef {
 				if err != nil {
 					return nil, err
 				}
-				// UpdateSelf always writes both fields, even on name-only requests.
 				if _, delegated := oauth.GrantScopesFromContext(ctx); delegated || services.IsAPIKeyAuth(ctx) {
 					return nil, errors.New("an interactive session is required to update account details")
 				}
-				upd := repo.UserUpdate{
-					Name:  sc.User.Name,
-					Email: sc.User.Email,
-				}
+				var upd repo.UserPatch
 				if n, ok := getString(args, "name"); ok {
-					upd.Name = n
+					n = strings.TrimSpace(n)
+					if n == "" {
+						return nil, NewStructuredError(errCodeValidation, "name is required")
+					}
+					upd.Name = &n
 				}
 				if e, ok := getString(args, "email"); ok {
-					upd.Email = e
+					upd.Email = &e
 				}
-				return env.Services.User.UpdateSelf(ctx, sc.UID, upd)
+				return env.Services.User.PatchSelf(ctx, sc.UID, upd)
 			},
 		},
 		{
@@ -108,14 +109,14 @@ func userTools(env *Env) []ToolDef {
 		},
 		{
 			Name:        "users_register",
-			Description: "Register a new Homebox user account using a group invitation token (see group_invitations_create).",
+			Description: "Register a new Homebox user account. Supply a group invitation token if open registration is disabled.",
 			Write:       true,
 			InputSchema: schemaObj(map[string]any{
 				"name":     propStr(""),
 				"email":    propStr(""),
 				"password": propStr(""),
 				"token":    propStr("Group invitation token"),
-			}, "name", "email", "password", "token"),
+			}, "name", "email", "password"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				if _, err := denyWorkloadIdentity(ctx); err != nil {
 					return nil, err
@@ -135,6 +136,10 @@ func userTools(env *Env) []ToolDef {
 				// An invitation is enough to join even when open registration is off.
 				if !env.Config.AllowRegistration && reg.GroupToken == "" {
 					return nil, errors.New("user registration is disabled on this instance")
+				}
+				reg.Name = strings.TrimSpace(reg.Name)
+				if reg.Name == "" {
+					return nil, NewStructuredError(errCodeValidation, "name is required")
 				}
 				return env.Services.User.RegisterUser(ctx, reg)
 			},

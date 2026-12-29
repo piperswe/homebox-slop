@@ -312,6 +312,19 @@ func (r *AttachmentRepo) FindByEntityAndPath(ctx context.Context, gid, entityID 
 	return att, nil
 }
 
+// ListOriginals loads an entity's attachments with the edges needed to validate thumbnails.
+func (r *AttachmentRepo) ListOriginals(ctx context.Context, gid, entityID uuid.UUID) ([]*ent.Attachment, error) {
+	item, err := r.db.Entity.Query().Where(entity.ID(entityID), entity.HasGroupWith(group.ID(gid))).
+		Select(entity.FieldID).
+		WithAttachments(func(q *ent.AttachmentQuery) {
+			q.Where(attachment.TypeNEQ(attachment.TypeThumbnail)).WithThumbnail(WithThumbnailRelationships)
+		}).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return item.Edges.Attachments, nil
+}
+
 // ErrInvalidAttachmentType rejects user-facing mutations to internal thumbnails.
 var ErrInvalidAttachmentType = errors.New("invalid attachment type")
 
@@ -813,11 +826,18 @@ func (r *AttachmentRepo) Update(ctx context.Context, gid uuid.UUID, id uuid.UUID
 }
 
 func (r *AttachmentRepo) Delete(ctx context.Context, gid uuid.UUID, id uuid.UUID) error {
-	return r.DeleteForEntity(ctx, gid, uuid.Nil, id)
+	return r.deleteScoped(ctx, gid, uuid.Nil, id)
 }
 
 // DeleteForEntity scopes the mutation itself, not just a preceding lookup.
 func (r *AttachmentRepo) DeleteForEntity(ctx context.Context, gid, entityID, id uuid.UUID) error {
+	if entityID == uuid.Nil {
+		return &ent.NotFoundError{}
+	}
+	return r.deleteScoped(ctx, gid, entityID, id)
+}
+
+func (r *AttachmentRepo) deleteScoped(ctx context.Context, gid, entityID, id uuid.UUID) error {
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

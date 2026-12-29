@@ -83,3 +83,15 @@ const utf8Encoder = new TextEncoder();
 export function utf8Length(str: string): number {
   return utf8Encoder.encode(str).length;
 }
+
+/** The server limits are in UTF-8 bytes, not characters. */
+export function truncateUtf8(value: string, maxBytes: number): string {
+  let bytes = 0;
+  let end = 0;
+  for (const char of value) {
+    bytes += utf8Length(char);
+    if (bytes > maxBytes) break;
+    end += char.length;
+  }
+  return value.slice(0, end);
+}

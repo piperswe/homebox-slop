@@ -16,6 +16,7 @@ type EntityField struct {
 
 func (EntityField) Mixin() []ent.Mixin {
 	return []ent.Mixin{
+		searchFoldMixin{table: "entity_fields"},
 		mixins.BaseMixin{},
 		mixins.DetailsMixin{},
 	}

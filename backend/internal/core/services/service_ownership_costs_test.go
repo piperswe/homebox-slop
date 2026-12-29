@@ -116,6 +116,73 @@ func TestOwnershipDatabaseParity(t *testing.T) {
 	}
 }
 
+func TestOwnershipInventoryMaintenanceSpend(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			ctx, item := garageOwnershipFixture(t, f)
+			cost := func(value float64) repo.OptionalMaintenanceCost {
+				return repo.OptionalMaintenanceCost{Present: true, Value: &value}
+			}
+			completed := types.DateFromString(ownershipTestDay)
+			create := func(input repo.MaintenanceEntryCreate) repo.MaintenanceEntry {
+				t.Helper()
+				row, err := f.repos.MaintEntry.Create(ctx, ctx.GID, item.ID, input)
+				require.NoError(t, err)
+				return row
+			}
+			actual := create(repo.MaintenanceEntryCreate{Name: "Actual cost", CompletedDate: completed,
+				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{ActualCost: cost(125)}})
+			scheduled := create(repo.MaintenanceEntryCreate{Name: "Historical cost", ScheduledDate: completed})
+			historical, err := f.repos.MaintEntry.Update(ctx, ctx.GID, scheduled.ID, repo.MaintenanceEntryUpdate{
+				Name: scheduled.Name, CompletedDate: completed, Cost: new(float64(75)),
+			})
+			require.NoError(t, err)
+			require.True(t, historical.LegacyCostEligible)
+			estimate := create(repo.MaintenanceEntryCreate{Name: "Estimate only", CompletedDate: completed,
+				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{EstimatedCost: cost(50)}})
+			create(repo.MaintenanceEntryCreate{Name: "Scheduled work", ScheduledDate: types.DateFromString("2035-06-01"),
+				MaintenanceCostUpdate: repo.MaintenanceCostUpdate{EstimatedCost: cost(50)}})
+			patch := func(update repo.MaintenanceCostUpdate) {
+				t.Helper()
+				_, err := f.repos.MaintEntry.Patch(ctx, ctx.GID, historical.ID,
+					repo.MaintenanceEntryPatch{MaintenanceCostUpdate: update})
+				require.NoError(t, err)
+			}
+			check := func(historicalMinor *int64, total string, missing int) {
+				t.Helper()
+				report, err := f.svc.Garage.OwnershipCosts(ctx, item.ID, repo.OwnershipFilter{Category: garage.CostLegacy}, usageTestNow)
+				require.NoError(t, err)
+				require.Len(t, report.Events, 3)
+				amounts := make(map[uuid.UUID]*garage.CostAmount)
+				for _, event := range report.Events {
+					require.Len(t, event.Portions, 1)
+					amounts[event.ID] = event.Portions[0].Amount
+				}
+				require.Equal(t, &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: 12500}, amounts[actual.ID])
+				require.Contains(t, amounts, estimate.ID)
+				require.Nil(t, amounts[estimate.ID])
+				require.Contains(t, amounts, historical.ID)
+				if historicalMinor == nil {
+					require.Nil(t, amounts[historical.ID])
+				} else {
+					require.Equal(t, &garage.CostAmount{Currency: "usd", Exponent: 2, Minor: *historicalMinor}, amounts[historical.ID])
+				}
+				require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: total}}, report.Totals.Amounts)
+				require.Equal(t, missing, report.Totals.MissingAmounts)
+			}
+			patch(repo.MaintenanceCostUpdate{EstimatedCost: cost(50)})
+			check(new(int64(7500)), "200.00", 1)
+			patch(repo.MaintenanceCostUpdate{ActualCost: cost(90)})
+			check(new(int64(9000)), "215.00", 1)
+			patch(repo.MaintenanceCostUpdate{ActualCost: cost(0)})
+			check(new(int64(0)), "125.00", 1)
+			patch(repo.MaintenanceCostUpdate{ActualCost: repo.OptionalMaintenanceCost{Present: true}})
+			check(nil, "125.00", 2)
+		})
+	}
+}
+
 func TestOwnershipInventoryPricePresence(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(dialect, func(t *testing.T) {
@@ -421,6 +488,49 @@ func garageOwnershipFixture(t *testing.T, f garageFixture) (Context, repo.Entity
 	_, err := f.svc.Garage.SaveVehicle(ctx, item.ID, repo.VehicleUpdate{Kind: catalogAutomobile, VIN: fixtureVIN, RequestKey: "cost-profile"}, usageTestNow)
 	require.NoError(t, err)
 	return ctx, item
+}
+
+func TestOwnershipWritesRejectPreInventoryDates(t *testing.T) {
+	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(dialect, func(t *testing.T) {
+			f := newGarageFixture(t, dialect, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := garageOwnershipFixture(t, f)
+			g := f.svc.Garage
+			before, err := f.client.Entity.Get(sc, item.ID)
+			require.NoError(t, err)
+			const invalidDate = "0050-01-01"
+			const earliestDate = "0100-01-01"
+			for _, sale := range []bool{false, true} {
+				_, err := g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{Date: invalidDate, ReviewSale: sale,
+					AmountMinor: new(int64(100)), ExpectedUpdatedAt: before.UpdatedAt, RequestKey: "invalid-transaction-date"}, sale, usageTestNow)
+				require.ErrorIs(t, err, garage.ErrOwnershipCost)
+			}
+			input := repo.OwnershipValuationInput{Date: invalidDate, AmountMinor: 100, Source: "Inventory record",
+				ServiceCommand: repo.ServiceCommand{RequestKey: "invalid-valuation-date"}}
+			_, err = g.OwnershipValuationSave(sc, item.ID, uuid.Nil, input, usageTestNow)
+			require.ErrorIs(t, err, garage.ErrOwnershipCost)
+			after, err := f.client.Entity.Get(sc, item.ID)
+			require.NoError(t, err)
+			require.Equal(t, before.UpdatedAt, after.UpdatedAt)
+			require.Equal(t, before.PurchaseDate, after.PurchaseDate)
+			require.InDelta(t, before.PurchasePrice, after.PurchasePrice, 0)
+			require.Equal(t, before.SoldDate, after.SoldDate)
+			require.InDelta(t, before.SoldPrice, after.SoldPrice, 0)
+			require.Equal(t, before.EstimatedMarketValue, after.EstimatedMarketValue)
+			require.Zero(t, f.client.GarageValuationPoint.Query().CountX(sc))
+
+			input.Date, input.RequestKey = earliestDate, "earliest-valuation"
+			_, err = g.OwnershipValuationSave(sc, item.ID, uuid.Nil, input, usageTestNow)
+			require.NoError(t, err)
+			for _, sale := range []bool{false, true} {
+				current, err := f.client.Entity.Get(sc, item.ID)
+				require.NoError(t, err)
+				_, err = g.SaveOwnershipTransaction(sc, item.ID, repo.OwnershipTransactionInput{Date: earliestDate, ReviewSale: sale,
+					AmountMinor: new(int64(100)), ExpectedUpdatedAt: current.UpdatedAt, RequestKey: "earliest-transaction-date"}, sale, usageTestNow)
+				require.NoError(t, err)
+			}
+		})
+	}
 }
 
 func checkOwnershipLifecycle(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut) {
@@ -951,4 +1061,116 @@ func verifyDisposedInventoryStats(t *testing.T, f garageFixture) {
 	require.NoError(t, err)
 	_, err = f.repos.Groups.GroupUpdate(sc, sc.GID, repo.GroupUpdate{Name: collection.Name, Currency: "JPY"})
 	require.ErrorIs(t, err, repo.ErrGarageCurrencyLocked)
+}
+
+func TestOwnershipReportBoundsDatabaseParity(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, item := garageOwnershipFixture(t, f)
+			checkSameDayOwnershipMeasurements(t, f.svc.Garage, sc, item.ID)
+			checkOwnershipYearAndDispositionBounds(t, f, sc, item.ID)
+		})
+	}
+}
+
+func checkSameDayOwnershipMeasurements(t *testing.T, g *GarageService, sc Context, item uuid.UUID) {
+	t.Helper()
+	_, err := g.SaveGarageExpense(sc, item, uuid.Nil, repo.GarageExpenseInput{
+		Date: ownershipTestDay, Category: garage.CostMaintenance, Kind: garage.ExpenseCharge,
+		Title: "Measured day expense", AmountMinor: new(int64(1000)), Currency: "USD",
+		RequestKey: "ownership-same-day-expense",
+	}, usageTestNow)
+	require.NoError(t, err)
+	for _, fixture := range []struct {
+		dimension garage.Dimension
+		unit      string
+	}{
+		{garage.Distance, "km"},
+		{garage.Volume, "L"},
+		{garage.Cycles, "cycles"},
+	} {
+		name := string(fixture.dimension)
+		meter, err := g.SaveMeter(sc, item, uuid.Nil, repo.MeterUpdate{
+			RequestKey: "ownership-same-day-meter-" + name,
+			MeterSettings: repo.MeterSettings{
+				Name: name, DisplayUnit: fixture.unit, Mode: garage.Counter, Dimension: fixture.dimension,
+				Primary: fixture.dimension == garage.Distance, PriorKnown: true,
+			},
+		}, usageTestNow)
+		require.NoError(t, err)
+		filter := repo.OwnershipFilter{From: ownershipTestDay, To: ownershipTestDay, MeterID: &meter.ID}
+		for i, total := range []string{"5", "9"} {
+			reading := testCounterReading(item, meter.ID, ownershipTestDay, total, fixture.unit, name+"-reading-"+total)
+			reading.Update.At.Order = i + 1
+			_, err = g.RecordReading(sc, reading, usageTestNow)
+			require.NoError(t, err)
+			report, err := g.OwnershipCosts(sc, item, filter, usageTestNow)
+			require.NoError(t, err)
+			if i == 0 {
+				require.Nil(t, report.Measurement)
+			} else {
+				require.NotNil(t, report.Measurement)
+				require.Equal(t, "4", report.Measurement.Quantity)
+				require.Equal(t, fixture.unit, report.Measurement.Unit)
+				require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "2.500000"}}, report.Measurement.Rate)
+			}
+		}
+	}
+	report, err := g.OwnershipCosts(sc, uuid.Nil, repo.OwnershipFilter{From: ownershipTestDay, To: ownershipTestDay}, usageTestNow)
+	require.NoError(t, err)
+	require.NotNil(t, report.Portfolio)
+	require.Equal(t, 1, report.Portfolio.RateVehicles)
+}
+
+func checkOwnershipYearAndDispositionBounds(t *testing.T, f garageFixture, sc Context, item uuid.UUID) {
+	t.Helper()
+	g := f.svc.Garage
+	_, err := g.SaveHistoricalService(sc, item, uuid.Nil, repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "cross-year-report-fixture"},
+		Title:          "Workshop cost spanning two years",
+		HistoricalDate: garage.HistoricalDate{Precision: "range", DateFrom: "2024-12-30", DateTo: "2025-01-02"},
+		Confidence:     verifiedServiceEvidence,
+		Provenance:     testInvoiceSource,
+		ServiceCost: garage.ServiceCost{
+			Payer: testServiceCurrentOwner, CostKind: testServiceActual, Currency: "USD", TotalMinor: new(int64(2500)),
+		},
+		Lines: []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
+	}, usageTestNow)
+	require.NoError(t, err)
+	report, err := g.OwnershipCosts(sc, item, repo.OwnershipFilter{}, usageTestNow)
+	require.NoError(t, err)
+	require.Contains(t, report.Warnings, "annual_date_exclusions")
+	require.NotContains(t, report.Warnings, "partial_period")
+	require.Len(t, report.Annual, 1)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "10.00"}}, report.Annual[0].Totals.Amounts)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "35.00"}}, report.Totals.Amounts)
+	crossYear, err := g.OwnershipCosts(sc, item, repo.OwnershipFilter{From: "2024-12-30", To: "2025-01-02"}, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, crossYear.Annual)
+	require.Contains(t, crossYear.Warnings, "annual_date_exclusions")
+	partial, err := g.OwnershipCosts(sc, item, repo.OwnershipFilter{From: "2024-01-01"}, usageTestNow)
+	require.NoError(t, err)
+	require.Contains(t, partial.Warnings, "partial_period")
+
+	report, err = g.SaveDisposition(sc, item, repo.DispositionInput{
+		DispositionFields: garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionUndated},
+		AmountMinor:       new(int64), ExpectedUpdatedAt: *report.ItemUpdatedAt,
+		RequestKey: "ownership-undated-sale", ReviewDisposition: true,
+	}, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, []garage.CurrencyTotal{{Currency: "usd", Amount: "0.00"}}, report.DispositionProceeds.Amounts)
+	var csv bytes.Buffer
+	require.NoError(t, g.OwnershipCSV(sc, &csv, item, repo.OwnershipFilter{}, usageTestNow))
+	require.Contains(t, csv.String(), "Workshop cost spanning two years")
+
+	require.NoError(t, f.client.Entity.UpdateOneID(item).SetGarageDispositionDate("2025-02-31").Exec(sc))
+	for _, id := range []uuid.UUID{item, uuid.Nil} {
+		_, err = g.OwnershipCosts(sc, id, repo.OwnershipFilter{Category: garage.CostMaintenance}, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrOwnershipCost)
+		csv.Reset()
+		err = g.OwnershipCSV(sc, &csv, id, repo.OwnershipFilter{Category: garage.CostMaintenance}, usageTestNow)
+		require.ErrorIs(t, err, garage.ErrOwnershipCost)
+		require.Zero(t, csv.Len())
+	}
 }

@@ -46,7 +46,9 @@
 
   function resolvedMeter(index: number) {
     const compatible = props.meters.filter(meter => meter.dimension === limits.value[index]?.dimension);
-    const selected = draft.value.limits[index]?.meterId;
+    const selected =
+      draft.value.limits[index]?.meterId ??
+      props.previous?.limits.find(limit => limit.variant === limits.value[index]?.variant)?.meterId;
     if (selected) return compatible.find(meter => meter.id === selected);
     if (compatible.length === 1) return compatible[0];
     const primary = compatible.filter(meter => meter.primary);
@@ -63,12 +65,19 @@
     })
   );
 
-  // A verified amount belongs to the unit shown when it was entered.
-  watch(baselineUnits, (units, previous) => {
-    for (const [index, choice] of draft.value.limits.entries()) {
-      if (units[index] !== previous[index] && choice.baselineLifetime) choice.baselineLifetime = "";
-    }
-  });
+  const baselineSources = computed(() =>
+    baselineUnits.value.map((unit, index) => `${resolvedMeter(index)?.id ?? ""}:${unit}`)
+  );
+  // A verified amount belongs to the meter and unit shown when it was entered.
+  watch(
+    baselineSources,
+    (sources, previous) => {
+      for (const [index, choice] of draft.value.limits.entries()) {
+        if (sources[index] !== previous[index] && choice.baselineLifetime) choice.baselineLifetime = "";
+      }
+    },
+    { flush: "sync" }
+  );
 
   function changeOverride(index: number, enabled: boolean) {
     const choice = draft.value.limits[index];
@@ -77,16 +86,18 @@
     const saved = props.previous?.limits.find(line => line.variant === choice.variant);
     if (!enabled) {
       choice.override = undefined;
-    } else if (saved) {
-      choice.override = {
-        months: saved.months ?? 0,
-        days: saved.days ?? 0,
-        amount: saved.amount ?? "",
-        unit: saved.unit ?? "",
-      };
-    } else {
-      choice.override = catalogOverride(limit, resolvedMeter(index)?.displayUnit ?? "");
+      return;
     }
+    const next = catalogOverride(limit, saved?.sourceUnit || resolvedMeter(index)?.displayUnit || "");
+    if (saved && limit.calendar?.length && (saved.months !== saved.sourceMonths || saved.days !== saved.sourceDays)) {
+      next.months = saved.months;
+      next.days = saved.days;
+    }
+    if (saved && limit.usage?.length && (saved.amount !== saved.sourceAmount || saved.unit !== saved.sourceUnit)) {
+      next.amount = saved.amount;
+      next.unit = saved.unit;
+    }
+    choice.override = next;
   }
 </script>
 
@@ -166,11 +177,21 @@
         <template v-if="limits[index]?.calendar?.length">
           <label
             >{{ $t("garage.catalog.months")
-            }}<Input v-model.number="choice.override.months" type="number" min="0" max="1200"
+            }}<Input
+              :model-value="choice.override.months"
+              type="number"
+              min="0"
+              max="1200"
+              @update:model-value="choice.override && (choice.override.months = Number($event))"
           /></label>
           <label
             >{{ $t("garage.catalog.days")
-            }}<Input v-model.number="choice.override.days" type="number" min="0" max="36600"
+            }}<Input
+              :model-value="choice.override.days"
+              type="number"
+              min="0"
+              max="36600"
+              @update:model-value="choice.override && (choice.override.days = Number($event))"
           /></label>
         </template>
         <label v-if="limits[index]?.usage?.length" class="grid gap-1"

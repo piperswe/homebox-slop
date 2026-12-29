@@ -70,7 +70,7 @@ func catalogTool[T, R any](env *Env, name, description string, write, role bool,
 
 func catalogMatchSchema() map[string]any {
 	answer := propStr("Exact owner-confirmed value as returned by the catalog")
-	return map[string]any{"duty": propEnum("Operating duty", "normal", "severe"), "answers": map[string]any{"type": "object", "additionalProperties": answer}}
+	return map[string]any{"duty": propEnum("Operating duty", "normal", "severe"), "answers": map[string]any{"type": "object", schemaKeyAdditionalProperties: answer}}
 }
 
 func catalogAdoptionSchema(write bool) map[string]any {

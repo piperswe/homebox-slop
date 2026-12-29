@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
+  import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import { inputUsageDecimal } from "~/lib/garage-usage";
   import ServiceOperationEditor from "~/components/Garage/ServiceOperationEditor.vue";
   import { Button } from "~/components/ui/button";
@@ -46,15 +47,29 @@
   const service = ref("");
   const appointmentID = ref("");
   const performed = ref<string[]>([]);
-  const date = ref(field("date"));
+  const capturedDate = field("date");
+  const date = ref(capturedDate);
   const amount = ref(field("odometer"));
   const unit = ref(["mi", "km"].includes(field("unit")) ? field("unit") : "");
   const order = ref(1);
   const title = ref(field("operation") || field("historical_event"));
   const notes = ref("");
-  const provider = ref(props.providers.find(p => p.name.toLowerCase() === field("shop").toLowerCase())?.id ?? "");
+  const providers = computed(() => props.providers.filter(candidate => !candidate.retired));
+  const provider = ref(
+    providers.value.find(candidate => candidate.name.toLowerCase() === field("shop").toLowerCase())?.id ?? ""
+  );
   const invoice = ref(field("invoice"));
-  const precision = ref("day");
+  const precision = ref(
+    parseDateOnly(capturedDate)
+      ? "day"
+      : /^\d{4}-\d{2}$/.test(capturedDate)
+        ? "month"
+        : /^\d{4}$/.test(capturedDate)
+          ? "year"
+          : "unknown"
+  );
+  const effectivePrecision = computed(() => (service.value === "history" && !reading.value ? precision.value : "day"));
+  const datesByPrecision = new Map<string, string>();
   const endDate = ref("");
   const payer = ref("unknown");
   const recordCost = ref(false);
@@ -103,14 +118,44 @@
     return serviceChoices.value.find(op => op.key === work.target.operation && op.effect === work.target.effect);
   }
 
+  let appointmentTitle = "";
   watch(
-    appointmentID,
+    [appointmentID, service],
     () => {
       performed.value = [];
-      if (appointment.value && !title.value) title.value = appointment.value.name;
+      if (!title.value || title.value === appointmentTitle) {
+        appointmentTitle = service.value === "appointment" ? (appointment.value?.name ?? "") : "";
+        title.value = appointmentTitle;
+      }
     },
     { flush: "sync" }
   );
+
+  watch(
+    effectivePrecision,
+    (next, previous) => {
+      datesByPrecision.set(previous, date.value);
+      const source = date.value || capturedDate;
+      const compatible =
+        next === "year"
+          ? source.slice(0, 4)
+          : next === "month"
+            ? source.slice(0, 7)
+            : next === "unknown"
+              ? ""
+              : parseDateOnly(source)
+                ? source
+                : parseDateOnly(capturedDate)
+                  ? capturedDate
+                  : "";
+      date.value = datesByPrecision.get(next) || compatible;
+    },
+    { flush: "sync" }
+  );
+
+  watch(providers, next => {
+    if (provider.value && !next.some(candidate => candidate.id === provider.value)) provider.value = "";
+  });
 
   watch(
     [
@@ -145,7 +190,7 @@
   function documentDecisions(): CaptureDecision[] {
     const decisions: CaptureDecision[] = [];
     if (reading.value) {
-      if (!amount.value || !unit.value || !date.value) throw new Error(t("capture.reading_required"));
+      if (!amount.value || !unit.value || !parseDateOnly(date.value)) throw new Error(t("capture.reading_required"));
       decisions.push({
         row: 0,
         reading: {
@@ -156,10 +201,11 @@
       });
     }
     if (!service.value) return decisions;
-    if (!title.value.trim() || (service.value !== "history" && !date.value)) {
+    if (!title.value.trim() || (service.value !== "history" && !parseDateOnly(date.value))) {
       throw new Error(t("capture.service_required"));
     }
     const selectedOperation = serviceChoices.value.find(op => op.key === operation.value);
+    if (extraLines.value.some(line => line.partSelectionInvalid)) throw new Error(t("garage_parts.choose_valid_part"));
     const extra = serviceLinePayloads(
       recordCost.value
         ? extraLines.value
@@ -210,7 +256,7 @@
         history: {
           ...base,
           precision: historyPrecision,
-          ...historicalBounds(historyPrecision, date.value, endDate.value),
+          ...historicalBounds(historyPrecision, date.value, endDate.value, t("service_log.invalid_history_date")),
           confidence: "reported",
           provenance: "invoice",
           reportedReading: "",

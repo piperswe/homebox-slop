@@ -122,11 +122,11 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watchEffect } from "vue";
-  import { useElementSize, useWindowSize } from "@vueuse/core";
+  import { computed, ref, shallowRef, watchEffect } from "vue";
+  import { useResizeObserver, useWindowSize } from "@vueuse/core";
   import { useI18n } from "vue-i18n";
   import type { EntityData, Pose3D, Point2D } from "@/composables/use-barcode-detector";
-  import { solveHomography, homographyToMatrix3d } from "@/composables/use-barcode-detector";
+  import { solveHomography, homographyToMatrix3d, isConvexQuad } from "@/composables/use-barcode-detector";
   import { isLinearFormat } from "~~/lib/scan/classify";
   import { Badge } from "@/components/ui/badge";
   import { Skeleton } from "@/components/ui/skeleton";
@@ -149,7 +149,20 @@
   const formattedTotalPrice = ref("");
 
   const cardRef = ref<HTMLElement>();
-  const { width: cardW, height: cardH } = useElementSize(cardRef);
+  const cardSize = shallowRef({ width: 0, height: 0 });
+  useResizeObserver(
+    cardRef,
+    ([entry]) => {
+      if (!entry) return;
+      const box = entry.borderBoxSize?.[0];
+      const card = cardRef.value;
+      cardSize.value = {
+        width: box?.inlineSize ?? card?.offsetWidth ?? 0,
+        height: box?.blockSize ?? card?.offsetHeight ?? 0,
+      };
+    },
+    { box: "border-box" }
+  );
   const { width: viewportW } = useWindowSize();
 
   function ptDist(a: Point2D, b: Point2D): number {
@@ -158,8 +171,7 @@
 
   const cardStyle = computed(() => {
     const corners = props.cornerPoints;
-    const w = cardW.value;
-    const h = cardH.value;
+    const { width: w, height: h } = cardSize.value;
 
     const flatPosition = () => {
       const box = props.position;
@@ -173,7 +185,7 @@
 
     // Linear (1D) barcodes have thin/collinear quads whose vertical height does not
     // represent a square perspective plane; always position their cards flat below.
-    if ((props.format && isLinearFormat(props.format)) || corners.length < 4 || !w || !h) {
+    if ((props.format && isLinearFormat(props.format)) || !isConvexQuad(corners) || !w || !h) {
       return flatPosition();
     }
 
@@ -251,6 +263,7 @@
     const dst: [Point2D, Point2D, Point2D, Point2D] = [dstTL, dstTR, dstBR, dstBL];
 
     const H = solveHomography(src, dst);
+    if (!H) return flatPosition();
     const matrix = homographyToMatrix3d(H);
 
     return {

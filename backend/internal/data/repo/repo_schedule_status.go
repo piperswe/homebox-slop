@@ -467,11 +467,15 @@ func (d *scheduleData) loadScheduleServiceLines(ctx context.Context, db *ent.Cli
 	if err != nil {
 		return err
 	}
+	historicalMeters, err := loadHistoricalScheduleMeters(ctx, db, lines, d.meters)
+	if err != nil {
+		return err
+	}
 	if d.baselineLines == nil {
 		d.baselineLines = make(map[uuid.UUID]*ent.ServiceLine)
 	}
 	for _, line := range lines {
-		owner, completion := scheduleServiceEvidence(line)
+		owner, completion := scheduleEvidenceWithHistoricalUsage(line, historicalMeters, d.meters)
 		matched := targets[owner][completion.Target]
 		if matched || linked[line.ID] == owner && owner != uuid.Nil {
 			d.byLine[line.ID] = completion

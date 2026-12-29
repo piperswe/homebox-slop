@@ -19,6 +19,7 @@ export type GuardOptions = {
   clearCaches: () => Promise<boolean>;
   /** Set for a while after the user asks to reload current data. */
   networkOnly: () => boolean;
+  manualRefresh?: () => boolean;
   session?: () => string | number;
   /** The cache now belongs to a new account. */
   adopted?: () => void;
@@ -47,8 +48,9 @@ export function createRequestHooks(options: GuardOptions): RequestHooks {
       const headers: Record<string, string> = {};
       const id = owner.get();
       if (id) headers["X-HB-Owner"] = id;
-      // Offline wins: with no server to wait for, cached data beats none.
-      if (monitor.status() !== "online") headers["X-HB-Offline"] = "1";
+      // Manual refresh must get fresh data even if connectivity changes mid-pull.
+      if (options.manualRefresh?.()) headers["X-HB-Network-Only"] = "1";
+      else if (monitor.status() !== "online") headers["X-HB-Offline"] = "1";
       else if (options.networkOnly()) headers["X-HB-Network-Only"] = "1";
       return headers;
     },

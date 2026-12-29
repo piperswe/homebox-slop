@@ -1,7 +1,15 @@
 <template>
   <BaseModal :dialog-id="DialogID.CreateGroupInvite" :title="$t('collection.create_invite')" :hide-footer="true">
     <form class="flex min-w-0 flex-col gap-4" @submit.prevent="create">
-      <FormTextField v-model="form.uses" :label="$t('collection.uses')" type="number" :required="true" />
+      <FormTextField
+        v-model="form.uses"
+        :label="$t('collection.uses')"
+        type="number"
+        :min="1"
+        :max="100"
+        :step="1"
+        :required="true"
+      />
 
       <div class="flex w-full flex-col gap-1.5">
         <Label class="cursor-pointer">{{ $t("collection.expires_at") }}</Label>
@@ -38,13 +46,29 @@
   import { Label } from "~/components/ui/label";
   import { toast } from "@/components/ui/sonner";
   import { useUserApi } from "~/composables/use-api";
+  import { collectionRequestError } from "~/composables/use-collection-members";
   import { darkThemes } from "~/lib/data/themes";
+  import { formatLocale } from "~/lib/format-locale";
 
-  const { t } = useI18n();
-  const { activeDialog, closeDialog } = useDialog();
-  const api = useUserApi();
+  const { t, locale } = useI18n();
+  const { activeDialog, closeDialog, registerOpenDialogCallback } = useDialog();
+  const auth = useAuthContext();
+  const { selectedId } = useCollections();
+  let scope: { collectionId: string; sessionVersion: number } | undefined;
+  const scopeCurrent = () => scope?.collectionId === selectedId.value && scope?.sessionVersion === auth.sessionVersion;
+  const unregisterOpen = registerOpenDialogCallback(DialogID.CreateGroupInvite, params => {
+    scope = params;
+  });
+  watch(
+    [selectedId, () => auth.sessionVersion],
+    () => {
+      if (activeDialog.value === DialogID.CreateGroupInvite && !scopeCurrent()) closeDialog(DialogID.CreateGroupInvite);
+    },
+    { flush: "sync" }
+  );
 
   const loading = ref(false);
+  let dialogGeneration = 0;
   const form = reactive<{ uses: number; expiresAt: Date | null }>({
     uses: 1,
     expiresAt: defaultExpiry(),
@@ -55,7 +79,10 @@
   const preferences = useViewPreferences();
   // The picker keeps the text it rendered, and loses the date behind it when only the
   // formatter changes, so a change of date order remounts it.
-  const dateOrderKey = computed(() => `${preferences.value.dateFormat} ${preferences.value.overrideFormatLocale}`);
+  const dateOrderKey = computed(() => {
+    const pickerLocale = formatLocale(preferences.value.overrideFormatLocale || locale.value);
+    return `${preferences.value.dateFormat} ${pickerLocale}`;
+  });
   const formatDateTime = (date: Date | string | number) => fmtDate(date, "human", "datetime");
 
   function defaultExpiry(): Date {
@@ -65,21 +92,26 @@
   watch(
     () => activeDialog.value,
     active => {
+      dialogGeneration++;
       if (active && active === DialogID.CreateGroupInvite) {
         form.uses = 1;
         form.expiresAt = defaultExpiry();
-        loading.value = false;
       }
-    }
+    },
+    { flush: "sync" }
   );
+  onBeforeUnmount(() => {
+    dialogGeneration++;
+    unregisterOpen();
+  });
 
   async function create() {
-    if (loading.value) {
+    if (loading.value || !scope || !scopeCurrent()) {
       return;
     }
 
     const parsedUses = Number(form.uses ?? 0);
-    if (!Number.isFinite(parsedUses) || parsedUses < 1 || parsedUses > 100) {
+    if (!Number.isInteger(parsedUses) || parsedUses < 1 || parsedUses > 100) {
       toast.error(t("components.collection.invite_create_modal.toast.invalid_uses"));
       return;
     }
@@ -92,7 +124,7 @@
 
     const now = new Date();
     const exp = new Date(form.expiresAt);
-    if (exp.getTime() <= now.getTime()) {
+    if (!validDate(exp) || exp.getTime() <= now.getTime()) {
       toast.error(t("components.collection.invite_create_modal.toast.invalid_expiry_past"));
       return;
     }
@@ -100,25 +132,25 @@
     const expiresAtToSend: Date = exp;
 
     loading.value = true;
+    const generation = dialogGeneration;
 
     try {
+      const api = useUserApi(scope.collectionId);
       const res = await api.group.createInvitation({
         expiresAt: expiresAtToSend,
         uses,
       });
 
+      if (generation !== dialogGeneration || !scopeCurrent() || res.refused) return;
       if (res.error) {
-        const msg = t("errors.api_failure") + String(res.error);
-        toast.error(msg);
-        loading.value = false;
+        toast.error(collectionRequestError(res, t("errors.api_failure")));
         return;
       }
 
       const data = res.data ?? undefined;
       closeDialog(DialogID.CreateGroupInvite, data);
     } catch (e) {
-      const msg = (e as Error).message ?? String(e);
-      toast.error(msg);
+      if (generation === dialogGeneration && scopeCurrent()) toast.error((e as Error).message ?? String(e));
     } finally {
       loading.value = false;
     }

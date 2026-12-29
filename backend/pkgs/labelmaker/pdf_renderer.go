@@ -95,6 +95,73 @@ func (r *TemplateRenderer) RenderToPDFWithSheetLayout(template *TemplateData, it
 	return r.RenderToPDF(template, items, opts)
 }
 
+// ErrSheetArtworkFit reports that a saved design cannot fit the physical stock.
+var ErrSheetArtworkFit = errors.New("saved label does not fit the sheet cell")
+
+type sheetArtwork struct {
+	cellWidth, cellHeight float64
+	width, height         float64
+	clockwise             bool
+}
+
+func resolveSheetArtwork(template *TemplateData, layout *SheetLayout) (sheetArtwork, error) {
+	artwork := sheetArtwork{
+		cellWidth: template.Width, cellHeight: template.Height,
+		width: template.Width, height: template.Height,
+	}
+	if layout.stockWidth == 0 && layout.stockHeight == 0 {
+		return artwork, nil
+	}
+	artwork.cellWidth, artwork.cellHeight = layout.stockWidth, layout.stockHeight
+	if template.Width == layout.stockWidth && template.Height == layout.stockHeight {
+		return artwork, nil
+	}
+	if template.Width == layout.stockHeight && template.Height == layout.stockWidth {
+		artwork.width, artwork.height, artwork.clockwise = template.Height, template.Width, true
+		return artwork, nil
+	}
+	if template.Width > layout.stockWidth || template.Height > layout.stockHeight {
+		return sheetArtwork{}, fmt.Errorf("%w: artwork %gx%g mm, stock %gx%g mm", ErrSheetArtworkFit,
+			template.Width, template.Height, layout.stockWidth, layout.stockHeight)
+	}
+	return artwork, nil
+}
+
+func (a sheetArtwork) position(layout *SheetLayout, column, row int) (x, y float64) {
+	return layout.MarginLeft + float64(column)*(a.cellWidth+layout.GutterH) + (a.cellWidth-a.width)/2,
+		layout.MarginTop + float64(row)*(a.cellHeight+layout.GutterV) + (a.cellHeight-a.height)/2
+}
+
+func rotateSheetArtwork(source image.Image) image.Image {
+	bounds := source.Bounds()
+	rotated := image.NewNRGBA(image.Rect(0, 0, bounds.Dy(), bounds.Dx()))
+	for y := range bounds.Dy() {
+		for x := range bounds.Dx() {
+			rotated.Set(bounds.Dy()-1-y, x, source.At(bounds.Min.X+x, bounds.Min.Y+y))
+		}
+	}
+	return rotated
+}
+
+func rotatedSheetPNG(data []byte, work *renderWorkBudget) ([]byte, error) {
+	cfg, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	if err := work.spend(2 * float64(cfg.Width) * float64(cfg.Height)); err != nil {
+		return nil, err
+	}
+	source, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	if err := png.Encode(&out, rotateSheetArtwork(source)); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
 // renderPDFWithSheetLayout renders labels using exact Avery-style sheet layout
 func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, items []*EntityData, opts PDFRenderOptions, layout *SheetLayout) ([]byte, error) {
 	if template == nil {
@@ -105,6 +172,11 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 	}
 	if layout.Columns <= 0 || layout.Rows <= 0 || layout.Columns > maxSheetSlots/layout.Rows {
 		return nil, fmt.Errorf("%w: invalid sheet layout (%d columns, %d rows)", errRenderLimit, layout.Columns, layout.Rows)
+	}
+
+	artwork, err := resolveSheetArtwork(template, layout)
+	if err != nil {
+		return nil, err
 	}
 
 	work, err := batchRenderBudget(items)
@@ -123,8 +195,6 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 	pdf.SetAutoPageBreak(false, 0)
 
 	labelsPerPage := layout.Columns * layout.Rows
-	labelWidth := template.Width
-	labelHeight := template.Height
 
 	// Render labels page by page
 	skipped := 0
@@ -141,8 +211,7 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 		col := posInPage % layout.Columns
 		row := posInPage / layout.Columns
 
-		x := layout.MarginLeft + float64(col)*(labelWidth+layout.GutterH)
-		y := layout.MarginTop + float64(row)*(labelHeight+layout.GutterV)
+		x, y := artwork.position(layout, col, row)
 
 		// A nil entry leaves its slot empty
 		if item == nil {
@@ -163,17 +232,24 @@ func (r *TemplateRenderer) renderPDFWithSheetLayout(template *TemplateData, item
 			continue
 		}
 
+		if artwork.clockwise {
+			imgData, err = rotatedSheetPNG(imgData, work)
+			if err != nil {
+				return nil, fmt.Errorf("failed to rotate sheet label %d: %w", i+1, err)
+			}
+		}
+
 		// Register image with PDF
 		imgName := fmt.Sprintf("label_%d", i)
 		pdf.RegisterImageOptionsReader(imgName, fpdf.ImageOptions{ImageType: "PNG"}, bytes.NewReader(imgData))
 
 		// Place image on PDF
-		pdf.ImageOptions(imgName, x, y, labelWidth, labelHeight, false, fpdf.ImageOptions{ImageType: "PNG"}, 0, "")
+		pdf.ImageOptions(imgName, x, y, artwork.width, artwork.height, false, fpdf.ImageOptions{ImageType: "PNG"}, 0, "")
 
 		// Light border around the label for cutting on plain paper
 		if opts.ShowCutGuides {
 			pdf.SetDrawColor(200, 200, 200)
-			pdf.Rect(x, y, labelWidth, labelHeight, "D")
+			pdf.Rect(x-(artwork.cellWidth-artwork.width)/2, y-(artwork.cellHeight-artwork.height)/2, artwork.cellWidth, artwork.cellHeight, "D")
 		}
 	}
 
@@ -418,6 +494,10 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 	if IsAutoLength(template.CanvasData) {
 		return nil, fmt.Errorf("auto-length tape labels cannot be placed on a fixed-size sheet")
 	}
+	artwork, err := resolveSheetArtwork(template, layout)
+	if err != nil {
+		return nil, err
+	}
 	labelsPerPage := layout.Columns * layout.Rows
 	skip = normalizeSkip(skip, labelsPerPage)
 	if len(items) > labelsPerPage-skip {
@@ -436,8 +516,12 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 	if err != nil {
 		return nil, err
 	}
-	if labelWidthPx > sheetWidthPx || labelHeightPx > sheetHeightPx {
-		return nil, fmt.Errorf("sheet label size %gx%g mm does not fit page size %gx%g mm", template.Width, template.Height, layout.PageWidth, layout.PageHeight)
+	placedWidth, placedHeight := labelWidthPx, labelHeightPx
+	if artwork.clockwise {
+		placedWidth, placedHeight = placedHeight, placedWidth
+	}
+	if placedWidth > sheetWidthPx || placedHeight > sheetHeightPx {
+		return nil, fmt.Errorf("sheet label size %gx%g mm does not fit page size %gx%g mm", artwork.width, artwork.height, layout.PageWidth, layout.PageHeight)
 	}
 
 	if err := work.spend(2 * float64(sheetWidthPx) * float64(sheetHeightPx)); err != nil {
@@ -458,8 +542,9 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 		row := pos / layout.Columns
 		// Convert full physical positions instead of accumulating rounding
 		// error from separately rounded label pitch and margins.
-		x := int(math.Round((layout.MarginLeft + float64(col)*(template.Width+layout.GutterH)) * sheetDPI / 25.4))
-		y := int(math.Round((layout.MarginTop + float64(row)*(template.Height+layout.GutterV)) * sheetDPI / 25.4))
+		left, top := artwork.position(layout, col, row)
+		x := int(math.Round(left * sheetDPI / 25.4))
+		y := int(math.Round(top * sheetDPI / 25.4))
 
 		// A nil entry leaves its slot empty
 		if items[i] == nil {
@@ -495,8 +580,11 @@ func (r *TemplateRenderer) renderSheetWithBudget(template *TemplateData, items [
 			return nil, fmt.Errorf("rendered label dimensions do not match the fixed sheet slot")
 		}
 
+		if artwork.clockwise {
+			labelImg = rotateSheetArtwork(labelImg)
+		}
 		// Draw label onto sheet
-		destRect := image.Rect(x, y, x+labelWidthPx, y+labelHeightPx)
+		destRect := image.Rect(x, y, x+labelImg.Bounds().Dx(), y+labelImg.Bounds().Dy())
 		draw.Draw(sheetImg, destRect, labelImg, labelImg.Bounds().Min, draw.Over)
 	}
 

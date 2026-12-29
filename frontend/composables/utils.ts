@@ -1,4 +1,4 @@
-import { formatLocale } from "~~/lib/format-locale";
+import { formatLocale } from "../lib/format-locale";
 import type { CurrenciesCurrency } from "~/lib/api/types/data-contracts";
 
 import { isDateOnlyString, parseDateOnly } from "../lib/datelib/dateOnly";

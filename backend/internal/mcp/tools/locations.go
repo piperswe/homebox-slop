@@ -129,7 +129,7 @@ func locationTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 				if err != nil {
 					return nil, err
 				}
-				return env.Repos.Entities.GetContainerByGroup(ctx, sc.GID, id)
+				return requireLocation(ctx, env, sc.GID, id)
 			},
 		},
 		{

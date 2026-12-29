@@ -3,6 +3,7 @@ import type { UserClient } from "~~/lib/api/user";
 
 type SearchOptions = {
   immediate?: boolean;
+  liveScope?: { tenant: string; signal: AbortSignal; current: () => boolean };
 };
 
 export type ItemSearchOutcome = {
@@ -24,6 +25,8 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
 
   watchDebounced(query, search, { debounce: 250, maxWait: 1000 });
   async function search(): Promise<boolean> {
+    const scope = opts?.liveScope;
+    if (scope && (scope.signal.aborted || !scope.current())) return false;
     if (isLoading.value) {
       // Store the latest query to run after current search completes
       pendingQuery.value = query.value;
@@ -37,13 +40,19 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       const locIds = locations.value.map(l => l.id);
       const tagIds = tags.value.map(t => t.id);
 
-      const { data, error } = await client.items.getAll({
-        q: searchQuery,
-        parentIds: locIds,
-        tags: tagIds,
-        includeArchived: includeArchived.value,
-      });
+      const { data, error } = await client.items.getAll(
+        {
+          q: searchQuery,
+          parentIds: locIds,
+          tags: tagIds,
+          includeArchived: includeArchived.value,
+          ...(scope && { live: 1 }),
+        },
+        scope?.tenant,
+        scope?.signal
+      );
 
+      if (scope && (scope.signal.aborted || !scope.current())) return false;
       if (error || !data) {
         console.error("useItemSearch.search error:", error);
         return false;

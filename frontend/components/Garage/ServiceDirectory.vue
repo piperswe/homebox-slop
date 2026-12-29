@@ -62,7 +62,16 @@
     component_service_completed: "service",
   };
 
+  const effectOptions = computed(() => [
+    ...new Set([...Object.keys(effectActions), operation.value?.effect].filter((value): value is string => !!value)),
+  ]);
+  let mounted = true;
+  onBeforeUnmount(() => {
+    mounted = false;
+  });
+
   function load() {
+    error.value = "";
     name.value = provider.value?.name ?? role.value?.name ?? operation.value?.label ?? "";
     contact.value = provider.value?.contact ?? "";
     location.value = provider.value?.location ?? "";
@@ -80,6 +89,7 @@
   }
 
   function switchSection(next: typeof section.value) {
+    if (next === section.value || busy.value) return;
     section.value = next;
     currentProvider.value = "";
     currentRole.value = "";
@@ -89,58 +99,79 @@
 
   async function save() {
     if (!current.value || busy.value || section.value === "packages") return;
-    busy.value = true;
     error.value = "";
-    const request = { requestKey: requestKey.value, retired: retired.value };
-    const result =
-      section.value === "providers"
-        ? await api.garage.saveServiceProvider(props.groupId, provider.value?.id, {
-            ...request,
-            expectedRevision: provider.value?.revision ?? 0,
-            name: name.value,
-            contact: contact.value,
-            location: location.value,
-            notes: notes.value,
-            diy: diy.value,
-          })
-        : section.value === "roles"
-          ? await api.garage.saveEquipmentRole(props.groupId, props.itemId, role.value?.id, {
+    if (
+      section.value === "catalog" &&
+      (fields.value.length > 25 ||
+        fields.value.some(
+          field => field.type === "enum" && !field.optionsText.split(",").some(choice => choice.trim())
+        ))
+    ) {
+      error.value = t("service_log.invalid_operation_fields");
+      return;
+    }
+    const group = props.groupId;
+    const item = props.itemId;
+    const active = () => mounted && current.value && group === props.groupId && item === props.itemId;
+    busy.value = true;
+    try {
+      const request = { requestKey: requestKey.value, retired: retired.value };
+      const result =
+        section.value === "providers"
+          ? await api.garage.saveServiceProvider(props.groupId, provider.value?.id, {
               ...request,
-              expectedRevision: role.value?.revision ?? 0,
+              expectedRevision: provider.value?.revision ?? 0,
               name: name.value,
-              component: component.value,
-              position: position.value,
+              contact: contact.value,
+              location: location.value,
+              notes: notes.value,
+              diy: diy.value,
             })
-          : await api.garage.saveServiceOperation(props.groupId, {
-              ...request,
-              expectedRevision: operation.value?.revision ?? 0,
-              definition: {
-                key: "custom." + operationKey.value,
-                revision: operation.value?.revision ?? 0,
-                label: name.value,
-                action: effectActions[effect.value] ?? "service",
-                effect: effect.value,
+          : section.value === "roles"
+            ? await api.garage.saveEquipmentRole(props.groupId, props.itemId, role.value?.id, {
+                ...request,
+                expectedRevision: role.value?.revision ?? 0,
+                name: name.value,
                 component: component.value,
-                category: "custom",
-                positions: operation.value?.positions ?? undefined,
-                kinds: operation.value?.kinds ?? undefined,
-                fields: fields.value.map(({ optionsText, ...field }) => {
-                  const options = optionsText
-                    .split(",")
-                    .map(v => v.trim())
-                    .filter(Boolean);
-                  return {
-                    ...field,
-                    choices: field.type === "enum" ? options : undefined,
-                    units: ["number", "integer"].includes(field.type) ? options : undefined,
-                  };
-                }),
-              },
-            });
-    busy.value = false;
-    if (!current.value) return;
-    if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
-    else emit("saved");
+                position: position.value,
+              })
+            : await api.garage.saveServiceOperation(props.groupId, {
+                ...request,
+                expectedRevision: operation.value?.revision ?? 0,
+                definition: {
+                  key: "custom." + operationKey.value,
+                  revision: operation.value?.revision ?? 0,
+                  label: name.value,
+                  action:
+                    operation.value?.effect === effect.value
+                      ? operation.value.action
+                      : (effectActions[effect.value] ?? "service"),
+                  effect: effect.value,
+                  component: component.value,
+                  category: operation.value?.category ?? "custom",
+                  positions: operation.value?.positions ?? undefined,
+                  kinds: operation.value?.kinds ?? undefined,
+                  fields: fields.value.map(({ optionsText, ...field }) => {
+                    const options = optionsText
+                      .split(",")
+                      .map(v => v.trim())
+                      .filter(Boolean);
+                    return {
+                      ...field,
+                      choices: field.type === "enum" ? options : undefined,
+                      units: ["number", "integer"].includes(field.type) ? options : undefined,
+                    };
+                  }),
+                },
+              });
+      if (!active()) return;
+      if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+      else emit("saved");
+    } catch {
+      if (active()) error.value = t("service_log.save_error");
+    } finally {
+      busy.value = false;
+    }
   }
 
   watch(
@@ -161,11 +192,15 @@
         type="button"
         size="sm"
         :variant="section === tab ? 'default' : 'outline'"
+        :disabled="busy"
         @click="switchSection(tab)"
         >{{ t(`service_log.directory_tabs.${tab}`) }}</Button
       >
     </div>
-    <ServicePackageDirectory v-if="section === 'packages'" :group-id="groupId" :operations="operations" />
+    <template v-if="section === 'packages'">
+      <ServicePackageDirectory :group-id="groupId" :operations="operations" />
+      <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>
+    </template>
     <fieldset v-else class="space-y-3" :disabled="!current || busy">
       <label v-if="section === 'providers'" class="grid gap-1"
         >{{ t("service_log.provider") }}
@@ -276,7 +311,7 @@
           <label class="grid gap-1"
             >{{ t("service_log.effect") }}
             <select v-model="effect" class="min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground">
-              <option v-for="value in Object.keys(effectActions)" :key="value" :value="value">
+              <option v-for="value in effectOptions" :key="value" :value="value">
                 {{ value.replaceAll("_", " ") }}
               </option>
             </select>
@@ -332,6 +367,7 @@
           type="button"
           size="sm"
           variant="outline"
+          :disabled="fields.length >= 25"
           @click="fields.push({ id: '', label: '', type: 'text', optionsText: '' })"
           >{{ t("service_log.add_field") }}</Button
         >

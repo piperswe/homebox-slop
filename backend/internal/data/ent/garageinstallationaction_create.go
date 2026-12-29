@@ -97,6 +97,20 @@ func (_c *GarageInstallationActionCreate) SetNillableReason(v *string) *GarageIn
 	return _c
 }
 
+// SetWheelWarnings sets the "wheel_warnings" field.
+func (_c *GarageInstallationActionCreate) SetWheelWarnings(v string) *GarageInstallationActionCreate {
+	_c.mutation.SetWheelWarnings(v)
+	return _c
+}
+
+// SetNillableWheelWarnings sets the "wheel_warnings" field if the given value is not nil.
+func (_c *GarageInstallationActionCreate) SetNillableWheelWarnings(v *string) *GarageInstallationActionCreate {
+	if v != nil {
+		_c.SetWheelWarnings(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *GarageInstallationActionCreate) SetID(v uuid.UUID) *GarageInstallationActionCreate {
 	_c.mutation.SetID(v)
@@ -300,6 +314,10 @@ func (_c *GarageInstallationActionCreate) createSpec() (*GarageInstallationActio
 	if value, ok := _c.mutation.Reason(); ok {
 		_spec.SetField(garageinstallationaction.FieldReason, field.TypeString, value)
 		_node.Reason = value
+	}
+	if value, ok := _c.mutation.WheelWarnings(); ok {
+		_spec.SetField(garageinstallationaction.FieldWheelWarnings, field.TypeString, value)
+		_node.WheelWarnings = &value
 	}
 	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

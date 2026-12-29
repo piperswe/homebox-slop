@@ -11,14 +11,51 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
+
+func TestEntityAttachmentRESTAlwaysRequiresOwningEntity(t *testing.T) {
+	a, router, tokens, _ := newFullPasskeyTestRouter(t, nil)
+	o := &mcpOwner{t: t, a: a, r: router, token: tokens.Raw}
+	itemID := o.item("Original", uuid.Nil)
+	unrelated := o.item("Unrelated", uuid.Nil)
+	var created struct{ Attachment struct{ ID string } }
+	file := makeTestPDF("rest-attachment")
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", map[string]any{
+		testKeyItemID:        itemID,
+		testKeyFilename:      "original.pdf",
+		testKeyContentBase64: base64.StdEncoding.EncodeToString(file),
+	})), &created))
+	require.NotEmpty(t, created.Attachment.ID)
+	request := func(method string, entityID uuid.UUID) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1/entities/"+entityID.String()+"/attachments/"+created.Attachment.ID, nil)
+		req.Header.Set("Authorization", "Bearer "+tokens.Raw)
+		res := httptest.NewRecorder()
+		router.ServeHTTP(res, req)
+		return res
+	}
+	for _, id := range []uuid.UUID{uuid.Nil, unrelated} {
+		for _, method := range []string{http.MethodGet, http.MethodDelete} {
+			response := request(method, id)
+			require.Equal(t, http.StatusNotFound, response.Code, response.Body.String())
+		}
+	}
+	good := request(http.MethodGet, itemID)
+	require.Equal(t, http.StatusOK, good.Code, good.Body.String())
+	require.Equal(t, file, good.Body.Bytes())
+}
 
 const (
 	testMergeSourceID    = "sourceId"
@@ -128,6 +165,11 @@ func TestMCP_AttachmentsEndToEnd(t *testing.T) {
 	})), &upPDF))
 	pdfID := upPDF["attachment"].(map[string]any)["id"].(string)
 
+	for _, tool := range []string{"attachments_get", "attachments_delete"} {
+		o.fails(tool, map[string]any{"id": pdfID, testKeyItemID: uuid.Nil}, "validation_error")
+		o.fails(tool, map[string]any{"id": pdfID, testKeyItemID: uuid.New()}, "not_found")
+	}
+
 	// List attachments (2 total: photo + receipt)
 	var listRes map[string]any
 	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_list", map[string]any{testKeyItemID: itemID})), &listRes))
@@ -198,6 +240,96 @@ func TestMCP_AttachmentsEndToEnd(t *testing.T) {
 	var delRes map[string]any
 	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_delete", map[string]any{"id": newPDFID, testKeyItemID: itemID})), &delRes))
 	assert.Equal(t, true, delRes["deleted"])
+}
+
+func TestMCP_AttachmentThumbnailsAndDedupMetadata(t *testing.T) {
+	o := newMCPOwner(t)
+	id := o.item("Photo record", uuid.Nil)
+	const filename = "snapshot.png"
+	args := map[string]any{
+		testKeyItemID: id, testKeyFilename: filename,
+		testKeyContentBase64: "data:image/png;base64,  ",
+	}
+	o.fails("attachments_upload", args, "validation_error")
+	require.Empty(t, o.entity(id).Attachments)
+
+	args[testKeyContentBase64] = base64.StdEncoding.EncodeToString(makeTestPNG(t, color.Black))
+	args["type"] = "photo"
+	args["primary"] = false
+	type info struct {
+		ID, EntityID, Type, ThumbnailID string
+		Primary                         bool
+	}
+	var upload struct {
+		Attachment   info
+		Deduplicated bool
+		Differences  []json.RawMessage
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", args)), &upload))
+	original := upload.Attachment.ID
+	require.True(t, upload.Attachment.Primary)
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", args)), &upload))
+	require.True(t, upload.Deduplicated)
+	require.Equal(t, original, upload.Attachment.ID)
+	require.True(t, upload.Attachment.Primary, "the only photo stays primary")
+
+	stored := o.entity(id).Attachments[0]
+	require.NoError(t, o.a.repos.Attachments.CreateThumbnail(t.Context(), o.gid, stored.ID, filename, stored.Path))
+	var listing struct{ Attachments []info }
+	listArgs := map[string]any{testKeyItemID: id}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_list", listArgs)), &listing))
+	require.Len(t, listing.Attachments, 1)
+	thumbID := listing.Attachments[0].ThumbnailID
+	require.NotEmpty(t, thumbID)
+	listArgs["includeThumbnails"] = true
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_list", listArgs)), &listing))
+	require.Len(t, listing.Attachments, 2)
+	require.Contains(t, listing.Attachments, info{ID: thumbID, EntityID: id.String(), Type: testAttachmentThumbnail})
+	o.fails("attachments_delete", map[string]any{"id": thumbID}, "not_found")
+	o.fails("attachments_delete", map[string]any{"id": thumbID, testKeyItemID: id}, "not_found")
+
+	args["type"] = "manual"
+	args["primary"] = true
+	require.NoError(t, json.Unmarshal([]byte(o.ok("attachments_upload", args)), &upload))
+	require.True(t, upload.Deduplicated)
+	require.Equal(t, original, upload.Attachment.ID)
+	require.Equal(t, "photo", upload.Attachment.Type)
+	require.True(t, upload.Attachment.Primary)
+	require.NotEmpty(t, upload.Differences)
+	require.Len(t, o.entity(id).Attachments, 1)
+}
+
+func TestEntityAttachmentUploadReportsExactCreatedID(t *testing.T) {
+	a, router, tokens, _ := newFullPasskeyTestRouter(t, nil)
+	o := &mcpOwner{t: t, a: a, r: router, token: tokens.Raw}
+	id := o.item("REST uploads", uuid.Nil)
+	upload := func(title string) uuid.UUID {
+		t.Helper()
+		var payload bytes.Buffer
+		form := multipart.NewWriter(&payload)
+		part, err := form.CreateFormFile("file", title)
+		require.NoError(t, err)
+		_, err = part.Write([]byte(title))
+		require.NoError(t, err)
+		require.NoError(t, form.WriteField("name", title))
+		require.NoError(t, form.Close())
+		response := garageRequest(o, o.token, http.MethodPost, "/entities/"+id.String()+"/attachments", form.FormDataContentType(), &payload)
+		require.Equal(t, http.StatusCreated, response.Code, response.Body.String())
+		created, err := uuid.Parse(response.Header().Get("X-Homebox-Attachment-ID"))
+		require.NoError(t, err)
+		var item repo.EntityOut
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &item))
+		require.Equal(t, id, item.ID)
+		for _, a := range item.Attachments {
+			if a.Title == title {
+				require.Equal(t, a.ID, created)
+				return created
+			}
+		}
+		t.Fatal("response did not include the created attachment")
+		return uuid.Nil
+	}
+	require.NotEqual(t, upload("one.txt"), upload("two.txt"))
 }
 
 func TestMCP_CustomFieldsTypedAndLeadingZeros(t *testing.T) {
@@ -292,6 +424,63 @@ func TestMCP_CustomFieldsTypedAndLeadingZeros(t *testing.T) {
 	var afterRm map[string]any
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_custom_fields_list", map[string]any{testKeyItemID: itemID})), &afterRm))
 	assert.InDelta(t, float64(3), afterRm["count"], 0)
+}
+
+func TestMCP_CustomFieldFiltersAndDefinitionsUseConsistentTypes(t *testing.T) {
+	o := newMCPOwner(t)
+	const (
+		name           = "Field filters"
+		foldedName     = "Shelf"
+		filterValueKey = "value"
+	)
+	id := o.item(name, uuid.Nil)
+	update, err := o.entity(id).AsUpdate()
+	require.NoError(t, err)
+	stamp := repo.FieldTime{Time: time.Date(2025, 5, 1, 14, 0, 0, 125000000, time.FixedZone("fixture", 7200))}
+	update.Fields = []repo.EntityFieldData{
+		{Name: foldedName, Type: "text", TextValue: "A"},
+		{Name: "ſhelf", Type: "text", TextValue: "B"},
+		{Name: "Enabled", Type: "text", TextValue: "false"},
+		{Name: "Checked", Type: "time", TimeValue: &stamp},
+	}
+	_, err = o.a.repos.Entities.UpdateByGroup(t.Context(), o.gid, update)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name, op, fieldType string
+		value               any
+		total               int
+	}{
+		{"Enabled", "eq", "boolean", false, 0},
+		{foldedName, "eq", "text", "A", 1},
+		{foldedName, "neq", "text", "A", 0},
+		{foldedName, "neq", "text", "C", 1},
+	} {
+		var result struct{ Total int }
+		require.NoError(t, json.Unmarshal([]byte(o.ok("inventory_query", map[string]any{
+			"q":            name,
+			"fieldFilters": []map[string]any{{"name": tc.name, "op": tc.op, "type": tc.fieldType, filterValueKey: tc.value}},
+		})), &result))
+		require.Equal(t, tc.total, result.Total, "%s %s", tc.name, tc.op)
+	}
+	const expectedTime = "2025-05-01T12:00:00.125Z"
+	var fields struct {
+		Fields []struct{ Name, Value string }
+	}
+	require.NoError(t, json.Unmarshal([]byte(o.ok("items_custom_fields_list", map[string]any{testKeyItemID: id})), &fields))
+	require.Contains(t, fields.Fields, struct{ Name, Value string }{"Checked", expectedTime})
+	type definition struct {
+		Name                  string
+		UsageCount, ItemCount int
+		Types, Values         []string
+	}
+	var definitions struct{ Definitions []definition }
+	require.NoError(t, json.Unmarshal([]byte(o.ok("items_custom_fields_list", map[string]any{"includeValues": true})), &definitions))
+	require.Contains(t, definitions.Definitions, definition{foldedName, 2, 1, []string{"text"}, []string{"A", "B"}})
+	require.Contains(t, definitions.Definitions, definition{"Checked", 1, 1, []string{"time"}, []string{expectedTime}})
+	for _, d := range definitions.Definitions {
+		require.NotEqual(t, "ſhelf", d.Name)
+	}
 }
 
 func TestMCP_ExportSyncBulkHierarchyValuationLifecycle(t *testing.T) {
@@ -702,7 +891,7 @@ func TestMCP_AdditionalAttachmentTypes(t *testing.T) {
 func TestMCP_GarageSettingsKeepInventoryResponse(t *testing.T) {
 	o := newMCPOwner(t)
 	o.ok("items_create", map[string]any{"name": "Bicycle"})
-	query := map[string]any{"search": "Bicycle"}
+	query := map[string]any{"q": "Bicycle"}
 	before := o.ok("items_list", query)
 	var group struct {
 		Garage struct {

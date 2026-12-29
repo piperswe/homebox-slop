@@ -1,9 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { AttachmentTypes } from "../api/types/non-generated";
-import { newestAttachment, uploadBatch, withAdded } from "./upload";
+import { uploadBatch, withAdded } from "./upload";
 
 const file = (name: string, type: string, size = 4) => new File([new Uint8Array(size)], name, { type });
 const item = (name: string) => ({ id: name, attachments: [] });
+const uploadId = "9bdfff07-cc23-4bbf-b0f6-0b6a2d678879";
+const otherId = "600f0222-26f5-4009-a3b5-d05e222ccd2e";
+const reply = (id: string | null) =>
+  new Response(null, { status: 201, headers: id === null ? {} : { "X-Homebox-Attachment-ID": id } });
 
 describe("uploadBatch", () => {
   test("uploads every file in order, filing each under the chosen category", async () => {
@@ -17,10 +21,15 @@ describe("uploadBatch", () => {
       {
         send: async (f, type) => {
           sent.push([f.name, type]);
-          return { data: item(f.name), error: false, status: 201 };
+          const attachments = [
+            { id: uploadId, createdAt: "2026-01-01T00:00:00Z" },
+            { id: otherId, createdAt: "2026-02-01T00:00:00Z" },
+          ];
+          if (f.name === "b.pdf") attachments.reverse();
+          return { data: { id: f.name, attachments }, error: false, status: 201, response: reply(uploadId) };
         },
         onProgress: (current, total) => progress.push(`${current}/${total}`),
-        onStored: data => stored.push(data.id),
+        onStored: (data, id) => stored.push(`${data.id}:${id}`),
       }
     );
 
@@ -29,8 +38,8 @@ describe("uploadBatch", () => {
       ["b.pdf", AttachmentTypes.Attachment],
     ]);
     expect(progress).toEqual(["1/2", "2/2"]);
-    expect(stored).toEqual(["a.jpg", "b.pdf"]);
-    expect(result).toEqual({ uploaded: 2, failures: [] });
+    expect(stored).toEqual([`a.jpg:${uploadId}`, `b.pdf:${uploadId}`]);
+    expect(result).toEqual({ uploaded: 2, failures: [], needsRefresh: false });
   });
 
   test("carries on past failures and says why each happened", async () => {
@@ -61,6 +70,7 @@ describe("uploadBatch", () => {
     expect(sent).toEqual(["proxy.mp4", "dropped.mp4", "broken.mp4", "ok.mp4"]);
     expect(result).toEqual({
       uploaded: 1,
+      needsRefresh: true,
       failures: [
         { name: "big.mp4", reason: "tooLarge" },
         { name: "proxy.mp4", reason: "rejectedTooLarge" },
@@ -76,16 +86,27 @@ describe("uploadBatch", () => {
       send: async () => ({ data, error: false, status: 200 }),
     });
 
-    expect(result).toEqual({ uploaded: 0, failures: [{ name: "a.mp4", reason: "failed" }] });
+    expect(result).toEqual({ uploaded: 0, failures: [{ name: "a.mp4", reason: "failed" }], needsRefresh: false });
   });
-});
 
-test("newestAttachment picks the latest, whatever the order", () => {
-  const old = { id: "a", createdAt: "2026-01-01T00:00:00Z" };
-  const fresh = { id: "b", createdAt: "2026-01-02T00:00:00.5Z" };
-  expect(newestAttachment([fresh, old])).toBe(fresh);
-  expect(newestAttachment([old, fresh])).toBe(fresh);
-  expect(newestAttachment([])).toBeUndefined();
+  test.each([null, "", "invalid", "00000000-0000-0000-0000-000000000000", otherId])(
+    "requests a fresh snapshot for an upload with unusable header %s",
+    async id => {
+      const stored: string[] = [];
+      const result = await uploadBatch([file("new.pdf", "application/pdf")], AttachmentTypes.Attachment, {
+        send: async () => ({
+          data: { id: "item", attachments: [{ id: uploadId }] },
+          error: false,
+          status: 201,
+          response: reply(id),
+        }),
+        onStored: (_, attachmentId) => stored.push(attachmentId),
+      });
+
+      expect(stored).toEqual([]);
+      expect(result).toEqual({ uploaded: 1, failures: [], needsRefresh: true });
+    }
+  );
 });
 
 test("withAdded appends only what is new and restores nothing else", () => {

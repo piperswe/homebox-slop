@@ -1095,6 +1095,9 @@ definitions:
     type: object
   ent.AuthRoles:
     properties:
+      auth_tokens_roles:
+        description: AuthTokensRoles holds the value of the "auth_tokens_roles" field.
+        type: string
       edges:
         allOf:
         - $ref: '#/definitions/ent.AuthRolesEdges'
@@ -1145,9 +1148,10 @@ definitions:
   ent.AuthTokensEdges:
     properties:
       roles:
-        allOf:
-        - $ref: '#/definitions/ent.AuthRoles'
         description: Roles holds the value of the roles edge.
+        items:
+          $ref: '#/definitions/ent.AuthRoles'
+        type: array
       user:
         allOf:
         - $ref: '#/definitions/ent.User'
@@ -1849,6 +1853,9 @@ definitions:
     type: object
   ent.MaintenanceEntry:
     properties:
+      actual_cost:
+        description: ActualCost holds the value of the "actual_cost" field.
+        type: number
       cost:
         description: Cost holds the value of the "cost" field.
         type: number
@@ -1870,8 +1877,15 @@ definitions:
       entity_id:
         description: EntityID holds the value of the "entity_id" field.
         type: string
+      estimated_cost:
+        description: EstimatedCost holds the value of the "estimated_cost" field.
+        type: number
       id:
         description: ID of the ent.
+        type: string
+      legacy_cost_status:
+        description: LegacyCostStatus holds the value of the "legacy_cost_status"
+          field.
         type: string
       name:
         description: Name holds the value of the "name" field.
@@ -4032,6 +4046,13 @@ definitions:
       search_engine_name:
         type: string
     type: object
+  repo.BookingTarget:
+    properties:
+      appointmentId:
+        type: string
+      occurrence:
+        $ref: '#/definitions/garage.ServiceOccurrenceKey'
+    type: object
   repo.CableBatch:
     properties:
       citation:
@@ -5570,6 +5591,12 @@ definitions:
     properties:
       booleanValue:
         type: boolean
+      clientRef:
+        description: ClientRef correlates new fields with server-assigned IDs in an
+          update response.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       name:
@@ -5619,6 +5646,13 @@ definitions:
         type: array
       createdAt:
         type: string
+      createdFieldIds:
+        additionalProperties:
+          type: string
+        description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+        type: object
+        x-nullable: true
+        x-omitempty: true
       description:
         type: string
       dispositionRecorded:
@@ -5701,6 +5735,8 @@ definitions:
         type: string
       purchasePrice:
         type: number
+      purchasePriceKnown:
+        type: boolean
       quantity:
         type: number
       serialNumber:
@@ -5712,6 +5748,8 @@ definitions:
         type: string
       soldPrice:
         type: number
+      soldPriceKnown:
+        type: boolean
       soldTo:
         type: string
       syncChildEntityLocations:
@@ -6498,6 +6536,9 @@ definitions:
         type: string
       kind:
         type: string
+      label:
+        type: string
+        x-omitempty: true
       targetId:
         type: string
     type: object
@@ -7075,6 +7116,17 @@ definitions:
         type: string
       uses:
         type: integer
+    type: object
+  repo.GroupMemberSummary:
+    properties:
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      role:
+        $ref: '#/definitions/usergroup.Role'
     type: object
   repo.GroupStatistics:
     properties:
@@ -8129,8 +8181,17 @@ definitions:
     - name
     - width
     type: object
+  repo.MaintenanceCompletion:
+    properties:
+      completedDate:
+        type: string
+    type: object
   repo.MaintenanceEntry:
     properties:
+      actualCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       completedDate:
         type: string
       cost:
@@ -8138,8 +8199,14 @@ definitions:
         type: string
       description:
         type: string
+      estimatedCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
+      legacyCostEligible:
+        type: boolean
       name:
         type: string
       scheduledDate:
@@ -8147,6 +8214,10 @@ definitions:
     type: object
   repo.MaintenanceEntryCreate:
     properties:
+      actualCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       completedDate:
         type: string
       cost:
@@ -8154,6 +8225,10 @@ definitions:
         type: string
       description:
         type: string
+      estimatedCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       scheduledDate:
@@ -8163,6 +8238,10 @@ definitions:
     type: object
   repo.MaintenanceEntryUpdate:
     properties:
+      actualCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       completedDate:
         type: string
       cost:
@@ -8170,6 +8249,10 @@ definitions:
         type: string
       description:
         type: string
+      estimatedCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       scheduledDate:
@@ -8179,6 +8262,10 @@ definitions:
     type: object
   repo.MaintenanceEntryWithDetails:
     properties:
+      actualCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       appointmentId:
         type: string
         x-nullable: true
@@ -8198,12 +8285,18 @@ definitions:
         type: string
       effectiveStatus:
         $ref: '#/definitions/repo.MaintenanceFilterStatus'
+      estimatedCost:
+        type: number
+        x-nullable: true
+        x-omitempty: true
       id:
         type: string
       itemID:
         type: string
       itemName:
         type: string
+      legacyCostEligible:
+        type: boolean
       legacyCostOmitted:
         type: boolean
       name:
@@ -8225,6 +8318,10 @@ definitions:
         x-omitempty: true
       serviceVisitId:
         type: string
+        x-nullable: true
+        x-omitempty: true
+      spendAmount:
+        type: number
         x-nullable: true
         x-omitempty: true
       timeZone:
@@ -8252,6 +8349,8 @@ definitions:
         type: string
       groupId:
         type: string
+      hasPrimaryMeter:
+        type: boolean
       lifecycle:
         $ref: '#/definitions/garage.Lifecycle'
       meters:
@@ -9515,6 +9614,12 @@ definitions:
     type: object
   repo.ServiceAppointmentPage:
     properties:
+      bookedTargets:
+        items:
+          $ref: '#/definitions/repo.BookingTarget'
+        type: array
+        x-nullable: true
+        x-omitempty: true
       items:
         items:
           $ref: '#/definitions/repo.ServiceAppointmentView'
@@ -10601,15 +10706,6 @@ definitions:
       oidcSubject:
         type: string
     type: object
-  repo.UserSummary:
-    properties:
-      email:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-    type: object
   repo.UserUpdate:
     properties:
       email:
@@ -11520,6 +11616,13 @@ definitions:
         type: array
       createdAt:
         type: string
+      createdFieldIds:
+        additionalProperties:
+          type: string
+        description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+        type: object
+        x-nullable: true
+        x-omitempty: true
       deduplicated:
         type: boolean
       description:
@@ -11610,6 +11713,8 @@ definitions:
         type: string
       purchasePrice:
         type: number
+      purchasePriceKnown:
+        type: boolean
       quantity:
         type: number
       serialNumber:
@@ -11623,6 +11728,8 @@ definitions:
         type: string
       soldPrice:
         type: number
+      soldPriceKnown:
+        type: boolean
       soldTo:
         type: string
       syncChildEntityLocations:
@@ -12203,6 +12310,13 @@ definitions:
         type: array
       createdAt:
         type: string
+      createdFieldIds:
+        additionalProperties:
+          type: string
+        description: CreatedFieldIDs is returned by PUT for new fields with a clientRef.
+        type: object
+        x-nullable: true
+        x-omitempty: true
       description:
         type: string
       dispositionRecorded:
@@ -12285,6 +12399,8 @@ definitions:
         type: string
       purchasePrice:
         type: number
+      purchasePriceKnown:
+        type: boolean
       quantity:
         type: number
       serialNumber:
@@ -12296,6 +12412,8 @@ definitions:
         type: string
       soldPrice:
         type: number
+      soldPriceKnown:
+        type: boolean
       soldTo:
         type: string
       syncChildEntityLocations:
@@ -13778,6 +13896,10 @@ paths:
             $ref: '#/definitions/services.AttachmentUploadResponse'
         "201":
           description: Created
+          headers:
+            X-Homebox-Attachment-ID:
+              description: UUID of the newly created attachment
+              type: string
           schema:
             $ref: '#/definitions/services.AttachmentUploadResponse'
         "404":
@@ -18181,6 +18303,14 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Calendar date for historical positions
+        in: query
+        name: positionDate
+        type: string
+      - description: Event order on the position date
+        in: query
+        name: positionOrder
+        type: integer
       responses:
         "200":
           description: OK
@@ -19832,7 +19962,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/repo.UserSummary'
+              $ref: '#/definitions/repo.GroupMemberSummary'
             type: array
       security:
       - Bearer: []
@@ -20459,6 +20589,36 @@ paths:
       summary: Update Maintenance Entry
       tags:
       - Maintenance
+  /v1/maintenance/{id}/complete:
+    post:
+      parameters:
+      - description: Maintenance ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Completion date
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.MaintenanceCompletion'
+      - description: Local time zone when the collection calendar is disabled
+        in: query
+        name: timeZone
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.MaintenanceCompletion'
+      security:
+      - Bearer: []
+      summary: Complete Maintenance Entry
+      tags:
+      - Maintenance
   /v1/notifiers:
     get:
       produces:
@@ -21039,12 +21199,15 @@ paths:
       - Authentication
   /v1/users/refresh:
     get:
-      description: |-
-        handleAuthRefresh returns a handler that will issue a new token from an existing token.
-        This does not validate that the user still exists within the database.
+      description: Rotate a live session token and its attachment token, preserving
+        the session duration.
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
+          schema:
+            $ref: '#/definitions/v1.TokenResponse'
       security:
       - Bearer: []
       summary: User Token Refresh

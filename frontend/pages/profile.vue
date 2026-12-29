@@ -34,6 +34,7 @@
   import ProfilePasskeys from "~/components/Profile/Passkeys.vue";
   import ProfileListSettings from "~/components/Profile/ListSettings.vue";
   import PasswordScore from "~/components/global/PasswordScore.vue";
+  import { parseDateOnly } from "~~/lib/datelib/dateOnly";
   import { apiLog } from "~~/lib/diagnostics/api-log";
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
   import type { APIKeyOut } from "~~/lib/api/types/data-contracts";
@@ -82,16 +83,18 @@
       return;
     }
 
-    const { response } = await api.user.delete();
-
-    if (response?.status === 204) {
-      toast.success(t("profile.toast.account_deleted"));
-      auth.logout(api);
-      navigateTo("/");
+    const session = auth.sessionVersion;
+    const response = await api.user.delete().catch(() => null);
+    if (auth.sessionVersion !== session) return;
+    if (response?.response?.status !== 204) {
+      toast.error(t("profile.toast.failed_delete_account"));
       return;
     }
 
-    toast.error(t("profile.toast.failed_delete_account"));
+    toast.success(t("profile.toast.account_deleted"));
+    await auth.invalidateSession();
+    apiLog.clear();
+    await navigateTo("/");
   }
 
   const passwordChange = reactive({
@@ -167,16 +170,23 @@
 
   const apiKeys = ref<APIKeyOut[]>([]);
   const apiKeysLoading = ref(false);
+  const apiKeysFailed = ref(false);
 
   async function loadApiKeys() {
     apiKeysLoading.value = true;
-    const { data, error } = await api.user.listApiKeys();
-    apiKeysLoading.value = false;
-    if (error) {
-      toast.error(t("errors.api_failure") + String(error));
-      return;
+    apiKeysFailed.value = false;
+    try {
+      const { data, error } = await api.user.listApiKeys();
+      if (error) {
+        apiKeysFailed.value = true;
+        return;
+      }
+      apiKeys.value = data ?? [];
+    } catch {
+      apiKeysFailed.value = true;
+    } finally {
+      apiKeysLoading.value = false;
     }
-    apiKeys.value = data ?? [];
   }
 
   onMounted(() => {
@@ -203,15 +213,19 @@
   const newApiKeyToken = ref<string | null>(null);
 
   async function submitCreateApiKey() {
-    if (!apiKeyForm.name.trim()) return;
-    apiKeyForm.submitting = true;
+    if (!apiKeyForm.name.trim() || apiKeyForm.submitting) return;
 
     let expiresAt: string | null = null;
-    if (apiKeyForm.setExpiration && apiKeyForm.expiresAt) {
-      // <input type="date"> gives YYYY-MM-DD; treat as end-of-day UTC so the
-      // key remains valid through the chosen calendar day.
-      expiresAt = new Date(apiKeyForm.expiresAt + "T23:59:59Z").toISOString();
+    if (apiKeyForm.setExpiration) {
+      const localExpiry = parseDateOnly(apiKeyForm.expiresAt);
+      if (!localExpiry) {
+        toast.error(t("profile.toast.api_key_invalid_expiry"));
+        return;
+      }
+      localExpiry.setHours(23, 59, 59, 999);
+      expiresAt = localExpiry.toISOString();
     }
+    apiKeyForm.submitting = true;
 
     const { data, error } = await api.user.createApiKey({
       cableScope: apiKeyForm.cableScope,
@@ -276,9 +290,13 @@
     return data?.item ?? null;
   });
 
-  const ssoEnabled = computed(() => serverStatus.value?.oidc?.enabled === true);
+  const ssoAvailable = computed(() => !!serverStatus.value?.oidc?.enabled && !!serverStatus.value?.oidc?.initialized);
   const ssoLinked = computed(() => !!self.value?.oidcSubject);
-  const hasPassword = computed(() => self.value?.hasPassword !== false);
+  const hasPassword = computed(() => self.value?.hasPassword === true);
+  const canLinkSso = computed(() => ssoAvailable.value && !ssoLinked.value && hasPassword.value);
+  const canUnlinkSso = computed(
+    () => ssoLinked.value && hasPassword.value && (ssoAvailable.value || !!serverStatus.value?.oidc?.allowLocal)
+  );
 
   const ssoConfirm = reactive({
     mode: "link" as "link" | "unlink",
@@ -294,31 +312,34 @@
   }
 
   async function submitSsoConfirm() {
+    const linking = ssoConfirm.mode === "link";
+    if (ssoConfirm.loading || !ssoConfirm.password || !(linking ? canLinkSso.value : canUnlinkSso.value)) return;
+    const failure = linking ? "profile.toast.failed_sso_link" : "profile.toast.failed_sso_unlink";
     ssoConfirm.loading = true;
     try {
-      if (ssoConfirm.mode === "link") {
-        const { data, error, response } = await api.user.startOidcLink(ssoConfirm.password);
-        if (error || !data?.authUrl) {
-          toast.error(
-            response?.status === 401 ? t("profile.toast.sso_wrong_password") : t("profile.toast.failed_sso_link")
-          );
-          return;
-        }
-        // Hand off to the identity provider; it redirects back to this page.
-        window.location.href = data.authUrl;
+      const result = await (linking
+        ? api.user.startOidcLink(ssoConfirm.password)
+        : api.user.unlinkOidc(ssoConfirm.password));
+      if (result.error) {
+        const body = result.data as { error?: string } | undefined;
+        const mismatch = result.response?.status === 422 && body?.error === "oidc_password_mismatch";
+        toast.error(t(mismatch ? "profile.toast.sso_wrong_password" : failure));
         return;
       }
-
-      const { error, response } = await api.user.unlinkOidc(ssoConfirm.password);
-      if (error) {
-        toast.error(
-          response?.status === 401 ? t("profile.toast.sso_wrong_password") : t("profile.toast.failed_sso_unlink")
-        );
+      if (linking) {
+        const authUrl = result.data?.authUrl;
+        if (!authUrl) {
+          toast.error(t(failure));
+          return;
+        }
+        window.location.href = authUrl;
         return;
       }
       toast.success(t("profile.toast.sso_unlinked"));
       closeDialog(DialogID.OIDCConfirm);
       await refreshSelf();
+    } catch {
+      toast.error(t(failure));
     } finally {
       ssoConfirm.password = "";
       ssoConfirm.loading = false;
@@ -533,7 +554,7 @@
         <LanguageSelector />
       </BaseCard>
 
-      <BaseCard v-if="ssoEnabled" plain-title>
+      <BaseCard v-if="ssoAvailable || ssoLinked" plain-title>
         <template #title>
           <BaseSectionHeader>
             <MdiShieldAccount class="-mt-1 mr-2" aria-hidden="true" />
@@ -549,11 +570,17 @@
           <p v-if="ssoLinked && !hasPassword" class="text-muted-foreground">
             {{ $t("profile.sso_no_password") }}
           </p>
-          <div v-if="hasPassword">
-            <Button v-if="!ssoLinked" v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('link')">
+          <div v-if="canLinkSso || canUnlinkSso">
+            <Button v-if="canLinkSso" v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('link')">
               {{ $t("profile.sso_link") }}
             </Button>
-            <Button v-else v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('unlink')">
+            <Button
+              v-else-if="canUnlinkSso"
+              v-write-guard
+              variant="secondary"
+              size="sm"
+              @click="openSsoConfirm('unlink')"
+            >
               {{ $t("profile.sso_unlink") }}
             </Button>
           </div>
@@ -571,7 +598,11 @@
 
         <div class="px-4 pb-4">
           <div class="mx-1 divide-y rounded-md border">
-            <p v-if="!apiKeysLoading && apiKeys.length === 0" class="p-2 text-center text-sm">
+            <div v-if="apiKeysFailed" class="flex flex-wrap items-center justify-between gap-2 p-2">
+              <p role="alert">{{ $t("profile.toast.failed_api_key_load") }}</p>
+              <Button variant="outline" size="sm" @click="loadApiKeys">{{ $t("global.retry") }}</Button>
+            </div>
+            <p v-else-if="!apiKeysLoading && apiKeys.length === 0" class="p-2 text-center text-sm">
               {{ $t("profile.no_api_keys") }}
             </p>
             <article v-for="k in apiKeys" :key="k.id" class="p-2">

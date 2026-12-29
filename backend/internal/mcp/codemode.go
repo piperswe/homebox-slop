@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"math"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"github.com/dop251/goja"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -75,25 +77,57 @@ func (w *limitedWriter) writeByte(b byte) error {
 	return w.buf.WriteByte(b)
 }
 
-// marshalGojaValueBounded encodes a goja.Value directly to JSON without calling
-// Object.Export(), avoiding huge preallocations on sparse arrays (e.g.
+// marshalGojaValueBounded encodes a goja.Value directly to JSON without recursively exporting objects, avoiding huge preallocations on sparse arrays (e.g.
 // new Array(4294967295)), cycles, and exponential shared-reference DAGs.
 func marshalGojaValueBounded(v goja.Value, maxBytes int) ([]byte, error) {
 	if maxBytes <= 0 {
 		return nil, errJSONLimitExceeded
 	}
 	w := &limitedWriter{max: maxBytes}
-	if err := encodeGojaValueBounded(w, v, 0, map[*goja.Object]bool{}); err != nil {
+	prepared, err := prepareGojaJSON(v, "", 0)
+	if err != nil {
+		return nil, err
+	}
+	if err := encodeGojaValueBounded(w, prepared, 0, map[*goja.Object]bool{}); err != nil {
 		return nil, err
 	}
 	return w.buf.Bytes(), nil
+}
+
+// Apply toJSON once per value in JSON property order. Only the prepared
+// object participates in cycle tracking and property omission.
+func prepareGojaJSON(value goja.Value, key string, depth int) (goja.Value, error) {
+	if depth > maxCodemodeJSONDepth {
+		return nil, errJSONCycleOrDepth
+	}
+	if obj, ok := value.(*goja.Object); ok {
+		if toJSON, ok := goja.AssertFunction(obj.Get("toJSON")); ok {
+			value, err := toJSON(obj, goja.StringFromUTF16(utf16.Encode([]rune(key))))
+			if err != nil {
+				return nil, err
+			}
+			return value, nil
+		}
+	}
+	return value, nil
+}
+
+func omittedGojaJSON(value goja.Value) bool {
+	switch v := value.(type) {
+	case *goja.Object:
+		return v.ClassName() == "Function"
+	case *goja.Symbol:
+		return true
+	default:
+		return v == nil || goja.IsUndefined(v)
+	}
 }
 
 func encodeGojaValueBounded(w *limitedWriter, v goja.Value, depth int, active map[*goja.Object]bool) error {
 	if depth > maxCodemodeJSONDepth {
 		return errJSONCycleOrDepth
 	}
-	if v == nil || goja.IsUndefined(v) || goja.IsNull(v) {
+	if omittedGojaJSON(v) || goja.IsNull(v) {
 		return w.writeString("null")
 	}
 	if obj, ok := v.(*goja.Object); ok {
@@ -109,25 +143,29 @@ func encodeGojaObjectBounded(w *limitedWriter, obj *goja.Object, depth int, acti
 	active[obj] = true
 	defer delete(active, obj)
 
-	if obj.ClassName() == "Array" {
+	switch obj.ClassName() {
+	case "Array":
 		return encodeGojaArrayBounded(w, obj, depth, active)
-	}
-	if obj.ClassName() == "Function" {
-		return w.writeString("null")
+	case "String":
+		return encodeJSONBounded(w, obj.ToString().Export(), depth)
+	case "Number":
+		return encodeJSONBounded(w, obj.ToNumber().Export(), depth)
+	case "Boolean":
+		// Goja exports the internal primitive value of boxed booleans directly.
+		return encodeJSONBounded(w, obj.Export(), depth)
 	}
 
 	keys := obj.Keys()
-	sort.Strings(keys)
 	if err := w.writeByte('{'); err != nil {
 		return err
 	}
 	wrote := false
 	for _, k := range keys {
-		val := obj.Get(k)
-		if val == nil || goja.IsUndefined(val) {
-			continue
+		val, err := prepareGojaJSON(obj.Get(k), k, depth+1)
+		if err != nil {
+			return err
 		}
-		if o, ok := val.(*goja.Object); ok && o.ClassName() == "Function" {
+		if omittedGojaJSON(val) {
 			continue
 		}
 		if wrote {
@@ -177,7 +215,11 @@ func encodeGojaArrayBounded(w *limitedWriter, obj *goja.Object, depth int, activ
 				return err
 			}
 		}
-		elem := obj.Get(strconv.FormatInt(i, 10))
+		key := strconv.FormatInt(i, 10)
+		elem, err := prepareGojaJSON(obj.Get(key), key, depth+1)
+		if err != nil {
+			return err
+		}
 		if err := encodeGojaValueBounded(w, elem, depth+1, active); err != nil {
 			return err
 		}
@@ -458,15 +500,11 @@ func codemodeTools(env *tools.Env, activeTools []tools.ToolDef) []tools.ToolDef 
 		},
 	}
 
-	hasWriteTool := false
-	for _, tool := range activeTools {
-		if tool.Write {
-			hasWriteTool = true
-			break
-		}
+	if env.Config.Readonly {
+		return out
 	}
-	if !env.Config.Readonly && hasWriteTool {
-		writeReg := buildCodemodeRegistry(activeTools, true)
+	writeReg := buildCodemodeRegistry(activeTools, true)
+	if slices.ContainsFunc(writeReg.ordered, func(tool tools.ToolDef) bool { return tool.Write }) {
 		out = append(out, tools.ToolDef{
 			Name:        codemodeWriteToolName,
 			Description: codemodeDescription(writeReg, true),
@@ -520,7 +558,12 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 			line.WriteByte(' ')
 			remaining--
 		}
+		used := l.usedBytes
 		s := formatJSLogValue(arg, remaining)
+		if l.truncated {
+			return
+		}
+		remaining -= l.usedBytes - used
 		if len(s) > remaining {
 			l.truncated = true
 			l.lines = append(l.lines, "... [log output truncated]")
@@ -533,8 +576,8 @@ func (l *codemodeLogger) append(level string, args []goja.Value) {
 	l.lines = append(l.lines, line.String())
 }
 
-// formatJSLogValue formats a JS value directly without calling Object.Export()
-// or recursive fmt.Sprint, so sparse arrays, cycles, and DAGs cannot crash or OOM.
+// formatJSLogValue formats a JS value directly without recursively exporting
+// objects or calling fmt.Sprint on them, so sparse arrays, cycles, and DAGs cannot crash or OOM.
 func formatJSLogValue(v goja.Value, maxBytes int) string {
 	if v == nil || goja.IsUndefined(v) {
 		return "undefined"
@@ -870,6 +913,9 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 			if err != nil {
 				panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
 			}
+			if len(b) == 0 || b[0] != '{' {
+				panic(vm.NewGoError(fmt.Errorf("arguments for tool %q must be an object", name)))
+			}
 			rawJSON = b
 		}
 
@@ -878,6 +924,10 @@ func runCodemode(ctx context.Context, reg codemodeRegistry, limits codemodeLimit
 			panic(vm.NewGoError(fmt.Errorf("invalid arguments for tool %q: %w", name, err)))
 		}
 
+		// Argument conversion can run code before the outer call reaches the tool.
+		if callCount >= limits.maxCalls {
+			panic(vm.NewGoError(fmt.Errorf("exceeded maximum nested tool calls (%d)", limits.maxCalls)))
+		}
 		if err := checkToolAttempt(execCtx, attempt, target); err != nil {
 			exception := vm.NewGoError(err)
 			_ = exception.Set("code", err.Code)

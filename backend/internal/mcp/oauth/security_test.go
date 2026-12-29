@@ -288,6 +288,40 @@ func TestKeyedLimiterIsBounded(t *testing.T) {
 	assert.True(t, l.Allow("49"))
 }
 
+func TestKeyedLimiterRejectsNonpositiveLimitsWithoutRetainingKeys(t *testing.T) {
+	for _, limit := range []int{0, -1} {
+		l := NewKeyedLimiter(limit, time.Hour)
+		for i := range 10 {
+			require.False(t, l.Allow(strconv.Itoa(i)))
+		}
+		require.Empty(t, l.events)
+	}
+	l := NewKeyedLimiter(1, time.Hour)
+	l.maxKeys = 0
+	require.False(t, l.Allow("disabled"))
+	require.Empty(t, l.events)
+}
+
+func TestKeyedLimiterEvictsOldestEvenIfKeyIsEmpty(t *testing.T) {
+	now := time.Now()
+	for range 40 {
+		l := NewKeyedLimiter(1, time.Hour)
+		l.maxKeys = 2
+		l.events[""] = []time.Time{now.Add(-time.Minute)}
+		l.events["newer"] = []time.Time{now}
+		require.True(t, l.Allow("incoming"))
+		require.NotContains(t, l.events, "")
+		require.Contains(t, l.events, "newer")
+		require.Contains(t, l.events, "incoming")
+	}
+	l := NewKeyedLimiter(1, time.Hour)
+	l.maxKeys = 2
+	l.events["empty"] = nil
+	l.events["recent"] = []time.Time{now}
+	require.True(t, l.Allow("incoming"))
+	require.NotContains(t, l.events, "empty")
+	require.Contains(t, l.events, "recent")
+}
 func TestRefreshChecksTheGrantSession(t *testing.T) {
 	r, p, client := testRouter(t, nil)
 	refresh := func(session string) *httptest.ResponseRecorder {

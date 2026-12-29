@@ -592,7 +592,10 @@ func TestScheduleRuleLimitValidationBeforeDatabase(t *testing.T) {
 	}
 }
 
-const verifiedServiceEvidence = "verified"
+const (
+	verifiedServiceEvidence = "verified"
+	serviceBookEvidence     = "service_book"
+)
 
 func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 	for _, dialect := range []string{config.DriverSqlite3, config.DriverPostgres} {
@@ -607,7 +610,8 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 			require.NoError(t, err)
 			targets := []string{"pdk_gearbox_oil.replace", "pdk_clutch_oil.replace", "transmission_fluid.replace",
 				"bmw_inspection_i.inspect", "bmw_inspection_ii.inspect", "factory_intermediate_inspection.inspect",
-				"factory_major_inspection.inspect", "accessory_belt.inspect", "accessory_belt.replace", "oxygen_sensor.replace"}
+				"factory_major_inspection.inspect", "accessory_belt.inspect", "accessory_belt.replace", "oxygen_sensor.replace",
+				"chassis_mounts_and_bellows.inspect", "cabin_recirculation_filter.replace"}
 			const manualDay = "2026-01-01"
 			for _, key := range targets {
 				def, ok := garage.BuiltinOperation(key)
@@ -639,11 +643,12 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 			}
 			both := visit("2026-02-01", targets[0], targets[1])
 			clutch := visit("2026-03-01", targets[1])
-			visit("2026-04-01", "vehicle.inspect")
+			visit("2026-08-01", "vehicle.inspect", "suspension.inspect", "engine_mount.replace", "cabin_air_filter.replace")
+			specificMount := visit("2026-06-01", targets[10])
 			history, err := g.SaveHistoricalService(ctx, item.ID, uuid.Nil, repo.HistoricalServiceInput{
 				ServiceCommand: repo.ServiceCommand{RequestKey: "inspection-history"}, Title: "Factory records",
 				HistoricalDate: garage.HistoricalDate{Precision: "day", DateFrom: "2026-05-01", DateTo: "2026-05-01"},
-				ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: "service_book", Lines: lines(targets[3], targets[5], targets[7]),
+				ServiceCost:    cost, Confidence: verifiedServiceEvidence, Provenance: serviceBookEvidence, Lines: lines(targets[3], targets[5], targets[7]),
 			}, usageTestNow)
 			require.NoError(t, err)
 			snapshot, err := g.ServiceSchedules(ctx, item.ID, usageTestNow)
@@ -660,6 +665,8 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 					recordID, kind, title, day = clutch.ID, captureVisitKind, clutch.Title, clutch.Date
 				case targets[3], targets[5], targets[7]:
 					recordID, kind, title, day = history.ID, "historical", history.Title, history.DateFrom
+				case targets[10]:
+					recordID, kind, title, day = specificMount.ID, captureVisitKind, specificMount.Title, specificMount.Date
 				default:
 					require.Nil(t, status.BaselineSource, key)
 					require.Equal(t, manualDay, status.Baseline.Earliest, key)
@@ -670,6 +677,158 @@ func TestOEMServiceTargetsKeepIndependentBaselines(t *testing.T) {
 				require.Equal(t, garage.ServiceBaselineSource{RecordID: recordID, Kind: kind, Title: title, Label: def.Label}, *status.BaselineSource, key)
 				require.Equal(t, day, status.Baseline.Earliest, key)
 			}
+			recirculation := visit("2026-07-01", targets[11])
+			snapshot, err = g.ServiceSchedules(ctx, item.ID, usageTestNow)
+			require.NoError(t, err)
+			require.Len(t, snapshot.Statuses, len(targets))
+			matchedRecirculation := false
+			for _, status := range snapshot.Statuses {
+				if status.Target.Operation == targets[11] {
+					require.NotNil(t, status.BaselineSource)
+					require.Equal(t, recirculation.ID, status.BaselineSource.RecordID)
+					matchedRecirculation = true
+				}
+			}
+			require.True(t, matchedRecirculation)
 		})
 	}
+}
+
+func TestHistoricalServiceUsageBaselineDatabaseParity(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			checkHistoricalServiceUsageBaseline(t, f)
+		})
+	}
+}
+
+func checkHistoricalServiceUsageBaseline(t *testing.T, f garageFixture) {
+	t.Helper()
+	sc, item := usageFixture(t, f)
+	g := f.svc.Garage
+	meter := func(name string, mode garage.MeterMode) repo.MeterSummary {
+		t.Helper()
+		out, err := g.SaveMeter(sc, item.ID, uuid.Nil, repo.MeterUpdate{
+			RequestKey: name, MeterSettings: repo.MeterSettings{
+				Name: name, Mode: mode, Dimension: garage.Duration, DisplayUnit: "h", PriorKnown: mode == garage.Counter,
+			},
+		}, usageTestNow)
+		require.NoError(t, err)
+		return out
+	}
+	hours := meter("Historical engine-hours meter", garage.Counter)
+	meter("Historical trip-hours meter", garage.Trips)
+	reading := testCounterReading(item.ID, hours.ID, "2026-12-20", "147.5", "h", "historical-engine-hours")
+	_, err := g.RecordReading(sc, reading, usageTestNow)
+	require.NoError(t, err)
+	before, err := g.MeterHistory(sc, item.ID, hours.ID, uuid.Nil, 20, usageTestNow)
+	require.NoError(t, err)
+	plan, err := g.SaveSchedulePlan(sc, item.ID, uuid.Nil, repo.SchedulePlanUpdate{
+		SchedulePlanSettings: repo.SchedulePlanSettings{Name: "History-based maintenance", Basis: garage.ServicePlanPreventive, Enabled: true},
+		RequestKey:           "history-based-plan",
+	}, usageTestNow)
+	require.NoError(t, err)
+	_, err = g.SaveScheduleRule(sc, item.ID, plan.ID, uuid.Nil, repo.ScheduleRuleUpdate{
+		RequestKey: "historical-oil-rule",
+		ScheduleRuleDefinition: repo.ScheduleRuleDefinition{
+			Name: "Oil after historical service", Target: garage.ServiceTarget{Operation: scheduleOil, Effect: "fluid_exchanged"},
+			OperationRevision: 1, Mode: string(garage.ServiceRolling), Confirmed: true,
+			Limits: []repo.ScheduleLimitSettings{{Variant: catalogRepeat, MeterID: &hours.ID, Unit: "h", Amount: "50"}},
+		},
+	}, usageTestNow)
+	require.NoError(t, err)
+
+	dates := garage.HistoricalDate{Precision: releaseHistoricalPrecision, DateFrom: "2026-09-01", DateTo: "2026-09-30"}
+	in := repo.HistoricalServiceInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: "historical-oil-work"}, Title: "Archived engine-oil record",
+		HistoricalDate: dates, Provenance: serviceBookEvidence, Confidence: verifiedServiceEvidence,
+		ReportedReading: "6000", ReadingUnit: "min",
+		ServiceCost: garage.ServiceCost{Payer: scheduleTestPayer, CostKind: scheduleTestCost},
+		Lines:       []repo.ServiceLineInput{serviceLine(scheduleOil, nil)},
+	}
+	var recordID uuid.UUID
+	save := func(key string, configure func(*repo.HistoricalServiceInput)) {
+		t.Helper()
+		in.RequestKey = key
+		configure(&in)
+		record, err := g.SaveHistoricalService(sc, item.ID, recordID, in, usageTestNow)
+		require.NoError(t, err)
+		recordID, in.ExpectedRevision = record.ID, record.Revision
+	}
+	get := func() garage.ServicePlanProgress {
+		t.Helper()
+		snapshot, err := g.ServiceSchedules(sc, item.ID, usageTestNow)
+		require.NoError(t, err)
+		require.Len(t, snapshot.Statuses, 1)
+		return snapshot.Statuses[0]
+	}
+	save("historical-known", func(*repo.HistoricalServiceInput) {})
+	status := get()
+	require.NotNil(t, status.Usage)
+	require.Equal(t, "47.5", status.Usage.Elapsed)
+	require.Equal(t, "2.5", status.Usage.Remaining)
+	require.Equal(t, &garage.ServiceDateRange{Earliest: dates.DateFrom, Latest: dates.DateTo}, status.Baseline)
+	require.NotNil(t, status.BaselineSource)
+	require.Equal(t, recordID, status.BaselineSource.RecordID)
+
+	save("historical-mismatch", func(in *repo.HistoricalServiceInput) { in.ReadingUnit = "km" })
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	save("historical-unverified", func(in *repo.HistoricalServiceInput) {
+		in.ReadingUnit, in.Confidence = "min", captureReportedConfidence
+	})
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	save("historical-undated", func(in *repo.HistoricalServiceInput) {
+		in.Confidence, in.HistoricalDate = verifiedServiceEvidence, garage.HistoricalDate{Precision: "unknown"}
+	})
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+	save("historical-verified-again", func(in *repo.HistoricalServiceInput) { in.HistoricalDate = dates })
+	require.Equal(t, "47.5", get().Usage.Elapsed)
+	after, err := g.MeterHistory(sc, item.ID, hours.ID, uuid.Nil, 20, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+
+	recordReading := func(day, raw string, change *garage.CounterTransition) {
+		t.Helper()
+		reading := testCounterReading(item.ID, hours.ID, day, raw, "h", "hours-"+day)
+		reading.Update.Transition = change
+		_, err := g.RecordReading(sc, reading, usageTestNow)
+		require.NoError(t, err)
+	}
+	recordReading("2026-12-21", "1", &garage.CounterTransition{
+		Kind: garage.Replacement, Unit: "h", PriorFinal: "150", NewStart: "0",
+	})
+	recordReading("2026-12-23", "5", nil)
+	save("historical-after-replacement", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-22", DateTo: "2026-12-22"}
+		in.ReportedReading = "120"
+	})
+	require.Equal(t, "3", get().Usage.Elapsed)
+
+	const afterRolloverDay = "2026-12-25"
+	recordReading("2026-12-24", "1", &garage.CounterTransition{Kind: garage.Rollover, Unit: "h", Capacity: "10"})
+	recordReading(afterRolloverDay, "4", nil)
+	save("historical-after-rollover", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: afterRolloverDay, DateTo: afterRolloverDay}
+		in.ReportedReading = "180"
+	})
+	require.Equal(t, "1", get().Usage.Elapsed)
+	save("historical-on-rollover-day", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: "2026-12-24", DateTo: "2026-12-24"}
+	})
+	status = get()
+	require.NotNil(t, status.BaselineSource)
+	require.Equal(t, recordID, status.BaselineSource.RecordID)
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
+
+	save("historical-known-second-meter", func(in *repo.HistoricalServiceInput) {
+		in.HistoricalDate = garage.HistoricalDate{Precision: "day", DateFrom: afterRolloverDay, DateTo: afterRolloverDay}
+	})
+	require.Equal(t, "1", get().Usage.Elapsed)
+	meter("Unreferenced counter of the same dimension", garage.Counter)
+	status = get()
+	require.True(t, status.Usage == nil || status.Usage.Elapsed == "", "%+v", status.Usage)
 }

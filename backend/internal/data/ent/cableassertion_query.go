@@ -42,7 +42,7 @@ type CableAssertionQuery struct {
 	withSupersedes    *CableAssertionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the CableAssertionQuery builder.
@@ -79,7 +79,7 @@ func (_q *CableAssertionQuery) Order(o ...cableassertion.OrderOption) *CableAsse
 // QueryGroup chains the current query on the "group" edge.
 func (_q *CableAssertionQuery) QueryGroup() *GroupQuery {
 	query := (&GroupClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -94,14 +94,14 @@ func (_q *CableAssertionQuery) QueryGroup() *GroupQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryProfile chains the current query on the "profile" edge.
 func (_q *CableAssertionQuery) QueryProfile() *CableProfileQuery {
 	query := (&CableProfileClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -116,14 +116,14 @@ func (_q *CableAssertionQuery) QueryProfile() *CableProfileQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryPath chains the current query on the "path" edge.
 func (_q *CableAssertionQuery) QueryPath() *CablePathQuery {
 	query := (&CablePathClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -138,14 +138,14 @@ func (_q *CableAssertionQuery) QueryPath() *CablePathQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEndpoint chains the current query on the "endpoint" edge.
 func (_q *CableAssertionQuery) QueryEndpoint() *CableEndpointQuery {
 	query := (&CableEndpointClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -160,14 +160,14 @@ func (_q *CableAssertionQuery) QueryEndpoint() *CableEndpointQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryConfiguration chains the current query on the "configuration" edge.
 func (_q *CableAssertionQuery) QueryConfiguration() *CableConfigurationQuery {
 	query := (&CableConfigurationClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -182,14 +182,14 @@ func (_q *CableAssertionQuery) QueryConfiguration() *CableConfigurationQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryChannel chains the current query on the "channel" edge.
 func (_q *CableAssertionQuery) QueryChannel() *CableChannelQuery {
 	query := (&CableChannelClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -204,14 +204,14 @@ func (_q *CableAssertionQuery) QueryChannel() *CableChannelQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryEvidence chains the current query on the "evidence" edge.
 func (_q *CableAssertionQuery) QueryEvidence() *CableEvidenceQuery {
 	query := (&CableEvidenceClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -226,14 +226,14 @@ func (_q *CableAssertionQuery) QueryEvidence() *CableEvidenceQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QueryCorrections chains the current query on the "corrections" edge.
 func (_q *CableAssertionQuery) QueryCorrections() *CableAssertionQuery {
 	query := (&CableAssertionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -248,14 +248,14 @@ func (_q *CableAssertionQuery) QueryCorrections() *CableAssertionQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
 // QuerySupersedes chains the current query on the "supersedes" edge.
 func (_q *CableAssertionQuery) QuerySupersedes() *CableAssertionQuery {
 	query := (&CableAssertionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *CableAssertionQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -270,7 +270,7 @@ func (_q *CableAssertionQuery) QuerySupersedes() *CableAssertionQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -290,7 +290,7 @@ func (_q *CableAssertionQuery) First(ctx context.Context) (*CableAssertion, erro
 // FirstX is like First, but panics if an error occurs.
 func (_q *CableAssertionQuery) FirstX(ctx context.Context) *CableAssertion {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -313,7 +313,7 @@ func (_q *CableAssertionQuery) FirstID(ctx context.Context) (id uuid.UUID, err e
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *CableAssertionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -395,7 +395,7 @@ func (_q *CableAssertionQuery) AllX(ctx context.Context) []*CableAssertion {
 
 // IDs executes the query and returns a list of CableAssertion IDs.
 func (_q *CableAssertionQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -477,7 +477,7 @@ func (_q *CableAssertionQuery) Clone() *CableAssertionQuery {
 		withSupersedes:    _q.withSupersedes.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -644,8 +644,8 @@ func (_q *CableAssertionQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -1041,7 +1041,7 @@ func (_q *CableAssertionQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

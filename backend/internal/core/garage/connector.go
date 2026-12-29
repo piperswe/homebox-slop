@@ -1,13 +1,41 @@
 package garage
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 )
+
+const (
+	connectorSecretPrefix = "hbg_"
+	connectorSecretSize   = 32
+)
+
+// NewConnectorSecret generates a HomeBox connector grant credential.
+func NewConnectorSecret() (string, error) {
+	var random [connectorSecretSize]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return "", err
+	}
+	return connectorSecretPrefix + base64.RawURLEncoding.EncodeToString(random[:]), nil
+}
+
+// ValidConnectorSecret accepts the exact wire format of an issued HomeBox grant.
+func ValidConnectorSecret(secret string) bool {
+	payload, ok := strings.CutPrefix(secret, connectorSecretPrefix)
+	if !ok || len(payload) != base64.RawURLEncoding.EncodedLen(connectorSecretSize) || strings.ContainsAny(payload, "\r\n") {
+		return false
+	}
+	var decoded [connectorSecretSize]byte
+	n, err := base64.RawURLEncoding.Strict().Decode(decoded[:], []byte(payload))
+	return err == nil && n == len(decoded)
+}
 
 type ConnectorSource string
 

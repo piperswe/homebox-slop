@@ -25,7 +25,7 @@ type AttachmentCleanupJobQuery struct {
 	predicates []predicate.AttachmentCleanupJob
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the AttachmentCleanupJobQuery builder.
@@ -75,7 +75,7 @@ func (_q *AttachmentCleanupJobQuery) First(ctx context.Context) (*AttachmentClea
 // FirstX is like First, but panics if an error occurs.
 func (_q *AttachmentCleanupJobQuery) FirstX(ctx context.Context) *AttachmentCleanupJob {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -98,7 +98,7 @@ func (_q *AttachmentCleanupJobQuery) FirstID(ctx context.Context) (id uuid.UUID,
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *AttachmentCleanupJobQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -180,7 +180,7 @@ func (_q *AttachmentCleanupJobQuery) AllX(ctx context.Context) []*AttachmentClea
 
 // IDs executes the query and returns a list of AttachmentCleanupJob IDs.
 func (_q *AttachmentCleanupJobQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -253,7 +253,7 @@ func (_q *AttachmentCleanupJobQuery) Clone() *AttachmentCleanupJobQuery {
 		predicates: append([]predicate.AttachmentCleanupJob{}, _q.predicates...),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -321,8 +321,8 @@ func (_q *AttachmentCleanupJobQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -370,7 +370,7 @@ func (_q *AttachmentCleanupJobQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

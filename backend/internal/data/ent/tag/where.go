@@ -56,6 +56,16 @@ func IDLTE(id uuid.UUID) predicate.Tag {
 	return predicate.Tag(sql.FieldLTE(FieldID, id))
 }
 
+// SearchFoldName applies equality check predicate on the "search_fold_name" field. It's identical to SearchFoldNameEQ.
+func SearchFoldName(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldEQ(FieldSearchFoldName, v))
+}
+
+// SearchFoldWrite applies equality check predicate on the "search_fold_write" field. It's identical to SearchFoldWriteEQ.
+func SearchFoldWrite(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldEQ(FieldSearchFoldWrite, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Tag {
 	return predicate.Tag(sql.FieldEQ(FieldCreatedAt, v))
@@ -89,6 +99,131 @@ func Icon(v string) predicate.Tag {
 // IsVehicle applies equality check predicate on the "is_vehicle" field. It's identical to IsVehicleEQ.
 func IsVehicle(v bool) predicate.Tag {
 	return predicate.Tag(sql.FieldEQ(FieldIsVehicle, v))
+}
+
+// SearchFoldNameEQ applies the EQ predicate on the "search_fold_name" field.
+func SearchFoldNameEQ(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldEQ(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameNEQ applies the NEQ predicate on the "search_fold_name" field.
+func SearchFoldNameNEQ(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldNEQ(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameIn applies the In predicate on the "search_fold_name" field.
+func SearchFoldNameIn(vs ...[]byte) predicate.Tag {
+	return predicate.Tag(sql.FieldIn(FieldSearchFoldName, vs...))
+}
+
+// SearchFoldNameNotIn applies the NotIn predicate on the "search_fold_name" field.
+func SearchFoldNameNotIn(vs ...[]byte) predicate.Tag {
+	return predicate.Tag(sql.FieldNotIn(FieldSearchFoldName, vs...))
+}
+
+// SearchFoldNameGT applies the GT predicate on the "search_fold_name" field.
+func SearchFoldNameGT(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldGT(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameGTE applies the GTE predicate on the "search_fold_name" field.
+func SearchFoldNameGTE(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldGTE(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameLT applies the LT predicate on the "search_fold_name" field.
+func SearchFoldNameLT(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldLT(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameLTE applies the LTE predicate on the "search_fold_name" field.
+func SearchFoldNameLTE(v []byte) predicate.Tag {
+	return predicate.Tag(sql.FieldLTE(FieldSearchFoldName, v))
+}
+
+// SearchFoldNameIsNil applies the IsNil predicate on the "search_fold_name" field.
+func SearchFoldNameIsNil() predicate.Tag {
+	return predicate.Tag(sql.FieldIsNull(FieldSearchFoldName))
+}
+
+// SearchFoldNameNotNil applies the NotNil predicate on the "search_fold_name" field.
+func SearchFoldNameNotNil() predicate.Tag {
+	return predicate.Tag(sql.FieldNotNull(FieldSearchFoldName))
+}
+
+// SearchFoldWriteEQ applies the EQ predicate on the "search_fold_write" field.
+func SearchFoldWriteEQ(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldEQ(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteNEQ applies the NEQ predicate on the "search_fold_write" field.
+func SearchFoldWriteNEQ(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldNEQ(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteIn applies the In predicate on the "search_fold_write" field.
+func SearchFoldWriteIn(vs ...string) predicate.Tag {
+	return predicate.Tag(sql.FieldIn(FieldSearchFoldWrite, vs...))
+}
+
+// SearchFoldWriteNotIn applies the NotIn predicate on the "search_fold_write" field.
+func SearchFoldWriteNotIn(vs ...string) predicate.Tag {
+	return predicate.Tag(sql.FieldNotIn(FieldSearchFoldWrite, vs...))
+}
+
+// SearchFoldWriteGT applies the GT predicate on the "search_fold_write" field.
+func SearchFoldWriteGT(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldGT(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteGTE applies the GTE predicate on the "search_fold_write" field.
+func SearchFoldWriteGTE(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldGTE(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteLT applies the LT predicate on the "search_fold_write" field.
+func SearchFoldWriteLT(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldLT(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteLTE applies the LTE predicate on the "search_fold_write" field.
+func SearchFoldWriteLTE(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldLTE(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteContains applies the Contains predicate on the "search_fold_write" field.
+func SearchFoldWriteContains(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldContains(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteHasPrefix applies the HasPrefix predicate on the "search_fold_write" field.
+func SearchFoldWriteHasPrefix(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldHasPrefix(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteHasSuffix applies the HasSuffix predicate on the "search_fold_write" field.
+func SearchFoldWriteHasSuffix(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldHasSuffix(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteIsNil applies the IsNil predicate on the "search_fold_write" field.
+func SearchFoldWriteIsNil() predicate.Tag {
+	return predicate.Tag(sql.FieldIsNull(FieldSearchFoldWrite))
+}
+
+// SearchFoldWriteNotNil applies the NotNil predicate on the "search_fold_write" field.
+func SearchFoldWriteNotNil() predicate.Tag {
+	return predicate.Tag(sql.FieldNotNull(FieldSearchFoldWrite))
+}
+
+// SearchFoldWriteEqualFold applies the EqualFold predicate on the "search_fold_write" field.
+func SearchFoldWriteEqualFold(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldEqualFold(FieldSearchFoldWrite, v))
+}
+
+// SearchFoldWriteContainsFold applies the ContainsFold predicate on the "search_fold_write" field.
+func SearchFoldWriteContainsFold(v string) predicate.Tag {
+	return predicate.Tag(sql.FieldContainsFold(FieldSearchFoldWrite, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

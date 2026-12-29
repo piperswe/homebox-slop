@@ -241,7 +241,10 @@ func (s ownershipScope) legacyCosts(ctx context.Context, db *ent.Client, ledger 
 	}
 	for _, row := range rows {
 		day := types.DateFromDBTime(row.Date).String()
-		amount := garage.InventoryAmount(row.Cost, s.group.Currency, exponent, false)
+		var amount *garage.CostAmount
+		if spend := maintenanceInventorySpend(row, true); spend != nil {
+			amount = garage.InventoryAmount(*spend, s.group.Currency, exponent, true)
+		}
 		ledger.Record(garage.CostEvent{CostEventKey: garage.CostEventKey{Source: garage.CostLegacySource, ID: row.ID},
 			ItemID: row.EntityID, Date: day, DateTo: day, Title: row.Name, Portions: []garage.CostPortion{{Category: garage.CostLegacy, Amount: amount}}})
 	}

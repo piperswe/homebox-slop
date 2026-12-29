@@ -797,6 +797,8 @@ export interface EntAttachmentEdges {
 }
 
 export interface EntAuthRoles {
+  /** AuthTokensRoles holds the value of the "auth_tokens_roles" field. */
+  auth_tokens_roles: string;
   /**
    * Edges holds the relations/edges for other nodes in the graph.
    * The values are being populated by the AuthRolesQuery when eager-loading is set.
@@ -833,7 +835,7 @@ export interface EntAuthTokens {
 
 export interface EntAuthTokensEdges {
   /** Roles holds the value of the roles edge. */
-  roles: EntAuthRoles;
+  roles: EntAuthRoles[];
   /** User holds the value of the user edge. */
   user: EntUser;
 }
@@ -1275,6 +1277,8 @@ export interface EntLabelTemplateEdges {
 }
 
 export interface EntMaintenanceEntry {
+  /** ActualCost holds the value of the "actual_cost" field. */
+  actual_cost: number;
   /** Cost holds the value of the "cost" field. */
   cost: number;
   /** CreatedAt holds the value of the "created_at" field. */
@@ -1290,8 +1294,12 @@ export interface EntMaintenanceEntry {
   edges: EntMaintenanceEntryEdges;
   /** EntityID holds the value of the "entity_id" field. */
   entity_id: string;
+  /** EstimatedCost holds the value of the "estimated_cost" field. */
+  estimated_cost: number;
   /** ID of the ent. */
   id: string;
+  /** LegacyCostStatus holds the value of the "legacy_cost_status" field. */
+  legacy_cost_status: string;
   /** Name holds the value of the "name" field. */
   name: string;
   /** ScheduledDate holds the value of the "scheduled_date" field. */
@@ -2332,6 +2340,11 @@ export interface BarcodeProduct {
   search_engine_name: string;
 }
 
+export interface BookingTarget {
+  appointmentId: string;
+  occurrence: GarageServiceOccurrenceKey;
+}
+
 export interface CableBatch {
   citation: string;
   claims: CablesObservation[];
@@ -3071,6 +3084,8 @@ export interface EntityDeletionPreview {
 
 export interface EntityFieldData {
   booleanValue: boolean;
+  /** ClientRef correlates new fields with server-assigned IDs in an update response. */
+  clientRef?: string | null;
   id: string;
   name: string;
   numberValue: number;
@@ -3095,6 +3110,8 @@ export interface EntityOut {
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
   description: string;
   dispositionRecorded?: boolean | null;
   entityType?: EntityTypeSummary | null;
@@ -3133,12 +3150,14 @@ export interface EntityOut {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
   /** Sold */
   soldDate: Date | string;
   soldNotes: string;
   soldPrice: number;
+  soldPriceKnown: boolean;
   soldTo: string;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
@@ -3536,6 +3555,7 @@ export interface GarageCoverageView {
 export interface GarageDocumentLink {
   id: string;
   kind: string;
+  label: string;
   targetId: string;
 }
 
@@ -3831,6 +3851,13 @@ export interface RepoGroupInvitation {
   group: Group;
   id: string;
   uses: number;
+}
+
+export interface GroupMemberSummary {
+  email: string;
+  id: string;
+  name: string;
+  role: UsergroupRole;
 }
 
 export interface GroupStatistics {
@@ -4313,35 +4340,47 @@ export interface LabelTemplateUpdate {
   width: number;
 }
 
+export interface MaintenanceCompletion {
+  completedDate: Date | string;
+}
+
 export interface MaintenanceEntry {
+  actualCost?: number | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
   description: string;
+  estimatedCost?: number | null;
   id: string;
+  legacyCostEligible: boolean;
   name: string;
   scheduledDate: Date | string;
 }
 
 export interface MaintenanceEntryCreate {
+  actualCost?: number | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
   description: string;
+  estimatedCost?: number | null;
   name: string;
   scheduledDate: Date | string;
 }
 
 export interface MaintenanceEntryUpdate {
+  actualCost?: number | null;
   completedDate: Date | string;
   /** @example "0" */
   cost: string;
   description: string;
+  estimatedCost?: number | null;
   name: string;
   scheduledDate: Date | string;
 }
 
 export interface MaintenanceEntryWithDetails {
+  actualCost?: number | null;
   appointmentId?: string | null;
   completedDate: Date | string;
   /** @example "0" */
@@ -4350,9 +4389,11 @@ export interface MaintenanceEntryWithDetails {
   currencyExponent?: number | null;
   description: string;
   effectiveStatus: MaintenanceFilterStatus;
+  estimatedCost?: number | null;
   id: string;
   itemID: string;
   itemName: string;
+  legacyCostEligible: boolean;
   legacyCostOmitted: boolean;
   name: string;
   providerId?: string | null;
@@ -4360,6 +4401,7 @@ export interface MaintenanceEntryWithDetails {
   scheduledDate: Date | string;
   serviceCost?: GarageServiceCost | null;
   serviceVisitId?: string | null;
+  spendAmount?: number | null;
   timeZone: string;
   today: string;
 }
@@ -4369,6 +4411,7 @@ export interface MeterList {
   eligible: boolean;
   entityId: string;
   groupId: string;
+  hasPrimaryMeter: boolean;
   lifecycle: GarageLifecycle;
   meters: MeterSummary[];
   nextCursor?: string | null;
@@ -4973,6 +5016,7 @@ export interface ServiceAppointmentCompletion {
 }
 
 export interface ServiceAppointmentPage {
+  bookedTargets?: BookingTarget[] | null;
   items: ServiceAppointmentView[];
   nextCursor?: string | null;
 }
@@ -5440,12 +5484,6 @@ export interface UserOut {
   oidcSubject: string;
 }
 
-export interface UserSummary {
-  email: string;
-  id: string;
-  name: string;
-}
-
 export interface UserUpdate {
   email: string;
   name: string;
@@ -5866,6 +5904,8 @@ export interface AttachmentUploadResponse {
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
   deduplicated: boolean;
   description: string;
   differences: string[];
@@ -5907,6 +5947,7 @@ export interface AttachmentUploadResponse {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
   sha256: string;
@@ -5914,6 +5955,7 @@ export interface AttachmentUploadResponse {
   soldDate: Date | string;
   soldNotes: string;
   soldPrice: number;
+  soldPriceKnown: boolean;
   soldTo: string;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];
@@ -6174,6 +6216,8 @@ export interface ExternalAttachmentResponse {
   /** Child locations (for entities whose entity_type.is_location = true). */
   children: EntitySummary[];
   createdAt: Date | string;
+  /** CreatedFieldIDs is returned by PUT for new fields with a clientRef. */
+  createdFieldIds?: Record<string, string> | null;
   description: string;
   dispositionRecorded?: boolean | null;
   entityType?: EntityTypeSummary | null;
@@ -6212,12 +6256,14 @@ export interface ExternalAttachmentResponse {
   purchaseDate: Date | string;
   purchaseFrom: string;
   purchasePrice: number;
+  purchasePriceKnown: boolean;
   quantity: number;
   serialNumber: string;
   /** Sold */
   soldDate: Date | string;
   soldNotes: string;
   soldPrice: number;
+  soldPriceKnown: boolean;
   soldTo: string;
   syncChildEntityLocations: boolean;
   tags: TagSummary[];

@@ -3,13 +3,16 @@ package services
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageinstallationaction"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagewheelitem"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -35,7 +38,45 @@ func TestGarageWheelsDatabaseParity(t *testing.T) {
 			checkPartialSetConcurrency(t, f, sc)
 			checkStaggeredRotationWarning(t, f, sc)
 			checkBikeWheelsetChanges(t, f, sc)
+			checkWheelWarningMetadata(t, f, sc)
+			checkChangeoverPhysicalCoverage(t, f, sc)
 			checkWheelArchiveAndWipe(t, f, sc, set)
+		})
+	}
+}
+
+func TestWheelPositionsAtInstallationBoundary(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 0)
+			sc, vehicle := usageFixture(t, f)
+			registerWheelVehicle(t, f, sc, vehicle.ID, wheelTestAutomobile)
+			older := wheelFixture(t, f, sc, "Original wheel", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+			newer := wheelFixture(t, f, sc, "Replacement wheel", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+			const corner = "front_left"
+			const day = "2026-05-03"
+			original := saveWheelFit(t, f, sc, wheelFit(older.ItemID, vehicle.ID, corner, day, 1))
+			saveWheelFit(t, f, sc, wheelRemove(wheelActionPart(t, original, older.ItemID), day, 3),
+				wheelFit(newer.ItemID, vehicle.ID, corner, day, 3))
+
+			check := func(order int, expected uuid.UUID) {
+				t.Helper()
+				point := &garage.UsagePoint{Date: day, Order: order}
+				page, err := f.svc.Garage.TireSetsAt(sc, vehicle.ID, uuid.Nil, 20, usageTestNow, point)
+				require.NoError(t, err)
+				for _, position := range page.Positions {
+					if position.Position == corner {
+						require.Len(t, position.Mounted, 1)
+						require.Equal(t, expected, position.Mounted[0].PartID)
+						return
+					}
+				}
+				t.Fatal("front-left corner is missing")
+			}
+			check(2, older.ItemID)
+			check(4, newer.ItemID)
+			_, err := f.svc.Garage.TireSetsAt(sc, vehicle.ID, uuid.Nil, 20, usageTestNow, &garage.UsagePoint{Date: day, Order: 0})
+			require.ErrorIs(t, err, garage.ErrUsageInput)
 		})
 	}
 }
@@ -452,6 +493,20 @@ func checkBikeWheelsetChanges(t *testing.T, f garageFixture, ctx Context) {
 	require.Len(t, page.Positions[1].Mounted, 3)
 	require.True(t, slices.ContainsFunc(page.Positions[1].Mounted, func(row repo.WheelPositionItemView) bool { return row.PartID == tube.ItemID }))
 	checkDirectWheelContents(t, f, ctx, wheel.ItemID, tire.ItemID, tube.ItemID)
+	tubeLine := serviceLine("inner_tube.replace", nil)
+	tubeVisit, err := f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()}, Title: "Inner tube replaced", Date: "2025-03-04",
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown}, Lines: []repo.ServiceLineInput{tubeLine},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	frontWheel := wheelFixture(t, f, ctx, "Front wheel", garage.WheelSpec{Kind: garage.WheelKind}, nil)
+	frontTire := wheelFixture(t, f, ctx, "Front tube-ready tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	saveWheelFit(t, f, ctx, wheelFit(frontWheel.ItemID, a.ItemID, "front", "2025-03-04", 1),
+		wheelFit(frontTire.ItemID, frontWheel.ItemID, garage.WheelNestedSlot, "2025-03-04", 1))
+	replacement := wheelFixture(t, f, ctx, "Replacement front tube", garage.WheelSpec{Kind: garage.InnerTubeKind}, nil)
+	replacementFit := wheelFit(replacement.ItemID, frontTire.ItemID, garage.WheelNestedSlot, "2025-03-04", 2)
+	replacementFit.FitLineID = &tubeVisit.Lines[0].ID
+	saveWheelFit(t, f, ctx, replacementFit)
 	line := serviceLine("tire_sealant.top_up", nil)
 	line.Answers = map[string]garage.ServiceAnswer{"volume": {Value: "30", Unit: "ml"}}
 	_, err = f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, repo.ServiceVisitInput{
@@ -481,6 +536,152 @@ func checkDirectWheelContents(t *testing.T, f garageFixture, ctx Context, wheel,
 	require.Error(t, err)
 }
 
+func checkChangeoverPhysicalCoverage(t *testing.T, f garageFixture, ctx Context) {
+	t.Helper()
+	const fitDay, visitDay = "2025-05-01", "2025-05-02"
+	host := newGaragePartItem(t, f, ctx, "Partial coverage car", 1)
+	registerWheelVehicle(t, f, ctx, host.ID, wheelTestAutomobile)
+	front := wheelFixture(t, f, ctx, "Front coverage only", garage.WheelSpec{
+		Kind: garage.WheelSetKind, Layout: "four", Positions: []string{"front_left", "front_right"},
+	}, nil)
+	rear := wheelFixture(t, f, ctx, "Rear coverage only", garage.WheelSpec{
+		Kind: garage.WheelSetKind, Layout: "four", Positions: []string{"rear_left", "rear_right"},
+	}, nil)
+	frontTire := wheelFixture(t, f, ctx, "Front left coverage tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	rearTire := wheelFixture(t, f, ctx, "Rear right coverage tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	action := saveWheelFit(t, f, ctx, wheelFit(front.ItemID, host.ID, "", fitDay, 1), wheelFit(rear.ItemID, host.ID, "", fitDay, 1),
+		wheelFit(frontTire.ItemID, front.ItemID, "front_left", fitDay, 1), wheelFit(rearTire.ItemID, rear.ItemID, "rear_right", fitDay, 1))
+	frontMount := wheelActionPart(t, action, front.ItemID)
+	goodTarget := wheelActionPart(t, action, frontTire.ItemID)
+	wrongTarget := wheelActionPart(t, action, rearTire.ItemID)
+	line := serviceLine("tire_set.changeover", nil)
+	line.RoleID = frontMount.RoleID
+	line.PhysicalTarget = &repo.ServiceComponentTarget{PartID: wrongTarget.PartID, InstallationID: &wrongTarget.ID}
+	in := repo.ServiceVisitInput{
+		ServiceCommand: repo.ServiceCommand{RequestKey: uuid.NewString()},
+		Title:          "Front-only changeover", Date: visitDay,
+		ServiceCost: garage.ServiceCost{Payer: testServiceCurrentOwner, CostKind: testServiceUnknown},
+		Lines:       []repo.ServiceLineInput{line},
+	}
+	_, err := f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, in, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrInstallationConflict)
+	line.PhysicalTarget = &repo.ServiceComponentTarget{PartID: goodTarget.PartID, InstallationID: &goodTarget.ID}
+	in.Lines = []repo.ServiceLineInput{line}
+	visit, err := f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, in, false, usageTestNow)
+	require.NoError(t, err)
+
+	// A stored association from before coverage validation must remain readable
+	// and editable while the same date and physical evidence are retained.
+	legacy := in
+	legacy.RequestKey = uuid.NewString()
+	line.PhysicalTarget = nil
+	legacy.Lines = []repo.ServiceLineInput{line}
+	legacyVisit, err := f.svc.Garage.SaveServiceVisit(ctx, host.ID, uuid.Nil, legacy, false, usageTestNow)
+	require.NoError(t, err)
+	lineID := legacyVisit.Lines[0].ID
+	require.NoError(t, f.client.GarageServiceComponent.Create().SetGroupID(ctx.GID).SetLineID(lineID).
+		SetPartID(wrongTarget.PartID).SetInstallationID(wrongTarget.ID).Exec(ctx))
+	legacy.ServiceCommand = repo.ServiceCommand{RequestKey: uuid.NewString(), ExpectedRevision: legacyVisit.Revision}
+	line.LineID = &lineID
+	line.PhysicalTarget = &repo.ServiceComponentTarget{PartID: wrongTarget.PartID, InstallationID: &wrongTarget.ID}
+	legacy.Lines = []repo.ServiceLineInput{line}
+	legacy.Notes = "Corrected legacy notes"
+	updated, err := f.svc.Garage.SaveServiceVisit(ctx, host.ID, legacyVisit.ID, legacy, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, legacy.Notes, updated.Notes)
+	legacy.ServiceCommand = repo.ServiceCommand{RequestKey: uuid.NewString(), ExpectedRevision: updated.Revision}
+	legacy.Date = "2025-05-03"
+	_, err = f.svc.Garage.SaveServiceVisit(ctx, host.ID, legacyVisit.ID, legacy, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrInstallationConflict)
+	require.NotEqual(t, visit.ID, updated.ID)
+
+	spare := wheelFixture(t, f, ctx, "Changeover evidence spare", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	checkBoundary := func(set uuid.UUID, position string) error {
+		change := wheelFit(spare.ItemID, set, position, visitDay, 1)
+		change.FitLineID = &visit.Lines[0].ID
+		_, err := f.svc.Garage.ChangeWheelFitment(ctx, repo.WheelFitmentInput{
+			RequestKey: uuid.NewString(), Changes: []repo.WheelFitmentChange{change},
+		}, true, usageTestNow)
+		return err
+	}
+	require.Error(t, checkBoundary(rear.ItemID, "rear_left"))
+	require.NoError(t, checkBoundary(front.ItemID, "front_right"))
+}
+
+func checkWheelWarningMetadata(t *testing.T, f garageFixture, ctx Context) {
+	t.Helper()
+	const day = "2025-04-02"
+	const prefix = "Wheel fitment reviewed: made_up_warning"
+	set := wheelFixture(t, f, ctx, "Loose warning fixture set", garage.WheelSpec{Kind: garage.WheelSetKind, Layout: "four"}, nil)
+	tire := wheelFixture(t, f, ctx, "Loose warning fixture tire", garage.WheelSpec{Kind: garage.TireKind}, nil)
+	changes := []repo.WheelFitmentChange{wheelFit(tire.ItemID, set.ItemID, "front_left", day, 1)}
+	in := repo.WheelFitmentInput{RequestKey: uuid.NewString(), Reason: strings.Repeat("x", 1000), Changes: changes, ConfirmWarnings: true}
+	tooLong := in
+	tooLong.Reason += "!"
+	_, err := f.svc.Garage.ChangeWheelFitment(ctx, tooLong, false, usageTestNow)
+	require.ErrorIs(t, err, garage.ErrInstallationInput)
+	before, err := f.client.GarageInstallationAction.Query().Count(ctx)
+	require.NoError(t, err)
+	preview, err := f.svc.Garage.ChangeWheelFitment(ctx, in, true, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, []string{garage.WheelWarningUnverified}, preview.Warnings)
+	afterPreview, err := f.client.GarageInstallationAction.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, before, afterPreview)
+
+	saved, err := f.svc.Garage.ChangeWheelFitment(ctx, in, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, preview.Warnings, saved.Warnings)
+	action, err := f.client.GarageInstallationAction.Get(ctx, *saved.ID)
+	require.NoError(t, err)
+	require.Equal(t, in.Reason, action.Reason)
+	require.NotNil(t, action.WheelWarnings)
+	require.JSONEq(t, `["fitment_unverified"]`, *action.WheelWarnings)
+
+	removed := wheelRemove(wheelActionPart(t, saved, tire.ItemID), "2025-04-03", 1)
+	cleared, err := f.svc.Garage.ChangeWheelFitment(ctx, repo.WheelFitmentInput{
+		RequestKey: uuid.NewString(), Reason: prefix, Changes: []repo.WheelFitmentChange{removed},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	require.Empty(t, cleared.Warnings)
+	action, err = f.client.GarageInstallationAction.Get(ctx, *cleared.ID)
+	require.NoError(t, err)
+	require.Equal(t, prefix, action.Reason)
+	require.NotNil(t, action.WheelWarnings)
+	require.Equal(t, "[]", *action.WheelWarnings)
+
+	legacy := in
+	legacy.RequestKey, legacy.Reason = uuid.NewString(), prefix
+	host := newGaragePartItem(t, f, ctx, "Legacy action host", 1)
+	part := newGaragePartItem(t, f, ctx, "Legacy action part", 1)
+	old, err := f.svc.Garage.ChangeInstallations(ctx, repo.InstallationCommandInput{
+		RequestKey: uuid.NewString(), Reason: prefix,
+		Changes: []repo.InstallationChangeInput{{Kind: garage.FitPart, HostID: &host.ID, PartID: part.ID,
+			At: garage.UsagePoint{Date: day, Order: 1}}},
+	}, false, usageTestNow)
+	require.NoError(t, err)
+	id, err := f.svc.Garage.usageCommand(ctx, usageTestNow, "wheel_fitment_change", legacy.RequestKey, legacy, func(*ent.Tx) (uuid.UUID, error) {
+		return *old.ID, nil
+	})
+	require.NoError(t, err)
+	_, err = f.repos.Garage.WheelFitment(ctx, ctx.GID, id, false)
+	require.True(t, ent.IsNotFound(err), "%v", err)
+	replayed, err := f.svc.Garage.ChangeWheelFitment(ctx, legacy, false, usageTestNow)
+	require.NoError(t, err)
+	require.Equal(t, &id, replayed.ID)
+	require.Empty(t, replayed.Warnings)
+	mismatch := legacy
+	mismatch.Reason += " with distinct intent"
+	_, err = f.svc.Garage.ChangeWheelFitment(ctx, mismatch, false, usageTestNow)
+	require.ErrorIs(t, err, repo.ErrGarageRequestConflict)
+	foreign := ctx
+	foreign.UID = uuid.New()
+	_, err = f.svc.Garage.ChangeWheelFitment(foreign, legacy, false, usageTestNow)
+	require.Error(t, err)
+	_, err = f.svc.Garage.ChangeWheelFitment(ctx, legacy, false, usageTestNow.Add(31*24*time.Hour))
+	require.Error(t, err)
+}
+
 func checkWheelArchiveAndWipe(t *testing.T, f garageFixture, ctx Context, set *repo.WheelItemView) {
 	t.Helper()
 	destination, err := f.repos.Groups.GroupCreate(ctx, "Restored wheels", ctx.UID)
@@ -502,6 +703,31 @@ func checkWheelArchiveAndWipe(t *testing.T, f garageFixture, ctx Context, set *r
 	result, err := f.repos.Exports.Get(ctx, destination.ID, importJob.ID)
 	require.NoError(t, err)
 	require.Equal(t, "completed", result.Status, result.Error)
+	actions, err := f.client.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(destination.ID),
+		garageinstallationaction.Reason("Wheel fitment reviewed: made_up_warning"), garageinstallationaction.WheelWarningsNotNil()).All(ctx)
+	require.NoError(t, err)
+	require.Len(t, actions, 1)
+	require.Equal(t, "[]", *actions[0].WheelWarnings)
+	original, err := f.client.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(ctx.GID),
+		garageinstallationaction.Reason(actions[0].Reason), garageinstallationaction.WheelWarningsEQ("[]")).OnlyID(ctx)
+	require.NoError(t, err)
+	require.NotEqual(t, original, actions[0].ID)
+
+	oldGroup, err := f.repos.Groups.GroupCreate(ctx, "Restored version 22 wheels", ctx.UID)
+	require.NoError(t, err)
+	oldScope := ctx
+	oldScope.GID = oldGroup.ID
+	oldZip := garageArchiveForVersion(t, archive, attachmentOrganizationArchiveVersion)
+	oldJob := importReminderFixture(t, f, oldScope, oldZip)
+	require.Equal(t, "completed", oldJob.Status, oldJob.Error)
+	oldActions, err := f.client.GarageInstallationAction.Query().Where(garageinstallationaction.GroupID(oldGroup.ID),
+		garageinstallationaction.Reason(actions[0].Reason)).All(oldScope)
+	require.NoError(t, err)
+	require.Len(t, oldActions, 2)
+	for _, row := range oldActions {
+		require.Nil(t, row.WheelWarnings)
+		require.Equal(t, actions[0].Reason, row.Reason)
+	}
 	copyOfSet, err := f.client.Entity.Query().Where(entity.Name(set.Name), entity.HasGroupWith(group.ID(destination.ID))).Only(ctx)
 	require.NoError(t, err)
 	dest := ctx
@@ -519,4 +745,16 @@ func checkWheelArchiveAndWipe(t *testing.T, f garageFixture, ctx Context, set *r
 	require.Error(t, err)
 	_, err = f.svc.Garage.WheelItem(ctx, set.ItemID)
 	require.NoError(t, err)
+}
+
+func TestWheelArchiveWarningMetadataShape(t *testing.T) {
+	require.NoError(t, validateWheelArchiveAction(attachmentOrganizationArchiveVersion, map[string]any{"kind": "change"}))
+	require.Error(t, validateWheelArchiveAction(attachmentOrganizationArchiveVersion, map[string]any{"kind": "change", "wheel_warnings": "[]"}))
+	for _, value := range []any{nil, "[]", `["fitment_unverified","custom_rotation"]`} {
+		require.NoError(t, validateWheelArchiveAction(ExportSchemaVersion, map[string]any{"kind": "change", "wheel_warnings": value}))
+	}
+	for _, value := range []any{`["fitment_unverified","fitment_unverified"]`, `["unexpected"]`, "null", 1, map[string]any{}} {
+		require.Error(t, validateWheelArchiveAction(ExportSchemaVersion, map[string]any{"kind": "change", "wheel_warnings": value}))
+	}
+	require.Error(t, validateWheelArchiveAction(ExportSchemaVersion, map[string]any{"kind": "undo", "wheel_warnings": "[]"}))
 }

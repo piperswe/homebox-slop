@@ -73,6 +73,7 @@ type WorkloadIdentityService struct {
 }
 
 type issuerEntry struct {
+	done     chan struct{}
 	provider *oidc.Provider
 	err      error
 	retryAt  time.Time
@@ -220,6 +221,9 @@ func (svc *WorkloadIdentityService) Exchange(ctx context.Context, credentialID u
 
 	provider, err := svc.provider(ctx, cred.Issuer)
 	if err != nil {
+		if ctx.Err() != nil {
+			return FederatedTokenOut{}, ctx.Err()
+		}
 		span.SetAttributes(attribute.String("exchange.outcome", "issuer_unavailable"))
 		log.Warn().Err(err).Str("issuer", cred.Issuer).Msg("workload identity issuer discovery failed")
 		return FederatedTokenOut{}, ErrIssuerUnavailable
@@ -233,6 +237,16 @@ func (svc *WorkloadIdentityService) Exchange(ctx context.Context, credentialID u
 	})
 	tok, err := verifier.Verify(verifyCtx, subjectToken)
 	if err != nil {
+		// go-oidc v3.22.0 flattens RemoteKeySet errors instead of wrapping
+		// them. Match only its fixed key-fetch prefix, never the remote body.
+		if strings.HasPrefix(err.Error(), "failed to verify signature: fetching keys ") {
+			if ctx.Err() != nil {
+				return FederatedTokenOut{}, ctx.Err()
+			}
+			span.SetAttributes(attribute.String("exchange.outcome", "issuer_unavailable"))
+			log.Warn().Str("issuer", cred.Issuer).Msg("workload identity issuer keys unavailable")
+			return FederatedTokenOut{}, ErrIssuerUnavailable
+		}
 		return reject("token_verification_failed", err)
 	}
 
@@ -298,30 +312,38 @@ func (svc *WorkloadIdentityService) Exchange(ctx context.Context, credentialID u
 // provider returns the cached OIDC provider for issuer, discovering it on
 // first use. A failed discovery is remembered for issuerRetryCooldown.
 func (svc *WorkloadIdentityService) provider(ctx context.Context, issuer string) (*oidc.Provider, error) {
-	svc.mu.Lock()
-	defer svc.mu.Unlock()
-
-	if e, ok := svc.providers[issuer]; ok {
-		if e.provider != nil {
-			return e.provider, nil
-		}
-		if svc.now().Before(e.retryAt) {
-			return nil, e.err
-		}
-	}
-
-	// Discovery runs under the lock so concurrent exchanges for a cold
-	// issuer make a single request. It is bounded by issuerDiscoveryTimeout.
-	dctx, cancel := context.WithTimeout(oidc.ClientContext(context.WithoutCancel(ctx), svc.client), issuerDiscoveryTimeout)
-	defer cancel()
-	p, err := oidc.NewProvider(dctx, issuer)
-	if err != nil {
-		err = fmt.Errorf("discovering %s: %w", issuer, err)
-		svc.providers[issuer] = &issuerEntry{err: err, retryAt: svc.now().Add(issuerRetryCooldown)}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	svc.providers[issuer] = &issuerEntry{provider: p}
-	return p, nil
+	svc.mu.Lock()
+	entry := svc.providers[issuer]
+	if entry == nil || (entry.err != nil && !svc.now().Before(entry.retryAt)) {
+		entry = &issuerEntry{done: make(chan struct{})}
+		svc.providers[issuer] = entry
+		go svc.discoverIssuer(context.WithoutCancel(ctx), issuer, entry)
+	}
+	svc.mu.Unlock()
+
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-entry.done:
+		return entry.provider, entry.err
+	}
+}
+
+func (svc *WorkloadIdentityService) discoverIssuer(ctx context.Context, issuer string, entry *issuerEntry) {
+	discovery, cancel := context.WithTimeout(oidc.ClientContext(ctx, svc.client), issuerDiscoveryTimeout)
+	defer cancel()
+	provider, err := oidc.NewProvider(discovery, issuer)
+	svc.mu.Lock()
+	defer svc.mu.Unlock()
+	entry.provider = provider
+	if err != nil {
+		entry.err = fmt.Errorf("discovering %s: %w", issuer, err)
+		entry.retryAt = svc.now().Add(issuerRetryCooldown)
+	}
+	close(entry.done)
 }
 
 // subjectMatches reports whether subject matches pattern. Every "*" in the

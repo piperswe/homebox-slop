@@ -35,11 +35,18 @@
   const schedulePanel = ref<InstanceType<typeof SchedulePanel>>();
   const energyPanel = ref<InstanceType<typeof EnergyPanel>>();
   const ownershipPanel = ref<InstanceType<typeof OwnershipCostPanel>>();
+  const meters = ref<InstanceType<typeof MeterPanel>>();
+  const wheels = ref<InstanceType<typeof WheelsPanel>>();
+  const parts = ref<InstanceType<typeof PartsPanel>>();
 
-  function refreshVehicleService() {
+  function refreshVehicleService(origin: "service" | "meter" | "parts" | "wheels" = "service") {
     void schedulePanel.value?.refresh();
     void ownershipPanel.value?.refresh();
     void energyPanel.value?.refresh();
+    if (origin !== "meter") void meters.value?.refreshSnapshots();
+    if (origin !== "wheels") void wheels.value?.refreshSnapshots();
+    if (origin !== "parts" && origin !== "wheels") void parts.value?.refreshSnapshots();
+    if (origin === "service") void issueWorkspace.value?.refreshSnapshots();
   }
   const editDetail = ref<VehicleDetail>();
   const definitions = ref<GarageVehicleDefinitions>();
@@ -177,7 +184,7 @@
   }
 
   function readingChanged(item: string) {
-    if (item === id.value) refreshVehicleService();
+    if (item === id.value) refreshVehicleService("meter");
   }
 
   function currency(value: number) {
@@ -362,7 +369,7 @@
           <ServicePanel
             :key="`service-${id}`"
             :item-id="id"
-            @changed="refreshVehicleService"
+            @changed="refreshVehicleService()"
             @record-link-handled="serviceRecordLinkHandled"
           />
         </TabsContent>
@@ -388,22 +395,25 @@
         <TabsContent v-if="detail.profile" value="equipment" class="space-y-4">
           <WheelsPanel
             v-if="detail.profile.capabilities.wheelLayout !== 'none'"
+            ref="wheels"
             :key="`wheels-${id}-${detail.profile.capabilities.wheelLayout}-${detail.lifecycle}`"
             :item-id="id"
             :vehicle-kind="detail.profile.kind"
             :distance-unit="detail.profile.capabilities.distanceUnit"
             :layouts="definitions?.options.wheelLayouts"
-            @changed="refreshVehicleService()"
+            @changed="refreshVehicleService('wheels')"
           />
           <PartsPanel
+            ref="parts"
             :key="`parts-${id}`"
             :item-id="id"
             :show-empty="detail.enabled || detail.profile.capabilities.wheelLayout === 'none'"
-            @changed="item => item === id && refreshVehicleService()"
+            @changed="item => item === id && refreshVehicleService('parts')"
           />
         </TabsContent>
         <TabsContent v-if="detail.profile" value="usage" class="space-y-4">
           <MeterPanel
+            ref="meters"
             :key="`${id}:${detail.lifecycle}`"
             :item-id="id"
             :vehicle-unit="detail.profile.capabilities.distanceUnit"

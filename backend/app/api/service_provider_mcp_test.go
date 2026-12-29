@@ -66,7 +66,7 @@ func TestGarageServiceProviderDirectoryMCP(t *testing.T) {
 	conflict := providerSaveArgs(nil, 0, "ensure-conflict", map[string]any{"name": providerFixture, providerLocationKey: "Other City"})
 	o.fails(providerSaveTool, conflict, "provider name already exists")
 	var page repo.ServiceProviderPage
-	require.NoError(t, json.Unmarshal([]byte(o.ok(providerListTool, map[string]any{"search": "fixture city"})), &page))
+	require.NoError(t, json.Unmarshal([]byte(o.ok(providerListTool, map[string]any{testGarageSearchParam: "fixture city"})), &page))
 	require.Equal(t, []repo.ServiceProvider{saved}, page.Providers)
 	var restProviders []repo.ServiceProvider
 	require.NoError(t, json.Unmarshal(o.serviceRequest(http.MethodGet, "/api/v1/garage/providers", nil, http.StatusOK), &restProviders))
@@ -93,9 +93,9 @@ func TestGarageServiceProviderDirectoryMCP(t *testing.T) {
 	retired := readProvider(o, providerSaveArgs(&saved.ID, edited.Revision, "retire-provider", map[string]any{"retired": true}))
 	require.True(t, retired.Retired)
 	o.fails(providerSaveTool, providerSaveArgs(nil, 0, "ensure-retired", map[string]any{"name": providerFixture}), "provider name already exists")
-	require.NoError(t, json.Unmarshal([]byte(o.ok(providerListTool, map[string]any{"search": providerFixture})), &page))
+	require.NoError(t, json.Unmarshal([]byte(o.ok(providerListTool, map[string]any{testGarageSearchParam: providerFixture})), &page))
 	require.Empty(t, page.Providers)
-	require.NoError(t, json.Unmarshal([]byte(o.ok(providerListTool, map[string]any{"search": providerFixture, "includeRetired": true})), &page))
+	require.NoError(t, json.Unmarshal([]byte(o.ok(providerListTool, map[string]any{testGarageSearchParam: providerFixture, "includeRetired": true})), &page))
 	require.Equal(t, []repo.ServiceProvider{retired}, page.Providers)
 
 	b := newMCPBrowser(t, o.r)
@@ -186,6 +186,14 @@ func TestGarageProviderOnlyServiceLinkMCP(t *testing.T) {
 	require.True(t, retired.Retired)
 	o.fails(providerSetTool, providerLinkArgs(item, history.ID, "historical", &provider.ID, history.Revision, "retired-link"), "select an active provider")
 	require.JSONEq(t, o.ok(garageGetVisitTool, map[string]any{"id": item, scheduleTestRecord: visit.ID}), o.ok(providerSetTool, link))
+	reconciled := o.ok("vehicles_reconcile_service_history", map[string]any{
+		"id": item, scheduleTestRecord: history.ID, "date": "2023-05-10",
+		testServiceRequestKey: "provider-evidence-reconcile", testEnergyExpectedRevision: history.Revision,
+	})
+	var reconciledVisit repo.ServiceVisit
+	require.NoError(t, json.Unmarshal([]byte(reconciled), &reconciledVisit))
+	require.NotNil(t, reconciledVisit.Evidence)
+	require.JSONEq(t, reconciled, o.ok(garageGetVisitTool, map[string]any{"id": item, scheduleTestRecord: reconciledVisit.ID}))
 }
 
 func TestGarageServiceProviderWorkloadDenied(t *testing.T) {

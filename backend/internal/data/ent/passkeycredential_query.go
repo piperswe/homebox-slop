@@ -27,7 +27,7 @@ type PasskeyCredentialQuery struct {
 	withUser   *UserQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the PasskeyCredentialQuery builder.
@@ -64,7 +64,7 @@ func (_q *PasskeyCredentialQuery) Order(o ...passkeycredential.OrderOption) *Pas
 // QueryUser chains the current query on the "user" edge.
 func (_q *PasskeyCredentialQuery) QueryUser() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *PasskeyCredentialQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -79,7 +79,7 @@ func (_q *PasskeyCredentialQuery) QueryUser() *UserQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -99,7 +99,7 @@ func (_q *PasskeyCredentialQuery) First(ctx context.Context) (*PasskeyCredential
 // FirstX is like First, but panics if an error occurs.
 func (_q *PasskeyCredentialQuery) FirstX(ctx context.Context) *PasskeyCredential {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *PasskeyCredentialQuery) FirstID(ctx context.Context) (id uuid.UUID, er
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *PasskeyCredentialQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -204,7 +204,7 @@ func (_q *PasskeyCredentialQuery) AllX(ctx context.Context) []*PasskeyCredential
 
 // IDs executes the query and returns a list of PasskeyCredential IDs.
 func (_q *PasskeyCredentialQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -278,7 +278,7 @@ func (_q *PasskeyCredentialQuery) Clone() *PasskeyCredentialQuery {
 		withUser:   _q.withUser.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -357,8 +357,8 @@ func (_q *PasskeyCredentialQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -446,7 +446,7 @@ func (_q *PasskeyCredentialQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {

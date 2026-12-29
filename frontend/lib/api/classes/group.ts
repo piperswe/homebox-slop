@@ -5,9 +5,9 @@ import type {
   GroupAcceptInvitationResponse,
   GroupInvitation,
   GroupInvitationCreate,
+  GroupMemberSummary,
   RepoGroupInvitation,
   GroupUpdate,
-  UserSummary,
 } from "../types/data-contracts";
 
 export class GroupApi extends BaseAPI {
@@ -33,9 +33,10 @@ export class GroupApi extends BaseAPI {
   /**
    * Get all invitations for the current group.
    */
-  getInvitations() {
+  getInvitations(signal?: AbortSignal) {
     return this.http.get<RepoGroupInvitation[]>({
       url: route("/groups/invitations"),
+      signal,
     });
   }
 
@@ -51,15 +52,16 @@ export class GroupApi extends BaseAPI {
   /**
    * Get all members of the current (or specified) group.
    */
-  getMembers(groupId?: string) {
+  getMembers(groupId?: string, signal?: AbortSignal) {
     const headers = groupId
       ? {
           "X-Tenant": groupId,
         }
       : undefined;
-    return this.http.get<UserSummary[]>({
+    return this.http.get<GroupMemberSummary[]>({
       url: route(`/groups/members`),
       headers,
+      signal,
     });
   }
 

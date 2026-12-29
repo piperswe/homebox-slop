@@ -82,10 +82,10 @@ func serviceScheduleTools(env *Env) []ToolDef {
 			scheduleWriteSchema(map[string]any{"name": propStr("Name of the new plan")}, "name", "expectedRevision"), true, false, env, (*services.GarageService).CloneSchedulePlan),
 		scheduleWriteTool("vehicles_service_plan_delete", "Permanently delete a plan and its rules, decisions and checklist links. Review it with vehicles_component_status first.",
 			scheduleWriteSchema(map[string]any{}, "expectedRevision"), true, true, env, (*services.GarageService).DeleteSchedulePlan),
-		scheduleRuleWriteTool("vehicles_service_rule_save", "Save a new or edited service rule as an immutable revision. Use confirmed to authorize the selected intervals.",
-			env, (*services.GarageService).SaveScheduleRule),
-		scheduleRuleWriteTool("vehicles_service_rule_preview", "Validate a proposed service rule with the save path and project its status without saving.",
-			env, (*services.GarageService).PreviewScheduleRule),
+		scheduleRuleTool("vehicles_service_rule_save", "Save a new or edited service rule as an immutable revision. Use confirmed to authorize the selected intervals.",
+			false, env, (*services.GarageService).SaveScheduleRule),
+		scheduleRuleTool("vehicles_service_rule_preview", "Validate a proposed service rule with the save path and project its status without saving.",
+			true, env, (*services.GarageService).PreviewScheduleRule),
 		scheduleWriteTool("vehicles_service_event_save", "Create or update a track occurrence, ride, or seasonal storage period. For an occurrence generated from a series, select seriesId and occurrence.",
 			scheduleContextSchema(), false, false, env, (*services.GarageService).SaveScheduleContext),
 		scheduleWriteTool("vehicles_service_event_delete", "Permanently delete an event or storage period and its scoped checklist links. Deleting a series root also removes its occurrences.",
@@ -135,10 +135,10 @@ func scheduleWriteTool[T, R any](name, description string, payload map[string]an
 	return tool
 }
 
-func scheduleRuleWriteTool[R any](name, description string, env *Env, write func(*services.GarageService, services.Context, uuid.UUID, uuid.UUID, uuid.UUID, repo.ScheduleRuleUpdate, time.Time) (R, error)) ToolDef {
-	return ToolDef{Name: name, Description: description, Write: true,
+func scheduleRuleTool[R any](name, description string, preview bool, env *Env, write func(*services.GarageService, services.Context, uuid.UUID, uuid.UUID, uuid.UUID, repo.ScheduleRuleUpdate, time.Time) (R, error)) ToolDef {
+	return ToolDef{Name: name, Description: description, Write: !preview, Annotations: &ToolAnnotations{ReadOnly: preview, Idempotent: preview},
 		InputSchema: schemaObj(map[string]any{
-			"id": propSafeID("Item UUID"), schedulePlanArg: propSafeID("Plan UUID"), scheduleRecordArg: propSafeID("Rule UUID for editing"), schedulePayload: scheduleRuleSchema(),
+			"id": propSafeID("Item UUID"), schedulePlanArg: propSafeID("Plan UUID"), scheduleRecordArg: propSafeID("Rule UUID for editing"), schedulePayload: scheduleRuleSchema(preview),
 		}, "id", schedulePlanArg, schedulePayload),
 		Handler: func(ctx context.Context, args map[string]any) (any, error) {
 			auth, item, rule, err := serviceArgs(ctx, args)
@@ -164,8 +164,8 @@ func scheduleWriteSchema(props map[string]any, required ...string) map[string]an
 	return schemaObj(props, append(required, serviceRequestKey)...)
 }
 
-func scheduleRuleSchema() map[string]any {
-	return scheduleWriteSchema(map[string]any{
+func scheduleRuleSchema(preview bool) map[string]any {
+	props := map[string]any{
 		"name": propStr("Rule name"), "operationRevision": propInt("Selected operation revision", intPtr(1), nil),
 		"target": schemaObj(map[string]any{serviceRoleID: propStr("Role UUID; omit for the whole item"), "operation": propStr("Stable operation key"),
 			"effect": propStr("Explicit effect from the operation catalog")}, "operation", "effect"),
@@ -181,7 +181,14 @@ func scheduleRuleSchema() map[string]any {
 		"conditionThreshold": propStr("Exact decimal condition threshold"), "conditionUnit": propStr("Measurement unit"),
 		"taskDays": propInt("Preparation lead or allowed completion days", intPtr(0), nil), "ridingOnly": propBool("Suppress prompts during storage"),
 		"limits": map[string]any{"type": schemaTypeArray, "items": scheduleLimitSchema(), "maxItems": repo.MaxScheduleLimitVariants},
-	}, "name", "target", "operationRevision", "mode")
+	}
+	required := []string{"name", "target", "operationRevision", "mode"}
+	if preview {
+		props[serviceRequestKey] = propStr("Optional retry key accepted for compatibility")
+		props[serviceExpectedRevision] = propInt("Current revision when editing, zero when creating", intPtr(0), nil)
+		return schemaObj(props, required...)
+	}
+	return scheduleWriteSchema(props, required...)
 }
 
 func scheduleLimitSchema() map[string]any {

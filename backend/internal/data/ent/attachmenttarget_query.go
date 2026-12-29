@@ -27,7 +27,7 @@ type AttachmentTargetQuery struct {
 	withAttachment *AttachmentQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
-	path func(context.Context) (*sql.Selector, error)
+	path queryPath
 }
 
 // Where adds a new predicate for the AttachmentTargetQuery builder.
@@ -64,7 +64,7 @@ func (_q *AttachmentTargetQuery) Order(o ...attachmenttarget.OrderOption) *Attac
 // QueryAttachment chains the current query on the "attachment" edge.
 func (_q *AttachmentTargetQuery) QueryAttachment() *AttachmentQuery {
 	query := (&AttachmentClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+	query.path = bindQueryPath(_q, func(_q *AttachmentTargetQuery, ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
 		}
@@ -79,7 +79,7 @@ func (_q *AttachmentTargetQuery) QueryAttachment() *AttachmentQuery {
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
-	}
+	})
 	return query
 }
 
@@ -99,7 +99,7 @@ func (_q *AttachmentTargetQuery) First(ctx context.Context) (*AttachmentTarget, 
 // FirstX is like First, but panics if an error occurs.
 func (_q *AttachmentTargetQuery) FirstX(ctx context.Context) *AttachmentTarget {
 	node, err := _q.First(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return node
@@ -122,7 +122,7 @@ func (_q *AttachmentTargetQuery) FirstID(ctx context.Context) (id uuid.UUID, err
 // FirstIDX is like FirstID, but panics if an error occurs.
 func (_q *AttachmentTargetQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
-	if err != nil && !IsNotFound(err) {
+	if err != nil {
 		panic(err)
 	}
 	return id
@@ -204,7 +204,7 @@ func (_q *AttachmentTargetQuery) AllX(ctx context.Context) []*AttachmentTarget {
 
 // IDs executes the query and returns a list of AttachmentTarget IDs.
 func (_q *AttachmentTargetQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
-	if _q.ctx.Unique == nil && _q.path != nil {
+	if _q.ctx.Unique == nil && _q.path.resolve != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
@@ -278,7 +278,7 @@ func (_q *AttachmentTargetQuery) Clone() *AttachmentTargetQuery {
 		withAttachment: _q.withAttachment.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
-		path: _q.path,
+		path: _q.path.clone(),
 	}
 }
 
@@ -357,8 +357,8 @@ func (_q *AttachmentTargetQuery) prepareQuery(ctx context.Context) error {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
-	if _q.path != nil {
-		prev, err := _q.path(ctx)
+	if _q.path.resolve != nil {
+		prev, err := _q.path.resolve(ctx)
 		if err != nil {
 			return err
 		}
@@ -446,7 +446,7 @@ func (_q *AttachmentTargetQuery) querySpec() *sqlgraph.QuerySpec {
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
-	} else if _q.path != nil {
+	} else if _q.path.resolve != nil {
 		_spec.Unique = true
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
