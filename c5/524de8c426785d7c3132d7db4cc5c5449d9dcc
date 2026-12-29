@@ -1,0 +1,26 @@
+frontend/components/Detail/ItemShell.vue
+  s_91bfe92a3972d8::t_b132e4145bbdfd 1115-1119,1122
+frontend/test/e2e/shared-components.browser.spec.ts
+  s_91bfe92a3972d8::t_6e0a326250d11a 328
+  s_91bfe92a3972d8::t_b132e4145bbdfd 225-258,312-316,329
+frontend/pages/collection/index/tools.vue
+  s_91bfe92a3972d8::t_b132e4145bbdfd 281,285,299,341,362,383,580-583
+frontend/pages/location/[id]/index/index.vue
+  s_91bfe92a3972d8::t_b132e4145bbdfd 102-103,105-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c5524de8c426785d7c3132d7db4cc5c5449d9dcc",
+  "prompts": {},
+  "sessions": {
+    "s_91bfe92a3972d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2175b5a3-1440-4989-9c3f-b5aad2be7306",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
