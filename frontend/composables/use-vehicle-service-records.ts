@@ -9,7 +9,7 @@ export function useVehicleServiceRecords(itemId: () => string) {
   const nuxt = useNuxtApp();
   const { tenant, session, readOnly } = useGarageContext();
   const { today, refresh: refreshToday } = useToday();
-  const records = shallowRef<ServiceRecords & { startedAt: number }>();
+  const records = shallowRef<ServiceRecords & { readAt: number }>();
   const loading = ref(false);
   const failed = ref(false);
   let controller: AbortController | undefined;
@@ -28,18 +28,21 @@ export function useVehicleServiceRecords(itemId: () => string) {
     controller = ctl;
     const { signal } = ctl;
     loading.value = true;
-    const startedAt = performance.now();
+    // The log is read last, and the bookings are compared with the log.
+    let readAt = performance.now();
     const api = await nuxt.runWithContext(() => useUserApi(groupId));
     const next = await loadServiceRecords(
       {
         history: params => api.garage.serviceHistory(groupId, item, params, signal),
-        log: () =>
-          api.items.maintenance.getLog(
+        log: () => {
+          readAt = performance.now();
+          return api.items.maintenance.getLog(
             item,
             { status: MaintenanceFilterStatus.MaintenanceFilterStatusBoth, localDate },
             groupId,
             signal
-          ),
+          );
+        },
       },
       { groupId, itemId: item },
       signal
@@ -47,7 +50,7 @@ export function useVehicleServiceRecords(itemId: () => string) {
     if (signal.aborted) return true;
     loading.value = false;
     failed.value = !next?.complete;
-    if (next && (next.complete || !records.value?.complete)) records.value = { ...next, startedAt };
+    if (next && (next.complete || !records.value?.complete)) records.value = { ...next, readAt };
     return !failed.value;
   }
 

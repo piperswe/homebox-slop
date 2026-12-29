@@ -48,7 +48,7 @@
      * passes its own upcoming tasks and history as slots, and starts new records from its menu.
      */
     vehicle?: boolean;
-    log?: { startedAt: number; today: string; log: MaintenanceEntryWithDetails[] };
+    log?: { readAt: number; today: string; log: MaintenanceEntryWithDetails[] };
   }>();
   const slots = defineSlots<{ tasks?: () => unknown; history?: () => unknown; setup?: () => unknown }>();
   const { t, locale } = useI18n();
@@ -190,11 +190,13 @@
   }
   watch([ruleDraft, rulePlanId], clearPreview, { deep: true, flush: "sync" });
   const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
-  let editor = 0;
+  const editor = ref(0);
   /** The editor whose draft is being saved. Another one can be opened meanwhile. */
-  let saving: number | undefined;
+  const saving = ref<number>();
+  /** The request has the draft as it was sent, so a change would be lost. */
+  const savingDraft = computed(() => saving.value === editor.value);
   function closeEditors() {
-    editor++;
+    editor.value++;
     planDraft.value = undefined;
     clone.value = undefined;
     ruleDraft.value = undefined;
@@ -411,7 +413,7 @@
    */
   async function openInSetup(drafted: boolean, open: () => void) {
     openSetup();
-    if (!drafted || saving === editor) open();
+    if (!drafted || savingDraft.value) open();
     await nextTick();
     const field = setup.value?.querySelector<HTMLElement>("[data-setup-editor] :is(input, select, textarea)");
     // The user can have closed the list that the editor is in.
@@ -489,18 +491,18 @@
     subject?: string
   ) {
     if (busy.value) return;
-    const opened = editor;
-    if (!subject) saving = opened;
+    const opened = editor.value;
+    if (!subject) saving.value = opened;
     try {
       return await run(action, async () => {
         // Another editor can have been opened while this one was saving.
-        if (subject ? editorIsAbout(subject) : opened === editor) closeEditors();
+        if (subject ? editorIsAbout(subject) : opened === editor.value) closeEditors();
         else if (subject) closeRevisions();
         emit("changed");
         await load();
       });
     } finally {
-      if (saving === opened) saving = undefined;
+      if (saving.value === opened) saving.value = undefined;
     }
   }
 
@@ -1133,6 +1135,7 @@
         <form
           v-if="planDraft && canWrite"
           data-setup-editor
+          :inert="savingDraft"
           class="space-y-2 rounded border p-3"
           @submit.prevent="savePlan"
         >
@@ -1173,6 +1176,7 @@
         <form
           v-if="clone && canWrite"
           data-setup-editor
+          :inert="savingDraft"
           class="space-y-2 rounded border p-3"
           @submit.prevent="saveClone"
         >
@@ -1192,6 +1196,7 @@
         <div
           v-if="ruleDraft && canWrite"
           data-setup-editor
+          :inert="savingDraft"
           class="space-y-3 [&_:is(label,fieldset,select)]:min-w-0 [&_select]:w-full"
         >
           <label v-if="vehicle && !ruleEditId && data && data.plans.length > 1" class="grid gap-1">
@@ -1295,6 +1300,7 @@
             v-if="contextDraft && canWrite"
             v-model="contextDraft"
             data-setup-editor
+            :inert="savingDraft"
             :contexts="data?.contexts ?? []"
             :busy="busy"
             @save="saveContext"
@@ -1333,6 +1339,7 @@
             v-if="conditionDraft && canWrite"
             v-model="conditionDraft"
             data-setup-editor
+            :inert="savingDraft"
             :roles="roles"
             :visits="history?.visits ?? []"
             :busy="busy"

@@ -11,6 +11,8 @@ test.each([
   [entry("2026-12-01", "2026-11-01"), "completed"],
   [entry("2027-01-01", ""), "unscheduled"],
   [entry("0001-01-01", "2026-12-23"), "overdue"],
+  [entry("0999-06-01", ""), "completed"],
+  [entry("0099-12-31", ""), "unscheduled"],
   [entry("", ""), "unscheduled"],
   [entry("", "0001-01-01"), "unscheduled"],
 ])("%o is %s", (value, expected) => {

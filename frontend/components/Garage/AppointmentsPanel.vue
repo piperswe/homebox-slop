@@ -27,7 +27,7 @@
     /** On the vehicle's Service tab, bookings are started from its menu and past ones are put away. */
     vehicle?: boolean;
     /** The maintenance log this tab shows, and when its load began. Bookings are also in it. */
-    log?: { startedAt: number; today: string; log: MaintenanceEntryWithDetails[] };
+    log?: { readAt: number; today: string; log: MaintenanceEntryWithDetails[] };
   }>();
   const emit = defineEmits<{
     /** A booking is newer than the log, or has work that the schedule does not know yet. */
@@ -104,13 +104,13 @@
   const readAt = ref(-Infinity);
   const logged = computed(() => new Map(props.log?.log.map(entry => [entry.id, entry])));
   function agrees(row: ServiceAppointmentView) {
-    if (!props.log || (savedAt.get(row.id) ?? -Infinity) > props.log.startedAt) return true;
+    if (!props.log || (savedAt.get(row.id) ?? -Infinity) > props.log.readAt) return true;
     // A completed entry does not name its booking any more.
     const entry = logged.value.get(row.entryId);
     // One that is over must not take the place of a task that the log still has open.
     if (row.state !== "pending") return !entry || !!entry.serviceVisitId;
     return (
-      !!entry &&
+      entry?.appointmentId === row.id &&
       !entry.serviceVisitId &&
       entry.name === row.name &&
       entry.description === row.notes &&
@@ -125,7 +125,7 @@
    */
   function visible(row: ServiceAppointmentView) {
     if (agrees(row)) return true;
-    if (readAt.value < (props.log?.startedAt ?? 0)) return false;
+    if (readAt.value < (props.log?.readAt ?? 0)) return false;
     return row.state !== "pending" || !logged.value.get(row.entryId)?.serviceVisitId;
   }
   const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && visible(row)));
@@ -167,7 +167,7 @@
     const visits = new Set(log.log.map(entry => entry.serviceVisitId));
     const unlike = rows.value.filter(row => !agrees(row) || (row.visitId && !visits.has(row.visitId)));
     // The log does not have the work of a booking, so older bookings are read again even if they look the same.
-    if (followed !== log && (missing || readAt.value < log.startedAt)) {
+    if (followed !== log && (missing || readAt.value < log.readAt)) {
       followed = log;
       void load();
       return;

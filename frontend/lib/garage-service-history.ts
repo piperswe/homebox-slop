@@ -238,12 +238,10 @@ export function serviceHistoryRecords(records: ServiceRecords, today: string): S
     .filter(entry => maintenanceUrgency(entry, today) === "completed")
     .map((entry): ServiceHistoryRecord => {
       const visit = entry.serviceVisitId ? visits.get(entry.serviceVisitId) : undefined;
-      const day = toDateOnlyString(visit?.date ?? entry.completedDate);
       const base = {
         id: entry.id,
         title: visit?.title ?? entry.name,
-        // Service dates start at the year 100. An earlier one means that there is no date.
-        day: day < "0100" ? "" : day,
+        day: dateOrEmpty(visit?.date ?? entry.completedDate),
       };
       return entry.serviceVisitId ? { ...base, kind: "visit", entry, visit } : { ...base, kind: "entry", entry };
     });
