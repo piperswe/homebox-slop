@@ -1,0 +1,25 @@
+frontend/lib/api/classes/garage.ts
+  s_63cfe4bc05be83::t_048dc6d65c6de0 534-535,540
+frontend/components/LabelTemplate/Editor/ruler-ticks.ts
+  s_63cfe4bc05be83::t_8fb4ac1b2bd5d0 34
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_63cfe4bc05be83::t_ff283aa252f15e 873,883-890,896,899-901,903-905
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_cf15a114ab7512 643-646,648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "505171480bffa73149e136c5555cba288eff01f9",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
