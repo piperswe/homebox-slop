@@ -614,7 +614,6 @@
         "collapse_tree": "Sulje hakemisto",
         "expand_tree": "Laajenna hakemisto",
         "hide_items": "Piilota esineet",
-        "location_items_delete_confirm": "Haluatko varmasti poistaa tämän sijainnin ja kaikki sen esineet? Tätä toimintoa ei voi perua.",
         "no_results": "Sijainteja ei löytynyt",
         "show_items": "Näytä esineet",
         "toast": {

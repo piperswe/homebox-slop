@@ -51,6 +51,13 @@ export function countLocations(items: EntitySummary[]): number {
   return items.filter(item => item.entityType?.isLocation).length;
 }
 
+/** The translation key that names a bulk action after what it applies to. */
+export function bulkActionTitleKey(action: "archive" | "restore" | "delete" | "duplicate", items: EntitySummary[]) {
+  const locations = countLocations(items);
+  if (locations > 0) return `confirm.${action}_${items.length > 1 ? "entries" : "location"}`;
+  return `components.item.view.table.dropdown.${action}_${items.length > 1 ? "selected" : "item"}`;
+}
+
 /**
  * Runs one request at a time: SQLite has a single writer, so concurrent mutations contend for the lock.
  * A request fails by returning `error` or by throwing; the rest still run.

@@ -720,7 +720,6 @@
         "collapse_tree": "Kollaps træ",
         "expand_tree": "Udvid træ",
         "hide_items": "Skjul genstande",
-        "location_items_delete_confirm": "Er du sikker på, at du vil slette denne placering og alle dens elementer? Denne handling kan ikke fortrydes.",
         "no_results": "Ingen placeringer fundet",
         "show_items": "Vis genstande",
         "toast": {

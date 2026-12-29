@@ -720,7 +720,6 @@
         "collapse_tree": "Colapsar Árbol",
         "expand_tree": "Expandir Árbol",
         "hide_items": "Ocultar elementos",
-        "location_items_delete_confirm": "¿Estás seguro de que deseas eliminar esta ubicación y todos sus elementos? Esta acción no se puede deshacer.",
         "no_results": "Ubicaciones No Encontradas",
         "show_items": "Mostrar elementos",
         "toast": {

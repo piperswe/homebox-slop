@@ -568,7 +568,6 @@
         "child_locations": "Alt konumlar",
         "collapse_tree": "Ağacı Daralt",
         "expand_tree": "Ağacı Genişlet",
-        "location_items_delete_confirm": "Bu konumu ve tüm öğelerini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
         "no_results": "Konum bulunamadı",
         "toast": {
             "failed_delete_location": "Konum silinemedi",

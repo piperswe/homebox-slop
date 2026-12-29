@@ -34,6 +34,13 @@ async function createLocations(page: Page, names: string[]) {
   return ids;
 }
 
+/** Deletes children first: deleting a location keeps what is inside it. */
+async function deleteEntities(page: Page, ids: string[]) {
+  for (const id of ids.toReversed()) {
+    await page.request.delete(`/api/v1/entities/${id}`, { headers: { Authorization: token } });
+  }
+}
+
 async function setTheme(page: Page, theme: string) {
   await page.evaluate(name => {
     if (!document.getElementById("no-transitions")) {
@@ -107,6 +114,12 @@ test("placeholders are readable and do not look like entered text in any theme",
 });
 
 test("a switch looks off when it is off and on when it is on in every theme", async ({ page }) => {
+  // The preference is saved to the shared demo account, so keep the change in this page.
+  await page.route("**/api/v1/users/self/settings", route =>
+    route.request().method() === "GET"
+      ? route.fallback()
+      : route.fulfill({ json: { item: route.request().postDataJSON() } })
+  );
   await page.goto("/profile");
   const control = page.getByRole("switch", { name: "Hide the line when it is blank" });
   await expect(control).toBeVisible();
@@ -136,7 +149,7 @@ test("a switch looks off when it is off and on when it is on in every theme", as
 
 test("helper text on a highlighted row, and a surface nested in it, stay readable", async ({ page }) => {
   const parent = `Highlight parent ${randomUUID()}`;
-  const [parentId] = await createLocations(page, [parent, "Highlight child"]);
+  const ids = await createLocations(page, [parent, "Highlight child"]);
   try {
     await page.goto("/quick-add");
     await page.getByRole("combobox").filter({ hasText: "Select a Location" }).click();
@@ -168,30 +181,87 @@ test("helper text on a highlighted row, and a surface nested in it, stay readabl
         .toBeGreaterThanOrEqual(4.5);
     }
   } finally {
-    await page.request.delete(`/api/v1/entities/${parentId}`, { headers: { Authorization: token } });
+    await deleteEntities(page, ids);
   }
 });
 
-test("deleting a location names the action and styles it as destructive", async ({ page }) => {
-  const [id] = await createLocations(page, [`Confirm fixture ${randomUUID()}`]);
-  await page.goto(`/location/${id}`);
-  const trigger = page.getByRole("button", { name: "Delete", exact: true });
-  // Safari does not focus a clicked button, so open by keyboard to check where focus returns.
-  await trigger.press("Enter");
-  const dialog = page.getByRole("alertdialog", { name: "Delete location" });
-  await expect(dialog).toContainText("delete this location and all of its items");
-  await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
-  await expect(dialog.getByRole("button", { name: "Confirm" })).toHaveCount(0);
-  const action = dialog.getByRole("button", { name: "Delete location", exact: true });
-  await expect(action).toHaveClass(/\bbg-destructive\b/);
-  await expect(action).not.toHaveClass(/\bbg-primary\b/);
+test("deleting a location names the action, says what is kept, and keeps it", async ({ page }) => {
+  const [id, childId] = await createLocations(page, [`Confirm fixture ${randomUUID()}`, "Kept child"]);
+  try {
+    await page.goto(`/location/${id}`);
+    const trigger = page.getByRole("button", { name: "Delete", exact: true });
+    // Safari does not focus a clicked button, so open by keyboard to check where focus returns.
+    await trigger.press("Enter");
+    const dialog = page.getByRole("alertdialog", { name: "Delete location" });
+    await expect(dialog).toContainText("Items and locations inside it are kept");
+    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "Confirm" })).toHaveCount(0);
+    const action = dialog.getByRole("button", { name: "Delete location", exact: true });
+    await expect(action).toHaveClass(/\bbg-destructive\b/);
+    await expect(action).not.toHaveClass(/\bbg-primary\b/);
 
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await action.click();
-  await expect(page).toHaveURL(/\/locations$/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await action.click();
+    await expect(page).toHaveURL(/\/locations$/);
+    const headers = { Authorization: token };
+    expect((await page.request.get(`/api/v1/entities/${id}`, { headers })).status()).toBe(404);
+    const child = await page.request.get(`/api/v1/entities/${childId}`, { headers });
+    expect(child.status()).toBe(200);
+    expect((await child.json()).parent ?? null).toBeNull();
+  } finally {
+    await deleteEntities(page, [childId!]);
+  }
+});
+
+test("a confirmation that follows another straight away starts on Cancel", async ({ page }) => {
+  const name = `Queued confirm ${randomUUID()}`;
+  const ids = await createLocations(page, [name]);
+  let previews = 0;
+  let deletes = 0;
+  // The connections change after the first answer, so the app asks again while the first dialog is closing.
+  await page.route("**/api/v1/entities/*/deletion-preview*", route =>
+    route.fulfill({
+      json: { garageDocumentOwners: [], cables: { connections: ["Dock"], confirmation: `state ${++previews}` } },
+    })
+  );
+  page.on("request", request => {
+    if (request.method() === "DELETE") deletes++;
+  });
+  try {
+    await page.goto(`/search?q=${encodeURIComponent(name)}`);
+    await page.getByRole("button", { name: "Card", exact: true }).click();
+    await page.getByRole("checkbox", { name: "Select Card" }).click();
+    await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "Delete" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Delete location" });
+    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+    await dialog.getByRole("button", { name: "Delete location", exact: true }).press("Enter");
+
+    await expect(dialog).toHaveText(/^Delete location(?!.*entry).*Dock/);
+    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    expect(previews).toBe(2);
+    expect(deletes).toBe(0);
+  } finally {
+    await deleteEntities(page, ids);
+  }
+});
+
+test("a long action label wraps inside the dialog on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/collection/tools");
+  await page.getByRole("button", { name: "Ensure Import Refs", exact: true }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Ensure Import Refs" });
+  const action = dialog.getByRole("button").last();
+  await action.evaluate(button => (button.textContent = "Sicherstellung der Import-Referenzen für alle Artikel"));
+  const [inner, outer] = [(await action.boundingBox())!, (await dialog.boundingBox())!];
+  expect(inner.x).toBeGreaterThanOrEqual(outer.x);
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
+  expect(await action.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true);
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
 test("the demo wipe error has one button, and later confirmations keep their own style", async ({ page }) => {
@@ -218,7 +288,14 @@ test("the demo wipe error has one button, and later confirmations keep their own
   }
   expect(wipes).toBe(0);
 
-  await page.getByRole("button", { name: "Ensure Asset IDs", exact: true }).click();
+  // Ask for a confirmation while the alert is still closing.
+  await wipe.press("Enter");
+  await expect(ok).toBeFocused();
+  const ensure = await page.getByRole("button", { name: "Ensure Asset IDs", includeHidden: true }).elementHandle();
+  await ok.evaluate((button, next) => {
+    (button as HTMLElement).click();
+    (next as HTMLElement).click();
+  }, ensure);
   const harmless = page.getByRole("alertdialog", { name: "Ensure Asset IDs" });
   await expect(harmless.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
   await expect(harmless.getByRole("button", { name: "Ensure Asset IDs", exact: true })).toHaveClass(/\bbg-primary\b/);

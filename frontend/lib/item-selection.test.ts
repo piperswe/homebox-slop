@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import en from "../locales/en.json";
 import type { EntitySummary } from "./api/types/data-contracts";
 import {
+  bulkActionTitleKey,
   countLocations,
   deleteWithCurrentLinks,
   getSelectedItems,
@@ -123,6 +125,25 @@ describe("runSequentially", () => {
     });
     expect(seen).toEqual([1, 2, 3, 4]);
     expect(result).toEqual({ succeeded: 2, failed: 2 });
+  });
+});
+
+describe("bulkActionTitleKey", () => {
+  const text = (key: string) =>
+    key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], en);
+  const location = item("l", false, true);
+
+  it.each([
+    ["one item", [item("a")], "Delete Item"],
+    ["several items", [item("a"), item("b")], "Delete Selected Items"],
+    ["one location", [location], "Delete location"],
+    ["several locations", [location, location], "Delete selected entries"],
+    ["a mixed selection", [item("a"), location], "Delete selected entries"],
+  ])("names %s", (_name, items, title) => {
+    expect(text(bulkActionTitleKey("delete", items))).toBe(title);
+    for (const action of ["archive", "restore", "duplicate"] as const) {
+      expect(text(bulkActionTitleKey(action, items))).toEqual(expect.any(String));
+    }
   });
 });
 

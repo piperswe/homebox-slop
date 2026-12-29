@@ -32,7 +32,8 @@ export function useConfirm() {
 
   function show(next: DialogOptions): Promise<UseConfirmDialogRevealResult<boolean, boolean>> {
     const result = pending.then(() => {
-      options.value = next;
+      // A new object each time, so that ModalConfirm notices a repeated request.
+      options.value = { ...next };
       return reveal();
     });
     pending = result.catch(() => undefined);

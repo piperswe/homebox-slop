@@ -720,7 +720,6 @@
         "collapse_tree": "折叠树",
         "expand_tree": "展开树",
         "hide_items": "隐藏物品",
-        "location_items_delete_confirm": "确定要删除此位置及其中所有物品吗？此操作无法撤销。",
         "no_results": "找不到位置",
         "show_items": "显示物品",
         "toast": {

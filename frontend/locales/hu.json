@@ -498,7 +498,6 @@
         "child_locations": "Tartalmazott helyek",
         "collapse_tree": "Fanézet becsukása",
         "expand_tree": "Fa kibontása",
-        "location_items_delete_confirm": "Biztosan törlöd ezt a helyet és az összes elemét? Ez a művelet nem visszavonható.",
         "no_results": "Nem található hely",
         "toast": {
             "failed_delete_location": "Hely törlése sikertelen",

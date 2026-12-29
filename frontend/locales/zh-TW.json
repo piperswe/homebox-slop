@@ -682,7 +682,6 @@
         "collapse_tree": "折疊樹狀圖",
         "expand_tree": "展開樹狀圖",
         "hide_items": "隱藏物品",
-        "location_items_delete_confirm": "是否確認刪除此位置和所有包含的物品？此作業無法復原。",
         "no_results": "未找到位置",
         "show_items": "顯示物品",
         "toast": {

@@ -3041,7 +3041,6 @@
         "collapse_tree": "Skjul alle underlokasjoner",
         "expand_tree": "Vis alle underlokasjoner",
         "hide_items": "Skjul objekter",
-        "location_items_delete_confirm": "Vil du slette denne lokasjonen og alle objektene på den? Dette kan ikke angres.",
         "no_results": "Fant ingen lokasjoner",
         "show_items": "Vis objekter",
         "toast": {

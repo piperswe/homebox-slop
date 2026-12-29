@@ -352,7 +352,6 @@
         "child_locations": "Podrejene lokacije",
         "collapse_tree": "Strni drevo",
         "expand_tree": "Razširi drevo",
-        "location_items_delete_confirm": "Ali ste prepričani, da želite izbrisati to lokacijo in vse njene predmete? Tega dejanja ni mogoče razveljaviti.",
         "no_results": "Ni najdenih lokacij",
         "toast": {
             "failed_delete_location": "Brisanje lokacije ni uspelo",

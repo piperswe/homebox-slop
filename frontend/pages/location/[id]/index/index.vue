@@ -101,7 +101,7 @@
     const target = pageContext.capture(locationId.value);
     const { isCanceled } = await confirm.open({
       title: t("confirm.delete_location"),
-      message: t("locations.location_items_delete_confirm"),
+      message: t("confirm.delete_location_message"),
       tone: "destructive",
     });
     if (isCanceled || !target.current() || location.value?.id !== target.id) return;

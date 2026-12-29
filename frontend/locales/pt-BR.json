@@ -703,7 +703,6 @@
         "collapse_tree": "Ocultar Árvore",
         "expand_tree": "Expandir Árvore",
         "hide_items": "Ocultar Itens",
-        "location_items_delete_confirm": "Tem certeza de que deseja deletar este local e todos os seus itens? Esta ação não pode ser desfeita.",
         "no_results": "Nenhum local encontrado",
         "show_items": "Exibir Itens",
         "toast": {
