@@ -125,7 +125,7 @@
           <p v-else-if="event.precision === 'unknown'">{{ $t("ownership.disposition.dates.unknown") }}</p>
         </div>
         <time :datetime="event.at" class="text-sm text-muted-foreground"
-          ><span v-if="isRecordedDate(event)">{{ $t("detail_tabs.recorded") }} </span
+          ><template v-if="isRecordedDate(event)">{{ `${$t("detail_tabs.recorded")} ` }}</template
           >{{ fmtActivityDate(event, timeZone) }}</time
         >
       </li>

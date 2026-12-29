@@ -97,6 +97,7 @@ it("formats the dates inside a file, and leaves text that is not a date alone", 
     "2025:02:30 03:04:05",
     "0000:00:00 00:00:00",
     "2025-01-02T25:04",
+    "2025:01:02 03:04:99",
     "Spring",
   ])
     expect(fmtFileDate(text)).toBe(text);

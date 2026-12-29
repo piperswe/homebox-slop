@@ -396,6 +396,8 @@ test("a vehicle sold on an unknown date does not show the day of the last edit a
   expect(sold.ok(), await sold.text()).toBeTruthy();
   await page.goto(`/item/${car}`);
   await expect(page.getByRole("button", { name: /^Recent activity/ })).toHaveText(/ · Recorded \w{3} \d{1,2}, \d{4}$/);
+  await page.goto(`/item/${car}?tab=activity`);
+  await expect(page.locator("time").first()).toHaveText(/^Recorded \w{3} \d{1,2}, \d{4}$/);
 });
 
 test("Back returns to the warranties of a vehicle", async ({ page, request }) => {
