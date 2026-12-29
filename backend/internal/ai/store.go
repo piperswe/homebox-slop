@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"maps"
 	"slices"
 	"time"
 
@@ -198,17 +197,6 @@ func saveState(ctx context.Context, tx *sql.Tx, gid uuid.UUID, st State) error {
 
 // SaveDraft does not perform discovery, inference or index work.
 func (s *Store) SaveDraft(ctx context.Context, scope Scope, expected int64, draft Settings) (int64, error) {
-	// API callers and the settings page agree on what a missing stage means.
-	assignments := maps.Clone(draft.Assignments)
-	if assignments == nil {
-		assignments = map[string]Assignment{}
-	}
-	for _, stage := range EnrichFeatures() {
-		if _, ok := assignments[stage]; !ok {
-			assignments[stage] = Assignment{Mode: ModeDefault, Data: []string{}}
-		}
-	}
-	draft.Assignments = assignments
 	return s.edit(ctx, scope, expected, "draft", []string{"connections", "profiles", "assignments", "limits"}, func(tx *sql.Tx, st *State) error {
 		if err := s.policy.validateConnections(scope.Group, draft, st.Draft); err != nil {
 			return err

@@ -26,7 +26,7 @@ func TestSDKWire(t *testing.T) {
 					body = []byte(`{"model":"` + model + `",` + tc.input + `}`)
 				}
 				var calls atomic.Int32
-				result := sdkRequest(t.Context(), tc.op, model, body, 60*time.Second, func(context.Context) wireResult {
+				result := sdkRequest(t.Context(), tc.op, model, body, func(context.Context) wireResult {
 					calls.Add(1)
 					return wireResult{status: 200, body: []byte(tc.response)}
 				})
@@ -44,7 +44,7 @@ func TestSDKWire(t *testing.T) {
 
 func TestSDKSingleAttempt(t *testing.T) {
 	var calls atomic.Int32
-	result := sdkRequest(t.Context(), opList, "", nil, 60*time.Second, func(context.Context) wireResult {
+	result := sdkRequest(t.Context(), opList, "", nil, func(context.Context) wireResult {
 		calls.Add(1)
 		return wireResult{status: 429}
 	})
@@ -52,28 +52,9 @@ func TestSDKSingleAttempt(t *testing.T) {
 	require.Equal(t, int32(1), calls.Load())
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()
-	result = sdkRequest(ctx, opList, "", nil, 60*time.Second, func(c context.Context) wireResult {
+	result = sdkRequest(ctx, opList, "", nil, func(c context.Context) wireResult {
 		<-c.Done()
 		return wireResult{err: c.Err()}
 	})
 	require.Error(t, result.err)
-}
-
-func TestSDKRequest_HonoursLimit(t *testing.T) {
-	slow := func(c context.Context) wireResult {
-		select {
-		case <-c.Done():
-			return wireResult{err: c.Err()}
-		case <-time.After(150 * time.Millisecond):
-			return wireResult{status: 200, body: []byte(`{"object":"list","data":[]}`)}
-		}
-	}
-	result := sdkRequest(t.Context(), opList, "", nil, 50*time.Millisecond, slow)
-	require.ErrorIs(t, result.err, context.DeadlineExceeded)
-	result = sdkRequest(t.Context(), opList, "", nil, 500*time.Millisecond, slow)
-	require.NoError(t, result.err)
-	// The SDK's own timeout is whole seconds and is never zero.
-	require.Equal(t, 1, sdkSeconds(50*time.Millisecond))
-	require.Equal(t, 60, sdkSeconds(60*time.Second))
-	require.Equal(t, 300, sdkSeconds(5*time.Minute))
 }

@@ -6,12 +6,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -36,8 +34,6 @@ type Evidence struct {
 	Output     int64    `json:"outputTokens"`
 	Cost       int64    `json:"costMicros"`
 	Unknown    bool     `json:"unknownCost"`
-	// Timeout is the connection timeout, in seconds, the test ran with.
-	Timeout int `json:"timeoutSeconds"`
 }
 type meter struct {
 	mu    sync.Mutex
@@ -95,9 +91,6 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 		return Binding{}, ErrPolicy
 	}
 	b := Binding{route: route{runtime: rt, scope: scope, connection: c, grant: g, profile: p, feature: feature, revision: rev, monthly: s.MonthlyMicros}, data: s.Assignments[feature].Data, keyIndex: -1}
-	if feature == FeatureEnrichDefault {
-		b.inherits = s.inheriting()
-	}
 	if _, err := b.endpoint(); err != nil {
 		return Binding{}, err
 	}
@@ -123,9 +116,6 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	if err != nil {
 		return Evidence{}, err
 	}
-	if enrichFeature(feature) && b.connection.Timeout < EnrichTimeout {
-		return Evidence{}, ErrConnectionTimeout
-	}
 	b.draft = true
 	b.monthly = st.Active.MonthlyMicros
 	req, _ := requirement(feature)
@@ -145,10 +135,10 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	b.meter.mu.Unlock()
 	e.Revision = version
 	e.Feature, e.Profile, e.TestedAt, e.Latency = feature, id, rt.now().Unix(), time.Since(start).Milliseconds()
-	e.Status, e.Timeout = supportedStatus, b.connection.Timeout
+	e.Status = supportedStatus
 	if err != nil {
 		e.Status = failureCode(err)
-		if errors.Is(err, errProtocol) || errors.Is(err, ErrUsage) || errors.Is(err, capture.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
+		if errors.Is(err, errProtocol) || errors.Is(err, capture.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
 			e.Status = "unsupported"
 		}
 	} else {
@@ -259,113 +249,9 @@ func (b Binding) test(ctx context.Context) ([]string, error) {
 			return nil, errProtocol
 		}
 	default:
-		if enrichFeature(b.feature) {
-			return b.testTools(ctx, signals, slices.Contains(r.Data, FeaturePhotos))
-		}
 		return nil, ErrInvalid
 	}
 	return signals, nil
-}
-
-// testTools has the model call one tool and then answer from its result. An
-// image goes along only to a vision profile on a feature that may see photos.
-func (b Binding) testTools(ctx context.Context, signals []string, photos bool) ([]string, error) {
-	const name, want = "echo", "white square"
-	tools := []ToolSpec{{Name: name, Description: "Returns the value it is given.",
-		Parameters: json.RawMessage(`{"type":"object","properties":{"value":{"type":"string"}},"required":["value"],"additionalProperties":false}`)}}
-	first := Message{Role: roleUser, Text: `Call the echo tool with the value "` + want + `". When you have its result, reply with that result.`}
-	if b.profile.Vision && photos {
-		first.Images = [][]byte{synthetic()}
-		signals = append(signals, signalVision)
-	}
-	turn, err := b.Converse(ctx, []Message{first}, tools, name)
-	if err != nil {
-		return nil, err
-	}
-	var args struct {
-		Value string `json:"value"`
-	}
-	if len(turn.Calls) != 1 || turn.Calls[0].Name != name || json.Unmarshal(turn.Calls[0].Arguments, &args) != nil || !strings.EqualFold(strings.TrimSpace(args.Value), want) {
-		return nil, errProtocol
-	}
-	turn, err = b.Converse(ctx, []Message{first,
-		{Role: roleAssistant, Text: turn.Text, Calls: turn.Calls, Opaque: turn.Opaque},
-		{Role: roleTool, CallID: turn.Calls[0].ID, Text: want}}, tools, "")
-	if err != nil {
-		return nil, err
-	}
-	if len(turn.Calls) != 0 || strings.TrimSpace(turn.Text) == "" {
-		return nil, errProtocol
-	}
-	return signals, nil
-}
-
-// testCalls is the largest number of requests test makes with one credential.
-func (b Binding) testCalls() int {
-	p, calls := b.profile, 1
-	switch {
-	case b.feature == FeatureSearch:
-		batch := max(1, p.BatchSize)
-		calls += (2 + batch - 1) / batch
-	case b.feature == FeatureTags && p.Vision:
-		calls++
-	case b.feature == FeaturePhotos:
-		for _, extra := range []bool{p.CrossModal, p.Joint} {
-			if extra {
-				calls++
-			}
-		}
-	case enrichFeature(b.feature):
-		calls = 2
-	}
-	return calls
-}
-
-// ProbeLimit is the longest a capability test or comparison may take, in seconds.
-const ProbeLimit = 600
-
-// ErrProbeBudget means a test could not finish inside ProbeLimit.
-var ErrProbeBudget = errors.New("test would take too long")
-
-// ErrConnectionTimeout means the connection gives a tool-calling turn too little time.
-var ErrConnectionTimeout = fmt.Errorf("enrichment needs a connection timeout of at least %d seconds", EnrichTimeout)
-
-// ProbeBudget returns how long testing these profiles may take at worst: every
-// request, with every key in the pool, running into its connection timeout.
-// It contacts no provider and refuses a test that cannot fit ProbeLimit.
-func (rt *Runtime) ProbeBudget(ctx context.Context, scope Scope, version int64, feature string, ids []string) (time.Duration, error) {
-	st, err := rt.state(ctx, rt.db, scope.Group)
-	if err != nil {
-		return 0, err
-	}
-	if st.Version != version {
-		return 0, ErrConflict
-	}
-	total, requests, keys := 10, 0, 1
-	for _, id := range ids {
-		b, err := rt.binding(scope, st.Draft, version, feature, id)
-		if err != nil && len(ids) != 1 {
-			return 0, ErrInvalid // as Compare reports it
-		}
-		if err != nil {
-			return 0, err
-		}
-		keys = max(1, len(b.grant.Keys))
-		requests = b.testCalls() * keys
-		total += requests * b.connection.Timeout
-	}
-	switch fits := (ProbeLimit - 10) / max(1, requests); {
-	case total <= ProbeLimit:
-		return rt.seconds(total), nil
-	case len(ids) != 1:
-		return 0, fmt.Errorf("%w: this comparison could take %d seconds, above the limit of %d; compare two at a time", ErrProbeBudget, total, ProbeLimit)
-	case enrichFeature(feature) && fits < EnrichTimeout:
-		return 0, fmt.Errorf("%w: this test makes %d requests and could take %d seconds, above the limit of %d; a pool of %d keys cannot be tested at the %d-second minimum for enrichment",
-			ErrProbeBudget, requests, total, ProbeLimit, keys, EnrichTimeout)
-	default:
-		return 0, fmt.Errorf("%w: this test makes %d requests and could take %d seconds, above the limit of %d; lower the connection timeout to %d seconds or less",
-			ErrProbeBudget, requests, total, ProbeLimit, fits)
-	}
 }
 
 func (b Binding) testImages(ctx context.Context, signals []string) ([]string, error) {

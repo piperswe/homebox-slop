@@ -160,7 +160,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",
@@ -346,7 +346,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",
@@ -450,7 +450,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",
@@ -552,7 +552,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",
@@ -735,7 +735,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",
@@ -857,7 +857,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",
@@ -1174,7 +1174,7 @@
           "required": false,
           "default": "25",
           "min": 1,
-          "max": 300
+          "max": 60
         },
         {
           "key": "attempts",

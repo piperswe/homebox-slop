@@ -19,7 +19,7 @@ type Requirement struct {
 // Requirements separates typed Decisions and embeddings from ordinary generation.
 func Requirements() []Requirement {
 	text := []string{"name", "entityType", "description", "manufacturer", "modelNumber", "notes", "customFields", "serials", "paths", "tags", "query"}
-	rows := []Requirement{
+	return []Requirement{
 		{FeatureSearch, []string{opEmbed}, []string{"query", "document"}, nil, text},
 		{FeaturePhotos, []string{opImage}, []string{opImage}, []string{opCrossModal, opJoint}, append(slices.Clone(text), "photos", "crops")},
 		{FeatureRegions, []string{opRegions}, []string{opRegions}, nil, []string{"photos", "name"}},
@@ -28,44 +28,6 @@ func Requirements() []Requirement {
 		{FeatureInvoice, []string{opChat, opResponses}, []string{"vision", "extraction"}, nil, []string{"documents", "photos"}},
 		{FeatureOdometer, []string{opChat, opResponses}, []string{"vision", "extraction"}, nil, []string{"photos"}},
 	}
-	return append(rows, enrichRequirements()...)
-}
-
-// enrichRequirements is the only table of what each stage may be shown. No
-// stage that can reach the web holds serial numbers, receipts or prices.
-const signalVision = "vision"
-
-func enrichRequirements() []Requirement {
-	const maker, model = "manufacturer", "modelNumber"
-	identity := []string{"name", maker, model}
-	with := func(extra ...string) []string { return append(slices.Clone(identity), extra...) }
-	stages := map[string][]string{
-		FeatureEnrichIdentify:  {"name", "entityType", "description", maker, model, "notes", "customFields", "serials", FeaturePhotos},
-		FeatureEnrichRecord:    {"name", "entityType", "description", maker, model, "customFields", "tags"},
-		FeatureEnrichDocuments: identity,
-		FeatureEnrichDrivers:   identity,
-		FeatureEnrichPurchase:  with("receipts", "purchaseDate", "purchaseSeller", "purchasePrice"),
-		FeatureEnrichWarranty:  with("purchaseDate", "purchaseSeller"),
-		FeatureEnrichValue:     with("condition"),
-		FeatureEnrichCable:     with("customFields"),
-		FeatureEnrichGarage:    identity,
-	}
-	operations, required := []string{opChat, opResponses}, []string{"tools"}
-	all := Requirement{Feature: FeatureEnrichDefault, Operations: operations, Required: required, Optional: []string{signalVision}}
-	rows := make([]Requirement, 0, len(stages)+1)
-	for _, f := range EnrichFeatures() {
-		row := Requirement{Feature: f, Operations: operations, Required: required, Data: slices.Clone(stages[f])}
-		if slices.Contains(row.Data, FeaturePhotos) {
-			row.Optional = []string{signalVision}
-		}
-		for _, class := range row.Data {
-			if !slices.Contains(all.Data, class) {
-				all.Data = append(all.Data, class)
-			}
-		}
-		rows = append(rows, row)
-	}
-	return append([]Requirement{all}, rows...)
 }
 
 func requirement(feature string) (Requirement, bool) {
@@ -176,26 +138,6 @@ func generationOptions(dst *Profile, p Profile) error {
 		return ErrInvalid
 	}
 	dst.OutputLimit, dst.Temperature, dst.Reasoning, dst.OutputMode = p.OutputLimit, p.Temperature, p.Reasoning, p.OutputMode
-	// Photo input for enrichment. Garage profiles accept images with or without it.
-	dst.Vision = p.Vision
-	return nil
-}
-
-// validateUnassigned covers the modes that store no profile. Only a stage
-// may follow the enrichment default.
-func validateUnassigned(feature string, a Assignment) error {
-	switch a.Mode {
-	case ModeDisabled, ModeInherited:
-	case ModeDefault:
-		if !enrichStage(feature) {
-			return ErrInvalid
-		}
-	default:
-		return ErrInvalid
-	}
-	if a.Profile != "" || len(a.Alternatives) > 0 || len(a.Data) > 0 {
-		return ErrInvalid
-	}
 	return nil
 }
 
@@ -204,23 +146,26 @@ func (p Policy) validateAssignment(gid uuid.UUID, s Settings, feature string, a 
 	if !ok {
 		return ErrInvalid
 	}
-	if a.Mode != ModeAssigned {
-		return validateUnassigned(feature, a)
-	}
-	garage := feature == FeatureInvoice || feature == FeatureOdometer
-	// Enrichment has exactly one escalation profile.
-	if len(a.Alternatives) > 16 || len(a.Alternatives) > 0 && !garage && !enrichFeature(feature) || len(a.Alternatives) > 1 && !garage {
+	switch a.Mode {
+	case ModeDisabled, ModeInherited:
+		if a.Profile != "" || len(a.Alternatives) > 0 || len(a.Data) > 0 {
+			return ErrInvalid
+		}
+		return nil
+	case ModeAssigned:
+		if len(a.Alternatives) > 16 || len(a.Alternatives) > 0 && feature != FeatureInvoice && feature != FeatureOdometer {
+			return ErrInvalid
+		}
+	default:
 		return ErrInvalid
 	}
 	// Garage selects by model ID. Distinct connections must not make
 	// the same submitted choice resolve to two different recipients.
-	// Enrichment selects by profile, so one model may escalate to itself
-	// with a different reasoning effort.
 	models := map[string]bool{}
 	seen := map[string]bool{}
 	for _, id := range append([]string{a.Profile}, a.Alternatives...) {
 		profile, ok := s.profile(id)
-		if !ok || seen[id] || models[profile.Model] && !enrichFeature(feature) || !slices.Contains(r.Operations, profile.Operation) {
+		if !ok || seen[id] || models[profile.Model] || !slices.Contains(r.Operations, profile.Operation) {
 			return ErrInvalid
 		}
 		seen[id] = true

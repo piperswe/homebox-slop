@@ -118,33 +118,6 @@ test("owners can inspect defaults and edit a descriptor-driven draft without out
   await tags.getByLabel("Name", { exact: true }).check();
   await tags.getByLabel("Paths", { exact: true }).check();
   await expect(tags.getByLabel("Photos")).toBeDisabled();
-  // Enrichment has a group of its own: the default first, then the nine stages.
-  await expect(page.getByRole("heading", { name: "Enrichment", exact: true })).toBeVisible();
-  const enrichment = page.locator("[data-ai-enrichment]");
-  await expect(enrichment).toHaveCount(10);
-  await expect(enrichment.getByRole("heading")).toHaveText([
-    "Enrichment default",
-    "Enrichment: Identify",
-    "Enrichment: Record",
-    "Enrichment: Documents",
-    "Enrichment: Drivers",
-    "Enrichment: Purchase",
-    "Enrichment: Warranty",
-    "Enrichment: Value",
-    "Enrichment: Cable profile",
-    "Enrichment: Garage",
-  ]);
-  // The default is off until assigned; a stage follows it unless set otherwise.
-  expect(await offered(enrichment.first().getByRole("combobox", { name: /^Mode/ }))).toEqual(["assigned", "disabled"]);
-  const identify = enrichment.nth(1);
-  expect(await offered(identify.getByRole("combobox", { name: /^Mode/ }))).toEqual(["default", "assigned", "disabled"]);
-  await expect(identify.getByText("The enrichment default is off, so this stage does not run.")).toBeVisible();
-  await choose(identify.getByRole("combobox", { name: /^Mode/ }), "assigned");
-  await expect(identify.getByRole("combobox", { name: /^Escalate to/ })).toBeVisible();
-  await expect(identify.getByLabel("Photos")).toBeDisabled();
-  await identify.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath("enrichment-assignments.png"), fullPage: true });
-  await choose(identify.getByRole("combobox", { name: /^Mode/ }), "default");
   await page.setViewportSize({ width: 390, height: 844 });
   await tags.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("tag-assignment.png") });

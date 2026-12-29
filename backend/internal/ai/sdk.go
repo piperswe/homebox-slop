@@ -22,15 +22,7 @@ var errProtocol = errors.New("invalid provider response")
 
 // sdkAccount is single-use. Only the loopback capability goes to the SDK.
 // The real credential, destination and admission decision stay in Homebox.
-type sdkAccount struct {
-	base, token string
-	seconds     int
-}
-
-// sdkSeconds rounds up, because the SDK treats zero as its own default.
-func sdkSeconds(limit time.Duration) int {
-	return max(1, int((limit+time.Second-1)/time.Second))
-}
+type sdkAccount struct{ base, token string }
 
 var _ schemas.Account = sdkAccount{}
 
@@ -48,7 +40,7 @@ func (a sdkAccount) GetConfigForProvider(provider schemas.ModelProvider) (*schem
 		return nil, errProtocol
 	}
 	return &schemas.ProviderConfig{
-		NetworkConfig:            schemas.NetworkConfig{BaseURL: a.base, DefaultRequestTimeoutInSeconds: max(1, a.seconds), MaxRetries: 0, MaxConnsPerHost: 1},
+		NetworkConfig:            schemas.NetworkConfig{BaseURL: a.base, DefaultRequestTimeoutInSeconds: 60, MaxRetries: 0, MaxConnsPerHost: 1},
 		ConcurrencyAndBufferSize: schemas.ConcurrencyAndBufferSize{Concurrency: 1, BufferSize: 1},
 		CustomProviderConfig:     &schemas.CustomProviderConfig{BaseProviderType: schemas.OpenAI},
 		Logger:                   bifrost.NewNoOpLogger(),
@@ -74,16 +66,15 @@ type wireResult struct {
 // No client-controlled URL, headers or bytes are forwarded from the listener.
 // Retain the original response so validation can detect missing fields and
 // private model IDs are never rewritten by Bifrost's provider-prefix parser.
-// limit bounds the whole exchange, including the SDK's own client timeout.
-func sdkRequest(ctx context.Context, op, model string, payload []byte, limit time.Duration, send func(context.Context) wireResult) wireResult {
+func sdkRequest(ctx context.Context, op, model string, payload []byte, send func(context.Context) wireResult) wireResult {
 	failed := wireResult{err: errProtocol}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return failed
 	}
-	account := sdkAccount{base: "http://" + listener.Addr().String(), token: rand.Text(), seconds: sdkSeconds(limit)}
+	account := sdkAccount{base: "http://" + listener.Addr().String(), token: rand.Text()}
 	method := http.MethodPost
 	if op == opList {
 		method = http.MethodGet
@@ -120,30 +111,18 @@ func sdkRequest(ctx context.Context, op, model string, payload []byte, limit tim
 	bc, stop := schemas.NewBifrostContextWithCancel(ctx)
 	defer stop()
 	valid := invokeSDK(bc, client, op, model, payload)
-	accept := func(res wireResult) wireResult {
+	select {
+	case res := <-results:
 		if !valid && res.status == http.StatusOK && res.err == nil {
 			return failed
 		}
 		return res
-	}
-	select {
-	case res := <-results:
-		return accept(res)
 	default:
-	}
-	if used.Load() {
-		// The SDK can give up a moment before the deadline it was handed.
-		// The relay's send is still bound to ctx and reports the real cause.
-		select {
-		case res := <-results:
-			return accept(res)
-		case <-ctx.Done():
+		if ctx.Err() != nil {
+			return wireResult{err: ctx.Err()}
 		}
+		return failed
 	}
-	if ctx.Err() != nil {
-		return wireResult{err: ctx.Err()}
-	}
-	return failed
 }
 
 func invokeSDK(ctx *schemas.BifrostContext, client *bifrost.Bifrost, op, model string, body []byte) bool {

@@ -51,10 +51,6 @@ func (b Binding) FlowID() string {
 	p.Name, p.Daily, p.ReviewSelected = " ", 0, false
 	fields := slices.Clone(b.data)
 	slices.Sort(fields)
-	if b.feature == FeatureEnrichDefault {
-		// The default's approval covers exactly the stages that follow it.
-		return digest([]any{b.scope.Group, b.feature, b.connection.ID, b.grant.destination(), p, fields, b.inherits})
-	}
 	return digest([]any{b.scope.Group, b.feature, b.connection.ID, b.grant.destination(), p, fields})
 }
 
@@ -94,15 +90,11 @@ func (b Binding) ready(ctx context.Context, q reader) error {
 func (rt route) verifyEvidence(ctx context.Context, q reader) error {
 	b := Binding{route: rt}
 	r, _ := requirement(b.feature)
-	enrich := enrichFeature(b.feature)
-	if enrich && b.connection.Timeout < EnrichTimeout {
-		return ErrConnectionTimeout
-	}
 	e, err := b.evidence(ctx, q)
 	if err != nil {
 		return err
 	}
-	if e.Status != supportedStatus || e.Dimensions != b.profile.Dimensions || enrich && e.Timeout < EnrichTimeout {
+	if e.Status != supportedStatus || e.Dimensions != b.profile.Dimensions {
 		return ErrProbe
 	}
 	for _, signal := range r.Required {
@@ -110,9 +102,7 @@ func (rt route) verifyEvidence(ctx context.Context, q reader) error {
 			return ErrProbe
 		}
 	}
-	// An enrichment feature needs proof of vision only where it may see photos.
-	vision := b.profile.Vision && (!enrich || slices.Contains(r.Data, FeaturePhotos))
-	if vision && !slices.Contains(e.Signals, signalVision) || b.profile.CrossModal && !slices.Contains(e.Signals, opCrossModal) || b.profile.Joint && !slices.Contains(e.Signals, opJoint) {
+	if b.profile.Vision && !slices.Contains(e.Signals, "vision") || b.profile.CrossModal && !slices.Contains(e.Signals, opCrossModal) || b.profile.Joint && !slices.Contains(e.Signals, opJoint) {
 		return ErrProbe
 	}
 	return nil
@@ -133,22 +123,7 @@ func (b Binding) validData() bool {
 	case FeatureOdometer:
 		return b.Allows(FeaturePhotos)
 	}
-	return enrichFeature(b.feature) && b.validEnrichData(b.feature)
-}
-
-// validEnrichData checks the classes against one stage's row, which may be
-// narrower than the feature the binding was approved for.
-func (b Binding) validEnrichData(feature string) bool {
-	r, ok := requirement(feature)
-	if !ok || !b.Allows("name") || b.Allows(FeaturePhotos) && !b.profile.Vision {
-		return false
-	}
-	for _, class := range b.data {
-		if !slices.Contains(r.Data, class) {
-			return false
-		}
-	}
-	return true
+	return false
 }
 
 // ErrProbe indicates that no valid synthetic evidence covers this route.
@@ -210,7 +185,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	for _, req := range Requirements() {
 		f := req.Feature
 		a := s.Assignments[f]
-		if !rt.planFeature(&plan, st, s, f) {
+		if !rt.planFeature(&plan, st, f, a) {
 			continue
 		}
 		if !rt.available(f) {
@@ -374,13 +349,10 @@ func (plan *Impact) indexChange(b Binding, s Settings, st State) {
 	}
 }
 
-// planFeature reports whether the feature has flows of its own to review. A
-// stage that follows the enrichment default has none: it is covered by the
-// default's flows, and is only reported when it stops working.
-func (rt *Runtime) planFeature(plan *Impact, st State, s Settings, f string) bool {
-	a, active := s.Assignments[f], st.Active.Assignments[f]
+func (rt *Runtime) planFeature(plan *Impact, st State, f string, a Assignment) bool {
+	active := st.Active.Assignments[f]
 	if a.Mode != ModeAssigned {
-		if !s.effective(f) && (st.Active.effective(f) || st.ActiveRevision == 0 && rt.hasLegacy(f)) {
+		if active.Mode == ModeAssigned || st.ActiveRevision == 0 && rt.hasLegacy(f) {
 			plan.Disabled = append(plan.Disabled, f)
 		}
 		return false
