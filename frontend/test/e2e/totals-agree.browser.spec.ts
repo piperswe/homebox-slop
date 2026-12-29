@@ -142,6 +142,8 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
   for (const [shown, hidden] of [
     ["name", "assetId"],
     ["assetId", "name"],
+    // Nothing left that links to the shelf, so its name comes back.
+    ["location", "name"],
   ]) {
     await page.evaluate(
       ([shown, hidden]) => {

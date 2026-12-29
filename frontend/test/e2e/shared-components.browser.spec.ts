@@ -241,11 +241,12 @@ test("deleting from an outdated link names what the entry is now", async ({ page
     expect(created.ok()).toBeTruthy();
     ids.push((await created.json()).id);
     const [locationId, itemId] = ids;
-    for (const [path, title, message] of [
-      [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept"],
-      [`/location/${itemId}`, "Delete Item", "delete this item"],
+    for (const [path, title, message, value] of [
+      [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept", null],
+      [`/location/${itemId}`, "Delete Item", "delete this item", "Value, including sub-items:"],
     ] as const) {
       await page.goto(path);
+      if (value) await expect(page.getByText(value)).toBeVisible();
       const remove = page.getByRole("main").getByRole("button", { name: "Delete", exact: true });
       const more = page.getByRole("main").getByRole("button", { name: "More actions", exact: true });
       await expect(remove.or(more).first()).toBeVisible();

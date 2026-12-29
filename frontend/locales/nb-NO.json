@@ -2916,6 +2916,7 @@
         "estimated_market_value_justification": "Begrunnelse for verdsettelsen",
         "quantity": "Antall",
         "query_id": "Søker etter Asset-ID { id }",
+        "value_with_sub": "Verdi, inkludert underobjekter",
         "receipt": "Kvittering",
         "receipts": "Kvitteringer",
         "remove_field_filter": "Fjern filteret {name}",

@@ -269,7 +269,8 @@ describe("restored entity types", () => {
     for (const spelling of [id, id.toUpperCase(), compact, compact.toUpperCase(), `{${id}}`, `urn:uuid:${id}`]) {
       expect(restoredTypes([spelling, id], [type], "Deleted type")).toEqual([type]);
     }
-    for (const broken of [`x${id}y`, id.slice(0, -2) + "zz", "gone"]) {
+    const mixed = [`{urn:uuid:${id}}`, `urn:uuid:{${id}}`, `urn:uuid:${compact}`, `{${compact}}`, `{${id}`];
+    for (const broken of [`x${id}y`, id.slice(0, -2) + "zz", "gone", ...mixed]) {
       expect(restoredTypes([broken], [type], "Deleted type")).toEqual([{ id: broken, name: "Deleted type" }]);
     }
   });

@@ -3452,6 +3452,7 @@
         "estimated_market_value_justification": "Valuation Justification",
         "quantity": "Quantity",
         "query_id": "Querying Asset ID Number: { id }",
+        "value_with_sub": "Value, including sub-items",
         "receipt": "Receipt",
         "receipts": "Receipts",
         "remove_field_filter": "Remove filter {name}",

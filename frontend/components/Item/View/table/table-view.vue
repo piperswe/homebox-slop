@@ -5,6 +5,7 @@
   import DataTableExpandedRow from "./data-table-expanded-row.vue";
   import { FlexRender, type Column, type ColumnDef, type Table as TableType } from "@tanstack/vue-table";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
+  import { UNLINKED_COLUMNS } from "~/lib/item-table-preferences";
 
   const props = defineProps<{
     table: TableType<EntitySummary>;
@@ -12,8 +13,6 @@
     loading?: boolean;
     itemHref?: (item: EntitySummary) => string;
   }>();
-
-  const UNLINKED_COLUMNS = ["select", "actions", "location"];
 
   // Every linked cell of a row points to the same page. Only one of them (the
   // name, or the first visible linked column if name is hidden) is exposed to

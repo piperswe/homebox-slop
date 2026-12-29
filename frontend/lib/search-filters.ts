@@ -103,11 +103,11 @@ export function searchedTypeIds(search: { chosen: Named[]; all: Named[]; query: 
 
 /** One spelling for the ways the server accepts an ID; anything else is left as it is. */
 function canonicalId(id: string): string {
-  const match =
-    /^(?:urn:uuid:)?([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})$/i.exec(
-      id.replace(/^\{(.*)\}$/, "$1")
-    ) ?? /^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/i.exec(id);
-  return match ? match.slice(1).join("-").toLowerCase() : id;
+  const hyphenated =
+    /^\{(.{36})\}$/.exec(id)?.[1] ??
+    /^urn:uuid:(.{36})$/i.exec(id)?.[1] ??
+    (id.length === 32 ? id.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-") : id);
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(hyphenated) ? hyphenated.toLowerCase() : id;
 }
 
 /**

@@ -97,13 +97,14 @@
 
   const confirm = useConfirm();
 
+  // An old location link still opens an entity that has since become an item.
+  const isItem = computed(() => location.value?.entityType?.isLocation === false);
+
   async function confirmDelete() {
     const target = pageContext.capture(locationId.value);
-    // An old location link still opens an entity that has since become an item.
-    const isItem = location.value?.entityType?.isLocation === false;
     const { isCanceled } = await confirm.open({
-      title: t(isItem ? "components.item.view.table.dropdown.delete_item" : "confirm.delete_location"),
-      message: t(isItem ? "items.delete_item_confirm" : "confirm.delete_location_message"),
+      title: t(isItem.value ? "components.item.view.table.dropdown.delete_item" : "confirm.delete_location"),
+      message: t(isItem.value ? "items.delete_item_confirm" : "confirm.delete_location_message"),
       tone: "destructive",
     });
     if (isCanceled || !target.current() || location.value?.id !== target.id) return;
@@ -295,7 +296,7 @@
   const showDirectValue = computed(() => {
     const direct = items.value?.totalPrice;
     const all = location.value?.totalPrice;
-    if (direct == null || !items.value?.items.length) return false;
+    if (isItem.value || direct == null || !items.value?.items.length) return false;
     return all == null || money.value(direct) !== money.value(all);
   });
 
@@ -357,7 +358,7 @@
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
                 <h1 class="text-2xl">{{ location.name }}</h1>
                 <Badge v-if="location.totalPrice != null" variant="secondary">
-                  {{ $t("locations.value_with_sub") }}:
+                  {{ $t(isItem ? "items.value_with_sub" : "locations.value_with_sub") }}:
                   <Currency :amount="location.totalPrice" />
                 </Badge>
               </div>
