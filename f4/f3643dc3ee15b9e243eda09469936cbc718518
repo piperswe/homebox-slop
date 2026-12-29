@@ -1,0 +1,105 @@
+frontend/pages/collection/index/notifiers.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,13,164,171-180,182
+frontend/components/global/ListControls.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 31
+frontend/components/Maintenance/ItemPicker.vue
+  s_116e6ad612fba9::t_355d09ca98b8ec 1-29
+frontend/pages/locations.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 4,7,14-15,27,159-166,173-229
+frontend/pages/tags.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 4,6,12-13,29,171-178,185-222
+frontend/pages/diagnostics.vue
+  s_116e6ad612fba9::t_6190f8b112be5a 2-5,13,19-24,29-30,71-77,79-80
+frontend/pages/reports/search-index.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,87-91,93
+frontend/components/Maintenance/EditModal.vue
+  s_116e6ad612fba9::t_355d09ca98b8ec 11-12,14-15,63,80,215,232
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 13,16
+frontend/pages/attachment-search.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 9,94-97
+frontend/lib/camera/handoff.ts
+  s_116e6ad612fba9::t_6190f8b112be5a 8,58
+frontend/pages/collection/index/settings.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,207
+frontend/pages/box-finder.vue
+  s_116e6ad612fba9::t_df141cd2eaa83c 14
+  s_116e6ad612fba9::t_6190f8b112be5a 3,15-26,121,130-131,145,307-312,330-331,334,337
+frontend/composables/use-box-camera.ts
+  s_116e6ad612fba9::t_6190f8b112be5a 58,63-66,230
+frontend/pages/value.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,192-194
+frontend/pages/maintenance.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,5-8,13,15-24,37-44,46
+frontend/pages/garage/index.vue
+  s_116e6ad612fba9::t_abc6c48278eb01 5-7,18,231-240,244,357
+frontend/components/App/ScannerModal.vue
+  s_116e6ad612fba9::t_6190f8b112be5a 167,300,370,434
+frontend/pages/search.vue
+  s_116e6ad612fba9::t_e540b313b2e569 283,285,290
+  s_116e6ad612fba9::t_588d4650b9f3e6 270-279
+  s_116e6ad612fba9::t_458cdfdb7e5fd6 287-288
+  s_116e6ad612fba9::t_355d09ca98b8ec 21,282,289,1009-1016,1018-1019,1063
+  s_116e6ad612fba9::t_6190f8b112be5a 1060
+frontend/pages/collection/index/members.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,25
+frontend/pages/label-templates/batch.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,467-472
+frontend/pages/reports/label-generator.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,150-155
+frontend/pages/label-templates/index.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,6,114-118,121,127,131-136,138,143,146-147
+frontend/pages/collection/index/tools.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 5,218
+frontend/pages/collection/index/entity-types.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,340-347
+frontend/components/Maintenance/ListView.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 140
+frontend/composables/use-box-camera.test.ts
+  s_116e6ad612fba9::t_449a49449ee1ee 108-124
+frontend/pages/collection/index.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 4,13,19,35-44,214-233,235,237-249,251-256
+frontend/pages/quick-add.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,57-58,60-72
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  s_116e6ad612fba9::t_6190f8b112be5a 10,63
+frontend/pages/label-templates/queue.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,269-288
+frontend/pages/warranties.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,70
+frontend/components/ui/dialog-provider/utils.ts
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 123-124
+frontend/pages/home/index.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,47
+frontend/pages/collection/index/attachment-categories.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,77
+frontend/pages/profile.vue
+  s_116e6ad612fba9::t_355d09ca98b8ec 26,540-543
+frontend/pages/templates.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,44-51
+frontend/pages/cables.vue
+  s_116e6ad612fba9::t_abc6c48278eb01 3-5,162-204,207-210,218-220,226-233,692
+frontend/pages/insurance.vue
+  s_116e6ad612fba9::t_bcc8b6aa1851d9 3,64-66
+frontend/components/QuickAdd/Capture.vue
+  s_116e6ad612fba9::t_6190f8b112be5a 118,137,231
+frontend/pages/collection/index/invites.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,181-188
+frontend/pages/collection/index/ai.vue
+  s_116e6ad612fba9::t_800e1b8b1f7291 3,488-492,494-498
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4f3643dc3ee15b9e243eda09469936cbc718518",
+  "prompts": {},
+  "sessions": {
+    "s_116e6ad612fba9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d562ec8-8e3f-4e96-9c97-62cf8ea9376c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
