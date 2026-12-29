@@ -108,19 +108,28 @@ func activeCableLinks(ctx context.Context, db *ent.Client, gid, id uuid.UUID) ([
 	return db.CableLink.Query().Where(cablelink.GroupID(gid), cablelink.DisconnectedAtIsNil(), cablelink.Or(cablelink.ConfigurationIDIn(configs...), cablelink.PortIDIn(ports...), cablelink.EndpointIDIn(ends...))).Order(ent.Asc(cablelink.FieldID)).All(ctx)
 }
 
-func cableDeletion(id uuid.UUID, links []*ent.CableLink) *CableDeletion {
+func cableDeletion(ctx context.Context, db *ent.Client, gid, id uuid.UUID, links []*ent.CableLink) (*CableDeletion, error) {
 	if len(links) == 0 {
-		return nil
+		return nil, nil
 	}
-	preview := new(CableDeletion)
+	catalog, err := cableCatalog(ctx, db, gid)
+	if err != nil {
+		return nil, err
+	}
+	preview := &CableDeletion{Confirmation: cableConfirmation(id, links)}
+	for _, link := range links {
+		preview.Connections = append(preview.Connections, catalog.DescribeConnection(link.Snapshot))
+	}
+	return preview, nil
+}
+
+func cableConfirmation(id uuid.UUID, links []*ent.CableLink) string {
 	h := sha256.New()
 	_, _ = fmt.Fprintln(h, id)
 	for _, link := range links {
-		preview.Connections = append(preview.Connections, link.Snapshot)
 		_, _ = fmt.Fprintln(h, link.ID, link.Revision)
 	}
-	preview.Confirmation = fmt.Sprintf("%x", h.Sum(nil))
-	return preview
+	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
 // A nil confirmation means the item is leaving service but is not being deleted.
@@ -138,7 +147,7 @@ func disconnectCables(ctx context.Context, db *ent.Client, gid, id uuid.UUID, co
 	if err := cableAccess(ctx, db, gid, true); err != nil {
 		return err
 	}
-	if confirmation != nil && *confirmation != cableDeletion(id, links).Confirmation {
+	if confirmation != nil && *confirmation != cableConfirmation(id, links) {
 		return ErrCableLinks
 	}
 	ids := make([]uuid.UUID, 0, len(links))

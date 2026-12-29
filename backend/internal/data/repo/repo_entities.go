@@ -2075,7 +2075,10 @@ func (r *EntityRepository) DeletionPreview(ctx context.Context, gid, id uuid.UUI
 			return result, err
 		}
 	}
-	result.Cables = cableDeletion(id, links)
+	result.Cables, err = cableDeletion(ctx, r.db, gid, id, links)
+	if err != nil {
+		return result, err
+	}
 	result.CableEvidenceInUse, err = externalCableEvidence(ctx, r.db, gid, id)
 	if err != nil {
 		return result, err
