@@ -543,7 +543,7 @@
           <div v-if="row.kind === 'disposition'" class="space-y-1 text-sm">
             <p class="font-medium">
               {{ dispositionLabel(row.dispositionKind) }} ·
-              {{ fmtDate(row.date) || t("ownership.disposition.dates.unknown") }}
+              {{ fmtWrittenDate(row.date) || t("ownership.disposition.dates.unknown") }}
             </p>
             <p>
               {{ t("ownership.disposition.proceeds_input", { currency: currency.toUpperCase() }) }}:
@@ -563,7 +563,7 @@
             </template>
           </div>
           <p v-else-if="!row.selected" class="break-words text-sm">
-            {{ [fmtDate(row.date), row.value, row.unit, row.title].filter(Boolean).join(" · ") }}
+            {{ [fmtWrittenDate(row.date), row.value, row.unit, row.title].filter(Boolean).join(" · ") }}
           </p>
           <div v-else class="grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1"

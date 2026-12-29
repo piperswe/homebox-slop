@@ -414,7 +414,7 @@ test("Back returns to the warranties of a vehicle", async ({ page, request }) =>
 
 test("reversing a cut shows the price that goes back to an empty spool", async ({ page, request }) => {
   const headers = await signIn(page, request);
-  const id = await create(request, headers, { name: "Wire spool" }, { purchasePrice: 10 });
+  const id = await create(request, headers, { name: "Wire spool" }, { purchasePrice: 10, estimatedMarketValue: 100 });
   const url = `/api/v1/entities/${id}`;
   const send = async (path: string, data: object) => {
     const response = await request.fetch(url + path, {
@@ -463,4 +463,5 @@ test("reversing a cut shows the price that goes back to an empty spool", async (
   await page.getByLabel("Reason for reversal").fill("Never cut");
   await page.getByRole("button", { name: "Preview reversal" }).click();
   await expect(page.getByText(/Purchase price · lead \$0\.00 · spool \$10\.00/)).toBeVisible();
+  await expect(page.getByText(/Market value · lead — · spool \$100\.00/)).toBeVisible();
 });

@@ -398,8 +398,8 @@ test("a test shows what a request cost, who answered and why it failed", async (
       outputTokens: 4,
       costMicros: 0,
       estimatedMicros: 0,
-      unknownCost: 1,
-      unsettled: 0,
+      unknownCost: 0,
+      unsettled: 1,
     },
   ];
   const line = await run({});

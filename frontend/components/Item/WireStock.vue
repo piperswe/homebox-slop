@@ -236,7 +236,7 @@
             {{ amount(pending.plan.output.purchaseKnown ? pending.plan.output.purchase : null) }} · spool
             {{ amount(pending.plan.spool.purchaseKnown ? pending.plan.spool.purchase : null) }}
           </p>
-          <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
+          <p v-if="pending.plan.output.market != null || pending.plan.spool.market != null">
             Market value · lead {{ amount(pending.plan.output.market) }} · spool
             {{ amount(pending.plan.spool.market) }}
           </p>

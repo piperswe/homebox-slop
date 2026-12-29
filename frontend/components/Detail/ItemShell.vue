@@ -1804,7 +1804,6 @@
             :key="stockGeneration"
             :revision="cableData.detail.revision"
             :item-id="item.id"
-            :price-known="purchasePrice != null"
             :readonly="context?.cableAccess !== 'write'"
             @observed="testChanged"
             @changed="stockChanged"

@@ -469,7 +469,9 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
       file: {
         name: "previous-owner.csv",
         mimeType: "text/csv",
-        buffer: Buffer.from("kind,date,title\nhistory,2025-01-01,Original maintenance\n"),
+        buffer: Buffer.from(
+          "kind,date,title\nhistory,2025-01-01,Original maintenance\nhistory,03/04/2026,Oil change\n"
+        ),
       },
     },
   });
@@ -498,6 +500,8 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
     "href",
     new RegExp(`/entities/${owner.id}/attachments/${original.id}.*garageEvidence=true`)
   );
+  await expect(panel.getByText("Jan 1, 2025 · Original maintenance", { exact: true })).toBeVisible();
+  await expect(panel.getByText("03/04/2026 · Oil change", { exact: true })).toBeVisible();
   await panel.getByRole("checkbox", { name: "Import CSV line 2" }).check();
   await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await panel.getByRole("button", { name: "Confirm selected records" }).click();

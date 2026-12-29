@@ -46,7 +46,8 @@ export function formatMoney(amount: MoneyAmount, currency: string, locale?: stri
     const [, sign, whole, written = ""] = exact;
     const fraction = written.padEnd(digits, "0");
     const digit = new Intl.NumberFormat(lang, { useGrouping: false });
-    text = format(fraction.length)
+    // Intl allows only so many decimals. The digits themselves are put in below.
+    text = format(Math.min(fraction.length, 20))
       .formatToParts(sign && !Number(whole) ? -0 : BigInt(sign + whole!))
       .map(part => (part.type === "fraction" ? fraction.replace(/\d/g, d => digit.format(Number(d))) : part.value))
       .join("");

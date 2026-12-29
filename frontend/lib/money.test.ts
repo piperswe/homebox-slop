@@ -46,6 +46,7 @@ describe("formatMoney", () => {
     expect(formatMoney("-0.50", "USD", "en-US")).toBe("-$0.50");
     expect(formatMoney("3.5", "USD", "en-US")).toBe("$3.50");
     expect(formatMoney("12.5", "EGP", "ar-EG")).toContain("١٢٫٥٠");
+    expect(formatMoney("1." + "7".repeat(101), "EUR", "de-DE")).toBe("1," + "7".repeat(101) + "\u00a0€");
     // Go writes a very small number this way.
     expect(formatMoney("1e-7", "USD", "en-US")).toBe("$0.00");
   });
