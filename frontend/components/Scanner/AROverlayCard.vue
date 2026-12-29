@@ -27,10 +27,10 @@
           {{ t("scanner_ar.qty") }}: {{ entity.item.quantity }}
         </span>
       </div>
-      <span v-if="entity.item.purchasePrice" class="text-xs text-muted-foreground">
+      <span v-if="formattedPrice" class="text-xs text-muted-foreground">
         {{ formattedPrice }}
       </span>
-      <span v-if="entity.item.estimatedMarketValue != null" class="text-xs text-muted-foreground">
+      <span v-if="formattedEstimatedMarketValue" class="text-xs text-muted-foreground">
         {{ t("items.estimated_market_value") }}: {{ formattedEstimatedMarketValue }}
       </span>
       <!-- Child items -->
@@ -63,7 +63,7 @@
           {{ t("scanner_ar.children", { count: entity.location.children.length }) }}
         </span>
       </div>
-      <span v-if="entity.location.totalPrice" class="text-xs text-muted-foreground">
+      <span v-if="formattedTotalPrice" class="text-xs text-muted-foreground">
         {{ formattedTotalPrice }}
       </span>
       <!-- Items in location -->
@@ -127,6 +127,7 @@
   import { useI18n } from "vue-i18n";
   import type { EntityData, Pose3D, Point2D } from "@/composables/use-barcode-detector";
   import { solveHomography, homographyToMatrix3d, isConvexQuad } from "@/composables/use-barcode-detector";
+  import { knownAmount } from "~~/lib/money";
   import { isLinearFormat } from "~~/lib/scan/classify";
   import { Badge } from "@/components/ui/badge";
   import { Skeleton } from "@/components/ui/skeleton";
@@ -278,7 +279,10 @@
     const item = props.entity?.item;
     const location = props.entity?.location;
 
-    if (!item?.purchasePrice && item?.estimatedMarketValue == null && !location?.totalPrice) {
+    const price = knownAmount(item?.purchasePrice, item?.purchasePriceKnown);
+    const total = knownAmount(location?.totalPrice, location?.totalPriceKnown);
+
+    if (price == null && item?.estimatedMarketValue == null && total == null) {
       formattedPrice.value = "";
       formattedEstimatedMarketValue.value = "";
       formattedTotalPrice.value = "";
@@ -289,10 +293,10 @@
       currencyFormatter = await useFormatCurrency();
     }
 
-    formattedPrice.value = item?.purchasePrice ? currencyFormatter(item.purchasePrice) : "";
+    formattedPrice.value = price != null ? currencyFormatter(price) : "";
     formattedEstimatedMarketValue.value =
       item?.estimatedMarketValue != null ? currencyFormatter(item.estimatedMarketValue) : "";
-    formattedTotalPrice.value = location?.totalPrice ? currencyFormatter(location.totalPrice) : "";
+    formattedTotalPrice.value = total != null ? currencyFormatter(total) : "";
   });
 
   function handleClick() {

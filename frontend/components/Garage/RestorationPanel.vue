@@ -17,7 +17,7 @@
     RestorationTaskView,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
-  import { decimalAmount, formattedServiceAmount, minorUnits } from "~/lib/garage-service";
+  import { decimalAmount, minorUnits } from "~/lib/garage-service";
   import { utf8Length } from "~/lib/utils";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; currency: string }>();
@@ -79,7 +79,7 @@
     const precision = exponent(currency);
     return precision === undefined
       ? t("garage.issues.currency_unavailable", { currency })
-      : formattedServiceAmount(value, precision, currency, locale.value);
+      : fmtMinorMoney(value, precision, currency);
   }
 
   function scopeIsCurrent(user: typeof session.value) {

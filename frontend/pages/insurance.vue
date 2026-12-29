@@ -7,7 +7,7 @@
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import { type InsuranceFilters, filterInsurance, insuranceSummary } from "~~/lib/overview/insurance";
+  import { type InsuranceFilters, coverageValue, filterInsurance, insuranceSummary } from "~~/lib/overview/insurance";
 
   const { t } = useI18n();
 
@@ -123,7 +123,7 @@
           <template #default="{ row }">
             <span class="min-w-0 grow break-words font-medium">{{ row.name }}</span>
             <span class="flex shrink-0 flex-col items-end gap-1">
-              <span v-if="row.value" class="text-sm tabular-nums">{{ money(row.value) }}</span>
+              <span class="text-sm tabular-nums">{{ money(coverageValue(row)) }}</span>
               <Badge :variant="row.insured ? 'default' : 'outline'">
                 {{ row.insured ? $t("global.insured") : $t("insurance.not_insured") }}
               </Badge>

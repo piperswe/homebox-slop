@@ -46,6 +46,7 @@
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
+  import { knownAmount, type MoneyAmount } from "~~/lib/money";
   import { canonicalRecordId, isEntityRecord, isRefusal } from "~~/lib/record-state";
 
   definePageMeta({
@@ -320,16 +321,16 @@
   // The header's value includes the locations below this one. What is directly in
   // it is worth a second figure only when that reads differently. A listing kept
   // for offline use from an older version has no total.
-  const money = shallowRef<(value: number) => string>(value => String(value));
+  const money = shallowRef<(value: MoneyAmount) => string>(value => String(value));
   void useFormatCurrency().then(
     format => (money.value = format),
     () => {}
   );
+  const totalValue = computed(() => knownAmount(location.value?.totalPrice, location.value?.totalPriceKnown));
+  const directValue = computed(() => knownAmount(items.value?.totalPrice, items.value?.totalPriceKnown));
   const showDirectValue = computed(() => {
-    const direct = items.value?.totalPrice;
-    const all = location.value?.totalPrice;
-    if (isItem.value || direct == null || !items.value?.items.length) return false;
-    return all == null || money.value(direct) !== money.value(all);
+    if (isItem.value || items.value?.totalPrice == null || !items.value.items.length) return false;
+    return money.value(directValue.value) !== money.value(totalValue.value);
   });
 
   const detailTabs = computed(() => {
@@ -388,9 +389,9 @@
             </BreadcrumbList>
           </Breadcrumb>
         </template>
-        <Badge v-if="location.totalPrice != null" variant="secondary">
+        <Badge v-if="totalValue != null" variant="secondary">
           {{ $t(isItem ? "items.value_with_sub" : "locations.value_with_sub") }}:
-          <Currency :amount="location.totalPrice" />
+          <Currency :amount="totalValue" />
         </Badge>
         <template #description>
           <div class="flex flex-wrap gap-1 text-xs">
@@ -475,7 +476,7 @@
           <!-- Items in this location -->
           <section v-if="items && !itemListFailed">
             <p v-if="showDirectValue" class="mb-2 text-sm text-muted-foreground">
-              {{ $t("locations.value_direct") }}: <Currency :amount="items.totalPrice ?? 0" />
+              {{ $t("locations.value_direct") }}: <Currency :amount="directValue" />
             </p>
             <ItemViewSelectable :items="items.items" @refresh="refreshContents" />
           </section>

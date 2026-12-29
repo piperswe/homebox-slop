@@ -4,6 +4,7 @@
   import { Button } from "~/components/ui/button";
   import { Checkbox } from "~/components/ui/checkbox";
   import { proposeProfile } from "~/lib/cable-transfer";
+  import { knownAmount } from "~/lib/money";
   import CableBatchForm from "./CableBatchForm.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
   import CableConnectorPicker from "./CableConnectorPicker.vue";
@@ -33,6 +34,7 @@
     emit("refresh");
     void load();
   }
+  const money = useMoney();
   const props = defineProps<{
     item: EntityOut;
     embedded?: boolean;
@@ -299,6 +301,7 @@
             v-if="saved.profile.kind === 'bulk_wire_spool'"
             :revision="saved.revision"
             :item-id="item.id"
+            :price-known="item.purchasePriceKnown || !!item.purchasePrice"
             @observed="observe"
             @changed="refreshItemAndProfile"
           />
@@ -310,7 +313,7 @@
               $t("cables.ui.item_summary", {
                 name: item.name,
                 count: item.quantity,
-                price: item.purchasePrice,
+                price: money(knownAmount(item.purchasePrice, item.purchasePriceKnown)),
               })
             }}
           </p>

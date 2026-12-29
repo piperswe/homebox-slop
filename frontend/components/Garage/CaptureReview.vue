@@ -533,7 +533,9 @@
             <p>
               {{ t("ownership.disposition.proceeds_input", { currency: currency.toUpperCase() }) }}:
               {{
-                row.proceedsMinor == null ? t("ownership.missing_amount") : decimalAmount(row.proceedsMinor, exponent)
+                row.proceedsMinor == null
+                  ? t("ownership.missing_amount")
+                  : fmtMinorMoney(row.proceedsMinor, exponent, currency)
               }}
             </p>
             <p v-if="row.notes" class="whitespace-pre-wrap break-words">{{ row.notes }}</p>
@@ -835,6 +837,7 @@
           :day="date"
           :price-lines="recordCost"
           :price-exponent="exponent"
+          :price-currency="currency"
           :operations="operations"
           :historical="service === 'history'"
         />

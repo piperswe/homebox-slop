@@ -1,10 +1,11 @@
 <script setup lang="ts">
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+  import type { MoneyAmount } from "~~/lib/money";
   import type { ValueSnapshot } from "~~/lib/api/types/data-contracts";
 
   const props = defineProps<{
     history: ValueSnapshot[];
-    money: (value: number) => string;
+    money: (value: MoneyAmount) => string;
   }>();
 
   // Points are kept as they were recorded, so ones from different rules can
@@ -50,11 +51,11 @@
             </TableCell>
             <TableCell class="whitespace-nowrap text-right tabular-nums">{{ money(point.total) }}</TableCell>
             <TableCell class="whitespace-nowrap text-right tabular-nums">
-              {{ point.estimated != null ? money(point.estimated) : "—" }}
+              {{ money(point.estimated) }}
             </TableCell>
             <TableCell class="whitespace-nowrap text-right tabular-nums">{{ point.itemCount }}</TableCell>
             <TableCell class="whitespace-nowrap text-right tabular-nums">
-              {{ point.household != null ? money(point.household) : "—" }}
+              {{ money(point.household) }}
             </TableCell>
           </TableRow>
         </TableBody>

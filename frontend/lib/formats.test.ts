@@ -32,3 +32,9 @@ it("formats dates in one place", () => {
     "lib/datelib/formatDate.ts": 1,
   });
 });
+
+// Write money with <Currency>, fmtMoney or fmtMinorMoney. They print a dash for an amount that is not known.
+it("formats money in one place", () => {
+  expect(uses(/style: "currency"/g)).toEqual({ "lib/money.ts": 2 });
+  expect(uses(/(?::amount="|[mM]oney\()[^"\n)]*(?:\?\?|\|\|) 0\b/g)).toEqual({});
+});

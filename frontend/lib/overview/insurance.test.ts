@@ -39,7 +39,13 @@ describe("insuranceSummary", () => {
   });
 
   test("is all zero with no items", () => {
-    expect(insuranceSummary([]).percentInsured).toBe(0);
+    expect(insuranceSummary([])).toMatchObject({ percentInsured: 0, totalValue: 0 });
+  });
+
+  test("does not know the total of items that have no known value", () => {
+    const [, , mug] = items;
+    expect(insuranceSummary([mug!])).toMatchObject({ totalValue: null, insuredValue: 0, uninsuredValue: null });
+    expect(insuranceSummary([{ ...mug!, valueKnown: true }]).totalValue).toBe(0);
   });
 });
 

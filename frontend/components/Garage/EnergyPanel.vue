@@ -11,7 +11,7 @@
     type GarageEnergyInterval,
   } from "~/lib/api/types/data-contracts";
   import type { QueryValue } from "~/lib/api/base/urls";
-  import { formatEnergyAmount, formatEnergyDecimal } from "~/lib/garage-energy";
+  import { formatEnergyDecimal } from "~/lib/garage-energy";
 
   const props = defineProps<{ itemId: string }>();
   const emit = defineEmits<{ changed: [] }>();
@@ -304,7 +304,7 @@
         </p>
         <ul v-if="trend.costs.length" class="flex flex-wrap gap-2 text-sm" :aria-label="$t('garage.energy.spending')">
           <li v-for="cost in trend.costs" :key="cost.currency" class="rounded-md border px-2 py-1">
-            {{ $t("garage.energy.spent", { cost: formatEnergyAmount(cost.total, cost.currency, locale) }) }}
+            {{ $t("garage.energy.spent", { cost: fmtMoney(cost.total, cost.currency) }) }}
           </li>
         </ul>
         <p v-if="trend.missingPriceCount" class="text-sm text-muted-foreground">
@@ -360,7 +360,7 @@
                 {{
                   record.expense.amount == null
                     ? $t("garage.energy.unknown_price")
-                    : formatEnergyAmount(record.expense.amount, record.expense.currency, locale)
+                    : fmtMoney(record.expense.amount, record.expense.currency)
                 }}
               </p>
               <p v-if="showStations && record.station" class="break-words">{{ record.station }}</p>

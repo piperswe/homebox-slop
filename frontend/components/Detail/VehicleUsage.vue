@@ -5,8 +5,6 @@
   import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
   import { vehicleLog } from "~/lib/vehicle-log";
   import { usageDecimal } from "~/lib/garage-usage";
-  import { formatEnergyAmount } from "~/lib/garage-energy";
-
   const props = defineProps<{ itemId: string; vehicleUnit: string; propulsion: string }>();
   const emit = defineEmits<{ reading: [id: string]; energy: [] }>();
   const meter = ref<InstanceType<typeof MeterPanel>>();
@@ -95,7 +93,7 @@
               {{ $t("garage.energy." + event.stream) }} · {{ usageDecimal(event.quantity, locale) }}
               {{ $t("garage.energy.units." + event.unit) }}
               <span v-if="event.expense.amount != null">
-                · {{ formatEnergyAmount(event.expense.amount, event.expense.currency, locale) }}</span
+                · {{ fmtMoney(event.expense.amount, event.expense.currency) }}</span
               >
             </button>
           </div>

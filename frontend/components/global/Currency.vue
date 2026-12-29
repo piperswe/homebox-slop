@@ -1,32 +1,17 @@
-<template>
-  <Suspense>
-    <template #default>
-      {{ formattedValue }}
-    </template>
-    <template #fallback> {{ $t("global.loading") }} </template>
-  </Suspense>
-</template>
+<template>{{ text }}</template>
 
 <script setup lang="ts">
-  import { computed, ref } from "vue";
+  import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { onReconnect } from "~/composables/use-connectivity";
-  import { fmtCurrency } from "~/composables/utils";
+  import type { MoneyAmount } from "~/lib/money";
+
+  /** An amount in the collection's currency. One that is not known shows as a dash. */
+  const props = defineProps<{ amount: MoneyAmount }>();
 
   const { t } = useI18n();
-
-  type Props = {
-    amount: string | number;
-  };
-
-  const props = defineProps<Props>();
-
-  type AsyncReturnType<T extends (...args: unknown[]) => unknown> = Awaited<ReturnType<T>>;
-
-  const fmt = ref<AsyncReturnType<typeof useFormatCurrency> | null>(null);
-
   const app = useNuxtApp();
-  const locale = getLocaleCode();
+  const format = shallowRef<(value: MoneyAmount) => string>();
   let disposed = false;
   let loading = false;
 
@@ -34,10 +19,10 @@
     if (loading || disposed) return;
     loading = true;
     try {
-      const format = await app.runWithContext(() => useFormatCurrency());
-      if (!disposed) fmt.value = value => app.runWithContext(() => format(value)) as string;
+      const loaded = await app.runWithContext(() => useFormatCurrency());
+      if (!disposed) format.value = value => app.runWithContext(() => loaded(value)) as string;
     } catch {
-      if (!disposed) fmt.value ??= value => fmtCurrency(value, "", locale);
+      if (!disposed) format.value ??= value => app.runWithContext(() => fmtMoney(value, "")) as string;
     } finally {
       loading = false;
     }
@@ -50,15 +35,5 @@
   });
   void loadFormatter();
 
-  const formattedValue = computed(() => {
-    if (!fmt.value) {
-      return t("global.loading");
-    }
-
-    if (!props.amount || props.amount === "0") {
-      return fmt.value(0);
-    }
-
-    return fmt.value(props.amount);
-  });
+  const text = computed(() => (format.value ? format.value(props.amount) : t("global.loading")));
 </script>

@@ -3,8 +3,9 @@ import { reactive } from "vue";
 /* eslint import/namespace: ['error', { allowComputed: true }] */
 import * as Locales from "date-fns/locale";
 import { calendarTime, formatClock, formatDateValue, parsePartialDate } from "~/lib/datelib/formatDate";
-import { fmtCurrency, fmtCurrencyAsync, validDate } from "./utils";
+import { loadCurrencyDecimals, validDate } from "./utils";
 import { formatLocale } from "~~/lib/format-locale";
+import { formatMinorMoney, formatMoney, type MoneyAmount } from "~~/lib/money";
 
 const cache = reactive({
   currency: "",
@@ -34,17 +35,33 @@ export async function useFormatCurrency() {
     }
   }
 
-  // Pre-load currency decimals for better formatting (optional, non-blocking)
-  if (cache.currency && cache.currency.trim() !== "") {
-    try {
-      await fmtCurrencyAsync(0, cache.currency, getLocaleCode());
-    } catch (error) {
-      // Silently swallow preload errors - formatter will still work, just without pre-cached decimals
-      console.debug("Currency preload failed (non-fatal):", error);
-    }
-  }
+  if (cache.currency) await loadCurrencyDecimals();
 
-  return (value: number | string) => fmtCurrency(value, cache.currency, getLocaleCode());
+  return fmtOwnMoney;
+}
+
+/**
+ * An amount in the collection's currency. The API sends some of these as text of any length, so they are
+ * rounded to the currency's decimals. Until the currency is known the amount stands alone.
+ */
+function fmtOwnMoney(value: MoneyAmount): string {
+  return fmtMoney(value == null || value === "" ? null : Number(value), cache.currency);
+}
+
+/** For templates: writes amounts in the collection's currency, and writes them again once that is known. */
+export function useMoney() {
+  void useFormatCurrency().catch(() => {});
+  return fmtOwnMoney;
+}
+
+/** An amount with its currency, or a dash when it is not known. */
+export function fmtMoney(value: MoneyAmount, currency: string, decimals?: number): string {
+  return formatMoney(value, currency, getLocaleCode(), decimals);
+}
+
+/** The same for an amount kept in minor units, such as cents. */
+export function fmtMinorMoney(value: number | null | undefined, decimals: number, currency: string): string {
+  return formatMinorMoney(value, decimals, currency, getLocaleCode());
 }
 
 /** "relative" says how long ago as well. */

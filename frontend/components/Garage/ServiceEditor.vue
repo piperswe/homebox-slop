@@ -9,7 +9,6 @@
   import {
     convertedPriceExponent,
     decimalAmount,
-    formattedServiceAmount,
     historicalBounds,
     minorUnits,
     newServiceLineDraft,
@@ -182,7 +181,7 @@
         remainder -= cost;
       }
       if (Number.isSafeInteger(remainder)) {
-        return formattedServiceAmount(remainder, priceExponent.value, transactionCurrency.value, locale.value);
+        return fmtMinorMoney(remainder, priceExponent.value, transactionCurrency.value);
       }
     } catch {
       // Invalid amounts are handled by the form and the save endpoint.
@@ -688,6 +687,7 @@
         :item-id="itemId"
         :day="date"
         :price-exponent="priceExponent"
+        :price-currency="transactionCurrency"
         :price-lines="costKind !== 'unknown' && costKind !== 'no_charge'"
         :operations="operations"
         :roles="roles"
@@ -834,7 +834,7 @@
         <p v-if="preview.unallocatedMinor != null">
           {{
             t("service_log.unallocated", {
-              amount: decimalAmount(preview.unallocatedMinor, preview.currencyExponent),
+              amount: fmtMinorMoney(preview.unallocatedMinor, preview.currencyExponent, transactionCurrency),
             })
           }}
         </p>

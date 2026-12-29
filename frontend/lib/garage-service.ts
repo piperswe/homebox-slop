@@ -1,4 +1,4 @@
-import { formatGarageTotal, GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
+import { GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
 import { inputUsageDecimal } from "./garage-usage";
 import { parseDateOnly } from "./datelib/dateOnly";
 import type {
@@ -77,10 +77,6 @@ export function convertedPriceExponent(
     return existing.converted.currencyExponent;
   }
   return collectionExponent;
-}
-
-export function formattedServiceAmount(amount: number, exponent: number, currency: string, locale?: string): string {
-  return formatGarageTotal(decimalAmount(amount, exponent), currency, locale);
 }
 
 export function historicalBounds(precision: string, date: string, end: string, invalid = "Invalid historical date") {

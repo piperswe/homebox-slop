@@ -28,6 +28,7 @@
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Details } from "~~/components/global/DetailsSection/types";
+  import { knownAmount } from "~~/lib/money";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
   import { itemWrites } from "~~/lib/serial-queue";
   import { truncateUtf8, getContrastTextColor } from "~/lib/utils";
@@ -730,13 +731,13 @@
     return details;
   });
 
+  const purchasePrice = computed(() => knownAmount(item.value?.purchasePrice, item.value?.purchasePriceKnown));
+  const soldPrice = computed(() => knownAmount(item.value?.soldPrice, item.value?.soldPriceKnown));
+  // Hidden when nothing in the item has a known value.
+  const totalValue = computed(() => knownAmount(item.value?.totalPrice, item.value?.totalPriceKnown));
+
   const hasPurchase = computed(() => {
-    return !!(
-      item.value?.purchaseFrom?.trim() ||
-      item.value?.purchasePrice ||
-      item.value?.purchasePriceKnown ||
-      validDate(item.value?.purchaseDate)
-    );
+    return !!(item.value?.purchaseFrom?.trim() || purchasePrice.value != null || validDate(item.value?.purchaseDate));
   });
 
   const purchaseDetails = computed<Details>(() => {
@@ -749,9 +750,8 @@
       {
         name: "items.purchase_price",
         field: "purchasePrice",
-        text: String(item.value?.purchasePrice ?? 0),
+        text: purchasePrice.value,
         type: "currency",
-        showZero: item.value?.purchasePriceKnown,
       },
       {
         name: "items.purchase_date",
@@ -775,18 +775,12 @@
 
   const estimatedMarketValueDetails = computed<Details>(() => {
     const v: Details = [
-      item.value?.estimatedMarketValue != null
-        ? {
-            name: "items.estimated_market_value",
-            text: String(item.value.estimatedMarketValue),
-            type: "currency",
-            showZero: true,
-          }
-        : {
-            name: "items.estimated_market_value",
-            field: "estimatedMarketValue",
-            text: "",
-          },
+      {
+        name: "items.estimated_market_value",
+        field: "estimatedMarketValue",
+        text: item.value?.estimatedMarketValue ?? null,
+        type: "currency",
+      },
       {
         name: "items.estimated_market_value_date",
         field: "estimatedMarketValueDate",
@@ -808,8 +802,7 @@
   const hasSale = computed(() => {
     return !!(
       item.value?.soldTo?.trim() ||
-      item.value?.soldPrice ||
-      item.value?.soldPriceKnown ||
+      soldPrice.value != null ||
       validDate(item.value?.soldDate) ||
       item.value?.soldNotes?.trim()
     );
@@ -825,9 +818,8 @@
       {
         name: "items.sold_price",
         field: "soldPrice",
-        text: String(item.value?.soldPrice ?? 0),
+        text: soldPrice.value,
         type: "currency",
-        showZero: item.value?.soldPriceKnown,
       },
       {
         name: "items.sold_at",
@@ -1544,9 +1536,9 @@
           </div>
         </template>
         <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
-        <Badge v-if="item.totalPrice != null" variant="secondary">
+        <Badge v-if="totalValue != null" variant="secondary">
           {{ $t("global.value") }}
-          <Currency :amount="item.totalPrice" />
+          <Currency :amount="totalValue" />
         </Badge>
         <template #description>
           <div v-if="itemTags?.length" class="flex flex-wrap gap-2 py-1">
@@ -1796,6 +1788,7 @@
             :key="stockGeneration"
             :revision="cableData.detail.revision"
             :item-id="item.id"
+            :price-known="purchasePrice != null"
             :readonly="context?.cableAccess !== 'write'"
             @observed="testChanged"
             @changed="stockChanged"

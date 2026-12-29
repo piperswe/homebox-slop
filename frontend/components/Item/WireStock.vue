@@ -1,11 +1,10 @@
 <script setup lang="ts">
   import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
-  import { formatCableAmount } from "~/lib/cable-money";
   import { cableUUID } from "~/lib/cable-profile";
   import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
   const { length, optionLabel } = useCableDisplay();
-  const props = defineProps<{ itemId: string; revision: number; readonly?: boolean }>();
+  const props = defineProps<{ itemId: string; revision: number; priceKnown: boolean; readonly?: boolean }>();
   const emit = defineEmits<{ changed: []; observed: [revision: number] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
@@ -126,6 +125,10 @@
       busy.value = false;
     }
   }
+  function amount(minor: number | null | undefined) {
+    const { plan } = pending.value!;
+    return fmtMinorMoney(minor, plan.decimals, plan.currency);
+  }
   const cableDestination = useCableDestination();
 </script>
 <template>
@@ -227,16 +230,14 @@
                 : length(pending.plan.remainingMm) + " remaining"
             }}
           </p>
-          <p v-if="!reverse">
-            The new bare lead includes the cost of trimming waste. Amounts in {{ pending.plan.currency }}.
-          </p>
+          <p v-if="!reverse">The new bare lead includes the cost of trimming waste.</p>
           <p>
-            Purchase · lead {{ formatCableAmount(pending.plan.output.purchase, pending.plan.decimals) }} · spool
-            {{ formatCableAmount(pending.plan.spool.purchase, pending.plan.decimals) }}
+            Purchase price · lead {{ amount(priceKnown ? pending.plan.output.purchase : null) }} · spool
+            {{ amount(priceKnown ? pending.plan.spool.purchase : null) }}
           </p>
           <p v-if="pending.plan.output.market != null && pending.plan.spool.market != null">
-            Market value · lead {{ formatCableAmount(pending.plan.output.market, pending.plan.decimals) }} · spool
-            {{ formatCableAmount(pending.plan.spool.market, pending.plan.decimals) }}
+            Market value · lead {{ amount(pending.plan.output.market) }} · spool
+            {{ amount(pending.plan.spool.market) }}
           </p>
           <Button
             type="button"

@@ -41,3 +41,8 @@ export function exactSum(values: Iterable<number | null | undefined>): number {
   }
   return sum;
 }
+
+/** A total to show: null when there are amounts but none is known. The total of nothing is 0. */
+export function knownSum(values: (number | null | undefined)[]): number | null {
+  return values.length && values.every(value => value == null) ? null : exactSum(values);
+}

@@ -8,7 +8,7 @@
   import ServiceInvoiceForm from "~/components/Garage/ServiceInvoiceForm.vue";
   import { Button } from "~/components/ui/button";
   import { GarageLifecycle } from "~/lib/api/types/data-contracts";
-  import { FINISHED_SERVICE_HISTORY_CURSOR, formattedServiceAmount } from "~/lib/garage-service";
+  import { FINISHED_SERVICE_HISTORY_CURSOR } from "~/lib/garage-service";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
   import type {
     HistoricalService,
@@ -472,7 +472,7 @@
 
   function reportedAmount(record: ServiceVisit | HistoricalService) {
     if (record.totalMinor == null || !record.currency) return "";
-    return formattedServiceAmount(record.totalMinor, record.currencyExponent, record.currency, getLocaleCode());
+    return fmtMinorMoney(record.totalMinor, record.currencyExponent, record.currency);
   }
 
   function openVisit(id: string, event?: Event) {

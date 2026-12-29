@@ -11,7 +11,6 @@
   import CollectionAmount from "~/components/Garage/CollectionAmount.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import type { HistoricalService, MaintenanceEntryWithDetails } from "~/lib/api/types/data-contracts";
-  import { formattedServiceAmount } from "~/lib/garage-service";
   import type { ServiceHistoryRecord } from "~/lib/garage-service-history";
   import { usageDecimal } from "~/lib/garage-usage";
 
@@ -68,9 +67,7 @@
     const source = record.visit ??
       record.evidence ?? { ...entry?.serviceCost, currencyExponent: entry?.currencyExponent };
     const known = source.totalMinor != null && source.currency;
-    const amount = known
-      ? formattedServiceAmount(source.totalMinor!, source.currencyExponent ?? 0, source.currency!, getLocaleCode())
-      : "";
+    const amount = known ? fmtMinorMoney(source.totalMinor!, source.currencyExponent ?? 0, source.currency!) : "";
     if (source.costKind === "actual")
       return known ? t("service_log.cost_text.paid", { amount }) : t("service_log.cost_text.paid_unknown");
     if (source.costKind === "estimate")

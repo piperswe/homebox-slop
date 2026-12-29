@@ -1,5 +1,6 @@
 import type { CoverageItem } from "../api/types/data-contracts";
-import { exactSum } from "../value/sum";
+import { knownAmount } from "../money";
+import { knownSum } from "../value/sum";
 
 export type InsuranceFilters = {
   tab: "all" | "insured" | "uninsured";
@@ -7,8 +8,11 @@ export type InsuranceFilters = {
   sort: "desc" | "asc" | "name";
 };
 
+/** What an item is worth, or null when that is not known. */
+export const coverageValue = (item: CoverageItem) => knownAmount(item.value, item.valueKnown);
+
 export function insuranceSummary(items: CoverageItem[]) {
-  const total = (list: CoverageItem[]) => exactSum(list.map(item => item.value));
+  const total = (list: CoverageItem[]) => knownSum(list.map(coverageValue));
   const insured = items.filter(item => item.insured);
   const uninsured = items.filter(item => !item.insured);
   return {

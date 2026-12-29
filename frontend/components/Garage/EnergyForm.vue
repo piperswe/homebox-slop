@@ -11,7 +11,7 @@
     type EnergySources,
     type EnergyUpdate,
   } from "~/lib/api/types/data-contracts";
-  import { energyInstants, formatEnergyAmount } from "~/lib/garage-energy";
+  import { energyInstants } from "~/lib/garage-energy";
 
   const props = defineProps<{
     page: EnergyPage;
@@ -138,7 +138,7 @@
   });
 
   function priceText(value?: string | null, code?: string) {
-    return value == null || !code ? t("garage.energy.unknown_price") : formatEnergyAmount(value, code, locale.value);
+    return value == null || !code ? t("garage.energy.unknown_price") : fmtMoney(value, code);
   }
 
   async function save() {

@@ -11,6 +11,7 @@
   import ValueHistory from "~/components/Value/History.vue";
   import ValueItemTable from "~/components/Value/ItemTable.vue";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
+  import type { MoneyAmount } from "~~/lib/money";
   import type { ValueReport } from "~~/lib/api/types/data-contracts";
   import {
     type Filters,
@@ -42,7 +43,7 @@
   const api = useUserApi();
   const report = shallowRef<ValueReport | null>(null);
   const failed = ref(false);
-  const money = shallowRef<(value: number) => string>(value => String(value));
+  const money = shallowRef<(value: MoneyAmount) => string>(value => String(value));
 
   let latest = 0;
   let request: AbortController | undefined;
@@ -267,7 +268,7 @@
               <Button @click="exportCsv">{{ $t("value.export") }}</Button>
             </div>
             <p class="mb-2 text-sm" aria-live="polite">
-              {{ $t("value.filtered_value") }} <strong>{{ money(filtered?.total ?? 0) }}</strong> ·
+              {{ $t("value.filtered_value") }} <strong>{{ money(filtered?.total) }}</strong> ·
               {{ $t("value.records", { count: shown.length }) }}
               <span v-if="filtered?.fromPurchasePrice" class="block text-muted-foreground">
                 {{

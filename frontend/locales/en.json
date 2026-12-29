@@ -1894,7 +1894,7 @@
       "load_details": "Could not load cable details.",
       "edit_profile": "Edit cable profile",
       "add_profile": "Add cable profile",
-      "item_summary": "{name} · Quantity {count, number} · Purchase price {price, number}",
+      "item_summary": "{name} · Quantity {count, number} · Purchase price {price}",
       "ambiguous_template": "Several connector types found. Choose a template.",
       "hint_template": "Only a connector hint was found. Check the other end.",
       "possible_template": "Possible template · {name}",

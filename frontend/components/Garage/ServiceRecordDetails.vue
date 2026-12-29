@@ -10,7 +10,6 @@
     ServiceLineView,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
-  import { formattedServiceAmount } from "~/lib/garage-service";
   import { usageDecimal } from "~/lib/garage-usage";
 
   const props = defineProps<{
@@ -134,7 +133,7 @@
   const reportedDate = computed(() => fmtKnownDate(history.value ?? {}) || t("service_log.precisions.unknown"));
 
   function amount(value: number, digits = exponent.value, code = currency.value) {
-    return formattedServiceAmount(value, digits, code, getLocaleCode());
+    return fmtMinorMoney(value, digits, code);
   }
 
   function decimal(value: string) {

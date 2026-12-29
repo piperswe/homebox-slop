@@ -26,6 +26,7 @@
     day: string;
     priceLines: boolean;
     priceExponent: number;
+    priceCurrency: string;
     operations?: ServiceOperation[];
     roles?: ServiceRole[];
     historical?: boolean;
@@ -160,7 +161,8 @@
   function linePrice(line: ServiceLineDraft) {
     if (!props.priceLines || !serviceLinePriceFields.some(field => line[field] !== "")) return "";
     try {
-      return decimalAmount(serviceDraftLineTotal(line, props.priceExponent, locale.value), props.priceExponent);
+      const total = serviceDraftLineTotal(line, props.priceExponent, locale.value);
+      return total == null ? "" : fmtMinorMoney(total, props.priceExponent, props.priceCurrency);
     } catch {
       return "";
     }

@@ -2,7 +2,6 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
-  import { formatCableAmount } from "~/lib/cable-money";
   import type { CableBatch, CableBatchPlan, CablesProfile, EntityOut, CableUnit } from "~/lib/api/types/data-contracts";
   import type { templates } from "~/lib/cable-profile";
   import { cableUUID, newProfile } from "~/lib/cable-profile";
@@ -104,6 +103,12 @@
       busy.value = false;
     }
   }
+  // Only a split shares out what the original cost. Units added beside it have no price yet.
+  function amount(minor: number | null | undefined, known: boolean) {
+    const { plan, request } = pending.value!;
+    const shared = request.split && known && minor != null;
+    return fmtMinorMoney(shared ? minor : null, plan.decimals, plan.currency);
+  }
   const cableDestination = useCableDestination();
 </script>
 <template>
@@ -195,17 +200,12 @@
         </template>
       </fieldset>
       <div v-if="pending" role="status">
-        <p>Preview · {{ pending.plan.currency }} · no changes saved yet</p>
+        <p>Preview · no changes saved yet</p>
         <p v-for="(row, i) in pending.plan.rows" :key="row.id">
           Unit {{ i + 1 }} · {{ row.id === item.id ? "Original asset" : "New item" }} {{ row.asset || "" }} · purchase
-          {{ formatCableAmount(row.amount.purchase, pending.plan.decimals) }} · market
-          {{
-            row.amount.market == null
-              ? optionLabel("unknown").toLocaleLowerCase()
-              : formatCableAmount(row.amount.market, pending.plan.decimals)
-          }}
-          · sold
-          {{ formatCableAmount(row.amount.sold, pending.plan.decimals) }}
+          {{ amount(row.amount.purchase, item.purchasePriceKnown || !!item.purchasePrice) }} · market value
+          {{ amount(row.amount.market, true) }} · sold for
+          {{ amount(row.amount.sold, item.soldPriceKnown || !!item.soldPrice) }}
         </p>
         <Button
           type="button"

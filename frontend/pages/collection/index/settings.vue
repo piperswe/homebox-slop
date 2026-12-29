@@ -10,7 +10,7 @@
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import type { CurrenciesCurrency, Group } from "~~/lib/api/types/data-contracts";
-  import { fmtCurrencyAsync } from "~/composables/utils";
+  import { loadCurrencyDecimals } from "~/composables/utils";
 
   definePageMeta({
     middleware: ["auth"],
@@ -131,7 +131,8 @@
       onCleanup(() => (stale = true));
       let example = `${code} 1000`;
       try {
-        example = await fmtCurrencyAsync(1000, code, getLocaleCode());
+        await loadCurrencyDecimals();
+        example = fmtMoney(1000, code);
       } catch {
         // Keep the example readable if currency formatting fails.
       } finally {
