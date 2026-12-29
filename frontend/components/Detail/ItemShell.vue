@@ -8,6 +8,7 @@
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { hasGarageDeletionHistory } from "~/lib/garage";
   import { itemMeterRevision } from "~/lib/garage-usage";
+  import { customFieldDetail } from "~/lib/custom-fields";
   import CableFacts from "./CableFacts.vue";
   import { emptyQuery } from "~/lib/cable-search";
   import { useI18n } from "vue-i18n";
@@ -565,8 +566,8 @@
         /**
          * Support Special URL Syntax
          */
-        const url = maybeUrl(field.textValue);
-        if (url.isUrl) {
+        const url = field.type === "text" ? maybeUrl(field.textValue) : undefined;
+        if (url?.isUrl) {
           return {
             id: field.id,
             type: "link",
@@ -577,12 +578,7 @@
           } as AnyDetail;
         }
 
-        return {
-          id: field.id,
-          name: field.name,
-          literalName: true,
-          text: field.textValue,
-        };
+        return customFieldDetail(field, t);
       }),
     ];
 

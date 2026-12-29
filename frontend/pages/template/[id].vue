@@ -20,6 +20,7 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import { parseDateOnly } from "~/lib/datelib/dateOnly";
+  import { fieldCalendarDay } from "~/lib/custom-fields";
   import { fieldLengthIssue } from "~/components/Form/field-length";
   import { templateQuantity } from "~/lib/template-input";
   import { useTagStore } from "~/stores/tags";
@@ -151,11 +152,6 @@
       })),
     });
     openDialog(DialogID.UpdateTemplate);
-  }
-
-  function fieldCalendarDay(value?: string | null) {
-    const day = value?.slice(0, 10) ?? "";
-    return parseDateOnly(day) ? day : "";
   }
 
   function setFieldCalendarDay(field: EditableTemplateField, value: string | number | null) {

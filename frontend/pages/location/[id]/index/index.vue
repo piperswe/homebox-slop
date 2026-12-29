@@ -45,6 +45,7 @@
   import TagChip from "~/components/Tag/Chip.vue";
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
+  import { customFieldDetail } from "~/lib/custom-fields";
 
   definePageMeta({
     middleware: ["auth"],
@@ -238,19 +239,7 @@
         type: "markdown",
         text: location.value.notes,
       },
-      ...(location.value.fields ?? []).map((field): Details[number] => {
-        const label = { id: field.id, name: field.name, literalName: true };
-        switch (field.type) {
-          case "number":
-            return { ...label, text: String(field.numberValue) };
-          case "boolean":
-            return { ...label, text: t(field.booleanValue ? "global.yes" : "global.no") };
-          case "time":
-            return { ...label, type: "date", text: field.timeValue, date: false };
-          default:
-            return { ...label, text: field.textValue };
-        }
-      }),
+      ...(location.value.fields ?? []).map(field => customFieldDetail(field, t)),
     ];
 
     if (!preferences.value.showEmpty) {

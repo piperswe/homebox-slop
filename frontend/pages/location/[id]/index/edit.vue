@@ -34,6 +34,7 @@
   import FormTextArea from "~/components/Form/TextArea.vue";
   import MarkdownEditor from "~/components/Form/MarkdownEditor.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
+  import FormCustomFieldValue from "~/components/Form/CustomFieldValue.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
   import BaseCard from "@/components/Base/Card.vue";
@@ -42,6 +43,7 @@
   import EntitySelector from "~/components/Entity/Selector.vue";
   import { useEntityTypeStore } from "~/stores/entityTypes";
   import { itemWrites } from "~~/lib/serial-queue";
+  import { invalidNumberField } from "~/lib/custom-fields";
 
   const { t } = useI18n();
 
@@ -133,6 +135,11 @@
   async function putLocation(target: ReturnType<typeof pageContext.capture>, redirect: boolean) {
     if (!target.current() || item.value?.id !== target.id) return;
     const draft = item.value;
+    const invalid = invalidNumberField(draft.fields);
+    if (invalid) {
+      toast.error(t("items.toast.whole_number", { name: invalid.name }));
+      return;
+    }
     const isConvertingToItem = !draft.entityType?.isLocation;
     const payload: EntityUpdate = {
       ...draft,
@@ -435,17 +442,19 @@
           </div>
         </BaseCard>
 
-        <BaseCard v-if="preferences.editorAdvancedView">
+        <BaseCard v-if="preferences.editorAdvancedView" class="overflow-visible">
           <template #title> {{ $t("items.custom_fields") }} </template>
           <div class="space-y-4 divide-y border-t px-5">
             <div
               v-for="(field, idx) in item.fields"
               :key="`field-${idx}`"
+              role="group"
+              :aria-label="field.name"
               class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
             >
               <FormTextField v-model="field.name" :label="$t('global.name')" />
               <div class="col-span-3 flex items-end">
-                <FormTextField v-model="field.textValue" :label="$t('global.value')" :max-length="500" />
+                <FormCustomFieldValue v-model="item.fields[idx]!" />
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <Button
