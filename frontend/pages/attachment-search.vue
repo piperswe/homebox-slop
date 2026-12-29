@@ -15,7 +15,6 @@
   definePageMeta({ middleware: ["auth"] });
   const api = useUserApi();
   const { t } = useI18n();
-  const { authURL } = api;
   const auth = useAuthContext();
   let scope = 0;
   const tenant = useViewPreferences();
@@ -159,7 +158,7 @@
         <ItemDocumentPreviewButton :item-id="entry.entityId" :attachment="entry" />
         <Button v-if="entry.mimeType === 'link/url'" as-child variant="outline">
           <a
-            :href="authURL(`/entities/${entry.entityId}/attachments/${entry.id}`)"
+            :href="api.authURL(`/entities/${entry.entityId}/attachments/${entry.id}`)"
             target="_blank"
             rel="noopener noreferrer"
             >{{ $t("attachment_catalog.open_link") }}</a
@@ -167,7 +166,7 @@
         </Button>
         <Button v-else as-child variant="outline">
           <a
-            :href="authURL(`/entities/${entry.entityId}/attachments/${entry.id}`)"
+            :href="api.authURL(`/entities/${entry.entityId}/attachments/${entry.id}`)"
             :download="attachmentFilename(entry)"
             >{{ $t("global.download") }}</a
           >

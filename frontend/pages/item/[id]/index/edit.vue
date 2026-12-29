@@ -11,6 +11,7 @@
     ItemDetailContext,
   } from "~/lib/api/types/data-contracts";
   import { newUUID } from "~/lib/uuid";
+  import { invalidNumberField } from "~/lib/custom-fields";
   import ItemAttachmentFileDetails from "~/components/Item/AttachmentFileDetails.vue";
   import { attachmentCategoryLabel } from "~/lib/attachments/organization";
   import ItemAttachmentMetadataEditor from "~/components/Item/AttachmentMetadataEditor.vue";
@@ -39,6 +40,7 @@
   import MarkdownEditor from "~/components/Form/MarkdownEditor.vue";
   import FormDatePicker from "~/components/Form/DatePicker.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
+  import FormCustomFieldValue from "~/components/Form/CustomFieldValue.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import ItemSelector from "~/components/Item/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
@@ -468,6 +470,11 @@
     if (!target.sameScope() || item.value?.id !== id) return;
     if (!location.value?.id && !parent.value?.id && (nullableItem.value?.parent || nullableItem.value?.location)) {
       toast.error(t("items.toast.failed_save_no_location"));
+      return;
+    }
+    const invalid = invalidNumberField(item.value.fields);
+    if (invalid) {
+      toast.error(t("items.toast.whole_number", { name: invalid.name }));
       return;
     }
     const barcode = fieldsToSave();
@@ -1186,18 +1193,19 @@
           </div>
         </BaseCard>
 
-        <BaseCard v-if="preferences.editorAdvancedView">
+        <BaseCard v-if="preferences.editorAdvancedView" class="overflow-visible">
           <template #title> {{ $t("items.custom_fields") }} </template>
           <div class="space-y-4 divide-y border-t px-5">
             <div
               v-for="(field, idx) in item.fields"
               :key="field.clientRef || field.id || `field-${idx}`"
+              role="group"
+              :aria-label="field.name"
               class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
             >
-              <!-- <FormSelect v-model:value="field.type" label="Field Type" :items="fieldTypes" value-key="value" /> -->
               <FormTextField v-model="field.name" :label="$t('global.name')" />
               <div class="col-span-3 flex items-end">
-                <FormTextField v-model="field.textValue" :label="$t('global.value')" :max-length="500" />
+                <FormCustomFieldValue v-model="item.fields[idx]!" />
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <Button

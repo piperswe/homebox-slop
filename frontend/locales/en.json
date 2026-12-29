@@ -3321,6 +3321,7 @@
             "temporary_title": "Temporary Settings",
             "title": "Duplicate Settings"
         },
+        "earlier_text": "Text entered here earlier: { text }",
         "edit": {
             "change_entity_type_confirm": "Changing the entity type may cause loss of data in fields that are not shared between the current and new entity types. Are you sure you want to change the entity type?",
             "edit_attachment_dialog": {
@@ -3449,7 +3450,8 @@
             "saved_search_deleted": "Saved search deleted",
             "saved_search_name_required": "Saved search name is required",
             "saved_search_saved": "Search saved",
-            "sync_child_location": "Selected parent syncs its children's locations to its own. The location has been updated."
+            "sync_child_location": "Selected parent syncs its children's locations to its own. The location has been updated.",
+            "whole_number": "\"{ name }\" needs a whole number."
         },
         "updated_at": "Updated At",
         "warranty": "Warranty",
