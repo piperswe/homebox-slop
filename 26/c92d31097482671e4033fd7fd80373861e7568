@@ -1,0 +1,23 @@
+frontend/components/ui/select/SelectContent.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 41
+frontend/components/ui/select/SelectItem.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 29
+frontend/pages/label-templates/batch.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 479,527,691,715,723
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26c92d31097482671e4033fd7fd80373861e7568",
+  "prompts": {},
+  "sessions": {
+    "s_3e2abfad6667e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98816209-80f3-41e0-ad97-5c50579f0a76",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
