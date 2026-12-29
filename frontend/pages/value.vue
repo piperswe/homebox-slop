@@ -6,6 +6,7 @@
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  import FitText from "@/components/global/FitText.vue";
   import ValueBreakdown from "~/components/Value/Breakdown.vue";
   import ValueHistory from "~/components/Value/History.vue";
   import ValueItemTable from "~/components/Value/ItemTable.vue";
@@ -134,6 +135,9 @@
   );
   const tagGroups = computed(() => (index.value ? groupByTag(index.value, shown.value, filters.tagId) : []));
 
+  // Deep nesting must leave room for the name on a phone.
+  const indent = (depth: number) => `${Math.min(depth, 6)}rem`;
+
   const locationUp = () => (filters.locationId = valueParent(index.value?.locations, filters.locationId));
   const tagUp = () => (filters.tagId = valueParent(index.value?.tags, filters.tagId));
 
@@ -195,7 +199,7 @@
       <p v-if="!report && !failed" class="text-sm">{{ $t("global.loading") }}</p>
 
       <template v-if="report && index">
-        <section class="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
+        <section class="grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-4">
           <div
             v-for="card in cards"
             :key="card.id"
@@ -203,7 +207,7 @@
             class="flex flex-col items-center rounded-lg bg-secondary p-3 text-center text-secondary-foreground shadow"
           >
             <h2 class="text-sm font-medium">{{ card.label }}</h2>
-            <span class="text-2xl font-bold tabular-nums">{{ card.text }}</span>
+            <FitText class="text-2xl font-bold tabular-nums">{{ card.text }}</FitText>
             <span class="text-xs">{{ card.hint }}</span>
           </div>
         </section>
@@ -232,7 +236,7 @@
                 <SelectContent>
                   <SelectItem :value="ALL">{{ $t("value.filters.all_locations") }}</SelectItem>
                   <SelectItem v-for="o in locationOptions" :key="o.id" :value="o.id">
-                    <span :style="{ paddingLeft: `${o.depth}rem` }">{{ o.name }}</span>
+                    <span :style="{ paddingLeft: indent(o.depth) }">{{ o.name }}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -243,7 +247,7 @@
                 <SelectContent>
                   <SelectItem :value="ALL">{{ $t("value.filters.all_tags") }}</SelectItem>
                   <SelectItem v-for="o in tagOptions" :key="o.id" :value="o.id">
-                    <span :style="{ paddingLeft: `${o.depth}rem` }">{{ o.name }}</span>
+                    <span :style="{ paddingLeft: indent(o.depth) }">{{ o.name }}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>

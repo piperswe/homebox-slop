@@ -42,7 +42,7 @@
           <SelectTrigger id="preset">
             <SelectValue :placeholder="$t('components.label_template.form.preset_placeholder')" />
           </SelectTrigger>
-          <SelectContent class="max-h-80">
+          <SelectContent>
             <SelectItem value="none">{{ $t("components.label_template.form.preset_custom") }}</SelectItem>
             <template v-for="group in presetGroups" :key="`${group.brand}-${group.category}`">
               <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">

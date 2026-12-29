@@ -459,7 +459,7 @@
             <BaseSectionHeader class="mb-5">
               {{ $t("locations.child_locations") }}
             </BaseSectionHeader>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               <LocationCard v-for="child in location.children" :key="child.id" :location="child" />
             </div>
           </section>

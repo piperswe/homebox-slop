@@ -6,35 +6,42 @@
         <MdiChevronDown class="transition-transform group-data-[state=open]/filter:rotate-180" />
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="z-40 p-0">
-      <div class="p-4 shadow-sm">
+    <!-- The available size keeps the search box and the checkboxes on a small screen. -->
+    <PopoverContent
+      class="z-40 flex max-h-[--reka-popover-content-available-height] max-w-[--reka-popover-content-available-width] flex-col p-0"
+    >
+      <div class="shrink-0 p-4 shadow-sm">
         <Input v-model="search" type="text" :placeholder="$t('components.search.filter.search_placeholder')" />
       </div>
-      <div class="max-h-72 divide-y overflow-y-auto">
+      <div class="max-h-72 min-h-0 divide-y overflow-y-auto">
         <Label
           v-for="v in selectedView"
           :key="v.id"
-          class="flex cursor-pointer justify-between px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+          class="flex cursor-pointer justify-between gap-2 px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
         >
-          <div>
+          <div class="min-w-0 break-words">
             <span>{{ $t(v.name) }}</span>
             <span v-if="v.treeString && v.treeString !== v.name" class="ml-auto text-xs">{{ v.treeString }}</span>
           </div>
-          <Checkbox :model-value="true" @update:model-value="_ => (selected = selected.filter(s => s.id !== v.id))" />
+          <Checkbox
+            class="shrink-0"
+            :model-value="true"
+            @update:model-value="_ => (selected = selected.filter(s => s.id !== v.id))"
+          />
         </Label>
         <hr v-if="selectedView.length > 0 && unselected.length > 0" />
         <Label
           v-for="v in unselected"
           :key="v.id"
-          class="flex cursor-pointer justify-between px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+          class="flex cursor-pointer justify-between gap-2 px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
         >
-          <div>
+          <div class="min-w-0 break-words">
             <div>{{ $t(v.name) }}</div>
             <div v-if="v.treeString && v.treeString !== v.name" class="ml-auto text-xs">
               {{ v.treeString }}
             </div>
           </div>
-          <Checkbox :model-value="false" @update:model-value="_ => (selected = [...selected, v])" />
+          <Checkbox class="shrink-0" :model-value="false" @update:model-value="_ => (selected = [...selected, v])" />
         </Label>
       </div>
     </PopoverContent>

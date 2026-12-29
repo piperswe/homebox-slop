@@ -19,7 +19,7 @@
         <Switch :model-value="settings.images" @update:model-value="v => update({ images: v })" />
       </Label>
 
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex min-w-0 flex-col gap-2">
         <legend class="mb-1 text-sm font-medium">
           {{ $t("profile.product_lookup.providers") }}
         </legend>

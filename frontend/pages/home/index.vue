@@ -48,7 +48,7 @@
 
       <section>
         <Subtitle> {{ $t("home.quick_statistics") }} </Subtitle>
-        <div class="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-6">
+        <div class="grid grid-cols-2 gap-2 md:gap-6 lg:grid-cols-4">
           <StatCard
             v-for="(stat, i) in stats"
             :key="i"
@@ -93,7 +93,7 @@
         <p v-if="locationStore.parents !== null && locations.length === 0" class="ml-2 text-sm">
           {{ $t("locations.no_results") }}
         </p>
-        <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <LocationCard v-for="location in locations" :key="location.id" :location="location" />
         </div>
       </section>

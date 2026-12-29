@@ -551,7 +551,7 @@
         <DetailsSection :details="details" />
 
         <div class="p-4">
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button v-write-guard variant="secondary" size="sm" @click="openDialog(DialogID.ChangePassword)">
               {{ $t("profile.change_password") }}
             </Button>
@@ -725,15 +725,15 @@
         </template>
 
         <div class="px-4 pb-4">
-          <div class="mb-3 flex gap-2">
-            <Button variant="secondary" size="sm" @click="setDisplayHeader">
+          <div class="mb-3 flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setDisplayHeader">
               {{
                 $t("profile.display_legacy_header", {
                   currentValue: preferences.displayLegacyHeader,
                 })
               }}
             </Button>
-            <Button variant="secondary" size="sm" @click="setLegacyImageFit">
+            <Button variant="secondary" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setLegacyImageFit">
               {{
                 $t("profile.legacy_image_fit", {
                   currentValue: preferences.legacyImageFit,
