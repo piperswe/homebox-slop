@@ -11427,7 +11427,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/v1.GroupSettings"
+                            "$ref": "#/definitions/repo.Group"
                         }
                     }
                 }
@@ -11460,7 +11460,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/v1.GroupSettings"
+                            "$ref": "#/definitions/repo.Group"
                         }
                     }
                 }
@@ -33313,41 +33313,6 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 100,
                     "minimum": 1
-                }
-            }
-        },
-        "v1.GroupSettings": {
-            "type": "object",
-            "properties": {
-                "adaptiveItemDetail": {
-                    "type": "boolean"
-                },
-                "cablesEnabled": {
-                    "type": "boolean"
-                },
-                "contactDetails": {
-                    "type": "string"
-                },
-                "contactMessage": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "currency": {
-                    "type": "string"
-                },
-                "garage": {
-                    "$ref": "#/definitions/repo.GarageSettings"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "updatedAt": {
-                    "type": "string"
                 }
             }
         },

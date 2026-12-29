@@ -12290,7 +12290,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/v1.GroupSettings"
+                                    "$ref": "#/components/schemas/repo.Group"
                                 }
                             }
                         }
@@ -12324,7 +12324,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/v1.GroupSettings"
+                                    "$ref": "#/components/schemas/repo.Group"
                                 }
                             }
                         }
@@ -34681,41 +34681,6 @@
                         "type": "integer",
                         "maximum": 100,
                         "minimum": 1
-                    }
-                }
-            },
-            "v1.GroupSettings": {
-                "type": "object",
-                "properties": {
-                    "adaptiveItemDetail": {
-                        "type": "boolean"
-                    },
-                    "cablesEnabled": {
-                        "type": "boolean"
-                    },
-                    "contactDetails": {
-                        "type": "string"
-                    },
-                    "contactMessage": {
-                        "type": "string"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "currency": {
-                        "type": "string"
-                    },
-                    "garage": {
-                        "$ref": "#/components/schemas/repo.GarageSettings"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
                     }
                 }
             },

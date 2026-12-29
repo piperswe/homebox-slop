@@ -163,32 +163,3 @@ export function itemPath(
   if (record) keep.push(record.kind + "=" + encodeURIComponent(record.id));
   return "/item/" + encodeURIComponent(id) + (keep.length ? "?" + keep.join("&") : "") + (anchors[hash] ? "" : hash);
 }
-
-// Translate links shared during the pilot without rewriting legacy inventory tabs.
-export function legacyItemPath(fullPath: string, id: string, vehicle: boolean) {
-  const { path, raw } = parts(fullPath);
-  if (path !== "/item/" + id) return;
-  const query = new URLSearchParams(raw);
-  if (query.getAll("tab").length !== 1) return;
-  const tab = query.get("tab");
-  const section = query.get("section");
-  if (tab === "files") return itemPath(fullPath, id, { tab: "attachments" });
-  if (["specifications", "compatibility", "stock", "testing"].includes(tab ?? ""))
-    return itemPath(fullPath, id, { tab: "equipment" }).split("#")[0] + "#cable-profile";
-  if (tab === "more" && section === "contents") return itemPath(fullPath, id, { tab: "contents" });
-  if (tab === "ownership" && ["purchase", "financial", "valuation"].includes(section ?? ""))
-    return itemPath(fullPath, id, { tab: "financial" });
-  if (!vehicle && (tab === "service" || tab === "maintenance")) {
-    const { record } = resolveItemLink(fullPath, { profile: "ordinary", issues: true, inventory: [] });
-    return itemPath(fullPath, id, { tab: "overview" }, record).replace(path, path + "/maintenance");
-  }
-  if (!vehicle && tab !== "issues") return;
-  const dest = tab === "more" ? (section === "imports" || section === "connections" ? "imports" : "activity") : tab;
-  if (
-    !["issues", "service", "usage", "imports", "activity"].includes(dest ?? "") &&
-    !(section && (tab === "ownership" || tab === "equipment"))
-  )
-    return;
-  const record = resolveItemLink(fullPath, { profile: "vehicle", issues: true, inventory: [] }).record;
-  return itemPath(fullPath, id, { tab: dest as ItemTab }, record).replace("/item/", "/garage/");
-}

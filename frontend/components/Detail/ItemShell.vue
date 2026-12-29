@@ -95,8 +95,8 @@
   const [DefineFinancialDetails, FinancialDetails] = createReusableTemplate();
   const FileUses = defineAsyncComponent(() => import("./FileUses.vue"));
   const VehiclePanels = defineAsyncComponent(() => import("./VehiclePanels.vue"));
-  const props = defineProps<{ adaptive: boolean }>();
-  const emit = defineEmits<{ offlineInventory: [] }>();
+  const snapshot = ref(false);
+  const cachedGroup = useCachedGroupScope();
   const { tenant, session, readOnly } = useGarageContext();
   const groupAtMount = tenant.value;
   const sessionAtMount = session.value;
@@ -128,10 +128,6 @@
   const missingNetwork = ref(false);
   const scope = new AbortController();
   onScopeDispose(() => scope.abort());
-  watch([missingNetwork, readOnly], ([error, offline]) => {
-    if (props.adaptive && error && offline && !context.value && !scope.signal.aborted) emit("offlineInventory");
-  });
-
   const route = useRoute();
   const api = useUserApi();
 
@@ -178,11 +174,25 @@
 
   const unavailable = useUnavailableOffline(() => reload());
   async function readItem(id: string) {
-    if (!props.adaptive) return api.items.get(id);
     const group = tenant.value;
     if (!group) throw new Error("Missing collection");
     missingNetwork.value = false;
-    const response = await api.items.detailContext(id, group, scope.signal).catch(() => null);
+    const cached = cachedGroup.value;
+    const offline = readOnly.value || (cached?.tenant === group && cached.session === session.value);
+    const response =
+      offline && !context.value ? null : await api.items.detailContext(id, group, scope.signal).catch(() => null);
+    if (!scope.signal.aborted && !context.value && (!response || response.networkError || response.status === 0)) {
+      missingNetwork.value = true;
+      if (offline || readOnly.value) {
+        const saved = await api.items.inventorySnapshot(id, group, scope.signal);
+        if (!saved.error && saved.data.id === id && !scope.signal.aborted) {
+          snapshot.value = true;
+          failed.value = false;
+          // A pre-upgrade worker may have stored a full entity under this key.
+          return { ...saved, data: { ...saved.data, serialNumber: "" } };
+        }
+      }
+    }
     if (
       scope.signal.aborted ||
       !response ||
@@ -195,6 +205,7 @@
       if (response && [401, 403, 404].includes(response.status)) context.value = undefined;
       throw new Error(t("items.toast.failed_load_item"));
     }
+    snapshot.value = false;
     context.value = response.data;
     // Prime only the redacted inventory URL under the ordinary scoped key.
     if (navigator.serviceWorker?.controller)
@@ -203,9 +214,7 @@
     return { ...response, data: { ...response.data.item, serialNumber: response.data.item.serialNumber ?? "" } };
   }
 
-  const key = props.adaptive
-    ? ["adaptive", tenant.value, itemId.value, useId()].join("/")
-    : `item-detail:${pageContext.scopeKey}:${itemId.value}`;
+  const key = ["detail", tenant.value, itemId.value, useId()].join("/");
   const {
     data: item,
     refresh,
@@ -226,11 +235,11 @@
       }
       return data;
     },
-    { immediate: !props.adaptive }
+    { immediate: false }
   );
   // Changes and reloads each replace the whole item, so they must not overlap.
   function reload(): Promise<void> {
-    if (props.adaptive && item.value && context.value) return reloadItemDetail().catch(() => undefined);
+    if (item.value && context.value) return reloadItemDetail().catch(() => undefined);
     const target = pageContext.capture(itemId.value);
     return itemWrites.run(async () => {
       // A disposed shell must not recreate its shared async-data entry.
@@ -242,7 +251,7 @@
   // before reading the authoritative draft, and mutations remain serialized.
   // The layout has resolved the tenant and presentation before this shell
   // exists. Start the read during setup, before mounting unrelated panels.
-  if (props.adaptive) {
+  {
     const reconcile = itemWrites.busy;
     const initial = refresh();
     // Reserve our place before another click can enqueue an absolute PATCH.
@@ -251,9 +260,12 @@
         await initial;
         if (!scope.signal.aborted) await refresh();
       });
-  } else {
-    onMounted(reload);
   }
+  watch([readOnly, cachedGroup], ([offline, cached]) => {
+    if (!scopeCurrent.value || context.value) return;
+    if (snapshot.value && !offline && !cached) void reload();
+    else if (missingNetwork.value && !snapshot.value && (offline || cached)) void reload();
+  });
   watch(scopeCurrent, current => {
     if (!current) {
       item.value = undefined;
@@ -322,7 +334,7 @@
     let current = item.value?.id === id ? item.value : undefined;
     if (!current) {
       const resp = await (
-        props.adaptive && groupAtMount
+        groupAtMount
           ? api.items.detailContext(id, groupAtMount).then(response => ({ ...response, data: response.data?.item }))
           : api.items.get(id)
       ).catch(() => null);
@@ -343,12 +355,7 @@
     // A dropped connection rejects rather than returning an error.
     if (!pageContext.sameScope()) return;
     const resp = await keepingUploads(() =>
-      api.items.patch(
-        id,
-        { id, quantity: newQuantity },
-        undefined,
-        props.adaptive ? (groupAtMount ?? undefined) : undefined
-      )
+      api.items.patch(id, { id, quantity: newQuantity }, undefined, groupAtMount ?? undefined)
     ).catch(() => null);
 
     if (!resp || resp.error) {
@@ -364,7 +371,6 @@
   async function acceptPatch(id: string, data: EntityOut) {
     if (scope.signal.aborted || item.value?.id !== id) return;
     item.value = data;
-    if (!props.adaptive) return;
     const refreshed = await keepingUploads(() => readItem(id)).catch(() => null);
     if (refreshed && !refreshed.error && !scope.signal.aborted && item.value?.id === id) item.value = refreshed.data;
   }
@@ -391,12 +397,7 @@
     // A dropped connection rejects rather than returning an error.
     const patch = (confirmed = false) =>
       keepingUploads(() =>
-        api.items.patch(
-          id,
-          { id, archived, confirmGarageResume: confirmed },
-          undefined,
-          props.adaptive ? (groupAtMount ?? undefined) : undefined
-        )
+        api.items.patch(id, { id, archived, confirmGarageResume: confirmed }, undefined, groupAtMount ?? undefined)
       ).catch(() => null);
     let resp = await patch();
     if (!archived && pageContext.sameScope() && (await confirmGarageResume(id, resp)) && pageContext.sameScope())
@@ -887,12 +888,6 @@
     return result;
   });
 
-  const itemAnchors: Record<string, string> = {
-    "#purchase-details": "financial",
-    "#market-value-details": "financial",
-    "#cable-profile": "equipment",
-    "#garage-ownership": "ownership",
-  };
   const features = computed<DetailFeatures>(() => ({
     profile: context.value?.profile ?? "ordinary",
     cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
@@ -904,7 +899,7 @@
       ),
   }));
   const detailTabs = computed(() => {
-    if (!props.adaptive) return baseTabs.value;
+    if (snapshot.value) return baseTabs.value;
     const labels: Partial<Record<ItemTab, string>> = {
       files: "detail_tabs.files",
       testing: "detail_tabs.testing",
@@ -921,14 +916,11 @@
       label: labels[id] ?? baseTabs.value.find(tab => tab.id === id)?.label ?? "garage.tabs." + id,
     }));
   });
-  const legacy = useDetailTabs(detailTabs, "overview", itemAnchors);
   const target = computed(() => resolveItemLink(route.fullPath, features.value));
-  const selectedTab = computed(() => (props.adaptive ? target.value.tab : legacy.selectedTab.value));
-  const anchorTab = computed(() => (props.adaptive ? target.value.focus && target.value.tab : legacy.anchorTab.value));
-  const shareUrl = computed(() =>
-    props.adaptive
-      ? new URL(router.resolve(itemPath(route.fullPath, itemId.value)).href, window.location.origin).href
-      : legacy.shareUrl.value
+  const selectedTab = computed(() => target.value.tab);
+  const anchorTab = computed(() => target.value.focus && target.value.tab);
+  const shareUrl = computed(
+    () => new URL(router.resolve(itemPath(route.fullPath, itemId.value)).href, window.location.origin).href
   );
   const previousMore = ref<string>();
   watch(
@@ -965,7 +957,6 @@
     void router.replace(itemPath(route.fullPath, itemId.value, current));
   }
   async function selectTab(tab: string | number) {
-    if (!props.adaptive) return legacy.selectTab(tab);
     if (tab === selectedTab.value && target.value.unavailable) {
       await router.replace(itemPath(route.fullPath, itemId.value, { tab: target.value.tab }));
       return;
@@ -1175,13 +1166,13 @@
 </script>
 
 <template>
-  <DetailStatus v-if="adaptive && (!item || !context)" :failed="failed || !!loadError" @retry="reload" />
+  <DetailStatus v-if="!item || (!context && !snapshot)" :failed="failed || !!loadError" @retry="reload" />
   <BaseContainer v-else-if="context?.profile === 'conflict' && item">
     <h1>{{ item.name }}</h1>
     <p role="alert">{{ $t("detail_tabs.conflict") }}</p>
   </BaseContainer>
   <BaseContainer v-else-if="scopeCurrent && item?.id === itemId">
-    <DetailStatus v-if="adaptive && failed" failed @retry="reload" />
+    <DetailStatus v-if="failed" failed @retry="reload" />
     <!-- set page title -->
     <Title>{{ item.name }}</Title>
 
@@ -1306,8 +1297,8 @@
                 </div>
               </div>
             </div>
-            <div class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
-              <Button v-if="adaptive && !isEditing" v-write-guard as-child>
+            <div v-if="!snapshot" class="ml-auto mt-2 flex flex-wrap items-center justify-between gap-2">
+              <Button v-if="!isEditing" v-write-guard as-child>
                 <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
                   $t("global.edit")
                 }}</NuxtLink>
@@ -1355,14 +1346,6 @@
                     <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
                     {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    v-if="
-                      !adaptive && garageNavigation.enabled.value && item.quantity === 1 && !item.entityType?.isLocation
-                    "
-                    as-child
-                  >
-                    <NuxtLink :to="`/garage/${itemId}`">{{ $t("garage.vehicle_profile") }}</NuxtLink>
-                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
                     <MdiDelete class="mr-2 size-4" />
@@ -1406,7 +1389,7 @@
     <p v-if="cablePage && cableFailed && !hasNested" role="alert">
       {{ $t("cables.ui.load_details") }} <Button variant="outline" @click="reload">{{ $t("global.retry") }}</Button>
     </p>
-    <p v-if="adaptive && target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
+    <p v-if="target.unavailable" class="mt-3" role="status">{{ $t("detail_tabs.unavailable") }}</p>
     <DefineFinancialDetails>
       <BaseCard v-if="showPurchase" id="purchase-details" collapsable>
         <template #title> {{ $t("items.purchase_details") }} </template>
@@ -1438,24 +1421,16 @@
       @update:model-value="selectTab"
     >
       <DetailTabList
-        :current-link="adaptive && hasNested && !isEditing ? selectedTab : undefined"
+        :current-link="hasNested && !isEditing ? selectedTab : undefined"
         :link-base="hasNested ? `/item/${itemId}` : undefined"
         :tabs="detailTabs"
         :selected="selectedTab"
         :label="$t('detail_tabs.item_label')"
         @select="selectTab"
       >
-        <template v-if="!adaptive" #default="{ tabClass }">
-          <NuxtLink :to="`/item/${itemId}/maintenance`" :class="tabClass">
-            {{ $t("global.maintenance") }}
-          </NuxtLink>
-          <NuxtLink v-write-guard :to="`/item/${itemId}/edit`" :class="tabClass">
-            {{ $t("global.edit") }}
-          </NuxtLink>
-        </template>
       </DetailTabList>
       <NuxtPage
-        v-if="!vehicle || isEditing"
+        v-if="context && (!vehicle || isEditing)"
         :item="item"
         v-bind="isEditing && context ? { adaptiveContext: context } : {}"
         :page-key="itemId"
@@ -1525,7 +1500,6 @@
             :item="item"
             :detail="cableData.detail"
             :catalog="cableData.catalog"
-            adaptive
             :readonly="context?.cableAccess !== 'write'"
             @observed="testChanged"
             @changed="testChanged"
@@ -1599,7 +1573,7 @@
                 {{ detail.text }}
                 <!-- only dimmed where there is a pointer that can hover to reveal them -->
                 <span
-                  v-if="!context?.identityLocked"
+                  v-if="!snapshot && !context?.identityLocked"
                   class="my-0 ml-4 inline-flex gap-2 transition-opacity duration-75 [@media(hover:hover)]:opacity-10 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
                 >
                   <Button
@@ -1674,7 +1648,7 @@
           <DetailsSection v-if="attachmentDetails.length > 0" :details="attachmentDetails">
             <template v-for="group in attachmentGroups" :key="group.type" #[group.type]>
               <ItemAttachmentsList :attachments="group.attachments" :item-id="item.id">
-                <template v-if="adaptive && opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
+                <template v-if="opened.has(vehicle || cablePage ? 'files' : 'attachments')" #uses="{ file }"
                   ><FileUses :file="file" :owner="item.id"
                 /></template>
               </ItemAttachmentsList>
@@ -1697,7 +1671,7 @@
       </TabsContent>
 
       <TabsContent
-        v-if="!vehicle"
+        v-if="!snapshot && !vehicle"
         value="equipment"
         :force-mount="hasNested"
         v-bind="nestedPanelAttrs"
@@ -1708,17 +1682,15 @@
             item &&
             item.quantity >= 1 &&
             !item.entityType?.isLocation &&
-            (!adaptive ||
-              (!hasNested &&
-                !cablePage &&
-                (context?.cableAccess === 'write' || context?.cableAccess === 'read') &&
-                !context.identityLocked))
+            !hasNested &&
+            !cablePage &&
+            (context?.cableAccess === 'write' || context?.cableAccess === 'read') &&
+            !context.identityLocked
           "
           ref="cable"
           :key="`cable-${itemId}`"
-          :ports-only="adaptive && context?.cableAccess === 'read'"
-          :readonly="adaptive && context?.cableAccess !== 'write'"
-          :adaptive="adaptive"
+          :ports-only="context?.cableAccess === 'read'"
+          :readonly="context?.cableAccess !== 'write'"
           :can-setup="context?.canSetupCable"
           :item="item"
           @converted="showConverted"
@@ -1759,7 +1731,7 @@
           @changed="meterChanged"
         />
       </TabsContent>
-      <TabsContent v-if="!vehicle" value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">
+      <TabsContent v-if="!snapshot && !vehicle" value="ownership" :force-mount="hasNested" v-bind="nestedPanelAttrs">
         <OwnershipPanel
           v-if="item?.quantity === 1 && !item.entityType?.isLocation"
           ref="ownership"

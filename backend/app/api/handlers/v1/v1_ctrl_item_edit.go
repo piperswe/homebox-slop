@@ -28,11 +28,8 @@ func detailEditError(err error) error {
 	return cableError(vehicleError(err))
 }
 
-func (ctrl *V1Controller) adaptiveEdit(next errchain.HandlerFunc) errchain.HandlerFunc {
+func (ctrl *V1Controller) detailEdit(next errchain.HandlerFunc) errchain.HandlerFunc {
 	return privateGarageResponse(func(w http.ResponseWriter, r *http.Request) error {
-		if !ctrl.config.AdaptiveDetailsEnabled() {
-			return validate.NewRequestError(errors.New("adaptive editing disabled"), http.StatusNotFound)
-		}
 		r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 		return next(w, r)
 	})
@@ -48,7 +45,7 @@ func (ctrl *V1Controller) adaptiveEdit(next errchain.HandlerFunc) errchain.Handl
 //	@Router		/v1/entities/{id}/detail-edit [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleDetailDraft() errchain.HandlerFunc {
-	return ctrl.adaptiveEdit(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.DetailDraft, error) {
+	return ctrl.detailEdit(adapters.CommandID("id", func(r *http.Request, id uuid.UUID) (repo.DetailDraft, error) {
 		out, err := ctrl.svc.Garage.DetailDraft(services.NewContext(r.Context()), id, []byte(ctrl.config.Auth.APIKeyPepper))
 		return out, detailEditError(err)
 	}, http.StatusOK))
@@ -67,7 +64,7 @@ func (ctrl *V1Controller) HandleDetailDraft() errchain.HandlerFunc {
 //	@Router		/v1/entities/{id}/detail-edit [put]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleDetailEdit() errchain.HandlerFunc {
-	return ctrl.adaptiveEdit(adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.DetailEdit) (repo.DetailResult, error) {
+	return ctrl.detailEdit(adapters.ActionID("id", func(r *http.Request, id uuid.UUID, in repo.DetailEdit) (repo.DetailResult, error) {
 		out, err := ctrl.svc.Garage.SaveDetail(services.NewContext(r.Context()), id, in, []byte(ctrl.config.Auth.APIKeyPepper), time.Now())
 		return out, detailEditError(err)
 	}, http.StatusOK))

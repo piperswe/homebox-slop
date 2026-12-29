@@ -68,9 +68,7 @@
         ])
       )
   );
-  const { mode: presentation } = useDetailPresentation();
   function detailLink(id: string, setup: boolean) {
-    if (presentation.value !== "adaptive") return `/garage/${id}`;
     return `/item/${id}${setup ? "?tab=issues" : ""}`;
   }
   const browse: ItemBrowseView = {

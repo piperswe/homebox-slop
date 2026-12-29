@@ -54,7 +54,6 @@
     hasAddedDuplicate,
     normalizeProductBarcodeFields,
     PRODUCT_BARCODE_FIELD,
-    reconcileSavedBarcode,
     snapshotProductBarcode,
     upsertTextField,
     type ProductBarcode,
@@ -72,29 +71,28 @@
     middleware: ["auth"],
   });
 
-  const props = defineProps<{ adaptiveContext?: ItemDetailContext }>();
-  const adaptive = !!props.adaptiveContext;
+  const props = defineProps<{ adaptiveContext: ItemDetailContext }>();
   const { readOnly } = useGarageContext();
   let pristine = "";
   let originalSerial = "";
   const route = useRoute();
   const router = useRouter();
-  const groupId = props.adaptiveContext?.garage.groupId;
+  const groupId = props.adaptiveContext.garage.groupId;
   const draft = shallowRef<DetailDraft>();
   const definitions = shallowRef<GarageVehicleDefinitions>();
   const profileForm = ref<InstanceType<typeof ProfileForm>>();
   const cableForm = ref<InstanceType<typeof CablePanel>>();
-  const setupCable = route.query.setup === "cable" && !!props.adaptiveContext?.canSetupCable;
+  const setupCable = route.query.setup === "cable" && !!props.adaptiveContext.canSetupCable;
   const editingCable = computed(() => draft.value?.canEditCable || setupCable);
   const setupVehicle =
     route.query.setup === "vehicle" &&
-    !!props.adaptiveContext?.garage.canEnable &&
+    !!props.adaptiveContext.garage.canEnable &&
     props.adaptiveContext.garage.canWrite;
   const editorRequest = new AbortController();
   const saveError = ref("");
   const serialVisible = ref(false);
   const editingVehicle = computed(() => {
-    if (!props.adaptiveContext || !draft.value || !(draft.value.canEditVehicle || setupVehicle)) return;
+    if (!draft.value || !(draft.value.canEditVehicle || setupVehicle)) return;
     return { ...props.adaptiveContext.garage, profile: draft.value.vehicle, itemSerial: draft.value.item.serialNumber };
   });
   const destination = () => {
@@ -115,8 +113,6 @@
   // The stored barcode as last loaded or saved, and the last one a lookup put in.
   let savedBarcode = snapshotProductBarcode([]);
   let appliedBarcode: ProductBarcode | null = null;
-  let committedSyncChildren = false;
-  let syncIntent = 0;
 
   const tagStore = useTagStore();
   const tags = computed(() => tagStore.tags);
@@ -127,7 +123,6 @@
   // The last upload finished before each fetch of the item began.
   const uploadSeqAtFetch = new WeakMap<EntityOut, number>();
   async function loadDraft() {
-    if (!groupId) return api.items.get(itemId.value);
     const result = await api.items.editDraft(itemId.value, groupId, editorRequest.signal);
     if (result.error || result.data.item.id !== itemId.value || editorRequest.signal.aborted)
       throw new Error(t("items.toast.failed_load_item"));
@@ -187,15 +182,13 @@
       if (!fetched || !pageContext.sameScope() || fetched.id !== itemId.value) {
         return;
       }
-      committedSyncChildren = fetched.syncChildEntityLocations;
-      syncIntent++;
       item.value = {
         ...fetched,
         fields: fetched.fields ?? [],
         tagIds: fetched.tags.map(l => l.id) ?? [],
       };
 
-      if (adaptive) pristine = fieldSnapshot();
+      pristine = fieldSnapshot();
       // Files stored while this was loading may be missing from it.
       const missed = uploader.storedSince(uploadSeqAtFetch.get(fetched) ?? 0, fetched.id);
       item.value.attachments = uploader.withoutRemoved(withAdded(item.value.attachments, missed));
@@ -215,14 +208,10 @@
     if (!batch || batch.itemId !== item.value?.id) return;
     const target = pageContext.capture(batch.itemId);
     if (!target.current()) return;
-    if (!adaptive && batch.form === formToken) await saveItem(false);
     if (batch.needsRefresh && target.current() && batch.itemId === item.value?.id) {
       try {
         const seq = uploader.stored.value?.seq ?? 0;
-        const res =
-          adaptive && groupId
-            ? await api.items.garageInventory(batch.itemId, groupId)
-            : await api.items.get(batch.itemId);
+        const res = await api.items.garageInventory(batch.itemId, groupId);
         if (target.current() && batch.itemId === item.value?.id && !res.error && res.data.id === batch.itemId) {
           const missed = uploader.storedSince(seq, batch.itemId);
           item.value.attachments = uploader.withoutRemoved(withAdded(res.data.attachments, missed));
@@ -237,10 +226,6 @@
     if (pageContext.sameScope() && item.value) {
       item.value.attachments = uploader.withoutRemoved(item.value.attachments);
     }
-  });
-
-  onMounted(() => {
-    if (!adaptive) refresh();
   });
 
   const saving = ref(false);
@@ -261,17 +246,6 @@
       entered: snapshotProductBarcode(item.value.fields),
       applied: appliedBarcode,
     };
-  }
-
-  function fieldsSaved(sent: NonNullable<ReturnType<typeof fieldsToSave>>, stored: EntityOut) {
-    // Assign only server IDs; drafts can still change while a request is in flight.
-    for (const field of item.value.fields) {
-      const id = field.clientRef && stored.createdFieldIds?.[field.clientRef];
-      if (!field.id && id) field.id = id;
-    }
-    item.value.fields = reconcileSavedBarcode(item.value.fields, sent.entered, stored.fields);
-    savedBarcode = snapshotProductBarcode(stored.fields);
-    if (appliedBarcode === sent.applied) appliedBarcode = null;
   }
 
   let leaving = false;
@@ -295,7 +269,7 @@
         (serialVisible.value && item.value.serialNumber !== originalSerial))
   );
   onBeforeRouteLeave(async () => {
-    if (!adaptive || leaving || !pageContext.sameScope()) return true;
+    if (leaving || !pageContext.sameScope()) return true;
     if (saving.value) return false;
     if (!dirty.value) return true;
     return !!(await confirm.open(t("detail_tabs.discard"))).data;
@@ -479,24 +453,20 @@
     );
   }
 
-  function saveItem(redirect: boolean) {
-    if (saving.value || (adaptive && (readOnly.value || uploader.busy.value))) return;
+  function saveItem() {
+    if (saving.value || readOnly.value || uploader.busy.value) return;
     const id = item.value?.id;
     if (!id) return;
     const target = pageContext.capture(id);
     if (!target.current()) return;
     // Queue synchronously, before leaving Edit can enqueue a detail reload.
-    return serially(() => putItem(redirect, target));
+    return serially(() => putItem(target));
   }
 
-  async function putItem(redirect: boolean, target: ReturnType<typeof pageContext.capture>) {
+  async function putItem(target: ReturnType<typeof pageContext.capture>) {
     const id = target.id;
     if (!target.sameScope() || item.value?.id !== id) return;
-    if (
-      !location.value?.id &&
-      !parent.value?.id &&
-      (!adaptive || nullableItem.value?.parent || nullableItem.value?.location)
-    ) {
+    if (!location.value?.id && !parent.value?.id && (nullableItem.value?.parent || nullableItem.value?.location)) {
       toast.error(t("items.toast.failed_save_no_location"));
       return;
     }
@@ -550,49 +520,10 @@
     };
 
     payload.fields = barcode.fields;
-    if (adaptive) {
-      try {
-        await saveAdaptive(payload);
-      } finally {
-        saving.value = false;
-      }
-      return;
-    }
-
-    // fetch rejects when the connection drops; Save must work again afterwards.
-    if (!target.sameScope() || item.value?.id !== id) {
+    try {
+      await saveAdaptive(payload);
+    } finally {
       saving.value = false;
-      return;
-    }
-    let response = await api.items.update(id, payload).catch(() => null);
-    if (target.current() && (await confirmGarageResume(id, response)) && target.current()) {
-      response = await api.items.update(id, { ...payload, confirmGarageResume: true }).catch(() => null);
-    }
-    if (target.current()) {
-      const sale = await confirmGarageSale(id, String(payload.soldDate ?? ""), response, () => target.current());
-      if (sale.status === "confirmed" && target.current()) {
-        response = await api.items.update(id, { ...payload, ...sale.parts }).catch(() => null);
-      } else if (sale.status === "canceled" || sale.status === "stale") {
-        saving.value = false;
-        return;
-      }
-    }
-
-    saving.value = false;
-
-    if (!target.current() || item.value?.id !== id) return;
-    if (!response || response.error || response.data?.id !== id) {
-      toast.error(t("items.toast.failed_save"));
-      return;
-    }
-    fieldsSaved(barcode, response.data);
-    committedSyncChildren = response.data.syncChildEntityLocations;
-
-    toast.success(t("items.toast.item_saved"));
-    if (isConvertingToLocation) {
-      navigateTo("/location/" + id);
-    } else if (redirect) {
-      navigateTo("/item/" + id);
     }
   }
 
@@ -995,7 +926,7 @@
   async function keyboardSave(e: KeyboardEvent) {
     if ((!e.metaKey && !e.ctrlKey) || e.key.toLowerCase() !== "s" || e.repeat) return;
     e.preventDefault();
-    await saveItem(!e.shiftKey);
+    await saveItem();
   }
 
   let locationPreviewRequest = 0;
@@ -1062,54 +993,10 @@
     locationExplicit.value = !!location.value?.id;
   }
 
-  async function syncChildEntityLocations(value: boolean) {
+  function syncChildEntityLocations(value: boolean) {
     const target = pageContext.capture(itemId.value);
     if (!target.current() || item.value?.id !== target.id) return;
-    if (adaptive) {
-      item.value.syncChildEntityLocations = value;
-      return;
-    }
-    const intent = ++syncIntent;
     item.value.syncChildEntityLocations = value;
-    const saved = await serially(() => putSyncChildEntityLocations(target, value));
-    if (!saved && target.current() && item.value?.id === target.id && intent === syncIntent) {
-      item.value.syncChildEntityLocations = committedSyncChildren;
-    }
-  }
-
-  async function putSyncChildEntityLocations(target: ReturnType<typeof pageContext.capture>, value: boolean) {
-    if (!target.current() || item.value?.id !== target.id) return false;
-    if (!location.value?.id && !parent.value?.id) {
-      toast.error(t("items.toast.failed_save_no_location"));
-      return false;
-    }
-
-    const barcode = fieldsToSave();
-    if (!barcode) return false;
-
-    const payload: EntityUpdate = {
-      ...item.value,
-      parentId: parent.value?.id || location.value?.id || null,
-      locationId: parent.value?.id && locationExplicit.value ? location.value?.id || null : null,
-      tagIds: item.value.tagIds,
-      assetId: item.value.assetId,
-      syncChildEntityLocations: value,
-      fields: barcode.fields,
-    };
-
-    const result = await api.items.update(target.id, payload).catch(() => null);
-    if (!target.current() || item.value?.id !== target.id) return false;
-    if (!result || result.error || result.data?.id !== target.id) {
-      toast.error(t("items.toast.failed_save"));
-      return false;
-    }
-
-    fieldsSaved(barcode, result.data);
-    committedSyncChildren = result.data.syncChildEntityLocations;
-    toast.success(
-      t(value ? "items.toast.child_items_location_synced" : "items.toast.child_items_location_no_longer_synced")
-    );
-    return true;
   }
 
   onMounted(() => {
@@ -1122,7 +1009,7 @@
 </script>
 
 <template>
-  <DetailStatus v-if="adaptive && (!item || draftError)" :failed="!!draftError" @retry="refresh()" />
+  <DetailStatus v-if="!item || draftError" :failed="!!draftError" @retry="refresh()" />
   <div v-else-if="item" class="pb-8">
     <ItemAttachmentMetadataEditor
       :entity-id="itemId"
@@ -1150,26 +1037,21 @@
             <TooltipContent>{{ $t("items.show_advanced_view_options") }}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <Button v-if="adaptive" size="sm" variant="outline" :disabled="saving" @click="navigateTo(destination())">{{
+        <Button size="sm" variant="outline" :disabled="saving" @click="navigateTo(destination())">{{
           t("global.cancel")
         }}</Button>
-        <Button
-          v-write-guard
-          size="sm"
-          :disabled="saving || (adaptive && (readOnly || uploader.busy.value))"
-          @click="saveItem(true)"
-        >
+        <Button v-write-guard size="sm" :disabled="saving || readOnly || uploader.busy.value" @click="saveItem()">
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
-          {{ $t(uncertain ? "detail_tabs.retry_original" : adaptive ? "detail_tabs.save_changes" : "global.save") }}
+          {{ $t(uncertain ? "detail_tabs.retry_original" : "detail_tabs.save_changes") }}
         </Button>
       </div>
       <p v-if="saveError" ref="errorNotice" tabindex="-1" role="alert" class="mb-3 text-destructive">{{ saveError }}</p>
       <Button v-if="uncertain" :disabled="saving || readOnly" variant="outline" @click="checkSavedVersion">{{
         t("detail_tabs.check_version")
       }}</Button>
-      <p v-if="adaptive && readOnly" role="status">{{ t("garage.offline") }}</p>
-      <div v-if="!requestPending" class="space-y-6" :inert="adaptive && (readOnly || saving || !!uncertain)">
+      <p v-if="readOnly" role="status">{{ t("garage.offline") }}</p>
+      <div v-if="!requestPending" class="space-y-6" :inert="readOnly || saving || !!uncertain">
         <CablePanel v-if="editingCable && item && draft" ref="cableForm" embedded :current="draft.cable" :item="item" />
         <ProfileForm
           v-if="editingVehicle && definitions"

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import LegacyGarage from "~/components/Detail/LegacyGarage.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import { itemPath, resolveItemLink } from "~/lib/item-detail";
 
@@ -8,13 +7,13 @@
   const router = useRouter();
   const api = useUserApi();
   const { tenant, session } = useGarageContext();
-  const { mode, retry, attempt } = useDetailPresentation();
+  const attempt = ref(0);
   const failed = ref(false);
   watch(
-    [mode, tenant, session, () => route.fullPath, attempt],
-    async ([state, group, user, path], _, onCleanup) => {
+    [tenant, session, () => route.fullPath, attempt],
+    async ([group, user, path], _, onCleanup) => {
       failed.value = false;
-      if (state !== "adaptive" || !group || !user) return;
+      if (!group || !user) return;
       const id = String(route.params.id);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
@@ -37,6 +36,5 @@
 </script>
 
 <template>
-  <LegacyGarage v-if="mode === 'legacy'" />
-  <DetailStatus v-else :failed="failed || mode === 'failed'" @retry="retry" />
+  <DetailStatus :failed="failed" @retry="attempt++" />
 </template>

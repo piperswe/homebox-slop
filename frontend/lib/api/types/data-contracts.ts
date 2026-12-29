@@ -6504,19 +6504,6 @@ export interface GroupInvitationCreate {
   uses: number;
 }
 
-export interface GroupSettings {
-  adaptiveItemDetail: boolean;
-  cablesEnabled: boolean;
-  contactDetails: string;
-  contactMessage: string;
-  createdAt: Date | string;
-  currency: string;
-  garage: GarageSettings;
-  id: string;
-  name: string;
-  updatedAt: Date | string;
-}
-
 export interface LabelPreviewDimensions {
   /**
    * @min 72

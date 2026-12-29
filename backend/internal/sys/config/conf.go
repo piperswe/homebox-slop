@@ -72,8 +72,6 @@ const (
 
 type Config struct {
 	conf.Version
-	AdaptiveItemDetail    bool `yaml:"adaptive_item_detail"     conf:"default:false"`
-	ForceLegacyItemDetail bool `yaml:"force_legacy_item_detail" conf:"default:false"`
 
 	Mode       string         `yaml:"mode"       conf:"default:development"` // development or production
 	Web        WebConfig      `yaml:"web"`
@@ -94,11 +92,6 @@ type Config struct {
 	Search     SearchConf     `yaml:"search"`
 	MCP        MCPConf        `yaml:"mcp"`
 	Garage     GarageConf     `yaml:"garage"`
-}
-
-// AdaptiveDetailsEnabled is a presentation gate, independent of collection permissions.
-func (c *Config) AdaptiveDetailsEnabled() bool {
-	return c != nil && c.AdaptiveItemDetail && !c.ForceLegacyItemDetail
 }
 
 type GarageConf struct {

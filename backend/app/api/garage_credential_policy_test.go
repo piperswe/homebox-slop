@@ -35,12 +35,18 @@ func TestGaragePrivateAccessMatchesRESTAndMCP(t *testing.T) {
 		require.False(t, failed)
 	}
 
+	draftResponse := garageRequest(o, o.token, http.MethodGet, "/entities/"+item.String()+"/detail-edit", "application/json", nil)
+	require.Equal(t, http.StatusOK, draftResponse.Code)
+	var draft repo.DetailDraft
+	require.NoError(t, json.Unmarshal(draftResponse.Body.Bytes(), &draft))
+	serialChange := `{"requestKey":"workload-serial","changeSerial":true,"fieldToken":"` + draft.FieldToken + `","item":{"name":"Test","quantity":1,"serialNumber":"PRIVATE"}}`
 	const privatePlate = `{"requestKey":"private-plate","jurisdiction":"TX","plate":"TEST-PLATE","effectiveOn":"2025-01-01"}`
 	for _, request := range []struct {
 		method string
 		path   string
 		body   string
 	}{
+		{http.MethodPut, "/entities/" + item.String() + "/detail-edit", serialChange},
 		{http.MethodGet, path, ""},
 		{http.MethodGet, path + "/documents", ""},
 		{http.MethodGet, "/entities/" + item.String() + "/detail-context/activity", ""},
@@ -98,4 +104,31 @@ func TestMCPCodeModeNestedCallsShareRateBudget(t *testing.T) {
 	require.False(t, result.Result.Allowed)
 	require.Equal(t, "rate_limited", result.Result.Code)
 	require.Positive(t, result.Result.Retry)
+}
+
+func TestDetailEditDuringGaragePause(t *testing.T) {
+	t.Setenv("HBOX_FORCE_LEGACY_ITEM_DETAIL", "true")
+	t.Setenv("HBOX_ADAPTIVE_ITEM_DETAIL", "false")
+	o := newContactOwner(t, func(cfg *config.Config) { cfg.Garage.EmergencyStop = true })
+	enableTestGarage(t, o)
+	id := o.create("items_create", map[string]any{"name": "Before"})
+	path := "/entities/" + id.String() + "/detail-edit"
+	read := func() repo.DetailDraft {
+		r := garageRequest(o, o.token, http.MethodGet, path, "application/json", nil)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		var draft repo.DetailDraft
+		require.NoError(t, json.Unmarshal(r.Body.Bytes(), &draft))
+		return draft
+	}
+	put := func(payload map[string]any, status int) {
+		payload["fieldToken"] = read().FieldToken
+		b, err := json.Marshal(payload)
+		require.NoError(t, err)
+		r := garageRequest(o, o.token, http.MethodPut, path, "application/json", strings.NewReader(string(b)))
+		require.Equal(t, status, r.Code, r.Body.String())
+	}
+	put(map[string]any{testServiceRequestKey: "inventory-pause", "item": map[string]any{"id": id, "name": "After", testEnergyQuantity: 1}}, http.StatusOK)
+	require.Equal(t, "After", read().Item.Name)
+	put(map[string]any{testServiceRequestKey: "vehicle-pause", "vehicle": map[string]any{"kind": "automobile", testServiceRequestKey: "vehicle-pause"}}, http.StatusConflict)
+	require.Nil(t, read().Vehicle)
 }
