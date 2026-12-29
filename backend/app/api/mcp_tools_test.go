@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
@@ -79,12 +80,9 @@ func TestMCPNotifierPatchUsesOwnedCollection(t *testing.T) {
 	listed, err := o.a.repos.Notifiers.GetByUser(ctx, o.uid, collection.ID)
 	require.NoError(t, err)
 	require.Empty(t, listed)
-	stored, err := o.a.db.Notifier.Get(ctx, record.ID)
-	require.NoError(t, err)
-	require.Equal(t, out.Name, stored.Name)
-	require.Equal(t, out.URL, stored.URL)
-	require.Equal(t, out.IsActive, stored.IsActive)
-	require.True(t, out.UpdatedAt.Equal(stored.UpdatedAt))
+	_, err = o.a.db.Notifier.Get(ctx, record.ID)
+	require.Error(t, err)
+	require.True(t, ent.IsNotFound(err), "membership removal must delete the former member's notifier")
 }
 
 func newMCPOwner(t *testing.T, tune ...func(*config.Config)) *mcpOwner {
