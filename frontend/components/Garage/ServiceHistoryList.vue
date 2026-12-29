@@ -61,6 +61,8 @@
         year: "numeric",
         month: precision === "month" ? "long" : undefined,
         timeZone: "UTC",
+        // A Gregorian month is not one month of another calendar.
+        calendar: "gregory",
       }).format(new Date(`${dateFrom}T00:00:00Z`));
     }
     return dateTo && dateTo !== dateFrom ? `${dayText(dateFrom)} – ${dayText(dateTo)}` : dayText(dateFrom);

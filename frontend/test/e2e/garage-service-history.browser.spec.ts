@@ -791,6 +791,15 @@ test("keeps drafts while a skip is undone and while a plan is paused over the li
   await expect(name).toHaveValue("Unsaved event");
 });
 
+test("shows the recorded month where another calendar is usual", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.evidence({ title: "Spring", precision: "month", dateFrom: "2024-03-01", dateTo: "2024-03-31" });
+  await car.send("put", "/api/v1/users/self/settings", { overrideFormatLocale: "fa-IR" });
+  await open(page, car);
+  const month = new Intl.DateTimeFormat("fa-IR", { calendar: "gregory", year: "numeric", month: "long" });
+  await expect(rowOf(page, "Spring")).toContainText(month.format(new Date(2024, 2, 15)));
+});
+
 test("shows a date before the year 1000", async ({ page, request }) => {
   const car = await vehicle(request);
   await car.visit({ title: "Old visit", date: "0999-06-01" });
@@ -970,6 +979,7 @@ test.describe("bookings", () => {
         lines: [operation("vehicle.inspect")],
       },
     });
+  const unavailable = { status: 503, json: { error: "Unavailable" } };
   const isBookings = (root: string) => (url: URL) => url.pathname === `${root}/appointments`;
 
   test("follows a booking that is moved and then cancelled elsewhere", async ({ page, request }) => {
@@ -1255,15 +1265,28 @@ test.describe("bookings", () => {
     await complete(car, booking, [{ targetId: booking.targets[0].id, lineIndex: 0 }]);
     const after = await car.read(`${car.root}/schedules`);
     expect(after.statuses[0].occurrence).not.toEqual(before.statuses[0].occurrence);
-    const reread = page.waitForResponse(response => new URL(response.url()).pathname === `${car.root}/schedules`);
+    const isSchedule = (url: URL) => url.pathname === `${car.root}/schedules`;
+    let reads = 0;
+    await page.route(isSchedule, route => {
+      reads++;
+      return route.fulfill(unavailable);
+    });
     await returnToPage(page);
     await expect(titlesOf(page)).toHaveText(["Workshop done"]);
-    await reread;
+
+    // The schedule still has the work, but it is not known to be left to do.
+    await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+    await addService(page, "Book service");
+    const work = upcoming.getByRole("checkbox", { name: /Annual inspection/ });
+    await expect(work).toBeDisabled();
+    expect(reads).toBe(1);
 
     // What is offered now can be booked.
-    await addService(page, "Book service");
+    await page.unroute(isSchedule);
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(work).toBeEnabled();
     await upcoming.getByLabel("Title").fill("Next inspection");
-    await upcoming.getByRole("checkbox", { name: /Annual inspection/ }).check();
+    await work.check();
     await upcoming.getByRole("button", { name: "Save appointment" }).click();
     await expect(upcoming.getByText("Next inspection", { exact: true })).toBeVisible();
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
@@ -1379,8 +1402,6 @@ test.describe("bookings", () => {
     await expect(bookings.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
     await expect(bookings.getByText("No service appointments planned.")).toHaveCount(0);
   });
-
-  const unavailable = { status: 503, json: { error: "Unavailable" } };
 
   test("does not show a booking as pending when the log has it completed", async ({ page, request }) => {
     const { car, booking } = await booked(request);

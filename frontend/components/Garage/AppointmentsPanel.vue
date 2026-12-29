@@ -21,6 +21,8 @@
     groupId: string;
     today: string;
     statuses: GarageServicePlanProgress[];
+    /** When the schedule with these statuses was requested. */
+    statusesReadAt: number;
     projectionLimited: boolean;
     roleNames: Record<string, string>;
     canWrite: boolean;
@@ -78,9 +80,16 @@
   // The log is read again at midnight and on return, but the schedule is not.
   const day = computed(() => props.log?.today || props.today);
   const chosen = computed(() => new Set(draft.value?.targets.map(key)));
+  /**
+   * Work whose booking has ended, and when that was noticed. It may be done, so it cannot
+   * be booked until a schedule that was requested after that says so.
+   */
+  const ended = ref(new Map<string, number>());
+  const held = computed(() => [...ended.value].filter(([, at]) => at > props.statusesReadAt).map(([id]) => id));
   const occupied = computed(
     () =>
       new Set([
+        ...held.value,
         ...bookedTargets.value
           .filter(target => target.appointmentId !== editId.value)
           .map(target => key(target.occurrence)),
@@ -184,16 +193,22 @@
       emit("outdated", "log");
     }
     // What the server calls available is what an up-to-date schedule has as a candidate.
-    const differs = rows.value.some(row =>
-      row.targets.some(({ available, outcome, occurrence }) => {
-        const candidate = bookable.value.has(key(occurrence));
-        return outcome === "pending" ? available !== candidate : outcome === "performed" && candidate;
-      })
+    if (compared === log) return;
+    const targets = rows.value.flatMap(row => row.targets);
+    const done = targets
+      .filter(target => target.outcome === "performed")
+      .map(target => key(target.occurrence))
+      .filter(id => bookable.value.has(id));
+    const differs = targets.some(
+      target => target.outcome === "pending" && target.available !== bookable.value.has(key(target.occurrence))
     );
-    if (differs && compared !== log) {
-      compared = log;
-      emit("outdated", "schedule");
-    }
+    if (differs || done.length || held.value.length) followSchedule(done);
+  }
+  function followSchedule(released: string[]) {
+    const now = performance.now();
+    released.forEach(id => ended.value.set(id, now));
+    compared = props.log;
+    emit("outdated", "schedule");
   }
   watch(() => props.log, followLog);
 
@@ -224,8 +239,8 @@
           bookedTargets.value = result.data.bookedTargets ?? [];
           // Work that is not booked any more can be done. Its booking may be on a later page.
           const booked = new Set(bookedTargets.value.map(target => key(target.occurrence)));
-          if (props.vehicle && before.some(id => !booked.has(id) && bookable.value.has(id)))
-            emit("outdated", "schedule");
+          const released = before.filter(id => !booked.has(id) && bookable.value.has(id));
+          if (props.vehicle && released.length) followSchedule(released);
           bookingSummaryReady.value = true;
         }
         if (!cursor) cursors.clear();
@@ -368,6 +383,7 @@
       if (!value) {
         request?.abort();
         rows.value = [];
+        ended.value.clear();
         bookedTargets.value = [];
         bookingSummaryReady.value = false;
         draft.value = undefined;
