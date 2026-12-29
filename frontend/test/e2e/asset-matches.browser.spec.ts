@@ -176,9 +176,10 @@ test("only the current offline lookup retries when reachability is verified", as
   );
   await page.goto(`/assets/${left}`);
   await retired.promise;
-  await expect(page.getByRole("status").filter({ hasText: /offline/i })).toBeVisible();
+  await expect(page.getByText("This page isn't available offline.")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Failed to load asset");
   await navigate(page, `/assets/${right}`);
-  await expect(page.getByRole("status").filter({ hasText: /offline/i })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Failed to load asset");
   await expect(page.getByText(multiple)).toHaveCount(0);
   const before = retiredRequests;
   reachable = true;

@@ -517,6 +517,23 @@ test.describe("scanner camera", () => {
     expect(reopened.acquisitions.at(-1)?.liveBefore).toBe(0);
   });
 
+  test("the scanner over Box Finder borrows its camera and gives it back", async ({ page }) => {
+    await page.goto("/box-finder");
+    const finder = page.locator("main video").first();
+    await expectPlayingCamera(finder);
+    await openScannerButton(page);
+    await expectSingleLivePreview(page);
+    await closeScanner(page);
+    await expectPlayingCamera(finder);
+    await expect.poll(async () => (await stubState(page)).liveStreams).toBe(1);
+    const state = await stubState(page);
+    expect(state.maxLiveStreams).toBe(1);
+    expect(state.busyRejections).toBe(0);
+
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" }).click();
+    await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
+  });
+
   test("switching cameras stops the previous stream before the next acquisition", async ({ page }) => {
     await openScannerButton(page);
     await expectSingleLivePreview(page);
@@ -755,7 +772,9 @@ test.describe("scanner camera", () => {
         await expect(status).toHaveText("No barcode detected");
         if (path === "/box-finder") {
           await page.setViewportSize({ width: 844, height: 340 });
-          const header = page.locator("header").filter({ has: page.getByRole("heading", { name: "Box Finder" }) });
+          const header = page
+            .locator("main header", { has: page.getByRole("heading", { name: "Box Finder" }) })
+            .first();
           await expect
             .poll(async () => {
               const bounds = await header.boundingBox();

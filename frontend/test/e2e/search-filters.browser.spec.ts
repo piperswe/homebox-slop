@@ -56,6 +56,19 @@ async function createItems(page: Page) {
 
 const names = (page: Page) => page.locator("[data-list-row] h2");
 
+/** The Search page has its own box, so the header offers one only from the other pages. */
+async function searchFromHome(page: Page, query: string) {
+  const header = page.locator("header");
+  await expect(header.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "Quick navigation" });
+  await tabs.getByRole("link", { name: "Home", exact: true }).tap();
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await header.getByRole("button", { name: "Search", exact: true }).tap();
+  const box = header.getByRole("searchbox", { name: "Search" });
+  await box.fill(query);
+  await box.press("Enter");
+}
+
 test.describe("search filters and jump rail", () => {
   test.describe.configure({ timeout: 90_000 });
 
@@ -234,17 +247,19 @@ test.describe("search filters and jump rail", () => {
     const chip = page.getByRole("button", { name: "Remove filter Shelf: top" });
     await expect(chip).toBeVisible();
 
-    const header = page.locator("header").getByRole("searchbox", { name: "Search" });
-    await header.fill("a-thing");
-    await header.press("Enter");
+    await searchFromHome(page, "a-thing");
     await expect(page).toHaveURL(/q=a-thing/);
     await expect(page).not.toHaveURL(/[?&](archived|fields|fieldSelector|page)=/);
     await expect(chip).toBeHidden();
     await expect(names(page)).toHaveCount(10);
 
     await page.goBack();
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await page.goBack();
     await expect(chip).toBeVisible();
     await expect(names(page)).toHaveText(["m-thing 10"]);
+    await page.goForward();
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
     await page.goForward();
     await expect(chip).toBeHidden();
     await expect(names(page)).toHaveCount(10);
@@ -254,14 +269,35 @@ test.describe("search filters and jump rail", () => {
     await page.goto("/search?orderBy=name&page=2");
     await expect(names(page).first()).toBeVisible();
     const first = await names(page).first().textContent();
-    const header = page.locator("header").getByRole("searchbox", { name: "Search" });
-    await header.fill("z-thing");
-    await header.press("Enter");
+    await searchFromHome(page, "z-thing");
+    await expect(page).toHaveURL(/q=z-thing/);
     await expect(page).not.toHaveURL(/[?&]page=/);
     await expect(names(page)).toHaveCount(10);
     await page.goBack();
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await page.goBack();
     await expect(page).toHaveURL(/[?&]page=2(&|$)/);
     await expect(names(page).first()).toHaveText(first!);
+  });
+
+  test("an item's back link returns to the same place in the list", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    const last = page.getByRole("link", { name: "a-thing 19" }).first();
+    await last.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    const before = await page.evaluate(() => window.scrollY);
+    await last.tap();
+    await expect(page.getByRole("heading", { name: "a-thing 19", level: 1 })).toBeVisible();
+    await page.getByRole("link", { name: "Back to Search", exact: true }).tap();
+    await expect(last).toBeInViewport();
+    await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(50);
+
+    // A new visit to the same address starts at the top.
+    const tabs = page.getByRole("navigation", { name: "Quick navigation" });
+    await tabs.getByRole("link", { name: "Home", exact: true }).tap();
+    await tabs.getByRole("link", { name: "Items", exact: true }).tap();
+    await expect(names(page).first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   test("field filters and their chips stay in step", async ({ page }) => {

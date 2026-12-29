@@ -1,0 +1,624 @@
+import { expect, test, type Locator, type Page, type Route } from "../playwright";
+import { collectionTabs, navigationGroups, settingsSections } from "../../lib/navigation";
+import { setSessionCookies } from "./session";
+
+test.use({ serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
+test.describe.configure({ timeout: 60_000 });
+
+const longUser = "Alexandria Montgomery-Fitzgerald of the Northern Workshop";
+const longCollection = "Montgomery-Fitzgerald Household and Workshop Inventory";
+const missing = "0f95dfcf-66ef-42d1-acd8-80027ae50967";
+
+interface Session {
+  token: string;
+  attachmentToken: string;
+}
+
+async function register(page: Page, name: string): Promise<Session> {
+  const email = `navigation-${crypto.randomUUID()}@example.com`;
+  const password = "Navigation fixture password";
+  await expect(async () => {
+    const registered = await page.request.post("/api/v1/users/register", { data: { name, email, password } });
+    expect(registered.status()).toBe(204);
+  }).toPass({ intervals: [5_000], timeout: 50_000 });
+  const login = await page.request.post("/api/v1/users/login", { data: { username: email, password } });
+  expect(login.ok()).toBeTruthy();
+  return login.json();
+}
+
+async function send(page: Page, session: Session, method: "GET" | "POST" | "PUT", path: string, data?: object) {
+  const response = await page.request.fetch(`/api/v1${path}`, {
+    method,
+    data,
+    headers: { Authorization: session.token },
+  });
+  expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBeTruthy();
+  return response.json();
+}
+
+async function setFeatures(page: Page, session: Session, on: boolean) {
+  const { currency } = await send(page, session, "GET", "/groups");
+  await send(page, session, "PUT", "/groups", {
+    name: longCollection,
+    currency,
+    garage: { enabled: on },
+    cablesEnabled: on,
+  });
+}
+
+async function seed(page: Page) {
+  const session = await register(page, longUser);
+  await setFeatures(page, session, true);
+  const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+  const type = (isLocation: boolean) => types.find(entry => entry.isLocation === isLocation)!.id;
+  const entity = async (name: string, isLocation = false) =>
+    (await send(page, session, "POST", "/entities", { name, quantity: 1, entityTypeId: type(isLocation) }))
+      .id as string;
+  const ids = {
+    item: await entity("Cordless drill"),
+    vehicle: await entity("Delivery van"),
+    location: await entity("Tool cupboard", true),
+    tag: (await send(page, session, "POST", "/tags", { name: "Workshop" })).id as string,
+    template: (await send(page, session, "POST", "/templates", { name: "Power tool", defaultQuantity: 1 }))
+      .id as string,
+  };
+  await send(page, session, "PUT", `/entities/${ids.vehicle}/vehicle`, {
+    kind: "automobile",
+    requestKey: "navigation",
+  });
+  return { session, ...ids };
+}
+
+// One account per worker: the tests here leave its records alone.
+let fixture: Promise<Awaited<ReturnType<typeof seed>>> | undefined;
+async function signIn(page: Page) {
+  const seeded = await (fixture ??= seed(page));
+  await setSessionCookies(page, seeded.session);
+  return seeded;
+}
+
+const sidebar = (page: Page) => page.getByRole("navigation", { name: "Main navigation" });
+const appHeader = (page: Page) => page.locator("header[data-no-pull-refresh]");
+// The element assistive technology reads is not visible itself, so roles do not find it.
+const tooltip = (page: Page) => page.locator("[role=tooltip]");
+/** Reka keeps other tooltips closed while the pointer goes straight from one trigger to the next. */
+async function hover(page: Page, target: Locator) {
+  await page.mouse.move(800, 700);
+  await expect(tooltip(page)).toHaveCount(0);
+  await target.hover();
+}
+const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+const destinations = [...navigationGroups.flatMap(group => group.sections), ...settingsSections].map(({ to }) => to);
+
+async function currentEntries(page: Page) {
+  return sidebar(page)
+    .locator("[aria-current]")
+    .evaluateAll(links => links.map(link => link.textContent!.trim()));
+}
+
+const refuse = (status: number) => (route: Route) =>
+  route.fulfill({ status, json: { error: "Fixture failure" } }).catch(() => undefined);
+
+test.describe("sidebar", () => {
+  test("every entry fits at 1440x900 with both optional features on", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/home");
+    await expect(sidebar(page).getByRole("link", { name: "Cable Library", exact: true })).toBeVisible();
+    await expect(sidebar(page).getByRole("link", { name: "Garage", exact: true })).toBeVisible();
+    const nav = await sidebar(page).evaluate(element => [element.scrollHeight, element.clientHeight]);
+    expect(nav[0]).toBeLessThanOrEqual(nav[1]!);
+    for (const to of destinations) await expect(sidebar(page).locator(`a[href="${to}"]`)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("logout-button")).toBeInViewport({ ratio: 1 });
+    // Each destination has one entry.
+    const links = await sidebar(page)
+      .locator("a")
+      .evaluateAll(all => all.map(link => link.getAttribute("href")));
+    expect(new Set(links).size).toBe(links.length);
+  });
+
+  test("the Collection submenu lists the tabs the page has", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/collection/attachment-categories");
+    await sidebar(page)
+      .getByRole("button", { name: /Collection/ })
+      .last()
+      .click();
+    const names = (scope: string) =>
+      page.locator(`${scope} a[href^="/collection/"]`).evaluateAll(all => all.map(link => link.getAttribute("href")));
+    await expect
+      .poll(async () => new Set(await names("nav[aria-label='Main navigation']")))
+      .toEqual(new Set(collectionTabs.map(tab => tab.to)));
+    expect(new Set(await names("#main-content nav"))).toEqual(new Set(collectionTabs.map(tab => tab.to)));
+    expect(await currentEntries(page)).toEqual(["Collection", "Attachment categories"]);
+  });
+
+  test("a record's page highlights the section it belongs to", async ({ page }) => {
+    const ids = await signIn(page);
+    for (const [path, entry, current] of [
+      ["/home", "Home", "page"],
+      [`/item/${ids.item}`, "Search", "true"],
+      [`/item/${ids.item}/edit`, "Search", "true"],
+      [`/item/${ids.vehicle}`, "Garage", "true"],
+      [`/location/${ids.location}`, "Locations", "true"],
+      [`/location/${ids.location}/edit`, "Locations", "true"],
+      [`/tag/${ids.tag}`, "Tags", "true"],
+      [`/template/${ids.template}`, "Templates", "true"],
+      ["/label-templates/queue", "Label Templates", "true"],
+      ["/reports/label-generator", "Label Templates", "true"],
+      ["/collection/invites", "Collection", "true"],
+      ["/diagnostics", undefined, undefined],
+    ] as const) {
+      await page.goto(path);
+      if (!entry) {
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(sidebar(page).locator("[aria-current]")).toHaveCount(0);
+        continue;
+      }
+      await expect.poll(() => currentEntries(page), path).toEqual([entry]);
+      await expect(sidebar(page).locator("[aria-current]"), path).toHaveAttribute("aria-current", current);
+    }
+  });
+
+  test("long names stay on one line and can be read in full", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/home");
+    const greeting = page.getByTestId("sidebar-greeting");
+    await expect(greeting).toHaveText(`Welcome, ${longUser}`);
+    expect((await greeting.boundingBox())!.height).toBeLessThan(24);
+    const picker = page.getByRole("combobox", { name: "Select Collection", exact: true });
+    await expect(picker).toHaveAccessibleDescription(longCollection);
+    expect((await picker.boundingBox())!.height).toBeLessThan(40);
+    const nav = await sidebar(page).evaluate(element => [element.scrollWidth, element.clientWidth]);
+    expect(nav[0]).toBeLessThanOrEqual(nav[1]!);
+
+    await hover(page, greeting);
+    await expect(tooltip(page)).toContainText(longUser);
+    await hover(page, picker);
+    await expect(tooltip(page)).toContainText(longCollection);
+
+    // The list opens under its button, also with a tooltip around that button.
+    const below = (await picker.boundingBox())!.y;
+    await picker.click();
+    const option = page.getByRole("option", { name: longCollection });
+    await expect(option).toBeInViewport({ ratio: 1 });
+    await expect(tooltip(page)).toHaveCount(0);
+    expect((await option.boundingBox())!.y).toBeGreaterThan(below);
+  });
+
+  test("the collapsed sidebar names its icons and does not single out Sign out", async ({ page }) => {
+    await signIn(page);
+    await page
+      .context()
+      .addCookies([{ name: "sidebar:state", value: "false", url: new URL(test.info().project.use.baseURL!).origin }]);
+    await page.goto("/home");
+    const signOut = page.getByTestId("logout-button");
+    const profile = sidebar(page).locator('a[href="/profile"]');
+    await expect(signOut).toBeVisible();
+    expect((await signOut.boundingBox())!.width).toBeLessThan(48);
+    const colors = (element: typeof signOut) =>
+      element.evaluate(node => [getComputedStyle(node).backgroundColor, getComputedStyle(node).color]);
+    expect(await colors(signOut)).toEqual(await colors(profile));
+    await hover(page, signOut);
+    await expect(tooltip(page)).toContainText("Sign Out");
+    await hover(page, sidebar(page).locator('a[href="/insurance"]'));
+    await expect(tooltip(page)).toContainText("Insurance");
+    await hover(page, page.getByRole("combobox", { name: "Select Collection", exact: true }));
+    await expect(tooltip(page)).toContainText(longCollection);
+  });
+});
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("the More menu reaches every destination", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/home");
+    const more = page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "More" });
+    for (const to of destinations) {
+      await more.click();
+      const link = page.getByRole("dialog").locator(`a[href="${to}"]`);
+      await expect(link).toBeVisible();
+      // Opening the menu shows no tooltip over it, although it focuses a control.
+      await expect(tooltip(page)).toHaveCount(0);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`${to}([?#]|$)`));
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
+  test("Quick Add stays within reach while the server is not", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("homebox/preferences/location", JSON.stringify({ mobileCenterAction: "scan" }))
+    );
+    await page.route("**/api/v1/users/self/settings", route => route.fulfill({ json: { item: {} } }));
+    await signIn(page);
+    await page.goto("/home");
+    await expect(title(page, "Home")).toBeVisible();
+    const more = page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "More" });
+    const quickAdd = page.getByRole("dialog").getByRole("link", { name: "Quick Add", exact: true });
+    await more.click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Box Finder" })).toBeVisible();
+    // The Create menu offers it; that menu is what is unavailable while offline.
+    await expect(quickAdd).toHaveCount(0);
+    await page.route("**/api/**", route => route.abort("failed"));
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await expect(quickAdd).toBeVisible({ timeout: 20_000 });
+    await quickAdd.click();
+    await expect(page).toHaveURL(/\/quick-add$/);
+  });
+
+  for (const width of [390, 320]) {
+    test(`the header is one row at ${width}px and keeps search and scan`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await signIn(page);
+      await page.goto("/home");
+      const header = appHeader(page);
+      const fits = async () => {
+        expect((await header.boundingBox())!.height).toBeLessThanOrEqual(56);
+        const [scroll, client] = await header.evaluate(node => [node.scrollWidth, node.clientWidth]);
+        expect(scroll).toBeLessThanOrEqual(client!);
+        for (const button of await header.getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 1 });
+      };
+      await fits();
+      await expect(header.getByRole("searchbox")).toBeHidden();
+      await expect(header.getByRole("button", { name: "Scanner" })).toBeVisible();
+
+      const open = header.getByRole("button", { name: "Search", exact: true });
+      await open.click();
+      const box = header.getByRole("searchbox", { name: "Search" });
+      await expect(box).toBeFocused();
+      await fits();
+      expect((await box.boundingBox())!.width).toBeGreaterThan(100);
+      await page.keyboard.press("Escape");
+      await expect(box).toBeHidden();
+      await expect(open).toBeFocused();
+      await open.click();
+      await box.fill("drill");
+      await box.press("Enter");
+      await expect(page).toHaveURL(/\/search\?.*q=drill/);
+      await expect(page.locator("[data-list-row] h2")).toHaveText(["Cordless drill"]);
+      await fits();
+    });
+  }
+
+  test("the installed app's history buttons fit beside search and scan", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript(() => {
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = query => {
+        const result = matchMedia(query);
+        if (query === "(display-mode: standalone)") Object.defineProperty(result, "matches", { value: true });
+        return result;
+      };
+    });
+    await signIn(page);
+    await page.goto("/home");
+    const header = appHeader(page);
+    for (const name of ["Go back", "Go forward", "Search", "Scanner"])
+      await expect(header.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(56);
+    const [scroll, client] = await header.evaluate(node => [node.scrollWidth, node.clientWidth]);
+    expect(scroll).toBeLessThanOrEqual(client!);
+  });
+});
+
+test("the Search page has one search box, and the header offers one elsewhere", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/home");
+  const header = appHeader(page).getByRole("searchbox", { name: "Search" });
+  await header.fill("van");
+  await header.press("Enter");
+  await expect(page.locator("main").getByRole("textbox", { name: "Search", exact: true })).toHaveValue("van");
+  await expect(header).toHaveCount(0);
+  await expect(appHeader(page).getByRole("button", { name: "Scanner" })).toBeVisible();
+});
+
+for (const width of [1440, 390]) {
+  test(`every page's heading has the same place and size at ${width}px`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 900 });
+    const ids = await signIn(page);
+    // Next to the photo or icon of a record its heading is further right.
+    const pages: [string, boolean][] = [
+      ...destinations.filter(to => to !== "/box-finder").map((to): [string, boolean] => [to, false]),
+      ["/quick-add", false],
+      ["/attachment-search", false],
+      ["/label-templates/queue", false],
+      ["/label-templates/batch", false],
+      ["/reports/label-generator", false],
+      ["/reports/search-index", false],
+      [`/item/${missing}`, false],
+      ["/no/such/page", false],
+      ["/box-finder", true],
+      [`/item/${ids.item}`, true],
+      [`/location/${ids.location}`, true],
+      [`/tag/${ids.tag}`, true],
+      [`/template/${ids.template}`, true],
+    ];
+    const seen: Record<string, unknown> = {};
+    for (const [path, offset] of pages) {
+      await page.goto(path);
+      const heading = page.locator("main [data-page-header] h1");
+      await expect(heading, path).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
+      const { x } = (await heading.boundingBox())!;
+      const style = await heading.evaluate(node => {
+        const { fontSize, fontWeight } = getComputedStyle(node);
+        return `${fontSize} ${fontWeight}`;
+      });
+      seen[path] = offset ? style : `${style} at ${Math.round(x)}`;
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(overflow, path).toBeLessThanOrEqual(0);
+    }
+    const expected = (offset: boolean) => (offset ? "24px 600" : seen["/home"]);
+    expect(seen).toEqual(Object.fromEntries(pages.map(([path, offset]) => [path, expected(offset)])));
+    expect(seen["/home"]).toMatch(/^24px 600 at /);
+  });
+}
+
+test.describe("back links", () => {
+  test("lead to the record's list, and return to where the visitor was in it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 500 });
+    const ids = await signIn(page);
+    for (const [path, name, to] of [
+      [`/item/${ids.item}`, "Back to Search", "/search"],
+      [`/item/${ids.item}/edit`, "Back to Cordless drill", `/item/${ids.item}`],
+      [`/item/${ids.vehicle}`, "Back to Garage", "/garage"],
+      [`/location/${ids.location}`, "Back to Locations", "/locations"],
+      [`/location/${ids.location}/edit`, "Back to Tool cupboard", `/location/${ids.location}`],
+      [`/tag/${ids.tag}`, "Back to Tags", "/tags"],
+      [`/template/${ids.template}`, "Back to Templates", "/templates"],
+      ["/label-templates/queue", "Back to Label Templates", "/label-templates"],
+      [`/box-finder?item=${ids.item}`, "Back to Item", `/item/${ids.item}`],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByRole("link", { name, exact: true }), path).toHaveAttribute("href", to);
+      await expect(page.locator("[data-back-link]"), path).toHaveCount(1);
+    }
+
+    await page.goto("/search?orderBy=name&archived=true&q=drill");
+    await page.getByRole("link", { name: "Cordless drill" }).first().click();
+    await expect(title(page, "Cordless drill")).toBeVisible();
+    await page.getByRole("link", { name: "Back to Search", exact: true }).click();
+    await expect(page).toHaveURL(/\/search\?.*archived=true/);
+    await expect(page).toHaveURL(/q=drill/);
+    // It went back rather than on.
+    await page.goForward();
+    await expect(title(page, "Cordless drill")).toBeVisible();
+  });
+});
+
+test.describe("missing records", () => {
+  test("say so inside the app and lead back to the list", async ({ page }) => {
+    await signIn(page);
+    for (const [path, heading, to] of [
+      [`/item/${missing}`, "Item not found", "/search"],
+      ["/item/not-an-id", "Item not found", "/search"],
+      [`/item/${missing}/edit`, "Item not found", "/search"],
+      [`/location/${missing}`, "Location not found", "/locations"],
+      [`/location/${missing}/edit`, "Location not found", "/locations"],
+      [`/tag/${missing}`, "Tag not found", "/tags"],
+      [`/template/${missing}`, "Template not found", "/templates"],
+      [`/label-templates/${missing}/edit`, "Label template not found", "/label-templates"],
+      ["/assets/999-999", "Asset not found", "/search"],
+      ["/assets/not-a-number", "Asset not found", "/search"],
+    ] as const) {
+      await page.goto(path);
+      await expect(title(page, heading), path).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(path));
+      const state = page.locator("[data-not-found]");
+      await expect(state.getByRole("link", { name: /^Go to / }), path).toHaveAttribute("href", to);
+      await expect(state.getByRole("link", { name: "Return Home" }), path).toHaveAttribute("href", "/home");
+      await expect(page.getByRole("button", { name: "Try again" }), path).toHaveCount(0);
+      await expect(sidebar(page), path).toBeVisible();
+    }
+    await page.goto(`/tag/${missing}`);
+    await page.getByRole("link", { name: "Go to Tags", exact: true }).click();
+    await expect(title(page, "Tags")).toBeVisible();
+  });
+
+  test("an address the app does not have keeps the app around it", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/no/such/page");
+    await expect(title(page, "Page not found")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(sidebar(page).locator("[aria-current]")).toHaveCount(0);
+    await page.locator("[data-not-found]").getByRole("link", { name: "Return Home" }).click();
+    await expect(page).toHaveURL(/\/home$/);
+  });
+
+  test("are told apart from a record that could not be loaded, which can be tried again", async ({ page }) => {
+    const ids = await signIn(page);
+    for (const [path, api, record, heading] of [
+      [`/item/${ids.item}`, `/entities/${ids.item}`, "item", "Cordless drill"],
+      [`/item/${ids.item}/edit`, `/entities/${ids.item}`, "item", undefined],
+      [`/location/${ids.location}`, `/entities/${ids.location}`, "location", "Tool cupboard"],
+      [`/location/${ids.location}/edit`, `/entities/${ids.location}`, "location", undefined],
+      [`/tag/${ids.tag}`, `/tags/${ids.tag}`, "tag", "Workshop"],
+      [`/template/${ids.template}`, `/templates/${ids.template}`, "template", "Power tool"],
+    ] as const) {
+      const failing = (url: URL) => url.pathname.startsWith(`/api/v1${api}`);
+      for (const status of [500, 403]) {
+        await page.route(failing, refuse(status));
+        await page.goto(path);
+        const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+        await expect(alert, `${status} ${path}`).toBeVisible();
+        await expect(page.locator("[data-not-found]"), path).toHaveCount(0);
+        await page.unroute(failing);
+        await alert.getByRole("button", { name: "Try again" }).click();
+        await expect(alert, path).toHaveCount(0);
+        if (heading) await expect(title(page, heading), path).toBeVisible();
+        else await expect(page.locator("main form, main input").first(), path).toBeVisible();
+      }
+    }
+  });
+});
+
+test("a label template or asset lookup that fails can be tried again where it is", async ({ page }) => {
+  await signIn(page);
+  for (const [path, record, heading] of [
+    [`/label-templates/${missing}/edit`, "label template", "Label template not found"],
+    ["/assets/999-999", "asset", "Asset not found"],
+  ] as const) {
+    const api = (url: URL) => url.pathname.startsWith("/api/") && url.pathname.endsWith(path.replace("/edit", ""));
+    await page.route(api, refuse(500));
+    await page.goto(path);
+    const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+    await expect(alert).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(path));
+    await page.unroute(api);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(title(page, heading)).toBeVisible();
+  }
+});
+
+test.describe("a form loaded after a retry", () => {
+  for (const kind of ["item", "location"] as const) {
+    test(`${kind}: a late answer from the connection check does not replace what was typed`, async ({ page }) => {
+      const ids = await signIn(page);
+      const id = ids[kind];
+      let reachable = false;
+      let confirmed = false;
+      let reads = 0;
+      const failing = (url: URL) => url.pathname.startsWith(`/api/v1/entities/${id}`);
+      await page.route(failing, route => {
+        if (!reachable) return route.abort("failed");
+        // The form's own data; the page around it may refresh.
+        if (/\/detail-edit$|\/entities\/[^/]+$/.test(new URL(route.request().url()).pathname)) reads++;
+        return route.continue();
+      });
+      await page.goto("/home");
+      await expect(title(page, "Home")).toBeVisible();
+      // The check that would load the record by itself is still out.
+      await page.route("**/api/v1/status**", route => (confirmed ? route.continue() : route.abort("failed")));
+      await page.goto(`/${kind}/${id}/edit`);
+      await expect(page.getByText("This page isn't available offline.")).toBeVisible();
+      reachable = true;
+      await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+      const name = page
+        .getByRole("main")
+        .getByLabel(/^\W*Name/)
+        .first();
+      await expect(name).toHaveValue(kind === "item" ? "Cordless drill" : "Tool cupboard");
+      await name.fill("Half-typed name");
+      const before = reads;
+      confirmed = true;
+      const checked = page.waitForResponse("**/api/v1/status**");
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await checked;
+      await page.waitForTimeout(1_000);
+      await expect(name).toHaveValue("Half-typed name");
+      expect(reads).toBe(before);
+    });
+  }
+});
+
+test.describe("a feature that is turned off", () => {
+  async function signInWithout(page: Page) {
+    const session = await register(page, "Owner");
+    await setSessionCookies(page, session);
+    return session;
+  }
+  const asMember = (page: Page) =>
+    page.route("**/api/v1/groups/members", async route => {
+      const rows = await (await route.fetch()).json();
+      await route.fulfill({ json: rows.map((row: object) => ({ ...row, role: "user" })) });
+    });
+
+  test("tells an owner where to turn it on, and works once they did", async ({ page }) => {
+    const session = await signInWithout(page);
+    for (const [path, feature] of [
+      ["/cables", "Cable Library"],
+      ["/garage", "Garage"],
+    ] as const) {
+      await page.goto(path);
+      const off = page.locator("[data-feature-off]");
+      await expect(title(page, feature)).toBeVisible();
+      await expect(off).toContainText(`${feature} is turned off for this collection.`);
+      await expect(off).toContainText("You can turn it on in Collection Settings.");
+      await expect(off.getByRole("link", { name: "Open Collection Settings" })).toHaveAttribute(
+        "href",
+        "/collection/settings"
+      );
+      await expect(sidebar(page).getByRole("link", { name: feature, exact: true })).toHaveCount(0);
+    }
+    await setFeatures(page, session, true);
+    await page.goto("/cables");
+    await expect(title(page, "Cable Library")).toBeVisible();
+    await expect(page.locator("[data-feature-off]")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  });
+
+  test("tells others to ask an owner", async ({ page }) => {
+    await signInWithout(page);
+    await asMember(page);
+    for (const path of ["/cables", "/garage"]) {
+      await page.goto(path);
+      const off = page.locator("[data-feature-off]");
+      await expect(off).toContainText("Only an owner of this collection can turn it on.");
+      await expect(off.getByRole("link")).toHaveCount(0);
+    }
+  });
+
+  test("Cable Library tells being off apart from a refusal and from a failure", async ({ page }) => {
+    await signIn(page);
+    const catalog = "**/api/v1/cable-definitions**";
+    const main = page.getByRole("main");
+    await page.route(catalog, refuse(403));
+    await page.goto("/cables");
+    await expect(main).toContainText("You do not have access to Cable Library in this collection.");
+    await expect(page.locator("[data-feature-off]")).toHaveCount(0);
+    await page.unroute(catalog);
+    await page.route(catalog, refuse(500));
+    await page.goto("/cables");
+    const alert = main.getByRole("alert");
+    await expect(alert).toBeVisible();
+    await expect(page.locator("[data-feature-off]")).toHaveCount(0);
+    await page.unroute(catalog);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(alert).toHaveCount(0);
+  });
+});
+
+test("Maintenance entries can be created from the Maintenance page", async ({ page }) => {
+  const session = await register(page, "Maintainer");
+  await setSessionCookies(page, session);
+  const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
+  const entityTypeId = types.find(type => !type.isLocation)!.id;
+  await send(page, session, "POST", "/entities", { name: "Water heater", quantity: 1, entityTypeId });
+  await page.goto("/maintenance");
+  const main = page.getByRole("main");
+  await expect(title(page, "Maintenance")).toBeVisible();
+  // Dialogs close when the collection changes, which includes becoming known.
+  await expect(page.getByRole("combobox", { name: "Select Collection" })).toContainText("Maintainer's Home");
+  await main.locator("[data-page-header]").getByRole("button", { name: "Create", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Entry Name").fill("Flush the tank");
+  const save = dialog.getByRole("button", { name: "Create", exact: true });
+  await expect(save).toBeDisabled();
+  await dialog.getByRole("combobox", { name: "Item" }).click();
+  await page.getByRole("option", { name: "Water heater" }).click();
+  await dialog.getByRole("textbox", { name: "Datepicker input" }).last().click();
+  await page.locator(".dp__menu").getByText("15", { exact: true }).click();
+  await page.locator(".dp__menu .dp__action_select").click();
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(main.getByText("Flush the tank")).toBeVisible();
+  await expect(main.getByText("Water heater")).toBeVisible();
+});
+
+test("Diagnostics opened from the app stays in it, and opened directly depends on nothing", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/profile");
+  await page.getByRole("main").getByRole("link", { name: "Open diagnostics" }).click();
+  await expect(page).toHaveURL(/\/diagnostics$/);
+  await expect(sidebar(page)).toBeVisible();
+  await expect.poll(() => currentEntries(page)).toEqual(["Profile"]);
+  await expect(page.getByRole("link", { name: "Back to Profile", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(sidebar(page)).toHaveCount(0);
+});

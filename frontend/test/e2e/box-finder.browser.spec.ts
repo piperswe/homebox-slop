@@ -495,7 +495,7 @@ test("shows actual empty contents for an uppercase location ID and closes from h
   await show(page, `${new URL(page.url()).origin}/location/${id}`);
   const empty = page.getByText("Nothing is recorded in this container.");
   await expect(empty).toBeVisible({ timeout: 15_000 });
-  const back = page.getByRole("button", { name: "Back", exact: true });
+  const back = page.getByRole("link", { name: "Back to Location", exact: true });
   await back.focus();
   await expect(back).toBeFocused();
   await page.keyboard.press("Escape");
