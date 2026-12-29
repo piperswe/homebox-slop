@@ -734,7 +734,7 @@ test.describe("a collection that changes under the page", () => {
 
   for (const kind of ["tag", "location"] as const) {
     test(`a ${kind}'s page can still be opened again from "Try again"`, async ({ page }) => {
-      const { session, second } = await twoCollections(page);
+      const { session, first, second } = await twoCollections(page);
       const types: { id: string; isLocation: boolean }[] = await send(page, session, "GET", "/entity-types");
       const { id } =
         kind === "tag"
@@ -746,11 +746,13 @@ test.describe("a collection that changes under the page", () => {
             });
       await page.goto(`/${kind}/${id}`);
       await expect(title(page, "First's record")).toBeVisible();
+      await expect.poll(() => activeCollection(page)).toBe(first);
       await switchCollection(page, second);
       const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${kind}` });
       await expect(alert).toBeVisible();
       await alert.getByRole("button", { name: "Try again" }).click();
-      await expect(title(page, `${kind === "tag" ? "Tag" : "Location"} not found`)).toBeVisible();
+      // The app starts anew.
+      await expect(title(page, `${kind === "tag" ? "Tag" : "Location"} not found`)).toBeVisible({ timeout: 15_000 });
     });
   }
 
@@ -829,6 +831,8 @@ test("a label template or asset lookup that fails can be tried again where it is
     const api = (url: URL) => url.pathname.startsWith("/api/") && url.pathname.endsWith(path.replace("/edit", ""));
     await page.route(api, refuse(500));
     await page.goto(path);
+    // The lookup is repeated by itself once the collection is known.
+    await expect.poll(() => activeCollection(page)).toBeTruthy();
     const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
     await expect(alert).toBeVisible();
     await expect(page).toHaveURL(new RegExp(path));
