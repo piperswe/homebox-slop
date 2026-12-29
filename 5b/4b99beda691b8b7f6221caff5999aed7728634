@@ -1,0 +1,27 @@
+frontend/pages/location/[id]/index/index.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 451
+frontend/pages/home/index.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 51,89
+frontend/components/Location/Card.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 11,23,26
+frontend/components/global/FitText.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 1-50
+frontend/components/global/StatCard/StatCard.vue
+  s_3e2abfad6667e3::t_72013fa3d0dba6 6-12,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b4b99beda691b8b7f6221caff5999aed7728634",
+  "prompts": {},
+  "sessions": {
+    "s_3e2abfad6667e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98816209-80f3-41e0-ad97-5c50579f0a76",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
