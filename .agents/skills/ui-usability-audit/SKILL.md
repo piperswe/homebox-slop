@@ -43,7 +43,7 @@ node capture.mjs <run-dir> --tabs                         # whole app
 node capture.mjs <run-dir> --tabs --only '^/warranties'   # or one section, by page path
 ```
 
-- Run the capture again with `--empty` (new account without records, default settings) and `--theme night`. For problems with colour, try other themes too.
+- Run the capture again with `--empty` (new account: only the default tags and locations, default settings) and `--theme night`. For problems with colour, try other themes too.
 - Your section may need records that the seed lacks, such as dates on both sides of a limit. Add them with a script in the run folder.
 - Use this throwaway server only. Never audit against someone's real inventory.
 - When finished, stop the server and check that it is gone.

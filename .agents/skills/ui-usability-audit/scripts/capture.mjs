@@ -7,7 +7,7 @@
 // --widths <list>  default 1440,820,390
 // --tabs           also open each tab of a page
 // --theme <name>   a theme from Profile, such as night
-// --empty          use a new account without records, for empty states
+// --empty          use a new account with only the default tags and locations
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { frontend, login, openPage, openRun, visit } from "./app.mjs";
@@ -85,7 +85,8 @@ if (options.empty) {
 mkdirSync(out, { recursive: true });
 const suffix = (options.theme ? `-${options.theme}` : "") + (options.empty ? "-empty" : "");
 const reportFile = `${out}/report${suffix}.json`;
-const earlier = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, "utf8")) : {};
+const readReport = () => (existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, "utf8")) : {});
+const opened = new Set();
 const report = {};
 for (const width of options.widths.split(",").map(Number)) {
   for (const signedOut of [false, true]) {
@@ -114,10 +115,9 @@ for (const width of options.widths.split(",").map(Number)) {
     };
     for (const [path, label] of group) {
       // Replace what an earlier run has of this page, its tabs included.
-      for (const [file, old] of Object.entries(earlier)) {
-        if (old.path !== path || old.width !== width) continue;
-        rmSync(`${out}/${file}`, { force: true });
-        delete earlier[file];
+      opened.add(`${width} ${path}`);
+      for (const [file, old] of Object.entries(readReport())) {
+        if (old.path === path && old.width === width) rmSync(`${out}/${file}`, { force: true });
       }
       const first = await record(label, path, () => visit(page, base + path));
       // A redirect leads to a page that has a path of its own here.
@@ -138,7 +138,9 @@ for (const width of options.widths.split(",").map(Number)) {
   }
 }
 
-writeFileSync(reportFile, JSON.stringify({ ...earlier, ...report }, null, 2));
+// Read again now: another capture may have added its pages in the meantime.
+const others = Object.entries(readReport()).filter(([, old]) => !opened.has(`${old.width} ${old.path}`));
+writeFileSync(reportFile, JSON.stringify({ ...Object.fromEntries(others), ...report }, null, 2));
 for (const [file, r] of Object.entries(report)) {
   const leads = [
     r.failed && `FAILED ${r.failed}`,
