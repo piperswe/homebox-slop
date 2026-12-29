@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,6 +34,13 @@ type Impact struct {
 	Rebuild  []string `json:"rebuild"`
 	Disabled []string `json:"disabled"`
 	Purge    []string `json:"purge"`
+	// Changes compares the target with the published revision From. To is the
+	// revision a publication would create. RollbackRevision is the revision
+	// whose settings a rollback restores.
+	Changes          []Change `json:"changes"`
+	From             int64    `json:"from"`
+	To               int64    `json:"to"`
+	RollbackRevision int64    `json:"rollbackRevision"`
 }
 
 // Approval includes individual approved flow digests and a separate
@@ -65,14 +73,19 @@ func (b Binding) fingerprint() string {
 	return digest([]any{"homebox-vector-v1", b.target.Provider, b.target.Endpoint, b.target.Account, p, data})
 }
 
-func (b Binding) ready(ctx context.Context, q reader) error {
+// permittedData is the data half of ready.
+func (b Binding) permittedData() bool {
 	r, _ := requirement(b.feature)
 	for _, field := range b.data {
 		if !slices.Contains(r.Data, field) || !slices.Contains(b.target.Data, field) {
-			return ErrPolicy
+			return false
 		}
 	}
-	if !b.validData() {
+	return b.validData()
+}
+
+func (b Binding) ready(ctx context.Context, q reader) error {
+	if !b.permittedData() {
 		return ErrPolicy
 	}
 	if b.target.Source == sourceSecret {
@@ -122,6 +135,22 @@ func (b Binding) validData() bool {
 	return false
 }
 
+// blocker words a ready failure for the review. It decides nothing: it only
+// tells apart the two causes that ready reports as the same policy error.
+func (b Binding) blocker(err error) string {
+	code := failureCode(err)
+	if code != "access" {
+		return code
+	}
+	if !b.permittedData() {
+		return "data"
+	}
+	if b.target.Source == sourceSecret {
+		return "key"
+	}
+	return code
+}
+
 // ErrProbe indicates that no valid synthetic evidence covers this route.
 var ErrProbe = errors.New("test the current model and credential before applying")
 
@@ -147,7 +176,10 @@ func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, 
 }
 
 func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, rollback bool) (Impact, Settings, error) {
-	plan := Impact{Version: st.Version, Rollback: rollback, Blocked: []string{}, Flows: []Flow{}, Disabled: []string{}, Rebuild: []string{}, Purge: []string{}}
+	plan := Impact{Version: st.Version, Rollback: rollback, Blocked: []string{}, Flows: []Flow{}, Disabled: []string{}, Rebuild: []string{}, Purge: []string{}, Changes: []Change{}, From: st.ActiveRevision, To: st.Version + 1}
+	if rollback {
+		plan.RollbackRevision = st.PreviousRevision
+	}
 	if scope.Actor == uuid.Nil || st.Version == 0 {
 		return plan, Settings{}, ErrPolicy
 	}
@@ -161,6 +193,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	if err := rt.options.validateProfiles(scope.Group, s); err != nil {
 		return plan, s, err
 	}
+	plan.Changes = changes(st.Active, s)
 	s.Reactivate = nil
 	s.Approvals = map[string]string{}
 	s.Spaces = map[string]Space{}
@@ -190,10 +223,10 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 		for _, id := range append([]string{a.Profile}, a.Alternatives...) {
 			b, err := rt.binding(scope, s, st.Version, f, id)
 			if err != nil {
-				return plan, s, err
+				return plan, s, at("profiles["+strconv.Itoa(slices.IndexFunc(s.Profiles, func(p Profile) bool { return p.ID == id }))+"]", err)
 			}
 			if err = b.ready(ctx, q); err != nil {
-				plan.Blocked = append(plan.Blocked, f+"/"+id+"/"+failureCode(err))
+				plan.Blocked = append(plan.Blocked, f+"/"+id+"/"+b.blocker(err))
 			}
 			key := f + "/" + id
 			flow := b.FlowID()

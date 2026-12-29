@@ -15,6 +15,11 @@ import (
 type ErrorResponse struct {
 	Error  string            `json:"error"`
 	Fields map[string]string `json:"fields,omitempty"`
+	// Code, Field and Params name one rejected setting. They are present
+	// only for errors that implement validate.Problem.
+	Code   string            `json:"code,omitempty"`
+	Field  string            `json:"field,omitempty"`
+	Params map[string]string `json:"params,omitempty"`
 }
 
 func Errors(log zerolog.Logger) errchain.ErrorHandler {
@@ -66,6 +71,10 @@ func Errors(log zerolog.Logger) errchain.ErrorHandler {
 						resp = fieldErrorResponse(fieldErrors)
 					default:
 						resp.Error = requestError.Error()
+						var p validate.Problem
+						if errors.As(requestError.Err, &p) {
+							resp.Code, resp.Field, resp.Params = p.ProblemCode(), p.ProblemPath(), p.ProblemParams()
+						}
 					}
 				case ent.IsNotFound(err):
 					resp.Error = "Not Found"

@@ -125,3 +125,13 @@ func Cause(err error) error {
 		root = err
 	}
 }
+
+// Problem is an error that names one rejected setting with fixed, redacted
+// parts: a code from a closed list, a generated field path, and parameters
+// produced by the server. Implementations must never include request data.
+type Problem interface {
+	error
+	ProblemCode() string
+	ProblemPath() string
+	ProblemParams() map[string]string
+}

@@ -83,8 +83,11 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 	req, ok := requirement(feature)
 	p, found := s.profile(id)
 	c, connected := s.connection(p.Connection)
-	if !ok || !found || !connected || !c.Enabled || !slices.Contains(req.Operations, p.Operation) {
+	if !ok || !found || !connected || !slices.Contains(req.Operations, p.Operation) {
 		return Binding{}, ErrInvalid
+	}
+	if !c.Enabled {
+		return Binding{}, problem(ErrInvalid, "profile.connection_disabled", "connection")
 	}
 	g, err := rt.options.target(scope.Group, c)
 	if err != nil || !slices.Contains(g.Features, feature) || !c.permits(p.Model) || validateConnection(c, g) != nil || validateOptions(p, g) != nil {
@@ -95,15 +98,18 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 		return Binding{}, err
 	}
 	if g.Provider == providerGemini && p.Model != "google/gemini-embedding-2" || g.Provider == providerWorkers && (p.Operation == opRegions && p.Model != config.WorkersAIGroundingModel || p.Operation == opImage && p.Model != config.WorkersAIImageModel) {
-		return Binding{}, ErrPolicy
+		return Binding{}, problem(ErrPolicy, "profile.model_unsupported", "model")
 	}
 	return b, nil
 }
 
 // Probe tests only fixed synthetic data. No draft fields are used as examples.
 func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, feature, id string, consent bool) (Evidence, error) {
-	if !consent || scope.Actor == [16]byte{} {
+	if scope.Actor == [16]byte{} {
 		return Evidence{}, ErrPolicy
+	}
+	if !consent {
+		return Evidence{}, problem(ErrPolicy, "test.consent", "")
 	}
 	st, err := rt.state(ctx, rt.db, scope.Group)
 	if err != nil {
@@ -156,7 +162,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 // Compare performs the same metered probes without changing assignments.
 func (rt *Runtime) Compare(ctx context.Context, scope Scope, version int64, feature string, ids []string, consent bool) ([]Evidence, error) {
 	if len(ids) < 2 || len(ids) > 5 {
-		return nil, ErrInvalid
+		return nil, problem(ErrInvalid, "compare.count", "")
 	}
 	seen := map[string]bool{}
 	st, err := rt.state(ctx, rt.db, scope.Group)
@@ -164,7 +170,13 @@ func (rt *Runtime) Compare(ctx context.Context, scope Scope, version int64, feat
 		return nil, err
 	}
 	for _, id := range ids {
-		if _, err := rt.binding(scope, st.Draft, version, feature, id); err != nil || seen[id] {
+		_, err := rt.binding(scope, st.Draft, version, feature, id)
+		// Keep the named cause, with the status this check has always had.
+		var named *Problem
+		if errors.As(err, &named) && !seen[id] {
+			return nil, problem(ErrInvalid, named.Code, named.Path)
+		}
+		if err != nil || seen[id] {
 			return nil, ErrInvalid
 		}
 		seen[id] = true

@@ -58,6 +58,9 @@ type Administration struct {
 	Spend      int64                            `json:"spendMicros"`
 	Warning    bool                             `json:"warning"`
 	History    []Audit                          `json:"history"`
+	// Unpublished counts the differences between the saved draft and the
+	// published settings. It words the status line and gates nothing.
+	Unpublished int `json:"unpublished"`
 }
 
 // Audit records administrative changes without request or response bodies.
@@ -76,7 +79,7 @@ func (rt *Runtime) Administration(ctx context.Context, scope Scope) (Administrat
 	if err != nil {
 		return Administration{}, err
 	}
-	out := Administration{State: st, Legacy: rt.deployment, History: []Audit{}}
+	out := Administration{State: st, Legacy: rt.deployment, History: []Audit{}, Unpublished: len(changes(st.Active, st.Draft))}
 	if st.PendingRevision == 0 && len(st.Active.Spaces) > 0 && rt.index != nil {
 		current := st.Active
 		current.Reactivate = nil
@@ -116,13 +119,14 @@ func (rt *Runtime) UsageRange(ctx context.Context, scope Scope, start, end strin
 	to := rt.now().UTC()
 	from := time.Date(to.Year(), to.Month(), 1, 0, 0, 0, 0, time.UTC)
 	for _, date := range []struct {
+		name  string
 		value string
 		at    *time.Time
-	}{{start, &from}, {end, &to}} {
+	}{{"from", start, &from}, {"to", end, &to}} {
 		if date.value != "" {
 			t, err := time.Parse(time.DateOnly, date.value)
 			if err != nil {
-				return nil, ErrInvalid
+				return nil, problem(ErrInvalid, "usage.date", date.name)
 			}
 			*date.at = t
 		}

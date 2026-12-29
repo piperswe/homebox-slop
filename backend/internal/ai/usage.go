@@ -252,8 +252,14 @@ func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed 
 // Usage returns at most ninety UTC days. An empty principal aggregates all
 // callers including jobs; only interactive owners can request this report.
 func (s *Store) Usage(ctx context.Context, gid, principal uuid.UUID, from, to time.Time) ([]Usage, error) {
-	if gid == uuid.Nil || to.Before(from) || to.Sub(from) >= 90*24*time.Hour {
+	if gid == uuid.Nil {
 		return nil, ErrInvalid
+	}
+	if to.Before(from) {
+		return nil, problem(ErrInvalid, "usage.range", "from")
+	}
+	if to.Sub(from) >= 90*24*time.Hour {
+		return nil, problem(ErrInvalid, "usage.span", "to", "max", "90")
 	}
 	query := `SELECT day,feature,profile_id,sum(reserved),sum(attempts),sum(retries),sum(errors),sum(latency_ms),
  sum(input_tokens),sum(output_tokens),sum(cost_micros),sum(unknown_cost)
