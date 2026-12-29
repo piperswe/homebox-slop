@@ -64,6 +64,8 @@ export function useConfirmGarageResume() {
       return false;
     if (tenant.value !== groupId || session.value !== user) return false;
     const { isCanceled } = await confirm.open({
+      title: t("confirm.return_to_active"),
+      tone: "default",
       message: vehicle.data.scheduleProjectionLimited
         ? t("garage.resume_limited_confirm")
         : t("garage.resume_confirm", { count: vehicle.data.pendingMaintenance + (vehicle.data.pendingSchedules ?? 0) }),
@@ -148,7 +150,9 @@ export function useConfirmGarageSale() {
         .filter(Boolean)
         .join(" ");
       const { isCanceled } = await confirm.open({
+        title: t("ownership.record_sale"),
         message,
+        tone: "default",
         href: baseRoute(`/garage/${id}`),
       });
       if (!current()) return { status: "stale" } as const;

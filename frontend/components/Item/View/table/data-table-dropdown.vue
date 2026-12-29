@@ -73,7 +73,9 @@
     if (!preferences.value.shownMultiTabWarning) {
       // TODO: add warning with link to docs and just improve this
       const { isCanceled } = await confirm.open({
+        title: t("confirm.open_tabs"),
         message: t("components.item.view.table.dropdown.open_multi_tab_warning"),
+        tone: "default",
         href: "https://homebox.software/en/user-guide/tips-tricks#open-multiple-items-in-new-tabs",
       });
       if (isCanceled) {

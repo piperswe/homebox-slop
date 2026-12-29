@@ -77,7 +77,7 @@ test("deleting a disposable profile expires the session without a follow-up logo
   await page.goto("/profile");
   await page.getByRole("button", { name: "Delete Account", exact: true }).click();
   const deleted = page.waitForResponse(response => response.request().method() === "DELETE");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete Account" }).click();
   expect((await deleted).status()).toBe(204);
   await expect(page).toHaveURL(/\/$/);
   expect(logouts).toBe(0);

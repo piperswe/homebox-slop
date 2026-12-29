@@ -294,7 +294,11 @@
   };
 
   const ensureAssetIDs = async () => {
-    const { isCanceled } = await confirm.open(t("tools.actions_set.ensure_ids_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("tools.actions_set.ensure_ids_button"),
+      message: t("tools.actions_set.ensure_ids_confirm"),
+      tone: "default",
+    });
 
     if (isCanceled) {
       return;
@@ -311,7 +315,11 @@
   };
 
   const createMissingThumbnails = async () => {
-    const { isCanceled } = await confirm.open(t("tools.actions_set.create_missing_thumbnails_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("tools.actions_set.create_missing_thumbnails"),
+      message: t("tools.actions_set.create_missing_thumbnails_confirm"),
+      tone: "default",
+    });
 
     if (isCanceled) {
       return;
@@ -328,7 +336,11 @@
   };
 
   const ensureImportRefs = async () => {
-    const { isCanceled } = await confirm.open(t("tools.import_export_set.import_ref_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("tools.actions_set.ensure_import_refs_button"),
+      message: t("tools.import_export_set.import_ref_confirm"),
+      tone: "default",
+    });
 
     if (isCanceled) {
       return;
@@ -345,7 +357,11 @@
   };
 
   const resetItemDateTimes = async () => {
-    const { isCanceled } = await confirm.open(t("tools.actions_set.zero_datetimes_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("tools.actions_set.zero_datetimes_button"),
+      message: t("tools.actions_set.zero_datetimes_confirm"),
+      tone: "destructive",
+    });
 
     if (isCanceled) {
       return;
@@ -362,7 +378,11 @@
   };
 
   const setPrimaryPhotos = async () => {
-    const { isCanceled } = await confirm.open(t("tools.actions_set.set_primary_photo_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("tools.actions_set.set_primary_photo_button"),
+      message: t("tools.actions_set.set_primary_photo_confirm"),
+      tone: "default",
+    });
 
     if (isCanceled) {
       return;
@@ -490,7 +510,11 @@
     const collectionId = prefs.value.collectionId;
     const { signal } = backupScope;
     if (!collectionId) return;
-    const { isCanceled } = await confirm.open(t("tools.backups_set.delete_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("confirm.delete_backup"),
+      message: t("tools.backups_set.delete_confirm"),
+      tone: "destructive",
+    });
     if (isCanceled || signal.aborted) return;
 
     try {
@@ -523,7 +547,11 @@
 
     const currency = restoreCurrency.value.trim().toUpperCase();
     if (currency) {
-      const { isCanceled } = await confirm.open(t("garage.restore.confirm_currency", { currency }));
+      const { isCanceled } = await confirm.open({
+        title: t("tools.backups_set.restore"),
+        message: t("garage.restore.confirm_currency", { currency }),
+        tone: "default",
+      });
       if (isCanceled || signal.aborted) return;
     }
 
@@ -549,7 +577,10 @@
 
   const wipeInventory = async () => {
     if (status.value?.demo) {
-      await confirm.open(t("tools.demo_mode_error.wipe_inventory"));
+      await confirm.alert({
+        title: t("confirm.demo_wipe_title"),
+        message: t("tools.demo_mode_error.wipe_inventory"),
+      });
       return;
     }
 

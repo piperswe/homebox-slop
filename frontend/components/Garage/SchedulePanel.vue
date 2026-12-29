@@ -698,7 +698,11 @@
 
   async function remove(resource: "plan" | "events" | "conditions", id: string, revision: number, name: string) {
     const scope = requests;
-    const { isCanceled } = await confirm.open({ message: t("garage.schedules.confirm_delete", { name }) });
+    const { isCanceled } = await confirm.open({
+      title: t(`confirm.delete_schedule.${resource}`),
+      message: t("garage.schedules.confirm_delete", { name }),
+      tone: "destructive",
+    });
     if (isCanceled || !scope || scope.signal.aborted) return;
     return saveOneShot(`delete:${resource}:${id}`, { expectedRevision: revision }, (groupId, itemId, body, signal) =>
       api.garage.deleteScheduleRecord(groupId, itemId, resource, id, body, signal)

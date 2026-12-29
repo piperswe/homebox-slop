@@ -100,7 +100,11 @@
   };
 
   const deleteNotifier = async (id: string) => {
-    const result = await confirm.open(t("profile.delete_notifier_confirm"));
+    const result = await confirm.open({
+      title: t("confirm.delete_notifier"),
+      message: t("profile.delete_notifier_confirm"),
+      tone: "destructive",
+    });
 
     if (result.isCanceled) return;
 

@@ -188,7 +188,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
     await route.continue();
   });
   await bar.getByRole("button", { name: "Archive" }).click();
-  await confirmDialog.getByRole("button", { name: "Confirm" }).click();
+  await confirmDialog.getByRole("button", { name: "Archive Selected Items" }).click();
   await page.getByRole("link", { name: /Widget 12/ }).click();
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(/\/edit$/);
@@ -202,7 +202,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   await page.goto("/search?q=Widget&archived=true");
   await selectAll();
   await bar.getByRole("button", { name: "Restore" }).click();
-  await confirmDialog.getByRole("button", { name: "Confirm" }).click();
+  await confirmDialog.getByRole("button", { name: "Restore Selected Items" }).click();
   await expect(page.getByText(`Restored ${total} entries`)).toBeVisible();
   expect(await archivedCount()).toBe(0);
 

@@ -631,7 +631,11 @@
       session.value === user &&
       props.itemId === itemId &&
       !readOnly.value;
-    const answer = await confirm.open(t("service_log.delete_confirm"));
+    const answer = await confirm.open({
+      title: t("service_log.delete_record"),
+      message: t("service_log.delete_confirm"),
+      tone: "destructive",
+    });
     if (answer.isCanceled || !sameContext()) return;
     const command = {
       requestKey: crypto.randomUUID(),
@@ -665,7 +669,11 @@
     detailsRetry.value = false;
     busy.value = true;
     try {
-      const answer = await confirm.open(t("service_log.undo_confirm"));
+      const answer = await confirm.open({
+        title: t("service_log.undo_reconciliation"),
+        message: t("service_log.undo_confirm"),
+        tone: "destructive",
+      });
       if (answer.isCanceled || !sameContext()) return;
       const source = await api.garage.historicalService(groupId, itemId, sourceId);
       if (!sameContext()) return;

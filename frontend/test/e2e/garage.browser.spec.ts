@@ -103,7 +103,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await page.getByRole("button", { name: "Save changes" }).click();
 
   await expect(page.getByRole("alertdialog")).toContainText("identifiers need review");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save identifiers as entered" }).click();
 
   await expect(page.getByRole("tabpanel", { name: "Overview", exact: true })).toBeVisible();
   await expect(page.getByText(fixtureVIN, { exact: true })).toHaveCount(0);
@@ -809,7 +809,7 @@ test("bulk deletion warns and confirms for an ordinary item with meter history",
   await bar.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Items with Garage history in this selection: 1.");
-  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await dialog.getByRole("button", { name: "Delete Selected Items" }).click();
   for (const id of [meteredId, ordinaryId]) {
     await expect.poll(async () => (await request.get(`/api/v1/entities/${id}`, { headers })).status()).toBe(404);
   }

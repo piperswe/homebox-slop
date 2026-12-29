@@ -150,7 +150,7 @@ test.describe("mobile media", () => {
     expect(ranged.headers()["content-type"]).toBe("video/webm");
 
     await player.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: "Delete attachment" }).click();
     await expect(player).toBeHidden();
     await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
   });
@@ -364,7 +364,7 @@ test.describe("mobile media", () => {
     await page.getByRole("button", { name: "View video" }).click();
     const player = page.getByRole("dialog", { name: "clip.webm" });
     await player.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: "Delete attachment" }).click();
 
     await expect(player).toBeHidden();
     await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
@@ -438,7 +438,7 @@ test.describe("mobile media", () => {
     await page.goBack();
     await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
     await player.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: "Delete attachment" }).click();
 
     await expect(player).toBeHidden();
     await expect(page.getByRole("button", { name: "View video" })).toHaveCount(0);
@@ -529,7 +529,7 @@ test.describe("mobile media", () => {
       await page.getByRole("button", { name: "View video" }).click();
       const player = page.getByRole("dialog", { name: "clip.webm" });
       await player.getByRole("button", { name: "Delete" }).click();
-      await page.getByRole("button", { name: "Confirm" }).click();
+      await page.getByRole("button", { name: "Delete attachment" }).click();
 
       await expect(page.getByText("Failed to delete attachment")).toBeVisible();
       await expect(player).toBeVisible();
@@ -571,7 +571,7 @@ test.describe("mobile media", () => {
       await page.getByRole("link", { name: "Edit", exact: true }).click();
       const first = page.getByRole("listitem").filter({ hasText: "first.webm" });
       await first.getByRole("button", { name: "Delete" }).click();
-      await page.getByRole("button", { name: "Confirm" }).click();
+      await page.getByRole("button", { name: "Delete attachment" }).click();
       await expect(first).toHaveCount(0);
       release();
 
@@ -647,7 +647,7 @@ test.describe("mobile media", () => {
       await page.getByRole("button", { name: "View video" }).click();
       const player = page.getByRole("dialog", { name: "clip.webm" });
       await player.getByRole("button", { name: "Delete" }).click();
-      await page.getByRole("button", { name: "Confirm" }).click();
+      await page.getByRole("button", { name: "Delete attachment" }).click();
 
       await expect(page.getByText("Failed to delete attachment")).toBeVisible();
       await expect(player).toBeVisible();

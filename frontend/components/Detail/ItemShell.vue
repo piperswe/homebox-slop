@@ -1118,9 +1118,11 @@
     const garageHistory = hasGarageDeletionHistory(preview.data);
     const message = garageHistory ? t("garage.delete.preview", { ...preview.data }) : t("items.delete_item_confirm");
     const connections = cables?.connections?.join(", ");
-    const confirmed = await confirm.open(
-      connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message
-    );
+    const confirmed = await confirm.open({
+      title: t("components.item.view.table.dropdown.delete_item"),
+      message: connections ? message + "\n\n" + t("cables.disconnect", { connections }) : message,
+      tone: "destructive",
+    });
 
     if (confirmed.isCanceled || !confirmed.data || !target.current()) return;
 

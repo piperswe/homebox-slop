@@ -149,7 +149,11 @@
   }
 
   async function clear() {
-    const { isCanceled } = await confirm.open(t("offline.data.clear_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("offline.data.clear"),
+      message: t("offline.data.clear_confirm"),
+      tone: "destructive",
+    });
     if (isCanceled) return;
 
     if (await clearInventoryCaches()) {

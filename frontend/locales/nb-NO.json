@@ -5397,7 +5397,6 @@
         "link_file": "Koble til fil",
         "unlink": "Fjern kobling",
         "unlink_confirm": "Vil du fjerne koblingen til dokumentasjonen? Originalfilen blir liggende som vedlegg til objektet.",
-        "clear_line_prices_confirm": "Vil du sette kostnaden til ukjent og fjerne alle prisene på arbeidsoppgavene? Arbeidsoppgavene og detaljene beholdes.",
         "effects": "Følger av servicen",
         "unallocated": "Ufordelt beløp: {amount}",
         "save": "Lagre serviceoppføring",

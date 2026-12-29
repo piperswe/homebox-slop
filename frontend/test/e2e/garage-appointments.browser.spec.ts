@@ -161,7 +161,7 @@ test("adopts the offline catalog and completes a combined visit from Maintenance
   await expect(bookedRow.getByRole("link", { name: "Complete", exact: true })).toHaveCount(0);
   const report = page.getByRole("listitem").filter({ hasText: "brake_condition" });
   await report.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete condition report" }).click();
   await expect(page.getByText(/This item exceeds the schedule limit/)).toHaveCount(0);
   await expect(bookedRow.getByRole("button", { name: "Reschedule", exact: true })).toBeVisible();
   await page.unroute(scheduleRoute);

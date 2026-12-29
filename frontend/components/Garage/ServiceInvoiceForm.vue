@@ -232,7 +232,11 @@
     select.value = previous;
     if (!isCurrent(signal) || busy.value || previous === item) return;
     if (row.lines.length) {
-      const answer = await confirm.open(t("service_log.change_allocation_item"));
+      const answer = await confirm.open({
+        title: t("confirm.change_item"),
+        message: t("service_log.change_allocation_item"),
+        tone: "destructive",
+      });
       if (
         answer.isCanceled ||
         !isCurrent(signal) ||
@@ -383,7 +387,11 @@
     const signal = scope.signal;
     const link = evidence.value[index];
     if (!link || !isCurrent(signal) || busy.value) return;
-    const answer = await confirm.open(t("service_log.unlink_confirm"));
+    const answer = await confirm.open({
+      title: t("confirm.remove_evidence_link"),
+      message: t("service_log.unlink_confirm"),
+      tone: "default",
+    });
     if (answer.isCanceled || !isCurrent(signal) || busy.value) return;
     const found = evidence.value.findIndex(candidate => candidate.attachmentId === link.attachmentId);
     if (found >= 0) evidence.value.splice(found, 1);
@@ -393,7 +401,11 @@
     const signal = scope.signal;
     const invoice = props.invoice;
     if (!isCurrent(signal) || busy.value || !invoice) return;
-    const answer = await confirm.open(t("service_log.delete_invoice_confirm"));
+    const answer = await confirm.open({
+      title: t("service_log.delete_invoice"),
+      message: t("service_log.delete_invoice_confirm"),
+      tone: "destructive",
+    });
     if (answer.isCanceled || !isCurrent(signal) || busy.value) return;
     busy.value = true;
     try {

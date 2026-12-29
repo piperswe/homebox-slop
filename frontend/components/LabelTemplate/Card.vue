@@ -63,7 +63,11 @@
   }
 
   async function handleDelete() {
-    const { isCanceled } = await confirm.open(t("components.label_template.confirm_delete"));
+    const { isCanceled } = await confirm.open({
+      title: t("components.label_template.card.delete"),
+      message: t("components.label_template.confirm_delete"),
+      tone: "destructive",
+    });
     if (isCanceled) return;
 
     try {

@@ -2,22 +2,29 @@
   <AlertDialog :open="isRevealed">
     <AlertDialogContent @escape-key-down.prevent="cancel(false)">
       <AlertDialogHeader>
-        <AlertDialogTitle>{{ $t("global.confirm") }}</AlertDialogTitle>
-        <AlertDialogDescription>
-          {{ text || $t("global.delete_confirm") }}
-        </AlertDialogDescription>
-        <div v-if="href && href !== ''">
-          <a :href="href" target="_blank" rel="noopener noreferrer" class="break-all text-sm text-primary underline">
-            {{ linkLabel || href }}
+        <AlertDialogTitle>{{ options.title }}</AlertDialogTitle>
+        <AlertDialogDescription>{{ options.message }}</AlertDialogDescription>
+        <div v-if="options.href">
+          <a
+            :href="options.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="break-all text-sm text-primary underline"
+          >
+            {{ options.linkLabel || options.href }}
           </a>
         </div>
       </AlertDialogHeader>
-      <AlertDialogFooter>
+      <AlertDialogFooter v-if="options.alert">
+        <!-- The dialog focuses its cancel button when it opens. -->
+        <AlertDialogCancel variant="default" @click="cancel(false)">{{ $t("global.ok") }}</AlertDialogCancel>
+      </AlertDialogFooter>
+      <AlertDialogFooter v-else>
         <AlertDialogCancel @click="cancel(false)">
-          {{ cancelLabel || $t("global.cancel") }}
+          {{ options.cancelLabel || $t("global.cancel") }}
         </AlertDialogCancel>
-        <AlertDialogAction @click="confirm(true)">
-          {{ confirmLabel || $t("global.confirm") }}
+        <AlertDialogAction :class="buttonVariants({ variant: options.tone })" @click="confirm(true)">
+          {{ options.confirmLabel || options.title }}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
@@ -36,8 +43,9 @@
     AlertDialogHeader,
     AlertDialogTitle,
   } from "@/components/ui/alert-dialog";
+  import { buttonVariants } from "@/components/ui/button";
 
-  const { text, href, linkLabel, confirmLabel, cancelLabel, isRevealed, confirm, cancel } = useConfirm();
+  const { options, isRevealed, confirm, cancel } = useConfirm();
   const { addAlert, removeAlert } = useDialog();
 
   let registered = false;

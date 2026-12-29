@@ -134,7 +134,11 @@
     const current = () => revision === scopeRevision;
     removing.value = invite.id;
     try {
-      const answer = await confirm.open(t("collection.invites_delete_confirm"));
+      const answer = await confirm.open({
+        title: t("confirm.delete_invite"),
+        message: t("collection.invites_delete_confirm"),
+        tone: "destructive",
+      });
       if (answer.isCanceled || !current() || !allInvites.value.some(row => row.id === invite.id)) return;
 
       const res = await nuxt.runWithContext(() => useUserApi(id).group.deleteInvitation(invite.id));

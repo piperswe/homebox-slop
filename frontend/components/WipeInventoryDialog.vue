@@ -39,8 +39,8 @@
         <AlertDialogCancel @click="close">
           {{ $t("global.cancel") }}
         </AlertDialogCancel>
-        <Button @click="confirm">
-          {{ $t("global.confirm") }}
+        <Button variant="destructive" @click="confirm">
+          {{ $t("tools.actions_set.wipe_inventory_button") }}
         </Button>
       </AlertDialogFooter>
     </AlertDialogContent>

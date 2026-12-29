@@ -1,86 +1,53 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import type { UseConfirmDialogReturn, UseConfirmDialogRevealResult } from "@vueuse/core";
-import type { Ref } from "vue";
+import type { UseConfirmDialogRevealResult } from "@vueuse/core";
 
-type ConfirmationMessage =
-  string | { message: string; href?: string; confirmLabel?: string; cancelLabel?: string; linkLabel?: string };
-
-type Store = UseConfirmDialogReturn<any, boolean, boolean> & {
-  text: Ref<string>;
-  href: Ref<string>;
-  confirmLabel: Ref<string>;
-  cancelLabel: Ref<string>;
-  linkLabel: Ref<string>;
-  setup: boolean;
-  open: (text: ConfirmationMessage) => Promise<UseConfirmDialogRevealResult<boolean, boolean>>;
+export type ConfirmOptions = {
+  /** Names the action, for example "Delete location". It is also the button label unless `confirmLabel` is set. */
+  title: string;
+  message: string;
+  /**
+   * Use "destructive" when confirming deletes or discards data, or removes access,
+   * and the same control cannot undo it.
+   */
+  tone: "default" | "destructive";
+  confirmLabel?: string;
+  cancelLabel?: string;
+  href?: string;
+  linkLabel?: string;
 };
 
+type AlertOptions = { title: string; message: string };
+
+type DialogOptions = ConfirmOptions & { alert?: boolean };
+
+const options = shallowRef<DialogOptions>({ title: "", message: "", tone: "default" });
+let dialog: ReturnType<typeof useConfirmDialog<unknown, boolean, boolean>> | undefined;
 let pending: Promise<unknown> = Promise.resolve();
 
-const store: Partial<Store> = {
-  text: ref("Are you sure you want to delete this item? "),
-  href: ref(""),
-  confirmLabel: ref(""),
-  cancelLabel: ref(""),
-  linkLabel: ref(""),
-  setup: false,
-};
-
 /**
- * This function is used to wrap the ModalConfirmation which is a "Singleton" component
- * that is used to confirm actions. It's mounded once on the root of the page and reused
- * for every confirmation action that is required.
- *
- * This is in an experimental phase of development and may have unknown or unexpected side effects.
+ * Asks through ModalConfirm, a "singleton" component mounted once at the root of
+ * the page. Requests that arrive while a dialog is open wait for their turn.
  */
-export function useConfirm(): Store {
-  if (!store.setup) {
-    store.setup = true;
+export function useConfirm() {
+  const { isRevealed, reveal, confirm, cancel } = (dialog ??= useConfirmDialog<unknown, boolean, boolean>());
 
-    const { isRevealed, reveal, confirm, cancel, onReveal, onConfirm, onCancel } = useConfirmDialog<
-      any,
-      boolean,
-      boolean
-    >();
-    store.isRevealed = isRevealed;
-    store.reveal = reveal;
-    store.confirm = confirm;
-    store.cancel = cancel;
-    store.onReveal = onReveal;
-    store.onConfirm = onConfirm;
-    store.onCancel = onCancel;
-  }
-
-  async function openDialog(msg: ConfirmationMessage): Promise<UseConfirmDialogRevealResult<boolean, boolean>> {
-    if (!store.reveal) {
-      throw new Error("reveal is not defined");
-    }
-    if (!store.text) {
-      throw new Error("text is not defined");
-    }
-    if (store.href === undefined) {
-      throw new Error("href is not defined");
-    }
-
-    store.href.value = "";
-    if (store.confirmLabel) store.confirmLabel.value = typeof msg === "string" ? "" : (msg.confirmLabel ?? "");
-    if (store.cancelLabel) store.cancelLabel.value = typeof msg === "string" ? "" : (msg.cancelLabel ?? "");
-    if (store.linkLabel) store.linkLabel.value = typeof msg === "string" ? "" : (msg.linkLabel ?? "");
-    if (typeof msg === "string") {
-      store.text.value = msg;
-    } else {
-      store.text.value = msg.message;
-      store.href.value = msg.href ?? "";
-    }
-    return await store.reveal();
+  function show(next: DialogOptions): Promise<UseConfirmDialogRevealResult<boolean, boolean>> {
+    const result = pending.then(() => {
+      options.value = next;
+      return reveal();
+    });
+    pending = result.catch(() => undefined);
+    return result;
   }
 
   return {
-    ...(store as Store),
-    open(message) {
-      const result = pending.then(() => openDialog(message));
-      pending = result.catch(() => undefined);
-      return result;
+    options: readonly(options),
+    isRevealed,
+    confirm,
+    cancel,
+    open: (request: ConfirmOptions) => show(request),
+    /** Tells the user something that needs no decision: one OK button. */
+    alert: async ({ title, message }: AlertOptions) => {
+      await show({ title, message, tone: "default", alert: true });
     },
   };
 }

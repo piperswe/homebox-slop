@@ -202,7 +202,11 @@
       tenant.value === gid && session.value === currentSession && props.itemId === id && !readOnly.value;
     removing.value = true;
     try {
-      const answer = await confirm.open(t("garage.energy.remove_confirm"));
+      const answer = await confirm.open({
+        title: t("garage.energy.remove"),
+        message: t("garage.energy.remove_confirm"),
+        tone: "destructive",
+      });
       if (answer.isCanceled || !current() || form.value?.busy) return;
       const result = await api.garage.deleteEnergy(gid, id, record.id, record.revision, crypto.randomUUID());
       if (!current()) return;

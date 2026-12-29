@@ -71,7 +71,7 @@ async function openDelete(page: Page) {
 const entityPath = (id: string) => `/api/v1/entities/${id}`;
 const readPath = (id: string) => entityPath(id) + "/detail-context";
 const writePath = (id: string) => entityPath(id) + "/detail-edit";
-const confirm = (page: Page) => page.getByRole("button", { name: "Confirm", exact: true });
+const confirm = (page: Page, action = "Delete Item") => page.getByRole("button", { name: action, exact: true });
 async function flush(page: Page) {
   await page.evaluate(
     () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
@@ -303,7 +303,7 @@ test("pull-to-refresh applies server fields while an upload and a deletion chang
     await photo.click();
     const viewer = page.getByRole("dialog");
     await viewer.getByRole("button", { name: "Delete", exact: true }).click();
-    await confirm(page).click();
+    await confirm(page, "Delete attachment").click();
     await expect(page.getByRole("img", { name: "Photo" })).toHaveCount(0);
     await page
       .getByTestId("attach-file-input")
@@ -358,7 +358,7 @@ test("an edit attachment-list deletion finishing on Details cannot resurrect its
   );
   try {
     await row.getByRole("button", { name: "Delete", exact: true }).click();
-    await confirm(page).click();
+    await confirm(page, "Delete attachment").click();
     await started.promise;
     await page.getByRole("link", { name: "Overview", exact: true }).click();
     await expect(page).toHaveURL(`/item/${f.a}`);
@@ -568,12 +568,12 @@ test("location deletion only navigates after a 204 response", async ({ page }) =
   await page.goto(path);
   const deleteLocation = () => page.getByRole("button", { name: "Delete", exact: true }).click();
   await deleteLocation();
-  await confirm(page).click();
+  await confirm(page, "Delete location").click();
   await expect.poll(() => attempts).toBe(1);
   await expect(page).toHaveURL(path);
   await expect(page.getByText("Failed to delete location", { exact: false }).first()).toBeVisible();
   await deleteLocation();
-  await confirm(page).click();
+  await confirm(page, "Delete location").click();
   await expect(page).toHaveURL("/locations");
   expect((await page.request.get(entityPath(id))).status()).toBe(404);
   expect((await page.request.get(entityPath(f.location))).status()).toBe(200);

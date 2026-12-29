@@ -211,7 +211,11 @@
     try {
       const api = await nuxt.runWithContext(() => useUserApi());
       if (!sameSession()) return;
-      const result = await confirm.open(t("profile.workload_identity.delete_confirm"));
+      const result = await confirm.open({
+        title: t("confirm.delete_federated_credential"),
+        message: t("profile.workload_identity.delete_confirm"),
+        tone: "destructive",
+      });
       if (
         result.isCanceled ||
         !sameSession() ||

@@ -404,7 +404,7 @@ test("requires explicit deletion of items with only issue, inspection or restora
     await page.keyboard.press("Escape");
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     expect(await (await readHistory()).json()).toEqual(before);
-    await (await openDelete()).getByRole("button", { name: "Confirm", exact: true }).click();
+    await (await openDelete()).getByRole("button", { name: "Delete Item", exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
     expect((await readHistory()).status()).toBe(404);
   }

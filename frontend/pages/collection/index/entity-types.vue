@@ -206,7 +206,11 @@
     edits.set(id, attempt);
     try {
       if (updateForm.originalIsItem && payload.isLocation) {
-        const { isCanceled } = await confirm.open(t("components.entityTypes.confirm.convert_item_to_location"));
+        const { isCanceled } = await confirm.open({
+          title: t("confirm.convert_to_location_type"),
+          message: t("components.entityTypes.confirm.convert_item_to_location"),
+          tone: "destructive",
+        });
         if (isCanceled || !scope.isCurrent() || !isOpen()) return;
       }
       const client = await scope.client();
@@ -234,7 +238,11 @@
     const attempt = Symbol();
     deletions.set(id, attempt);
     try {
-      const { isCanceled } = await confirm.open(t("components.entityTypes.confirm.delete_entity_type", { name }));
+      const { isCanceled } = await confirm.open({
+        title: t("confirm.delete_entity_type"),
+        message: t("components.entityTypes.confirm.delete_entity_type", { name }),
+        tone: "destructive",
+      });
       if (isCanceled || !scope.isCurrent()) return;
 
       const client = await scope.client();

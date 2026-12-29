@@ -208,7 +208,7 @@ test.describe("label template editor", () => {
         };
         await root.__vue_app__.config.globalProperties.$router.push(`/label-templates/${id}/edit`);
       }, second);
-      await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
       await navigation;
       await expect(page).toHaveURL(`/label-templates/${second}/edit`);
       await page.getByRole("tab", { name: /Layers/ }).click();

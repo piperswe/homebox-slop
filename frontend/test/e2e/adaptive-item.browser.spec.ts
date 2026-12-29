@@ -62,7 +62,7 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   await start.click();
   await page.getByLabel("Vehicle type").selectOption("bicycle");
   await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
   await expect(start).toBeVisible();
   const before = await request.get("/api/v1/entities/" + id + "/detail-context", { headers });
   expect((await before.json()).profile).toBe("ordinary");
@@ -342,7 +342,7 @@ for (const control of ["tag", "checkbox", "switch"]) {
     await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
     const prompt = page.getByRole("alertdialog");
     await expect(prompt).toContainText("Discard unsaved changes?");
-    await prompt.getByRole("button", { name: "Confirm" }).click();
+    await prompt.getByRole("button", { name: "Discard changes" }).click();
     await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
   });
 }
@@ -551,7 +551,7 @@ test("A12 US23 independent uploads survive cancellation and atomic vehicle save"
     await expect(trim).toHaveValue("Touring");
     if (!save) {
       await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
     } else {
       await page.getByRole("button", { name: "Save changes" }).click();
     }

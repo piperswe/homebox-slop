@@ -153,7 +153,7 @@ test("changing collections invalidates an open restore confirmation", async ({ p
     ).setFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: Buffer.from("fixture") });
     await expect(page.getByText(/Restore using USD/)).toBeVisible();
   };
-  const confirmRestore = page.getByRole("alertdialog").getByRole("button", { name: "Confirm" });
+  const confirmRestore = page.getByRole("alertdialog").getByRole("button", { name: "Restore from Backup" });
 
   await chooseArchive();
   const switched = page.waitForRequest(
@@ -257,7 +257,7 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
   await wipe.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText(name);
-  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await dialog.getByRole("button", { name: "Wipe Inventory" }).click();
   await expect.poll(() => requests).toEqual([active]);
   await wipe.click();
   await expect(dialog).toBeVisible();
@@ -1075,7 +1075,7 @@ test("entity type location conversions discard hidden templates and keep literal
   await card.getByRole("button", { name: "Edit", exact: true }).click();
   await toggle.check();
   await page.getByRole("dialog").getByRole("button", { name: "Update", exact: true }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Convert to location type" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   expect(await readType(id)).toMatchObject({ isLocation: true });
   expect((await readType(id)).defaultTemplateId).toBeUndefined();

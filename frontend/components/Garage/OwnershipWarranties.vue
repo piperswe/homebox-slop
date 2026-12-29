@@ -273,7 +273,9 @@
     enrolling.value = true;
     try {
       const answer = await confirm.open({
+        title: t("garage.ownership.link_legacy"),
         message: t(quiet ? "garage.ownership.legacy_quiet" : "garage.ownership.legacy_explainer"),
+        tone: "default",
       });
       if (
         answer.isCanceled ||

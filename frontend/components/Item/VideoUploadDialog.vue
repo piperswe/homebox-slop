@@ -136,7 +136,11 @@
     if (!file.value) {
       return true;
     }
-    const { isCanceled } = await confirm.open(t("components.item.video_upload.leave_confirm"));
+    const { isCanceled } = await confirm.open({
+      title: t("confirm.discard_video"),
+      message: t("components.item.video_upload.leave_confirm"),
+      tone: "destructive",
+    });
     if (isCanceled) {
       return false;
     }
