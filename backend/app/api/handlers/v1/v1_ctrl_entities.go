@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
-	"math/big"
 	"net/http"
 	"strconv"
 	"strings"
@@ -255,31 +253,19 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 
 		_, totalSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesGetAll.totalPrice",
 			attribute.Int("items.count", len(items.Items)))
-		totalPrice := new(big.Int)
-		for _, item := range items.Items {
-			if item.DispositionRecorded || !item.SoldDate.Time().IsZero() {
-				continue
-			}
-			effectiveValue := item.PurchasePrice
-			if item.EstimatedMarketValue != nil {
-				effectiveValue = *item.EstimatedMarketValue
-			}
-			totalPrice.Add(totalPrice, big.NewInt(int64(math.Round(effectiveValue*100))))
-		}
-
-		totalPriceFloat, _ := new(big.Float).Quo(new(big.Float).SetInt(totalPrice), big.NewFloat(100)).Float64()
-		totalSpan.SetAttributes(attribute.Float64("total_price", totalPriceFloat))
+		totalPrice := repo.OwnedValue(items.Items)
+		totalSpan.SetAttributes(attribute.Float64("total_price", totalPrice))
 		totalSpan.End()
 
 		span.SetAttributes(
 			attribute.Int("response.items.count", len(items.Items)),
 			attribute.Int("response.total", items.Total),
-			attribute.Float64("response.total_price", totalPriceFloat),
+			attribute.Float64("response.total_price", totalPrice),
 		)
 
 		return server.JSON(w, http.StatusOK, repo.EntityListResult{
 			PaginationResult: items,
-			TotalPrice:       totalPriceFloat,
+			TotalPrice:       totalPrice,
 		})
 	}
 }

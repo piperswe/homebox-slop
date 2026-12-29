@@ -96,6 +96,16 @@ func Automatic(v bool) predicate.ValueSnapshot {
 	return predicate.ValueSnapshot(sql.FieldEQ(FieldAutomatic, v))
 }
 
+// Estimated applies equality check predicate on the "estimated" field. It's identical to EstimatedEQ.
+func Estimated(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldEQ(FieldEstimated, v))
+}
+
+// IncludesPurchasePrices applies equality check predicate on the "includes_purchase_prices" field. It's identical to IncludesPurchasePricesEQ.
+func IncludesPurchasePrices(v bool) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldEQ(FieldIncludesPurchasePrices, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.ValueSnapshot {
 	return predicate.ValueSnapshot(sql.FieldEQ(FieldCreatedAt, v))
@@ -399,6 +409,66 @@ func AutomaticEQ(v bool) predicate.ValueSnapshot {
 // AutomaticNEQ applies the NEQ predicate on the "automatic" field.
 func AutomaticNEQ(v bool) predicate.ValueSnapshot {
 	return predicate.ValueSnapshot(sql.FieldNEQ(FieldAutomatic, v))
+}
+
+// EstimatedEQ applies the EQ predicate on the "estimated" field.
+func EstimatedEQ(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldEQ(FieldEstimated, v))
+}
+
+// EstimatedNEQ applies the NEQ predicate on the "estimated" field.
+func EstimatedNEQ(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldNEQ(FieldEstimated, v))
+}
+
+// EstimatedIn applies the In predicate on the "estimated" field.
+func EstimatedIn(vs ...float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldIn(FieldEstimated, vs...))
+}
+
+// EstimatedNotIn applies the NotIn predicate on the "estimated" field.
+func EstimatedNotIn(vs ...float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldNotIn(FieldEstimated, vs...))
+}
+
+// EstimatedGT applies the GT predicate on the "estimated" field.
+func EstimatedGT(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldGT(FieldEstimated, v))
+}
+
+// EstimatedGTE applies the GTE predicate on the "estimated" field.
+func EstimatedGTE(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldGTE(FieldEstimated, v))
+}
+
+// EstimatedLT applies the LT predicate on the "estimated" field.
+func EstimatedLT(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldLT(FieldEstimated, v))
+}
+
+// EstimatedLTE applies the LTE predicate on the "estimated" field.
+func EstimatedLTE(v float64) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldLTE(FieldEstimated, v))
+}
+
+// EstimatedIsNil applies the IsNil predicate on the "estimated" field.
+func EstimatedIsNil() predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldIsNull(FieldEstimated))
+}
+
+// EstimatedNotNil applies the NotNil predicate on the "estimated" field.
+func EstimatedNotNil() predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldNotNull(FieldEstimated))
+}
+
+// IncludesPurchasePricesEQ applies the EQ predicate on the "includes_purchase_prices" field.
+func IncludesPurchasePricesEQ(v bool) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldEQ(FieldIncludesPurchasePrices, v))
+}
+
+// IncludesPurchasePricesNEQ applies the NEQ predicate on the "includes_purchase_prices" field.
+func IncludesPurchasePricesNEQ(v bool) predicate.ValueSnapshot {
+	return predicate.ValueSnapshot(sql.FieldNEQ(FieldIncludesPurchasePrices, v))
 }
 
 // HasGroup applies the HasEdge predicate on the "group" edge.

@@ -278,7 +278,7 @@ var exportTables = slices.Concat([]tableSpec{
 		groupCols:   []string{archiveGroupColumn},
 		keepOnWipe:  true,
 		mergeKey:    "date",
-		beforeMerge: demoteSecondAutomaticPoint,
+		beforeMerge: prepareValuePoint,
 	},
 	{
 		name:         "vehicle_profiles",
@@ -1991,18 +1991,29 @@ func insertImportRow(ctx context.Context, db sqlExecQuerier, dialect string, spe
 	return insertRow(ctx, db, dialect, spec.name, row)
 }
 
-// demoteSecondAutomaticPoint makes an imported automatic history point a fixed
-// one when the group already has an automatic point that month. The daily task
-// updates only one, so a second would be left looking live.
-func demoteSecondAutomaticPoint(ctx context.Context, db sqlQuerier, dialect string, gid uuid.UUID, row map[string]any) error {
+// prepareValuePoint completes a history point from an archive made before
+// totals included purchase prices, as the migration does for stored ones. It
+// also makes an automatic point a fixed one when the group already has an
+// automatic point of the same rule that month. The daily task updates only one,
+// so a second would be left looking live.
+func prepareValuePoint(ctx context.Context, db sqlQuerier, dialect string, gid uuid.UUID, row map[string]any) error {
+	withPrices := row["includes_purchase_prices"] == true
+	row["includes_purchase_prices"] = withPrices
+	if row["automatic"] != true {
+		return nil
+	}
+	if _, ok := row["estimated"]; !ok && !withPrices {
+		row["estimated"] = row["total"]
+	}
 	date, _ := row["date"].(string)
-	if row["automatic"] != true || len(date) < len("2006-01") {
+	if len(date) < len("2006-01") {
 		return nil
 	}
 	q := "SELECT 1 FROM value_snapshots WHERE group_id = " + placeholder(dialect, 1) +
 		" AND automatic = " + placeholder(dialect, 2) +
-		" AND date LIKE " + placeholder(dialect, 3)
-	rows, err := db.QueryContext(ctx, q, gid.String(), true, date[:len("2006-01")]+"-%")
+		" AND date LIKE " + placeholder(dialect, 3) +
+		" AND includes_purchase_prices = " + placeholder(dialect, 4)
+	rows, err := db.QueryContext(ctx, q, gid.String(), true, date[:len("2006-01")]+"-%", withPrices)
 	if err != nil {
 		return err
 	}

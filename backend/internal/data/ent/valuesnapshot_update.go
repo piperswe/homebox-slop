@@ -147,6 +147,47 @@ func (_u *ValueSnapshotUpdate) SetNillableAutomatic(v *bool) *ValueSnapshotUpdat
 	return _u
 }
 
+// SetEstimated sets the "estimated" field.
+func (_u *ValueSnapshotUpdate) SetEstimated(v float64) *ValueSnapshotUpdate {
+	_u.mutation.ResetEstimated()
+	_u.mutation.SetEstimated(v)
+	return _u
+}
+
+// SetNillableEstimated sets the "estimated" field if the given value is not nil.
+func (_u *ValueSnapshotUpdate) SetNillableEstimated(v *float64) *ValueSnapshotUpdate {
+	if v != nil {
+		_u.SetEstimated(*v)
+	}
+	return _u
+}
+
+// AddEstimated adds value to the "estimated" field.
+func (_u *ValueSnapshotUpdate) AddEstimated(v float64) *ValueSnapshotUpdate {
+	_u.mutation.AddEstimated(v)
+	return _u
+}
+
+// ClearEstimated clears the value of the "estimated" field.
+func (_u *ValueSnapshotUpdate) ClearEstimated() *ValueSnapshotUpdate {
+	_u.mutation.ClearEstimated()
+	return _u
+}
+
+// SetIncludesPurchasePrices sets the "includes_purchase_prices" field.
+func (_u *ValueSnapshotUpdate) SetIncludesPurchasePrices(v bool) *ValueSnapshotUpdate {
+	_u.mutation.SetIncludesPurchasePrices(v)
+	return _u
+}
+
+// SetNillableIncludesPurchasePrices sets the "includes_purchase_prices" field if the given value is not nil.
+func (_u *ValueSnapshotUpdate) SetNillableIncludesPurchasePrices(v *bool) *ValueSnapshotUpdate {
+	if v != nil {
+		_u.SetIncludesPurchasePrices(*v)
+	}
+	return _u
+}
+
 // SetGroup sets the "group" edge to the Group entity.
 func (_u *ValueSnapshotUpdate) SetGroup(v *Group) *ValueSnapshotUpdate {
 	return _u.SetGroupID(v.ID)
@@ -253,6 +294,18 @@ func (_u *ValueSnapshotUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.Automatic(); ok {
 		_spec.SetField(valuesnapshot.FieldAutomatic, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Estimated(); ok {
+		_spec.SetField(valuesnapshot.FieldEstimated, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedEstimated(); ok {
+		_spec.AddField(valuesnapshot.FieldEstimated, field.TypeFloat64, value)
+	}
+	if _u.mutation.EstimatedCleared() {
+		_spec.ClearField(valuesnapshot.FieldEstimated, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.IncludesPurchasePrices(); ok {
+		_spec.SetField(valuesnapshot.FieldIncludesPurchasePrices, field.TypeBool, value)
 	}
 	if _u.mutation.GroupCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -420,6 +473,47 @@ func (_u *ValueSnapshotUpdateOne) SetNillableAutomatic(v *bool) *ValueSnapshotUp
 	return _u
 }
 
+// SetEstimated sets the "estimated" field.
+func (_u *ValueSnapshotUpdateOne) SetEstimated(v float64) *ValueSnapshotUpdateOne {
+	_u.mutation.ResetEstimated()
+	_u.mutation.SetEstimated(v)
+	return _u
+}
+
+// SetNillableEstimated sets the "estimated" field if the given value is not nil.
+func (_u *ValueSnapshotUpdateOne) SetNillableEstimated(v *float64) *ValueSnapshotUpdateOne {
+	if v != nil {
+		_u.SetEstimated(*v)
+	}
+	return _u
+}
+
+// AddEstimated adds value to the "estimated" field.
+func (_u *ValueSnapshotUpdateOne) AddEstimated(v float64) *ValueSnapshotUpdateOne {
+	_u.mutation.AddEstimated(v)
+	return _u
+}
+
+// ClearEstimated clears the value of the "estimated" field.
+func (_u *ValueSnapshotUpdateOne) ClearEstimated() *ValueSnapshotUpdateOne {
+	_u.mutation.ClearEstimated()
+	return _u
+}
+
+// SetIncludesPurchasePrices sets the "includes_purchase_prices" field.
+func (_u *ValueSnapshotUpdateOne) SetIncludesPurchasePrices(v bool) *ValueSnapshotUpdateOne {
+	_u.mutation.SetIncludesPurchasePrices(v)
+	return _u
+}
+
+// SetNillableIncludesPurchasePrices sets the "includes_purchase_prices" field if the given value is not nil.
+func (_u *ValueSnapshotUpdateOne) SetNillableIncludesPurchasePrices(v *bool) *ValueSnapshotUpdateOne {
+	if v != nil {
+		_u.SetIncludesPurchasePrices(*v)
+	}
+	return _u
+}
+
 // SetGroup sets the "group" edge to the Group entity.
 func (_u *ValueSnapshotUpdateOne) SetGroup(v *Group) *ValueSnapshotUpdateOne {
 	return _u.SetGroupID(v.ID)
@@ -556,6 +650,18 @@ func (_u *ValueSnapshotUpdateOne) sqlSave(ctx context.Context) (_node *ValueSnap
 	}
 	if value, ok := _u.mutation.Automatic(); ok {
 		_spec.SetField(valuesnapshot.FieldAutomatic, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Estimated(); ok {
+		_spec.SetField(valuesnapshot.FieldEstimated, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedEstimated(); ok {
+		_spec.AddField(valuesnapshot.FieldEstimated, field.TypeFloat64, value)
+	}
+	if _u.mutation.EstimatedCleared() {
+		_spec.ClearField(valuesnapshot.FieldEstimated, field.TypeFloat64)
+	}
+	if value, ok := _u.mutation.IncludesPurchasePrices(); ok {
+		_spec.SetField(valuesnapshot.FieldIncludesPurchasePrices, field.TypeBool, value)
 	}
 	if _u.mutation.GroupCleared() {
 		edge := &sqlgraph.EdgeSpec{

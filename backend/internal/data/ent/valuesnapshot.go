@@ -35,6 +35,10 @@ type ValueSnapshot struct {
 	ItemCount int `json:"item_count,omitempty"`
 	// Automatic holds the value of the "automatic" field.
 	Automatic bool `json:"automatic,omitempty"`
+	// Estimated holds the value of the "estimated" field.
+	Estimated *float64 `json:"estimated,omitempty"`
+	// IncludesPurchasePrices holds the value of the "includes_purchase_prices" field.
+	IncludesPurchasePrices bool `json:"includes_purchase_prices,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ValueSnapshotQuery when eager-loading is set.
 	Edges        ValueSnapshotEdges `json:"edges"`
@@ -66,9 +70,9 @@ func (*ValueSnapshot) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case valuesnapshot.FieldAutomatic:
+		case valuesnapshot.FieldAutomatic, valuesnapshot.FieldIncludesPurchasePrices:
 			values[i] = new(sql.NullBool)
-		case valuesnapshot.FieldTotal, valuesnapshot.FieldHousehold:
+		case valuesnapshot.FieldTotal, valuesnapshot.FieldHousehold, valuesnapshot.FieldEstimated:
 			values[i] = new(sql.NullFloat64)
 		case valuesnapshot.FieldItemCount:
 			values[i] = new(sql.NullInt64)
@@ -148,6 +152,19 @@ func (_m *ValueSnapshot) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Automatic = value.Bool
 			}
+		case valuesnapshot.FieldEstimated:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field estimated", values[i])
+			} else if value.Valid {
+				_m.Estimated = new(float64)
+				*_m.Estimated = value.Float64
+			}
+		case valuesnapshot.FieldIncludesPurchasePrices:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field includes_purchase_prices", values[i])
+			} else if value.Valid {
+				_m.IncludesPurchasePrices = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -214,6 +231,14 @@ func (_m *ValueSnapshot) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("automatic=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Automatic))
+	builder.WriteString(", ")
+	if v := _m.Estimated; v != nil {
+		builder.WriteString("estimated=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("includes_purchase_prices=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IncludesPurchasePrices))
 	builder.WriteByte(')')
 	return builder.String()
 }

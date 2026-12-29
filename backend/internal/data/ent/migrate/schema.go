@@ -5982,6 +5982,8 @@ var (
 		{Name: "household", Type: field.TypeFloat64, Nullable: true},
 		{Name: "item_count", Type: field.TypeInt},
 		{Name: "automatic", Type: field.TypeBool, Default: false},
+		{Name: "estimated", Type: field.TypeFloat64, Nullable: true},
+		{Name: "includes_purchase_prices", Type: field.TypeBool, Default: false},
 		{Name: "group_id", Type: field.TypeUUID},
 	}
 	// ValueSnapshotsTable holds the schema information for the "value_snapshots" table.
@@ -5992,7 +5994,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "value_snapshots_groups_value_snapshots",
-				Columns:    []*schema.Column{ValueSnapshotsColumns[8]},
+				Columns:    []*schema.Column{ValueSnapshotsColumns[10]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -6001,7 +6003,7 @@ var (
 			{
 				Name:    "valuesnapshot_group_id_date",
 				Unique:  true,
-				Columns: []*schema.Column{ValueSnapshotsColumns[8], ValueSnapshotsColumns[3]},
+				Columns: []*schema.Column{ValueSnapshotsColumns[10], ValueSnapshotsColumns[3]},
 			},
 		},
 	}

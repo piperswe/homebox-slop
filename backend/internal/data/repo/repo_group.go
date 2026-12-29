@@ -123,6 +123,9 @@ type (
 		Group     Group     `json:"group"`
 	}
 
+	// GroupStatistics counts and values the items a collection owns, leaving out
+	// archived, sold and disposed ones. TotalItemPrice takes each item's market
+	// estimate, or else its purchase price.
 	GroupStatistics struct {
 		TotalUsers        int     `json:"totalUsers"`
 		TotalItems        int     `json:"totalItems"`
@@ -161,154 +164,129 @@ func (r *GroupRepository) GetAllGroups(ctx context.Context, userID uuid.UUID) ([
 	return r.groupMapper.MapEachErr(q.All(ctx))
 }
 
+// StatsLocationsByPurchasePrice totals the owned items stored directly in each
+// location, leaving out locations worth nothing.
 func (r *GroupRepository) StatsLocationsByPurchasePrice(ctx context.Context, gid uuid.UUID) ([]TotalsByOrganizer, error) {
-	var v []TotalsByOrganizer
-
-	q := effectiveLocationCTE + `
-		SELECT parent.id, parent.name,
-			COALESCE(SUM(COALESCE(child.estimated_market_value, child.purchase_price)), 0) AS total
-		FROM effective_location p
-		JOIN entities parent ON parent.id = p.location_id
-		JOIN entities child ON child.id = p.item_id AND child.archived = false
-		JOIN entity_types et ON et.id = child.entity_type_entities AND et.is_location = false
-		GROUP BY parent.id, parent.name
-		HAVING COALESCE(SUM(COALESCE(child.estimated_market_value, child.purchase_price)), 0) > 0
-	`
-
-	rows, err := r.db.Sql().QueryContext(ctx, q, gid)
+	places, err := loadPlacement(ctx, r.db, gid)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		var item TotalsByOrganizer
-		if err := rows.Scan(&item.ID, &item.Name, &item.Total); err != nil {
-			return nil, err
+	items, err := ownedItemValues(ctx, r.db.Entity, gid)
+	if err != nil {
+		return nil, err
+	}
+	sums := map[uuid.UUID]*ValueSum{}
+	for _, item := range items {
+		location, ok := places.location[item.ID]
+		if !ok {
+			continue
 		}
-		v = append(v, item)
+		if sums[location] == nil {
+			sums[location] = &ValueSum{}
+		}
+		value, _ := entityValue(item)
+		sums[location].Add(value)
 	}
 
-	return v, rows.Err()
-}
-
-func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid.UUID) ([]TotalsByOrganizer, error) {
+	locations, err := r.db.Entity.Query().
+		Where(entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(true))).
+		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
+		Select(entity.FieldName).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var v []TotalsByOrganizer
-
-	err := r.db.Tag.Query().
-		Where(
-			tag.HasGroupWith(group.ID(gid)),
-		).
-		GroupBy(tag.FieldID, tag.FieldName).
-		Aggregate(func(sq *sql.Selector) string {
-			entityTable := sql.Table(entity.Table)
-
-			jt := sql.Table(tag.EntitiesTable)
-
-			sq.Join(jt).On(sq.C(tag.FieldID), jt.C(tag.EntitiesPrimaryKey[0]))
-			sq.Join(entityTable).On(jt.C(tag.EntitiesPrimaryKey[1]), entityTable.C(entity.FieldID))
-			et := sql.Table(entitytype.Table)
-			sq.Join(et).On(entityTable.C(entity.EntityTypeColumn), et.C(entitytype.FieldID))
-			sq.Where(sql.And(
-				sql.EQ(entityTable.C(entity.FieldArchived), false),
-				sql.EQ(entityTable.C(entity.GroupColumn), gid),
-				sql.EQ(et.C(entitytype.FieldIsLocation), false),
-			))
-
-			return sql.As(
-				fmt.Sprintf("SUM(COALESCE(%s, %s))",
-					entityTable.C(entity.FieldEstimatedMarketValue),
-					entityTable.C(entity.FieldPurchasePrice),
-				),
-				"total",
-			)
-		}).
-		Scan(ctx, &v)
-	if err != nil {
-		return nil, err
+	for _, location := range locations {
+		if sum := sums[location.ID]; sum != nil && sum.Float() > 0 {
+			v = append(v, TotalsByOrganizer{ID: location.ID, Name: location.Name, Total: sum.Float()})
+		}
 	}
-
-	return v, err
+	return v, nil
 }
 
-func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID, start, end time.Time) (*ValueOverTime, error) {
-	// Get the Totals for the Start and End of the Given Time Period
-	createdAt := statsTimeExpr(r.db.Dialect(), "e.created_at")
-	startBound := statsTimeExpr(r.db.Dialect(), "$1")
-	endBound := statsTimeExpr(r.db.Dialect(), "$2")
-	q := fmt.Sprintf(`
-	SELECT
-		SUM(CASE WHEN %s < %s THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_start,
-		SUM(CASE WHEN %s < %s THEN COALESCE(e.estimated_market_value, e.purchase_price) ELSE 0 END) AS price_at_end
-	FROM entities e
-	JOIN entity_types et ON et.id = e.entity_type_entities
-	WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
-`, createdAt, startBound, createdAt, endBound)
-	stats := ValueOverTime{
-		Start: start,
-		End:   end,
-	}
-
-	var maybeStart *float64
-	var maybeEnd *float64
-
-	row := r.db.Sql().QueryRowContext(ctx, q, statsTimeArg(r.db.Dialect(), start), statsTimeArg(r.db.Dialect(), end), gid)
-	err := row.Scan(&maybeStart, &maybeEnd)
+// StatsTagsByPurchasePrice totals the owned items that carry each tag itself.
+func (r *GroupRepository) StatsTagsByPurchasePrice(ctx context.Context, gid uuid.UUID) ([]TotalsByOrganizer, error) {
+	tags, err := r.db.Tag.Query().
+		Where(tag.HasGroupWith(group.ID(gid))).
+		Order(ent.Asc(tag.FieldName), ent.Asc(tag.FieldID)).
+		WithEntities(func(q *ent.EntityQuery) {
+			q.Where(ownedItems(gid)).Select(entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue, entity.FieldGaragePurchasePriceKnown)
+		}).
+		All(ctx)
 	if err != nil {
 		return nil, err
 	}
+	var v []TotalsByOrganizer
+	for _, t := range tags {
+		if len(t.Edges.Entities) == 0 {
+			continue
+		}
+		var sum ValueSum
+		for _, item := range t.Edges.Entities {
+			value, _ := entityValue(item)
+			sum.Add(value)
+		}
+		v = append(v, TotalsByOrganizer{ID: t.ID, Name: t.Name, Total: sum.Float()})
+	}
+	return v, nil
+}
 
-	stats.PriceAtStart = orDefault(maybeStart, 0)
-	stats.PriceAtEnd = orDefault(maybeEnd, 0)
-
-	type itemPriceEntry struct {
-		Name                 string    `json:"name"`
-		CreatedAt            time.Time `json:"created_at"`
-		PurchasePrice        float64   `json:"purchase_price"`
-		EstimatedMarketValue *float64  `json:"estimated_market_value"`
+// StatsPurchasePrice reports what the items owned today were worth at both ends
+// of a period, by when they were added.
+func (r *GroupRepository) StatsPurchasePrice(ctx context.Context, gid uuid.UUID, start, end time.Time) (*ValueOverTime, error) {
+	items, err := ownedItemValues(ctx, r.db.Entity, gid)
+	if err != nil {
+		return nil, err
+	}
+	owned := make(map[uuid.UUID]*ent.Entity, len(items))
+	for _, item := range items {
+		owned[item.ID] = item
 	}
 
-	q = fmt.Sprintf(`
-		SELECT e.name, e.created_at, e.purchase_price, e.estimated_market_value
-		FROM entities e JOIN entity_types et ON et.id = e.entity_type_entities
-		WHERE e.group_entities = $3 AND e.archived = false AND et.is_location = false
-		AND %s >= %s AND %s < %s
+	// The database compares the times, as SQLite may hold them in two formats.
+	createdAt := statsTimeExpr(r.db.Dialect(), "e.created_at")
+	q := fmt.Sprintf(`
+		SELECT e.id, e.created_at, CASE WHEN %s < %s THEN 1 ELSE 0 END
+		FROM entities e
+		WHERE e.group_entities = $3 AND %s < %s
 		ORDER BY %s, e.id
-	`, createdAt, startBound, createdAt, endBound, createdAt)
+	`, createdAt, statsTimeExpr(r.db.Dialect(), "$1"), createdAt, statsTimeExpr(r.db.Dialect(), "$2"), createdAt)
 	rows, err := r.db.Sql().QueryContext(ctx, q, statsTimeArg(r.db.Dialect(), start), statsTimeArg(r.db.Dialect(), end), gid)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	var v []itemPriceEntry
+
+	stats := ValueOverTime{Start: start, End: end, Entries: []ValueOverTimeEntry{}}
+	var atStart, atEnd ValueSum
 	for rows.Next() {
-		var item itemPriceEntry
+		var id uuid.UUID
 		var rawCreatedAt any
-		if err := rows.Scan(&item.Name, &rawCreatedAt, &item.PurchasePrice, &item.EstimatedMarketValue); err != nil {
+		var before int
+		if err := rows.Scan(&id, &rawCreatedAt, &before); err != nil {
 			return nil, err
 		}
-		item.CreatedAt, err = statsTimestamp(rawCreatedAt)
+		item, ok := owned[id]
+		if !ok {
+			continue
+		}
+		value, _ := entityValue(item)
+		atEnd.Add(value)
+		if before == 1 {
+			atStart.Add(value)
+			continue
+		}
+		created, err := statsTimestamp(rawCreatedAt)
 		if err != nil {
 			return nil, err
 		}
-		v = append(v, item)
+		stats.Entries = append(stats.Entries, ValueOverTimeEntry{Name: item.Name, Date: created, Value: orDefault(value, 0)})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-
-	stats.Entries = lo.Map(v, func(vv itemPriceEntry, _ int) ValueOverTimeEntry {
-		effectiveValue := vv.PurchasePrice
-		if vv.EstimatedMarketValue != nil {
-			effectiveValue = *vv.EstimatedMarketValue
-		}
-		return ValueOverTimeEntry{
-			Name:  vv.Name,
-			Date:  vv.CreatedAt,
-			Value: effectiveValue,
-		}
-	})
-
+	stats.PriceAtStart, stats.PriceAtEnd = atStart.Float(), atEnd.Float()
 	return &stats, nil
 }
 
@@ -329,30 +307,21 @@ func (r *GroupRepository) StatsGroup(ctx context.Context, gid uuid.UUID) (GroupS
 	if stats.TotalTags, err = tx.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).Count(ctx); err != nil {
 		return stats, err
 	}
-	// The active-item population must exclude both legacy sales and explicit
-	// dispositions even when the item has not been archived.
-	active := tx.Entity.Query().Where(entity.HasGroupWith(group.ID(gid)),
-		entity.HasEntityTypeWith(entitytype.IsLocation(false)), entity.Archived(false),
-		entity.Or(entity.Not(entity.HasVehicleProfile()), entity.Not(vehicleDispositionPredicate())))
-	var totals []struct {
-		Count int      `json:"count"`
-		Value *float64 `json:"value"`
-	}
-	err = active.Clone().Aggregate(ent.Count(), func(sq *sql.Selector) string {
-		return sql.As(fmt.Sprintf("SUM(COALESCE(%s, %s))", sq.C(entity.FieldEstimatedMarketValue),
-			sq.C(entity.FieldPurchasePrice)), "value")
-	}).Scan(ctx, &totals)
+	owned, err := ownedItemValues(ctx, tx.Entity, gid)
 	if err != nil {
 		return stats, err
 	}
-	if len(totals) == 1 {
-		stats.TotalItems = totals[0].Count
-		stats.TotalItemPrice = orDefault(totals[0].Value, 0)
+	stats.TotalItems = len(owned)
+	var total ValueSum
+	for _, item := range owned {
+		value, _ := entityValue(item)
+		total.Add(value)
 	}
+	stats.TotalItemPrice = total.Float()
 	now := time.Now()
-	stats.TotalWithWarranty, err = active.Where(entity.Or(entity.LifetimeWarranty(true),
+	stats.TotalWithWarranty, err = tx.Entity.Query().Where(ownedItems(gid), entity.Or(entity.LifetimeWarranty(true),
 		func(s *sql.Selector) {
-			// Retain instant comparisons for the same active population. SQLite
+			// Retain instant comparisons. SQLite
 			// custom DSNs can hold both Go-default and SQLite timestamps.
 			if s.Dialect() == dialect.SQLite {
 				column := statsTimeExpr(s.Dialect(), s.C(entity.FieldWarrantyExpires))

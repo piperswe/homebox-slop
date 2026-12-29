@@ -10,34 +10,41 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/valuesnapshot"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/vehicleprofile"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
 )
 
-// ValueRepository serves the Value page: what each item would sell for, and
-// how the collection's total has changed.
+// ValueRepository serves the Value page: what each item is worth, and how the
+// collection's total has changed.
 type ValueRepository struct {
 	db *ent.Client
 }
 
 type (
-	// ValueItem is an item that is neither archived nor sold. Value covers the
-	// whole record, and is nil when the item has no estimate. WithSubItems is
-	// present when the item has at least one active descendant.
+	// ValueItem is an item the collection owns, see ownedItems. Value covers the
+	// whole record: the market estimate, or else the purchase price, as
+	// ValueSource says. It is nil when neither is known. AsOf is the date of the
+	// estimate. IsVehicle is set for Garage vehicles and for items with a tag
+	// that counts as a vehicle, or a tag below one. WithSubItems is present when
+	// the item has at least one active descendant.
 	ValueItem struct {
 		ID           uuid.UUID          `json:"id"`
 		Name         string             `json:"name"`
 		Quantity     float64            `json:"quantity"`
 		Value        *float64           `json:"value"                  extensions:"x-nullable"`
+		ValueSource  string             `json:"valueSource"            enums:"estimate,purchase_price,"`
 		AsOf         types.Date         `json:"asOf"`
 		LocationID   *uuid.UUID         `json:"locationId,omitempty"   extensions:"x-nullable,x-omitempty"`
 		TagIDs       []uuid.UUID        `json:"tagIds"`
+		IsVehicle    bool               `json:"isVehicle"`
 		WithSubItems *ValueSubItemTotal `json:"withSubItems,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
-	// ValueSubItemTotal sums known estimates for the item and all its active
-	// descendants. Value is nil if none of those records has an estimate.
+	// ValueSubItemTotal sums the known values of the item and all its active
+	// descendants. Value is nil if none of those records has one.
 	ValueSubItemTotal struct {
-		Value *float64 `json:"value" extensions:"x-nullable"`
+		Value                  *float64 `json:"value"                  extensions:"x-nullable"`
+		IncludesPurchasePrices bool     `json:"includesPurchasePrices"`
 	}
 
 	ValueLocation struct {
@@ -55,12 +62,19 @@ type (
 		IsVehicle bool       `json:"isVehicle"`
 	}
 
-	// ValueSnapshot is one point of the valuation history.
+	// ValueSnapshot is one point of the valuation history. Basis says what its
+	// figures mean, as the rule has changed and old points are kept as recorded:
+	// "value" follows the same rule as ValueItem, "estimates" left out items
+	// without a market estimate and counted untagged Garage vehicles as
+	// household, and "imported" is not known. Estimated is the part of Total from
+	// market estimates, which can be compared between the first two.
 	ValueSnapshot struct {
 		Date      string   `json:"date"`
 		Total     float64  `json:"total"`
 		Household *float64 `json:"household" extensions:"x-nullable"`
 		ItemCount int      `json:"itemCount"`
+		Estimated *float64 `json:"estimated" extensions:"x-nullable"`
+		Basis     string   `json:"basis"     enums:"value,estimates,imported"`
 	}
 
 	// ValueSnapshotImport is a history point sent by a client. The figures are
@@ -83,6 +97,7 @@ type (
 		Total       float64
 		Household   float64
 		Vehicles    float64
+		Estimated   float64 // the part of Total from market estimates
 		ItemCount   int
 		ValuedCount int
 	}
@@ -106,9 +121,29 @@ func (r *ValueRepository) Report(ctx context.Context, gid uuid.UUID) (ValueRepor
 	for _, s := range rows {
 		report.History = append(report.History, ValueSnapshot{
 			Date: s.Date, Total: s.Total, Household: s.Household, ItemCount: s.ItemCount,
+			Estimated: s.Estimated, Basis: snapshotBasis(s),
 		})
 	}
 	return report, nil
+}
+
+const (
+	valueFromEstimate = "estimate"
+	valueFromPrice    = "purchase_price"
+
+	basisValue     = "value"
+	basisEstimates = "estimates"
+	basisImported  = "imported"
+)
+
+func snapshotBasis(s *ent.ValueSnapshot) string {
+	switch {
+	case s.IncludesPurchasePrices:
+		return basisValue
+	case s.Estimated != nil:
+		return basisEstimates
+	}
+	return basisImported
 }
 
 // inventory is Report without the history.
@@ -121,6 +156,8 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		return report, err
 	}
 
+	vehicleTags := vehicleTagIDs(report.Tags)
+
 	// One load of the whole tree, so no item needs a query of its own.
 	entities, err := r.db.Entity.Query().
 		Where(entity.HasGroupWith(group.ID(gid))).
@@ -128,6 +165,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		WithParent().
 		WithLocation().
 		WithTag().
+		WithVehicleProfile(func(q *ent.VehicleProfileQuery) { q.Select(vehicleprofile.FieldID) }).
 		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
 		All(ctx)
 	if err != nil {
@@ -158,17 +196,26 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 			report.Locations = append(report.Locations, ValueLocation{ID: e.ID, ParentID: ancestorLocation(e), Name: e.Name})
 			continue
 		}
-		// A year below 100 is the old way of writing "no date".
+		// The same scope as ownedItems. Everything is loaded, as items that are
+		// gone can still connect the ones that are left.
 		if itemLifecycle(e) != garage.Active {
 			continue
 		}
+		value, fromPrice := entityValue(e)
 		item := ValueItem{
-			ID:       e.ID,
-			Name:     e.Name,
-			Quantity: e.Quantity,
-			Value:    e.EstimatedMarketValue,
-			AsOf:     types.DateFromDBTime(e.EstimatedMarketValueDate),
-			TagIDs:   make([]uuid.UUID, 0, len(e.Edges.Tag)),
+			ID:        e.ID,
+			Name:      e.Name,
+			Quantity:  e.Quantity,
+			Value:     value,
+			TagIDs:    make([]uuid.UUID, 0, len(e.Edges.Tag)),
+			IsVehicle: e.Edges.VehicleProfile != nil,
+		}
+		switch {
+		case fromPrice:
+			item.ValueSource = valueFromPrice
+		case value != nil:
+			item.ValueSource = valueFromEstimate
+			item.AsOf = types.DateFromDBTime(e.EstimatedMarketValueDate)
 		}
 		// As in EntityRepository.Tree, an override only counts while its target
 		// is still a location in this collection.
@@ -180,6 +227,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 		}
 		for _, t := range e.Edges.Tag {
 			item.TagIDs = append(item.TagIDs, t.ID)
+			item.IsVehicle = item.IsVehicle || vehicleTags[t.ID]
 		}
 		report.Items = append(report.Items, item)
 	}
@@ -191,21 +239,15 @@ func isValueLocation(e *ent.Entity) bool {
 	return e.Edges.EntityType != nil && e.Edges.EntityType.IsLocation
 }
 
-func (total *ValueSubItemTotal) add(value *float64) {
-	if value == nil {
-		return
-	}
-	if total.Value == nil {
-		total.Value = new(float64)
-	}
-	*total.Value += *value
-}
-
 func addValueSubItemTotals(items []ValueItem, byID map[uuid.UUID]*ent.Entity) {
-	totals := make(map[uuid.UUID]*ValueSubItemTotal)
+	type subItems struct {
+		sum       ValueSum
+		fromPrice bool
+	}
+	totals := make(map[uuid.UUID]*subItems)
 	for _, item := range items {
 		// Walk through inactive items as well. Only the active records in items
-		// contribute estimates. Follow structural parents even when a child has
+		// contribute values. Follow structural parents even when a child has
 		// a location override, and stop at locations or legacy cycles.
 		seen := map[uuid.UUID]bool{item.ID: true}
 		for parent := byID[item.ID].Edges.Parent; parent != nil; {
@@ -216,43 +258,44 @@ func addValueSubItemTotals(items []ValueItem, byID map[uuid.UUID]*ent.Entity) {
 			seen[ancestor.ID] = true
 			total := totals[ancestor.ID]
 			if total == nil {
-				total = &ValueSubItemTotal{}
+				total = &subItems{}
 				totals[ancestor.ID] = total
 			}
-			total.add(item.Value)
+			total.sum.Add(item.Value)
+			total.fromPrice = total.fromPrice || item.ValueSource == valueFromPrice
 			parent = ancestor.Edges.Parent
 		}
 	}
 	for i := range items {
 		item := &items[i]
 		if total := totals[item.ID]; total != nil {
-			total.add(item.Value)
-			item.WithSubItems = total
+			total.sum.Add(item.Value)
+			item.WithSubItems = &ValueSubItemTotal{
+				Value:                  total.sum.known(),
+				IncludesPurchasePrices: total.fromPrice || item.ValueSource == valueFromPrice,
+			}
 		}
 	}
 }
 
 // Totals sums items the way the Value page's summary cards do.
-func Totals(items []ValueItem, tags []ValueTag) ValueTotals {
-	vehicles := vehicleTagIDs(tags)
-	out := ValueTotals{ItemCount: len(items)}
+func Totals(items []ValueItem) ValueTotals {
+	var total, household, vehicles, estimated ValueSum
 	for _, item := range items {
-		if item.Value == nil {
-			continue
-		}
-		out.ValuedCount++
-		out.Total += *item.Value
-		isVehicle := false
-		for _, id := range item.TagIDs {
-			isVehicle = isVehicle || vehicles[id]
-		}
-		if isVehicle {
-			out.Vehicles += *item.Value
+		total.Add(item.Value)
+		if item.IsVehicle {
+			vehicles.Add(item.Value)
 		} else {
-			out.Household += *item.Value
+			household.Add(item.Value)
+		}
+		if item.ValueSource == valueFromEstimate {
+			estimated.Add(item.Value)
 		}
 	}
-	return out
+	return ValueTotals{
+		Total: total.Float(), Household: household.Float(), Vehicles: vehicles.Float(), Estimated: estimated.Float(),
+		ItemCount: len(items), ValuedCount: total.count,
+	}
 }
 
 // ImportSnapshot writes a history point, replacing any on the same date. The
@@ -284,12 +327,16 @@ func (r *ValueRepository) DeleteSnapshot(ctx context.Context, gid uuid.UUID, dat
 
 // RecordMonthly keeps one automatic history point per month up to date. A
 // collection with nothing valued records nothing.
+//
+// Points recorded before purchase prices were included are left as they are, so
+// the month of the change ends up with one of each. An old point dated today
+// stays too, and the next day's run adds the new one.
 func (r *ValueRepository) RecordMonthly(ctx context.Context, gid uuid.UUID, now time.Time) error {
 	report, err := r.inventory(ctx, gid)
 	if err != nil {
 		return err
 	}
-	totals := Totals(report.Items, report.Tags)
+	totals := Totals(report.Items)
 	if totals.ValuedCount == 0 {
 		return nil
 	}
@@ -302,7 +349,8 @@ func (r *ValueRepository) RecordMonthly(ctx context.Context, gid uuid.UUID, now 
 			Only(ctx)
 		if ent.IsNotFound(err) {
 			row, err = tx.ValueSnapshot.Query().
-				Where(valuesnapshot.GroupID(gid), valuesnapshot.DateHasPrefix(month), valuesnapshot.Automatic(true)).
+				Where(valuesnapshot.GroupID(gid), valuesnapshot.DateHasPrefix(month),
+					valuesnapshot.Automatic(true), valuesnapshot.IncludesPurchasePrices(true)).
 				Order(ent.Desc(valuesnapshot.FieldDate)).
 				First(ctx)
 		}
@@ -311,16 +359,18 @@ func (r *ValueRepository) RecordMonthly(ctx context.Context, gid uuid.UUID, now 
 			return tx.ValueSnapshot.Create().
 				SetGroupID(gid).SetDate(today).SetTotal(totals.Total).
 				SetHousehold(totals.Household).SetItemCount(totals.ItemCount).
+				SetEstimated(totals.Estimated).SetIncludesPurchasePrices(true).
 				SetAutomatic(true).
 				Exec(ctx)
 		case err != nil:
 			return err
-		case !row.Automatic:
+		case !row.Automatic || !row.IncludesPurchasePrices:
 			return nil
 		}
 		return row.Update().
 			SetDate(today).SetTotal(totals.Total).
 			SetHousehold(totals.Household).SetItemCount(totals.ItemCount).
+			SetEstimated(totals.Estimated).
 			Exec(ctx)
 	})
 }

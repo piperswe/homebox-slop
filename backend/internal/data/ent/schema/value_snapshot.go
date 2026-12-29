@@ -35,6 +35,16 @@ func (ValueSnapshot) Fields() []ent.Field {
 		// ones are never touched by it.
 		field.Bool("automatic").
 			Default(false),
+		// The part of the total that comes from market estimates. NULL when
+		// that is not known, as for imported points.
+		field.Float("estimated").
+			Optional().
+			Nillable(),
+		// Whether the total uses purchase prices for items without an estimate.
+		// It names the rule, and is set even if no item needed it. Older
+		// automatic points left such items out.
+		field.Bool("includes_purchase_prices").
+			Default(false),
 	}
 }
 

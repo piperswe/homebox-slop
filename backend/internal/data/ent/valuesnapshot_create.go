@@ -102,6 +102,34 @@ func (_c *ValueSnapshotCreate) SetNillableAutomatic(v *bool) *ValueSnapshotCreat
 	return _c
 }
 
+// SetEstimated sets the "estimated" field.
+func (_c *ValueSnapshotCreate) SetEstimated(v float64) *ValueSnapshotCreate {
+	_c.mutation.SetEstimated(v)
+	return _c
+}
+
+// SetNillableEstimated sets the "estimated" field if the given value is not nil.
+func (_c *ValueSnapshotCreate) SetNillableEstimated(v *float64) *ValueSnapshotCreate {
+	if v != nil {
+		_c.SetEstimated(*v)
+	}
+	return _c
+}
+
+// SetIncludesPurchasePrices sets the "includes_purchase_prices" field.
+func (_c *ValueSnapshotCreate) SetIncludesPurchasePrices(v bool) *ValueSnapshotCreate {
+	_c.mutation.SetIncludesPurchasePrices(v)
+	return _c
+}
+
+// SetNillableIncludesPurchasePrices sets the "includes_purchase_prices" field if the given value is not nil.
+func (_c *ValueSnapshotCreate) SetNillableIncludesPurchasePrices(v *bool) *ValueSnapshotCreate {
+	if v != nil {
+		_c.SetIncludesPurchasePrices(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ValueSnapshotCreate) SetID(v uuid.UUID) *ValueSnapshotCreate {
 	_c.mutation.SetID(v)
@@ -168,6 +196,10 @@ func (_c *ValueSnapshotCreate) defaults() {
 		v := valuesnapshot.DefaultAutomatic
 		_c.mutation.SetAutomatic(v)
 	}
+	if _, ok := _c.mutation.IncludesPurchasePrices(); !ok {
+		v := valuesnapshot.DefaultIncludesPurchasePrices
+		_c.mutation.SetIncludesPurchasePrices(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := valuesnapshot.DefaultID()
 		_c.mutation.SetID(v)
@@ -201,6 +233,9 @@ func (_c *ValueSnapshotCreate) check() error {
 	}
 	if _, ok := _c.mutation.Automatic(); !ok {
 		return &ValidationError{Name: "automatic", err: errors.New(`ent: missing required field "ValueSnapshot.automatic"`)}
+	}
+	if _, ok := _c.mutation.IncludesPurchasePrices(); !ok {
+		return &ValidationError{Name: "includes_purchase_prices", err: errors.New(`ent: missing required field "ValueSnapshot.includes_purchase_prices"`)}
 	}
 	if len(_c.mutation.GroupIDs()) == 0 {
 		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "ValueSnapshot.group"`)}
@@ -267,6 +302,14 @@ func (_c *ValueSnapshotCreate) createSpec() (*ValueSnapshot, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Automatic(); ok {
 		_spec.SetField(valuesnapshot.FieldAutomatic, field.TypeBool, value)
 		_node.Automatic = value
+	}
+	if value, ok := _c.mutation.Estimated(); ok {
+		_spec.SetField(valuesnapshot.FieldEstimated, field.TypeFloat64, value)
+		_node.Estimated = &value
+	}
+	if value, ok := _c.mutation.IncludesPurchasePrices(); ok {
+		_spec.SetField(valuesnapshot.FieldIncludesPurchasePrices, field.TypeBool, value)
+		_node.IncludesPurchasePrices = value
 	}
 	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
