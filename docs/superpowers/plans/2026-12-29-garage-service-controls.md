@@ -36,19 +36,30 @@ The guard test loses its five exceptions, and also reads `app.vue` and `error.vu
 
 ## The Firefox failure of `garage-service:820`
 
-The test saves a visit and clicks "Service details" at once. In the trace of the failure the click landed 11 ms after the save, no request for the visit followed, and the dialog never opened. Before #1568 the button stayed enabled while the form was saving and was disabled a moment later, when the list was read again. Playwright found it enabled and clicked it in the moment it was disabled. #1575 changed neither `ServicePanel` nor `ListView`, nor anything they use for this.
+The test saves a visit and clicks "Service details" at once. The click is lost now and then, and the dialog never opens.
 
-#1568 closed the gap: `ready` is now false while a form is saving, so the button is disabled from before the request until the panel has read its history again. The rows come from `VehicleService`, which reads them separately and may still be doing so, but a row keeps its button meanwhile, and the click names the visit, not the row. This explains the trace; the numbers have to confirm it. Method: the unchanged test, and `garage-settings:1272`, repeated on three builds (before #1575, with #1575, current `main`), interleaved so that all three see the same load, each with the spec of its own revision, chosen by title, and with `--retries=0`. If the current build still loses a click, it gets fixed. If not, no code changes for it.
+The first explanation (the button being disabled in that moment, which #1568 had closed) was wrong: the unchanged test still failed on `main` with #1568. With the pointer events recorded, every failure looks the same:
+
+```
+mousedown  BUTTON "Service details"  top 688
+mouseup    DIV (the row above)       top 648
+```
+
+After a save the schedule panel, which is above the history, reads its data again and shows "Loading…" meanwhile. When that line goes, everything below moves up by 40 pixels. If that happens between press and release, the button has moved away and the browser sends no click to it. A person who presses a button for a tenth of a second can meet it too. The line is as old as the panel (`c1e326276`), and the build from before #1575 loses the click in the same way.
+
+Fix: on a reload the line stays for screen readers but takes no room. `AppointmentsPanel` has the same line above its bookings and gets the same fix. While there is nothing to show yet, both stay visible. The test holds the mouse button down while each of the two reloads ends.
+
+`garage-settings:1272` ("a collection feature response cannot enable Garage after switching collections") is repeated on builds from before #1575, with #1575, and of current `main`, each with the spec of its own revision, chosen by title, and with `--retries=0`.
 
 ## Tests
 
-- Existing Garage specs: `selectOption` becomes `choose`, with assertions as strict as before. `choose` expects the new value at once, so choices that ask first, or that remove their own control, use a new helper `pick`, which only clicks the option. Where a spec counts `<option>` elements it reads the offered list. The draft and concurrency tests in `garage-service-history.browser.spec.ts` are not changed.
+- Existing Garage specs: `selectOption` becomes `choose`, with assertions as strict as before. `choose` expects the new value at once, so choices that ask first, or that remove their own control, use a new helper `pick`, which only clicks the option. Where a spec counts `<option>` elements it reads the offered list. The draft and concurrency tests in `garage-service-history.browser.spec.ts` are not changed, but it gains the test of the held button.
 - New, in `garage-service-controls.browser.spec.ts`, each comparing the stored record after a save and showing it again after a reload:
   - a visit saved with only its title changed, which must leave every other stored value as it was and send the ID of its linked reading; then with payer, cost kind, provider and evidence changed and the linked reading dropped; then with a new reading on a chosen meter, with `confirmSameDay`;
   - an existing entry enriched, with `confirmLegacyDate`;
   - historical evidence: precision, source, confidence, payer, reading unit, provider set and then removed (absent, not `""`);
   - cost kind: cancel keeps kind, prices and the request key (a repeated save sends the same one), accept clears the prices and makes a new key; keyboard and mouse; the page is usable afterwards;
-  - shared invoice: changing an item with operations, cancel and accept; items that the search no longer finds keep their name and operations and are submitted; an empty item stops the save, opens the closed section, and says so; an unchanged invoice sends no details; receipt detail kind and enum;
+  - shared invoice: changing an item with operations, cancel and accept; items that the search no longer finds keep their name and operations and are submitted; an empty item stops the save, opens the closed section, and says so; an unchanged invoice sends no details; receipt detail kind and enum; a receipt linked once; another currency (USD to JPY, in both editors) with its own minor units;
   - completing a booking with two matching lines: the chosen one is linked;
   - plan basis and both checkboxes; snooze until a reading on a meter; the required placeholder stops the form;
   - catalog duty, answers, plan and rule checkboxes (existing catalog spec); choosing "Choose" for an unanswered question still clears the drafts;
