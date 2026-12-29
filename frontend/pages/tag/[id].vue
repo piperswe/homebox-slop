@@ -242,6 +242,8 @@
     }
   }
 
+  // Said once, not with every attempt the page makes by itself.
+  let itemsFailedFor = "";
   const {
     data: items,
     pending: itemsPending,
@@ -255,15 +257,21 @@
       // A newer request, from "Try again", has taken this one's place.
       if (!target.current() || signal.aborted) return;
       if (!result || result.error) {
-        toast.error(t("items.toast.failed_load_items"));
+        if (itemsFailedFor !== pageKey.value) toast.error(t("items.toast.failed_load_items"));
+        itemsFailedFor = pageKey.value;
         return;
       }
+      itemsFailedFor = "";
       return result.data;
     }
   );
   /** What took the tag down usually took its items too. */
   function reload() {
     return Promise.allSettled([refreshTag(), refreshItems()]);
+  }
+  function tryAgain() {
+    itemsFailedFor = "";
+    retry(reload);
   }
   const refreshItemList = onDataRefresh(
     items,
@@ -374,6 +382,6 @@
     </section>
   </BaseContainer>
   <BaseContainer v-else>
-    <DetailStatus record="tag" :state="state" @retry="retry(reload)" />
+    <DetailStatus record="tag" :state="state" @retry="tryAgain" />
   </BaseContainer>
 </template>

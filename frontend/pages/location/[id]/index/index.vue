@@ -263,6 +263,8 @@
   });
 
   const itemListFailed = ref(false);
+  // Said once, not with every attempt the page makes by itself.
+  let itemsFailedFor = "";
   const {
     data: items,
     pending: itemsPending,
@@ -276,15 +278,21 @@
       if (!target.current() || signal.aborted) return;
       itemListFailed.value = !result || result.error;
       if (!result || result.error) {
-        toast.error(t("items.toast.failed_load_items"));
+        if (itemsFailedFor !== viewKey.value) toast.error(t("items.toast.failed_load_items"));
+        itemsFailedFor = viewKey.value;
         return;
       }
+      itemsFailedFor = "";
       return result.data;
     }
   );
   /** What took the location down usually took its contents too. */
   function reload() {
     return Promise.allSettled([refreshLocation(), refreshItems()]);
+  }
+  function tryAgain() {
+    itemsFailedFor = "";
+    retry(reload);
   }
   const reloadContents = onDataRefresh(
     items,
@@ -526,6 +534,6 @@
         </TabsContent>
       </TabsRoot>
     </div>
-    <DetailStatus v-else record="location" :state="state" @retry="retry(reload)" />
+    <DetailStatus v-else record="location" :state="state" @retry="tryAgain" />
   </div>
 </template>

@@ -215,7 +215,7 @@
     return response;
   }
 
-  const unavailable = useUnavailableOffline(() => reload());
+  const unavailable = useUnavailableOffline(() => loadMissing());
   // Workbox can wait beyond its network timeout when an entry is not cached.
   async function boundedRead<T>(request: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T | null> {
     const timeout = AbortSignal.timeout(ms);
@@ -320,6 +320,13 @@
     return itemWrites.run(async () => {
       // A disposed shell must not recreate its shared async-data entry.
       if (target.current()) await refresh();
+    });
+  }
+  /** The page's own attempt. One by hand may be under way, and what that loads is not to be lost. */
+  function loadMissing(): Promise<void> {
+    const target = pageContext.capture(itemId.value);
+    return itemWrites.run(async () => {
+      if (target.current() && !context.value) await refresh();
     });
   }
   // A bulk operation may still be writing when the user opens a result.

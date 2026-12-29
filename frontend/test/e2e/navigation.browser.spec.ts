@@ -1126,32 +1126,40 @@ test.describe("a form loaded after a retry", () => {
 
 test.describe("a record that could not be reached for a moment, while the server answers its checks", () => {
   /** Lets the page fail, also when it tries again by itself, and returns the way to end that. */
-  async function unreachable(page: Page, path: string, id: string) {
-    const outage = { over: false, reads: 0 };
+  async function unreachable(page: Page, path: string, record: string, blocked: (pathname: string) => boolean) {
+    const outage = { over: false, attempts: [] as number[], failed: 0, loaded: 0 };
+    const isRecord = (url: string) => new URL(url).pathname.endsWith(record);
+    page.on("requestfailed", request => {
+      if (isRecord(request.url())) outage.failed++;
+    });
     await page.route(
-      (url: URL) => url.pathname.startsWith("/api/v1/") && url.pathname.includes(id),
+      (url: URL) => url.pathname.startsWith("/api/v1/") && blocked(url.pathname),
       route => {
-        if (outage.over) return route.continue();
-        outage.reads++;
+        if (!isRecord(route.request().url())) return outage.over ? route.continue() : route.abort("failed");
+        if (outage.over) {
+          outage.loaded ||= Date.now();
+          return route.continue();
+        }
+        outage.attempts.push(Date.now());
         return route.abort("failed");
       }
     );
     await page.goto(path);
     await expect(page.getByRole("alert").getByRole("button", { name: "Try again" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    expect(outage.reads).toBeGreaterThan(1);
+    // The first, and the one that the page makes as soon as the server answers a check.
+    await expect.poll(() => outage.failed).toBeGreaterThan(1);
     return outage;
   }
 
-  for (const [kind, path, name] of [
-    ["item", "", "Cordless drill"],
-    ["item", "/edit", "Cordless drill"],
-    ["location", "", "Tool cupboard"],
-    ["location", "/edit", "Tool cupboard"],
-    ["tag", "", "Workshop"],
-    ["template", "", "Power tool"],
-    ["label-templates", "/edit", "Shelf label"],
-    ["assets", "", "Cordless drill"],
+  for (const [kind, path, record, name] of [
+    ["item", "", "/detail-context", "Cordless drill"],
+    ["item", "/edit", "/detail-edit", "Cordless drill"],
+    ["location", "", "", "Tool cupboard"],
+    ["location", "/edit", "", "Tool cupboard"],
+    ["tag", "", "", "Workshop"],
+    ["template", "", "", "Power tool"],
+    ["label-templates", "/edit", "", "Shelf label"],
+    ["assets", "", "", "Cordless drill"],
   ] as const) {
     test(`${kind}${path}: loads by itself`, async ({ page }) => {
       const { session, ...ids } = await signIn(page);
@@ -1161,7 +1169,9 @@ test.describe("a record that could not be reached for a moment, while the server
         id = (await send(page, session, "POST", "/label-templates", label)).id;
       } else if (kind === "assets") id = (await send(page, session, "GET", `/entities/${ids.item}`)).assetId;
       else id = ids[kind];
-      const outage = await unreachable(page, `/${kind}/${id}${path}`, id);
+      // Around the item's form its page loads something of its own, which works here.
+      const blocked = (pathname: string) => pathname.includes(record === "/detail-edit" ? id + record : id);
+      const outage = await unreachable(page, `/${kind}/${id}${path}`, id + record, blocked);
       outage.over = true;
       const field = page.getByRole("main").getByLabel(kind === "label-templates" ? "Template name" : /^\W*Name/);
       if (path) await expect(field.first()).toHaveValue(name, { timeout: 15_000 });
@@ -1169,14 +1179,78 @@ test.describe("a record that could not be reached for a moment, while the server
     });
   }
 
-  test("loads at once when the network is back, however long it had been trying", async ({ page }) => {
+  for (const kind of ["tag", "assets"] as const) {
+    test(`${kind}: loads at once when the network is back, however long it had been trying`, async ({ page }) => {
+      const { session, ...ids } = await signIn(page);
+      const id = kind === "tag" ? ids.tag : (await send(page, session, "GET", `/entities/${ids.item}`)).assetId;
+      const outage = await unreachable(page, `/${kind}/${id}`, id, pathname => pathname.includes(id));
+      const waited = () => outage.attempts.at(-1)! - outage.attempts.at(-2)!;
+      // Each pause is twice as long as the one before it, so the next is longer than this.
+      await expect.poll(waited, { timeout: 30_000, intervals: [100] }).toBeGreaterThan(3_500);
+      const pause = waited();
+      const last = outage.attempts.at(-1)!;
+      await expect.poll(() => outage.failed).toBe(outage.attempts.length);
+      outage.over = true;
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect(title(page, kind === "tag" ? "Workshop" : "Cordless drill")).toBeVisible();
+      expect(outage.loaded - last).toBeLessThan(pause);
+    });
+  }
+
+  test("what is missing on the page is said once", async ({ page }) => {
     const { tag } = await signIn(page);
-    const outage = await unreachable(page, `/tag/${tag}`, tag);
-    // Attempts at about 0, 2 and 6 seconds; the next one is due at 14.
-    await page.waitForTimeout(7_000);
-    outage.over = true;
-    await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect(title(page, "Workshop")).toBeVisible({ timeout: 3_000 });
+    await page.addInitScript(() => {
+      const said: string[] = ((window as unknown as { __said: string[] }).__said = []);
+      new MutationObserver(changes => {
+        for (const { addedNodes } of changes)
+          for (const node of addedNodes)
+            if (node instanceof HTMLElement && node.matches("[data-sonner-toast]")) said.push(node.innerText);
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.route("**/api/v1/entities?*", refuse(502));
+    const outage = await unreachable(page, `/tag/${tag}`, tag, pathname => pathname.includes(tag));
+    await expect.poll(() => outage.failed, { timeout: 20_000 }).toBeGreaterThan(3);
+    const failures = () =>
+      page.evaluate(() =>
+        (window as unknown as { __said: string[] }).__said.filter(text => text.includes("Failed to load items"))
+      );
+    expect(await failures()).toHaveLength(1);
+    await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+    await expect.poll(failures).toHaveLength(2);
+  });
+
+  test("item: what a load by hand has found is not lost to the page's own attempt", async ({ page }) => {
+    const { item } = await signIn(page);
+    const started = Promise.withResolvers<void>();
+    const byHand = Promise.withResolvers<Route>();
+    let reads = 0;
+    await page.route(`**/api/v1/entities/${item}`, route => route.abort("failed"));
+    await page.route(`**/api/v1/entities/${item}/detail-context`, route => {
+      reads++;
+      // The first is never answered, and the page gives up on it.
+      if (reads === 1) return started.resolve();
+      if (reads === 2) return byHand.resolve(route);
+      return route.fulfill({ status: 502, body: "Bad gateway" });
+    });
+    await page.goto(`/item/${item}`);
+    await started.promise;
+    await page.waitForTimeout(1_000);
+    const checks = Promise.withResolvers<void>();
+    await page.route("**/api/v1/status**", async route => {
+      await checks.promise;
+      await route.continue();
+    });
+    await page.getByRole("alert").getByRole("button", { name: "Try again" }).click({ timeout: 20_000 });
+    const route = await byHand.promise;
+    const checked = page.waitForResponse("**/api/v1/status**");
+    checks.resolve();
+    await checked;
+    await page.waitForTimeout(300);
+    await route.continue();
+    await expect(title(page, "Cordless drill")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(title(page, "Cordless drill")).toBeVisible();
+    expect(reads).toBe(2);
   });
 });
 

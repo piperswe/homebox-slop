@@ -18,6 +18,7 @@ const confirmOnline = () => [...listeners].forEach(listener => listener(false));
 let scope: EffectScope;
 
 beforeEach(() => {
+  vi.stubGlobal("document", { visibilityState: "visible" });
   vi.stubGlobal("useNuxtApp", () => ({ $i18nGlobal: { t: (key: string) => key } }));
   scope = effectScope();
 });
@@ -66,7 +67,6 @@ describe("a load that keeps failing while the server is well", () => {
   /** As on a page: each failure starts a probe, which finds the server well. */
   function failing(fail = true) {
     vi.useFakeTimers();
-    vi.stubGlobal("document", { visibilityState: "visible" });
     probe.mockImplementation(async () => confirmOnline());
     const times: number[] = [];
     const start = Date.now();
@@ -138,7 +138,12 @@ describe("a load that keeps failing while the server is well", () => {
     await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(probe).not.toHaveBeenCalled();
+    // The answer to a probe that was sent before the page was hidden.
+    confirmOnline();
+    reconnect();
+    expect(refetch).toHaveBeenCalledTimes(1);
     // The monitor looks again when the page is shown.
+    vi.stubGlobal("document", { visibilityState: "visible" });
     confirmOnline();
     expect(refetch).toHaveBeenCalledTimes(2);
   });

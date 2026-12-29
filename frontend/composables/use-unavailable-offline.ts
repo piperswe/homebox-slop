@@ -49,6 +49,8 @@ export function useUnavailableOffline(refetch: () => unknown) {
     // Also while a load is under way: should that fail, the next need not wait.
     if (cameBack) noPause();
     if (fetching || Date.now() < notBefore) return;
+    // In the background nothing is fetched; the monitor looks again when the page is shown.
+    if (document.visibilityState === "hidden") return;
     disarm();
     fetching = true;
     pause = Math.min(pause ? pause * 2 : RETRY_PAUSE_MS, MAX_RETRY_PAUSE_MS);
@@ -73,7 +75,6 @@ export function useUnavailableOffline(refetch: () => unknown) {
       () => {
         timer = undefined;
         notBefore = 0;
-        // In the background nothing is asked; the monitor looks again when the page is shown.
         if (document.visibilityState !== "hidden") void probe();
       },
       Math.max(notBefore - Date.now(), RETRY_PAUSE_MS)
