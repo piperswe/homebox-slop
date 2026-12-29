@@ -1,0 +1,43 @@
+backend/internal/core/services/service_item_detail_test.go
+  s_feac075a1dfd5f::t_a43216e4accbe2 136
+backend/internal/data/repo/repo_entities.go
+  s_feac075a1dfd5f::t_926a96520bd727 2251-2253
+  s_feac075a1dfd5f::t_d498fb28bb6a0a 2679-2683,2685-2693,2721-2725,2777-2828
+  s_feac075a1dfd5f::t_e96de0e3537628 2829
+backend/internal/data/repo/item_history_hooks_test.go
+  s_feac075a1dfd5f::t_c9b69630ba4b80 1061-1064
+  s_feac075a1dfd5f::t_e19ee236ae17b6 18,699-711,720,868,878,1015,1059,1104
+  s_feac075a1dfd5f::t_59166f98b3cc40 4,15-16,20,689-698,712-719,721-774,776-867,869-877,879-903,905-1014,1016-1058,1060,1065-1103,1105-1131
+  s_feac075a1dfd5f::t_1096a984d8ba39 775,904
+backend/internal/core/services/service_cable_search_test.go
+  s_feac075a1dfd5f::t_a43216e4accbe2 161
+backend/internal/core/services/service_cable_test.go
+  s_feac075a1dfd5f::t_a9b0c6596ad60e 58,60
+  s_feac075a1dfd5f::t_a43216e4accbe2 104,113,299,750,1071,1075
+backend/internal/data/repo/repo_time_stats_regression_test.go
+  s_feac075a1dfd5f::t_a43216e4accbe2 146
+backend/internal/data/repo/item_history_detail_hooks.go
+  s_feac075a1dfd5f::t_926a96520bd727 1-610
+backend/internal/data/repo/repo_item_history.go
+  s_feac075a1dfd5f::t_e8f125fb6daa5e 15,123-136,138-145,152-161,163-165,187-191
+backend/internal/core/services/service_usage_test.go
+  s_feac075a1dfd5f::t_a43216e4accbe2 100
+backend/internal/data/repo/repo_owned_items_test.go
+  s_feac075a1dfd5f::t_11b9ba46a80178 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0f83ab19496ca87c5dd3a811c32c6affb0ddb36",
+  "prompts": {},
+  "sessions": {
+    "s_feac075a1dfd5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edfe20ed-28d2-478a-9d39-49cb2c51780f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
