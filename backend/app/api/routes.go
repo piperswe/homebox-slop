@@ -510,6 +510,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Delete("/entities/{id}", chain.ToHandlerFunc(v1Ctrl.HandleEntityDelete(), userMW...))
 		r.Post("/entities/{id}/duplicate", chain.ToHandlerFunc(v1Ctrl.HandleEntityDuplicate(), userMW...))
 		r.Delete("/entities/{id}/ai-description", chain.ToHandlerFunc(v1Ctrl.HandleEntityAIDescriptionClear(), userMW...))
+		r.Get("/entities/{id}/history", chain.ToHandlerFunc(v1Ctrl.HandleEntityHistory(), userMW...))
 
 		// Entity attachment endpoints
 		r.Get("/attachment-categories", chain.ToHandlerFunc(v1Ctrl.HandleAttachmentCatalog(), userMW...))

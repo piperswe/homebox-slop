@@ -2520,6 +2520,24 @@ export interface APIKeyOut {
   userId: string;
 }
 
+export interface Actor {
+  /** enrichment only */
+  attemptId: string;
+  /** "user" | "api_key" | "enrichment" | "system" */
+  kind: string;
+  /**
+   * Label is the display name captured when the change is written: the
+   * user's name, or the API key's name.
+   */
+  label: string;
+  /** "web" | "api" | "mcp" | "enrichment" | "system" */
+  origin: string;
+  /** enrichment only */
+  runId: string;
+  /** UserID is zero for system. */
+  userId: string;
+}
+
 export interface AnnualOwnershipCost {
   totals: GarageCostTotals;
   year: number;
@@ -4782,6 +4800,29 @@ export interface ItemAttachmentUpdate {
   type: string;
 }
 
+export interface ItemChange {
+  actor: Actor;
+  at: string;
+  basis: string;
+  changeSet: string;
+  entityId: string;
+  field: string;
+  id: string;
+  imported: boolean;
+  kind: string;
+  /** Masked is true when a value exists and was withheld from this caller. */
+  masked: boolean;
+  new: object;
+  /**
+   * Old and New are JSON values. Either is null when the change had no
+   * value on that side, or when the caller may not see the value.
+   */
+  old: object;
+  refId?: string | null;
+  refLabel: string;
+  source: object;
+}
+
 export interface ItemDetailContext {
   activityUnavailable: boolean;
   cableAccess: "disabled" | "denied" | "read" | "write";
@@ -4800,6 +4841,11 @@ export interface ItemDetailContext {
   workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;
+}
+
+export interface ItemHistoryPage {
+  changes: ItemChange[];
+  nextCursor: string;
 }
 
 export interface LabelTemplateCreate {

@@ -29,6 +29,7 @@ import type {
   EntitySummary,
   EntityUpdate,
   ItemDetailContext,
+  ItemHistoryPage,
   DetailActivity,
   DetailReferences,
   DetailEdit,
@@ -359,6 +360,11 @@ export class ItemsApi extends BaseAPI {
       headers: { "X-Tenant": tenant },
       signal,
     });
+  }
+
+  /** One page of an item's recorded changes, newest first. */
+  history(id: string, cursor = "") {
+    return this.http.get<ItemHistoryPage>({ url: route(`/entities/${id}/history`, { cursor }) });
   }
 
   detailContext(id: string, tenant: string, signal?: AbortSignal) {

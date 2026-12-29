@@ -15,7 +15,7 @@ const cable: DetailFeatures = {
 const id = "03c6e3c5-d064-4119-a761-92f29e066e9f";
 
 describe("adaptive sections", () => {
-  it("keeps the eight vehicle tabs stable even when tracking is paused", () => {
+  it("keeps the vehicle tabs stable even when tracking is paused", () => {
     expect(itemTabs({ ...vehicle, issues: false })).toEqual([
       "overview",
       "service",
@@ -25,6 +25,7 @@ describe("adaptive sections", () => {
       "ownership",
       "files",
       "more",
+      "history",
     ]);
   });
   it("keeps ordinary history next to maintenance", () => {
@@ -37,6 +38,7 @@ describe("adaptive sections", () => {
       "contents",
       "issues",
       "maintenance",
+      "history",
     ]);
     expect(itemTabs({ ...ordinary, issues: false })).not.toContain("issues");
   });
@@ -53,10 +55,11 @@ describe("adaptive sections", () => {
       "ownership",
       "contents",
       "maintenance",
+      "history",
     ]);
     expect(
       itemTabs({ ...cable, cable: { testing: false, compatibility: false, spool: true }, inventory: [], issues: false })
-    ).toEqual(["overview", "specifications", "stock", "files", "maintenance"]);
+    ).toEqual(["overview", "specifications", "stock", "files", "maintenance", "history"]);
   });
   it("fails closed on conflicting profiles", () =>
     expect(itemTabs({ ...vehicle, profile: "conflict" })).toEqual(["overview"]));

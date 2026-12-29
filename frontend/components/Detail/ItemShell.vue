@@ -3,6 +3,7 @@
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
   import VehicleOverview from "./VehicleOverview.vue";
+  import DetailHistory from "./History.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
@@ -939,6 +940,7 @@
       maintenance: "global.maintenance",
       usage: "detail_tabs.usage",
       equipment: "detail_tabs.equipment",
+      history: "detail_tabs.history",
     };
     return itemTabs(features.value).map(id => ({
       id,
@@ -1791,6 +1793,9 @@
         <p v-else-if="!hasNested && !itemsPending" class="rounded-lg border bg-card p-4">
           {{ $t(itemListFailed ? "items.toast.failed_load_items" : "detail_tabs.no_subitems") }}
         </p>
+      </TabsContent>
+      <TabsContent v-if="!snapshot && !hasNested && opened.has('history')" value="history">
+        <DetailHistory :item-id="itemId" :active="selectedTab === 'history'" />
       </TabsContent>
     </TabsRoot>
   </BaseContainer>

@@ -5554,6 +5554,58 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/{id}/history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Returns one page of changes, newest first. Changes written by one operation share a changeSet. Cable profile changes are returned only to a caller with cable access. The serial number values of an item with a vehicle profile are withheld unless identifiers is true.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Get the recorded changes of an item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "nextCursor of the previous page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 200. Defaults to 50",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Include the serial number values of a vehicle",
+                        "name": "identifiers",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ItemHistoryPage"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{id}/inspection-checklists": {
             "post": {
                 "security": [
@@ -21676,6 +21728,38 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.Actor": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "description": "enrichment only",
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "description": "\"user\" | \"api_key\" | \"enrichment\" | \"system\"",
+                    "type": "string"
+                },
+                "label": {
+                    "description": "Label is the display name captured when the change is written: the\nuser's name, or the API key's name.",
+                    "type": "string"
+                },
+                "origin": {
+                    "description": "\"web\" | \"api\" | \"mcp\" | \"enrichment\" | \"system\"",
+                    "type": "string"
+                },
+                "runId": {
+                    "description": "enrichment only",
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "userId": {
+                    "description": "UserID is zero for system.",
+                    "type": "string",
+                    "x-omitempty": true
+                }
+            }
+        },
         "repo.AnnualOwnershipCost": {
             "type": "object",
             "properties": {
@@ -28448,6 +28532,59 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.ItemChange": {
+            "type": "object",
+            "properties": {
+                "actor": {
+                    "$ref": "#/definitions/repo.Actor"
+                },
+                "at": {
+                    "type": "string"
+                },
+                "basis": {
+                    "type": "string"
+                },
+                "changeSet": {
+                    "type": "string"
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "field": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imported": {
+                    "type": "boolean"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "masked": {
+                    "description": "Masked is true when a value exists and was withheld from this caller.",
+                    "type": "boolean"
+                },
+                "new": {
+                    "type": "object"
+                },
+                "old": {
+                    "description": "Old and New are JSON values. Either is null when the change had no\nvalue on that side, or when the caller may not see the value.",
+                    "type": "object"
+                },
+                "refId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "object"
+                }
+            }
+        },
         "repo.ItemDetailContext": {
             "type": "object",
             "properties": {
@@ -28526,6 +28663,20 @@ const docTemplate = `{
                 },
                 "workUnavailable": {
                     "type": "boolean"
+                }
+            }
+        },
+        "repo.ItemHistoryPage": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ItemChange"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string"
                 }
             }
         },
