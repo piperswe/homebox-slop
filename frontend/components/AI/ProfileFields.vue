@@ -20,12 +20,17 @@
   const adapter = computed(() =>
     props.destinations.find(d => d.id === props.connections.find(c => c.id === profile.value.connection)?.provider)
   );
+  const descriptor = computed(() => props.providers.find(p => p.id === adapter.value?.provider));
+  // What the provider documents for this exact model ID. Any other ID is
+  // limited only by what its test shows.
+  const documented = computed(() => descriptor.value?.models?.[profile.value.model]);
   const operations = computed(
     () =>
-      props.providers
-        .find(p => p.id === adapter.value?.provider)
-        ?.operations?.filter(o => !["models", "joint", "cross-modal"].includes(o)) ?? []
+      descriptor.value?.operations?.filter(
+        o => !["models", "joint", "cross-modal"].includes(o) && (!documented.value || documented.value.includes(o))
+      ) ?? []
   );
+  const formats = computed(() => descriptor.value?.formats?.[profile.value.operation] ?? []);
   // Resolve Auto before testing. The stored operation is explicit and cannot
   // switch transports later during capture or a retry.
   const automatic = computed(() => ["chat/completions", "responses"].find(op => operations.value.includes(op)));
@@ -42,6 +47,17 @@
     image: ["crossModal", "joint"],
     decisions: ["vision", "reviewSelected"],
   };
+  const capability: Record<string, string> = { crossModal: "cross-modal", joint: "joint" };
+  const offered = computed(() =>
+    (flags[profile.value.operation] ?? []).filter(
+      key => !documented.value || !capability[key] || documented.value.includes(capability[key])
+    )
+  );
+  // A request format other than the default has no field for a task.
+  function format(value: string) {
+    const { queryTask: _query, documentTask: _document, format: _format, ...rest } = profile.value;
+    profile.value = (value ? { ...rest, format: value } : { ...profile.value, format: undefined }) as AiProfile;
+  }
   function operation(value: string) {
     if (value === "auto") value = automatic.value ?? "";
     const { id, name, connection, model, modelRevision, daily } = profile.value;
@@ -158,13 +174,27 @@
         @input="change(key, $event)"
       /><small v-if="hint(key)">{{ hint(key) }}</small></label
     >
-    <label v-for="key in flags[profile.operation]" :key="key" class="flex flex-wrap items-center gap-2"
+    <label v-if="formats.length"
+      >{{ t("ai.format")
+      }}<FormSelect
+        :model-value="profile.format ?? ''"
+        data-field="format"
+        :options="[
+          { value: '', label: t('ai.formats.default') },
+          ...formats.map(f => ({ value: f, label: t('ai.formats.' + f) })),
+        ]"
+        @update:model-value="format($event)"
+      />
+      <small>{{ t("ai.format_help") }}</small></label
+    >
+    <label v-for="key in offered" :key="key" class="flex flex-wrap items-center gap-2"
       ><Checkbox :model-value="!!profile[key as keyof AiProfile]" @update:model-value="set(key, $event === true)" />{{
         t("ai.fields." + key)
       }}<small v-if="hint(key)" class="basis-full">{{ hint(key) }}</small></label
     >
+    <small v-if="profile.operation === 'image'" class="sm:col-span-2">{{ t("ai.image_note") }}</small>
     <template v-if="profile.operation === 'embeddings'">
-      <label v-for="key in ['queryPrefix', 'queryTask', 'documentTask']" :key="key"
+      <label v-for="key in profile.format ? ['queryPrefix'] : ['queryPrefix', 'queryTask', 'documentTask']" :key="key"
         >{{ t("ai.fields." + key)
         }}<input :value="profile[key as keyof AiProfile]" :data-field="key" @input="change(key, $event)" /><small
           v-if="hint(key)"

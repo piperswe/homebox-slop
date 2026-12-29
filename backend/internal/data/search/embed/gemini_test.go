@@ -29,7 +29,7 @@ func TestGeminiCredentialBoundary(t *testing.T) {
 	legacy.client = client
 	_, err := legacy.EmbedText(t.Context(), "square")
 	require.ErrorIs(t, err, ErrImageProvider)
-	managed := ManagedImage("homebox-gemini", geminiEndpoint, geminiModel, 2, client)
+	managed := ManagedImage(DialectRouterMultimodal, geminiEndpoint, geminiModel, 2, client)
 	_, err = managed.EmbedText(t.Context(), "square")
 	require.NoError(t, err)
 }

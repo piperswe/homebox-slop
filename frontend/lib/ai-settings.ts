@@ -1,4 +1,4 @@
-import type { AiAudit, AiChange, AiSettings } from "~/lib/api/types/data-contracts";
+import type { AiAudit, AiCatalogEntry, AiChange, AiEvidence, AiSettings } from "~/lib/api/types/data-contracts";
 
 /** vue-i18n's `t` and `te`, passed in so that this file stays free of Vue. */
 export type Translate = (key: string, named?: Record<string, unknown>) => string;
@@ -185,6 +185,42 @@ export function formatMicros(micros: number): string {
   return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 6 }).format(
     micros / 1_000_000
   );
+}
+
+/**
+ * What a test cost: the provider's own figure, an estimate from a price, or
+ * unknown. Unknown is never worded as free.
+ */
+export function describeCost(e: AiEvidence, t: Translate): string {
+  if (e.unknownCost && !e.costMicros) return t("ai.test.no_price");
+  const source = e.reportedCost ? "reported" : "estimated";
+  return t(`ai.cost_${e.unknownCost ? "partial_" : ""}${source}`, { amount: formatMicros(e.costMicros) });
+}
+
+/** How a test went, in fixed words. The provider's own error text is never shown. */
+export function describeOutcome(e: AiEvidence, t: Translate, te: Exists): string {
+  const parts = [te("ai.status." + e.status) ? t("ai.status." + e.status) : e.status];
+  if (e.httpStatus) parts.push(t("ai.http_status", { status: e.httpStatus }));
+  if (e.detail && te("ai.detail." + e.detail)) parts.push(t("ai.detail." + e.detail));
+  return parts.join(" · ");
+}
+
+/** The price a provider lists for a model, with a note when other charges can apply. */
+export function describeListedPrice(m: AiCatalogEntry, t: Translate): string {
+  const p = m.price;
+  if (!p) return "";
+  const parts = (
+    [
+      ["rate_input", p.inputPerMillion],
+      ["rate_output", p.outputPerMillion],
+      ["rate_request", p.request],
+    ] as const
+  )
+    .filter(([, rate]) => rate)
+    .map(([key, rate]) => t("ai." + key, { amount: formatMicros(rate!) }));
+  if (!parts.length) parts.push(t("ai.rate_free"));
+  if (p.imageInput || p.generation || p.opaque) parts.push(t("ai.rate_unmetered"));
+  return parts.join(" · ");
 }
 
 export function formatDuration(ms: number): string {

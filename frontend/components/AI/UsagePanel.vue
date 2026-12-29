@@ -35,6 +35,7 @@
     "time",
     "tokens",
     "cost",
+    "estimated",
     "unpriced",
   ];
 </script>
@@ -76,7 +77,8 @@
             <td>{{ formatDuration(u.latencyMs) }}</td>
             <td>{{ t("ai.test.tokens", { input: u.inputTokens, output: u.outputTokens }) }}</td>
             <td>{{ formatMicros(u.costMicros) }}</td>
-            <td>{{ u.unknownCost }}</td>
+            <td>{{ formatMicros(u.estimatedMicros) }}</td>
+            <td>{{ u.unknownCost + u.unsettled }}</td>
           </tr>
         </tbody>
       </table>

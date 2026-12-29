@@ -64,6 +64,7 @@ var problems = map[string]string{
 	"profile.joint":                 "Joint text and image input needs text search over images.",
 	"profile.reasoning":             "The reasoning effort is not one of the choices.",
 	"profile.output_mode":           "The output format is not one of the choices.",
+	"profile.format":                "The provider does not offer this request format for this use.",
 	"profile.unknown_option":        "The profile has a setting that does not apply to its use.",
 	"assignment.unknown_feature":    "The settings name a feature that does not exist.",
 	"assignment.mode":               "A feature must be either off or use a profile.",

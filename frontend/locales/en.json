@@ -6298,7 +6298,7 @@
     "legacy": "Deployment defaults",
     "draft": "Draft",
     "last_test": "Last successful test",
-    "month": "Spend this month",
+    "month": "Cost this month",
     "warning": "This month’s spending warning has been reached.",
     "save": "Save draft",
     "plan": "Review changes",
@@ -6459,7 +6459,7 @@
     "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and OIDC users. Only allow trusted accounts.",
     "public_help": "Use a public HTTPS address. Local servers require closed registration and demo mode turned off.",
     "catalog_price": "{connection} · one model list refresh (US$)",
-    "price_help": "Leave a price empty if you do not know it. Enter 0 only if the model is free.",
+    "price_help": "When a provider states what a request cost, that amount is recorded. Otherwise the cost per request entered here is used as an estimate, or the provider’s listed price if none is entered. A monthly limit always needs the amount entered here, as the most one request can cost. Leave it empty for unknown pricing or enter 0 for a free model.",
     "price": "{connection} · {model} · one request (US$)",
     "tools_title": "AI",
     "tools_subtitle": "Models, keys and spending for this collection",
@@ -6707,7 +6707,7 @@
       "quota": "Failed: a rate or spending limit was reached",
       "timeout": "Failed: no answer in time",
       "protocol": "Failed: the provider gave an unexpected answer",
-      "unavailable": "Failed: the provider could not be reached",
+      "unavailable": "Failed: the provider did not complete the request",
       "complete": "finished",
       "queued": "waiting to start",
       "running": "running",
@@ -6825,7 +6825,7 @@
       "results": "Results for {feature}",
       "dimensions": "{n} dimensions",
       "tokens": "{input} in / {output} out",
-      "no_price": "No price set",
+      "no_price": "Cost unknown",
       "col": {
         "profile": "Profile",
         "result": "Result",
@@ -6833,7 +6833,7 @@
         "time": "Time",
         "requests": "Requests",
         "tokens": "Tokens",
-        "cost": "Estimated cost"
+        "cost": "Cost"
       }
     },
     "assignments_help": "Choose which profile each feature uses and what it may be sent. A feature that is off sends nothing.",
@@ -6894,10 +6894,11 @@
       "errors": "Errors",
       "time": "Total time",
       "tokens": "Tokens",
-      "cost": "Estimated cost",
-      "unpriced": "Requests without a price",
+      "cost": "Cost",
+      "unpriced": "Requests with unknown cost",
       "removed": "(removed)",
-      "legend": "Reserved requests count against the daily limit even if they are never sent."
+      "legend": "Reserved requests count against the daily limit even if they are never sent.",
+      "estimated": "Of which estimated"
     },
     "job_actions": {
       "pause": "Pause",
@@ -6956,6 +6957,41 @@
     "refused": "This is not possible with the current settings. Reload the saved settings and try again.",
     "draft_differs": "The saved draft is different and is not published yet. Use Review changes to see what would change.",
     "money_blocked": "An amount on the Usage and costs tab is not valid. Correct it or clear the box before saving.",
-    "remove_warning": "Remove “{name}” from the draft? It is gone for good once you save. Before that, only “Reload saved settings” brings it back, and that also discards your other unsaved edits."
+    "remove_warning": "Remove “{name}” from the draft? It is gone for good once you save. Before that, only “Reload saved settings” brings it back, and that also discards your other unsaved edits.",
+    "cost": "Cost",
+    "month_estimated": "Includes {amount} estimated",
+    "month_unknown": "{count} request with unknown cost is not included | {count} requests with unknown cost are not included",
+    "month_limit": "Counted against the monthly limit: {amount}. This includes amounts reserved for requests that have not finished.",
+    "estimated": "Of which estimated",
+    "unknown_requests": "Requests with unknown cost",
+    "cost_reported": "{amount} reported by provider",
+    "cost_estimated": "{amount} estimated",
+    "cost_partial_reported": "{amount} known; some requests have unknown cost",
+    "cost_partial_estimated": "{amount} known (estimated); some requests have unknown cost",
+    "served": "answered by {model}",
+    "http_status": "HTTP {status}",
+    "rate_input": "{amount} per million input tokens",
+    "rate_output": "{amount} per million output tokens",
+    "rate_request": "{amount} per request",
+    "rate_free": "Listed as free",
+    "rate_unmetered": "other charges can apply",
+    "format": "Request format",
+    "format_help": "Use the model’s own format when the provider does not serve the model at its OpenAI-compatible endpoint.",
+    "image_note": "Image, text-to-image and joint support are verified by the test. A model must pass before it can be assigned.",
+    "formats": {
+      "default": "OpenAI-compatible (default)",
+      "native": "The model’s own endpoint"
+    },
+    "detail": {
+      "model_not_found": "The provider does not know this model at this address",
+      "invalid_request": "The provider rejected the request",
+      "too_large": "The request was too large",
+      "timeout": "The provider took too long",
+      "deprecated": "The provider has retired this model",
+      "access": "The key may not use this model",
+      "limit": "The provider’s rate or usage limit was reached",
+      "http_error": "The provider reported an error",
+      "invalid_response": "The reply was not what this operation needs"
+    }
   }
 }

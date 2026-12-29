@@ -93,7 +93,8 @@ func (p Options) validateProfiles(gid uuid.UUID, s Settings) error {
 }
 
 func validateOptions(p Profile, g Target) error {
-	if !slices.Contains(reviewedContracts()[g.Provider].operations, p.Operation) || p.Operation == opList {
+	c := contracts[g.Provider]
+	if !slices.Contains(c.operations, p.Operation) || p.Operation == opList || !c.supports(p) {
 		return problem(ErrPolicy, "profile.operation", "operation")
 	}
 	if len(p.ModelRevision) > 256 {
@@ -102,8 +103,15 @@ func validateOptions(p Profile, g Target) error {
 	if p.Daily < 0 || p.Daily > 10000000 {
 		return option("profile.range", "daily", 0, 10000000)
 	}
+	if p.Format != "" && !slices.Contains(c.formats[p.Operation], p.Format) {
+		return problem(ErrInvalid, "profile.format", "format")
+	}
+	// This dialect has no field for a task.
+	if c.dialects[variant(p.Operation, p.Format)] == dialectInput && p.QueryTask+p.DocumentTask != "" {
+		return problem(ErrInvalid, "profile.unknown_option", "queryTask")
+	}
 	// Require that every submitted option is meaningful for this transport.
-	clean := Profile{ID: p.ID, Name: p.Name, Connection: p.Connection, Model: p.Model, ModelRevision: p.ModelRevision, Operation: p.Operation, Daily: p.Daily}
+	clean := Profile{ID: p.ID, Name: p.Name, Connection: p.Connection, Model: p.Model, ModelRevision: p.ModelRevision, Operation: p.Operation, Daily: p.Daily, Format: p.Format}
 	if err := copyOptions(&clean, p); err != nil {
 		return err
 	}

@@ -128,7 +128,7 @@ func (b Binding) validData() bool {
 	case FeaturePhotos:
 		return b.Allows(FeaturePhotos) && (!b.profile.CrossModal || b.Allows(fieldQuery)) && (!b.profile.Joint || b.Allows("name"))
 	case FeatureRegions:
-		return b.Allows(FeaturePhotos) && (b.target.Provider != providerWorkers || b.Allows("name"))
+		return b.Allows(FeaturePhotos) && !slices.ContainsFunc(b.contract().requires[opRegions], func(f string) bool { return !b.Allows(f) })
 	case FeatureOdometer:
 		return b.Allows(FeaturePhotos)
 	}

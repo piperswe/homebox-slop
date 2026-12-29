@@ -40,6 +40,9 @@
     draftState,
     formatDuration,
     formatMicros,
+    describeCost,
+    describeListedPrice,
+    describeOutcome,
     type AiTab,
     type Described,
     type Place,
@@ -564,11 +567,26 @@
       comparison.value = result;
       tested.value = task;
       notice.value = t("ai.notices.tested", { feature: label(task) });
-      const latest = cleanResponse(await c.state());
-      if (client === c && view.value) {
-        view.value.evidence = latest.evidence;
-        view.value.facts = latest.facts;
-      }
+      // A test is a paid request, so the totals move without a reload.
+      const f = usageFilter.value;
+      const [latest, rows] = await Promise.all([
+        c.state(),
+        c.usage(f.from || undefined, f.to || undefined, f.member || undefined),
+      ]);
+      if (client !== c || !view.value) return;
+      const { evidence, facts, costMicros, estimatedMicros, unknownCostRequests, spendMicros, warning } =
+        cleanResponse(latest);
+      Object.assign(view.value, {
+        evidence,
+        facts,
+        costMicros,
+        estimatedMicros,
+        unknownCostRequests,
+        spendMicros,
+        warning,
+      });
+      usage.value = cleanResponse(rows) ?? [];
+      usageError.value = "";
     });
   }
   function plan(rollback = false) {
@@ -776,8 +794,14 @@
           <div>
             <small>{{ t("ai.last_test") }}</small><b>{{ formatTime(latest) }}</b>
           </div>
-          <div>
-            <small>{{ t("ai.month") }}</small><b>{{ formatMicros(view.spendMicros) }}</b>
+          <div data-ai-month>
+            <small>{{ t("ai.month") }}</small><b>{{ formatMicros(view.costMicros) }}</b>
+            <small v-if="view.estimatedMicros">{{
+              t("ai.month_estimated", { amount: formatMicros(view.estimatedMicros) })
+            }}</small>
+            <small v-if="view.unknownCostRequests">{{
+              t("ai.month_unknown", { count: view.unknownCostRequests }, view.unknownCostRequests)
+            }}</small>
           </div>
         </div>
         <p v-if="blockedFeatures.length" role="status">
@@ -1008,6 +1032,7 @@
               <ul v-if="catalogs[c.id]!.models.length" class="max-h-52 overflow-auto text-sm">
                 <li v-for="m in catalogs[c.id]?.models" :key="m.id">
                   {{ m.id }} <small v-if="!m.available" class="!inline">{{ t("ai.unlisted") }}</small>
+                  <small v-else-if="m.price" class="!inline">· {{ describeListedPrice(m, t) }}</small>
                 </li>
               </ul>
               <Button
@@ -1052,11 +1077,14 @@
               <li v-for="row in profileTests(p)" :key="row.feature">
                 <b>{{ label(row.feature) }}</b> ·
                 <template v-if="row.evidence">
-                  {{ words("status", row.evidence.status) }}
+                  {{ describeOutcome(row.evidence, t, te) }}
                   <small
                     >{{ formatTime(row.evidence.testedAt) }} · {{ formatDuration(row.evidence.latencyMs)
                     }}<template v-if="row.evidence.signals?.length">
                       · {{ row.evidence.signals.map(s => words("signals", s)).join(", ") }}</template
+                    ><template v-if="row.evidence.attempts"> · {{ describeCost(row.evidence, t) }}</template
+                    ><template v-if="row.evidence.servedModel">
+                      · {{ t("ai.served", { model: row.evidence.servedModel }) }}</template
                     ></small
                   >
                 </template>
@@ -1221,6 +1249,7 @@
             <h3>{{ t("ai.budget") }}</h3>
             <p>{{ t("ai.micro") }}</p>
             <p v-if="where.anchor === 'ai-budget' && error" role="alert">{{ error }}</p>
+            <p data-ai-counted>{{ t("ai.month_limit", { amount: formatMicros(view.spendMicros) }) }}</p>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label
                 >{{ t("ai.warn")

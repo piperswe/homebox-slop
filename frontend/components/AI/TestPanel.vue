@@ -5,7 +5,7 @@
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
   import { toggled } from "~/lib/form-select";
-  import { formatDuration, formatMicros } from "~/lib/ai-settings";
+  import { describeCost, describeOutcome, formatDuration } from "~/lib/ai-settings";
   import type { AiEvidence, AiProfile, AiRequirement } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -50,7 +50,6 @@
     if (chosen.value.length > 5) return t("ai.test.too_many");
     return "";
   });
-  const status = (s: string) => (te("ai.status." + s) ? t("ai.status." + s) : s);
   const signal = (s: string) => (te("ai.signals." + s) ? t("ai.signals." + s) : s);
   const name = (id: string) =>
     props.requirements.flatMap(r => props.candidates(r.feature)).find(p => p.id === id)?.name ?? "";
@@ -121,7 +120,8 @@
           <tr v-for="e in results" :key="e.profile">
             <td>{{ name(e.profile) }}</td>
             <td :class="e.status === 'supported' ? '' : 'text-destructive'">
-              {{ status(e.status) }}
+              {{ describeOutcome(e, t, te) }}
+              <small v-if="e.servedModel">{{ t("ai.served", { model: e.servedModel }) }}</small>
             </td>
             <td class="!whitespace-normal">
               {{ e.signals?.map(signal).join(", ") || "—" }}
@@ -130,16 +130,9 @@
             <td>{{ formatDuration(e.latencyMs) }}</td>
             <td>{{ e.attempts }}</td>
             <td>
-              {{
-                t("ai.test.tokens", {
-                  input: e.inputTokens,
-                  output: e.outputTokens,
-                })
-              }}
+              {{ e.attempts ? t("ai.test.tokens", { input: e.inputTokens, output: e.outputTokens }) : "—" }}
             </td>
-            <td>
-              {{ e.unknownCost ? t("ai.test.no_price") : formatMicros(e.costMicros) }}
-            </td>
+            <td class="!whitespace-normal">{{ e.attempts ? describeCost(e, t) : "—" }}</td>
           </tr>
         </tbody>
       </table>
