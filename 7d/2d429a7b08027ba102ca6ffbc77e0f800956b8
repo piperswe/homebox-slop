@@ -1,0 +1,245 @@
+frontend/pages/collection/index/ai.vue
+  s_26426733550e2a::t_6899070d9166e7 55,143-144,239,245,247,251-257,261-263,269-270,278,288,296,392,401,493,632,673,678,686,700,703,705-706,708,726,794,798-800,980-982,984-991,993-995
+  s_26426733550e2a::t_66eb2dab687302 244,534,601
+  s_26426733550e2a::t_e84f7226b7dcdd 16,680-681,683
+  s_26426733550e2a::t_f247007b45e54f 240-243,682,709,983,992
+backend/internal/core/services/service_ai_archive_test.go
+  s_26426733550e2a::t_d126f76d8615d1 22
+backend/internal/ai/probe_test.go
+  s_26426733550e2a::t_ab4c2295e04e83 100-101,104
+backend/internal/ai/store.go
+  s_26426733550e2a::t_4da4abff16fbbd 84-91
+  s_26426733550e2a::t_41e36ccb38165a 209
+  s_26426733550e2a::t_bdc7d2933a79b4 106
+  s_26426733550e2a::t_a8001d1bfb44cc 18,23-24,182,185
+  s_26426733550e2a::t_3e444fe8171c94 210-213
+  s_26426733550e2a::t_b9b3fd1be4b346 17,19
+  s_26426733550e2a::t_6608e5b89c1105 83
+  s_26426733550e2a::t_d126f76d8615d1 82
+  s_26426733550e2a::t_66eb2dab687302 66,98
+backend/internal/ai/settings.go
+  s_26426733550e2a::t_d126f76d8615d1 28,158
+  s_26426733550e2a::t_a8001d1bfb44cc 118
+  s_26426733550e2a::t_ab4c2295e04e83 147
+  s_26426733550e2a::t_6608e5b89c1105 113,129
+  s_26426733550e2a::t_bdc7d2933a79b4 141
+  s_26426733550e2a::t_4da4abff16fbbd 30-44,87-88,159-160
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_26426733550e2a::t_bdc7d2933a79b4 213,230
+frontend/components/AI/ConnectionFields.vue
+  s_26426733550e2a::t_585f81adbe5dcd 77-80,82,91
+  s_26426733550e2a::t_6899070d9166e7 13-14,60-61,71-76
+  s_b78b38bce2647d::t_1aad997bc0bebe 81,85-89,114-116
+backend/internal/sys/config/conf.go
+  s_26426733550e2a::t_6568ba1f24f398 75
+  s_26426733550e2a::t_e84f7226b7dcdd 73
+backend/internal/core/services/service_garage_ai_test.go
+  s_26426733550e2a::t_3e444fe8171c94 100-106
+  s_26426733550e2a::t_ed210d502b5020 41-42,45,90-99
+backend/internal/ai/secrets.go
+  s_26426733550e2a::t_a8001d1bfb44cc 40
+  s_26426733550e2a::t_d126f76d8615d1 13,28-29,44-46,53
+  s_26426733550e2a::t_ab4c2295e04e83 23
+backend/internal/ai/adapters.go
+  s_26426733550e2a::t_a8001d1bfb44cc 19
+  s_26426733550e2a::t_4da4abff16fbbd 22
+  s_26426733550e2a::t_ab4c2295e04e83 32,36,42,68,73,88,177
+  s_26426733550e2a::t_bdc7d2933a79b4 69
+backend/internal/ai/usage.go
+  s_26426733550e2a::t_6608e5b89c1105 18-20,27-30
+  s_26426733550e2a::t_ab4c2295e04e83 21,26
+  s_26426733550e2a::t_bdc7d2933a79b4 96,111-112,143,153,161,166,235
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_26426733550e2a::t_38b48805ee415b 35-37,39-41
+  s_26426733550e2a::t_585f81adbe5dcd 43,45-49,56-58,60,74
+  s_26426733550e2a::t_6899070d9166e7 29-34,38,77
+  s_26426733550e2a::t_84f800c0e4ba5b 59
+backend/internal/ai/providers.go
+  s_26426733550e2a::t_6608e5b89c1105 122-125,127
+  s_26426733550e2a::t_bdc7d2933a79b4 117
+  s_26426733550e2a::t_ab4c2295e04e83 81,87
+frontend/locales/en.json
+  s_26426733550e2a::t_585f81adbe5dcd 6400-6401
+  s_26426733550e2a::t_6899070d9166e7 6258,6331,6334,6358,6360,6398-6399,6402-6407
+backend/internal/ai/store_test.go
+  s_b78b38bce2647d::t_a833cc79729677 145
+  s_26426733550e2a::t_3d031de62bce71 107-108,116-119,137-142
+  s_26426733550e2a::t_6608e5b89c1105 67
+  s_26426733550e2a::t_b9b3fd1be4b346 71,87-90,92
+  s_26426733550e2a::t_84f800c0e4ba5b 7,66,80
+  s_26426733550e2a::t_e9e1619265f57d 81,122
+backend/internal/ai/requirements.go
+  s_26426733550e2a::t_d126f76d8615d1 147
+  s_26426733550e2a::t_6608e5b89c1105 54,77
+  s_26426733550e2a::t_a8001d1bfb44cc 69
+  s_26426733550e2a::t_bdc7d2933a79b4 42,141
+  s_26426733550e2a::t_ab4c2295e04e83 53,174
+backend/internal/ai/jobs.go
+  s_26426733550e2a::t_309310a8fcca31 242
+  s_26426733550e2a::t_bdc7d2933a79b4 34,209
+backend/internal/ai/destinations.go
+  s_26426733550e2a::t_ea3902b4d1262f 147-148,156,160,165-166,168-169,173
+  s_26426733550e2a::t_309310a8fcca31 151-153
+  s_26426733550e2a::t_a8001d1bfb44cc 12,20,29-30,36-39,43-44,78,104-112,114-115,117-118,122-135,137-140,154-155,157-159,161-164,167,170,172,174-192
+  s_26426733550e2a::t_ab4c2295e04e83 113
+  s_26426733550e2a::t_84f800c0e4ba5b 136,141-144,149-150,171
+  s_26426733550e2a::t_57bc62443e65cf 45-57
+  s_26426733550e2a::t_1054f625f63585 40
+backend/app/api/main.go
+  s_26426733550e2a::t_4da4abff16fbbd 191-192
+  s_26426733550e2a::t_ea3902b4d1262f 194
+backend/internal/ai/isolation_test.go
+  s_26426733550e2a::t_6608e5b89c1105 41
+  s_26426733550e2a::t_a8001d1bfb44cc 40,44,110,114,130
+  s_26426733550e2a::t_ab4c2295e04e83 108
+backend/app/api/ai_test.go
+  s_26426733550e2a::t_a8001d1bfb44cc 18
+backend/internal/ai/resolver.go
+  s_26426733550e2a::t_6608e5b89c1105 137
+  s_26426733550e2a::t_4da4abff16fbbd 16,118-128,131-132,134
+  s_26426733550e2a::t_bdc7d2933a79b4 6,14,28,205
+  s_26426733550e2a::t_ea3902b4d1262f 15,21
+  s_26426733550e2a::t_e84f7226b7dcdd 88
+  s_26426733550e2a::t_ab4c2295e04e83 133,167
+  s_26426733550e2a::t_84f800c0e4ba5b 203
+backend/internal/ai/catalog.go
+  s_26426733550e2a::t_6608e5b89c1105 235
+  s_26426733550e2a::t_a8001d1bfb44cc 282,324,351
+  s_26426733550e2a::t_309310a8fcca31 188,364,366
+  s_26426733550e2a::t_ab4c2295e04e83 58,68,116,217,359
+  s_26426733550e2a::t_84f800c0e4ba5b 189,280,363
+  s_26426733550e2a::t_bdc7d2933a79b4 45,67,69,95,99,169,222,281,285
+backend/internal/ai/publication.go
+  s_26426733550e2a::t_d126f76d8615d1 130,141
+  s_26426733550e2a::t_a8001d1bfb44cc 26,161,214
+  s_26426733550e2a::t_bdc7d2933a79b4 151
+  s_26426733550e2a::t_ab4c2295e04e83 54,65,71,78-79,118,168,178,204,363,383
+backend/internal/data/search/embedding.go
+  s_26426733550e2a::t_e84f7226b7dcdd 302
+backend/internal/ai/catalog_test.go
+  s_26426733550e2a::t_b9b3fd1be4b346 19,29,150
+  s_26426733550e2a::t_84f800c0e4ba5b 23
+  s_26426733550e2a::t_a8001d1bfb44cc 30,32,69,80,85,88,95,97,151,170,195
+backend/internal/ai/destinations_test.go
+  s_26426733550e2a::t_ab4c2295e04e83 23,29,33
+  s_26426733550e2a::t_84f800c0e4ba5b 4
+  s_26426733550e2a::t_b9b3fd1be4b346 6-8,11-16,18,20-22,24,26-28,30,32,34
+  s_26426733550e2a::t_ea3902b4d1262f 17,19
+  s_26426733550e2a::t_a8001d1bfb44cc 9
+  s_26426733550e2a::t_8411b1f69b0510 25,31
+backend/internal/data/migrations/sqlite3/20261231000045_household_ai.sql
+  s_26426733550e2a::t_d126f76d8615d1 1-11
+backend/internal/ai/native_test.go
+  s_26426733550e2a::t_a8001d1bfb44cc 34,64
+backend/internal/ai/sdk.go
+  s_26426733550e2a::t_84f800c0e4ba5b 65
+backend/internal/ai/admin.go
+  s_26426733550e2a::t_66eb2dab687302 33
+  s_26426733550e2a::t_57bc62443e65cf 11-19
+  s_26426733550e2a::t_bdc7d2933a79b4 31-32,80
+  s_26426733550e2a::t_4da4abff16fbbd 28,34-35,38-39
+backend/internal/ai/usage_test.go
+  s_26426733550e2a::t_84f800c0e4ba5b 17
+  s_26426733550e2a::t_a8001d1bfb44cc 18
+backend/internal/data/search/generation_test.go
+  s_26426733550e2a::t_ea3902b4d1262f 57,166
+  s_26426733550e2a::t_b9b3fd1be4b346 8,60,165
+backend/internal/ai/probe.go
+  s_26426733550e2a::t_4da4abff16fbbd 125
+  s_26426733550e2a::t_ab4c2295e04e83 63,89,93
+  s_26426733550e2a::t_6608e5b89c1105 90
+backend/internal/ai/metadata_test.go
+  s_26426733550e2a::t_84f800c0e4ba5b 14
+  s_26426733550e2a::t_6568ba1f24f398 31,36
+backend/internal/ai/legacy_test.go
+  s_26426733550e2a::t_b9b3fd1be4b346 102,106-107
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_26426733550e2a::t_66eb2dab687302 35,47,49
+  s_26426733550e2a::t_41e36ccb38165a 21
+  s_26426733550e2a::t_60a02bd9ae1f21 7-12,15-19,23-26,39,43
+  s_26426733550e2a::t_585f81adbe5dcd 13
+  s_26426733550e2a::t_78f7de631ef953 14,20,22
+frontend/components/AI/ProfileFields.vue
+  s_26426733550e2a::t_6899070d9166e7 16-17,22
+  s_b78b38bce2647d::t_435bbe353fb960 106
+frontend/lib/api/classes/ai.ts
+  s_26426733550e2a::t_6899070d9166e7 56
+backend/internal/ai/images.go
+  s_26426733550e2a::t_ab4c2295e04e83 39,68
+backend/internal/ai/transport.go
+  s_26426733550e2a::t_ab4c2295e04e83 114,184,188,204,225,279
+  s_26426733550e2a::t_6608e5b89c1105 43,56
+  s_26426733550e2a::t_6568ba1f24f398 44
+  s_26426733550e2a::t_a8001d1bfb44cc 72
+  s_26426733550e2a::t_4da4abff16fbbd 112,159,203
+  s_26426733550e2a::t_bdc7d2933a79b4 119,140,170,175,183,230
+backend/internal/core/services/service_tag_managed_test.go
+  s_26426733550e2a::t_b9b3fd1be4b346 60,65
+  s_26426733550e2a::t_6608e5b89c1105 59
+.github/scripts/ai-compatibility.py
+  s_26426733550e2a::t_60a02bd9ae1f21 10-22
+backend/internal/data/migrations/postgres/20261231000045_household_ai.sql
+  s_26426733550e2a::t_d126f76d8615d1 1-11
+backend/internal/ai/metadata.go
+  s_26426733550e2a::t_a8001d1bfb44cc 86,103
+  s_26426733550e2a::t_ab4c2295e04e83 67,96
+  s_26426733550e2a::t_bdc7d2933a79b4 35
+backend/internal/data/migrations/ai_settings_test.go
+  s_26426733550e2a::t_ab4c2295e04e83 52-58
+  s_26426733550e2a::t_15e37bc1acff4d 69-70
+backend/internal/ai/publication_test.go
+  s_26426733550e2a::t_b9b3fd1be4b346 81
+  s_26426733550e2a::t_a8001d1bfb44cc 29,125,181
+backend/app/api/static/docs/docs.go
+  s_26426733550e2a::t_37f20eb3346933 15426-15428,15453,15459-15461,15465-15476,16065,16068-16069
+backend/app/api/static/docs/openapi-3.json
+  s_26426733550e2a::t_29a1a8c93b77ae 16816-16818,16843,16849-16851,16855-16866,17455,17458-17459
+backend/app/api/static/docs/openapi-3.yaml
+  s_26426733550e2a::t_1f807d06c6b25c 10178-10179,10196,10200-10201,10204-10211,10603-10604
+backend/app/api/static/docs/swagger.json
+  s_26426733550e2a::t_e88804c5458737 15423-15425,15450,15456-15458,15462-15473,16062,16065-16066
+backend/app/api/static/docs/swagger.yaml
+  s_26426733550e2a::t_fc54ff9af14614 130-131,148,152-153,156-163,553-554
+backend/internal/ai/testdata/providers.json
+  s_a22b5dc46efad1::t_711497d1ac9917 2,120,296,381,391,474,484,648,658,770,1068,1078
+docs/public/api/openapi-3.0.json
+  s_26426733550e2a::t_c9c99fd6b1865d 16816-16818,16843,16849-16851,16855-16866,17455,17458-17459
+docs/public/api/openapi-3.0.yaml
+  s_26426733550e2a::t_514c26f5c9255e 10178-10179,10196,10200-10201,10204-10211,10603-10604
+docs/public/api/swagger-2.0.json
+  s_26426733550e2a::t_030d2c51d1d01b 15423-15425,15450,15456-15458,15462-15473,16062,16065-16066
+docs/public/api/swagger-2.0.yaml
+  s_26426733550e2a::t_c7af8bb011e787 130-131,148,152-153,156-163,553-554
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d2d429a7b08027ba102ca6ffbc77e0f800956b8",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_b78b38bce2647d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3bc840b5-78a7-4d68-89cd-4c2bff3d4de4",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
