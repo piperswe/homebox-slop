@@ -92,6 +92,22 @@
   const editorKey = ref(0);
   const busy = ref(false);
   const form = ref<{ busy: boolean }>();
+  // A link or its own Cancel can close a form that is still saving. It cannot report the
+  // result then, so the lists are read again when its request ends.
+  watch(
+    form,
+    (_, closed) => {
+      if (!closed?.busy) return;
+      const stop = watch(
+        () => closed.busy,
+        () => {
+          stop();
+          if (panelIsCurrent()) emit("changed");
+        }
+      );
+    },
+    { flush: "sync" }
+  );
   const confirmedQuery = ref("");
   const currencyDigits = computed(() => history.value?.currencyExponent ?? 2);
   const canWrite = computed(
@@ -761,7 +777,7 @@
     /** Something is being read or saved here, and starting another record would close it. */
     busy: computed(() => busy.value || !!form.value?.busy),
     active: computed(() => history.value?.lifecycle === GarageLifecycle.Active),
-    /** A record can be opened. A form that is saving stays, because only it hears of the result. */
+    /** A record can be opened. A form that is saving stays, so that it can show why it failed. */
     ready: computed(() => !!history.value && !loading.value && !form.value?.busy),
   });
 </script>

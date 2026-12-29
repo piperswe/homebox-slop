@@ -31,9 +31,20 @@ export function formatGarageTotal(amount: string, currency: string, locale?: str
 // Legacy inventory prices are major-unit numbers, unlike Garage's exact
 // decimal-string totals. Keep currency-specific display precision while using
 // the same custom-code fallback as the Garage ownership reports.
-export function formatGarageInventoryAmount(amount: number, currency: string, locale?: string): string {
+export function formatGarageInventoryAmount(
+  amount: number,
+  currency: string,
+  locale?: string,
+  /** The collection's own decimals. Without it, the ones that are usual for the currency. */
+  exponent?: number
+): string {
   const code = currency.toUpperCase();
-  const lang = garageFormatLocale(locale);
-  if (/^[A-Z]{3}$/.test(code)) return new Intl.NumberFormat(lang, { style: "currency", currency: code }).format(amount);
-  return `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} ${code}`;
+  const recognized = /^[A-Z]{3}$/.test(code);
+  const digits = exponent ?? (recognized ? undefined : 2);
+  const text = new Intl.NumberFormat(garageFormatLocale(locale), {
+    ...(recognized ? { style: "currency", currency: code } : {}),
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
+  return recognized ? text : `${text} ${code}`;
 }

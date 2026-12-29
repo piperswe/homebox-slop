@@ -2,13 +2,13 @@
   import { useI18n } from "vue-i18n";
   import EntryCard from "~/components/Maintenance/EntryCard.vue";
   import Filters, { type ServiceFilterDraft } from "~/components/Maintenance/Filters.vue";
+  import CollectionAmount from "~/components/Garage/CollectionAmount.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
   import ServiceAddMenu from "~/components/Garage/ServiceAddMenu.vue";
   import ServiceHistoryList from "~/components/Garage/ServiceHistoryList.vue";
   import ServicePanel from "~/components/Garage/ServicePanel.vue";
   import { Button } from "~/components/ui/button";
   import type { MaintenanceFilters } from "~/lib/api/classes/maintenance";
-  import { formattedServiceAmount } from "~/lib/garage-service";
   import {
     matchesServiceFilters,
     parseServiceFilters,
@@ -71,11 +71,6 @@
   const stats = computed(() =>
     serviceHistoryStats(matching.value, records.value?.currency ?? "", records.value?.today ?? "")
   );
-
-  function money(amount: number | string) {
-    const { currency = "", currencyExponent: digits = 2 } = records.value ?? {};
-    return formattedServiceAmount(Math.round(Number(amount) * 10 ** digits), digits, currency, getLocaleCode());
-  }
 
   const problem = computed(() => {
     if (!failed.value || readOnly.value) return "";
@@ -234,7 +229,13 @@
               <div>
                 <dt class="text-sm text-muted-foreground">{{ t("maintenance.total_cost") }}</dt>
                 <dd class="text-xl font-semibold tabular-nums">
-                  {{ records.complete && stats.total !== null ? money(stats.total) : "—" }}
+                  <CollectionAmount
+                    v-if="records.complete && stats.total !== null"
+                    :amount="stats.total"
+                    :currency="records.currency"
+                    :exponent="records.currencyExponent"
+                  />
+                  <template v-else>—</template>
                 </dd>
                 <dd v-if="records.complete" class="text-xs text-muted-foreground">
                   {{ t("service_log.stats.priced", { priced: stats.priced, records: stats.records }) }}
@@ -242,7 +243,13 @@
               </div>
               <div v-if="records.complete && stats.average !== null">
                 <dt class="text-sm text-muted-foreground">{{ t("maintenance.monthly_average") }}</dt>
-                <dd class="text-xl font-semibold tabular-nums">{{ money(stats.average) }}</dd>
+                <dd class="text-xl font-semibold tabular-nums">
+                  <CollectionAmount
+                    :amount="stats.average"
+                    :currency="records.currency"
+                    :exponent="records.currencyExponent"
+                  />
+                </dd>
                 <dd class="text-xs text-muted-foreground">{{ t("service_log.stats.average_help") }}</dd>
               </div>
             </dl>
@@ -262,7 +269,8 @@
             <ServiceHistoryList
               v-if="matching.length"
               :records="matching"
-              :money="money"
+              :currency="records.currency"
+              :exponent="records.currencyExponent"
               :ready="!!service?.ready"
               :can-write="!!service?.canWrite"
               :can-enrich="garageNavigation.enabled.value"

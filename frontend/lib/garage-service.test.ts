@@ -102,6 +102,11 @@ test("formats legacy inventory prices with custom currency codes and usual ISO p
   expect(formatGarageInventoryAmount(1234.5, "slsh", "de-DE")).toBe("1.234,50 SLSH");
   expect(formatGarageInventoryAmount(1234.5, "JPY", "en-US")).toBe("¥1,235");
   expect(formatGarageInventoryAmount(12.5, "USD", "en-US")).toBe("$12.50");
+  expect(formatGarageInventoryAmount(0.25, "iqd", "en-US", 3)).toBe("IQD\u00a00.250");
+  expect(formatGarageInventoryAmount(0.25, "slsh", "en-US", 3)).toBe("0.250 SLSH");
+  // The mean of 10.30, 10, 10 and 10 is a little less than 10.075 in binary.
+  expect(formatGarageInventoryAmount(40.3 / 4, "USD", "en-US", 2)).toBe("$10.08");
+  expect(formatGarageInventoryAmount(1e22, "USD", "en-US", 2)).toBe("$10,000,000,000,000,000,000,000.00");
 });
 
 test("normalizes localized numeric service answers and prices without altering text or precision", () => {

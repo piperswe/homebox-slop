@@ -8,6 +8,7 @@
   import MdiHelpCircle from "~icons/mdi/help-circle";
   import { Badge } from "~/components/ui/badge";
   import { Button } from "~/components/ui/button";
+  import CollectionAmount from "~/components/Garage/CollectionAmount.vue";
   import Markdown from "~/components/global/Markdown.vue";
   import type { HistoricalService, MaintenanceEntryWithDetails } from "~/lib/api/types/data-contracts";
   import { formattedServiceAmount } from "~/lib/garage-service";
@@ -16,8 +17,8 @@
 
   defineProps<{
     records: ServiceHistoryRecord[];
-    /** Formats an amount in the collection's currency. */
-    money: (amount: number | string) => string;
+    currency: string;
+    exponent: number;
     /** The service panel can open a record. */
     ready: boolean;
     canWrite: boolean;
@@ -127,15 +128,18 @@
           </p>
           <p v-if="record.kind === 'entry'" class="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
             <span v-if="record.entry.estimatedCost != null"
-              >{{ t("maintenance.modal.estimated_cost") }}: {{ money(record.entry.estimatedCost) }}</span
-            >
+              >{{ t("maintenance.modal.estimated_cost") }}:
+              <CollectionAmount :amount="record.entry.estimatedCost" :currency="currency" :exponent="exponent"
+            /></span>
             <span v-if="record.entry.actualCost != null"
-              >{{ t("maintenance.modal.actual_cost") }}: {{ money(record.entry.actualCost) }}</span
-            >
+              >{{ t("maintenance.modal.actual_cost") }}:
+              <CollectionAmount :amount="record.entry.actualCost" :currency="currency" :exponent="exponent"
+            /></span>
             <span
               v-if="Number(record.entry.cost) && (record.entry.actualCost == null || !record.entry.legacyCostEligible)"
-              >{{ t("maintenance.modal.legacy_cost") }}: {{ money(record.entry.cost) }}</span
-            >
+              >{{ t("maintenance.modal.legacy_cost") }}:
+              <CollectionAmount :amount="record.entry.cost" :currency="currency" :exponent="exponent"
+            /></span>
           </p>
           <p v-if="record.entry?.legacyCostOmitted" class="text-sm text-muted-foreground">
             {{ t("ownership.foreign_omitted") }}

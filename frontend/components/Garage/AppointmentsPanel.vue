@@ -105,6 +105,8 @@
   function agrees(row: ServiceAppointmentView) {
     if (!props.log || (savedAt.get(row.id) ?? -Infinity) > props.log.startedAt) return true;
     const entry = logged.value.get(row.id);
+    // One that is over must not take the place of a task that the log still has open.
+    if (row.state !== "pending") return !entry || !!entry.serviceVisitId;
     return (
       !!entry &&
       !entry.serviceVisitId &&
@@ -114,7 +116,7 @@
     );
   }
   const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && agrees(row)));
-  const pastRows = computed(() => rows.value.filter(row => row.state !== "pending"));
+  const pastRows = computed(() => rows.value.filter(row => row.state !== "pending" && agrees(row)));
   const groups = computed(() =>
     props.vehicle
       ? [
@@ -139,7 +141,8 @@
     const missing = log.log.some(
       entry => entry.appointmentId && !entry.serviceVisitId && !listed.has(entry.appointmentId)
     );
-    const unlike = rows.value.filter(row => row.state === "pending" && !agrees(row));
+    const visits = new Set(log.log.map(entry => entry.serviceVisitId));
+    const unlike = rows.value.filter(row => !agrees(row) || (row.visitId && !visits.has(row.visitId)));
     // The log does not have the work of a booking, so older bookings are read again even if they look the same.
     if (followed !== log && (missing || unlike.length || readAt < log.startedAt)) {
       followed = log;
@@ -301,6 +304,7 @@
         error.value = (response.data as { error?: string })?.error || t("garage.appointments.save_error");
       else {
         cancellationKeys.delete(command);
+        savedAt.set(row.id, performance.now());
         rows.value = rows.value.map(appointment => (appointment.id === row.id ? response.data : appointment));
         bookedTargets.value = bookedTargets.value.filter(target => target.appointmentId !== row.id);
         if (editId.value === row.id) discardDraft();

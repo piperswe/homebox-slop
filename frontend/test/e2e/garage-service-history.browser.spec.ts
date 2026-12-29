@@ -366,6 +366,22 @@ test("keeps a form that is saving, and lists its record", async ({ page, request
   await expect(details).toBeEnabled();
 });
 
+test("shows known costs in the right currency although the history cannot be read", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.send("put", "/api/v1/groups", {
+    name: car.group.name,
+    currency: "iqd",
+    garage: { enabled: true, timeZone: "UTC" },
+  });
+  await car.task({ name: "Known cost", completedDate: "2024-01-01", cost: "0.125" });
+  await page.route(
+    url => url.pathname === `${car.root}/service-history` && url.searchParams.has("limit"),
+    route => route.fulfill({ status: 503, json: { error: "Test unavailable" } })
+  );
+  await open(page, car);
+  await expect(rowOf(page, "Known cost")).toContainText(/IQD\s0\.125/);
+});
+
 test("shows totals with the digits of the collection's currency", async ({ page, request }) => {
   const car = await vehicle(request);
   await car.send("put", "/api/v1/groups", {
@@ -837,6 +853,59 @@ test.describe("bookings", () => {
     await expect(bookings.getByText("After the log", { exact: true })).toBeVisible();
     await expect(bookings.getByRole("button", { name: "Reschedule" })).toHaveCount(1);
     await expect(upcomingOf(page).getByText("After the log", { exact: true })).toHaveCount(1);
+  });
+
+  test("lists a saved visit although its form was left while saving", async ({ page, request }) => {
+    const { car } = await booked(request);
+    await open(page, car);
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      url => url.pathname === `${car.root}/visits`,
+      async route => {
+        const response = await route.fetch();
+        await release.promise;
+        await route.fulfill({ response });
+      }
+    );
+    await addService(page, "Log service visit");
+    await page.getByLabel("Title", { exact: true }).fill("Left while saving");
+    await page.getByLabel("Completed date", { exact: true }).fill("2024-03-01");
+    const sent = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/visits"));
+    await page.getByRole("button", { name: "Save service record" }).click();
+    await sent;
+    await upcomingOf(page).getByRole("link", { name: "Complete", exact: true }).click();
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Workshop");
+    release.resolve();
+    await expect(titlesOf(page)).toHaveText(["Left while saving"]);
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Workshop");
+  });
+
+  test("shows the visit of a booking that was completed after the log was read", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    let fail = true;
+    await page.route(
+      url => url.pathname === `${car.root}/schedules`,
+      route => (fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.continue())
+    );
+    await open(page, car);
+    await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toBeVisible();
+    await car.post(`/appointments/${booking.id}/complete`, {
+      expectedRevision: booking.revision,
+      performed: [],
+      visit: {
+        requestKey: crypto.randomUUID(),
+        title: "Workshop done",
+        date: "2025-01-10",
+        payer: "current_owner",
+        costKind: "unknown",
+        lines: [operation("vehicle.inspect")],
+      },
+    });
+    fail = false;
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(titlesOf(page)).toHaveText(["Workshop done"]);
+    await expect(upcomingOf(page).getByText("Past appointments (1)")).toBeVisible();
+    await expect(upcomingOf(page).getByText("No tasks planned.")).toBeVisible();
   });
 
   test("follows a booking whose work alone was changed elsewhere", async ({ page, request }) => {
