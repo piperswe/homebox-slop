@@ -12,20 +12,12 @@ import (
 // requires a *valid* argon2id hash — an arbitrary string would fail to decode
 // instantly and perform no cryptographic work, reopening the side channel.
 func TestTimingEqualizationHashIsValidArgon2(t *testing.T) {
-	h := timingEqualizationHash()
-	if h == "" {
-		t.Fatal("timing equalization hash is empty")
+	params, _, _, err := decodeHash(staticDummyHash)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, _, _, err := decodeHash(h); err != nil {
-		t.Fatalf("timing equalization hash must be a decodable argon2id hash, got decode error: %v (hash=%q)", err, h)
-	}
-}
-
-// TestStaticDummyHashIsValid ensures the compiled-in fallback used when runtime
-// hash generation fails is itself a valid argon2id hash.
-func TestStaticDummyHashIsValid(t *testing.T) {
-	if _, _, _, err := decodeHash(staticDummyHash); err != nil {
-		t.Fatalf("staticDummyHash must decode as argon2id, got: %v", err)
+	if *params != *p {
+		t.Fatal("dummy hash and real login must use identical cost parameters")
 	}
 }
 
