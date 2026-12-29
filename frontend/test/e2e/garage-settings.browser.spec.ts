@@ -640,7 +640,12 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
 
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
   const { id } = await created.json();
+  // A successful empty wheel response must not create a phantom profile.
+  const wheelPath = `/api/v1/entities/${id}/wheel-item`;
+  await page.route(`**${wheelPath}`, route => route.fulfill({ status: 204 }));
+  const wheelResponse = page.waitForResponse(response => new URL(response.url()).pathname === wheelPath);
   await page.goto(`/item/${id}?tab=equipment`);
+  await wheelResponse;
   const panel = page.getByRole("region", { name: "Cable profile" });
   await panel.getByText("Batch creation and lot conversion").click();
   await panel.getByLabel("Split this pair", { exact: false }).check();

@@ -531,12 +531,13 @@ export class GarageAPI extends BaseAPI {
     });
   }
 
-  wheelItem(tenant: string, id: string, signal?: AbortSignal) {
-    return this.http.get<WheelItemView | null>({
+  async wheelItem(tenant: string, id: string, signal?: AbortSignal) {
+    const result = await this.http.get<WheelItemView | null>({
       url: route(`/entities/${id}/wheel-item`),
       headers: { "X-Tenant": tenant },
       signal,
     });
+    return !result.error && !result.data?.kind ? { ...result, data: null } : result;
   }
 
   saveWheelItem(tenant: string, id: string, body: WheelItemInput) {

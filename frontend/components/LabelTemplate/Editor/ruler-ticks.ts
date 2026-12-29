@@ -31,7 +31,7 @@ export function rulerLabels(ticks: ReturnType<typeof rulerTicks>, pixels: number
   for (const tick of ticks) {
     if (!tick.label) continue;
     const width = tick.label.length === 1 ? 7.5 : tick.label.length * 6 + 5;
-    const size = vertical ? 11 : width;
+    const size = vertical ? 12 : width;
     if (size > pixels) continue;
     const start = Math.min(tick.position, pixels - size);
     if (start < spaceUsed) continue;

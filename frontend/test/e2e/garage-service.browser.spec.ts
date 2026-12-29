@@ -870,7 +870,7 @@ test("edits allocated operations and retains visit links when correcting the inv
 });
 
 test.describe("legacy Maintenance east of UTC", () => {
-  test.use({ timezoneId: "Australia/Sydney" });
+  test.use({ timezoneId: "Australia/Sydney", serviceWorkers: "block" });
 
   test("completes and filters an entry on the browser's local date", async ({ page, request }) => {
     const { session, headers } = await serviceSession(request, false);
@@ -880,16 +880,29 @@ test.describe("legacy Maintenance east of UTC", () => {
     });
     expect(item.ok(), await item.text()).toBeTruthy();
     const { id } = await item.json();
-    const utcDay = new Date().toISOString().slice(0, 10);
+    // Pick a local midnight that has already passed on the API server.
+    const evening = new Date();
+    evening.setUTCHours(21, 0, 0, 0);
+    if (evening.getTime() > Date.now()) evening.setUTCDate(evening.getUTCDate() - 1);
+    const utcDay = evening.toISOString().slice(0, 10);
+    const tomorrowUTC = new Date(evening);
+    tomorrowUTC.setUTCDate(tomorrowUTC.getUTCDate() + 1);
+    const localDay = tomorrowUTC.toISOString().slice(0, 10);
     const entry = await request.post(`/api/v1/entities/${id}/maintenance`, {
       headers,
       data: { name: "Local completion fixture", scheduledDate: utcDay, cost: "0" },
     });
     expect(entry.ok(), await entry.text()).toBeTruthy();
-    await page.clock.setFixedTime(new Date(`${utcDay}T21:00:00Z`));
+    await page.clock.setFixedTime(evening);
     await setSessionCookies(page, session);
     await page.goto(`/item/${id}/maintenance`);
+    const completed = page.waitForResponse(response =>
+      /\/maintenance\/[^/]+\/complete$/.test(new URL(response.url()).pathname)
+    );
     await page.getByRole("button", { name: "Complete", exact: true }).click();
+    const response = await completed;
+    expect(response.ok(), await response.text()).toBeTruthy();
+    expect((await response.json()).completedDate).toBe(localDay);
     await expect(page.getByText("Local completion fixture")).toHaveCount(0);
     await page.getByRole("button", { name: "Completed", exact: true }).click();
     await expect(page.getByText("Local completion fixture")).toBeVisible();
