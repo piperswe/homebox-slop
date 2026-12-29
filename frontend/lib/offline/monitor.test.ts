@@ -53,6 +53,36 @@ describe("connectivity monitor", () => {
     expect(m.status()).toBe("online");
   });
 
+  test("tells a network that is back from a routine probe, also when one was already running", async () => {
+    const confirmed = vi.fn();
+    const probe = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+    const m = createMonitor({
+      probe,
+      browserOnline: () => true,
+      visible: () => false,
+      onChange: () => {},
+      onConfirmedOnline: confirmed,
+    });
+    await m.check();
+    expect(confirmed).toHaveBeenLastCalledWith(false);
+
+    const running = m.check();
+    m.browserChanged(true);
+    await running;
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(confirmed).toHaveBeenLastCalledWith(true);
+    await m.check();
+    expect(confirmed).toHaveBeenLastCalledWith(false);
+
+    // A probe that fails first does not use it up.
+    probe.mockResolvedValueOnce(false);
+    m.browserChanged(true);
+    await m.check();
+    expect(confirmed).toHaveBeenCalledTimes(3);
+    await m.check();
+    expect(confirmed).toHaveBeenLastCalledWith(true);
+  });
+
   test("shares one probe between concurrent callers", async () => {
     const { m, probe } = monitor();
     await Promise.all([m.check(), m.check()]);

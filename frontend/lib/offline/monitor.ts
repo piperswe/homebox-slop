@@ -13,7 +13,8 @@ export type MonitorOptions = {
   visible: () => boolean;
   /** Start out assuming the server is unreachable, as it was before a reload. */
   startUnreachable?: boolean;
-  onConfirmedOnline?: () => void;
+  /** A probe succeeded without a change of status. `cameBack`: the browser said "online" since the last one. */
+  onConfirmedOnline?: (cameBack: boolean) => void;
   onChange: (status: ConnectivityStatus, previous: ConnectivityStatus) => void;
   now?: () => number;
 };
@@ -27,6 +28,7 @@ export function createMonitor(options: MonitorOptions) {
   let running: Promise<ConnectivityStatus> | null = null;
   let lastProbe = 0;
   let uploads = 0;
+  let cameBack = false;
 
   function status(): ConnectivityStatus {
     return statusOf(state);
@@ -61,8 +63,10 @@ export function createMonitor(options: MonitorOptions) {
       let delay: number | undefined;
       if (ok) {
         const wasOnline = status() === "online";
+        const back = cameBack;
+        cameBack = false;
         apply("probe-ok");
-        if (wasOnline && status() === "online") options.onConfirmedOnline?.();
+        if (wasOnline && status() === "online") options.onConfirmedOnline?.(back);
       } else if (uploads === 0) {
         // A large upload can fill a phone's uplink and starve the probe, so its
         // failures say nothing while one is running.
@@ -90,6 +94,7 @@ export function createMonitor(options: MonitorOptions) {
       void check();
     },
     browserChanged(online: boolean) {
+      cameBack = online;
       apply(online ? "browser-online" : "browser-offline");
       if (online) void check();
       else schedule();

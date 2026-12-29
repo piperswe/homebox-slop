@@ -171,9 +171,12 @@ test("only the current offline lookup retries when reachability is verified", as
     await route.abort("failed");
     retired.resolve();
   });
-  await page.route(`**/api/v1/assets/${right}?*`, route =>
-    reachable ? route.fulfill({ json: matches(2) }) : route.abort("failed")
-  );
+  let failures = 0;
+  await page.route(`**/api/v1/assets/${right}?*`, route => {
+    if (reachable) return route.fulfill({ json: matches(2) });
+    failures++;
+    return route.abort("failed");
+  });
   await page.goto(`/assets/${left}`);
   await retired.promise;
   await expect(page.getByText("This page isn't available offline.")).toBeVisible();
@@ -182,6 +185,10 @@ test("only the current offline lookup retries when reachability is verified", as
   await expect(page.getByRole("alert")).toContainText("Failed to load asset");
   await expect(page.getByText(multiple)).toHaveCount(0);
   const before = retiredRequests;
+  // The page tries again by itself as soon as the server answers a check. Coming back
+  // online has to count after that, too.
+  await expect.poll(() => failures).toBeGreaterThan(1);
+  await page.waitForLoadState("networkidle");
   reachable = true;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.getByRole("link", { name: `${itemName} 2` })).toBeVisible();

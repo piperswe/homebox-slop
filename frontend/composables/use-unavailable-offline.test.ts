@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { effectScope, type EffectScope } from "vue";
 import { RETRY_PAUSE_MS, useUnavailableOffline } from "./use-unavailable-offline";
 
@@ -8,8 +8,9 @@ vi.mock("./use-connectivity", () => ({
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
+  useConnectivity: () => ({ retry: probe }),
 }));
-const { error } = vi.hoisted(() => ({ error: vi.fn() }));
+const { error, probe } = vi.hoisted(() => ({ error: vi.fn(), probe: vi.fn(async () => {}) }));
 vi.mock("@/components/ui/sonner", () => ({ toast: { error } }));
 
 const reconnect = () => [...listeners].forEach(listener => listener(true));
@@ -24,6 +25,7 @@ afterEach(() => {
   scope.stop();
   listeners.clear();
   error.mockClear();
+  probe.mockReset();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -60,24 +62,95 @@ test("a page that has been left neither reports nor fetches", () => {
   expect(error).not.toHaveBeenCalled();
 });
 
-test("a load that keeps failing while the server is well is not repeated at once", () => {
-  vi.useFakeTimers();
-  // As on a page: each failure starts a probe, which finds the server well.
-  const refetch = vi.fn(() => {
-    unavailable({ networkError: true });
+describe("a load that keeps failing while the server is well", () => {
+  /** As on a page: each failure starts a probe, which finds the server well. */
+  function failing(fail = true) {
+    vi.useFakeTimers();
+    vi.stubGlobal("document", { visibilityState: "visible" });
+    probe.mockImplementation(async () => confirmOnline());
+    const times: number[] = [];
+    const start = Date.now();
+    const refetch = vi.fn(async () => {
+      times.push(Date.now() - start);
+      await Promise.resolve();
+      report();
+    });
+    const page = { fail };
+    const unavailable = scope.run(() => useUnavailableOffline(refetch))!;
+    function report() {
+      if (unavailable({ networkError: page.fail })) confirmOnline();
+    }
+    return { page, times, refetch, unavailable, report };
+  }
+
+  test("is repeated by itself, less and less often", async () => {
+    const { times, report } = failing();
+    report();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(times).toEqual([0, 2, 6, 14, 30, 62, 126, 190, 254].map(seconds => seconds * 1000));
+    expect(error).toHaveBeenCalledTimes(1);
   });
-  const unavailable = scope.run(() => useUnavailableOffline(refetch))!;
-  unavailable({ networkError: true });
-  for (let probes = 0; probes < 5; probes++) confirmOnline();
-  expect(refetch).toHaveBeenCalledTimes(1);
 
-  vi.advanceTimersByTime(RETRY_PAUSE_MS);
-  for (let probes = 0; probes < 5; probes++) confirmOnline();
-  expect(refetch).toHaveBeenCalledTimes(2);
+  test("stops once it is answered", async () => {
+    const { page, refetch, report } = failing();
+    report();
+    await vi.advanceTimersByTimeAsync(RETRY_PAUSE_MS - 1);
+    expect(refetch).toHaveBeenCalledTimes(1);
+    page.fail = false;
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refetch).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    confirmOnline();
+    reconnect();
+    expect(refetch).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
-  // A server that was gone and came back is worth asking immediately.
-  reconnect();
-  expect(refetch).toHaveBeenCalledTimes(3);
+  test("is repeated at once when the server or the network is back", async () => {
+    const { refetch, report } = failing();
+    report();
+    await vi.advanceTimersByTimeAsync(RETRY_PAUSE_MS / 2);
+    expect(refetch).toHaveBeenCalledTimes(1);
+    confirmOnline();
+    expect(refetch).toHaveBeenCalledTimes(1);
+    reconnect();
+    expect(refetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("is repeated at once when the network came back during the attempt that failed", async () => {
+    vi.useFakeTimers();
+    const refetch = vi.fn();
+    const unavailable = scope.run(() => useUnavailableOffline(refetch))!;
+    unavailable({ networkError: true });
+    confirmOnline();
+    reconnect();
+    expect(refetch).toHaveBeenCalledTimes(1);
+    unavailable({ networkError: true });
+    confirmOnline();
+    expect(refetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("is not repeated in the background, but as soon as the page is shown again", async () => {
+    const { refetch, report } = failing();
+    report();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.stubGlobal("document", { visibilityState: "hidden" });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(probe).not.toHaveBeenCalled();
+    // The monitor looks again when the page is shown.
+    confirmOnline();
+    expect(refetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("is left alone once the page is gone", async () => {
+    const { refetch, report } = failing();
+    report();
+    scope.stop();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
 test("an answer ends the pause", () => {

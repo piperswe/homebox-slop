@@ -1,9 +1,10 @@
 import { onScopeDispose } from "vue";
 import { toast } from "@/components/ui/sonner";
-import { onVerifiedReachability } from "./use-connectivity";
+import { onVerifiedReachability, useConnectivity } from "./use-connectivity";
 
-/** How long a load that failed again right after a good probe is left alone. */
-export const RETRY_PAUSE_MS = 30_000;
+/** How long a load that failed again right after a good probe is left alone. Doubles with each failure. */
+export const RETRY_PAUSE_MS = 2_000;
+export const MAX_RETRY_PAUSE_MS = 64_000;
 
 /**
  * For pages whose load failed. When that was because the server is out of reach,
@@ -14,34 +15,69 @@ export const RETRY_PAUSE_MS = 30_000;
  */
 export function useUnavailableOffline(refetch: () => unknown) {
   const { $i18nGlobal } = useNuxtApp();
+  const { retry: probe } = useConnectivity();
   let stop: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
-  let pausedUntil = 0;
+  let fetching = false;
+  let pause = 0;
+  let notBefore = 0;
+
+  function disarm() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  function noPause() {
+    pause = 0;
+    notBefore = 0;
+  }
+  function end() {
+    stop?.();
+    stop = null;
+    disarm();
+    noPause();
+    fetching = false;
+  }
   onScopeDispose(() => {
     disposed = true;
-    stop?.();
+    end();
   });
+
+  // A proxy can refuse this data while the server itself is well. Each failure
+  // starts a probe, so without a pause the two would chase each other.
+  function reachable(cameBack: boolean) {
+    // Also while a load is under way: should that fail, the next need not wait.
+    if (cameBack) noPause();
+    if (fetching || Date.now() < notBefore) return;
+    disarm();
+    fetching = true;
+    pause = Math.min(pause ? pause * 2 : RETRY_PAUSE_MS, MAX_RETRY_PAUSE_MS);
+    notBefore = Date.now() + pause;
+    void refetch();
+  }
 
   return (result: { networkError?: boolean }) => {
     if (disposed) return false;
     if (!result.networkError) {
       // The server has answered, perhaps after a manual retry. Fetching once more when
       // a probe confirms that would replace what the visitor may be editing by now.
-      stop?.();
-      stop = null;
-      pausedUntil = 0;
+      end();
       return false;
     }
-    toast.error($i18nGlobal.t("offline.not_cached"), { id: "offline-not-cached" });
-    stop ??= onVerifiedReachability(reconnected => {
-      // A proxy can refuse this data while the server itself is well. Each failure
-      // starts a probe, so without a pause the two would chase each other.
-      if (!reconnected && Date.now() < pausedUntil) return;
-      pausedUntil = Date.now() + RETRY_PAUSE_MS;
-      stop?.();
-      stop = null;
-      void refetch();
-    });
+    // Said once, not with every attempt the page makes by itself.
+    if (!fetching) toast.error($i18nGlobal.t("offline.not_cached"), { id: "offline-not-cached" });
+    fetching = false;
+    stop ??= onVerifiedReachability(reachable);
+    // The probe for this failure may come too soon, and the next routine one is a minute away.
+    timer ??= setTimeout(
+      () => {
+        timer = undefined;
+        notBefore = 0;
+        // In the background nothing is asked; the monitor looks again when the page is shown.
+        if (document.visibilityState !== "hidden") void probe();
+      },
+      Math.max(notBefore - Date.now(), RETRY_PAUSE_MS)
+    );
     return true;
   };
 }

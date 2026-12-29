@@ -1124,6 +1124,62 @@ test.describe("a form loaded after a retry", () => {
   }
 });
 
+test.describe("a record that could not be reached for a moment, while the server answers its checks", () => {
+  /** Lets the page fail, also when it tries again by itself, and returns the way to end that. */
+  async function unreachable(page: Page, path: string, id: string) {
+    const outage = { over: false, reads: 0 };
+    await page.route(
+      (url: URL) => url.pathname.startsWith("/api/v1/") && url.pathname.includes(id),
+      route => {
+        if (outage.over) return route.continue();
+        outage.reads++;
+        return route.abort("failed");
+      }
+    );
+    await page.goto(path);
+    await expect(page.getByRole("alert").getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(outage.reads).toBeGreaterThan(1);
+    return outage;
+  }
+
+  for (const [kind, path, name] of [
+    ["item", "", "Cordless drill"],
+    ["item", "/edit", "Cordless drill"],
+    ["location", "", "Tool cupboard"],
+    ["location", "/edit", "Tool cupboard"],
+    ["tag", "", "Workshop"],
+    ["template", "", "Power tool"],
+    ["label-templates", "/edit", "Shelf label"],
+    ["assets", "", "Cordless drill"],
+  ] as const) {
+    test(`${kind}${path}: loads by itself`, async ({ page }) => {
+      const { session, ...ids } = await signIn(page);
+      let id: string;
+      if (kind === "label-templates") {
+        const label = { name, width: 62, height: 29, dpi: 300, outputFormat: "png" };
+        id = (await send(page, session, "POST", "/label-templates", label)).id;
+      } else if (kind === "assets") id = (await send(page, session, "GET", `/entities/${ids.item}`)).assetId;
+      else id = ids[kind];
+      const outage = await unreachable(page, `/${kind}/${id}${path}`, id);
+      outage.over = true;
+      const field = page.getByRole("main").getByLabel(kind === "label-templates" ? "Template name" : /^\W*Name/);
+      if (path) await expect(field.first()).toHaveValue(name, { timeout: 15_000 });
+      else await expect(title(page, name)).toBeVisible({ timeout: 15_000 });
+    });
+  }
+
+  test("loads at once when the network is back, however long it had been trying", async ({ page }) => {
+    const { tag } = await signIn(page);
+    const outage = await unreachable(page, `/tag/${tag}`, tag);
+    // Attempts at about 0, 2 and 6 seconds; the next one is due at 14.
+    await page.waitForTimeout(7_000);
+    outage.over = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(title(page, "Workshop")).toBeVisible({ timeout: 3_000 });
+  });
+});
+
 test.describe("a load by hand that is overtaken by the page's own", () => {
   /**
    * Leaves a request by hand unanswered, lets the page load the record by itself as
