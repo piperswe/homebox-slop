@@ -84,7 +84,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   });
   await panel.getByRole("button", { name: "Save original to item" }).click();
   await expect(panel.getByLabel("Original attachment")).not.toHaveAttribute("data-value", "");
-  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await panel.getByRole("button", { name: "Check the file" }).click();
   const review = panel.locator("form").filter({ has: page.getByRole("heading", { name: "Review draft" }) });
   await expect(review.getByText(/will be checked in observed order/).first()).toBeVisible();
   const inspection = await (await request.get(`${root}/meters/${meter.id}`, { headers })).json();
@@ -135,7 +135,7 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
   const service = await (await request.get(`${root}/service-history`, { headers })).json();
   expect(service.historical.map((event: { title: string }) => event.title)).toEqual(["Previous owner changed the oil"]);
   await expect(panel.getByRole("status").filter({ hasText: "Saved 4 reviewed record(s)." })).toBeVisible();
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   await expect(serviceTitle).toHaveValue("Unsaved inspection notes");
   await page.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(meterValue).toHaveValue("8300");
@@ -493,7 +493,7 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   await toggle.click();
   await choose(panel.getByLabel("Capture type"), "csv");
   await choose(panel.getByLabel("Original attachment"), { label: "Indexed maintenance.csv" });
-  await panel.getByRole("button", { name: "Dry-run CSV" }).click();
+  await panel.getByRole("button", { name: "Check the file" }).click();
   await expect(panel.getByRole("link", { name: "Open original" })).toHaveAttribute(
     "href",
     new RegExp(`/entities/${owner.id}/attachments/${original.id}.*garageEvidence=true`)
@@ -502,7 +502,7 @@ test("reviews an indexed CSV with an original stored on another item", async ({ 
   await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await panel.getByRole("button", { name: "Confirm selected records" }).click();
   await expect(panel.getByRole("status").filter({ hasText: "Saved 1 reviewed record(s)." })).toBeVisible();
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   const service = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Service history", exact: true }) });

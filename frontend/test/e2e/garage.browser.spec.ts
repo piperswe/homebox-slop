@@ -106,7 +106,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await setUpItemAs(page, "Vehicle");
   await page.getByLabel("Model year").fill("1965");
   await page.getByLabel("VIN", { exact: true }).fill(fixtureVIN);
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByRole("alertdialog")).toContainText("identifiers need review");
   await page.getByRole("alertdialog").getByRole("button", { name: "Save identifiers as entered" }).click();
@@ -117,7 +117,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await expect(page.getByText(fixtureVIN, { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await page.getByLabel("Trim", { exact: true }).fill("Original trim");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Original trim", { exact: true })).toBeVisible();
   const screenFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(screenFits).toBeTruthy();
@@ -132,7 +132,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
   await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture bicycle frame");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: "Overview", exact: true })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/item/${bike.id}$`));
 
@@ -191,7 +191,7 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await ready;
   const tablist = page.getByRole("tablist", { name: "Item sections" });
   const overview = tablist.getByRole("tab", { name: "Overview", exact: true });
-  const service = tablist.getByRole("tab", { name: "Service", exact: true });
+  const service = tablist.getByRole("tab", { name: "Maintenance", exact: true });
   const usage = tablist.getByRole("tab", { name: "Usage", exact: true });
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
@@ -205,12 +205,13 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   });
   await overview.focus();
   await overview.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
   await expect(service).toBeFocused();
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(url => url.searchParams.get("tab") === null);
   await service.press("Enter");
   await expect(service).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Service" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Maintenance" })).toBeVisible();
   await expect(page).toHaveURL(
     url => url.searchParams.get("tab") === "service" && url.searchParams.get("source") === "test"
   );
@@ -223,7 +224,7 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await page.goForward();
   await expect(service).toHaveAttribute("aria-selected", "true");
 
-  for (const label of ["Issues", "Equipment", "Usage", "Ownership", "Files", "More", "Overview"]) {
+  for (const label of ["Issues", "Ownership", "Equipment", "Usage", "Attachments", "More", "Overview"]) {
     await tablist.getByRole("tab", { name: label, exact: true }).click();
     await expect(page.getByRole("tabpanel", { name: label, exact: true })).toBeVisible();
     await expect(page.getByRole("tabpanel")).toHaveCount(1);
@@ -237,7 +238,7 @@ test("navigates vehicle tabs by keyboard and restores them with browser history"
   await page.goto(`/garage/${id}#garage-ownership`);
   await expect(page.getByRole("tabpanel", { name: "Ownership" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Warranties", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await tablist.getByRole("tab", { name: "Files", exact: true }).click();
+  await tablist.getByRole("tab", { name: "Attachments", exact: true }).click();
   await page.getByRole("button", { name: "Label a document", exact: true }).click();
   const documentTitle = page.getByLabel("Document title", { exact: true });
   await documentTitle.fill("Unsaved ownership document");
@@ -270,7 +271,7 @@ test("switches collections without exposing a vehicle from the previous collecti
   await expect(page.getByRole("heading", { name: "Vehicle in first collection" })).toBeVisible();
   const connectors = page.getByRole("region", { name: "Data connections" });
   await expect(connectors).toBeVisible();
-  const collectionPicker = page.getByRole("combobox", { name: "Select Collection" });
+  const collectionPicker = page.getByRole("combobox", { name: "Select collection" });
   await collectionPicker.click();
   await page.getByRole("option", { name: "Other Garage collection" }).click();
   await expect(page.getByRole("heading", { name: "Item not found", level: 1 })).toBeVisible();
@@ -331,7 +332,7 @@ test("reviews BMW access, keeps the grant secret transient, and revokes it", asy
   expect(await result.json()).toEqual({ status: "accepted" });
   await page.reload();
   await expect(field).toHaveCount(0);
-  await expect(panel.getByText("Grant active")).toBeVisible();
+  await expect(panel.getByText("Access active")).toBeVisible();
   await panel.getByRole("button", { name: "Disconnect and revoke" }).click();
   await expect(panel.getByText("Disconnected", { exact: true })).toBeVisible();
   expect((await request.post(readings, { headers: apiSecret, data: sample })).status()).toBe(401);
@@ -805,7 +806,7 @@ test("bulk deletion warns and confirms for an ordinary item with meter history",
 
   await setSessionCookies(page, session);
   await page.goto("/search?q=Fixture+generator");
-  const cards = page.getByRole("checkbox", { name: "Select Card" });
+  const cards = page.getByRole("checkbox", { name: "Select card" });
   await expect(cards).toHaveCount(2);
   await cards.nth(0).click();
   await cards.nth(1).click();
@@ -814,7 +815,7 @@ test("bulk deletion warns and confirms for an ordinary item with meter history",
   await bar.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Items with Garage history in this selection: 1.");
-  await dialog.getByRole("button", { name: "Delete Selected Items" }).click();
+  await dialog.getByRole("button", { name: "Delete selected items" }).click();
   for (const id of [meteredId, ordinaryId]) {
     await expect.poll(async () => (await request.get(`/api/v1/entities/${id}`, { headers })).status()).toBe(404);
   }
@@ -1032,7 +1033,7 @@ test.describe("connector lifecycle", () => {
     );
     await pullConnectorRefresh(page);
     expect((await restored).ok()).toBeTruthy();
-    await expect(panel.getByText("Grant active")).toBeVisible();
+    await expect(panel.getByText("Access active")).toBeVisible();
     await expect(field).toHaveCount(0);
     // Hold a rotation response while permissions are lost. Even a late success
     // from the old scope must not resurrect a secret or configure form.
@@ -1063,7 +1064,7 @@ test.describe("connector lifecycle", () => {
       release();
     }
     await pullConnectorRefresh(page);
-    await expect(panel.getByText("Grant active")).toBeVisible();
+    await expect(panel.getByText("Access active")).toBeVisible();
     await expect(field).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "Generate secret" })).toHaveCount(0);
 

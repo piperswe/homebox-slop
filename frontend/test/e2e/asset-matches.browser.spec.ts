@@ -6,7 +6,7 @@ test.use({ serviceWorkers: "block" });
 const left = "900-101";
 const right = "900-102";
 const itemName = "Multiple inventory matches";
-const multiple = "This Asset Id is associated with multiple items";
+const multiple = "More than one item has this asset ID";
 
 async function login(page: Page) {
   const response = await page.request.post("/api/v1/users/login", {
@@ -117,7 +117,7 @@ test("assets aborts pending fetches on same-page id changes and when leaving", a
     await navigate(page, "/home");
     await expect(root).toHaveAttribute("data-native-aborted-assets", /900-101 900-102/);
     await expect(page).toHaveURL("/home");
-    await expect(page.getByText("Asset not found", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("No item has this asset ID", { exact: true })).toHaveCount(0);
   } finally {
     release.resolve();
   }
@@ -154,7 +154,7 @@ test("an obsolete asset response cannot replace current cards even when transpor
     release.resolve();
     await expect(page.locator("html")).toHaveAttribute("data-stale-asset-response", "arrived");
     await expect(page).toHaveURL(`/assets/${right}`);
-    await expect(page.getByText("Asset not found", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("No item has this asset ID", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: `${itemName} 2` })).toBeVisible();
   } finally {
     release.resolve();
@@ -177,9 +177,9 @@ test("only the current offline lookup retries when reachability is verified", as
   await page.goto(`/assets/${left}`);
   await retired.promise;
   await expect(page.getByText("This page isn't available offline.")).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("Failed to load asset");
+  await expect(page.getByRole("alert")).toContainText("Could not look up the asset ID");
   await navigate(page, `/assets/${right}`);
-  await expect(page.getByRole("alert")).toContainText("Failed to load asset");
+  await expect(page.getByRole("alert")).toContainText("Could not look up the asset ID");
   await expect(page.getByText(multiple)).toHaveCount(0);
   const before = retiredRequests;
   reachable = true;

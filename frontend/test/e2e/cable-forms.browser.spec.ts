@@ -106,7 +106,7 @@ async function saveItem(page: Page) {
   const saved = page.waitForResponse(
     response => response.url().includes("/api/v1/entities/") && response.request().method() === "PUT"
   );
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   const response = await saved;
   expect(response.ok(), await response.text()).toBeTruthy();
   await page.waitForURL(url => !url.pathname.endsWith("/edit"));
@@ -300,7 +300,7 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
   await choose(field(second, "Value"), { label: "No" });
   await choose(field(second, "Outcome"), "fail");
   await page.getByRole("button", { name: "Preview test" }).click();
-  await expect(page.getByRole("heading", { name: "Preview after submission" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preview before saving" })).toBeVisible();
   const recorded = page.waitForResponse(r => r.url().endsWith("/cable-tests") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirm test" }).click();
   expect((await recorded).ok()).toBeTruthy();
@@ -429,7 +429,7 @@ test("a component keeps its own name when its picker is shown again", async ({ p
   await choose(field(first, "Tested endpoint"), { label: "C" });
   await choose(field(first, "Installed configuration"), { label: "Magnetic" });
   await page.getByRole("button", { name: "Preview test" }).click();
-  await expect(page.getByRole("heading", { name: "Preview after submission" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preview before saving" })).toBeVisible();
   await page.getByRole("button", { name: "Revise" }).click();
   await expect(field(page, "Tester item")).toHaveText("Spare tip");
 });

@@ -34,7 +34,7 @@ test("keeps maintenance estimates out of spend even after completing the work", 
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}/maintenance`);
   await page.getByRole("button", { name: "Both", exact: true }).click();
-  const total = page.getByText("Total Cost", { exact: true }).locator("../..");
+  const total = page.getByText("Total cost", { exact: true }).locator("../..");
   const card = page.getByTestId(`maintenance-entry-${plan.id}`);
   await expect(total).toContainText("75");
   await expect(card.getByText(/Estimated cost.*50/)).toBeVisible();
@@ -51,14 +51,14 @@ test("keeps maintenance estimates out of spend even after completing the work", 
   await expect(total).toContainText("75");
 
   await card.getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
+  const dialog = page.getByRole("dialog", { name: "Edit entry" });
   await expect(dialog.getByLabel("Estimated cost")).toHaveValue("50");
   await expect(dialog.getByLabel("Actual cost")).toHaveValue("");
   await dialog.getByLabel("Actual cost").fill("0");
   const updated = page.waitForResponse(
     result => result.request().method() === "PUT" && result.url().endsWith(`/maintenance/${plan.id}`)
   );
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   const response = await updated;
   expect(response.ok(), await response.text()).toBeTruthy();
   expect(response.request().postDataJSON()).toMatchObject({ actualCost: 0 });

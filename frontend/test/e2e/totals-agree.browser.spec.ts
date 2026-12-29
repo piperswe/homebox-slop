@@ -60,7 +60,7 @@ test("Home, Value, Insurance and the locations agree", async ({ page }) => {
 
   const total = "$1,234.50";
   await page.goto("/home");
-  const statistics = page.locator("section", { has: page.getByText("Quick Statistics") });
+  const statistics = page.locator("section", { has: page.getByText("Quick statistics") });
   await expect(statistics).toContainText(total);
   await expect(statistics).toContainText("Market estimate, or purchase price");
   await expect(statistics).toContainText("Excludes archived, sold and disposed items");
@@ -71,7 +71,7 @@ test("Home, Value, Insurance and the locations agree", async ({ page }) => {
   await expect(page.getByTestId("value-card-total")).toContainText("Market estimate, or purchase price");
   await expect(page.getByRole("row", { name: /Bought drill/ })).toContainText("Purchase price");
   await expect(page.getByRole("row", { name: /Estimated kayak/ })).not.toContainText("Purchase price");
-  await expect(page.getByText("$234.50 of this is purchase prices, for 1 record")).toBeVisible();
+  await expect(page.getByText("$234.50 of this is purchase prices, for 1 item")).toBeVisible();
   await expect(page.getByText("Test house · direct items")).toBeVisible();
 
   await page.goto("/insurance");
@@ -115,9 +115,9 @@ test("a new tag can count as a vehicle", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Tags", level: 1 })).toBeVisible();
   await page.keyboard.press("Shift+Digit3");
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Tag Name").fill("Boats");
+  await dialog.getByLabel("Tag name").fill("Boats");
   await dialog.getByRole("checkbox", { name: "Counts as a vehicle" }).click();
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page).toHaveURL(/\/tag\//);
 
   await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -203,11 +203,11 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
 
   // A type that is gone matches nothing. It must not turn into a wider search.
   await page.goto("/search?q=zinc&entityTypeIds=11111111-1111-4111-8111-111111111111");
-  await expect(page.getByText("An entity type in this search no longer exists.")).toBeVisible();
-  await expect(page.getByText("No Items Found")).toBeVisible();
+  await expect(page.getByText("An item type in this search no longer exists.")).toBeVisible();
+  await expect(page.getByText("No items found")).toBeVisible();
   await page.getByRole("button", { name: /Deleted type/ }).click();
   await expect(results).toHaveText(["Zinc bucket"]);
-  await expect(page.getByText("An entity type in this search no longer exists.")).toBeHidden();
+  await expect(page.getByText("An item type in this search no longer exists.")).toBeHidden();
   await page.goto("/search?q=zinc&entityTypeIds=gone");
-  await expect(page.getByText("No Items Found")).toBeVisible();
+  await expect(page.getByText("No items found")).toBeVisible();
 });

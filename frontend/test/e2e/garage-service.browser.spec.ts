@@ -176,7 +176,7 @@ test("reads historical receipt amounts with collection precision and safely undo
   const trigger = page.getByRole("button", { name: "Service details" });
   const details = page.getByRole("dialog", { name: "Service book inspection" });
   await trigger.click();
-  await expect(details.getByText("December 2025", { exact: true })).toBeVisible();
+  await expect(details.getByText("Dec 2025", { exact: true })).toBeVisible();
   await expect(details.getByText("$12.50", { exact: true })).toBeVisible();
   await details.getByRole("button", { name: "Close", exact: true }).click();
 
@@ -189,7 +189,7 @@ test("reads historical receipt amounts with collection precision and safely undo
   await trigger.click();
   await expect(details.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await details.getByRole("button", { name: "Service history", exact: true }).click();
-  await expect(details.getByText("December 2025")).toBeVisible();
+  await expect(details.getByText("Dec 2025")).toBeVisible();
   await details.getByRole("button", { name: "Back to service visit" }).click();
   const undo = details.getByRole("button", { name: "Undo reconciliation" });
   await undo.click();
@@ -200,7 +200,7 @@ test("reads historical receipt amounts with collection precision and safely undo
   await confirm.getByRole("button", { name: "Undo reconciliation", exact: true }).click();
   await expect(details).toHaveCount(0);
   await trigger.click();
-  await expect(details.getByText("December 2025")).toBeVisible();
+  await expect(details.getByText("Dec 2025")).toBeVisible();
   await expect(details.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 
@@ -537,7 +537,7 @@ test.describe("installation pagination", () => {
     await setSessionCookies(page, session);
     await page.goto(`/garage/${host.id}?tab=equipment`);
     await expect(page.getByRole("link", { name: "Later-page fitted component" })).toBeVisible();
-    await page.getByRole("tab", { name: "Service", exact: true }).click();
+    await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
     await addService(page, "Log service visit");
     await page.getByRole("button", { name: "Add operation" }).click();
     await choose(page.getByRole("combobox", { name: "Operation", exact: true }), "vehicle.inspect");
@@ -653,7 +653,11 @@ test("corrects a fit and shows confirmed mounted distance through today", async 
   await expect(page).toHaveURL(`/item/${part}?tab=equipment`);
   await page.getByRole("button", { name: "Confirmed mounted usage", exact: true }).click();
   await expect(page.getByText("300 mi", { exact: false })).toBeVisible();
-  await expect(page.getByText(`Through ${today}`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`Through ${new Date(today + "T12:00").toLocaleDateString("en-US", { dateStyle: "medium" })}`, {
+      exact: true,
+    })
+  ).toBeVisible();
 });
 
 test("attributes backdated work to a transferred part on the original host", async ({ page, request }) => {
@@ -740,7 +744,7 @@ test("logs a detailed visit on a phone and opens the same visit from Maintenance
   await page.goto(`/garage/${item.id}?tab=service`);
 
   // Only mounted panels need to reconcile a committed service visit.
-  for (const name of ["Usage", "Equipment", "Issues", "Service"]) {
+  for (const name of ["Usage", "Equipment", "Issues", "Maintenance"]) {
     await page.getByRole("tab", { name, exact: true }).click();
     await expect(page.getByRole("tabpanel", { name, exact: true })).toBeVisible();
   }
@@ -1066,7 +1070,7 @@ test("edits allocated operations and retains visit links when correcting the inv
   // Keeping a linked reading while changing its date must be explicitly refused.
   await readingAllocation.getByLabel("Completed date").fill("2025-12-02");
   await page.getByRole("button", { name: "Save service record", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Uncheck Keep the linked reading" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Clear “Keep the linked reading”" })).toBeVisible();
   await keepReading.uncheck();
   const unlinkSave = page.waitForResponse(
     response => response.url().endsWith(invoicePath) && response.request().method() === "PUT"
@@ -1742,17 +1746,17 @@ test("opens one legacy Maintenance editor for an item with children and refreshe
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialogs = page.locator('[role="dialog"][data-state="open"]');
   await expect(dialogs).toHaveCount(1);
-  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
-  await expect(dialog.getByLabel("Entry Name")).toHaveValue("Legacy scheduled work");
-  await dialog.getByLabel("Entry Name").fill("Edited once");
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit entry" });
+  await expect(dialog.getByLabel("Entry name")).toHaveValue("Legacy scheduled work");
+  await dialog.getByLabel("Entry name").fill("Edited once");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialogs).toHaveCount(0);
   await expect(page.getByText("Edited once", { exact: true })).toBeVisible();
   await page.goto("/maintenance");
   await expect(page.getByText("Edited once", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(dialogs).toHaveCount(1);
-  await expect(dialog.getByLabel("Entry Name")).toHaveValue("Edited once");
+  await expect(dialog.getByLabel("Entry name")).toHaveValue("Edited once");
 });
 
 // Keep the network-only and cached fixtures under Playwright route control.

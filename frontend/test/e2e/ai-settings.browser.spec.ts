@@ -258,7 +258,7 @@ test("members see index progress without owner controls", async ({ page }) => {
     });
   });
   await page.goto("/collection/tools");
-  await expect(page.getByText("Vector embedding progress").first()).toBeVisible();
+  await expect(page.getByText("Search index progress").first()).toBeVisible();
   await expect(page.getByText("Open AI settings", { exact: true })).toHaveCount(0);
   await expect(page.locator("[data-ai-entry]")).toHaveCount(0);
   expect(adminReads).toBe(0);

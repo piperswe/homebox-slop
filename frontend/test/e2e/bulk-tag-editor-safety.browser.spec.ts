@@ -45,13 +45,13 @@ async function fixture(page: Page) {
   };
   await page.goto("/search?q=Bulk%20tag%20fixture");
   await page.getByRole("button", { name: "Card", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Select Card" })).toHaveCount(2);
+  await expect(page.getByRole("checkbox", { name: "Select card" })).toHaveCount(2);
   const bar = page.getByRole("region", { name: "Selected items" });
-  await page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select All" }).click();
+  await page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select all" }).click();
   await expect(bar).toContainText("2 selected");
   const open = async () => {
     await bar.getByRole("button", { name: "Tag", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Change Item Details" });
+    const dialog = page.getByRole("dialog", { name: "Change item details" });
     await expect(dialog).toBeVisible();
     return dialog;
   };
@@ -61,8 +61,8 @@ async function fixture(page: Page) {
 test("full catalog blocks duplicate and remove creation, retains hierarchy and new tag chips", async ({ page }) => {
   const f = await fixture(page);
   const dialog = await f.open();
-  const add = dialog.getByRole("combobox", { name: "Add Tags" });
-  const remove = dialog.getByRole("combobox", { name: "Remove Tags" });
+  const add = dialog.getByRole("combobox", { name: "Add tags" });
+  const remove = dialog.getByRole("combobox", { name: "Remove tags" });
   const tagPosts: string[] = [];
   page.on("request", req => {
     if (req.method() === "POST" && new URL(req.url()).pathname === "/api/v1/tags")
@@ -94,10 +94,10 @@ test("full catalog blocks duplicate and remove creation, retains hierarchy and n
   });
   try {
     await add.fill("New synthetic fixture");
-    await page.getByRole("option", { name: "Create New synthetic fixture", exact: true }).click();
+    await page.getByRole("option", { name: "Add New synthetic fixture", exact: true }).click();
     await expect(dialog.getByText("New synthetic fixture", { exact: true })).toBeVisible();
     await add.fill("New synthetic fixture");
-    await expect(page.getByRole("option", { name: "Create New synthetic fixture", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "Add New synthetic fixture", exact: true })).toHaveCount(0);
     expect(tagPosts).toEqual(["New synthetic fixture"]);
   } finally {
     release.resolve();
@@ -105,7 +105,7 @@ test("full catalog blocks duplicate and remove creation, retains hierarchy and n
   await page.keyboard.press("Escape");
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Tags Changed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tags changed", { exact: true })).toBeVisible();
   const catalog = await (await page.request.get("/api/v1/tags")).json();
   const newId = catalog.find((tag: { name: string }) => tag.name === "New synthetic fixture").id as string;
   expect(await f.readTags(f.first)).toEqual([f.parent, f.nested, newId].sort());
@@ -133,16 +133,16 @@ test("remove choices and save use live membership, preserving unrelated changes 
     }
   );
   const dialog = await f.open();
-  const remove = dialog.getByRole("combobox", { name: "Remove Tags" });
+  const remove = dialog.getByRole("combobox", { name: "Remove tags" });
   await remove.fill("Added since listing");
   await page.getByRole("option", { name: "Added since listing", exact: true }).click();
-  const add = dialog.getByRole("combobox", { name: "Add Tags" });
+  const add = dialog.getByRole("combobox", { name: "Add tags" });
   await add.fill("Add this fixture");
   await page.getByRole("option", { name: "Add this fixture", exact: true }).click();
   await page.keyboard.press("Escape");
   await f.writeTags(f.first, [f.parent, f.nested, f.stale, f.unrelated]);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Tags Changed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tags changed", { exact: true })).toBeVisible();
   expect(liveReads).toBeGreaterThanOrEqual(4);
   expect(cacheReads).toBe(0);
   expect(await f.readTags(f.first)).toEqual([f.parent, f.nested, f.unrelated, f.add].sort());
@@ -152,7 +152,7 @@ test("remove choices and save use live membership, preserving unrelated changes 
 test("a live detail failure on save preserves the failed target and reports partial success", async ({ page }) => {
   const f = await fixture(page);
   const dialog = await f.open();
-  const picker = dialog.getByRole("combobox", { name: "Add Tags" });
+  const picker = dialog.getByRole("combobox", { name: "Add tags" });
   await picker.fill("Add this fixture");
   await page.getByRole("option", { name: "Add this fixture", exact: true }).click();
   await page.keyboard.press("Escape");
@@ -183,11 +183,11 @@ test("tag choices wait for the live catalog and update when the store changes wh
     await requested.promise;
     await expect(dialog.getByRole("status")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-    await expect(dialog.getByRole("combobox", { name: "Add Tags" })).toHaveCount(0);
+    await expect(dialog.getByRole("combobox", { name: "Add tags" })).toHaveCount(0);
   } finally {
     release.resolve();
   }
-  const add = dialog.getByRole("combobox", { name: "Add Tags" });
+  const add = dialog.getByRole("combobox", { name: "Add tags" });
   await expect(add).toBeVisible();
   await f.createTag("External while open fixture");
   await add.fill("External while open fixture");

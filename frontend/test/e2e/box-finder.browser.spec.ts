@@ -430,7 +430,7 @@ test("every control can be reached on a phone held sideways", async ({ page }) =
   };
   await page.goto(`/box-finder?item=${itemId}`);
   await expect(main.locator("[aria-pressed]")).toHaveCount(2);
-  for (const name of ["Feedback settings", "Switch Camera"]) await reach(name);
+  for (const name of ["Feedback settings", "Switch camera"]) await reach(name);
   for (const option of await main.locator("[aria-pressed]").all()) {
     await option.scrollIntoViewIfNeeded();
     await option.click({ trial: true });
@@ -448,7 +448,7 @@ test("every control can be reached on a phone held sideways", async ({ page }) =
 
   await page.route(`**/api/v1/entities/${locationId}**`, route => route.abort("failed"));
   await page.goto(`/box-finder?location=${locationId}`);
-  for (const name of ["Retry", "Switch Camera"]) await reach(name);
+  for (const name of ["Retry", "Switch camera"]) await reach(name);
 });
 
 test("the picture and its controls fit below the header, also for those who chose the legacy one", async ({ page }) => {
@@ -465,8 +465,8 @@ test("the picture and its controls fit below the header, also for those who chos
   await page.goto("/home");
   // The standard header, with its search box, makes way for the legacy one.
   await expect(page.getByRole("main").locator("header[data-no-pull-refresh]")).toBeHidden();
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Box Finder" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Box Finder" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Box finder" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Box finder" })).toBeVisible();
   for (const width of [1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const video = (await page.locator("main video").boundingBox())!;
@@ -546,7 +546,7 @@ test("rejects an invalid URL and accepts a canonical asset submitted by the pick
   await show(page, "000-123");
   await expect(page.getByTestId("box-finder-status")).toContainText("Found", { timeout: 15_000 });
   await expect(page.getByRole("button", { name: /contents/i })).toHaveCount(0);
-  await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
+  await expect(page.getByText("No contents recorded.")).toHaveCount(0);
 });
 
 test("preserves exact asset IDs above the JavaScript safe integer range", async ({ page }) => {
@@ -574,7 +574,7 @@ test("matches a failed location lookup by ID and never presents unknown contents
   await expect(page.getByTestId("box-finder-status")).toContainText(`Found ${locationId}`, { timeout: 15_000 });
   await expect(page.getByRole("alert")).toContainText("Could not load the target");
   await expect(page.getByRole("button", { name: /contents/i })).toHaveCount(0);
-  await expect(page.getByText("Nothing is recorded in this container.")).toHaveCount(0);
+  await expect(page.getByText("No contents recorded.")).toHaveCount(0);
 });
 
 test("shows actual empty contents for an uppercase location ID and closes from header focus", async ({ page }) => {
@@ -596,7 +596,7 @@ test("shows actual empty contents for an uppercase location ID and closes from h
   await expect(page.getByTestId("box-finder-target")).toContainText("Empty Finder shelf");
   await expect(page.getByTestId("box-finder-status")).toContainText("Pan the camera");
   await show(page, `${new URL(page.url()).origin}/location/${id}`);
-  const empty = page.getByText("Nothing is recorded in this container.");
+  const empty = page.getByText("No contents recorded.");
   await expect(empty).toBeVisible({ timeout: 15_000 });
   const back = page.getByRole("link", { name: "Back to Location", exact: true });
   await back.focus();

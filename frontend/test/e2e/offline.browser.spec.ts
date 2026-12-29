@@ -314,7 +314,7 @@ test("browses cached data read-only while the server is out of reach", async ({ 
     }
     await page.goto(`${origin}/item/${itemId}`);
     await expect(banner).toBeVisible();
-    const create = page.getByRole("button", { name: "Create", exact: true });
+    const create = page.getByRole("button", { name: "Add", exact: true });
     await expect(create).toHaveAttribute("aria-disabled", "true");
     await create.click({ force: true });
     await expect(page.getByText("HomeBox is read-only while offline").first()).toBeVisible();

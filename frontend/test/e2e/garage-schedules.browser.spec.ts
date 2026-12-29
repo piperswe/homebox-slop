@@ -77,7 +77,7 @@ test("aborts a pending schedule delete when the collection changes", async ({ pa
   try {
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete service plan" }).click();
     await deleting.promise;
-    const picker = page.getByRole("combobox", { name: "Select Collection" });
+    const picker = page.getByRole("combobox", { name: "Select collection" });
     await picker.click();
     await page.getByRole("option", { name: otherName }).click();
     await canceled;
@@ -271,7 +271,7 @@ test("previews the exact new or edited rule despite duplicate names and discards
   const storedRuleRow = panel
     .locator("li")
     .filter({ hasText: "Duplicate inspection" })
-    .filter({ has: page.getByRole("button", { name: "Rule revisions", exact: true }) });
+    .filter({ has: page.getByRole("button", { name: "Earlier versions of this rule", exact: true }) });
   await storedRuleRow.getByRole("button", { name: "Edit", exact: true }).click();
   await panel.getByLabel("Name", { exact: true }).fill("Renamed inspection");
   await panel.getByRole("button", { name: "Preview rule" }).click();
@@ -337,11 +337,11 @@ test("does not reopen a closed revision history or mix pending rule responses", 
   const first = panel
     .locator("li")
     .filter({ hasText: "First revision rule" })
-    .getByRole("button", { name: "Rule revisions" });
+    .getByRole("button", { name: "Earlier versions of this rule" });
   const second = panel
     .locator("li")
     .filter({ hasText: "Second revision rule" })
-    .getByRole("button", { name: "Rule revisions" });
+    .getByRole("button", { name: "Earlier versions of this rule" });
   const pending = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const finished = Promise.withResolvers<void>();
@@ -365,7 +365,9 @@ test("does not reopen a closed revision history or mix pending rule responses", 
   await pending.promise;
   try {
     await second.click();
-    await expect(panel.getByRole("heading", { name: "Second revision rule · Rule revisions" })).toBeVisible();
+    await expect(
+      panel.getByRole("heading", { name: "Second revision rule · Earlier versions of this rule" })
+    ).toBeVisible();
     await panel.getByRole("button", { name: "Close", exact: true }).click();
   } finally {
     release.resolve();
@@ -373,7 +375,7 @@ test("does not reopen a closed revision history or mix pending rule responses", 
   await finished.promise;
   // Allow the released HTTP response and its resulting Vue render to settle.
   await page.waitForTimeout(200);
-  await expect(panel.getByRole("heading", { name: /Rule revisions/ })).toHaveCount(0);
+  await expect(panel.getByRole("heading", { name: /Earlier versions of this rule/ })).toHaveCount(0);
 });
 
 test("blocks a duplicate revision-page request and preserves the revision sequence", async ({ page, request }) => {
@@ -418,7 +420,7 @@ test("blocks a duplicate revision-page request and preserves the revision sequen
   await page.goto(`/garage/${itemId}?tab=service`);
   const panel = page.getByTestId("service-schedules");
   await openServiceSetup(page);
-  await panel.getByRole("button", { name: "Rule revisions" }).click();
+  await panel.getByRole("button", { name: "Earlier versions of this rule" }).click();
   const more = panel.getByRole("button", { name: "Load more", exact: true });
   await more.click();
   await pending.promise;
@@ -431,7 +433,7 @@ test("blocks a duplicate revision-page request and preserves the revision sequen
   }
   await expect(more).toHaveCount(0);
   const revisionList = panel
-    .getByRole("heading", { name: "Paged inspection revised · Rule revisions" })
+    .getByRole("heading", { name: "Paged inspection revised · Earlier versions of this rule" })
     .locator("..")
     .locator("ul > li");
   await expect(revisionList).toHaveCount(2);
@@ -760,7 +762,7 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Observation date").fill("2025-12-20");
     await usage.getByLabel("Value shown on the counter").fill("13500");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    await page.getByRole("tab", { name: "Service", exact: true }).click();
+    await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
     await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
     await expect(panel.getByText("-500 mi", { exact: true })).toBeVisible();
     await expect(panel.getByText("Projected threshold date", { exact: true })).toHaveCount(0);
@@ -774,14 +776,14 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Value shown on the counter").fill("12500");
     await usage.getByLabel("Reason for correction").fill("Checked the original reading");
     await usage.getByRole("button", { name: "Review change" }).click();
-    await page.getByRole("tab", { name: "Service", exact: true }).click();
+    await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
     await expect(panel.getByText("Overdue", { exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    await page.getByRole("tab", { name: "Service", exact: true }).click();
+    await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
     await expect(panel.getByRole("paragraph").getByText("Upcoming", { exact: true })).toBeVisible();
     await expect(panel.getByText("500 mi", { exact: true })).toBeVisible();
-    await expect(panel.getByText("2026-02-08", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Feb 8, 2026", { exact: true })).toBeVisible();
 
     // The history shows a visit's reading as it is corrected on the other tab.
     const oilChange = page.getByTestId("service-history").locator("ol > li").filter({ hasText: "Oil change with" });
@@ -800,7 +802,7 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
       await usage.getByLabel("Reason for correction").fill(reason);
       await usage.getByRole("button", { name: "Review change" }).click();
       await usage.getByRole("button", { name: "Save", exact: true }).click();
-      await page.getByRole("tab", { name: "Service", exact: true }).click();
+      await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
       await expect(oilChange).toContainText(value === "8100" ? "8,100 mi" : "8,000 mi");
       await page.getByRole("tab", { name: "Usage", exact: true }).click();
     }
@@ -808,16 +810,16 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await usage.getByLabel("Meter name").fill("Renamed schedule odometer");
     await usage.getByLabel("Expected annual use", { exact: false }).fill("7300");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    await page.getByRole("tab", { name: "Service", exact: true }).click();
+    await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
     await expect(choices).toHaveText("Renamed schedule odometer");
     await expect(choices).toHaveAttribute("data-value", meter.id);
-    await expect(panel.getByText("2026-01-14", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Jan 14, 2026", { exact: true })).toBeVisible();
 
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
     await usage.getByRole("button", { name: "Add meter" }).click();
     await usage.getByLabel("Meter name").fill("Additional service meter");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
-    await page.getByRole("tab", { name: "Service", exact: true }).click();
+    await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
     await expect.poll(() => offered(choices, "label")).toContain("Additional service meter");
     await expect(choices).toHaveAttribute("data-value", meter.id);
     await expect(draft).toHaveValue("Unsaved interval draft");

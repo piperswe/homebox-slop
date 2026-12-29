@@ -5,7 +5,7 @@ import { choose } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 async function saveCableProfile(page: Page) {
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Specifications" })).toHaveAttribute("aria-selected", "true");
 }
 async function cableTab(page: Page, name: string) {
@@ -60,9 +60,9 @@ test("group reads and writes omit the retired presentation switch", async ({ pag
 test("Cable Library clears a cancelled search when switching to a disabled collection", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  const save = page.getByRole("button", { name: "Update Group" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   await save.click();
   expect((await updated).ok()).toBeTruthy();
   await expect(save).toBeEnabled();
@@ -81,7 +81,7 @@ test("Cable Library clears a cancelled search when switching to a disabled colle
     await page.goto("/cables");
     await expect(page.getByText("Searching…", { exact: true })).toBeVisible();
     await switchPreferredCollection(page, destination.id);
-    await expect(page.getByText("Cable Library is turned off for this collection.")).toBeVisible();
+    await expect(page.getByText("Cable library is turned off for this collection.")).toBeVisible();
     await expect(page.getByText("Searching…", { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -92,14 +92,14 @@ test("Cable Library clears a cancelled search when switching to a disabled colle
 test("Cable Library is opt-in and independent of Garage", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  const enabled = page.getByRole("checkbox", { name: "Enable Cable Library for this collection" });
+  const enabled = page.getByRole("checkbox", { name: "Turn on the cable library for this collection" });
   await expect(enabled).not.toBeChecked();
   for (const value of [true, false]) {
     await enabled.setChecked(value);
     const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-    await page.getByRole("button", { name: "Update Group" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     expect((await saved).ok()).toBeTruthy();
-    await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
     await page.reload();
     await expect(enabled).toBeChecked({ checked: value });
     await expect(page.getByRole("checkbox", { name: "Enable Garage for this collection" })).not.toBeChecked();
@@ -113,7 +113,7 @@ test("collection owners can opt into Garage and preserve settings across reloads
 
   const enabled = page.getByRole("checkbox", { name: "Enable Garage for this collection" });
   const paused = page.getByRole("checkbox", { name: "Pause Garage reminders" });
-  const zone = page.getByRole("textbox", { name: "Garage time zone (IANA)" });
+  const zone = page.getByRole("textbox", { name: "Garage time zone" });
   await expect(enabled).not.toBeChecked();
   await expect(paused).toBeChecked();
   await expect(zone).toHaveValue("");
@@ -122,7 +122,7 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await zone.fill("America/Chicago");
 
   const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await saved).ok()).toBeTruthy();
   await page.reload();
   await expect(enabled).toBeChecked();
@@ -148,13 +148,13 @@ test("changing collections invalidates an open restore confirmation", async ({ p
     await currency.fill("USD");
     await expect(currency).toHaveValue("USD");
     const picking = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: "Upload & Restore" }).click();
+    await page.getByRole("button", { name: "Upload and restore" }).click();
     await (
       await picking
     ).setFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: Buffer.from("fixture") });
     await expect(page.getByText(/Restore using USD/)).toBeVisible();
   };
-  const confirmRestore = page.getByRole("alertdialog").getByRole("button", { name: "Restore from Backup" });
+  const confirmRestore = page.getByRole("alertdialog").getByRole("button", { name: "Restore from backup" });
 
   await chooseArchive();
   const switched = page.waitForRequest(
@@ -205,7 +205,7 @@ test("changing collections discards the old settings save response", async ({ pa
   const isSave = (r: Request) => r.url().endsWith("/api/v1/groups") && r.method() === "PUT";
   const save = page.waitForRequest(isSave);
   const canceled = page.waitForEvent("requestfailed", { predicate: isSave });
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect(await (await save).headerValue("X-Tenant")).toBe(former);
 
   try {
@@ -255,11 +255,11 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), collectionId: id }));
   }, other.id);
   await page.getByRole("main").getByRole("link", { name: "Tools", exact: true }).click();
-  const wipe = page.getByRole("button", { name: "Wipe Inventory" });
+  const wipe = page.getByRole("button", { name: "Wipe inventory" });
   await wipe.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText(name);
-  await dialog.getByRole("button", { name: "Wipe Inventory" }).click();
+  await dialog.getByRole("button", { name: "Wipe inventory" }).click();
   await expect.poll(() => requests).toEqual([active]);
   await wipe.click();
   await expect(dialog).toBeVisible();
@@ -272,11 +272,11 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
   test.setTimeout(90_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined }));
   for (const name of ["USB-C harness", "Wire reel"]) {
     const created = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
@@ -407,11 +407,11 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   test.setTimeout(60_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   const create = async (name: string) => {
     const response = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
     expect(response.ok()).toBeTruthy();
@@ -425,7 +425,7 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
   await panel.getByText("Add cable profile").click();
   await panel.getByText("Connector not in the list?").click();
   await panel.getByLabel("Custom connector name").fill("Camera dock");
-  await panel.getByText("Create collection connector").click();
+  await panel.getByText("Add connector").click();
   await expect(panel.getByText("Camera dock added to the connector list.")).toBeVisible();
   const connectorA = panel.getByRole("combobox", { name: "Connector", exact: true }).first();
   await choose(connectorA, { label: "Camera dock" });
@@ -482,11 +482,11 @@ test("Cable Library round trips a proprietary connector and a modular tip", asyn
 test("Cable Library previews a mixed test and preserves correction history", async ({ page, browserName }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C test lead", quantity: 1 } });
   const { id } = await created.json();
   await page.goto(`/item/${id}#cable-profile`);
@@ -525,7 +525,7 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   await choose(wire.getByRole("combobox", { name: "Value", exact: true }), { label: "Yes" });
   await choose(wire.getByRole("combobox", { name: "Outcome" }), "pass");
   await panel.getByText("Preview test").click();
-  await expect(panel.getByText("Preview after submission")).toBeFocused();
+  await expect(panel.getByText("Preview before saving")).toBeFocused();
   // WebKit uses Option-Tab to include buttons in keyboard navigation.
   const nextControl = browserName === "webkit" ? "Alt+Tab" : "Tab";
   await page.keyboard.press(nextControl);
@@ -550,7 +550,7 @@ test("Cable Library previews a mixed test and preserves correction history", asy
   const other = await page.request.post("/api/v1/entities", { data: { name: "Unprofiled item", quantity: 1 } });
   const next = await other.json();
   await cableTab(page, "Overview");
-  const code = page.getByLabel("Asset ID or Homebox QR link");
+  const code = page.getByLabel("Asset ID or HomeBox QR link");
   await code.fill("https://foreign.invalid/item/" + next.id);
   await code.press("Enter");
   await expect(page.getByText("No unique single item found in this collection.")).toBeVisible();
@@ -570,11 +570,11 @@ test("Cable Library previews a mixed test and preserves correction history", asy
 test("Cable Library restores exact filters and keeps declarations separate from verification", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   const created = await page.request.post("/api/v1/entities", { data: { name: "Marker fixture", quantity: 1 } });
   const { id } = await created.json();
   const profile = await page.request.put(`/api/v1/entities/${id}/cable-profile`, {
@@ -670,11 +670,11 @@ test("Cable Library restores exact filters and keeps declarations separate from 
 test("Cable Library converts a pair and retains the chosen identity", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 
   const created = await page.request.post("/api/v1/entities", { data: { name: "USB-C pair", quantity: 1 } });
   const { id } = await created.json();
@@ -691,11 +691,11 @@ test("Cable Library converts a pair and retains the chosen identity", async ({ p
   await panel.getByText("Prepare units").click();
   await panel.getByLabel("Unit name").first().fill("Red cable");
   await panel.getByLabel("Unit name").last().fill("Black cable");
-  const originalAsset = panel.getByRole("radio", { name: "Keep original asset on unit 2" });
+  const originalAsset = panel.getByRole("radio", { name: "Keep the original item and asset ID on unit 2" });
   await originalAsset.check();
   expect((await originalAsset.boundingBox())!.width).toBeLessThanOrEqual(24);
   await panel.getByText("Preview batch").click();
-  await expect(panel.getByText(/Unit 2 · Original asset/)).toBeVisible();
+  await expect(panel.getByText(/Unit 2 · Original item/)).toBeVisible();
   await panel.getByText("Confirm batch").click();
   await expect(panel.getByText("Edit cable profile")).toBeVisible();
   await page.reload();
@@ -720,11 +720,11 @@ test("Cable Library finds a directional lead from a device port and records hist
   test.setTimeout(60_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Update Group" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 
   const create = async (name: string) => {
     const res = await page.request.post("/api/v1/entities", { data: { name, quantity: 1 } });
@@ -874,9 +874,9 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
   test.setTimeout(90_000);
   await registerOwner(page);
   await page.goto("/collection/settings");
-  await page.getByRole("checkbox", { name: "Enable Cable Library for this collection" }).check();
+  await page.getByRole("checkbox", { name: "Turn on the cable library for this collection" }).check();
   const updated = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
-  await page.getByRole("button", { name: "Update Group" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   expect((await updated).ok()).toBeTruthy();
   const created = await page.request.post("/api/v1/entities", { data: { name: "Theme fixture cable", quantity: 1 } });
   expect(created.ok()).toBeTruthy();
@@ -915,7 +915,7 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
       await expect(page.getByRole("heading", { name: "1 result" })).toBeVisible();
       await expect(page.getByRole("link", { name: /Theme fixture cable/ })).toBeVisible();
       await expectCableBoundary(page.getByRole("button", { name: "Download this page as summary CSV" }));
-      const scanner = page.getByLabel("Asset ID or Homebox QR link");
+      const scanner = page.getByLabel("Asset ID or HomeBox QR link");
       const scan = page.getByRole("button", { name: "Scan next item" });
       const description = page.getByLabel("Describe a cable");
       await expectCableBoundary(scanner);
@@ -966,10 +966,10 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
 test("collection settings reset the zone, use saved contact values and keep pending drafts", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  const zone = page.getByRole("textbox", { name: "Garage time zone (IANA)" });
+  const zone = page.getByRole("textbox", { name: "Garage time zone" });
   const message = page.getByPlaceholder(/Thanks for scanning!/);
   const details = page.getByPlaceholder("Email address, phone number…");
-  const button = page.getByRole("button", { name: "Update Group" });
+  const button = page.getByRole("button", { name: "Save", exact: true });
   const saved = () => page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   const save = async () => {
     const response = saved();
@@ -1057,7 +1057,7 @@ test("entity type location conversions discard hidden templates and keep literal
   await page.goto("/collection/entity-types");
   const card = page.getByText("global.welcome", { exact: true }).locator("../../..");
   await expect(card).toBeVisible();
-  const toggle = page.getByRole("checkbox", { name: "Is a container / location type" });
+  const toggle = page.getByRole("checkbox", { name: "This is a type of location" });
   const readType = async (typeId: string) => {
     const list = await page.request.get("/api/v1/entity-types");
     expect(list.ok()).toBeTruthy();
@@ -1066,7 +1066,7 @@ test("entity type location conversions discard hidden templates and keep literal
   await expect.poll(async () => (await readType(id)).defaultTemplateId).toBe(template.id);
   await card.getByRole("button", { name: "Edit", exact: true }).click();
   await toggle.check();
-  await page.getByRole("dialog").getByRole("button", { name: "Update", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Convert to location type" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   expect(await readType(id)).toMatchObject({ isLocation: true });
@@ -1074,13 +1074,13 @@ test("entity type location conversions discard hidden templates and keep literal
 
   await card.getByRole("button", { name: "Edit", exact: true }).click();
   await toggle.uncheck();
-  await page.getByRole("dialog").getByRole("button", { name: "Update", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   expect(await readType(id)).toMatchObject({ isLocation: false });
   expect((await readType(id)).defaultTemplateId).toBeUndefined();
 
-  await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-  const create = page.getByRole("dialog", { name: "Create Entity Type" });
+  await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
+  const create = page.getByRole("dialog", { name: "Add item type" });
   await create.getByRole("textbox", { name: /^Name(?: |$)/ }).fill("menu.home");
   await create.getByRole("combobox", { name: "Template (Optional)" }).click();
   await page.getByRole("option", { name: template.name }).click();
@@ -1088,7 +1088,7 @@ test("entity type location conversions discard hidden templates and keep literal
   const response = page.waitForResponse(
     result => result.request().method() === "POST" && result.url().endsWith("/entity-types")
   );
-  await create.getByRole("button", { name: "Create", exact: true }).click();
+  await create.getByRole("button", { name: "Add", exact: true }).click();
   const created = await response;
   expect(created.ok()).toBeTruthy();
   expect(created.request().postDataJSON()).not.toHaveProperty("defaultTemplateId");
@@ -1098,10 +1098,10 @@ test("entity type location conversions discard hidden templates and keep literal
 test("entity-type submission is single-flight and a refresh retry leaves a reopened form intact", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/entity-types");
-  const open = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
-  const dialog = page.getByRole("dialog", { name: "Create Entity Type" });
+  const open = page.getByRole("main").getByRole("button", { name: "Add", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Add item type" });
   const name = dialog.getByRole("textbox", { name: /^Name(?: |$)/ });
-  const save = dialog.getByRole("button", { name: "Create", exact: true });
+  const save = dialog.getByRole("button", { name: "Add", exact: true });
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   let writes = 0;
@@ -1135,7 +1135,7 @@ test("entity-type submission is single-flight and a refresh retry leaves a reope
     await open.click();
     await name.fill("Independent newer draft");
     release.resolve();
-    await expect(page.getByText("Could not refresh entity types.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Could not refresh the item types.", { exact: true })).toBeVisible();
     await expect(dialog).toBeVisible();
     await expect(name).toHaveValue("Independent newer draft");
     expect(writes).toBe(1);
@@ -1269,7 +1269,7 @@ test("a collection feature response cannot enable Garage after switching collect
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBe(group.id);
 
   const selectCollection = async (name: string) => {
-    await page.getByRole("combobox", { name: "Select Collection" }).click();
+    await page.getByRole("combobox", { name: "Select collection" }).click();
     await Promise.all([page.waitForNavigation(), page.getByRole("option", { name, exact: true }).click()]);
   };
   const held = Promise.withResolvers<void>();
