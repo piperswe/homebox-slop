@@ -23,6 +23,8 @@ frontend/components/Collection/Selector.vue
   s_116e6ad612fba9::t_4278113f227432 17-20
   s_116e6ad612fba9::t_6190f8b112be5a 62-64,142
   s_116e6ad612fba9::t_9985cfd0d8cd76 40-42,66,106,137-141
+frontend/locales/en.json
+  s_116e6ad612fba9::t_8a68d82e62876b 460-496,1929-1931,3750-3755
 ---
 {
   "schema_version": "authorship/3.0.0",
