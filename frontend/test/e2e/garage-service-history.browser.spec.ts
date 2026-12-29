@@ -921,8 +921,10 @@ test.describe("bookings", () => {
     await expect(bookings.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
     await expect(upcomingOf(page).getByText("No tasks planned.")).toHaveCount(0);
     await expect(page.getByTestId("service-history-stats")).toHaveCount(0);
+    const retry = page.getByRole("button", { name: "Retry", exact: true });
+    await expect(retry).toBeEnabled();
     fail = false;
-    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await retry.click();
     await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
     await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toHaveCount(1);
   });
