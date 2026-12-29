@@ -36,5 +36,21 @@ it("formats dates in one place", () => {
 // Write money with <Currency>, fmtMoney or fmtMinorMoney. They print a dash for an amount that is not known.
 it("formats money in one place", () => {
   expect(uses(/style: "currency"/g)).toEqual({ "lib/money.ts": 2 });
-  expect(uses(/(?::amount="|[mM]oney\()[^"\n)]*(?:\?\?|\|\|) 0\b/g)).toEqual({});
+  expect(uses(/(?::amount="|[mM]oney\()[^",\n)]*(?:\?\?|\|\|) 0\b/g)).toEqual({});
+});
+
+// Join the names of a place or tag with joinPath. A chevron icon is no separator either; <BreadcrumbSeparator> is.
+it("writes paths in one way", () => {
+  expect(uses(/" > "|" » "|" › "/g)).toEqual({});
+  // Not places: choices, sizes, limits, connectors and pages. The Value page's CSV keeps its old separator.
+  expect(uses(/\.join\(" \/ "\)/g)).toEqual({
+    "components/Garage/SchedulePanel.vue": 2,
+    "components/Garage/WheelsPanel.vue": 1,
+    "components/Item/CablePanel.vue": 1,
+    "lib/cable-transfer.ts": 1,
+    "lib/garage-catalog.ts": 1,
+    "lib/value/model.ts": 1,
+    "pages/cables.vue": 1,
+    "pages/collection/index/ai.vue": 1,
+  });
 });

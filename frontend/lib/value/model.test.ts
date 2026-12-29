@@ -119,6 +119,7 @@ describe("filterItems", () => {
   test("search covers name, location path, tags and ancestor tags", () => {
     expect(names({ q: "drIll" })).toEqual(["Drill"]);
     expect(names({ q: "home / office" })).toEqual(["Gift"]);
+    expect(names({ q: "home > office" })).toEqual(["Gift"]);
     expect(names({ q: "spares" })).toEqual(["Truck"]);
     expect(names({ q: "automotive" })).toEqual(["Truck", "Drill", "Jack"]);
   });
@@ -251,7 +252,7 @@ describe("groupByLocation", () => {
       // None of its items has a known value, which is not the same as being worth nothing.
       ["", null, 1, false, false],
     ]);
-    expect(groups[1]!.label).toBe("Home / Garage");
+    expect(groups[1]!.label).toBe("Home > Garage");
   });
 
   test("a root without places in it is a whole location", () => {

@@ -80,6 +80,7 @@
   import { useI18n } from "vue-i18n";
   import { ComboboxAnchor, ComboboxContent, ComboboxInput, ComboboxPortal, ComboboxRoot } from "reka-ui";
   import { computed, onScopeDispose, ref, watch } from "vue";
+  import { joinPath } from "~/lib/path";
   import { utf8Length } from "~/lib/utils";
   import fuzzysort from "fuzzysort";
   import { toast } from "@/components/ui/sonner";
@@ -187,7 +188,7 @@
       currentId = parent.parentId;
     }
 
-    return ancestors.length > 0 ? ancestors.join(" > ") : "";
+    return joinPath(ancestors);
   };
 
   const nameExists = (name: string) =>

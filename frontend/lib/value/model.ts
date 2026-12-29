@@ -1,5 +1,6 @@
 // Filtering and totals for the Value page. No Vue or network code in here.
 import { neutralizeCsvCell } from "../csv";
+import { joinPath } from "../path";
 import { knownSum } from "./sum";
 import type { ValueItem, ValueLocation, ValueReport, ValueTag } from "../api/types/data-contracts";
 
@@ -39,13 +40,13 @@ export type Index = {
   /** Root first. */
   locationChain: (id: string | null | undefined) => string[];
   locationPath: (id: string | null | undefined) => string;
+  /** The names of that path, for text that is not for the screen. */
+  locationNames: (id: string | null | undefined) => string[];
   /** The tag first, then its ancestors. */
   tagChain: (id: string) => string[];
   /** Locations that have others in them. */
   parentLocations: Set<string>;
 };
-
-const delimiter = " / ";
 
 // A node whose parent is missing is a root, and a cycle stops where it repeats.
 function chain(map: Map<string, { parentId?: string | null }>, id: string | null | undefined): string[] {
@@ -67,6 +68,7 @@ export function buildIndex(report: ValueReport): Index {
   const locations = new Map(report.locations.map(l => [l.id, l]));
   const tags = new Map(report.tags.map(t => [t.id, t]));
   const locationChain = (id: string | null | undefined) => chain(locations, id).reverse();
+  const locationNames = (id: string | null | undefined) => locationChain(id).map(l => locations.get(l)!.name);
   const tagChain = (id: string) => chain(tags, id);
 
   return {
@@ -74,10 +76,8 @@ export function buildIndex(report: ValueReport): Index {
     locations,
     tags,
     locationChain,
-    locationPath: id =>
-      locationChain(id)
-        .map(l => locations.get(l)!.name)
-        .join(delimiter),
+    locationPath: id => joinPath(locationNames(id)),
+    locationNames,
     tagChain,
     parentLocations: new Set(report.locations.flatMap(l => (l.parentId ? [l.parentId] : []))),
   };
@@ -91,12 +91,15 @@ export const isCurrentReport = (report: ValueReport) =>
   report.items.every(item => item.valueSource !== undefined) &&
   report.history.every(point => point.basis !== undefined);
 
+// The exported file keeps the separator it always had, because other programs read it.
+const csvPath = (index: Index, id: string | null | undefined) => index.locationNames(id).join(" / ");
+
 const hasValue = <T extends Pick<ValueItem, "value">>(item: T): item is T & { value: number } =>
   typeof item.value === "number";
 
 function searchText(index: Index, item: ValueItem): string {
   const tagNames = item.tagIds.flatMap(t => index.tagChain(t).map(a => index.tags.get(a)!.name));
-  return [item.name, index.locationPath(item.locationId), ...tagNames].join(" ").toLowerCase();
+  return [item.name, index.locationPath(item.locationId), csvPath(index, item.locationId), ...tagNames].join(" ").toLowerCase();
 }
 
 function compare(sort: Filters["sort"]): (a: SortableValue, b: SortableValue) => number {
@@ -263,7 +266,7 @@ export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string
     ["Name", "Location", "Tags", "Quantity", "Value", "As of", "Homebox link", "Value source"],
     ...items.map(item => [
       neutralizeCsvCell(item.name),
-      neutralizeCsvCell(index.locationPath(item.locationId)),
+      neutralizeCsvCell(csvPath(index, item.locationId)),
       neutralizeCsvCell(item.tagIds.map(t => index.tags.get(t)?.name ?? "").join("; ")),
       String(item.quantity),
       String(item.value ?? ""),
