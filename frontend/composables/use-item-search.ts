@@ -43,6 +43,7 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       const { data, error, fromCache } = await client.items.getAll(
         {
           q: searchQuery,
+          pageSize: 50,
           parentIds: locIds,
           tags: tagIds,
           includeArchived: includeArchived.value,

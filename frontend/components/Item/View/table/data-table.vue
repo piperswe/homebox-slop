@@ -19,6 +19,7 @@
   import MdiArrowUp from "~icons/mdi/arrow-up";
   import Checkbox from "~/components/ui/checkbox/Checkbox.vue";
   import Label from "~/components/ui/label/Label.vue";
+  import type { SelectionItem } from "~/lib/item-selection";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
   import TableView from "./table-view.vue";
@@ -73,7 +74,7 @@
   const rowSelection = ref<Record<string, boolean>>({});
   // A complete matching snapshot, retained while the user selects/deselects
   // individual rows. rowSelection includes IDs from every matching page.
-  const allMatching = shallowRef<EntitySummary[] | null>(null);
+  const allMatching = shallowRef<SelectionItem[] | null>(null);
   const selectingAll = ref(false);
   const expanded = ref<ExpandedState>({});
   const pagination = ref({
@@ -106,6 +107,7 @@
     getRowId: row => row.id,
     meta: {
       allMatching: () => allMatching.value,
+      exportRows: async () => props.externalPagination?.fetchExportRows?.() ?? null,
       selectionPending: () => selectingAll.value || !!props.loading,
     } satisfies ItemTableMeta,
 
@@ -188,7 +190,7 @@
     const selection = rowSelection.value;
     const total = external.totalSize;
     selectingAll.value = true;
-    let items: EntitySummary[] | null;
+    let items: SelectionItem[] | null;
     try {
       items = await fetchAllMatching();
     } finally {
@@ -298,13 +300,17 @@
                   :model-value="table.getColumn(colId)?.getIsVisible()"
                   @update:model-value="toggleHeader(colId)"
                 />
-                <label class="text-sm" :for="colId"> {{ $t(`items.${camelToSnakeCase(colId)}`) }} </label>
+                <label class="text-sm" :for="colId">
+                  {{ $t(`items.${camelToSnakeCase(colId)}`) }}
+                </label>
               </div>
             </div>
           </div>
 
           <div v-if="!browse" class="flex flex-col gap-2">
-            <Label> {{ $t("components.item.view.table.rows_per_page") }} </Label>
+            <Label>
+              {{ $t("components.item.view.table.rows_per_page") }}
+            </Label>
             <Select :model-value="pagination.pageSize" @update:model-value="val => table.setPageSize(Number(val))">
               <SelectTrigger :aria-label="$t('components.item.view.table.rows_per_page')">
                 <SelectValue />
@@ -316,7 +322,9 @@
           </div>
 
           <div v-if="!browse" class="flex flex-col gap-2">
-            <Label class="text-sm"> {{ $t("components.item.view.table.quick_actions") }} </Label>
+            <Label class="text-sm">
+              {{ $t("components.item.view.table.quick_actions") }}
+            </Label>
             <Switch v-model="preferences.quickActions.enabled" />
           </div>
         </div>

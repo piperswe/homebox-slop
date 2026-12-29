@@ -35,7 +35,7 @@
     const current = ++request;
     const q = (event.target as HTMLInputElement).value;
     results.value = [];
-    const result = await api.items.getAll({ q, live: 1, isLocation: false });
+    const result = await api.items.getAll({ q, live: 1, isLocation: false, pageSize: 50 });
     if (current !== request || result.error) return;
     results.value = result.data.items.filter(i => i.id !== props.itemId && (!props.required || i.quantity === 1));
     for (const item of results.value) names[item.id] = item.name;
