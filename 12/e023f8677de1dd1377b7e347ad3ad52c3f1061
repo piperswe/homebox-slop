@@ -51,6 +51,7 @@ frontend/components/App/BackLink.vue
 frontend/components/Detail/ItemShell.vue
   s_116e6ad612fba9::t_0312af58e65275 14-15,98,152,181-195,257,1415-1417,1419,1423,1471-1472,1486-1487,1522,1528,1543-1544,1602-1605
   s_116e6ad612fba9::t_6190f8b112be5a 1473-1485,1488-1512,1514-1521,1523-1527,1529-1535,1537-1542,1545-1567,1569,1578-1587,1589-1590,1592-1601
+  s_116e6ad612fba9::t_f8fc0227f75ad3 1570-1577
 frontend/components/Detail/Status.vue
   s_116e6ad612fba9::t_26288acecd155d 2-3,5-10,12-23,27-34,37
 frontend/pages/location/[id]/index/edit.vue
