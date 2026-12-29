@@ -50,6 +50,9 @@
     }
   }
 
+  /** fmtDate has no text for a date before the year 1000. */
+  const dayText = (day: string) => fmtDate(day) || day;
+
   /** The date as precisely as it is known, and no more. */
   function evidenceDate({ precision, dateFrom, dateTo }: HistoricalService) {
     if (!dateFrom || precision === "unknown") return t("service_log.precisions.unknown");
@@ -60,7 +63,7 @@
         timeZone: "UTC",
       }).format(new Date(`${dateFrom}T00:00:00Z`));
     }
-    return dateTo && dateTo !== dateFrom ? `${fmtDate(dateFrom)} – ${fmtDate(dateTo)}` : fmtDate(dateFrom);
+    return dateTo && dateTo !== dateFrom ? `${dayText(dateFrom)} – ${dayText(dateTo)}` : dayText(dateFrom);
   }
 
   function reading(record: ServiceHistoryRecord) {
@@ -122,7 +125,7 @@
           </div>
           <p class="break-words text-sm text-muted-foreground">
             <span class="font-medium text-foreground">{{
-              record.evidence ? evidenceDate(record.evidence) : fmtDate(record.day)
+              record.evidence ? evidenceDate(record.evidence) : dayText(record.day)
             }}</span>
             <template v-for="fact in facts(record)" :key="fact"> · {{ fact }}</template>
           </p>

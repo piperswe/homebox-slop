@@ -259,7 +259,8 @@
       history.value = undefined;
       historyError.value = false;
       if (!result.data.enabled || result.data.projectionLimited) {
-        closeEditors();
+        // An event can still be shortened to get back within the limit.
+        if (!result.data.enabled || !contextDraft.value || !contextEditId.value) closeEditors();
         return true;
       }
       const results = await Promise.all([loadReferences(groupId, itemId, controller.signal), loadHistory(true)]);
@@ -879,23 +880,22 @@
     });
   }
 
-  function saveDecision(payload: Omit<ScheduleDecisionUpdate, "requestKey">) {
+  function saveDecision(payload: Omit<ScheduleDecisionUpdate, "requestKey">, subject?: string) {
     return saveOneShot(
       "decision",
       payload,
       (groupId, itemId, body, signal) => api.garage.applyScheduleDecision(groupId, itemId, body, signal),
-      mutableOccurrenceSlot("decision", payload.occurrence)
+      mutableOccurrenceSlot("decision", payload.occurrence),
+      subject
     );
   }
 
   function undoSkip(key: GarageServiceOccurrenceKey) {
     errorInSetup.value = false;
-    return saveDecision({
-      occurrence: key,
-      kind: GarageServiceDecisionKind.ServiceClear,
-      reason: "",
-      untilDate: "",
-    });
+    return saveDecision(
+      { occurrence: key, kind: GarageServiceDecisionKind.ServiceClear, reason: "", untilDate: "" },
+      key.revisionId
+    );
   }
 </script>
 

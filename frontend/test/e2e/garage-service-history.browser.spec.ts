@@ -744,6 +744,59 @@ test("keeps a new plan's draft when another plan is deleted", async ({ page, req
   await expect(name).toHaveValue("Unsaved plan");
 });
 
+test("keeps drafts while a skip is undone and while a plan is paused over the limit", async ({ page, request }) => {
+  const car = await vehicle(request);
+  const [plan] = await car.plan(["Yearly plan"]);
+  await car.rule(plan.id, "Annual inspection");
+  const { statuses, today } = await car.read(`${car.root}/schedules`);
+  await car.post("/schedules/decisions", { occurrence: statuses[0].occurrence, kind: "skip", reason: "Sold soon" });
+  await car.post("/schedules/events", { name: "Track weekend", kind: "track", date: today, timeZone: "UTC" });
+  let limited = false;
+  await page.route(
+    url => url.pathname === `${car.root}/schedules`,
+    async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      await route.fulfill({
+        response,
+        json: limited ? { ...json, projectionLimited: true, statuses: [], upcoming: [] } : json,
+      });
+    }
+  );
+  await open(page, car);
+  const setup = page.getByTestId("service-setup");
+  const name = setup.locator("form").getByLabel("Name", { exact: true });
+  await addService(page, "Add plan");
+  await name.fill("Unsaved plan");
+  const undo = page.getByRole("button", { name: /^Undo skip/ });
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(name).toHaveValue("Unsaved plan");
+
+  limited = true;
+  await page.reload();
+  await setup
+    .getByRole("listitem")
+    .filter({ hasText: "Track weekend" })
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+  await name.fill("Unsaved event");
+  const pause = setup.getByRole("button", { name: "Pause plan", exact: true });
+  await pause.click();
+  await expect(pause).toHaveCount(0);
+  await expect(name).toHaveValue("Unsaved event");
+});
+
+test("shows a date before the year 1000", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.visit({ title: "Old visit", date: "0999-06-01" });
+  await car.evidence({ title: "Old event", precision: "day", dateFrom: "0900-01-01", dateTo: "0900-01-01" });
+  await open(page, car);
+  await expect(titlesOf(page)).toHaveText(["Old visit", "Old event"]);
+  await expect(rowOf(page, "Old visit")).toContainText("0999-06-01");
+  await expect(rowOf(page, "Old event")).toContainText("0900-01-01");
+});
+
 test("reconciles evidence of today although the tab was opened yesterday", async ({ page, request }) => {
   const car = await vehicle(request);
   const date = new Date().toISOString().slice(0, 10);
@@ -854,6 +907,19 @@ test.describe("bookings", () => {
       });
     return { car, booking, reschedule };
   }
+  const complete = (car: Fixture, booking: { id: string; revision: number }) =>
+    car.post(`/appointments/${booking.id}/complete`, {
+      expectedRevision: booking.revision,
+      performed: [],
+      visit: {
+        requestKey: crypto.randomUUID(),
+        title: "Workshop done",
+        date: "2025-01-10",
+        payer: "current_owner",
+        costKind: "unknown",
+        lines: [operation("vehicle.inspect")],
+      },
+    });
   const isBookings = (root: string) => (url: URL) => url.pathname === `${root}/appointments`;
 
   test("follows a booking that is moved and then cancelled elsewhere", async ({ page, request }) => {
@@ -1031,7 +1097,13 @@ test.describe("bookings", () => {
   test("stops reading bookings when a page leads back to itself", async ({ page, request }) => {
     const { car, booking } = await booked(request);
     const { items } = await car.read(`${car.root}/appointments`);
-    const past = { ...items[0], id: crypto.randomUUID(), state: "cancelled", name: "Past booking" };
+    const past = {
+      ...items[0],
+      id: crypto.randomUUID(),
+      entryId: crypto.randomUUID(),
+      state: "cancelled",
+      name: "Past booking",
+    };
     let reads = 0;
     await page.route(isBookings(car.root), route => {
       reads++;
@@ -1051,7 +1123,13 @@ test.describe("bookings", () => {
   test("offers to try again until the first page of bookings is read", async ({ page, request }) => {
     const { car, booking } = await booked(request);
     const { items, bookedTargets } = await car.read(`${car.root}/appointments`);
-    const past = { ...items[0], id: crypto.randomUUID(), state: "cancelled", name: "Past booking" };
+    const past = {
+      ...items[0],
+      id: crypto.randomUUID(),
+      entryId: crypto.randomUUID(),
+      state: "cancelled",
+      name: "Past booking",
+    };
     let fail = false;
     await page.route(isBookings(car.root), route => {
       if (new URL(route.request().url()).searchParams.has("cursor"))
@@ -1110,18 +1188,7 @@ test.describe("bookings", () => {
     );
     await open(page, car);
     await expect(upcomingOf(page).getByText("Workshop", { exact: true })).toBeVisible();
-    await car.post(`/appointments/${booking.id}/complete`, {
-      expectedRevision: booking.revision,
-      performed: [],
-      visit: {
-        requestKey: crypto.randomUUID(),
-        title: "Workshop done",
-        date: "2025-01-10",
-        payer: "current_owner",
-        costKind: "unknown",
-        lines: [operation("vehicle.inspect")],
-      },
-    });
+    await complete(car, booking);
     fail = false;
     await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(titlesOf(page)).toHaveText(["Workshop done"]);
@@ -1172,22 +1239,34 @@ test.describe("bookings", () => {
 
   test("does not show an outdated booking when its reload fails or answers late", async ({ page, request }) => {
     const { car, reschedule } = await booked(request);
+    // The first answer is read before the booking is moved, and comes after a log that has it moved.
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    let requests = 0;
+    await page.route(isBookings(car.root), async route => {
+      requests++;
+      if (requests > 1) {
+        await second.promise;
+        return route.continue();
+      }
+      const response = await route.fetch();
+      await first.promise;
+      await route.fulfill({ response });
+    });
     await open(page, car);
     const upcoming = upcomingOf(page);
-    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
-    const old = await car.read(`${car.root}/appointments`);
+    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+    await expect.poll(() => requests).toBe(1);
     await reschedule("2098-02-20");
-    const release = Promise.withResolvers<void>();
-    await page.route(isBookings(car.root), async route => {
-      await release.promise;
-      await route.fulfill({ json: old });
-    });
     await returnToPage(page);
     await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
-    release.resolve();
-    await expect(page.getByTestId("service-appointments").getByRole("status")).toHaveCount(0);
+    first.resolve();
+    await expect.poll(() => requests).toBe(2);
     await expect(upcoming.getByText("January 10th, 2098")).toHaveCount(0);
     await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+    second.resolve();
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
 
     await page.unroute(isBookings(car.root));
     await page.route(isBookings(car.root), route => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
@@ -1228,10 +1307,66 @@ test.describe("bookings", () => {
     await expect(bookings.getByText("No service appointments planned.")).toHaveCount(0);
   });
 
+  const unavailable = { status: 503, json: { error: "Unavailable" } };
+
+  test("does not show a booking as pending when the log has it completed", async ({ page, request }) => {
+    const { car, booking } = await booked(request);
+    const release = Promise.withResolvers<void>();
+    let logs = 0;
+    await page.route(
+      url => [`${car.root}/maintenance`, `${car.root}/service-history`].includes(url.pathname),
+      async route => {
+        if (new URL(route.request().url()).pathname.endsWith("/maintenance") && logs++)
+          return route.fulfill(unavailable);
+        await release.promise;
+        await route.continue();
+      }
+    );
+    await open(page, car);
+    const bookings = page.getByTestId("service-appointments");
+    await expect(bookings.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    await complete(car, booking);
+    release.resolve();
+    await expect(titlesOf(page)).toHaveText(["Workshop done"]);
+    await expect(page.getByText("Service records could not be refreshed.")).toBeVisible();
+    await expect(bookings.getByText("Workshop", { exact: true })).toHaveCount(0);
+    await expect(upcomingOf(page).getByRole("button", { name: "Reschedule" })).toHaveCount(0);
+  });
+
+  test("still manages a booking that was moved after the log was read", async ({ page, request }) => {
+    const { car, reschedule } = await booked(request);
+    let fail = true;
+    await page.route(
+      url => url.pathname === `${car.root}/schedules`,
+      route => (fail ? route.fulfill(unavailable) : route.continue())
+    );
+    await open(page, car);
+    const upcoming = upcomingOf(page);
+    await expect(upcoming.getByText("January 10th, 2098")).toBeVisible();
+    await reschedule("2098-02-20");
+    await page.route(
+      url => url.pathname === `${car.root}/maintenance`,
+      route => route.fulfill(unavailable)
+    );
+    fail = false;
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(page.getByText("Service records could not be refreshed.")).toBeVisible();
+    await expect(upcoming.getByText("February 20th, 2098")).toBeVisible();
+    await expect(upcoming.getByText("Workshop", { exact: true })).toHaveCount(1);
+    await expect(upcoming.getByRole("button", { name: "Reschedule" })).toBeVisible();
+    await expect(upcoming.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
+  });
+
   test("does not claim that nothing is planned while bookings are left to read", async ({ page, request }) => {
     const { car, booking } = await booked(request);
     const { items, bookedTargets } = await car.read(`${car.root}/appointments`);
-    const past = { ...items[0], id: crypto.randomUUID(), state: "cancelled", name: "Past booking" };
+    const past = {
+      ...items[0],
+      id: crypto.randomUUID(),
+      entryId: crypto.randomUUID(),
+      state: "cancelled",
+      name: "Past booking",
+    };
     await page.route(
       url => url.pathname === `${car.root}/maintenance`,
       route => route.fulfill({ status: 503, json: { error: "Unavailable" } })

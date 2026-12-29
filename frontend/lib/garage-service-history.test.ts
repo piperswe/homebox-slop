@@ -463,6 +463,9 @@ describe("filters", () => {
       { mileageMin: "1.1234567" },
       { mileageMin: "20", mileageMax: "10" },
       { providerId: "Garage" },
+      { providerId: "00000000-0000-0000-0000-000000000000" },
+      { dateTo: "0099-12-31" },
+      { dateFrom: "12025-01-01" },
       { dateFrom: "2025-02-01", dateTo: "2025-01-01" },
     ] as Record<string, string>[])
       expect(parseServiceFilters(draft)).toBeUndefined();
@@ -516,8 +519,8 @@ test("sorts and filters a visit before the year 1000 by its date", () => {
 describe("serviceHistoryStats", () => {
   const paid = (key: string, day: string, amount: number) =>
     entry(key, day, { countsAsSpend: true, spendAmount: amount });
-  const stats = (fields: Partial<ServiceRecords>) =>
-    serviceHistoryStats(serviceHistoryRecords(records(fields), today), "USD", today);
+  const stats = (fields: Partial<ServiceRecords>, decimals = 8) =>
+    serviceHistoryStats(serviceHistoryRecords(records(fields), today), "USD", today, decimals);
   const priced = (number: number, day: string | undefined, fields: Partial<HistoricalService> = {}) =>
     event(number, day, { payer: "current_owner", costKind: "actual", currency: "usd", totalMinor: 5000, ...fields });
 
@@ -548,11 +551,15 @@ describe("serviceHistoryStats", () => {
     expect(result).toMatchObject({ records: 8, priced: 3, total: 150 });
   });
 
-  test("rounds an amount only when it is shown", () => {
-    const usd = (amount: number | null) => amount!.toLocaleString("en-US", { style: "currency", currency: "USD" });
-    expect(usd(stats({ log: [paid("a", "2025-01-01", 1.004999999)] }).total)).toBe("$1.00");
-    const log = [1, 1, 1.01499999].map((cost, index) => paid(String(index), `2025-0${index + 1}-01`, cost));
-    expect(usd(stats({ log }).average)).toBe("$1.00");
+  test.each([
+    [[1.004999999], 1, null],
+    [[1.005], 1.01, null],
+    [[99999999.99, 1.004999999], 100000000.99, null],
+    [[1, 1, 1.01499999], 3.01, 1],
+    [[-1, -1, -1.015], -3.02, -1.01],
+  ])("rounds once, to the decimals of the currency: %j", (costs, total, average) => {
+    const log = costs.map((cost, index) => paid(String(index), `2025-0${index + 1}-01`, cost));
+    expect(stats({ log }, 2)).toMatchObject({ total, average });
   });
 
   test("averages only from three months with a known cost", () => {

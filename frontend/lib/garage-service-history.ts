@@ -5,7 +5,7 @@ import type {
   ServiceHistoryPage,
   ServiceVisit,
 } from "./api/types/data-contracts";
-import { toDateOnlyString } from "./datelib/dateOnly";
+import { isDateOnlyString, toDateOnlyString } from "./datelib/dateOnly";
 import { FINISHED_SERVICE_HISTORY_CURSOR } from "./garage-service";
 import { dateOrEmpty } from "./overview/dates";
 import { maintenanceUrgency } from "./overview/maintenance";
@@ -282,7 +282,8 @@ export function parseServiceFilters(draft: Record<string, string>): MaintenanceF
   const minimum = mileageMin === undefined ? undefined : exactDistance(mileageMin, "mi");
   const maximum = mileageMax === undefined ? undefined : exactDistance(mileageMax, "mi");
   if (
-    (providerId && !UUID.test(providerId)) ||
+    (providerId && (!UUID.test(providerId) || !/[1-9a-f]/.test(providerId))) ||
+    [dateFrom, dateTo].some(day => day && (!isDateOnlyString(day) || day < "0100")) ||
     (dateFrom && dateTo && dateFrom > dateTo) ||
     (mileageMin !== undefined && minimum === undefined) ||
     (mileageMax !== undefined && maximum === undefined) ||
@@ -338,7 +339,7 @@ function knownSpend(
   return { amount: totalMinor / 10 ** currencyExponent, month: month === dateTo?.slice(0, 7) ? month : "" };
 }
 
-// Far more than a currency has, so that an amount is rounded only when it is shown.
+// Far more than a currency has.
 const DECIMALS = 20;
 
 /** An amount as a whole number of its smallest unit. Intl reads it as it is written, 0.1 as 0.1. */
@@ -349,19 +350,22 @@ function units(amount: number): bigint {
 }
 
 /**
- * The sum of the amounts, or that divided by a count. Exact until the last step, because
- * the order of the records must not change how it is rounded.
+ * The sum of the amounts, or that divided by a count, with the given number of decimals.
+ * It is exact until it is rounded once, because neither the order of the records nor the
+ * precision of a number must change the last digit.
  */
-function sumOf(rows: { amount: number }[], count = 1): number {
+function sumOf(rows: { amount: number }[], decimals: number, count = 1): number {
   const sum = rows.reduce((total, row) => total + units(row.amount), BigInt(0));
+  const divisor = BigInt(count) * BigInt(10) ** BigInt(DECIMALS - decimals);
   // The maintenance API accepts costs below zero.
   const size = sum < BigInt(0) ? -sum : sum;
-  const digits = String((size * BigInt(2) + BigInt(count)) / BigInt(2 * count)).padStart(DECIMALS + 1, "0");
-  const amount = Number(`${digits.slice(0, -DECIMALS)}.${digits.slice(-DECIMALS)}`);
+  const digits = String((size * BigInt(2) + divisor) / (divisor * BigInt(2)));
+  const amount = Number(`${digits}e-${decimals}`);
   return size === sum ? amount : -amount;
 }
 
-export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string, today: string) {
+/** The amounts are rounded to the currency's decimals. */
+export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string, today: string, decimals = 2) {
   const spend = records.flatMap(record => knownSpend(record, currency, today) ?? []);
   const dated = spend.filter(row => row.month);
   const months = new Set(dated.map(row => row.month)).size;
@@ -372,7 +376,7 @@ export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: s
     evidence,
     /** Records with a cost that counts. The rest are unknown, estimates, or paid by others. */
     priced: spend.length,
-    total: spend.length ? sumOf(spend) : null,
-    average: months >= MIN_AVERAGE_MONTHS ? sumOf(dated, months) : null,
+    total: spend.length ? sumOf(spend, decimals) : null,
+    average: months >= MIN_AVERAGE_MONTHS ? sumOf(dated, decimals, months) : null,
   };
 }

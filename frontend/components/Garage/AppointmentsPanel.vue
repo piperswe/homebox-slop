@@ -99,13 +99,14 @@
   );
 
   // The bookings and the log are separate requests, so an older answer of one can arrive
-  // after a newer one of the other. A pending booking is shown only where they agree, or
-  // when it was saved here after the log was read. Otherwise the tab shows the log's entry.
+  // after a newer one of the other. The one that was requested first is asked again where
+  // they do not agree, see followLog().
   const readAt = ref(-Infinity);
-  const logged = computed(() => new Map(props.log?.log.map(entry => [entry.appointmentId, entry])));
+  const logged = computed(() => new Map(props.log?.log.map(entry => [entry.id, entry])));
   function agrees(row: ServiceAppointmentView) {
     if (!props.log || (savedAt.get(row.id) ?? -Infinity) > props.log.startedAt) return true;
-    const entry = logged.value.get(row.id);
+    // A completed entry does not name its booking any more.
+    const entry = logged.value.get(row.entryId);
     // One that is over must not take the place of a task that the log still has open.
     if (row.state !== "pending") return !entry || !!entry.serviceVisitId;
     return (
@@ -117,11 +118,15 @@
     );
   }
   /**
-   * The log is asked again where it does not agree, but that can fail. A booking that it
-   * does not have is on no other list, so one that was read later is shown until then.
+   * Whether a booking is shown here. Asking the log again can fail, so until then one that
+   * was requested later than the log is taken as it is, with its actions. But a booking
+   * that is completed in the log cannot be pending. An older one leaves its place to the
+   * log's entry.
    */
   function visible(row: ServiceAppointmentView) {
-    return agrees(row) || (!logged.value.has(row.id) && readAt.value >= (props.log?.startedAt ?? 0));
+    if (agrees(row)) return true;
+    if (readAt.value < (props.log?.startedAt ?? 0)) return false;
+    return row.state !== "pending" || !logged.value.get(row.entryId)?.serviceVisitId;
   }
   const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && visible(row)));
   const pastRows = computed(() => rows.value.filter(row => row.state !== "pending" && visible(row)));

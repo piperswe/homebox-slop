@@ -69,7 +69,12 @@
   const history = computed(() => (records.value ? serviceHistoryRecords(records.value, today.value) : []));
   const matching = computed(() => history.value.filter(record => matchesServiceFilters(record, filters.value)));
   const stats = computed(() =>
-    serviceHistoryStats(matching.value, records.value?.currency ?? "", records.value?.today ?? "")
+    serviceHistoryStats(
+      matching.value,
+      records.value?.currency ?? "",
+      records.value?.today ?? "",
+      records.value?.currencyExponent
+    )
   );
 
   const problem = computed(() => {
