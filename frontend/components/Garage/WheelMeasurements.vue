@@ -194,10 +194,8 @@
     }
   }
 
-  function displayDate(day: string | Date) {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(
-      new Date(`${String(day).slice(0, 10)}T00:00:00Z`)
-    );
+  function displayDate(day: string | Date, time?: string | null) {
+    return fmtDayTime(String(day).slice(0, 10), time);
   }
 </script>
 
@@ -345,9 +343,7 @@
         <tbody>
           <tr v-for="row in rows" :key="row.id" class="border-b last:border-none">
             <td class="p-2">
-              <time :datetime="String(row.at.date)">{{ displayDate(row.at.date) }}</time><span v-if="row.at.time">
-                {{ row.at.time }}</span
-              >
+              <time :datetime="String(row.at.date)">{{ displayDate(row.at.date, row.at.time) }}</time>
             </td>
             <td class="p-2">
               {{ row.position ? t(`garage_wheels.position.${row.position}`) : t("garage_wheels.off_vehicle") }}

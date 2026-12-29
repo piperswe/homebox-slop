@@ -14,7 +14,6 @@
         "leave_collection": "Ji komê derkeve",
         "leave_confirm": "Tu piştrastî dixwazî ji vê komê derkevî?",
         "left_collection": "Tu ji komê derketî.",
-        "manage_collection": "Komê bi rê ve bibe",
         "members": {
             "cannot_remove_last": "Tu nikarî endamê dawî rake.",
             "email": "E-name",
@@ -35,11 +34,9 @@
         "no_invites": "Vexwendin tune ne",
         "remaining_uses": "Bikaranînên mayî",
         "tabs": {
-            "entity_types": "Cureyên hebûnê",
             "invites": "Vexwendin",
             "members": "Endam",
             "notifiers": "Agahker",
-            "settings": "Mîheng",
             "tools": "Amûr"
         },
         "uses": "Bikaranîn"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Tevgera importkirinê ji bo import_ref-ên heyî hatiye guhertin. Heke import_ref di pelê CSV de hebe,\ntişt dê bi nirxên di pelê CSV de were nûkirin.",
-                "description": "Pelekî CSV ku tişt, etîket û cihên te tê de ne import bike. Ji bo agahiyên zêdetir li ser formata pêwîst li belgekirinê binêre.",
                 "title": "Pelê CSV import bike",
                 "toast": {
                     "import_failed": "Importkirin bi ser neket. Ji kerema xwe paşê dîsa biceribîne.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Vebijêrkên komê",
                 "create_collection": "Komeke nû çêbike",
                 "join_collection": "Tevlî komeke heyî bibe",
                 "no_collection_found": "Tu kom nehat dîtin",
@@ -118,7 +112,6 @@
             "randomize": "Rengekî tesadufî bike"
         },
         "form": {
-            "min_length": "kêmî {min}",
             "password": {
                 "toggle_show": "Nîşandana şîfreyê veguherîne"
             }
@@ -243,9 +236,6 @@
                 "parent_location": "Cihê dêûbav",
                 "search_location": "Cihan bigere",
                 "select_location": "Cihekî hilbijêre"
-            },
-            "tree": {
-                "no_locations": "Cihên berdest tune ne. Ji bo lêzêdekirina cihekî nû bişkoka Çêbike bikar bîne."
             }
         },
         "quick_menu": {
@@ -339,17 +329,12 @@
             "using_template": "Şablon tê bikaranîn: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Bangkirina API ya backend bi ser neket: "
-    },
     "global": {
         "add": "Lê zêde bike",
         "archived": "Arşîvkirî",
-        "build": "Avakirin: { build }",
         "cancel": "Betal bike",
         "close": "Bigire",
         "confirm": "Piştrast bike",
-        "create": "Çêbike",
         "create_and_add": "Çêbike û yek din lê zêde bike",
         "create_subitem": "Bin-tişt çêbike",
         "created": "Çêkirî",
@@ -361,10 +346,6 @@
         "edit": "Sererast bike",
         "email": "E-name",
         "follow_dev": "Pêşdebir bişopîne",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Guherto: { version } Avakirin: { build } '</a>'"
-        },
         "github": "Projeya GitHub",
         "insured": "Bîmeya wê heye",
         "items": "Tişt",
@@ -386,12 +367,9 @@
         "show_less": "Kêmtir nîşan bide",
         "show_more": "Zêdetir nîşan bide",
         "sign_out": "Derkeve",
-        "submit": "Şandin",
         "tags": "Etîket",
         "type": "Cure",
         "unknown": "Nenas",
-        "update": "Nû bike",
-        "updating": "Tê nûkirin",
         "value": "Nirx",
         "version": "Guherto: { version }",
         "welcome": "Bi xêr hatî, { username }",
@@ -410,13 +388,11 @@
     "index": {
         "back_to_login": "Vegere têketinê",
         "disabled_registration": "Tomarkirin neçalak e",
-        "dont_join_group": "Naxwazî tevlî komekê bibî?",
         "forgot_password": "Şîfreya xwe ji bîr kir?",
         "forgot_password_check_email": "Heke ew e-name bi hesabekê ve girêdayî be, girêdaneke resetkirinê li rê ye. Girêdan di yek saetê de dawî dibe.",
         "forgot_password_send": "Girêdana resetkirinê bişîne",
         "forgot_password_subtitle": "E-nameya hesabê xwe binivîse û em ê girêdanekê ji bo resetkirina şîfreyê ji te re bişînin.",
         "forgot_password_title": "Şîfreya xwe reset bike",
-        "joining_group": "Tu tevlî komeke heyî dibî!",
         "login": "Têkeve",
         "or": "an",
         "register": "Tomar bibe",
@@ -442,8 +418,6 @@
             "oidc_provider_error": "Pêşkêşkerê OIDC çewtiyek vegerand",
             "oidc_security_error": "Çewtiya ewlehiya OIDC - êrîşa CSRF gengaz e",
             "oidc_session_expired": "Danişîna OIDC dawî bûye",
-            "oidc_token_expired": "Tokena OIDC dawî bûye",
-            "oidc_token_invalid": "Îmzeya tokena OIDC nederbasdar e",
             "problem_registering": "Di tomarkirina bikarhêner de pirsgirêk",
             "user_registered": "Bikarhêner hate tomar kirin"
         }
@@ -494,7 +468,6 @@
         "first": "Yekem",
         "include_archive": "Tiştên arşîvkirî jî tê de bike",
         "insured": "Bîmeya wê heye",
-        "invalid_asset_id": "ID-ya sermayeyê nederbasdar e",
         "last": "Dawî",
         "lifetime_warranty": "Garantîya temenê hemû",
         "location": "Cih",
@@ -537,9 +510,6 @@
         "sold_price": "Bihayê firotinê",
         "sold_to": "Ji kê re hate firotin",
         "sync_child_locations": "Cihên bin-tiştan hevdem bike",
-        "tip_1": "Parzûnên cih û etîketan operasyona 'OR' bikar tînin. Heke zêdetir ji yekê were hilbijartin, tenê yek ji wan ji bo lihevhatinê pêwîst e.",
-        "tip_2": "Lêgerînên bi pêşgira '#'' dê ji bo ID-ya sermayeyê bipirsin (mînak '#000-001')",
-        "tip_3": "Parzûnên qadê operasyona 'OR' bikar tînin. Heke zêdetir ji yekê were hilbijartin, tenê yek ji wan ji bo lihevhatinê pêwîst e.",
         "tips": "Şîret",
         "tips_sub": "Şîretên lêgerînê",
         "toast": {
@@ -554,7 +524,6 @@
             "failed_delete_attachment": "Jêbirina pêvekê bi ser neket",
             "failed_delete_item": "Jêbirina tiştê bi ser neket",
             "failed_duplicate_item": "Kopîkirina tiştê bi ser neket",
-            "failed_load_asset": "Barkirina sermayeyê bi ser neket",
             "failed_load_item": "Barkirina tiştê bi ser neket",
             "failed_load_items": "Barkirina tiştan bi ser neket",
             "failed_save": "Tomarkirina tiştê bi ser neket",
@@ -564,8 +533,7 @@
             "failed_upload_attachment": "Barkirina pêvekê bi ser neket",
             "item_deleted": "Tişt hate jêbirin",
             "item_saved": "Tişt hate tomar kirin",
-            "quantity_cannot_negative": "Hejmar nikare neyînî be",
-            "sync_child_location": "Dêûbavê hilbijartî cihên zarokên xwe bi cihê xwe re hevdem dike. Cih hate nûkirin."
+            "quantity_cannot_negative": "Hejmar nikare neyînî be"
         },
         "updated_at": "Di dema nûkirinê de",
         "warranty": "Garantî",
@@ -637,17 +605,14 @@
             "create_first": "Tomara xwe ya yekem çêbike",
             "delete": "Jê bibe",
             "duplicate": "Kopî bike",
-            "edit": "Sererast bike",
-            "new": "Nû"
+            "edit": "Sererast bike"
         },
         "modal": {
             "completed_date": "Dîroka temambûnê",
             "cost": "Mesref",
             "delete_confirmation": "Tu piştrastî dixwazî vê tomarê jê bibî?",
-            "edit_action": "Nû bike",
             "edit_title": "Tomarê sererast bike",
             "entry_name": "Navê tomarê",
-            "new_action": "Çêbike",
             "new_title": "Tomara nû",
             "notes": "Têbînî",
             "scheduled_date": "Dîroka plansazkirî"
@@ -663,7 +628,6 @@
     },
     "menu": {
         "collection": "Kom",
-        "create_item": "Tişt / Sermaye",
         "create_location": "Cih",
         "create_tag": "Etîket",
         "home": "Mal",
@@ -697,22 +661,15 @@
         "api_key_token_label": "Mifteya API ya nû ya te",
         "api_key_token_warning": "Niha vê tokenê kopî bike. Ji bo ewlehiya te, careke din nayê nîşandan.",
         "api_keys": "Mifteyên API",
-        "api_keys_sub": "Tokenên sabît ji bo gihîştina bernameyî. Her mifte xwedî heman destûran e wek hesabê te.",
         "change_password": "Şîfreyê biguherîne",
         "currency_format": "Formata diravê",
         "current_password": "Şîfreya heyî",
         "delete_account": "Hesabê jê bibe",
-        "delete_account_confirm": "Tu piştrastî dixwazî hesabê xwe jê bibî? Heke tu endamê dawî yê koma xwe bî, hemû daneyên te dê werin jêbirin. Ev kiryar nayê vegerandin.",
-        "delete_account_sub": "Hesabê xwe û hemû daneyên girêdayî jê bibe. Ev nayê vegerandin.",
         "delete_notifier_confirm": "Tu piştrastî dixwazî vî agahkerî jê bibî?",
-        "display_legacy_header": "{ currentValue, select, true {Sernavê kevn neçalak bike} false {Sernavê kevn çalak bike} other {Nehat girtin}}",
         "enabled": "Çalak",
         "example": "Mînak",
-        "group_settings": "Mîhengên komê",
-        "group_settings_sub": "Mîhengên hevpar ên komê. Dibe ku ji bo sepandina hin mîhengan pêwîst be geroka xwe nû bikî.",
         "inactive": "Neçalak",
         "language": "Ziman",
-        "legacy_image_fit": "{ currentValue, select, true {Lihevhatina kevn neçalak bike: wêne bi stûnkan biguncîne} false {Lihevhatina kevn çalak bike: wêne bi birînê dagire} other {Nehat girtin}}",
         "moved_notice_body": "Agahker, vexwendin û mîhengên diravê hatine veguhestin bo rûpelên komê.",
         "moved_notice_description": "Ev mîheng niha li gorî her komê têne rêvebirin.",
         "moved_notice_link_invites": "Vexwendinên komê",
@@ -723,7 +680,6 @@
         "no_api_keys": "Hêj mifteyên API tune ne",
         "no_notifiers": "Tu agahker nehatine mîhengkirin",
         "no_override": "Tu derbasdar nekirin tune ye",
-        "notifier_modal": "{ type, select, true {Sererast bike} false {Çêbike} other {Yên din}} agahker",
         "notifiers": "Agahker",
         "notifiers_sub": "Agahdariyan ji bo bîranînên lênêrînê yên bê werbigire",
         "override_locale": "Zimanê dîrok û diravê derbas bike",
@@ -742,22 +698,16 @@
             "failed_delete_notifier": "Jêbirina agahkerê bi ser neket.",
             "failed_get_currencies": "Wergirtina diravan bi ser neket",
             "failed_test_notifier": "Ceribandina agahkerê bi ser neket.",
-            "failed_update_group": "Nûkirina komê bi ser neket",
             "failed_update_notifier": "Nûkirina agahkerê bi ser neket.",
-            "group_updated": "Kom hate nûkirin",
             "notifier_test_success": "Ceribandina agahkerê serketî bû.",
             "password_changed": "Şîfre bi serkeftî hate guhertin."
         },
-        "update_group": "Komê nû bike",
-        "update_language": "Zimanê nû bike",
         "url": "URL",
         "user_profile": "Profîla bikarhêner",
         "user_profile_sub": "Bikarhêneran vexwîne û hesabê xwe bi rê ve bibe."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Dawiya sermayeyê",
-            "asset_start": "Destpêka sermayeyê",
             "skip_first_labels": "Etîketên destpêkê derbas bike",
             "title": "Çêkerê etîketan"
         }
@@ -806,38 +756,18 @@
             "create_missing_thumbnails": "Wêneyên piçûk ên winda çêbike",
             "create_missing_thumbnails_button": "Wêneyên piçûk çêbike",
             "create_missing_thumbnails_confirm": "Tu piştrastî dixwazî wêneyên piçûk ên winda çêbikî? Ev dikare demekê bistîne û nayê rawestandin.",
-            "create_missing_thumbnails_sub": "Ji bo hemû pêvekên ku mîhengên heyî piştgirî dikin wêneyên piçûk çêdike. Ev ji bo pêvekên berî weşana v0.20.0 ya Homebox hatine barkirin bikêr e. Ev wêneyên piçûk ên heyî li ser nanivîse, tenê ji bo pêvekên bê wêneyê piçûk yên nû çêdike. Ji kerema xwe hay jê hebin ku wêneyên piçûk li paşxaneyê têne çêkirin û dikare demekê bistîne.",
-            "ensure_ids": "ID-yên sermayeyê piştrast bike",
-            "ensure_ids_button": "ID-yên sermayeyê piştrast bike",
-            "ensure_ids_confirm": "Tu piştrastî dixwazî piştrast bikî ku hemû sermaye xwedî ID ne? Ev dikare demekê bistîne û nayê vegerandin.",
-            "ensure_ids_sub": "Piştrast dike ku hemû tiştên di envantera te de xwedî qada asset_id ya derbasdar in. Ev bi dîtina mezintirîn asset_id ya heyî di danegehê de û sepandina nirxa bê li ser her tiştê ku qada asset_id nehatibe saz kirin tê kirin. Ev li gorî rêza qada created_at tê kirin.",
-            "ensure_import_refs": "Import_ref-an piştrast bike",
-            "ensure_import_refs_button": "Import_ref-an piştrast bike",
-            "ensure_import_refs_sub": "Piştrast dike ku hemû tiştên di envantera te de xwedî qada import_ref ya derbasdar in. Ev bi afirandina rêzeke 8-tîpî ya tesadufî ji bo her tiştê ku qada import_ref nehatibe saz kirin tê kirin.",
-            "set_primary_photo": "Wêneyê sereke saz bike",
-            "set_primary_photo_button": "Wêneyê sereke saz bike",
-            "set_primary_photo_confirm": "Tu piştrastî dixwazî wêneyên sereke saz bikî? Ev dikare demekê bistîne û nayê vegerandin.",
-            "set_primary_photo_sub": "Di guhertoya v0.10.0 ya Homebox de, qada wêneyê sereke li pêvekên cureya wêne hate zêdekirin. Ev kiryar dê qada wêneyê sereke li ser wêneyê yekem di rêza pêvekan a danegehê de saz bike, heke jixwe nehatibe saz kirin. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'GitHub PR #576 bibîne'</a>'",
             "wipe_inventory": "Envanterê paqij bike",
             "wipe_inventory_button": "Envanterê paqij bike",
             "wipe_inventory_confirm": "Tu piştrastî dixwazî hemû envantera xwe paqij bikî? Ev dê hemû tiştan jê bibe û nayê vegerandin.",
             "wipe_inventory_locations": "Hemû cihan jî paqij bike",
             "wipe_inventory_maintenance": "Hemû tomarên lênêrînê jî paqij bike",
-            "wipe_inventory_note": "Têbînî: Tenê xwediyên komê dikarin vê kiryarê bikin.",
             "wipe_inventory_sub": "Hemû tiştên di envantera te de bi mayînde jê dibe. Ev kiryar nayê vegerandin û hemû daneyên tiştan, tevî pêvek û wêneyan, radike.",
-            "wipe_inventory_tags": "Hemû etîketan jî paqij bike",
-            "zero_datetimes": "Demên dîroka tiştan sifir bike",
-            "zero_datetimes_button": "Demên dîroka tiştan sifir bike",
-            "zero_datetimes_confirm": "Tu piştrastî dixwazî hemû nirxên dîrok û demê reset bikî? Ev dikare demekê bistîne û nayê vegerandin.",
-            "zero_datetimes_sub": "Nirxa demê ya hemû qadên dîrok-demê di envantera te de vedigerîne destpêka dîrokê. Ev ji bo sererastkirina bug-ekê ye ku di destpêka pêşdebirina malperê de derketibû û bû sedem ku nirxa demê bi demê re were tomar kirin, ku pirsgirêk bi nîşandana nirxên rast ên qadên dîrokê çêdikir. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Ji bo hûrgiliyên zêdetir GitHub Issue #236 bibîne.'</a>'"
+            "wipe_inventory_tags": "Hemû etîketan jî paqij bike"
         },
-        "actions_sub": "Çalakiyan bi komî li envantera xwe bisepîne. Ev çalakî nayên vegerandin. '<b>'Hişyar be.'</b>'",
         "backups": "Piştgirî û vegerandin",
         "backups_set": {
             "create": "Piştgirî çêbike",
             "create_button": "Piştgiriyê dest pê bike",
-            "create_sub": "Zip-ekê bi her hebûn, etîket, qada taybet, pêvek û tomara lênêrînê ya vê komê ava dike. Kar li paşxaneyê dimeşe; dema amade bibe, berhem dê di tabloya jêr de xuya bike.",
-            "delete_confirm": "Vê berhema piştgiriyê jê bibî? Ev nayê vegerandin.",
             "download": "Daxîne",
             "failed": "Piştgirî bi ser neket. Ji bo hûrgiliyan logên serverê kontrol bike.",
             "list_empty": "Hêj piştgirî tune ne.",
@@ -851,39 +781,21 @@
                 "status": "Rewş"
             }
         },
-        "backups_sub": "Hemû koma xwe — hebûn, etîket, pêvek û metadata — wek arşîveke zip a veguhêz export bike. Arşîvekê vegerîne nav komeke vala û nû-tomarkirî li ser vê serverê an serverekî din.",
-        "demo_mode_error": {
-            "wipe_inventory": "Dema Homebox di moda demo de ye, envanter, etîket, cih û tomarên lênêrînê nayên paqijkirin. Ji kerema xwe piştrast bike ku tu di moda demo de nînî û dîsa biceribîne."
-        },
         "import_export": "Import/Export",
         "import_export_set": {
             "export": "Envanterê export bike",
             "export_button": "Envanterê export bike",
-            "export_sub": "Formata CSV ya standard ji bo Homebox export dike. Ev dê hemû tiştên di envantera te de export bike.",
             "import": "Envanterê import bike",
-            "import_button": "Envanterê import bike",
-            "import_ref_confirm": "Tu piştrastî dixwazî piştrast bikî ku hemû sermaye xwedî import_ref in? Ev dikare demekê bistîne û nayê vegerandin.",
-            "import_sub": "Formata CSV ya standard ji bo Homebox import dike. Bê stûna '<code>'HB.import_ref'</code>', ev '<b>'li ser'</b>' tiştên heyî yên di envantera te de nanivîse, tenê tiştên nû lê zêde dike. Rêzên bi stûna '<code>'HB.import_ref'</code>' bi tiştên heyî yên xwedî heman import_ref re têne yekgirtin, heke hebe."
+            "import_button": "Envanterê import bike"
         },
-        "import_export_sub": "Envantera xwe bo û ji pelê CSV import û export bike. Ev ji bo veguhestina envantera te bo nimûneyeke nû ya Homebox bikêr e.",
         "reports": "Rapor",
-        "reports_set": {
-            "bill_of_materials": "Lîsteya materyalan",
-            "bill_of_materials_button": "BOM çêbike",
-            "bill_of_materials_sub": "Pelekî CSV (Nirxên bi komayê veqetandî) çêdike ku dikare were importkirin nav bernameyeke spreadsheet. Ev kurtasîya envantera te ye bi agahiyên bingehîn ên tişt û bihayan."
-        },
         "reports_sub": "Ji bo envantera xwe raporên cuda çêbike.",
         "toast": {
-            "asset_success": "{ results } sermaye hatin nûkirin.",
             "backup_delete_failed": "Jêbirina piştgiriyê bi ser neket.",
             "backup_start_failed": "Destpêkirina piştgiriyê bi ser neket.",
             "backup_started": "Piştgirî dest pê kir — dema amade bibe dê di tabloyê de xuya bike.",
             "failed_create_missing_thumbnails": "Çêkirina wêneyên piçûk ên winda bi ser neket.",
-            "failed_ensure_ids": "Piştrastkirina ID-yên sermayeyê bi ser neket.",
-            "failed_ensure_import_refs": "Piştrastkirina import_ref-an bi ser neket.",
-            "failed_set_primary_photos": "Sazkirina wêneyên sereke bi ser neket.",
             "failed_wipe_inventory": "Paqijkirina envanterê bi ser neket.",
-            "failed_zero_datetimes": "Resetkirina nirxên dîrok û demê bi ser neket.",
             "restore_failed": "Vegerandin bi ser neket.",
             "restore_requires_empty": "Vegerandinê komeke bê tişt pêwîst e. Veguherîne komeke nû-tomarkirî (cih û etîketên pêşdanasînî baş in) û dîsa biceribîne.",
             "restore_started": "Vegerandin dest pê kir — demeke kin paşê nû bike da ku tiştên importkirî bibînî.",

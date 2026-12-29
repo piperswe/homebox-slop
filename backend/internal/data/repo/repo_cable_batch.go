@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -250,6 +251,22 @@ func prepareCableUnits(ctx context.Context, db *ent.Client, gid uuid.UUID, src *
 	return amount.Allocate(weights)
 }
 
+// splitNote tells the owner of a new cable where it came from. Notes are Markdown.
+func splitNote(src *ent.Entity) string {
+	name := markdownSpecial.ReplaceAllString(strings.Join(strings.Fields(src.Name), " "), `\$0`)
+	note := "Split from " + name
+	if asset := AssetID(src.AssetID); !asset.Nil() {
+		note += " (asset ID " + asset.String() + ")"
+	}
+	note += "."
+	if src.GaragePurchasePriceKnown || src.PurchasePrice != 0 {
+		note += " The price was shared equally."
+	}
+	return note
+}
+
+var markdownSpecial = regexp.MustCompile("[\\\\`*_\\[\\]<>#|~&!]")
+
 func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent.Entity, target uuid.UUID, u CableUnit, split bool, amount cables.Allocation, decimals int) error {
 	if target == src.ID {
 		q := db.Entity.UpdateOneID(target).SetName(u.Name)
@@ -268,7 +285,7 @@ func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent
 			q.SetLocation(src.Edges.Location)
 		}
 		if split {
-			q.SetPurchaseFrom(src.PurchaseFrom).SetSoldTo(src.SoldTo).SetNotes(fmt.Sprintf("Split from %s · equal shares with cumulative rounding", src.ID))
+			q.SetPurchaseFrom(src.PurchaseFrom).SetSoldTo(src.SoldTo).SetNotes(splitNote(src))
 			if !src.PurchaseDate.IsZero() {
 				q.SetPurchaseDate(src.PurchaseDate)
 			}

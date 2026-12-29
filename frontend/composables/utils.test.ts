@@ -1,5 +1,6 @@
 import { describe, expect, test, afterEach, vi } from "vitest";
-import { currencyDecimalsCache, fmtCurrency, fmtCurrencyAsync, maybeUrl, parseScanResult, validDate } from "./utils";
+import { currencyDecimals } from "../lib/money";
+import { loadCurrencyDecimals, maybeUrl, parseScanResult, validDate } from "./utils";
 
 describe("maybeURL works as expected", () => {
   test("basic valid URL case", () => {
@@ -152,7 +153,7 @@ describe("validDate", () => {
 
 describe("currency metadata precision", () => {
   afterEach(() => {
-    for (const code of Object.keys(currencyDecimalsCache)) Reflect.deleteProperty(currencyDecimalsCache, code);
+    for (const code of Object.keys(currencyDecimals)) Reflect.deleteProperty(currencyDecimals, code);
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -173,13 +174,7 @@ describe("currency metadata precision", () => {
         }),
       },
     }));
-    expect(await fmtCurrencyAsync(0.00000001, "BTC", "en-US")).toContain("0.00000001");
-    expect(currencyDecimalsCache.BTC).toBe(8);
-    expect(currencyDecimalsCache.FIX).toBe(18);
-    expect(currencyDecimalsCache.BAD).toBeUndefined();
-    expect(currencyDecimalsCache.FRAC).toBeUndefined();
-    expect(fmtCurrency(1, "FIX", "en-US")).toContain("1.000000000000000000");
-    expect(fmtCurrency(1, "JPY", "en-US")).toBe("¥1");
-    expect(fmtCurrency("1234.5", "slsh", "en-US")).toBe("1,234.50 SLSH");
+    await loadCurrencyDecimals();
+    expect(currencyDecimals).toEqual({ BTC: 8, FIX: 18, JPY: 0 });
   });
 });

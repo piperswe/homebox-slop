@@ -188,9 +188,9 @@ test.describe("authentication flow and settings races", () => {
         )
         .toBe(false);
       // The new account's collection state is still available in the global create dialog.
-      await page.getByRole("button", { name: "Create", exact: true }).first().click();
-      await page.getByRole("menuitem", { name: "Item / Asset" }).click();
-      await expect(page.getByRole("dialog").getByRole("combobox", { name: "Entity Type" })).toContainText("Item");
+      await page.getByRole("button", { name: "Add", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Item", exact: true }).click();
+      await expect(page.getByRole("dialog").getByRole("combobox", { name: "Item type" })).toContainText("Item");
     } finally {
       releaseSettings.resolve();
     }

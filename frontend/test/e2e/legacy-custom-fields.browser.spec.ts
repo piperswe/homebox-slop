@@ -61,7 +61,7 @@ test("legacy Box Code fields remain ordinary custom data through edit and locati
   await toggle.click();
   await expect(toggle).toBeChecked({ checked: !initial.sync });
   expect(await stateOf(page, headers, id)).toEqual({ fields, sync: initial.sync });
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(`/item/${id}`);
   expect(await stateOf(page, headers, id)).toEqual({ fields, sync: !initial.sync });
   expect(writes).toEqual([`/api/v1/entities/${id}/detail-edit`]);

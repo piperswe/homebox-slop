@@ -110,7 +110,8 @@ func (s *GarageService) ItemDetail(ctx Context, id uuid.UUID) (repo.ItemDetailCo
 		out.ActivityUnavailable = activityErr != nil
 		if activityErr == nil {
 			for _, event := range page.Events {
-				out.Garage.Activity = append(out.Garage.Activity, repo.VehicleActivity{Kind: event.Kind, At: event.At, Name: event.Name})
+				out.Garage.Activity = append(out.Garage.Activity, repo.VehicleActivity{Kind: event.Kind, At: event.At, Name: event.Name,
+					Precision: event.Precision, DateFrom: event.DateFrom, DateTo: event.DateTo})
 			}
 		}
 	}

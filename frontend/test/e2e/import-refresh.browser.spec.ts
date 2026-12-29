@@ -72,11 +72,11 @@ test("fast completion events refresh jobs and type IDs without showing an import
   await page.route("**/api/v1/entities", route =>
     route.request().method() === "POST" ? route.fulfill({ status: 422, json: {} }) : route.fallback()
   );
-  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: "Location", exact: true }).click();
-  await page.getByLabel(/^Location Name/).fill("Restored type fixture");
+  await page.getByLabel(/^Location name/).fill("Restored type fixture");
   const submitted = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/api/v1/entities"));
-  await page.getByRole("button", { name: "Create", exact: true }).last().click();
+  await page.getByRole("button", { name: "Add", exact: true }).last().click();
   expect((await submitted).postDataJSON().entityTypeId).toBe(
     newTypes.find((type: { isLocation: boolean }) => type.isLocation).id
   );
@@ -90,10 +90,10 @@ test("CSV import reports failures without success and clears the picker on succe
     attempts++;
     return route.fulfill({ status: attempts === 1 ? 422 : 200, json: {} });
   });
-  const open = page.getByRole("button", { name: "Import Inventory" });
+  const open = page.getByRole("button", { name: "Import inventory" });
   await open.click();
-  const dialog = page.getByRole("dialog", { name: "Import CSV File" });
-  const submit = dialog.getByRole("button", { name: "Submit" });
+  const dialog = page.getByRole("dialog", { name: "Import CSV file" });
+  const submit = dialog.getByRole("button", { name: "Import inventory" });
   await dialog
     .locator("input[type=file]")
     .setInputFiles({ name: "test.csv", mimeType: "text/csv", buffer: Buffer.from("name\nfixture") });
@@ -114,7 +114,7 @@ test("a backup network failure produces an error toast", async ({ page }) => {
   await page.route("**/api/v1/group/exports", route =>
     route.request().method() === "POST" ? route.abort("failed") : route.fallback()
   );
-  await page.getByRole("button", { name: "Start Backup" }).click();
+  await page.getByRole("button", { name: "Start backup" }).click();
   await expect(page.getByText("Failed to start backup.")).toBeVisible();
 });
 
@@ -186,7 +186,7 @@ test("an accepted restore refreshes the backup table without a server event", as
   await page.goto("/collection/tools");
   await expect(page.getByText("No backups yet.")).toBeVisible();
   const choose = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Upload & Restore" }).click();
+  await page.getByRole("button", { name: "Upload and restore" }).click();
   await (await choose).setFiles({ name: "fixture.zip", mimeType: "application/zip", buffer: Buffer.alloc(1) });
   await expect(page.getByRole("row").filter({ hasText: "pending" })).toBeVisible();
 });

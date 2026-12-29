@@ -430,7 +430,7 @@ func (svc *EntityService) csvImportRows(ctx context.Context, gid uuid.UUID, shee
 		isLocation := entity.EntityType != nil && entity.EntityType.IsLocation
 		if row.EntityKind != "" && isLocation != (row.EntityKind == csvLocationKind) {
 			rowSpan.End()
-			return 0, fmt.Errorf("CSV row %d: entity kind conflicts with existing import reference", i+2)
+			return 0, fmt.Errorf("CSV row %d: the import reference belongs to a record of another kind (item or location)", i+2)
 		}
 		if entity.ID == uuid.Nil {
 			wrapped := fmt.Errorf("entity ID is nil for entity with import ref %q", row.ImportRef)
@@ -671,7 +671,7 @@ func (svc *EntityService) patchCSVParentRefs(
 		}
 
 		if child.ID == parent.ID {
-			return fmt.Errorf("invalid parent relationship: entity %q cannot be its own parent", row.ImportRef)
+			return fmt.Errorf("invalid parent relationship: item %q cannot be its own parent", row.ImportRef)
 		}
 
 		patch := repo.EntityPatch{ParentID: parent.ID}

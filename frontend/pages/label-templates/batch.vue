@@ -39,9 +39,7 @@
     middleware: ["auth"],
   });
 
-  useHead({
-    title: computed(() => `HomeBox | ${t("pages.label_templates.batch.title")}`),
-  });
+  usePageTitle(() => t("pages.label_templates.batch.title"));
 
   const api = useUserApi();
   const preferences = useViewPreferences();

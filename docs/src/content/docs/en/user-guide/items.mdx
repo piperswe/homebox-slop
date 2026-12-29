@@ -9,20 +9,19 @@ the actual things that you wish to track and manage within your inventory system
 quantity, location, and any custom fields you may have defined. By managing items effectively, you can keep track of
 what you have, where it is located, and other important details. In addition to the text fields, you can also attach images and other files to items.
 
-Items and locations are both **entities** in Homebox, differentiated by their [entity type](/en/user-guide/entity-types).
-Items are entities with a non-location entity type, and are placed inside locations (which are entities with a location entity type).
+Every item and location has an [item type](/en/user-guide/entity-types). Items are placed inside locations, or inside other items.
 
 ## Working with Items
 ### Adding an Item
 To add a new item in Homebox, follow these steps:
 
 <Steps>
-    1. Click on the "Create" button in the upper left corner of the dashboard.
+    1. Click "Add" at the top of the sidebar.
     2. Select the "Item" option from the dropdown menu.
     3. Select the location where the item will be stored.
-    4. If you have multiple item-type entity types, select the appropriate type. If the type has a default template, the form will be pre-filled.
+    4. If you have more than one item type, select the appropriate type. If the type has a default template, the form will be pre-filled.
     5. Fill out the form with the relevant information.
-    6. Click the "Create" button to save the item, or "Create and Add Another" to create the item and immediately start adding another one.
+    6. Click the "Add" button to save the item, or "Add and start another" to save it and start on the next one.
 </Steps>
 
 ### Editing an Item
@@ -47,14 +46,14 @@ To delete an item, follow these steps:
 
 ## Move items with the scanner
 
-Open **Scanner** and choose **Bulk Move**. Scan a location or bin label, or select a location by name. Once the destination appears, select **Start moving** and point the camera at each item's HomeBox label in turn.
+Open **Scanner** and choose **Bulk move**. Scan a location or bin label, or select a location by name. Once the destination appears, select **Start moving** and point the camera at each item's HomeBox label in turn.
 
 Each scan moves the item immediately. Items nested under it stay attached and move with it. The scanner shows how many items have moved and reports the latest result. Select **Change destination** to move items somewhere else or **Done** to finish.
 
 ## Attachment previews
 
-Use **View Image** or **View attachment** in an attachment row. Images can be
-opened from any attachment category, including Provenance / ownership and
+Use **View image** or **View attachment** in an attachment row. Images can be
+opened from any attachment category, including Ownership history and
 Warranty. Photos appear in the gallery. **File information** shows the file
 name, size, type, and a window of hexadecimal and ASCII bytes. Select
 **Compute SHA-256 for the whole file** to stream and hash the original.

@@ -36,14 +36,14 @@ async function fixture(page: Page) {
   }
   await page.goto("/search?q=Selection%20fixture");
   await page.getByRole("button", { name: "Card", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Select Card" })).toHaveCount(12);
+  await expect(page.getByRole("checkbox", { name: "Select card" })).toHaveCount(12);
   return parentId;
 }
 
 test("deselecting one item retains the other matches across unlisted pages", async ({ page }) => {
   await fixture(page);
   const bar = page.getByRole("region", { name: "Selected items" });
-  const first = page.getByRole("checkbox", { name: "Select Card" }).first();
+  const first = page.getByRole("checkbox", { name: "Select card" }).first();
   await first.click();
   await bar.getByRole("button", { name: `Select all ${total} matching` }).click();
   await expect(bar).toContainText(`${total} selected`);
@@ -62,7 +62,7 @@ test("deselecting one item retains the other matches across unlisted pages", asy
   try {
     await page.getByRole("searchbox", { name: "Search", exact: true }).fill("Selection fixture 12");
     await requested.promise;
-    await expect(page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select All" })).toBeDisabled();
+    await expect(page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select all" })).toBeDisabled();
     release.resolve();
     await expect(page.getByRole("heading", { name: "Selection fixture 12", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Selection fixture 00", exact: true })).toHaveCount(0);
@@ -86,29 +86,29 @@ test("bulk controls fail closed while loading or empty, in card and table views"
     await route.continue();
   });
   try {
-    await page.getByRole("checkbox", { name: "Select Card" }).first().click();
+    await page.getByRole("checkbox", { name: "Select card" }).first().click();
     await bar.getByRole("button", { name: `Select all ${total} matching` }).click();
     await requested.promise;
-    await expect(cardControls.getByRole("checkbox", { name: "Select All" })).toBeDisabled();
+    await expect(cardControls.getByRole("checkbox", { name: "Select all" })).toBeDisabled();
     await expect(cardControls.getByRole("button", { name: "Open menu" })).toBeDisabled();
-    await expect(page.getByRole("checkbox", { name: "Select Card" }).first()).toBeDisabled();
+    await expect(page.getByRole("checkbox", { name: "Select card" }).first()).toBeDisabled();
     await expect(bar.getByRole("button", { name: "Select page" })).toBeDisabled();
     await expect(bar.getByRole("button", { name: "Delete" })).toBeDisabled();
     await bar.getByRole("button", { name: "Clear selection" }).click();
     release.resolve();
     await expect(bar).toBeHidden();
-    await expect(cardControls.getByRole("checkbox", { name: "Select All" })).toBeEnabled();
+    await expect(cardControls.getByRole("checkbox", { name: "Select all" })).toBeEnabled();
   } finally {
     release.resolve();
     await page.unroute(unpaged);
   }
   await page.getByRole("button", { name: "Table", exact: true }).click();
   const header = page.getByRole("table").getByRole("row").first();
-  const headerCheckbox = header.getByRole("checkbox", { name: "Select All" });
+  const headerCheckbox = header.getByRole("checkbox", { name: "Select all" });
   await expect(headerCheckbox).toBeEnabled();
   await expect(headerCheckbox).toHaveAttribute("aria-checked", "false");
   await expect(header.getByRole("button", { name: "Open menu" })).toBeDisabled();
-  await page.getByRole("checkbox", { name: "Select Row" }).first().click();
+  await page.getByRole("checkbox", { name: "Select row" }).first().click();
   await expect(headerCheckbox).toHaveAttribute("aria-checked", "mixed");
   await expect(header.getByRole("button", { name: "Open menu" })).toBeEnabled();
   await bar.getByRole("button", { name: "Clear selection" }).click();
@@ -134,13 +134,13 @@ test("synced table preferences update mounted rows, persist order, and drive exp
     localStorage.setItem(key, newValue);
     window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue, storageArea: localStorage }));
   });
-  const rows = page.getByRole("checkbox", { name: "Select Row" });
+  const rows = page.getByRole("checkbox", { name: "Select row" });
   await expect(rows).toHaveCount(total);
   const header = page.getByRole("table").getByRole("row").first();
   await expect(header.getByRole("columnheader").nth(1)).toContainText("Quantity");
   await expect(header.getByRole("columnheader").nth(2)).toContainText("Name");
   await expect(header.getByRole("button", { name: "Open menu" })).toBeVisible();
-  await page.getByRole("button", { name: "Table Settings" }).first().click();
+  await page.getByRole("button", { name: "Table settings" }).first().click();
   const settings = page.getByRole("dialog");
   await expect(settings.getByText("ghost", { exact: false })).toHaveCount(0);
   const nameHeader = settings.locator("label", { hasText: "Name" }).locator("..");
@@ -160,7 +160,7 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   await header.getByRole("button", { name: "Open menu" }).click();
   const downloadJSON = page.waitForEvent("download");
   await page.getByRole("menu").press("End");
-  await expect(page.getByRole("menuitem", { name: "Download Table as JSON" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Download table as JSON" })).toBeFocused();
   await page.keyboard.press("Enter");
   const json = JSON.parse(await readFile(await (await downloadJSON).path(), "utf8"));
   expect(json.headers.slice(0, 3)).toEqual(["name", "quantity", "location"]);
@@ -170,7 +170,7 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   const downloadCSV = page.waitForEvent("download");
   await page.getByRole("menu").press("End");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("menuitem", { name: "Download Table as CSV" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Download table as CSV" })).toBeFocused();
   await page.keyboard.press("Enter");
   const csv = await readFile(await (await downloadCSV).path(), "utf8");
   expect(csv.split("\n")[0]).toMatch(/^"name","quantity","location"/);
@@ -181,8 +181,8 @@ test("card header reflects only the currently displayed client-side page", async
   const location = await fixture(page);
   await page.goto(`/location/${location}`);
   await page.getByRole("button", { name: "Card", exact: true }).click();
-  const cards = page.getByRole("checkbox", { name: "Select Card" });
-  const header = page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select All" });
+  const cards = page.getByRole("checkbox", { name: "Select card" });
+  const header = page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select all" });
   await expect(cards).toHaveCount(12);
   await cards.first().click();
   await expect(header).toHaveAttribute("aria-checked", "mixed");

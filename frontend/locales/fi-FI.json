@@ -14,7 +14,6 @@
         "leave_collection": "Poistu kokoelmasta",
         "leave_confirm": "Haluatko varmasti poistua tästä kokoelmasta?",
         "left_collection": "Olet poistunut kokoelmasta.",
-        "manage_collection": "Ylläpidä kokoelmaa",
         "members": {
             "cannot_remove_last": "Et voi poistaa viimeistä käyttäjää.",
             "email": "Sähköposti",
@@ -38,7 +37,6 @@
             "invites": "Kutsut",
             "members": "Käyttäjät",
             "notifiers": "Ilmoitustyökalut",
-            "settings": "Asetukset",
             "tools": "Työkalut"
         },
         "uses": "Käyttökerrat"
@@ -51,8 +49,6 @@
                 "shift": "Vaihto"
             },
             "import_dialog": {
-                "change_warning": "Olemassa olevien import_refs-tiedostojen tuonnin käyttäytyminen on muuttunut. Jos CSV-tiedostossa on import_ref, \nkohde päivitetään CSV-tiedoston arvoilla.",
-                "description": "Tuo CSV-tiedosto, joka sisältää kohteesi, tarrasi ja sijaintisi. Katso lisätietoja dokumentaatiosta \nvaadittu muoto.",
                 "title": "Tuo CSV-tiedosto",
                 "toast": {
                     "import_failed": "Tuonti epäonnistui, yritä uudelleen.",
@@ -100,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Kokoelman asetukset",
                 "create_collection": "Luo uusi kokoelma",
                 "join_collection": "Liity olemassa olevaan kokoelmaan",
                 "no_collection_found": "Kokoelmaa ei löytynyt",
@@ -248,9 +243,6 @@
                 "parent_location": "Sijainti",
                 "search_location": "Etsi sijaintia",
                 "select_location": "Valitse sijainti"
-            },
-            "tree": {
-                "no_locations": "Sijainteja ei saatavilla. Klikkaa Luo-painiketta lisätäksesi uuden sijainnin."
             }
         },
         "quick_menu": {
@@ -340,16 +332,11 @@
             "using_template": "Mallipohja: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Palvelimen API-kutsu epäonnistui: "
-    },
     "global": {
         "add": "Lisää",
         "archived": "Arkistoitu",
-        "build": "Build: { build }",
         "cancel": "Peruuta",
         "confirm": "Vahvista",
-        "create": "Luo uusi",
         "create_and_add": "Luo ja lisää toinen",
         "create_subitem": "Luo alikohde",
         "created": "Luotu",
@@ -361,10 +348,6 @@
         "edit": "Muokkaa",
         "email": "Sähköposti",
         "follow_dev": "Seuraa kehittäjää",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versio: { version } Build: { build } '</a>'"
-        },
         "github": "GitHub Projekti",
         "insured": "Vakuutettu",
         "items": "Erä",
@@ -383,11 +366,8 @@
         "save": "Tallenna",
         "search": "Hae",
         "sign_out": "Kirjaudu ulos",
-        "submit": "Hyväksy",
         "tags": "Tunnisteet",
         "unknown": "Tuntematon",
-        "update": "Päivitys",
-        "updating": "Päivitetään",
         "value": "Arvo",
         "version": "Versio: { version }",
         "welcome": "Tervetuloa, { username }",
@@ -405,8 +385,6 @@
     },
     "index": {
         "disabled_registration": "Rekisteröityminen poistettu käytöstä",
-        "dont_join_group": "Etkö halua liittyä ryhmään?",
-        "joining_group": "Liityt olemassa olevaan ryhmään!",
         "login": "Kirjaudu",
         "or": "tai",
         "register": "Rekisteröidy",
@@ -426,8 +404,6 @@
             "oidc_provider_error": "OIDC-palveluntarjoaja palautti virheen",
             "oidc_security_error": "OIDC-turvallisuusvirhe - mahdollinen CSRF-hyökkäys",
             "oidc_session_expired": "OIDC-istunto on vanhentunut",
-            "oidc_token_expired": "OIDC-token on vanhentunut",
-            "oidc_token_invalid": "OIDC-tunnuksen allekirjoitus on virheellinen",
             "problem_registering": "Ongelma käyttäjän rekisteröinnissä",
             "user_registered": "Käyttäjä rekisteröity"
         }
@@ -478,7 +454,6 @@
         "first": "Ensimmäinen",
         "include_archive": "Sisällytä arkistoidut esineet",
         "insured": "Vakuutettu",
-        "invalid_asset_id": "Virheellinen resurssitunnus",
         "last": "Viimeinen",
         "lifetime_warranty": "Elinikäinen takuu",
         "location": "Sijainti",
@@ -521,9 +496,6 @@
         "sold_price": "Myyntihinta",
         "sold_to": "Ostaja",
         "sync_child_locations": "Synkronoi alikohteiden sijainnit",
-        "tip_1": "Sijainti- ja tunnistesuodattimet käyttävät 'TAI' - toimintoa. Jos valitaan useampi kuin yksi, riittää että toinen täsmää.",
-        "tip_2": "\"#\"- Etuliitteellä tehdyt haut hakevat resurssitunnusta (esimerkki \"#000-001\")",
-        "tip_3": "Kenttäsuodattimet käyttävät 'TAI' - toimintoa. Jos valitaan useampi kuin yksi, riittää että toinen täsmää.",
         "tips": "Vinkit",
         "tips_sub": "Hae vinkeistä",
         "toast": {
@@ -538,7 +510,6 @@
             "failed_delete_attachment": "Liitteen poistaminen epäonnistui",
             "failed_delete_item": "Esineen poistaminen epäonnistui",
             "failed_duplicate_item": "Esineen monistaminen epäonnistui",
-            "failed_load_asset": "Resurssin lataaminen epäonnistui",
             "failed_load_item": "Esineen lataus epäonnistui",
             "failed_load_items": "Esineiden lataus epäonnistui",
             "failed_save": "Esineen tallentaminen epäonnistui",
@@ -548,8 +519,7 @@
             "failed_upload_attachment": "Liitteen lataus epäonnistui",
             "item_deleted": "Esine poistettu",
             "item_saved": "Esine tallennettu",
-            "quantity_cannot_negative": "Määrä ei voi olla negatiivinen",
-            "sync_child_location": "Valittu yläesine synkronoi aliesineiden sijainnit omaansa. Sijainti on päivitetty."
+            "quantity_cannot_negative": "Määrä ei voi olla negatiivinen"
         },
         "updated_at": "Päivitetty",
         "warranty": "Takuu",
@@ -621,17 +591,14 @@
             "create_first": "Luo ensimmäinen merkintä",
             "delete": "Poista",
             "duplicate": "Monista",
-            "edit": "Muokkaa",
-            "new": "Uusi"
+            "edit": "Muokkaa"
         },
         "modal": {
             "completed_date": "Valmistumispäivämäärä",
             "cost": "Hinta",
             "delete_confirmation": "Haluatko varmasti poistaa tämän merkinnän?",
-            "edit_action": "Päivitä",
             "edit_title": "Muokkaa merkintää",
             "entry_name": "Merkinnän nimi",
-            "new_action": "Luo",
             "new_title": "Uusi merkintä",
             "notes": "Muistiinpanot",
             "scheduled_date": "Aikataulutettu päivämäärä"
@@ -647,7 +614,6 @@
     },
     "menu": {
         "collection": "Kokoelma",
-        "create_item": "Esine / Resurssi",
         "create_location": "Paikka",
         "create_tag": "Tunniste",
         "home": "Koti",
@@ -670,17 +636,11 @@
         "currency_format": "Valuutta",
         "current_password": "Nykyinen salasana",
         "delete_account": "Poista tili",
-        "delete_account_confirm": "Haluatko varmasti poistaa tilisi? Jos olet ryhmän viimeinen jäsen, kaikki data poistetaan. Tätä toimintoa ei voi perua.",
-        "delete_account_sub": "Poista tilisi ja kaikki siihen liittyvät tiedot. Tätä toimintoa ei voi perua.",
         "delete_notifier_confirm": "Haluatko varmasti poistaa tämän ilmoitustyökalun?",
-        "display_legacy_header": "{ currentValue, select, true {Poista vanha banneri käytöstä} false {Ota vanha banneri käyttöön} other {Not Hit}}",
         "enabled": "Käytössä",
         "example": "Esimerkki",
-        "group_settings": "Ryhmän asetukset",
-        "group_settings_sub": "Jaetun ryhmän asetukset. Voit joutua päivittämään sivun joidenkin asetusten muutoksien aktivoitumiseksi.",
         "inactive": "Epäaktiivinen",
         "language": "Kieli",
-        "legacy_image_fit": "{ currentValue, select, true {Poista käytöstä vanha sovitus: Sovita kuva palkeilla} false {Ota käyttöön vanha sovitus: Sovita kuva rajaamalla} other {Not Hit}}",
         "moved_notice_body": "Ilmoitustyökalut, kutsut, ja valuutta-asetukset ovat siirretty kokoelmasivuille.",
         "moved_notice_description": "Näitä asetuksia hallinnoidaan nyt kokoelmakohtaisesti.",
         "moved_notice_link_invites": "Kokoelmakutsut",
@@ -690,7 +650,6 @@
         "new_password": "Uusi salasana",
         "no_notifiers": "Ilmoittajia ei ole määritetty",
         "no_override": "Ei yliajettu",
-        "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Ilmoittaja",
         "notifiers": "Ilmoittaja",
         "notifiers_sub": "Vastaanota ilmoituksia tulevista huoltomuistutuksista",
         "override_locale": "Yliaja päivämäärä- ja valuutta-asetusten kieli",
@@ -705,22 +664,16 @@
             "failed_delete_notifier": "Ilmoitustyökalun poistaminen epäonnistui.",
             "failed_get_currencies": "Valuuttojen haku epäonnistui",
             "failed_test_notifier": "Ilmoitustyökalun testaus epäonnistui.",
-            "failed_update_group": "Ryhmän päivitys epäonnistui",
             "failed_update_notifier": "Ilmoitustyökalun päivitys epäonnistui.",
-            "group_updated": "Ryhmä päivitetty",
             "notifier_test_success": "Ilmoitustyökalun testaus onnistui.",
             "password_changed": "Salasana vaihdettu onnistuneesti."
         },
-        "update_group": "Päivitä",
-        "update_language": "Päivitä kieli",
         "url": "Verkko-osoite",
         "user_profile": "Profiili",
         "user_profile_sub": "Kutsu käyttäjiä ja hallitse tiliäsi."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Viimeinen resurssi",
-            "asset_start": "Ensimmäinen resurssi",
             "skip_first_labels": "Ohita ensimmäiset tarrat",
             "title": "Tarrojen luonti"
         }
@@ -753,61 +706,26 @@
             "create_missing_thumbnails": "Luo puuttuvat pikkukuvat",
             "create_missing_thumbnails_button": "Luo pikkukuvat",
             "create_missing_thumbnails_confirm": "Haluatko varmasti luoda puuttuvat pikkukuvat? Prosessissa voi mennä hetki, eikä sitä voi pysäyttää.",
-            "create_missing_thumbnails_sub": "Luo pikkukuvat kaikista liitteistä, joita nykyinen asetuskokoonpano tukee. Tämä on hyödyllistä liitteille, jotka on ladattu ennen Homeboxin v0.20.0-julkaisua. Tämä ei korvaa olemassa olevia pikkukuvia, vaan luo uusia vain niille liitteille, joilla ei vielä ole pikkukuvaa. Huomioithan, että pikkukuvat luodaan taustalla, ja prosessi saattaa kestää hetken.",
-            "ensure_ids": "Tarkista resurssitunnukset",
-            "ensure_ids_button": "Tarkista resurssitunnukset",
-            "ensure_ids_confirm": "Haluatko varmasti varmistaa että kaikilla resursseilla on tunnus? Tämä voi kestää hetken, eikä prosessia voi perua.",
-            "ensure_ids_sub": "Varmistaa, että kaikilla varastosi kohteilla on voimassa oleva asset_id-kenttä. Tämä tehdään etsimällä tietokannasta korkein nykyinen asset_id-arvo ja antamalla seuraava arvo jokaiselle kohteelle, jolla ei ole asetettua asset_id-kenttää. Kohteet käsitellään created_at-kentän mukaisessa järjestyksessä.",
-            "ensure_import_refs": "Tarkista import_ref-tiedot",
-            "ensure_import_refs_button": "Tarkista import_ref-tiedot",
-            "ensure_import_refs_sub": "Varmistaa, että kaikilla varastossasi olevilla kohteilla on voimassa oleva import_ref-kenttä. Tämä tehdään luomalla satunnaisesti 8 merkin merkkijono jokaiselle kohteelle, jolla on unset import_ref-kenttä.",
-            "set_primary_photo": "Aseta pääkuva",
-            "set_primary_photo_button": "Aseta pääkuva",
-            "set_primary_photo_confirm": "Haluatko varmasti asettaa pääkuvat? Prosessissa voi mennä hetki, eikä sitä voi perua.",
-            "set_primary_photo_sub": "Homebox versiossa v0.10.0 pääkuvakenttä lisättiin tyypin kuva liitteisiin. Tämä toiminto asettaa ensisijaiseksi kuvakentäksi tietokannan liitteet-taulukon ensimmäisen kuvan, jos sitä ei ole jo asetettu. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Katso GitHub PR #576\" </a>\"",
             "wipe_inventory": "Tyhjennä varasto",
             "wipe_inventory_button": "Tyhjennä varasto",
             "wipe_inventory_confirm": "Haluatko varmasti tyhjentää koko varastosi? Tämä poistaa kaikki esineet, eikä toimintoa voi perua.",
             "wipe_inventory_locations": "Tyhjennä myös kaikki sijainnit",
             "wipe_inventory_maintenance": "Tyhjennä kaikki ylläpitomerkinnät",
-            "wipe_inventory_note": "Huom: Vain ryhmän omistajat voivat ajaa tämän toiminnon.",
             "wipe_inventory_sub": "Poistaa lopullisesti kaikki esineesi varastosta. Tämä toiminto on peruuttamaton ja poistaa kaikki tiedot, mukaanlukien liitteet ja kuvat.",
-            "wipe_inventory_tags": "Tyhjennä myös kaikki tunnisteet",
-            "zero_datetimes": "Nollaa esineiden kellonajat",
-            "zero_datetimes_button": "Nollaa esineiden kellonajat",
-            "zero_datetimes_confirm": "Haluatko varmasti asettaa kaikki päivämäärä- ja aika-arvot oletusasetuksiin? Tässä voi mennä hetki, eikä toimintoa voi perua.",
-            "zero_datetimes_sub": "Palauttaa varastosi kaikkien päivämääräkenttien aika-arvon päivämäärän alkuun. Tämän tarkoituksena on korjata virhe, joka otettiin käyttöön varhaisessa vaiheessa sivuston kehitystä, joka aiheutti aika-arvon tallentamisen ajan kanssa, joka aiheutti ongelmia päivämääräkentissä, jotka näyttävät tarkkoja arvoja. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Katso Github Ongelma #236 lisää yksityiskohtia.'</a>'"
-        },
-        "actions_sub": "Käytä toimintoja varastoon massatoimintoina. Nämä ovat peruuttamattomia toimia. '<b>'Ole varovainen.</b>'",
-        "demo_mode_error": {
-            "wipe_inventory": "Varastoa, tunnisteita, sijainteja ja ylläpitokirjauksia ei voida tyhjentää HomeBoxin ollessa demotilassa. Poistu demotilasta ja yritä uudelleen."
+            "wipe_inventory_tags": "Tyhjennä myös kaikki tunnisteet"
         },
         "import_export": "Tuo/Vie",
         "import_export_set": {
             "export": "Vie varasto",
             "export_button": "Vie varasto",
-            "export_sub": "Vie Homebox CSV-standardin. Tämä vie kaikki varastossasi olevat tuotteet.",
             "import": "Tuo varasto",
-            "import_button": "Tuo varasto",
-            "import_ref_confirm": "Varmistaa, että kaikilla varastosi kohteilla on voimassa oleva import_ref-kenttä. Tämä tehdään luomalla satunnaisesti 8 merkin pituinen merkkijono jokaiselle kohteelle, jolla ei ole asetettua import_ref-kenttää.",
-            "import_sub": "Tuo CSV-standardimuodon Homebox. Ilman ‘<code>'HB.import_ref’</code>‘ kolumni, tämä tulee ’<b>‘not’</b>' korvaa inventaariossasi olevia esineitä, vaan lisää vain uusia esineitä. Rivit, joissa on ‘<code>'HB.import_ref’</code>' sarakkeen tiedot yhdistetään olemassa oleviin kohteisiin, joilla on sama import_ref, jos sellainen on olemassa."
+            "import_button": "Tuo varasto"
         },
-        "import_export_sub": "Tuo ja vie varastosi CSV-tiedostoon. Tämä on hyödyllistä siirrettäessä varastosi uuteen Homebox-asennukseen.",
         "reports": "Raportit",
-        "reports_set": {
-            "bill_of_materials": "Materiaaliluettelo",
-            "bill_of_materials_button": "Luo BOM",
-            "bill_of_materials_sub": "Luo CSV-tiedoston (pilkulla erotetut arvot), joka voidaan tuoda taulukkolaskentaohjelmaan. Tämä on yhteenveto varastostasi, jossa on perustuotteet ja hintatiedot."
-        },
         "reports_sub": "Luo erilaisia raportteja varastollesi.",
         "toast": {
-            "asset_success": "{results} resurssia päivitetty.",
             "failed_create_missing_thumbnails": "Puuttuvien pikkukuvien luonti epäonnistui.",
-            "failed_ensure_ids": "Resurssitunnusten varmistaminen epäonnistui.",
-            "failed_ensure_import_refs": "Import_ref -kenttien varmistaminen epäonnistui.",
-            "failed_set_primary_photos": "Pääkuvien asetttaminen epäonnistui.",
             "failed_wipe_inventory": "Varaston tyhjennys epäonnistui.",
-            "failed_zero_datetimes": "Päivämäärä- ja aika-arvojen palautus oletusasetuksiin epäonnistui.",
             "wipe_inventory_success": "Varaston tyhjennys onnistui. {results} esinettä poistettu."
         }
     }

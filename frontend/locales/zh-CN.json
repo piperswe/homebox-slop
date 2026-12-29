@@ -14,7 +14,6 @@
         "leave_collection": "离开集合",
         "leave_confirm": "确定要离开该集合吗？",
         "left_collection": "您已离开集合。",
-        "manage_collection": "管理集合",
         "members": {
             "cannot_remove_last": "您不能删除最后一个成员。",
             "email": "邮箱",
@@ -35,11 +34,9 @@
         "no_invites": "没有邀请",
         "remaining_uses": "剩余可用次数",
         "tabs": {
-            "entity_types": "实体类型",
             "invites": "邀请",
             "members": "成员",
             "notifiers": "通知器",
-            "settings": "设置",
             "tools": "工具"
         },
         "uses": "可用次数"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "导入行为会导致现有的 import_refs 的字段被覆盖。\n如果 CSV 文件中存在 import_ref，则将使用 CSV 文件中的值更新该项。",
-                "description": "导入包含物品、标签和位置的CSV文件。更多有关信息，\n请参阅文档查看所需格式。",
                 "title": "导入 CSV 文件",
                 "toast": {
                     "import_failed": "导入失败。请重新尝试。",
@@ -105,7 +100,6 @@
                 }
             },
             "selector": {
-                "collection_options": "集合选项",
                 "create_collection": "创建新集合",
                 "join_collection": "加入现有集合",
                 "no_collection_found": "没有找到集合",
@@ -137,12 +131,10 @@
                 "rotate_photo": "旋转照片",
                 "set_as_primary_photo": "{isPrimary, select, true {取消设为封面} false {设为封面} other {设为封面}}",
                 "toast": {
-                    "already_creating": "已在创建{type}",
                     "create_failed": "无法创建{type}",
                     "create_success": "{type}已创建",
                     "failed_load_parent": "加载父物品失败——请手动选择",
                     "no_canvas_support": "您的浏览器不支持Canvas操作",
-                    "please_select_entity_type": "请选择实体类型。",
                     "please_select_location": "请选择位置。",
                     "rotate_failed": "旋转图片失败：{ error }",
                     "rotate_process_failed": "处理已旋转的图片失败",
@@ -163,7 +155,6 @@
                 "actions": {
                     "delete": "删除"
                 },
-                "badge_container": "容器",
                 "default_template": "默认模板：{name}",
                 "tooltip": {
                     "delete": "删除",
@@ -171,39 +162,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "将物品类型转换为位置类型后，正在使用该类型的实体将丢失部分字段数据。确定要继续吗？",
                 "delete_entity_type": "确定要删除“{name}”吗？"
             },
             "create_dialog": {
-                "button": "创建",
-                "is_container_location_type_label": "属于容器/位置类型",
-                "name_label": "名称",
-                "title": "创建实体类型"
-            },
-            "page": {
-                "create": "创建",
-                "empty_button": "创建实体类型",
-                "empty_title": "尚未定义任何实体类型。",
-                "title": "实体类型"
+                "name_label": "名称"
             },
             "toasts": {
-                "create_failed": "创建实体类型失败",
-                "create_success": "实体类型已创建",
-                "delete_confirm_failed": "删除实体类型失败，请确保没有实体正在使用该类型。",
-                "delete_success": "实体类型已删除",
-                "name_required": "名称是必填项",
-                "update_failed": "更新实体类型失败",
-                "update_success": "实体类型已更新"
+                "name_required": "名称是必填项"
             },
             "update_dialog": {
-                "button": "更新",
-                "is_container_location_type_label": "属于容器/位置类型",
-                "name_label": "名称",
-                "title": "更新实体类型"
+                "name_label": "名称"
             }
         },
         "form": {
-            "min_length": "最少 {min}",
             "password": {
                 "toggle_show": "切换密码显示"
             }
@@ -369,7 +340,6 @@
                 },
                 "barcode_sources": {
                     "asset_id": "资产编号",
-                    "asset_url": "资产链接",
                     "density_warning": "在 {dpi} dpi 下，每个条码条约为 {dots} 个打印点；条码至少需要 {min} 个点才能可靠扫描。请加宽条码或选择更短的数据源。",
                     "digits_only": "仅限数字",
                     "fixed_value": "固定值…",
@@ -386,7 +356,6 @@
                 },
                 "data_fields": {
                     "asset_id": "资产编号",
-                    "asset_url": "资产链接",
                     "current_date": "当前日期",
                     "current_time": "当前时间",
                     "description": "描述",
@@ -431,7 +400,6 @@
                     "type_text": "文本"
                 },
                 "header": {
-                    "back": "返回标签模板",
                     "name_label": "模板名称",
                     "test_print": "测试打印",
                     "test_print_hint": "使用服务器的标签打印机打印一张预览物品标签",
@@ -459,7 +427,6 @@
                     "text": "文本",
                     "title": "图层"
                 },
-                "not_found": "未找到模板",
                 "preview": {
                     "no_item_selected": "未选择物品",
                     "pick_item": "选择物品…",
@@ -596,7 +563,6 @@
                 "height": "高",
                 "label_preset": "标签尺寸",
                 "name": "模板名称",
-                "name_placeholder": "例如：资产标签",
                 "preset": "标签尺寸预设",
                 "preset_custom": "自定义尺寸",
                 "preset_hint": "选择预设可自动填充尺寸，或选择自定义自行设置",
@@ -622,7 +588,6 @@
                 "quick_hint": "使用默认模板在标签打印机上打印 1 份。",
                 "quick_with": "使用 {template} 打印",
                 "sent": "标签已发送至打印机",
-                "server_print_hint": "管理员可通过 HBOX_LABEL_MAKER_PRINT_COMMAND 启用服务器打印。",
                 "set_default": "设置默认模板…"
             },
             "print_dialog": {
@@ -653,7 +618,6 @@
                 "select_placeholder": "选择模板",
                 "select_template": "选择模板",
                 "send_to": "发送至",
-                "server_print_disabled_hint": "管理员可通过 HBOX_LABEL_MAKER_PRINT_COMMAND 启用服务器打印。",
                 "sheet_pdf_hint": "整版模板将打印为 PDF",
                 "subtitle_items_many": "已选择 {count} 个物品",
                 "subtitle_items_one": "已选择 1 个物品",
@@ -701,9 +665,6 @@
                 "parent_location": "父位置",
                 "search_location": "搜索位置",
                 "select_location": "选择一个位置"
-            },
-            "tree": {
-                "no_locations": "没有可用的位置。点击创建按钮新增位置。"
             }
         },
         "quick_menu": {
@@ -799,18 +760,13 @@
             "using_template": "使用模板： {name}"
         }
     },
-    "errors": {
-        "api_failure": "后端API调用失败： "
-    },
     "global": {
         "actions": "操作",
         "add": "添加",
         "archived": "归档",
-        "build": "编译：{build}",
         "cancel": "取消",
         "close": "关闭",
         "confirm": "确认",
-        "create": "创建",
         "create_and_add": "保存并继续创建",
         "create_subitem": "创建子物品",
         "created": "创建于",
@@ -824,14 +780,7 @@
         "duplicate": "复制",
         "edit": "修改",
         "email": "邮箱",
-        "entity": "实体",
-        "entity_type": "实体类型",
-        "entity_types": "实体类型",
         "follow_dev": "关注开发者",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API接口'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' 版本号: { version } 构建号: { build } '</a>'"
-        },
         "github": "Github项目",
         "insured": "已投保",
         "item": "物品",
@@ -862,12 +811,9 @@
         "show_less": "收起",
         "show_more": "展开",
         "sign_out": "登出",
-        "submit": "提交",
         "tags": "标签",
         "type": "类型",
         "unknown": "未知",
-        "update": "更新",
-        "updating": "更新中",
         "value": "值",
         "version": "版本：{version}",
         "welcome": "欢迎，{username}",
@@ -886,13 +832,11 @@
     "index": {
         "back_to_login": "返回登录",
         "disabled_registration": "已禁用注册",
-        "dont_join_group": "不想加入群组？",
         "forgot_password": "忘记密码？",
         "forgot_password_check_email": "如果如果该邮箱已关联账户，重置链接将发送至该邮箱。链接将在 1 小时后失效。",
         "forgot_password_send": "发送重置密码链接",
         "forgot_password_subtitle": "输入您的账户邮箱，我们将向您发送重置密码的链接。",
         "forgot_password_title": "重置密码",
-        "joining_group": "您正在加入现有群组！",
         "login": "登录",
         "oidc_unavailable": "单点登录当前不可用。请联系管理员。",
         "or": "或",
@@ -920,8 +864,6 @@
             "oidc_provider_error": "OIDC提供者返回了错误",
             "oidc_security_error": "OIDC安全错误-可能是CSRF攻击",
             "oidc_session_expired": "OIDC 会话已过期",
-            "oidc_token_expired": "OIDC Token 已过期",
-            "oidc_token_invalid": "OIDC Token 签名无效",
             "problem_registering": "注册用户时出现问题",
             "user_registered": "用户已注册"
         }
@@ -959,7 +901,6 @@
             "title": "复制设置"
         },
         "edit": {
-            "change_entity_type_confirm": "更改实体类型可能导致当前类型与新类型不共有的字段数据丢失。确定要更改实体类型吗？",
             "edit_attachment_dialog": {
                 "attachment_title": "附件标题",
                 "attachment_type": "附件类型",
@@ -979,7 +920,6 @@
         "include_archive": "包括已存档的物品",
         "increase_quantity": "增加数量",
         "insured": "保险",
-        "invalid_asset_id": "无效的资产ID",
         "last": "最后一页",
         "lifetime_warranty": "包含终身保修",
         "location": "位置",
@@ -1038,9 +978,6 @@
         "sold_price": "出售价格",
         "sold_to": "出售对象",
         "sync_child_locations": "同步子物品的位置",
-        "tip_1": "位置和标签过滤器使用“或”操作。如果选择了多个位置或标签，\n则只需要任意一个匹配上即可。",
-        "tip_2": "以“#”为前缀的搜索将变成查询资产ID（例如“#000-001” ）",
-        "tip_3": "字段过滤器使用“或”操作。如果选择了多个位置或标签，\n则只需要任意一个匹配上即可。",
         "tip_4": "搜索会匹配名称、描述、序列号和型号、制造商、备注、购买来源、标签名以及自定义字段值。每个词都必须在某处匹配；用双引号括住词语可匹配精确短语。",
         "tips": "建议",
         "tips_sub": "搜索提示",
@@ -1058,13 +995,11 @@
             "failed_delete_attachment": "删除附件失败",
             "failed_delete_item": "删除物品失败",
             "failed_duplicate_item": "复制物品失败",
-            "failed_load_asset": "加载资产失败",
             "failed_load_item": "加载物品失败",
             "failed_load_items": "加载物品失败",
             "failed_save": "保存物品失败",
             "failed_save_no_location": "保存物品失败：未选择位置",
             "failed_search_items": "搜索物品失败",
-            "failed_to_load_asset": "加载资产失败",
             "failed_update_attachment": "更新附件失败",
             "failed_upload_attachment": "无法上传附件",
             "item_deleted": "物品已删除",
@@ -1074,8 +1009,7 @@
             "quantity_cannot_negative": "数量不能为负",
             "saved_search_deleted": "已保存的搜索已删除",
             "saved_search_name_required": "请输入已保存搜索的名称",
-            "saved_search_saved": "搜索已保存",
-            "sync_child_location": "所选的父项会将其所有子项的位置同步到同一位置。位置已更新。"
+            "saved_search_saved": "搜索已保存"
         },
         "updated_at": "更新于",
         "warranty": "保修",
@@ -1154,17 +1088,14 @@
             "create_first": "创建您的第一个项目",
             "delete": "删除",
             "duplicate": "复制",
-            "edit": "修改",
-            "new": "创建"
+            "edit": "修改"
         },
         "modal": {
             "completed_date": "完成日期",
             "cost": "成本",
             "delete_confirmation": "确定要删除该项内容吗?",
-            "edit_action": "更新",
             "edit_title": "编辑项目",
             "entry_name": "项目名称",
-            "new_action": "创建",
             "new_title": "新的项目",
             "notes": "笔记",
             "scheduled_date": "预定日期"
@@ -1180,8 +1111,6 @@
     },
     "menu": {
         "collection": "集合",
-        "collection_options": "集合选项",
-        "create_item": "物品/资产",
         "create_location": "位置",
         "create_tag": "标签",
         "home": "主页",
@@ -1276,22 +1205,15 @@
         "api_key_token_label": "你的新 API 密钥",
         "api_key_token_warning": "请立刻复制此令牌。为保障安全，此令牌不会再次显示。",
         "api_keys": "API 密钥",
-        "api_keys_sub": "用于程序化访问的静态令牌，每个密钥都具有与您的帐户相同的权限。",
         "change_password": "更改密码",
         "currency_format": "货币格式",
         "current_password": "原密码",
         "delete_account": "删除帐户",
-        "delete_account_confirm": "确定要删除您的账号吗？如果您是群组中的最后一位成员，您的所有数据都将被删除。此操作无法撤销。",
-        "delete_account_sub": "删除您的帐户及其所有相关数据。此操作无法撤销。",
         "delete_notifier_confirm": "确定要删除此通知器吗？",
-        "display_legacy_header": "{currentValue, select, true {禁用旧版顶栏} false {启用旧版顶栏} other {未命中}}",
         "enabled": "已启用",
         "example": "例子",
-        "group_settings": "组设置",
-        "group_settings_sub": "共享组设置。您可能需要刷新浏览器来让某些设置生效。",
         "inactive": "未启用",
         "language": "语言",
-        "legacy_image_fit": "{currentValue, select, true {禁用旧版图像填充：用边框填充图像} false {启用旧版图像适配：裁剪以填充图像} other {未命中}}",
         "logout_all_confirm": "你将从包括此设备的所有设备登出，并需要重新登录。是否继续？",
         "logout_all_devices": "从所有设备登出",
         "measurement_auto": "自动：{system}",
@@ -1308,7 +1230,6 @@
         "no_api_keys": "尚无 API 密钥",
         "no_notifiers": "尚未配置通知器",
         "no_override": "不覆盖",
-        "notifier_modal": "{ type, select, true {编辑} false {创建} other {Other}} 通知器",
         "notifiers": "通知器",
         "notifiers_sub": "获取即将到来的维护提醒通知",
         "override_locale": "覆盖日期和货币语言",
@@ -1342,9 +1263,7 @@
             "failed_sso_link": "无法关联你的 SSO 账号。",
             "failed_sso_unlink": "无法取消关联你的 SSO 账号。",
             "failed_test_notifier": "测试通知器失败。",
-            "failed_update_group": "更新群组失败",
             "failed_update_notifier": "更新通知器失败。",
-            "group_updated": "已更新群组",
             "logout_all_success": "已从所有设备登出。",
             "notifier_test_success": "通知器测试成功。",
             "oidc_link_already_linked": "你的账号已关联 SSO 账号。请先取消关联。",
@@ -1355,8 +1274,6 @@
             "sso_unlinked": "SSO 账号已取消关联。",
             "sso_wrong_password": "密码不正确。"
         },
-        "update_group": "更新组",
-        "update_language": "更新语言",
         "url": "网址",
         "user_profile": "用户资料",
         "user_profile_sub": "邀请用户共同管理您的资产。",
@@ -1394,14 +1311,10 @@
     },
     "reports": {
         "label_generator": {
-            "asset_end": "结束编号",
-            "asset_start": "开始编号",
             "description": "使用你的其中一个标签模板，提前为一系列资产编号打印标签。尚未对应物品的资产编号将获得仅包含资产编号及其链接的标签，方便在物品到达时粘贴。",
             "download_pdf": "下载 PDF",
             "errors": {
-                "end_before_start": "结束编号必须是不小于起始编号的整数",
                 "skip_invalid": "跳过数量必须为零或正整数",
-                "start_invalid": "起始编号必须是大于等于 1 的整数",
                 "too_many": "一次最多生成 {max} 张标签"
             },
             "label_count": "待生成标签数：{count}",
@@ -1412,7 +1325,6 @@
             "range_title": "资产编号",
             "sheet_capacity": "此模板的标签纸可容纳 {count} 枚标签。",
             "skip_first_labels": "空出前几个标签位",
-            "template_hint": "对于预打印标签，请使用'{{asset_id}}'以及资产 URL 数据源的二维码。已使用的资产编号会填入对应物品字段。",
             "title": "标签生成器"
         }
     },
@@ -1460,38 +1372,18 @@
             "create_missing_thumbnails": "创建缺失的缩略图",
             "create_missing_thumbnails_button": "创建缩略图",
             "create_missing_thumbnails_confirm": "确定要生成缺失的缩略图吗？这可能需要一段时间，且无法暂停。",
-            "create_missing_thumbnails_sub": "为当前配置支持的所有附件生成缩略图。这对于在 Homebox v0.20.0 版本发布之前上传的附件尤其有用。该操作不会覆盖已有的缩略图，只会为尚未生成缩略图的附件创建新缩略图。请注意，缩略图是在后台生成的，可能需要一些时间才能完成。",
-            "ensure_ids": "确认资产ID",
-            "ensure_ids_button": "确认资产ID",
-            "ensure_ids_confirm": "确定要开始确认所有资产ID吗？这可能需要一段时间，且无法撤销。",
-            "ensure_ids_sub": "确保库存中的所有物品都有有效的asset_id字段。它会找到库中最大的asset_id字段，并将下一个值应用于还未设置asset_id字段的每个物品。未设置asset_id的物品将按created_at字段的顺序生成。",
-            "ensure_import_refs": "确认导入参考",
-            "ensure_import_refs_button": "确认导入参考",
-            "ensure_import_refs_sub": "确保库存中的所有物品都有有效的import_ref字段。这是通过为每个具有未设置的import_ref字段的物品随机生成一个8个字符的字符串来实现的。",
-            "set_primary_photo": "设置封面",
-            "set_primary_photo_button": "设置封面",
-            "set_primary_photo_confirm": "确定要设置封面图片吗？这可能需要一段时间，且无法撤销。",
-            "set_primary_photo_sub": "在 Homebox v0.10.0 版本中，封面字段被添加到照片附件中。如果没有设置封面，则会将附件中第一张图片作为封面。 '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'更多请参考 GitHub PR #576'</a>'",
             "wipe_inventory": "清空库存",
             "wipe_inventory_button": "清空库存",
             "wipe_inventory_confirm": "确定要清空所有库存吗？这将删除所有物品，且无法撤销。",
             "wipe_inventory_locations": "同时清空所有位置",
             "wipe_inventory_maintenance": "同时清空所有维护记录",
-            "wipe_inventory_note": "注意：只有群组所有者才能执行此操作。",
             "wipe_inventory_sub": "永久删除库存中的所有物品。这个操作将删除包括附件和照片在内的所有物品数据，并且不可逆。",
-            "wipe_inventory_tags": "同时清空所有标签",
-            "zero_datetimes": "重置所有物品的日期与时间",
-            "zero_datetimes_button": "重置所有物品的日期与时间",
-            "zero_datetimes_confirm": "确定要重置所有日期和时间值吗？这可能需要一段时间，且无法撤销。",
-            "zero_datetimes_sub": "将库存中所有日期时间字段的值重置为开始日期。这是为了修复在网站开发早期出现的一个错误，该错误导致自定义时间值保存时，日期会出现偏移的问题。 '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'详细问题请参考 Github Issue #236 '</a>'"
+            "wipe_inventory_tags": "同时清空所有标签"
         },
-        "actions_sub": "将操作批量应用于您的库存。这些操作都是不可逆转的，'<b> '三思而后行！'</b>'",
         "backups": "备份与恢复",
         "backups_set": {
             "create": "创建备份",
             "create_button": "开始备份",
-            "create_sub": "构建一个包含此集合中全部实体、标签、自定义字段、附件和维护记录的 zip 文件。该任务在后台运行；完成后，备份将出现在下方表格中。",
-            "delete_confirm": "确定要删除此备份吗？此操作无法撤销。",
             "download": "下载",
             "failed": "备份失败，详情请查看服务器日志。",
             "list_empty": "尚无备份。",
@@ -1505,49 +1397,21 @@
                 "status": "状态"
             }
         },
-        "backups_sub": "将您的整个集合（包含实体，标签，附件和元数据）导出为便携的 zip 归档文件。您可以将归档文件还原到当前或其他服务器上新注册的空集合中。",
-        "demo_mode_error": {
-            "wipe_inventory": "Homebox 处于演示模式时，无法清空库存、标签、位置和维护记录。请确认你不处于演示模式，然后再次尝试。"
-        },
         "import_export": "导入/导出",
         "import_export_set": {
             "export": "导出库存",
             "export_button": "导出清单",
-            "export_sub": "按标准CSV格式导出Homebox。这将导出库存中的所有物品。",
             "import": "导入库存",
-            "import_button": "导入库存",
-            "import_ref_confirm": "确定要确保所有资产都有 import_ref 吗？这可能需要一段时间，且无法撤销。",
-            "import_sub": "Homebox只能导入标准的CSV格式文件。当 '<code>'HB.import_ref'</code>' 列不存在时，导入将 '<b>'不会'</b>' 覆盖库存中的任何现有物品，而是作为新物品添加。若现有物品的 import_ref 与文件中某行的 '<code>'HB.import_ref'</code>' 相同，则会将新旧数据进行合并。"
+            "import_button": "导入库存"
         },
-        "import_export_sub": "按CSV格式导入和导出您的库存。在将库存迁移到Homebox的新实例时非常有用。",
-        "labels": "标签",
-        "labels_set": {
-            "batch": "批量打印",
-            "batch_button": "批量打印",
-            "batch_sub": "选择多个物品或位置，选择模板，并打印到标签打印机、PDF 或整版标签纸。",
-            "templates": "标签模板",
-            "templates_button": "打开模板",
-            "templates_sub": "使用文本、数据字段、条码和图片设计标签，支持 Brother、Dymo 和 Avery 标签耗材。"
-        },
-        "labels_sub": "设计标签模板，并为物品和位置打印标签。",
         "reports": "报告",
-        "reports_set": {
-            "bill_of_materials": "物料清单",
-            "bill_of_materials_button": "生成物料清单",
-            "bill_of_materials_sub": "生成可供导入的 CSV（逗号分隔值）电子表格文件。这是您的库存摘要，包括基本的物品和价格信息。"
-        },
         "reports_sub": "为您的库存生成各种报告。",
         "toast": {
-            "asset_success": "{results}资产已更新。",
             "backup_delete_failed": "删除备份失败。",
             "backup_start_failed": "无法开始备份。",
             "backup_started": "备份已开始，完成后会展示在表格中。",
             "failed_create_missing_thumbnails": "无法创建缺失的缩略图。",
-            "failed_ensure_ids": "无法确认资产ID。",
-            "failed_ensure_import_refs": "无法确认导入参考。",
-            "failed_set_primary_photos": "无法设置封面。",
             "failed_wipe_inventory": "清空库存失败。",
-            "failed_zero_datetimes": "无法重置日期和时间值。",
             "restore_failed": "恢复失败。",
             "restore_requires_empty": "恢复需要在没有物品的集合中进行。请切换到新注册的集合并重试（默认的位置和标签不影响恢复）。",
             "restore_started": "恢复开始，请稍后刷新以查看导入的项目。",

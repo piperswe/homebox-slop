@@ -14,7 +14,7 @@
 
   const props = defineProps<{ itemId: string; timeZone: string; canConnect: boolean }>();
   const emit = defineEmits<{ observationConfirmed: [issueId: string] }>();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
   const readMeters = useDetailMeters();
@@ -59,11 +59,7 @@
   );
 
   function localTime(value: string | Date) {
-    return new Intl.DateTimeFormat(locale.value, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: props.timeZone,
-    }).format(new Date(value));
+    return fmtDate(value, "human", "datetime", props.timeZone);
   }
 
   function clearSecret() {

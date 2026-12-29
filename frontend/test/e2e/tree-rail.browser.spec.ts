@@ -41,7 +41,7 @@ async function expectJumps(page: Page) {
   // Just under the header, not merely somewhere on screen.
   await expect.poll(async () => (await link("m-nested 10").boundingBox())!.y).toBeLessThan(200);
 
-  await page.getByRole("button", { name: "Collapse Tree" }).tap();
+  await page.getByRole("button", { name: "Collapse tree" }).tap();
   await expect(link("z-nested 10")).toBeHidden();
   await rail.getByRole("button", { name: "Jump to Z", exact: true }).tap();
   await expect(link("z-nested 10")).toBeInViewport();
@@ -149,7 +149,7 @@ test("jump rail only commits the active pointer's release position and clears lo
   await expect(y).toBeVisible();
   await expect(bubble).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Collapse Tree" }).tap();
+  await page.getByRole("button", { name: "Collapse tree" }).tap();
   await expect(zTag).toBeHidden();
   await z.press("Enter");
   await expect(zTag).toBeInViewport();

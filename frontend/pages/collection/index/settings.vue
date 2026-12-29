@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { withReason } from "~/lib/request-error";
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
@@ -10,7 +11,8 @@
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import type { CurrenciesCurrency, Group } from "~~/lib/api/types/data-contracts";
-  import { fmtCurrencyAsync } from "~/composables/utils";
+  import { collectionRequestError } from "~/composables/use-collection-members";
+  import { loadCurrencyDecimals } from "~/composables/utils";
 
   definePageMeta({
     middleware: ["auth"],
@@ -18,7 +20,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.settings")}` });
+  usePageTitle(() => t("collection.manage_collection"));
 
   const api = useUserApi();
   const garageNavigation = useGarageNavigation();
@@ -91,7 +93,7 @@
       const res = await api.group.get(collectionId, false, signal);
       if (signal.aborted) return;
       if (res.error || !res.data) {
-        const msg = t("errors.api_failure") + String(res.error ?? "");
+        const msg = collectionRequestError(res, t("errors.api_failure"));
         error.value = msg;
         toast.error(msg);
         return;
@@ -131,7 +133,8 @@
       onCleanup(() => (stale = true));
       let example = `${code} 1000`;
       try {
-        example = await fmtCurrencyAsync(1000, code, getLocaleCode());
+        await loadCurrencyDecimals();
+        example = fmtMoney(1000, code);
       } catch {
         // Keep the example readable if currency formatting fails.
       } finally {
@@ -178,8 +181,7 @@
             (reason): reason is string => typeof reason === "string" && !!reason.trim()
           );
         }
-        const summary =
-          typeof body?.error === "string" && body.error ? body.error : t("profile.toast.failed_update_group");
+        const summary = withReason(t("profile.toast.failed_update_group"), body);
         error.value = summary;
         toast.error(fieldErrors.value[0] ?? summary);
         return;
@@ -288,7 +290,7 @@
         <div class="mt-4">
           <Button v-write-guard variant="secondary" size="sm" :disabled="saving" @click="save">
             <MdiLoading v-if="saving" class="mr-2 inline-block animate-spin" />
-            <span>{{ $t("profile.update_group") }}</span>
+            <span>{{ $t("global.save") }}</span>
           </Button>
         </div>
       </div>

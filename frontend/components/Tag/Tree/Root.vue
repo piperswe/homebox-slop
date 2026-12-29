@@ -35,10 +35,10 @@
           variant="outline"
           size="sm"
           type="button"
-          :aria-label="$t('components.tag.create_modal.title') || $t('global.create')"
+          :aria-label="$t('components.tag.create_modal.title') || $t('global.add')"
           @click="openDialog(DialogID.CreateTag)"
         >
-          {{ $t("components.tag.create_modal.title") || $t("global.create") }}
+          {{ $t("components.tag.create_modal.title") || $t("global.add") }}
         </Button>
       </template>
     </div>

@@ -14,8 +14,6 @@
   import DateTime from "~/components/global/DateTime.vue";
   import Currency from "~/components/global/Currency.vue";
   import Markdown from "~/components/global/Markdown.vue";
-  import { formattedServiceAmount } from "~/lib/garage-service";
-
   defineProps<{
     entry: MaintenanceEntryWithDetails;
     /** Shown on the item's own page, so the item is not named again. */
@@ -69,11 +67,10 @@
             {{ t(`service_log.costs.${entry.serviceCost.costKind}`) }}
             <span v-if="entry.serviceCost.totalMinor != null">
               &nbsp;{{
-                formattedServiceAmount(
+                fmtMinorMoney(
                   entry.serviceCost.totalMinor,
                   entry.currencyExponent ?? 0,
-                  entry.serviceCost.currency || "USD",
-                  getLocaleCode()
+                  entry.serviceCost.currency || "USD"
                 )
               }}
             </span>
@@ -89,12 +86,7 @@
               <TooltipTrigger>
                 <Badge>
                   <span v-if="entry.serviceCost?.totalMinor != null && entry.serviceCost.currency">{{
-                    formattedServiceAmount(
-                      entry.serviceCost.totalMinor,
-                      entry.currencyExponent ?? 0,
-                      entry.serviceCost.currency,
-                      getLocaleCode()
-                    )
+                    fmtMinorMoney(entry.serviceCost.totalMinor, entry.currencyExponent ?? 0, entry.serviceCost.currency)
                   }}</span>
                   <span v-else>
                     {{

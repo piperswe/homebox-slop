@@ -36,7 +36,7 @@ for (const timezoneId of ["Pacific/Auckland", "America/Chicago"]) {
       await expect(failure).toBeVisible();
       await failure.locator("..").getByRole("button", { name: "Retry" }).click();
       await expect(page.getByText("No API keys yet")).toBeVisible();
-      await page.getByRole("button", { name: "Create API Key", exact: true }).click();
+      await page.getByRole("button", { name: "Add API key", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await dialog.locator('input[type="text"]').fill("Local expiry fixture");
       await dialog.getByText("Set a custom expiration date", { exact: true }).click();
@@ -54,7 +54,7 @@ for (const timezoneId of ["Pacific/Auckland", "America/Chicago"]) {
       const saved = page.waitForResponse(
         response => response.request().method() === "POST" && response.url().endsWith("/users/self/api-keys")
       );
-      await dialog.getByRole("button", { name: "Create", exact: true }).click();
+      await dialog.getByRole("button", { name: "Add", exact: true }).click();
       const response = await saved;
       expect(response.request().postDataJSON()).toMatchObject({ expiresAt: instant });
       expect(response.ok()).toBeTruthy();
@@ -75,9 +75,9 @@ test("deleting a disposable profile expires the session without a follow-up logo
     if (request.url().endsWith("/api/v1/users/logout")) logouts++;
   });
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Delete Account", exact: true }).click();
+  await page.getByRole("button", { name: "Delete account", exact: true }).click();
   const deleted = page.waitForResponse(response => response.request().method() === "DELETE");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete Account" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete account" }).click();
   expect((await deleted).status()).toBe(204);
   await expect(page).toHaveURL(/\/$/);
   expect(logouts).toBe(0);

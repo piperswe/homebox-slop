@@ -17,14 +17,18 @@ import (
 )
 
 func cableFailure(err error) error {
+	var history *repo.CableHistoryError
 	switch {
 	case err == nil:
 		return nil
+	case errors.As(err, &history):
+		// The same change fails again, so there is nothing to refresh or retry.
+		return NewStructuredError("conflict", history.Error(), map[string]any{"historyCode": history.Code})
 	case errors.Is(err, repo.ErrCableAccess), errors.Is(err, repo.ErrCableDisabled):
-		return NewStructuredError("forbidden", "Cable Library access required")
+		return NewStructuredError("forbidden", "Cable library access required")
 	case ent.IsNotFound(err):
 		return NewStructuredError("not_found", "Item or cable record not found")
-	case errors.Is(err, repo.ErrCableConflict), errors.Is(err, repo.ErrCableHistory), errors.Is(err, repo.ErrCableAsset), ent.IsConstraintError(err):
+	case errors.Is(err, repo.ErrCableConflict), errors.Is(err, repo.ErrCableAsset), ent.IsConstraintError(err):
 		return NewStructuredError("conflict", "Refresh the revision, references and request key before retrying")
 	default:
 		return NewStructuredError("invalid_request", "Cable command could not be completed")

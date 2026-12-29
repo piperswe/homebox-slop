@@ -14,7 +14,6 @@
         "leave_collection": "Lämna samling",
         "leave_confirm": "Är du säker på att du vill lämna den här samlingen?",
         "left_collection": "Du har lämnat samlingen.",
-        "manage_collection": "Hantera samling",
         "members": {
             "cannot_remove_last": "Du kan inte ta bort den sista medlemmen.",
             "email": "Epost",
@@ -35,11 +34,9 @@
         "no_invites": "Inga inbjudningar",
         "remaining_uses": "Kvarvarande användningar",
         "tabs": {
-            "entity_types": "Entitetstyper",
             "invites": "Inbjudningar",
             "members": "Medlemmar",
             "notifiers": "Notishanterare",
-            "settings": "Inställningar",
             "tools": "Verktyg"
         },
         "uses": "Användningar"
@@ -52,8 +49,6 @@
                 "shift": "Skift"
             },
             "import_dialog": {
-                "change_warning": "Beteendet för importer med befintliga import_refs har ändrats. Om en import_ref finns i CSV-filen, kommer\nobjektet att uppdateras med värdena i CSV-filen.",
-                "description": "Importera en CSV-fil som innehåller dina föremål, etiketter och platser. Se dokumentationen för mer information \nom förväntat format.",
                 "title": "Importera CSV-fil",
                 "toast": {
                     "import_failed": "Import misslyckades. Försök igen senare.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Samlingsinställningar",
                 "create_collection": "Skapa en ny samling",
                 "join_collection": "Anslut till existerande samling",
                 "no_collection_found": "Ingen samling hittades",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Rotera foto",
                 "set_as_primary_photo": "Sätt som { isPrimary, select, true {non-} false {} other {}} primär bild",
                 "toast": {
-                    "already_creating": "Skapar redan en {type}",
                     "create_failed": "Kunde inte skapa {type}",
                     "create_success": "{type} Skapad",
                     "failed_load_parent": "Överordnat objekt kunde inte läsas in – välj manuellt",
                     "no_canvas_support": "Din webbläsare stödjer inte canvas",
-                    "please_select_entity_type": "Välj en objekttyp.",
                     "please_select_location": "Välj en plats.",
                     "rotate_failed": "Misslyckades rotera bild: { error }",
                     "rotate_process_failed": "Misslyckades hantera roterad bild",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Ta bort"
                 },
-                "badge_container": "Behållare",
                 "default_template": "Standardmall: {name}",
                 "tooltip": {
                     "delete": "Ta bort",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Om du ändrar en objekttyp till en platstyp kommer fält för objekt som använder denna typ att försvinna. Är du säker på att du vill fortsätta?",
                 "delete_entity_type": "Är du säker på att du vill ta bort \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Skapa",
-                "is_container_location_type_label": "Är en behållare/plats-typ",
-                "name_label": "Namn",
-                "title": "Skapa objekttyp"
-            },
-            "page": {
-                "create": "Skapa",
-                "empty_button": "Skapa objekttyp",
-                "empty_title": "Inga objekttyper har definierats ännu.",
-                "title": "Objekttyper"
+                "name_label": "Namn"
             },
             "toasts": {
-                "create_failed": "Det gick inte att skapa objekttypen",
-                "create_success": "Objekttyp skapad",
-                "delete_confirm_failed": "Det gick inte att ta bort objekttypen. Kontrollera att inga objekt använder den.",
-                "delete_success": "Objekttyp borttagen",
-                "name_required": "Ett namn måste anges",
-                "update_failed": "Det gick inte att uppdatera objekttypen",
-                "update_success": "Objekttyp uppdaterad"
+                "name_required": "Ett namn måste anges"
             },
             "update_dialog": {
-                "button": "Uppdatera",
-                "is_container_location_type_label": "Är en behållare/plats-typ",
-                "name_label": "Namn",
-                "title": "Uppdatera objekttyp"
+                "name_label": "Namn"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Visa/dölj lösenord"
             }
@@ -325,9 +296,6 @@
                 "parent_location": "Överordnad Plats",
                 "search_location": "Sök Platser",
                 "select_location": "Välj en plats"
-            },
-            "tree": {
-                "no_locations": "Inga platser tillgängliga. Lägg till nya platser via Skapa-knappen."
             }
         },
         "quick_menu": {
@@ -421,17 +389,12 @@
             "using_template": "Använder mall: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Backend API-anrop misslyckades: "
-    },
     "global": {
         "add": "Lägg till",
         "archived": "Arkiverad",
-        "build": "Byggd: { build }",
         "cancel": "Avbryta",
         "close": "Stäng",
         "confirm": "Godkänn",
-        "create": "Skapa",
         "create_and_add": "Skapa och lägg till en till",
         "create_subitem": "Skapa underobjekt",
         "created": "Skapad",
@@ -442,13 +405,7 @@
         "duplicate": "Duplicera",
         "edit": "Ändra",
         "email": "Epost",
-        "entity": "Objekt",
-        "entity_type": "Objekttyp",
         "follow_dev": "Följ utvecklaren",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Version: { version } Bygge: { build } '</a>'"
-        },
         "github": "GitHub-projekt",
         "insured": "Försäkrad",
         "item": "Föremål",
@@ -472,12 +429,9 @@
         "show_less": "Visa mindre",
         "show_more": "Visa mer",
         "sign_out": "Logga ut",
-        "submit": "Skicka",
         "tags": "Taggar",
         "type": "Typ",
         "unknown": "Okänd",
-        "update": "Uppdatera",
-        "updating": "Uppdaterar",
         "value": "Värde",
         "version": "Version: { version }",
         "welcome": "Välkommen, { username }",
@@ -496,13 +450,11 @@
     "index": {
         "back_to_login": "Tillbaka till inloggning",
         "disabled_registration": "Registrering avaktiverad",
-        "dont_join_group": "Vill du inte gå med i en grupp?",
         "forgot_password": "Glömt ditt lösenord?",
         "forgot_password_check_email": "Om e-postadressen är kopplad till ett konto är en återställningslänk på väg. Länken upphör att gälla efter en timme.",
         "forgot_password_send": "Skicka återställningslänk",
         "forgot_password_subtitle": "Ange e-postadressen för ditt konto så skickar vi en länk för att återställa lösenordet.",
         "forgot_password_title": "Återställ ditt lösenord",
-        "joining_group": "Du går med i en befintlig grupp!",
         "login": "Logga in",
         "or": "eller",
         "register": "Registrera",
@@ -528,8 +480,6 @@
             "oidc_provider_error": "OIDC-leverantören returnerade ett fel",
             "oidc_security_error": "OIDC-säkerhetsfel – möjlig CSRF-attack",
             "oidc_session_expired": "OIDC-sessionen har löpt ut",
-            "oidc_token_expired": "OIDC-token har löpt ut",
-            "oidc_token_invalid": "OIDC-tokensignaturen är ogiltig",
             "problem_registering": "Problem med att registrera användare",
             "user_registered": "Användare registrerad"
         }
@@ -563,7 +513,6 @@
             "title": "Duplicera inställningar"
         },
         "edit": {
-            "change_entity_type_confirm": "Om du ändrar objekttypen kan data i fält som inte delas mellan den nuvarande och den nya objekttypen gå förlorad. Är du säker på att du vill ändra objekttypen?",
             "edit_attachment_dialog": {
                 "attachment_title": "Titel på bilaga",
                 "attachment_type": "Typ av bilaga",
@@ -581,7 +530,6 @@
         "first": "Första",
         "include_archive": "Inkludera arkiverade föremål",
         "insured": "Försäkrad",
-        "invalid_asset_id": "Ogiltigt resurs-ID",
         "last": "Sista",
         "lifetime_warranty": "Livstidsgaranti",
         "location": "Plats",
@@ -624,9 +572,6 @@
         "sold_price": "Försäljningspris",
         "sold_to": "Såld till",
         "sync_child_locations": "Synkronisera underordnade objekts platser",
-        "tip_1": "Plats- och taggfilter använder 'OR' funktionen. Om fler än en är valda, endast en kommer\nkrävas för en träff.",
-        "tip_2": "Sökningar med prefixet '#'' kommer att fråga efter ett tillgångs-ID (exempel '#000-001')",
-        "tip_3": "Fältfilter använder 'OR' funktion. Om fler än en är valda endast en kommer att bli krävande för en\nträff.",
         "tips": "Tips",
         "tips_sub": "Sök Tips",
         "toast": {
@@ -642,7 +587,6 @@
             "failed_delete_attachment": "Det gick inte att ta bort bilagan",
             "failed_delete_item": "Det gick inte att ta bort objekt",
             "failed_duplicate_item": "Det gick inte att duplicera objektet",
-            "failed_load_asset": "Det gick inte att ladda tillgången",
             "failed_load_item": "Det gick inte att ladda objektet",
             "failed_load_items": "Det gick inte att ladda objekt",
             "failed_save": "Det gick inte att spara objekt",
@@ -652,8 +596,7 @@
             "failed_upload_attachment": "Det gick inte att ladda upp bilagan",
             "item_deleted": "Objekt raderat",
             "item_saved": "Objekt spatat",
-            "quantity_cannot_negative": "Antal kan inte vara negativt",
-            "sync_child_location": "Valt överordnat objekt synkroniserar platsen med sitt eget. Platsen har uppdaterats."
+            "quantity_cannot_negative": "Antal kan inte vara negativt"
         },
         "updated_at": "Uppdaterad",
         "warranty": "Garanti",
@@ -727,17 +670,14 @@
             "create_first": "Skapa din första post",
             "delete": "Radera",
             "duplicate": "Duplicera",
-            "edit": "Redigera",
-            "new": "Ny"
+            "edit": "Redigera"
         },
         "modal": {
             "completed_date": "Slutförd datum",
             "cost": "Kostnad",
             "delete_confirmation": "Är du säker på att du vill radera denna post?",
-            "edit_action": "Uppdatera",
             "edit_title": "Redigera",
             "entry_name": "Startnamn",
-            "new_action": "Skapa",
             "new_title": "Skapa nytt ärende",
             "notes": "Anteckningar",
             "scheduled_date": "Schemalagt datum"
@@ -753,7 +693,6 @@
     },
     "menu": {
         "collection": "Samling",
-        "create_item": "Artikel / Tillgång",
         "create_location": "Plats",
         "create_tag": "Tagg",
         "home": "Hem",
@@ -787,22 +726,15 @@
         "api_key_token_label": "Din nya API-nyckel",
         "api_key_token_warning": "Kopiera denna token nu. Av säkerhetsskäl visas den inte igen.",
         "api_keys": "API-nycklar",
-        "api_keys_sub": "Statiska tokens för åtkomst. Varje nyckel har samma behörigheter som ditt konto.",
         "change_password": "Ändra Lösenord",
         "currency_format": "Valuta format",
         "current_password": "Nuvarande lösenord",
         "delete_account": "Radera konto",
-        "delete_account_confirm": "Är du säker på att du vill radera ditt konto? Om du är den sista medlemmen i din grupp kommer all dina data att raderas. Detta kan inte ångras.",
-        "delete_account_sub": "Ta bort ditt konto och alla tillhörande data. Detta kan inte ångras.",
         "delete_notifier_confirm": "Är du säker på att du vill ta bort denna notifiering?",
-        "display_legacy_header": "{ currentValue, select, true {Inaktivera äldre sidhuvud} false {Aktivera äldre sidhuvud} other {Inte träff}}",
         "enabled": "Aktiverad",
         "example": "Exempel",
-        "group_settings": "Grupp inställningar",
-        "group_settings_sub": "Inställningar för delad grupp. Du kan behöva uppdatera din webbläsare för att vissa inställningar ska gälla.",
         "inactive": "Inaktiv",
         "language": "Språk",
-        "legacy_image_fit": "{ currentValue, select, true {Inaktivera äldre passform: Anpassa bild med staplar} false {Aktivera äldre passform: Fyll bild med beskärning} other {Inte träff}}",
         "moved_notice_body": "Notifieringar, inbjudningar och valutainställningar har flyttats till samlingssidorna.",
         "moved_notice_description": "Dessa inställningar hanteras nu per samling.",
         "moved_notice_link_invites": "Samlingsinbjudningar",
@@ -813,7 +745,6 @@
         "no_api_keys": "Inga API-nycklar ännu",
         "no_notifiers": "Inga notifierare konfigurerade",
         "no_override": "Ingen åsidosättning",
-        "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Anmälare",
         "notifiers": "Notiser",
         "notifiers_sub": "Få aviseringar om kommande underhållspåminnelser",
         "override_locale": "Åsidosätt datum och valutaspråk",
@@ -832,22 +763,16 @@
             "failed_delete_notifier": "Det gick inte att ta bort notifiering.",
             "failed_get_currencies": "Kunde inte hämta valutor",
             "failed_test_notifier": "Det gick inte att testa notifieringen.",
-            "failed_update_group": "Misslyckades med att uppdatera grupp",
             "failed_update_notifier": "Det gick inte att uppdatera notifieringen.",
-            "group_updated": "Grupp uppdaterad",
             "notifier_test_success": "Aviseringstestet lyckades.",
             "password_changed": "Lösenordsbytet genomfört."
         },
-        "update_group": "Uppdatera grupp",
-        "update_language": "Uppdatera språk",
         "url": "URL",
         "user_profile": "Användarprofil",
         "user_profile_sub": "Bjud in användare och hantera ditt konto."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Tillgångens slutdatum",
-            "asset_start": "Tillgångens start",
             "skip_first_labels": "Hoppa över första etiketterna",
             "title": "Etikett Generator"
         }
@@ -896,38 +821,18 @@
             "create_missing_thumbnails": "Skapa saknade miniatyrer",
             "create_missing_thumbnails_button": "Skapa miniatyrer",
             "create_missing_thumbnails_confirm": "Är du säker på att du vill skapa saknade miniatyrer? Detta kan ta en stund och kan inte pausas.",
-            "create_missing_thumbnails_sub": "Skapar miniatyrer för alla bilagor som stöds av den aktuella konfigurationen. Detta är användbart för bilagor som laddades upp före version v0.20.0 av Homebox. Detta kommer ej skriva över existerande miniatyrer utan bara skapa nya för bilagor som saknar miniatyr. Notera att bilagor skapas i bakgrunden och att det kan ta en stund att göra klart.",
-            "ensure_ids": "Säkerställ tillgångs-ID",
-            "ensure_ids_button": "Säkerställ tillgångs-ID",
-            "ensure_ids_confirm": "Är du säker på att du vill se till att alla tillgångar har ett ID? Detta kan ta en stund och kan inte ångras.",
-            "ensure_ids_sub": "Säkerställer att alla saker i din inventering har giltiga asset_id fält. Detta är gjort genom att hitta högsta nuvarande asset_id fält i databasen och tilldela nästa värde till varje sak som inte har ett asset_id värde. Detta görs i ordning av created_at fältet.",
-            "ensure_import_refs": "Se till att importera referenser",
-            "ensure_import_refs_button": "Se till att importera referenser",
-            "ensure_import_refs_sub": "Säkerställer att alla saker i din inventering har ett korrekt import_ref fält. Detta görs genom att slumpmässigt skapa en 8 tecken sträng för varje sak som ej har import_ref fältet tilldelat.",
-            "set_primary_photo": "Ställ in primärt foto",
-            "set_primary_photo_button": "Ställ in primärt foto",
-            "set_primary_photo_confirm": "Är du säker på att du vill ställa in primära foton? Detta kan ta en stund och kan inte ångras.",
-            "set_primary_photo_sub": "I version v0.10.0 av Homebox lades det primära bildfältet till i bilagor av typen foto. Denna åtgärd kommer att sätta primära bild fältet till den första bilden i bifigade filer listan i databasen, om inte det redan är åtgärdat. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Se GitHub PR #576'</a>'",
             "wipe_inventory": "Radera lager",
             "wipe_inventory_button": "Radera lager",
             "wipe_inventory_confirm": "Är du säker på att du vill radera hela ditt lager? Alla objekt kommer att tas bort och detta kan inte ångras.",
             "wipe_inventory_locations": "Radera även alla platser",
             "wipe_inventory_maintenance": "Radera även alla underhållsposter",
-            "wipe_inventory_note": "Obs: Endast gruppägare kan utföra denna åtgärd.",
             "wipe_inventory_sub": "Raderar permanent alla objekt i ditt lager. Denna åtgärd går inte att ångra och tar bort all objektdata inklusive bilagor och foton.",
-            "wipe_inventory_tags": "Radera även alla taggar",
-            "zero_datetimes": "Noll objekt datumtider",
-            "zero_datetimes_button": "Noll objekt datumtider",
-            "zero_datetimes_confirm": "Är du säker på att du vill återställa alla datum- och tidsvärden? Detta kan ta en stund och kan inte ångras.",
-            "zero_datetimes_sub": "Återstället tidsvärdet för alla datumtidsfält i ditt lager till början av datumet. Detta är för att fixa en bugg som upptäcktes tidigare i utvecklingen på sidan som orsakade tidsvärden att bli sparade med tid, vilket orsakade problem med datum fält att visa korrekta värden. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Se Github Issue #236 för mer information.'</a>'"
+            "wipe_inventory_tags": "Radera även alla taggar"
         },
-        "actions_sub": "Utför åtgärder på dina objekt i bulk. Dessa är oåterkalleliga. '<b>'Var försiktig.'</b>'",
         "backups": "Säkerhetskopiering och återställning",
         "backups_set": {
             "create": "Skapa säkerhetskopia",
             "create_button": "Starta säkerhetskopiering",
-            "create_sub": "Skapar en zip-fil med varje entitet, tagg, anpassat fält, bilaga och underhållspost i denna samling. Jobbet körs i bakgrunden och artefakten visas i tabellen nedan när den är klar.",
-            "delete_confirm": "Ta bort denna säkerhetskopia? Detta kan inte ångras.",
             "download": "Ladda ner",
             "failed": "Säkerhetskopiering misslyckades. Kontrollera serverloggarna för detaljer.",
             "list_empty": "Inga säkerhetskopior ännu.",
@@ -941,39 +846,21 @@
                 "status": "Status"
             }
         },
-        "backups_sub": "Exportera hela din samling — entiteter, taggar, bilagor och metadata — till ett portabelt zip-arkiv. Återställ ett arkiv till en nyregistrerad, tom samling på denna eller en annan server.",
-        "demo_mode_error": {
-            "wipe_inventory": "Inventering, taggar, platser och underhållsposter kan inte raderas när HomeBox körs i demoläge. Kontrollera att du inte är i demoläge och försök igen."
-        },
         "import_export": "Import/Export",
         "import_export_set": {
             "export": "Exportera varulager",
             "export_button": "Exportera varulager",
-            "export_sub": "Exporterar standard CSV format för Homebox. Detta kommer exportera alla saker i ditt lager.",
             "import": "Importera lager",
-            "import_button": "Importera Lager",
-            "import_ref_confirm": "Är du säker på att du vill se till att alla tillgångar har en import_ref? Detta kan ta en stund och kan inte ångras.",
-            "import_sub": "Importerar standard CSV format för Homebox. Utan en '<code>'HB.import_ref'</code>' kolumn, detta kommer '<b>'inte'</b>' att skriva över existerande saker i ditt lager, endast lägga till nya. Rader med en '<code>'HB.import_ref'</code>' kolumn blir sammanfogade i existerande saker med samma import_ref, om det existerar."
+            "import_button": "Importera Lager"
         },
-        "import_export_sub": "Importera och exportera ditt lager till och från en CSV-fil. Detta är användbart för att migrera din inventering till en ny instans av Homebox.",
         "reports": "Rapporter",
-        "reports_set": {
-            "bill_of_materials": "Materialförteckning",
-            "bill_of_materials_button": "Skapa materialförteckning",
-            "bill_of_materials_sub": "Genererar en CSV-fil (kommaseparerade värden) som kan importeras till ett kalkylprogram. Detta är en summering av ditt lager med grund saker och pris information."
-        },
         "reports_sub": "Generera olika rapporter för ditt lager.",
         "toast": {
-            "asset_success": "{ results } objekt har uppdaterats.",
             "backup_delete_failed": "Det gick inte att ta bort säkerhetskopian.",
             "backup_start_failed": "Det gick inte att starta säkerhetskopieringen.",
             "backup_started": "Säkerhetskopiering startad — säkerhetskopian visas i tabellen när den är klar.",
             "failed_create_missing_thumbnails": "Det gick inte att skapa saknade miniatyrer.",
-            "failed_ensure_ids": "Det gick inte att säkerställa tillgångs-ID.",
-            "failed_ensure_import_refs": "Det gick inte att säkerställa importreferenser.",
-            "failed_set_primary_photos": "Det gick inte att ställa in primära foton.",
             "failed_wipe_inventory": "Det gick inte att radera lagret.",
-            "failed_zero_datetimes": "Det gick inte att återställa datum- och tidsvärden.",
             "restore_failed": "Återställningen misslyckades.",
             "restore_requires_empty": "Återställning kräver en samling utan objekt. Byt till en nyregistrerad samling (standardplatser och taggar går bra) och försök igen.",
             "restore_started": "Återställning startad — uppdatera sidan för att se importerade objekt.",

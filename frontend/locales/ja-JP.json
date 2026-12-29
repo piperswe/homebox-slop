@@ -14,7 +14,6 @@
     "leave_collection": "コレクションから退出",
     "leave_confirm": "このコレクションから退出しますか？",
     "left_collection": "コレクションから退出しました。",
-    "manage_collection": "コレクションを管理",
     "members": {
       "cannot_remove_last": "最後のメンバーは登録解除できません。",
       "email": "メール",
@@ -35,11 +34,9 @@
     "no_invites": "招待がありません",
     "remaining_uses": "残りの使用可能回数",
     "tabs": {
-      "entity_types": "エンティティの型",
       "invites": "招待",
       "members": "メンバー",
       "notifiers": "通知先",
-      "settings": "設定",
       "tools": "ツール"
     },
     "uses": "使用可能回数"
@@ -52,8 +49,6 @@
         "shift": "⇑Shift"
       },
       "import_dialog": {
-        "change_warning": "import_refsを含むインポートの動作が変更されました。\nCSVファイルにimport_refsがある場合、該当アイテムはその値で更新されます。",
-        "description": "アイテム、ラベル、ロケーションを含むCSVファイルをインポートします。\n必要な形式の詳細はドキュメントを参照してください。",
         "title": "CSVファイルをインポート",
         "toast": {
           "import_failed": "インポートが失敗しました。もう一度お試しください。",
@@ -105,7 +100,6 @@
         }
       },
       "selector": {
-        "collection_options": "コレクション設定",
         "create_collection": "コレクションを新規作成",
         "join_collection": "既存のコレクションに参加",
         "no_collection_found": "コレクションが見つかりません",
@@ -137,12 +131,10 @@
         "rotate_photo": "写真を回転",
         "set_as_primary_photo": "メインの写真{ isPrimary, select, true {をやめる} false {にする} other {にする}}",
         "toast": {
-          "already_creating": "{type}を作成中です",
           "create_failed": "{type}を作成できません",
           "create_success": "{type}を作成しました",
           "failed_load_parent": "親アイテムの読み込みに失敗しました - 選択してください",
           "no_canvas_support": "お使いのブラウザは Canvas 機能に非対応です",
-          "please_select_entity_type": "型を選択してください。",
           "please_select_location": "ロケーションを選択してください。",
           "rotate_failed": "画像を回転できませんでした: { error }",
           "rotate_process_failed": "画像を回転できませんでした",
@@ -163,7 +155,6 @@
         "actions": {
           "delete": "削除"
         },
-        "badge_container": "コンテナ",
         "default_template": "既定のテンプレート: {name}",
         "tooltip": {
           "delete": "削除",
@@ -171,43 +162,23 @@
         }
       },
       "confirm": {
-        "convert_item_to_location": "このアイテム型をロケーション型へ変換すると、アイテム型に固有の項目がなくなります。この型に基づく既存のエンティティでは、それらの項目が使えなくなります。続行しますか？",
         "delete_entity_type": "\"{name}\"を削除しますか?"
       },
       "create_dialog": {
-        "button": "作成",
         "color_label": "色",
         "icon_label": "アイコン",
-        "is_container_location_type_label": "ロケーション型（コンテナ）にする",
-        "name_label": "名前",
-        "title": "型を作成"
-      },
-      "page": {
-        "create": "作成",
-        "empty_button": "型を作成",
-        "empty_title": "登録されている型はありません。",
-        "title": "エンティティの型"
+        "name_label": "名前"
       },
       "toasts": {
-        "create_failed": "型を作成できませんでした",
-        "create_success": "型を作成しました",
-        "delete_confirm_failed": "削除できませんでした。この型を使用しているエンティティがないか確認してください。",
-        "delete_success": "型を削除しました",
-        "name_required": "名前が必要です",
-        "update_failed": "型を更新できませんでした",
-        "update_success": "型を更新しました"
+        "name_required": "名前が必要です"
       },
       "update_dialog": {
-        "button": "更新",
         "color_label": "色",
         "icon_label": "アイコン",
-        "is_container_location_type_label": "ロケーション型（コンテナ）にする",
-        "name_label": "名前",
-        "title": "型を更新"
+        "name_label": "名前"
       }
     },
     "form": {
-      "min_length": "最小 {min}",
       "password": {
         "toggle_show": "パスワードの表示を切り替え"
       }
@@ -373,7 +344,6 @@
         },
         "barcode_sources": {
           "asset_id": "Asset ID",
-          "asset_url": "AssetのURL",
           "density_warning": "{dpi} DPIでは、バー1本あたり約{dots}プリンタードットです。確実に読み取るには{min}ドット以上が必要です。幅を広げるか、より短いデータ元を選んでください。",
           "digits_only": "数値のみ",
           "fixed_value": "固定値…",
@@ -390,7 +360,6 @@
         },
         "data_fields": {
           "asset_id": "Asset ID",
-          "asset_url": "Asset URL",
           "current_date": "印刷日",
           "current_time": "印刷時刻",
           "description": "説明",
@@ -598,7 +567,6 @@
         "height": "高さ",
         "label_preset": "ラベルのサイズ",
         "name": "ラベルテンプレート名",
-        "name_placeholder": "例: Asset Label",
         "preset": "ラベルサイズのプリセット",
         "preset_custom": "カスタムサイズ",
         "preset_hint": "プリセットを選ぶと寸法が自動で設定されます。自分で設定する場合はカスタムを使用してください",
@@ -624,7 +592,6 @@
         "quick_hint": "既定のテンプレートでラベルプリンターに1枚印刷します。",
         "quick_with": "{template}で印刷",
         "sent": "ラベルをプリンターに送信しました",
-        "server_print_hint": "管理者は HBOX_LABEL_MAKER_PRINT_COMMAND でサーバー印刷を有効にできます。",
         "set_default": "既定のテンプレートを設定…"
       },
       "print_dialog": {
@@ -655,7 +622,6 @@
         "select_placeholder": "テンプレートを選択",
         "select_template": "テンプレートを選択",
         "send_to": "送信先",
-        "server_print_disabled_hint": "管理者は HBOX_LABEL_MAKER_PRINT_COMMAND でサーバー印刷を有効にできます。",
         "sheet_pdf_hint": "シートテンプレートはPDFで印刷します",
         "subtitle_items_many": "{count}件のアイテムを選択中",
         "subtitle_items_one": "1件のアイテムを選択中",
@@ -703,9 +669,6 @@
         "parent_location": "親ロケーション",
         "search_location": "ロケーションを検索",
         "select_location": "ロケーションを選択"
-      },
-      "tree": {
-        "no_locations": "利用可能なロケーションがありません。「作成」ボタンから新しいロケーションを追加してください。"
       }
     },
     "quick_menu": {
@@ -801,18 +764,13 @@
       "using_template": "テンプレートを使用中: {name}"
     }
   },
-  "errors": {
-    "api_failure": "バックエンドAPIの呼び出しに失敗しました: "
-  },
   "global": {
     "actions": "操作",
     "add": "追加",
     "archived": "アーカイブ済み",
-    "build": "ビルド番号: { build }",
     "cancel": "キャンセル",
     "close": "閉じる",
     "confirm": "確認",
-    "create": "作成",
     "create_and_add": "保存して次を追加",
     "create_subitem": "サブアイテムを作成",
     "created": "作成済み",
@@ -826,14 +784,7 @@
     "duplicate": "複製",
     "edit": "編集",
     "email": "メール",
-    "entity": "エンティティ",
-    "entity_type": "エンティティの型",
-    "entity_types": "エンティティの型",
     "follow_dev": "開発者をフォロー",
-    "footer": {
-      "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'APIリファレンス(英語)'</a>'",
-      "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Version: { version } Build: { build } '</a>'"
-    },
     "github": "GitHub プロジェクト",
     "insured": "保険加入",
     "item": "アイテム",
@@ -864,12 +815,9 @@
     "show_less": "表示を減らす",
     "show_more": "表示を増やす",
     "sign_out": "サインアウト",
-    "submit": "送信",
     "tags": "タグ",
     "type": "種類",
     "unknown": "不明",
-    "update": "更新",
-    "updating": "更新中",
     "value": "値",
     "version": "現在のバージョン: { version }",
     "welcome": "{ username } でログイン中",
@@ -888,13 +836,11 @@
   "index": {
     "back_to_login": "ログインに戻る",
     "disabled_registration": "新規登録は無効です",
-    "dont_join_group": "コレクションに参加せずに新規登録する",
     "forgot_password": "パスワードをお忘れですか？",
     "forgot_password_check_email": "そのメールアドレスがアカウントに登録されている場合は、リセット用のリンクが送信されます。リンクの有効期限は1時間です。",
     "forgot_password_send": "リセットリンクを送信",
     "forgot_password_subtitle": "アカウントのメールアドレスを入力してください。パスワードをリセットするためのリンクを送信します。",
     "forgot_password_title": "パスワードをリセット",
-    "joining_group": "既存のコレクションに参加します！",
     "login": "ログイン",
     "oidc_unavailable": "シングルサインオンは現在利用できません。管理者にお問い合わせください。",
     "or": "または",
@@ -922,8 +868,6 @@
       "oidc_provider_error": "OIDCプロバイダーがエラーを返しました",
       "oidc_security_error": "OIDCのセキュリティエラー：CSRF攻撃の可能性があります",
       "oidc_session_expired": "OIDCセッションの有効期限が切れました",
-      "oidc_token_expired": "OIDCトークンの有効期限が切れました",
-      "oidc_token_invalid": "OIDCトークンの署名が無効です",
       "problem_registering": "ユーザーを登録できませんでした",
       "user_registered": "ユーザーを登録しました"
     }
@@ -961,7 +905,6 @@
       "title": "複製の設定"
     },
     "edit": {
-      "change_entity_type_confirm": "エンティティの型を変更すると、変更前の型にのみ存在する項目がなくなり、それらの項目のデータが使えなくなります。型を変更しますか?",
       "edit_attachment_dialog": {
         "attachment_title": "添付ファイルのタイトル",
         "attachment_type": "添付ファイルの種類",
@@ -981,7 +924,6 @@
     "include_archive": "アーカイブ済みアイテムを含める",
     "increase_quantity": "数量を増やす",
     "insured": "保険加入",
-    "invalid_asset_id": "Asset IDが正しくありません",
     "last": "最後",
     "lifetime_warranty": "無期限保証",
     "location": "ロケーション",
@@ -1040,9 +982,6 @@
     "sold_price": "売却価格",
     "sold_to": "売却先",
     "sync_child_locations": "子アイテムのロケーションを同期",
-    "tip_1": "ロケーションとタグのフィルターはOR検索です。いずれか1つのロケーション/タグにマッチすればヒットします。",
-    "tip_2": "Asset IDで検索するには、先頭に \"#\" を付けます（例：#000-001）",
-    "tip_3": "カスタム項目のフィルターはOR検索です。いずれか1つの項目にマッチすればヒットします。",
     "tip_4": "「名前」、「説明」、「シリアル番号」、「型番」、「メーカー」、「メモ」、「購入元」、「タグ」、「カスタム項目」を検索します。複数の検索ワードに対しては部分一致のAND検索です。検索ワードにスペース文字を含めたい場合にはダブルクォートで囲みます。",
     "tips": "ヒント",
     "tips_sub": "検索に関するヒント",
@@ -1060,7 +999,6 @@
       "failed_delete_attachment": "添付ファイルの削除に失敗しました",
       "failed_delete_item": "アイテムの削除に失敗しました",
       "failed_duplicate_item": "アイテムの複製に失敗しました",
-      "failed_load_asset": "Assetを読み込みできませんでした",
       "failed_load_item": "アイテムの読み込みに失敗しました",
       "failed_load_items": "アイテムの読み込みに失敗しました",
       "failed_save": "アイテム設定の保存に失敗しました",
@@ -1075,8 +1013,7 @@
       "quantity_cannot_negative": "数量はマイナスにできません",
       "saved_search_deleted": "保存した検索条件を削除しました",
       "saved_search_name_required": "検索条件を保存するには名前が必要です",
-      "saved_search_saved": "検索条件を保存しました",
-      "sync_child_location": "親アイテムに合わせてロケーションを更新しました。"
+      "saved_search_saved": "検索条件を保存しました"
     },
     "updated_at": "更新日",
     "warranty": "保証書",
@@ -1151,17 +1088,14 @@
       "create_first": "最初のメンテナンスを作成",
       "delete": "削除",
       "duplicate": "複製",
-      "edit": "編集",
-      "new": "新規作成"
+      "edit": "編集"
     },
     "modal": {
       "completed_date": "完了日",
       "cost": "費用",
       "delete_confirmation": "このメンテナンスを削除しますか?",
-      "edit_action": "更新",
       "edit_title": "メンテナンスを編集",
       "entry_name": "メンテナンス名",
-      "new_action": "作成",
       "new_title": "新しいメンテナンス",
       "notes": "メモ",
       "scheduled_date": "予定日"
@@ -1177,8 +1111,6 @@
   },
   "menu": {
     "collection": "コレクション",
-    "collection_options": "コレクション設定",
-    "create_item": "アイテム",
     "create_location": "ロケーション",
     "create_tag": "タグ",
     "home": "ホーム",
@@ -1273,22 +1205,15 @@
     "api_key_token_label": "新しいAPIキー",
     "api_key_token_warning": "このトークンを今すぐコピーしてください。セキュリティのため再び表示されることはありません。",
     "api_keys": "APIキー",
-    "api_keys_sub": "プログラムからアクセスするための固定トークンです。各キーは、アカウントと同じ権限を持ちます。",
     "change_password": "パスワードを変更",
     "currency_format": "通貨",
     "current_password": "現在のパスワード",
     "delete_account": "アカウントを削除",
-    "delete_account_confirm": "アカウントを削除しますか? コレクションの最後のメンバーの場合、すべてのデータが削除されます。この操作は取り消せません。",
-    "delete_account_sub": "アカウントと関連するデータをすべて削除します。この操作は取り消せません。",
     "delete_notifier_confirm": "この通知先を削除しますか？",
-    "display_legacy_header": "{ currentValue, select, true {従来のヘッダーを無効にする} false {従来のヘッダーを有効にする} other {該当なし}}",
     "enabled": "有効",
     "example": "例",
-    "group_settings": "グループ設定",
-    "group_settings_sub": "一部の設定の反映には再読み込みが必要です",
     "inactive": "停止中",
     "language": "言語",
-    "legacy_image_fit": "{ currentValue, select, true {従来の画像表示を無効にする：余白を付けて画像全体を表示} false {従来の画像表示を有効にする：画像を切り抜いて枠いっぱいに表示} other {該当なし}}",
     "logout_all_confirm": "このデバイスを含む、すべてのデバイスをサインアウトします。再度サインインする必要があります。続行しますか？",
     "logout_all_devices": "すべてのデバイスをログアウト",
     "measurement_auto": "自動: {system}",
@@ -1305,7 +1230,6 @@
     "no_api_keys": "APIキーはまだありません",
     "no_notifiers": "通知先の設定はありません",
     "no_override": "既定の言語",
-    "notifier_modal": "通知先を{ type, select, true {編集} false {作成} other {設定} }",
     "notifiers": "通知先",
     "notifiers_sub": "今後のメンテナンスのリマインダーと保証期限を通知で受け取ります",
     "override_locale": "日時と通貨の言語を上書き",
@@ -1339,9 +1263,7 @@
       "failed_sso_link": "SSOアカウントを連携できませんでした。",
       "failed_sso_unlink": "SSOアカウントの連携を解除できませんでした。",
       "failed_test_notifier": "通知先をテストできませんでした。",
-      "failed_update_group": "コレクションを更新できませんでした",
       "failed_update_notifier": "通知先を更新できませんでした。",
-      "group_updated": "コレクションを更新しました",
       "logout_all_success": "すべてのデバイスをサインアウトしました。",
       "notifier_test_success": "通知先のテストに成功しました。",
       "oidc_link_already_linked": "アカウントはすでにSSOアカウントと連携されています。先に連携を解除してください。",
@@ -1352,8 +1274,6 @@
       "sso_unlinked": "SSOアカウントの連携を解除しました。",
       "sso_wrong_password": "パスワードが正しくありません。"
     },
-    "update_group": "コレクションを更新",
-    "update_language": "言語を更新",
     "url": "URL",
     "user_profile": "ユーザープロファイル",
     "user_profile_sub": "アカウントを管理します。",
@@ -1391,14 +1311,10 @@
   },
   "reports": {
     "label_generator": {
-      "asset_end": "終了番号",
-      "asset_start": "開始番号",
       "description": "Asset IDの範囲を指定して、ラベルテンプレートを使ってあらかじめラベルを印刷します。まだどのアイテムにも使われていないAsset IDのラベルには、Asset IDとそのリンクだけが入り、アイテムが届いたときにそのまま貼り付けられます。",
       "download_pdf": "PDFをダウンロード",
       "errors": {
-        "end_before_start": "終了番号は、開始番号以上の整数にしてください",
         "skip_invalid": "先頭の空きは、0以上の整数にしてください",
-        "start_invalid": "開始番号は、1以上の整数にしてください",
         "too_many": "一度に作成できるラベルは最大{max}枚です"
       },
       "label_count": "作成するラベル数：{count}",
@@ -1409,7 +1325,6 @@
       "range_title": "Asset ID",
       "sheet_capacity": "このテンプレートのシートには{count}枚のラベルが入ります。",
       "skip_first_labels": "先頭の空きラベル数",
-      "template_hint": "事前印刷ラベルでは、テキストに '{{asset_id}}' を入れ、QRコードのデータ元を「AssetのURL」にします。すでにアイテムが割り当てられているAsset IDのラベルには、そのアイテムの情報が差し込まれます。",
       "title": "ラベルジェネレーター"
     }
   },
@@ -1430,38 +1345,18 @@
       "create_missing_thumbnails": "不足しているサムネイルを作成",
       "create_missing_thumbnails_button": "サムネイルを作成",
       "create_missing_thumbnails_confirm": "不足しているサムネイルを作成しますか？時間がかかる場合があり、一時停止はできません。",
-      "create_missing_thumbnails_sub": "現在の設定で対応しているすべての添付ファイルのサムネイルを作成します。Homebox v0.20.0 より前にアップロードされた添付ファイルに役立ちます。既存のサムネイルは上書きされず、サムネイルのない添付ファイルにのみ新しく作成します。サムネイルはバックグラウンドで作成されるため、完了までに時間がかかる場合があります。",
-      "ensure_ids": "Asset IDを割り当て",
-      "ensure_ids_button": "Asset IDを割り当て",
-      "ensure_ids_confirm": "すべてのアイテムにAsset IDを割り当てますか？時間がかかる場合があり、取り消せません。",
-      "ensure_ids_sub": "すべてのアイテムに有効なAsset IDを割り当てます。データベース内で最大のAsset IDを調べ、未設定のアイテムには、その次の値から順に割り当てます。割り当ては、created_atの古い順に行われます。",
-      "ensure_import_refs": "Import Refsを割り当て",
-      "ensure_import_refs_button": "Import Refsを割り当て",
-      "ensure_import_refs_sub": "すべてのアイテムに有効なimport_refを割り当てます。import_refが未設定のアイテムには、ランダムな8文字の文字列を割り当てます。",
-      "set_primary_photo": "メインの写真を設定",
-      "set_primary_photo_button": "メインの写真を設定",
-      "set_primary_photo_confirm": "メインの写真を設定しますか？時間がかかる場合があり、取り消せません。",
-      "set_primary_photo_sub": "Homebox v0.10.0 で、写真タイプの添付ファイルにメインの写真のフィールドが追加されました。この操作は、メインの写真が未設定のアイテムについて、データベース内の添付ファイルの配列の最初の写真をメインの写真に設定します。'<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'詳細は GitHub PR #576 を参照してください。'</a>'",
       "wipe_inventory": "インベントリを全消去",
       "wipe_inventory_button": "インベントリを全消去",
       "wipe_inventory_confirm": "インベントリ全体を消去しますか？すべてのアイテムが削除され、取り消せません。",
       "wipe_inventory_locations": "すべてのロケーションも消去する",
       "wipe_inventory_maintenance": "すべてのメンテナンス記録も消去する",
-      "wipe_inventory_note": "注意：この操作はコレクションのオーナーのみ実行できます。",
       "wipe_inventory_sub": "インベントリ内のすべてのアイテムを完全に削除します。この操作は元に戻せません。添付ファイルや写真を含む、アイテムのすべてのデータが削除されます。",
-      "wipe_inventory_tags": "すべてのタグも消去する",
-      "zero_datetimes": "アイテムの日時を0時にリセット",
-      "zero_datetimes_button": "アイテムの日時を0時にリセット",
-      "zero_datetimes_confirm": "すべての日付と時刻の値をリセットしますか？時間がかかる場合があり、取り消せません。",
-      "zero_datetimes_sub": "インベントリ内のすべての日時の時刻をその日の始まり（0時）にリセットします。これは開発初期に入り込んだバグ（日付の値に時刻まで保存されることで日付が正しく表示されなくなる）を修正するためのものです。'<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'詳細は GitHub Issue #236 を参照してください。'</a>'"
+      "wipe_inventory_tags": "すべてのタグも消去する"
     },
-    "actions_sub": "インベントリに対する操作を一括で実行します。これらは元に戻せない操作です。注意してください。",
     "backups": "バックアップと復元",
     "backups_set": {
       "create": "バックアップを作成",
       "create_button": "バックアップを開始",
-      "create_sub": "このコレクション内のすべてのエンティティ、タグ、カスタム項目、添付ファイル、メンテナンス記録をまとめたzipを作成します。処理はバックグラウンドで実行され、完了すると下のテーブルからダウンロードできます。",
-      "delete_confirm": "このバックアップを削除しますか？この操作は取り消せません。",
       "download": "ダウンロード",
       "failed": "バックアップできませんでした。詳細はサーバーログを確認してください。",
       "list_empty": "バックアップはまだありません。",
@@ -1475,39 +1370,21 @@
         "status": "状態"
       }
     },
-    "backups_sub": "コレクション全体（エンティティ、タグ、添付ファイル、メタデータ）をzipアーカイブにエクスポートします。アーカイブは新規作成した空のコレクションに復元できます。復元先はこのサーバーでも別のサーバーでも構いません。",
-    "demo_mode_error": {
-      "wipe_inventory": "Homeboxがデモモードの間は、インベントリ、タグ、ロケーション、メンテナンス記録を消去できません。デモモードでないことを確認して、もう一度お試しください。"
-    },
     "import_export": "インポート / エクスポート",
     "import_export_set": {
       "export": "インベントリをエクスポート",
       "export_button": "インベントリをエクスポート",
-      "export_sub": "Homebox標準のCSV形式でエクスポートします。インベントリ内のすべてのアイテムが対象です。",
       "import": "インベントリをインポート",
-      "import_button": "インベントリをインポート",
-      "import_ref_confirm": "すべてのアイテムにimport_refを割り当てますか？時間がかかる場合があり、取り消せません。",
-      "import_sub": "Homebox標準のCSV形式をインポートします。'<code>'HB.import_ref'</code>' 列がない場合、インベントリ内の既存のアイテムは'<b>'上書きされず'</b>'、新しいアイテムが追加されるだけです。'<code>'HB.import_ref'</code>' 列がある行は、同じimport_refを持つ既存のアイテムがあれば、そのアイテムにマージされます。"
+      "import_button": "インベントリをインポート"
     },
-    "import_export_sub": "インベントリをCSVファイルにエクスポートしたり、CSVファイルからインポートしたりします。インベントリを新しいHomeboxへ移行するときに便利です。",
     "reports": "レポート",
-    "reports_set": {
-      "bill_of_materials": "部品表（BOM）",
-      "bill_of_materials_button": "BOMを生成",
-      "bill_of_materials_sub": "表計算ソフトにインポートできるCSV（カンマ区切り）ファイルを生成します。基本的なアイテム情報と価格情報を含む、インベントリの概要です。"
-    },
     "reports_sub": "インベントリのさまざまなレポートを生成します。",
     "toast": {
-      "asset_success": "{results}件のAssetを更新しました。",
       "backup_delete_failed": "バックアップを削除できませんでした。",
       "backup_start_failed": "バックアップを開始できませんでした。",
       "backup_started": "バックアップを開始しました。完了すると表からダウンロードできます。",
       "failed_create_missing_thumbnails": "サムネイルを作成できませんでした。",
-      "failed_ensure_ids": "Asset IDを割り当てられませんでした。",
-      "failed_ensure_import_refs": "import_refを割り当てられませんでした。",
-      "failed_set_primary_photos": "メインの写真を設定できませんでした。",
       "failed_wipe_inventory": "インベントリを消去できませんでした。",
-      "failed_zero_datetimes": "日付と時刻の値をリセットできませんでした。",
       "restore_failed": "復元できませんでした。",
       "restore_requires_empty": "復元するには、アイテムが1件もないコレクションが必要です。新しく登録したコレクション（初期作成されるロケーションとタグがあっても構いません）に切り替えて、もう一度お試しください。",
       "restore_started": "復元を開始しました。しばらくしてから画面を更新すると、取り込まれたアイテムが表示されます。",

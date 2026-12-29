@@ -5,7 +5,6 @@
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import ItemSelector from "~/components/Item/Selector.vue";
-  import DateTime from "~/components/global/DateTime.vue";
   import type {
     GarageOwnershipSnapshot,
     GarageProvenanceUpdate,
@@ -183,10 +182,7 @@
       </p>
       <p v-if="row.dateFrom" class="text-sm">
         {{ $t(`garage.ownership.precision_values.${row.precision}`) }}
-        <DateTime :date="row.dateFrom" format="human" datetime-type="date" />
-        <template v-if="row.dateTo && row.dateTo !== row.dateFrom">
-          – <DateTime :date="row.dateTo" format="human" datetime-type="date"
-        /></template>
+        {{ fmtKnownDate(row) }}
       </p>
       <p class="break-words text-sm">{{ row.source }}</p>
       <p v-if="row.partName" class="break-words text-sm">

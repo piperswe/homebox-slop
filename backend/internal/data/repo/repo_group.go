@@ -30,7 +30,7 @@ import (
 var (
 	ErrInvitationExpired       = errors.New("invitation expired")
 	ErrInvitationUsed          = errors.New("invitation used up")
-	ErrInvitationAlreadyMember = errors.New("user already a member of this group")
+	ErrInvitationAlreadyMember = errors.New("you are already a member of this collection")
 )
 
 // PersonalCollectionName fits a user's name and suffix within the group schema's byte limit.
@@ -128,12 +128,14 @@ type (
 	// archived, sold and disposed ones. TotalItemPrice takes each item's market
 	// estimate, or else its purchase price.
 	GroupStatistics struct {
-		TotalUsers        int     `json:"totalUsers"`
-		TotalItems        int     `json:"totalItems"`
-		TotalLocations    int     `json:"totalLocations"`
-		TotalTags         int     `json:"totalTags"`
-		TotalItemPrice    float64 `json:"totalItemPrice"`
-		TotalWithWarranty int     `json:"totalWithWarranty"`
+		TotalUsers     int     `json:"totalUsers"`
+		TotalItems     int     `json:"totalItems"`
+		TotalLocations int     `json:"totalLocations"`
+		TotalTags      int     `json:"totalTags"`
+		TotalItemPrice float64 `json:"totalItemPrice"`
+		// ValuedItems is how many of the items have a known value.
+		ValuedItems       int `json:"valuedItems"`
+		TotalWithWarranty int `json:"totalWithWarranty"`
 	}
 
 	ValueOverTimeEntry struct {
@@ -325,7 +327,19 @@ func (r *GroupRepository) loadStats(ctx context.Context, gid uuid.UUID) (GroupSt
 	for _, bucket := range values {
 		stats.TotalItems += bucket.Count
 		value, _ := itemValue(bucket.Estimate, bucket.Price, false)
-		if value != nil && *value != 0 {
+		if value == nil {
+			// Whether a price of 0 was recorded is not in the index that the
+			// query above reads, so only these records are looked up.
+			known, err := tx.Entity.Query().Where(ownedItems(gid), entity.PurchasePrice(0),
+				entity.EstimatedMarketValueIsNil(), entity.GaragePurchasePriceKnown(true)).Count(ctx)
+			if err != nil {
+				return stats, err
+			}
+			stats.ValuedItems += known
+			continue
+		}
+		stats.ValuedItems += bucket.Count
+		if *value != 0 {
 			for range bucket.Count {
 				total.Add(value)
 			}
@@ -712,7 +726,8 @@ var ErrCollectionNeedsOwner = errors.New("a shared collection must retain an own
 // has the required role inside the membership mutation transaction.
 var ErrCollectionMembershipChanged = errors.New("only the owner of this collection can perform this action")
 
-var ErrLastCollectionMember = errors.New("cannot remove the last member from the group")
+// ErrLastCollectionMember means that removing this member would leave nobody in the collection.
+var ErrLastCollectionMember = errors.New("cannot remove the last member of the collection")
 
 var ErrLeaveNeedsOwner = errors.New("cannot remove yourself without another collection owner")
 

@@ -113,6 +113,14 @@ func TestItemDetailContext(t *testing.T) {
 			require.Equal(t, all.Events, paged)
 			_, err = f.repos.Garage.DetailActivity(auth, other.ID, item.ID, "", 5)
 			require.True(t, ent.IsNotFound(err))
+			// Overview says how exact a sale's date is, as the list under More does.
+			for precision, date := range map[garage.DispositionPrecision]string{garage.DispositionMonth: "2026-01", garage.DispositionUndated: ""} {
+				require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetGarageDispositionKind("sale").
+					SetGarageDispositionPrecision(string(precision)).SetGarageDispositionDate(date).Exec(ctx))
+				latest := get().Garage.Activity
+				require.Len(t, latest, 1)
+				require.Equal(t, []string{"sold", string(precision), date}, []string{latest[0].Kind, latest[0].Precision, latest[0].DateFrom})
+			}
 			enable(false)
 			historical := get()
 			require.Equal(t, "vehicle", historical.Profile)

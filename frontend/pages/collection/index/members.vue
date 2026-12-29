@@ -13,7 +13,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.members")}` });
+  usePageTitle(() => t("collection.tabs.members"));
 
   const state = inject(collectionMembersKey);
   if (!state) throw new Error("Collection member state is unavailable");

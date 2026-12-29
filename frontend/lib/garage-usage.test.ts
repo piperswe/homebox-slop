@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inputUsageDecimal, nextUsagePoints, usageDate, usageDecimal, usageForecastDecimal } from "./garage-usage";
+import { inputUsageDecimal, nextUsagePoints, usageDecimal, usageForecastDecimal } from "./garage-usage";
 import { isGarageRequest } from "./offline/garage";
 
 describe("usage display and entry", () => {
@@ -9,7 +9,6 @@ describe("usage display and entry", () => {
     expect(usageDecimal("16093.44", "de-DE")).toBe("16.093,44");
     expect(inputUsageDecimal(" 00025,010 ", "de-DE")).toBe("00025.010");
     expect(inputUsageDecimal("٢٥٫٥", "ar-EG")).toBe("25.5");
-    expect(usageDate("2024-02-29", "en-US")).toBe("Feb 29, 2024");
   });
 
   it("rounds forecasts at the display unit's precision with localized separators", () => {

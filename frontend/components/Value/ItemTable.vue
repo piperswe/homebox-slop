@@ -3,12 +3,13 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
   import ValueItemTags from "~/components/Value/ItemTags.vue";
   import { useResizeFrame } from "~/composables/use-resize-frame";
+  import type { MoneyAmount } from "~~/lib/money";
   import type { Index, InventoryRow } from "~~/lib/value/model";
 
   defineProps<{
     index: Index;
     rows: InventoryRow[];
-    money: (value: number) => string;
+    money: (value: MoneyAmount) => string;
   }>();
 
   const emit = defineEmits<{ tag: [id: string] }>();
@@ -34,7 +35,7 @@
   const cellPadding = computed(() => (wide.value ? "" : "px-1 py-3 sm:p-4"));
 
   const showsRecord = (row: InventoryRow) => row.kind !== "with-sub-items";
-  const asOfText = (row: InventoryRow) => (row.asOf && fmtDate(row.asOf, "long")) || "—";
+  const asOfText = (row: InventoryRow) => (row.asOf && fmtDate(row.asOf)) || "—";
   const purchasePriceText = (row: InventoryRow) =>
     row.kind === "with-sub-items" ? t("value.table.includes_purchase_prices") : t("value.table.purchase_price");
 </script>
@@ -72,7 +73,7 @@
               </span>
               <p v-if="stacked" class="mt-1 tabular-nums">
                 {{ $t("value.table.value") }}:
-                <span class="whitespace-nowrap">{{ row.value != null ? money(row.value) : "—" }}</span>
+                <span class="whitespace-nowrap">{{ money(row.value) }}</span>
                 <span v-if="row.fromPurchasePrice" class="block text-xs font-normal text-muted-foreground">
                   {{ purchasePriceText(row) }}
                 </span>
@@ -102,7 +103,6 @@
               <span v-if="showsRecord(row)" class="ml-auto">{{ row.item.quantity }}</span>
             </TableCell>
           </template>
-          <!-- An unknown value is not zero. -->
           <TableCell
             v-if="!stacked"
             :compact="!wide"
@@ -111,7 +111,7 @@
           >
             <div class="w-full">
               <span :class="{ 'font-semibold': row.kind === 'with-sub-items' }">
-                {{ row.value != null ? money(row.value) : "—" }}
+                {{ money(row.value) }}
               </span>
               <span
                 v-if="row.fromPurchasePrice"

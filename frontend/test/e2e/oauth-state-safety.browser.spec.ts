@@ -49,7 +49,7 @@ test("signed-in OAuth error remains until explicit dismissal", async ({ page, re
   await expect(page.getByRole("heading", { name: "Authorization link invalid" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page).toHaveURL(/oauth_error=invalid_request/);
-  await page.getByRole("button", { name: "Back to Homebox" }).click();
+  await page.getByRole("button", { name: "Back to HomeBox" }).click();
   await expect(page).toHaveURL(/\/home$/);
 });
 
@@ -67,7 +67,7 @@ test("dismissing an OAuth error retrieves contact information for login", async 
   await page.goto("/?oauth_error=invalid_request");
   await expect(page.getByRole("heading", { name: "Authorization link invalid" })).toBeVisible();
   expect(contactCalls).toBe(0);
-  await page.getByRole("button", { name: "Back to Homebox" }).click();
+  await page.getByRole("button", { name: "Back to HomeBox" }).click();
   await expect(page.getByTestId("found-item-card")).toContainText("Fixture contact message");
   expect(contactCalls).toBe(1);
 });

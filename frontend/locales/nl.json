@@ -14,7 +14,6 @@
         "leave_collection": "Collectie verlaten",
         "leave_confirm": "Weet u zeker dat u deze collectie wilt verlaten?",
         "left_collection": "U heeft de collectie verlaten.",
-        "manage_collection": "Collectie beheren",
         "members": {
             "cannot_remove_last": "U kunt het laatste lid niet verwijderen.",
             "email": "E-mail",
@@ -35,11 +34,9 @@
         "no_invites": "Geen uitnodigingen",
         "remaining_uses": "Resterende toepassingen",
         "tabs": {
-            "entity_types": "Entiteitstypen",
             "invites": "Uitnodigingen",
             "members": "Leden",
             "notifiers": "Notificaties",
-            "settings": "Instellingen",
             "tools": "Hulpmiddelen"
         },
         "uses": "Toepassingen"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Gedrag voor importeren met bestaande import_refs is veranderd. Als een import_refs reeds bestaat in het CSV bestand, het\nobject zal worden aangepast met de waardes van het CSV bestand.",
-                "description": "Importeer een CSV bestand met je items, tags en locaties. Zie documentatie voor meer informatie m.b.t.\n vereist format.",
                 "title": "Importeer CSV bestand",
                 "toast": {
                     "import_failed": "Importeren mislukt. Probeer later nog eens.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Collectie Opties",
                 "create_collection": "Nieuwe collectie maken",
                 "join_collection": "Deelnemen aan bestaande collectie",
                 "no_collection_found": "Geen collectie gevonden",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Afbeelding draaien",
                 "set_as_primary_photo": "Stel in als { isPrimary, select, true {non-} false {} other {}}primaire afbeelding",
                 "toast": {
-                    "already_creating": "Er wordt al een {type} aangemaakt",
                     "create_failed": "{type} kon niet worden aangemaakt",
                     "create_success": "{type} aangemaakt",
                     "failed_load_parent": "Kan bovenliggend item niet laden - selecteer handmatig",
                     "no_canvas_support": "Je browser ondersteunt geen canvas-bewerkingen",
-                    "please_select_entity_type": "Kies een entiteitstype.",
                     "please_select_location": "Selecteer een locatie.",
                     "rotate_failed": "Draaien van afbeelding mislukt: { error }",
                     "rotate_process_failed": "Kan gedraaide afbeelding niet verwerken",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Verwijder"
                 },
-                "badge_container": "Container",
                 "default_template": "Standaard template: {name}",
                 "tooltip": {
                     "delete": "Verwijder",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Als u een itemtype omzet naar een locatietype, gaan er velden verloren voor entiteiten die dit type gebruiken. Weet u zeker dat u door wilt gaan?",
                 "delete_entity_type": "Ben je zeker dat je \"{name}\" wil verwijderen?"
             },
             "create_dialog": {
-                "button": "Aanmaken",
-                "is_container_location_type_label": "Is een container / locatie type",
-                "name_label": "Naam",
-                "title": "Entiteitstype aanmaken"
-            },
-            "page": {
-                "create": "Aanmaken",
-                "empty_button": "Entiteitstype aanmaken",
-                "empty_title": "Nog geen entiteitstypes gedefinieerd.",
-                "title": "Entiteitstypen"
+                "name_label": "Naam"
             },
             "toasts": {
-                "create_failed": "Entiteitstype aanmaken mislukt",
-                "create_success": "Entiteitstype aangemaakt",
-                "delete_confirm_failed": "Entiteitstype verwijderen mislukt. Zorg ervoor dat geen enkele entiteit dit gebruikt.",
-                "delete_success": "Entiteitstype verwijderd",
-                "name_required": "Naam is verplicht",
-                "update_failed": "Entiteitstype updaten mislukt",
-                "update_success": "Entiteitstype geüpdatet"
+                "name_required": "Naam is verplicht"
             },
             "update_dialog": {
-                "button": "Update",
-                "is_container_location_type_label": "Is een container / locatie type",
-                "name_label": "Naam",
-                "title": "Entiteitstype updaten"
+                "name_label": "Naam"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Wachtwoord zichtbaar maken aan/uitzetten"
             }
@@ -358,7 +329,6 @@
                 },
                 "barcode_sources": {
                     "asset_id": "Asset-ID",
-                    "asset_url": "Asset-URL",
                     "density_warning": "Ongeveer {dots} printerpunten per streep bij {dpi} dpi; een streepjescode heeft er minimaal {min} nodig om betrouwbaar te kunnen worden gescand. Maak de streepjescode breder of kies een kortere gegevensbron.",
                     "digits_only": "Enkel getallen",
                     "fixed_value": "Vaste waarde…",
@@ -436,9 +406,6 @@
                 "parent_location": "Hoofd locatie",
                 "search_location": "Zoek locaties",
                 "select_location": "Selecteer een locatie"
-            },
-            "tree": {
-                "no_locations": "Geen locaties beschikbaar. Gebruik de Maak knop om een nieuwe locatie toe te voegen."
             }
         },
         "quick_menu": {
@@ -532,17 +499,12 @@
             "using_template": "Gebruik template: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Backend API call mislukt: "
-    },
     "global": {
         "add": "Toevoegen",
         "archived": "Gearchiveerd",
-        "build": "Build: { build }",
         "cancel": "Annuleren",
         "close": "Sluit",
         "confirm": "Bevestigen",
-        "create": "Maken",
         "create_and_add": "Maak en voeg nog een toe",
         "create_subitem": "Subitem aanmaken",
         "created": "Gemaakt",
@@ -553,14 +515,7 @@
         "duplicate": "Dupliceren",
         "edit": "Bewerk",
         "email": "E-mail",
-        "entity": "Entiteit",
-        "entity_type": "Entiteitstype",
-        "entity_types": "Entiteitstypen",
         "follow_dev": "Volg de ontwikkelaar",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versie: { version } Build: { build } '</a>'"
-        },
         "github": "GitHub Project",
         "insured": "Verzekerd",
         "item": "Item",
@@ -585,12 +540,9 @@
         "show_less": "Toon minder",
         "show_more": "Toon meer",
         "sign_out": "Log uit",
-        "submit": "Indienen",
         "tags": "Tags",
         "type": "Type",
         "unknown": "Onbekend",
-        "update": "Bijwerken",
-        "updating": "Aan het updaten",
         "value": "Waarde",
         "version": "Versie: { version }",
         "welcome": "Welkom, { username }",
@@ -609,13 +561,11 @@
     "index": {
         "back_to_login": "Terug naar login",
         "disabled_registration": "Registratie uitgeschakeld",
-        "dont_join_group": "Wil je je niet bij een groep aansluiten?",
         "forgot_password": "Paswoord vergeten?",
         "forgot_password_check_email": "Als dit e-mailadres aan een account is gekoppeld, ontvang je een link om het e-mailadres te resetten. Deze link is een uur geldig.",
         "forgot_password_send": "Stuur reset link",
         "forgot_password_subtitle": "Voer het e-mailadres van je account in en wij sturen je een link om je wachtwoord opnieuw in te stellen.",
         "forgot_password_title": "Reset je wachtwoord",
-        "joining_group": "Je sluit je aan bij een bestaande groep!",
         "login": "Log in",
         "or": "of",
         "register": "Registreer",
@@ -641,8 +591,6 @@
             "oidc_provider_error": "OIDC-provider heeft een fout geretourneerd",
             "oidc_security_error": "OIDC-beveiligingsfout - mogelijke CSRF-aanval",
             "oidc_session_expired": "OIDC sessie is verlopen",
-            "oidc_token_expired": "OIDC token is verlopen",
-            "oidc_token_invalid": "OIDC token signature is ongeldig",
             "problem_registering": "Probleem bij het registreren van de gebruiker",
             "user_registered": "Gebruiker geregistreerd"
         }
@@ -678,7 +626,6 @@
             "title": "Dupliceer instellingen"
         },
         "edit": {
-            "change_entity_type_confirm": "Het wijzigen van het entiteitstype kan leiden tot gegevensverlies in velden die niet door het huidige en het nieuwe entiteitstype worden gedeeld. Weet u zeker dat u het entiteitstype wilt wijzigen?",
             "edit_attachment_dialog": {
                 "attachment_title": "Bijlage titel",
                 "attachment_type": "Bijlagetype",
@@ -696,7 +643,6 @@
         "first": "Eerst",
         "include_archive": "Inclusief gearchiveerde items",
         "insured": "Verzekerd",
-        "invalid_asset_id": "Ongeldig item-ID",
         "last": "Achternaam",
         "lifetime_warranty": "Levenslange garantie",
         "location": "Locatie",
@@ -743,9 +689,6 @@
         "sold_price": "Verkoopprijs",
         "sold_to": "Verkocht Aan",
         "sync_child_locations": "Locaties van onderliggende items synchroniseren",
-        "tip_1": "Locatie- en tagfilters gebruiken de 'OF' -werking. Als er meer dan een is geselecteerd,\nis er maar een nodig voor een overeenkomst.",
-        "tip_2": "Zoekopdrachten voorafgegaan door '#'' zullen om een object-ID vragen (bijvoorbeeld '#000-001')",
-        "tip_3": "Veldfilters gebruiken de 'OF' -bewerking. Indien meer dan 1 is geselecteerd\nzal er maar 1 nodig zijn voor een match.",
         "tip_4": "De zoekopdracht zoekt naar overeenkomsten in namen, beschrijvingen, serie- en modelnummers, fabrikanten, opmerkingen, aankoopdetails, tag-namen en waarden van aangepaste velden. Elk woord moet ergens overeenkomen, zet woorden tussen dubbele aanhalingstekens om naar een exacte zin te zoeken.",
         "tips": "Tips",
         "tips_sub": "Zoektips",
@@ -762,7 +705,6 @@
             "failed_delete_attachment": "Verwijderen van bijlage mislukt",
             "failed_delete_item": "Item verwijderen mislukt",
             "failed_duplicate_item": "Item dupliceren mislukt",
-            "failed_load_asset": "Item-ID laden mislukt",
             "failed_load_item": "Laden item mislukt",
             "failed_load_items": "Laden items mislukt",
             "failed_save": "Item opslaan mislukt",
@@ -775,8 +717,7 @@
             "quantity_cannot_negative": "Hoeveelheid kan niet negatief zijn",
             "saved_search_deleted": "Opgeslagen zoekopdracht verwijderd",
             "saved_search_name_required": "Naam opgeslagen zoekopdracht is verplicht",
-            "saved_search_saved": "Zoekopdracht opgeslagen",
-            "sync_child_location": "Geselecteerd bovenstaand item synchroniseert locatie met onderstaande items. De locatie is geüpdatet."
+            "saved_search_saved": "Zoekopdracht opgeslagen"
         },
         "updated_at": "Bijgewerkt op",
         "warranty": "Garantie",
@@ -850,17 +791,14 @@
             "create_first": "Maak je eerste invoer aan",
             "delete": "Verwijderen",
             "duplicate": "Dupliceren",
-            "edit": "Bewerken",
-            "new": "Nieuw"
+            "edit": "Bewerken"
         },
         "modal": {
             "completed_date": "Datum Voltooid",
             "cost": "Kosten",
             "delete_confirmation": "Weet u zeker dat u deze gegevens wilt verwijderen?",
-            "edit_action": "Bijwerken",
             "edit_title": "Invoer bewerken",
             "entry_name": "Invoernaam",
-            "new_action": "Maak",
             "new_title": "Nieuwe invoer",
             "notes": "Opmerkingen",
             "scheduled_date": "Geplande datum"
@@ -876,7 +814,6 @@
     },
     "menu": {
         "collection": "Collectie",
-        "create_item": "Artikel / Object",
         "create_location": "Locatie",
         "create_tag": "Tag",
         "home": "Home",
@@ -911,22 +848,15 @@
         "api_key_token_label": "Je nieuwe API key",
         "api_key_token_warning": "Kopieer deze token nu. Om veiligheidsredenen wordt deze niet opnieuw weergegeven.",
         "api_keys": "API Keys",
-        "api_keys_sub": "Static tokens voor programmatic access. Elke key heeft dezelfde rechten als je account.",
         "change_password": "Verander Wachtwoord",
         "currency_format": "Valutanotatie",
         "current_password": "Huidig Wachtwoord",
         "delete_account": "Verwijder account",
-        "delete_account_confirm": "Weet u zeker dat u uw account wilt verwijderen? Als u het laatste lid in uw groep bent, worden al uw gegevens verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
-        "delete_account_sub": "Verwijder je account en alle bijhorende data. Deze actie kan niet ongedaan worden.",
         "delete_notifier_confirm": "Weet je zeker dat je deze notificatie wilt verwijderen?",
-        "display_legacy_header": "{ currentValue, select, true {Legacy Header uitschakelen} false {Legacy Header inschakelen} other {Overig}}",
         "enabled": "Ingeschakeld",
         "example": "Voorbeeld",
-        "group_settings": "Groepsinstellingen",
-        "group_settings_sub": "Gedeelde groepsinstellingen. Mogelijk moet u uw browser vernieuwen om sommige instellingen toe te passen.",
         "inactive": "Inactief",
         "language": "Taal",
-        "legacy_image_fit": "{ currentValue, select, true {Legacy fit uitschakelen: afbeelding aanpassen met balken} false {Legacy fit inschakelen: afbeelding vullen met bijsnijden} other {Overig}}",
         "logout_all_confirm": "Hierdoor word je op alle apparaten uitgelogd, inclusief dit apparaat. Je moet opnieuw inloggen. Wil je doorgaan?",
         "logout_all_devices": "Afmelden op alle apparaten",
         "moved_notice_body": "Notificaties, uitnodigingen en valuta-instellingen zijn verplaatst naar de collectiepagina's.",
@@ -939,7 +869,6 @@
         "no_api_keys": "Nog geen API keys",
         "no_notifiers": "Geen melders geconfigureerd",
         "no_override": "Niet overschrijven",
-        "notifier_modal": "{ type, select, true {Bewerk} false {Creëer} other {Overig}} Notifier",
         "notifiers": "Notificatie",
         "notifiers_sub": "Ontvang meldingen voor komende onderhoudsherinneringen",
         "override_locale": "Datum en valutataal overschrijven",
@@ -959,23 +888,17 @@
             "failed_get_currencies": "Valuta ophalen mislukt",
             "failed_logout_all": "Het is niet gelukt om op alle apparaten uit te loggen.",
             "failed_test_notifier": "Testen van notificatie mislukt.",
-            "failed_update_group": "Bijwerken groep mislukt",
             "failed_update_notifier": "Bijwerken notificatie mislukt.",
-            "group_updated": "Groep geüpdatet",
             "logout_all_success": "Afgemeld op alle apparaten.",
             "notifier_test_success": "Notificatie test geslaagd.",
             "password_changed": "Wachtwoord wijzigen gelukt."
         },
-        "update_group": "Groep bijwerken",
-        "update_language": "Taal bijwerken",
         "url": "URL",
         "user_profile": "Gebruikersprofiel",
         "user_profile_sub": "Nodig gebruikers uit, en beheer je account."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Einde item-ID",
-            "asset_start": "Begin item-ID",
             "skip_first_labels": "Eerste labels overslaan",
             "title": "Label Generator"
         }
@@ -1024,38 +947,18 @@
             "create_missing_thumbnails": "Ontbrekende miniaturen maken",
             "create_missing_thumbnails_button": "Nieuwe miniaturen aanmaken",
             "create_missing_thumbnails_confirm": "Weet u zeker dat u ontbrekende miniaturen wilt maken? Dit kan even duren en kan niet worden gepauzeerd.",
-            "create_missing_thumbnails_sub": "Maakt miniaturen voor alle bijlagen die worden ondersteund door de huidige configuratie. Dit is handig voor bijlagen die werden geüpload voor de v0.20.0 release van Homebox. Bestaande miniaturen worden niet overschreven, er worden alleen nieuwe miniaturen gemaakt voor bijlagen die geen miniatuurafbeelding hebben. Houd er rekening mee dat de miniaturen in de achtergrond worden gemaakt en dat dit een tijdje kan duren.",
-            "ensure_ids": "Zorg voor item-ID's",
-            "ensure_ids_button": "Zorg voor item-ID's",
-            "ensure_ids_confirm": "Weet u zeker dat u alle items een ID wil geven? Dit kan even duren en kan niet ongedaan worden gemaakt.",
-            "ensure_ids_sub": "Zorgt ervoor dat alle artikelen in je voorraad een geldig asset_id veld hebben. Dit wordt gedaan door de hoogste huidige asset_id veld in de database te vinden en de volgende waarde toe te passen op het volgende niet ingevoerde asset_id veld. Dit gebeurt op volgorde van het created_at veld.",
-            "ensure_import_refs": "Zorg voor Import Refs",
-            "ensure_import_refs_button": "Zorg voor Import Refs",
-            "ensure_import_refs_sub": "Zorgt ervoor dat alle artikelen in je voorraad een geldig import_ref veld hebben. Dit gebeurt door een random 8 karakter string voor elk item te maken die geen import_ref veld heeft.",
-            "set_primary_photo": "Primaire afbeelding instellen",
-            "set_primary_photo_button": "Primaire afbeelding instellen",
-            "set_primary_photo_confirm": "Weet u zeker dat u primaire afbeeldingen wilt instellen? Dit kan even duren en kan niet ongedaan worden gemaakt.",
-            "set_primary_photo_sub": "In versie v0.10.0 van Homebox is het primaire afbeeldingsveld toegevoegd aan bijlagen van het type afbeelding. Deze actie zet de primaire afbeelding naar de eerste afbeelding in de database, indien deze nog niet ingesteld is. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Zie GitHub PR #576'</a>'",
             "wipe_inventory": "Inventaris wissen",
             "wipe_inventory_button": "Inventaris wissen",
             "wipe_inventory_confirm": "Weet je zeker dat je je volledige inventaris wilt wissen? Hiermee worden alle items verwijderd, dit kan niet ongedaan worden gemaakt.",
             "wipe_inventory_locations": "Ook alle locaties wissen",
             "wipe_inventory_maintenance": "Ook alle onderhoudsdossiers wissen",
-            "wipe_inventory_note": "Opmerking: alleen groepseigenaren kunnen deze actie uitvoeren.",
             "wipe_inventory_sub": "Verwijdert permanent alle items in je inventaris. Deze actie kan niet ongedaan gemaakt worden en verwijdert alle itemgegevens, inclusief bijlagen en afbeeldingen.",
-            "wipe_inventory_tags": "Ook alle tags wissen",
-            "zero_datetimes": "Nul item Datum Tijden",
-            "zero_datetimes_button": "Nul item Datum Tijden",
-            "zero_datetimes_confirm": "Weet u zeker dat u alle datum- en tijdwaarden opnieuw wilt instellen? Dit kan even duren en kan niet ongedaan worden gemaakt.",
-            "zero_datetimes_sub": "Hiermee stelt u de tijdwaarde voor alle datum-/tijdvelden in uw voorraad in op het begin van de datum. Dit is een oplossing voor een fout in de applicatie geïntroduceerd in het begin van de ontwikkeling waarbij de tijd waarde verkeerd werd opgeslagen. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Zie Github Issue #236 voor alle details.'</a>'"
+            "wipe_inventory_tags": "Ook alle tags wissen"
         },
-        "actions_sub": "Acties in bulk toepassen op je inventaris. Deze zijn onomkeerbaar '<b>'Wees voorzichtig.'</b>'",
         "backups": "Back-up & herstel",
         "backups_set": {
             "create": "Back-up maken",
             "create_button": "Start back-up",
-            "create_sub": "Maakt een zip-bestand aan met alle entiteiten, tags, aangepaste velden, bijlagen en onderhoudsrecords in deze collectie. De taak wordt op de achtergrond uitgevoerd, het bestand verschijnt in de onderstaande tabel zodra het klaar is.",
-            "delete_confirm": "Dit back-upbestand verwijderen? Dit kan niet ongedaan gemaakt worden.",
             "download": "Download",
             "failed": "Back-up mislukt. Check server logs voor details.",
             "list_empty": "Nog geen back-ups.",
@@ -1069,39 +972,21 @@
                 "status": "Status"
             }
         },
-        "backups_sub": "Exporteer uw volledige collectie — entiteiten, tags, bijlagen en metagegevens — naar een verplaatsbaar zip-archief. Herstel een archief in een pas aangemaakte, lege collectie op deze of een andere server.",
-        "demo_mode_error": {
-            "wipe_inventory": "Inventaris, tags, locaties en onderhoudsrecords kunnen niet worden gewist terwijl Homebox zich in de demomodus bevindt. Zorg ervoor dat u niet in de demomodus bent en probeer het opnieuw."
-        },
         "import_export": "Importeer/Exporteer",
         "import_export_set": {
             "export": "Exporteer voorraad",
             "export_button": "Exporteer voorraad",
-            "export_sub": "Exporteert het standaard CSV-formaat voor Homebox. Dit exporteert alle items in jouw inventaris.",
             "import": "Inventaris Importeren",
-            "import_button": "Inventaris Importeren",
-            "import_ref_confirm": "Weet u zeker dat u ervoor wilt zorgen dat alle items een import_ref hebben? Dit kan even duren en kan niet ongedaan worden gemaakt.",
-            "import_sub": "Importeert het standaard CSV-formaat voor Homebox. Zonder een '<code>'HB.import_ref'</code>' kolom zal dit '<b>'geen'</b>' bestaande waardes overschrijven, maar enkel nieuwe items toevoegen. Rijen met een '<code>'HB.import_ref'</code>' kolom zullen samengevoegd worden met bestaande items, als die bestaan."
+            "import_button": "Inventaris Importeren"
         },
-        "import_export_sub": "Importeer en exporteer je voorraad van en naar een CSV-bestand. Dit is handig voor het migreren van je voorraad naar een nieuwe HomeBox installatie.",
         "reports": "Rapportages",
-        "reports_set": {
-            "bill_of_materials": "Materiaallijst",
-            "bill_of_materials_button": "BOM genereren",
-            "bill_of_materials_sub": "Genereert een CSV-bestand (door komma's gescheiden waarden) dat kan worden geïmporteerd in een spreadsheetprogramma. Dit is een samenvattting van je voorraad met basis item en prijs informatie."
-        },
         "reports_sub": "Genereer verschillende rapporten van je voorraad.",
         "toast": {
-            "asset_success": "{ results } items zijn bijgewerkt.",
             "backup_delete_failed": "Back-up verwijderen mislukt.",
             "backup_start_failed": "Back-up starten mislukt.",
             "backup_started": "De back-up is gestart — deze verschijnt in de tabel zodra hij klaar is.",
             "failed_create_missing_thumbnails": "Ontbrekende miniaturen aanmaken mislukt.",
-            "failed_ensure_ids": "Item-ID's aanmaken mislukt.",
-            "failed_ensure_import_refs": "Import refs aanmaken mislukt.",
-            "failed_set_primary_photos": "Primaire afbeeldingen instellen mislukt.",
             "failed_wipe_inventory": "Inventaris wissen mislukt.",
-            "failed_zero_datetimes": "Datum- en tijdwaarden resetten mislukt.",
             "restore_failed": "Herstel mislukt.",
             "restore_requires_empty": "Voor het herstellen is een collectie zonder items vereist. Schakel over naar een nieuw geregistreerde collectie (standaardlocaties en -tags zijn prima) en probeer het opnieuw.",
             "restore_started": "Herstel gestart — vernieuw de pagina binnenkort om de geïmporteerde items te bekijken.",

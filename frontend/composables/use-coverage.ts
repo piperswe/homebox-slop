@@ -1,7 +1,8 @@
 import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
-import { getLocaleCode } from "./use-formatters";
-import { fmtCurrency, fmtCurrencyAsync } from "./utils";
+import { fmtMoney, fmtPlainMoney } from "./use-formatters";
+import { loadCurrencyDecimals } from "./utils";
+import type { MoneyAmount } from "~~/lib/money";
 
 /** The owned items behind the insurance and warranty overviews. */
 export function useCoverage(includeGarage = false) {
@@ -9,7 +10,7 @@ export function useCoverage(includeGarage = false) {
   const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<CoverageItem[] | null>(null);
   const failed = ref(false);
-  const money = shallowRef<(value: number) => string>(value => String(value));
+  const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
   const { today, refresh: refreshToday } = useToday();
   const garage = shallowRef<GarageWarrantyOverview | null>(null);
 
@@ -34,10 +35,9 @@ export function useCoverage(includeGarage = false) {
         async response => {
           if (!current() || response.error || response.fromCache || !response.data.currency) return;
           const { currency } = response.data;
-          // Loads how many decimals each currency has, which fmtCurrency needs.
-          await nuxt.runWithContext(() => fmtCurrencyAsync(0, currency, getLocaleCode()));
+          await nuxt.runWithContext(loadCurrencyDecimals);
           if (!current()) return;
-          money.value = value => fmtCurrency(value, currency, getLocaleCode());
+          money.value = value => nuxt.runWithContext(() => fmtMoney(value, currency)) as string;
         },
         () => {}
       );
@@ -81,7 +81,7 @@ export function useCoverage(includeGarage = false) {
       items.value = null;
       garage.value = null;
       failed.value = false;
-      money.value = value => String(value);
+      money.value = fmtPlainMoney;
       reload();
     },
     { flush: "sync" }

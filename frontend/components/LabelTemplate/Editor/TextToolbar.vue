@@ -234,7 +234,7 @@
           <SelectItem v-for="field in entityDataFields" :key="field.field" :value="field.field">
             {{ t(`components.label_template.editor.data_fields.${field.key}`) }}
           </SelectItem>
-          <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Cable Library</div>
+          <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">{{ t("cables.settings.title") }}</div>
           <SelectItem v-for="field in cableFields" :key="field" :value="field">
             {{ field.replaceAll("_", " ") }}
           </SelectItem>

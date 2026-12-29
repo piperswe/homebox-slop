@@ -23,9 +23,7 @@
   definePageMeta({
     middleware: ["auth", "oidc-return"],
   });
-  useHead({
-    title: "HomeBox | " + t("menu.home"),
-  });
+  usePageTitle(() => t("menu.home"));
 
   const api = useUserApi();
   const breakpoints = useBreakpoints();

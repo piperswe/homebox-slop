@@ -160,7 +160,7 @@
   const router = useRouter();
   const api = useUserApi();
 
-  useHead({ title: computed(() => `HomeBox | ${t("box_finder.title")}`) });
+  usePageTitle(() => t("box_finder.title"));
 
   const videoEl = ref<HTMLVideoElement>();
   const scanStatus = ref<HTMLDivElement>();

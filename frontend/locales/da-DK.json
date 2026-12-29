@@ -14,7 +14,6 @@
     "leave_collection": "Forlad samling",
     "leave_confirm": "Er du sikker på du vil forlade denne samling?",
     "left_collection": "Du har forladt samlingen.",
-    "manage_collection": "Håndtér samling",
     "members": {
       "cannot_remove_last": "Du kan ikke slette det sidste medlem.",
       "email": "E-mail",
@@ -35,11 +34,9 @@
     "no_invites": "Ingen invitationer",
     "remaining_uses": "Resterende anvendelser",
     "tabs": {
-      "entity_types": "Enhedstyper",
       "invites": "Invitationer",
       "members": "Medlemmer",
       "notifiers": "Notifikationer",
-      "settings": "Indstillinger",
       "tools": "Funktioner"
     },
     "uses": "Anvendelser"
@@ -52,8 +49,6 @@
         "shift": "Shift"
       },
       "import_dialog": {
-        "change_warning": "Adfærd for importer med eksisterende import_refs har ændret sig. Hvis en import_ref er tilstede i CSV filen,\nvil elementet blive opdateret med værdierne fra CSV filen.",
-        "description": "Importér en CSV fil som indeholder dine genstande, etiketter, og placeringer. Se dokumentation for mere information vedrørende\ndet korrekte format.",
         "title": "Importér CSV-fil",
         "toast": {
           "import_failed": "Importen mislykkedes. Prøv igen senere.",
@@ -105,7 +100,6 @@
         }
       },
       "selector": {
-        "collection_options": "Samlingsmuligheder",
         "create_collection": "Opret en ny samling",
         "join_collection": "Tilføj til en eksisterende samling",
         "no_collection_found": "Ingen samling fundet",
@@ -137,12 +131,10 @@
         "rotate_photo": "Rotér billede",
         "set_as_primary_photo": "Sæt som { isPrimary, select, true {non-} false {} other {}}primært billede",
         "toast": {
-          "already_creating": "Opretter allerede en {type}",
           "create_failed": "Kunne ikke oprette {type}",
           "create_success": "{type} oprettet",
           "failed_load_parent": "Kunne ikke indlæse overordnet element - vælg det manuelt",
           "no_canvas_support": "Din browser understøtter ikke canvas-handlinger",
-          "please_select_entity_type": "Vælg en enhedstype.",
           "please_select_location": "Vælg en placering.",
           "rotate_failed": "Kunne ikke rotere billedet: { error }",
           "rotate_process_failed": "Kunne ikke behandle roteret billede",
@@ -163,7 +155,6 @@
         "actions": {
           "delete": "Slet"
         },
-        "badge_container": "Beholder",
         "default_template": "Standardskabelon: {name}",
         "tooltip": {
           "delete": "Slet",
@@ -171,43 +162,23 @@
         }
       },
       "confirm": {
-        "convert_item_to_location": "Konvertering af en enhedstype til en placering vil resultere i mistede felter for enheder der benytter denne type. Er du sikker på du vil fortsætte?",
         "delete_entity_type": "Er du sikker på du vil slette \"{name}\"?"
       },
       "create_dialog": {
-        "button": "Opret",
         "color_label": "Farve",
         "icon_label": "Ikon",
-        "is_container_location_type_label": "Er en beholder- / placeringstype",
-        "name_label": "Navn",
-        "title": "Opret enhedstype"
-      },
-      "page": {
-        "create": "Opret",
-        "empty_button": "Opret enhedstype",
-        "empty_title": "Ingen enhedstyper er defineret endnu.",
-        "title": "Enhedstyper"
+        "name_label": "Navn"
       },
       "toasts": {
-        "create_failed": "Kunne ikke oprette enhedstype",
-        "create_success": "Enhedstype oprettet",
-        "delete_confirm_failed": "Kunne ikke slette enhedstype. Sørg for at der ikke er nogen enheder der benytter den.",
-        "delete_success": "Enhedstype slettet",
-        "name_required": "Navn er påkrævet",
-        "update_failed": "Kunne ikke opdatere enhedstypen",
-        "update_success": "Enhedstype opdateret"
+        "name_required": "Navn er påkrævet"
       },
       "update_dialog": {
-        "button": "Opdatér",
         "color_label": "Farve",
         "icon_label": "Ikon",
-        "is_container_location_type_label": "Er en beholder- / placeringstype",
-        "name_label": "Navn",
-        "title": "Opdatér enhedstype"
+        "name_label": "Navn"
       }
     },
     "form": {
-      "min_length": "min {min}",
       "password": {
         "toggle_show": "Vis / skjul adgangskode"
       }
@@ -373,7 +344,6 @@
         },
         "barcode_sources": {
           "asset_id": "Aktiv-ID",
-          "asset_url": "Aktiv-URL",
           "density_warning": "Om {dots} printerpunkter pr. stregkode ved {dpi} dpi; en stregkode skal bruge mindst {min} til et pålideligt skan. Gør den bredere eller vælg en kortere datakilde.",
           "digits_only": "Kun cifre",
           "fixed_value": "Fast værdi…",
@@ -390,7 +360,6 @@
         },
         "data_fields": {
           "asset_id": "Aktiv-ID",
-          "asset_url": "Aktiv-URL",
           "current_date": "Aktuelle dato",
           "current_time": "Aktuelle tidspunkt",
           "description": "Beskrivelse",
@@ -598,7 +567,6 @@
         "height": "Højde",
         "label_preset": "Etiket-størrelse",
         "name": "Skabelonnavn",
-        "name_placeholder": "e.g. aktiv-etiket",
         "preset": "Forudindstillet etiketstørrelse",
         "preset_custom": "Brugerdefinerede dimensioner",
         "preset_hint": "Vælg en forudindstilling for automatiske dimensioner. Eller brug en brugerdefineret til at indstille din egen",
@@ -624,7 +592,6 @@
         "quick_hint": "Udskriver 1 kopi på printeren med din standardskabelon.",
         "quick_with": "Udskriv med {template}",
         "sent": "Etiket sendt til printeren",
-        "server_print_hint": "Administratorer kan aktivere serverudskrivning med HBOX_LABEL_MAKER_PRINT_COMMAND.",
         "set_default": "Angiv en standardskabelon…"
       },
       "print_dialog": {
@@ -655,7 +622,6 @@
         "select_placeholder": "Vælg en skabelon",
         "select_template": "Vælg skabelon",
         "send_to": "Send til",
-        "server_print_disabled_hint": "Administratorer kan aktivere serverudskrivning med HBOX_LABEL_MAKER_PRINT_COMMAND.",
         "sheet_pdf_hint": "arkskabeloner udskrives som PDF",
         "subtitle_items_many": "{count} elementer valgt",
         "subtitle_items_one": "1 element valgt",
@@ -703,9 +669,6 @@
         "parent_location": "Overordnet placering",
         "search_location": "Søg efter placeringer",
         "select_location": "Vælg en placering / rum"
-      },
-      "tree": {
-        "no_locations": "Ingen tilgængelige placeringer. Brug opret-knappen for at tilføje en placering."
       }
     },
     "quick_menu": {
@@ -801,18 +764,13 @@
       "using_template": "Benytter skabelon: {name}"
     }
   },
-  "errors": {
-    "api_failure": "Kald til Backend API fejlede: "
-  },
   "global": {
     "actions": "Handlinger",
     "add": "Tilføj",
     "archived": "Arkiveret",
-    "build": "Build: { build }",
     "cancel": "Annullér",
     "close": "Luk",
     "confirm": "Bekræft",
-    "create": "Opret",
     "create_and_add": "Opret og tilføj en ny",
     "create_subitem": "Opret underelement",
     "created": "Oprettet",
@@ -826,14 +784,7 @@
     "duplicate": "Duplikér",
     "edit": "Redigér",
     "email": "E-mail",
-    "entity": "Enhed",
-    "entity_type": "Enhedstype",
-    "entity_types": "Enhedstyper",
     "follow_dev": "Følg udvikleren",
-    "footer": {
-      "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-      "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Version: { version } Build: { build } '</a>'"
-    },
     "github": "GitHub projekt",
     "insured": "Forsikret",
     "item": "Genstand",
@@ -864,12 +815,9 @@
     "show_less": "Vis mindre",
     "show_more": "Vis mere",
     "sign_out": "Log ud",
-    "submit": "Indsend",
     "tags": "Mærker",
     "type": "Type",
     "unknown": "Ukendt",
-    "update": "Opdatér",
-    "updating": "Opdaterer",
     "value": "Værdi",
     "version": "Version: { version }",
     "welcome": "Velkommen, { username }",
@@ -888,13 +836,11 @@
   "index": {
     "back_to_login": "Tilbage til login",
     "disabled_registration": "Registrering slået fra",
-    "dont_join_group": "Ikke lyst til at deltage i en gruppe?",
     "forgot_password": "Glemt din adgangskode?",
     "forgot_password_check_email": "Hvis den e-mailadresse er knyttet til en konto, er der et nulstillingslink på vej. Linket udløber om en time.",
     "forgot_password_send": "Send nulstillingslink",
     "forgot_password_subtitle": "Indtast din kontos e-mailadresse og vi sender dig et link til nulstilling af din adgangskode.",
     "forgot_password_title": "Nulstil din adgangskode",
-    "joining_group": "Du deltager i en eksisterende gruppe!",
     "login": "Log ind",
     "oidc_unavailable": "Single sign-on er ikke tilgængelig lige nu. Kontakt din administrator.",
     "or": "eller",
@@ -922,8 +868,6 @@
       "oidc_provider_error": "OIDC udbyderen returnerede en fejl",
       "oidc_security_error": "OIDC sikkerhedsfejl - muligt CSRF angreb",
       "oidc_session_expired": "OIDC sessionen er udløbet",
-      "oidc_token_expired": "OIDC token er udløbet",
-      "oidc_token_invalid": "OIDC token-signatur er ugyldig",
       "problem_registering": "Problem med at registrere bruger",
       "user_registered": "Bruger registreret"
     }
@@ -961,7 +905,6 @@
       "title": "Duplikér indstillinger"
     },
     "edit": {
-      "change_entity_type_confirm": "Ændring af enhedstypen kan forårsage tab af data i felter, der ikke deles mellem den nuværende og den nye enhedstype. Er du sikker på du vil ændre enhedstypen?",
       "edit_attachment_dialog": {
         "attachment_title": "Titel på vedhæftet fil",
         "attachment_type": "Vedhæftningstype",
@@ -981,7 +924,6 @@
     "include_archive": "Medtag arkiverede elementer",
     "increase_quantity": "Forøg mængden",
     "insured": "Forsikret",
-    "invalid_asset_id": "Ugyldigt aktiv-ID",
     "last": "Sidst",
     "lifetime_warranty": "Livstidsgaranti",
     "location": "Placering / Rum",
@@ -1040,9 +982,6 @@
     "sold_price": "Salgspris",
     "sold_to": "Solgt til",
     "sync_child_locations": "Synkronisér placeringer af underordnede elementer",
-    "tip_1": "Placerings- og mærkefiltre bruger 'ELLER' operatoren. Hvis mere end én er valgt, kræves der kun én\n til et match.",
-    "tip_2": "Søgninger med præfikset '#'' vil spørge efter et aktiv-ID (eksempel '#000-001')",
-    "tip_3": "Feltfiltre bruger handlingen 'ELLER'. Hvis mere end én er valgt, kræves der kun én til et\n match.",
     "tip_4": "Søgningen omfatter navne, beskrivelser, serie- og modelnumre, producenter, noter, købskilder, mærkenavne og værdier i brugerdefinerede felter. Hvert ord skal kunne findes et sted; sæt ord i dobbelte anførselstegn for at søge efter en præcis frase.",
     "tips": "Tips",
     "tips_sub": "Søgetips",
@@ -1060,7 +999,6 @@
       "failed_delete_attachment": "Kunne ikke slette vedhæftet fil",
       "failed_delete_item": "Kunne ikke slette elementet",
       "failed_duplicate_item": "Kunne ikke duplikere elementet",
-      "failed_load_asset": "Kunne ikke indlæse aktiv",
       "failed_load_item": "Kunne ikke indlæse elementet",
       "failed_load_items": "Kunne ikke indlæse elementer",
       "failed_save": "Kunne ikke gemme elementet",
@@ -1075,8 +1013,7 @@
       "quantity_cannot_negative": "Mængden må ikke være negativ",
       "saved_search_deleted": "Gemt søgning slettet",
       "saved_search_name_required": "Navn på gemt søgning er påkrævet",
-      "saved_search_saved": "Søgning gemt",
-      "sync_child_location": "Det valgte overordnede element synkroniserer de underordnede elementers placeringer med dets egen. Placeringen er blevet opdateret."
+      "saved_search_saved": "Søgning gemt"
     },
     "updated_at": "Opdateret den",
     "warranty": "Garanti",
@@ -1154,17 +1091,14 @@
       "create_first": "Opret din første post",
       "delete": "Slet",
       "duplicate": "Duplikér",
-      "edit": "Redigér",
-      "new": "Ny"
+      "edit": "Redigér"
     },
     "modal": {
       "completed_date": "Gennemført den",
       "cost": "Omkostning",
       "delete_confirmation": "Er du sikker på du vil slette denne indtastning?",
-      "edit_action": "Opdatér",
       "edit_title": "Redigér",
       "entry_name": "Postens navn",
-      "new_action": "Opret",
       "new_title": "Ny post",
       "notes": "Noter",
       "scheduled_date": "Planlagt dato"
@@ -1180,8 +1114,6 @@
   },
   "menu": {
     "collection": "Samling",
-    "collection_options": "Samlingens muligheder",
-    "create_item": "Genstand / Aktiv",
     "create_location": "Placering / Rum",
     "create_tag": "Mærke",
     "home": "Hjem",
@@ -1276,22 +1208,15 @@
     "api_key_token_label": "Din nye API-nøgle",
     "api_key_token_warning": "Kopiér dette token nu. Af sikkerhedshensyn vises det ikke igen.",
     "api_keys": "API-nøgler",
-    "api_keys_sub": "Statiske tokens til programmatisk adgang. Hver nøgle har de samme tilladelser som din konto.",
     "change_password": "Skift adgangskode",
     "currency_format": "Valutaformat",
     "current_password": "Nuværende adgangskode",
     "delete_account": "Slet konto",
-    "delete_account_confirm": "Er du sikker på du vil slette din konto? Hvis du er det sidste medlem i din gruppe slettes alle dine data. Denne handling kan ikke fortrydes.",
-    "delete_account_sub": "Slet din konto og alle dens tilknyttede data. Fortrydelse er ikke mulig.",
     "delete_notifier_confirm": "Er du sikker på du vil slette denne notifikator?",
-    "display_legacy_header": "{ currentValue, select, true {Deaktivér Legacy Header} false {Aktivér Legacy Header} other {Ikke ramt}}",
     "enabled": "Aktiveret",
     "example": "Eksempel",
-    "group_settings": "Gruppeindstillinger",
-    "group_settings_sub": "Indstillinger for delt gruppe. Det kan være nødvendigt at genindlæse din browser før nogle indstillinger træder i kraft.",
     "inactive": "Inaktiv",
     "language": "Sprog",
-    "legacy_image_fit": "{ currentValue, select, true {Deaktivér Legacy Fit: Tilpas billede med bjælker} false {Aktivér Legacy Fit: Fyld billede med beskæring} other {Ikke ramt}}",
     "logout_all_confirm": "Dette logger dig ud på alle enheder, inklusive denne. Du skal logge ind igen. Vil du fortsætte?",
     "logout_all_devices": "Log ud af alle enheder",
     "measurement_auto": "Automatisk: {system}",
@@ -1308,7 +1233,6 @@
     "no_api_keys": "Endnu ingen API-nøgler",
     "no_notifiers": "Ingen notifikationer konfigureret",
     "no_override": "Ingen tilsidesættelse",
-    "notifier_modal": "{ type, select, true {Redigér} false {Opret} other {Andet}} Meddeler",
     "notifiers": "Meddelere",
     "notifiers_sub": "Få notifikationer om kommende vedligeholdelsespåmindelser og om garantiudløb",
     "override_locale": "Tilsidesæt dato og valutasprog",
@@ -1342,9 +1266,7 @@
       "failed_sso_link": "Kunne ikke linke til din SSO-konto.",
       "failed_sso_unlink": "Kunne ikke fjerne tilknytningen til din SSO-konto.",
       "failed_test_notifier": "Kunne ikke teste notifikatoren.",
-      "failed_update_group": "Gruppen kunne ikke opdateres",
       "failed_update_notifier": "Kunne ikke opdatere notifikatoren.",
-      "group_updated": "Gruppen er opdateret",
       "logout_all_success": "Logget ud af alle enheder.",
       "notifier_test_success": "Notifikator-testen er gennemført.",
       "oidc_link_already_linked": "Din konto er allerede knyttet til en SSO-konto. Fjern først tilknytningen.",
@@ -1355,8 +1277,6 @@
       "sso_unlinked": "Tilknytning til SSO-konto fjernet.",
       "sso_wrong_password": "Ugyldig adgangskode."
     },
-    "update_group": "Opdatér gruppe",
-    "update_language": "Opdatér sprog",
     "url": "URL",
     "user_profile": "Brugerprofil",
     "user_profile_sub": "Invitér brugere og administrér din konto.",
@@ -1394,14 +1314,10 @@
   },
   "reports": {
     "label_generator": {
-      "asset_end": "Aktivets slutdato",
-      "asset_start": "Aktivets startdato",
       "description": "Udskriv etiketter på forhånd for en række aktiv-ID'er ved hjælp af en af dine skabeloner. Aktiv-ID'er, som endnu ikke har nogen elementer, får en etiket med kun aktiv-ID'et og dets link, klar til at klæbe på elementerne, når de dukker op.",
       "download_pdf": "Download PDF",
       "errors": {
-        "end_before_start": "Aktivets slut skal være et helt tal, der ikke er lavere end aktivets start",
         "skip_invalid": "Spring over skal være nul eller et positivt helt tal",
-        "start_invalid": "Aktivstart skal være et helt tal på 1 eller mere",
         "too_many": "Der kan højst genereres {max} etiketter på én gang"
       },
       "label_count": "Etiketter at generere: {count}",
@@ -1412,7 +1328,6 @@
       "range_title": "Aktiv-ID'er",
       "sheet_capacity": "Denne skabelons ark indeholder {count} etiketter.",
       "skip_first_labels": "Spring de første Labels over",
-      "template_hint": "Brug '{{asset_id}}'og en QR-kode med aktiv-URL-kilden til print-ahead-mærker. Elementfelter udfyldes for aktiv-ID'er, der allerede er i brug.",
       "title": "Etiketgenerator"
     }
   },
@@ -1460,38 +1375,18 @@
       "create_missing_thumbnails": "Opret manglende miniaturebilleder",
       "create_missing_thumbnails_button": "Opret miniaturebilleder",
       "create_missing_thumbnails_confirm": "Er du sikker på du vil oprette manglende miniaturebilleder? Dette kan tage et stykke tid og kan ikke sættes på pause.",
-      "create_missing_thumbnails_sub": "Opretter miniaturebilleder for alle vedhæftede filer, der understøttes af den aktuelle konfiguration. Dette er nyttigt for vedhæftede filer, der blev uploadet før v0.20.0-udgivelsen af HomeBox. Dette overskriver ikke eksisterende miniaturebilleder, men opretter kun nye for vedhæftede filer, der ikke har et miniaturebillede. Bemærk, at miniaturebillederne oprettes i baggrunden og kan tage et stykke tid at fuldføre.",
-      "ensure_ids": "Sørg for aktiv-ID'er",
-      "ensure_ids_button": "Sørg for aktiv-ID'er",
-      "ensure_ids_confirm": "Er du sikker på du vil sikre dig, at alle aktiver har et ID? Dette kan tage et stykke tid og kan ikke fortrydes.",
-      "ensure_ids_sub": "Sikrer at alle genstande på lageret har et gyldigt aktiv-ID. Dette gøres ved at finde det højeste aktuelle aktiv-ID i databasen og anvende den næste værdi på hvert element, der ikke har sat et aktiv-ID. Dette gøres i rækkefølge efter feltet created_at.",
-      "ensure_import_refs": "Sørg for at importere referencer",
-      "ensure_import_refs_button": "Sørg for at importere referencer",
-      "ensure_import_refs_sub": "Sikrer at alle genstande på lageret har et gyldigt import_ref felt. Dette gøres ved tilfældigt at generere en streng på 8 tegn for hvert element, der ikke har et indstillet import_ref felt.",
-      "set_primary_photo": "Indstil primært billede",
-      "set_primary_photo_button": "Angiv primært billede",
-      "set_primary_photo_confirm": "Er du sikker på du vil angive primære billeder? Dette kan tage et stykke tid og kan ikke fortrydes.",
-      "set_primary_photo_sub": "I version v0.10.0 af HomeBox blev det primære billedfelt tilføjet til vedhæftede filer af typen billede. Denne handling indstiller det primære billedfelt til det første billede i matrixen for vedhæftede filer i databasen, hvis det ikke allerede er angivet. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Se GitHub PR #576'</a>'",
       "wipe_inventory": "Ryd lagerbeholdning",
       "wipe_inventory_button": "Ryd lagerbeholdning",
       "wipe_inventory_confirm": "Er du sikker på du vil rydde hele din lagerbeholdning? Dette vil slette alle genstande og kan ikke fortrydes.",
       "wipe_inventory_locations": "Slet også alle placeringer",
       "wipe_inventory_maintenance": "Slet også alle vedligeholdelsesposter",
-      "wipe_inventory_note": "OBS: Kun gruppeejere kan udføre denne handling.",
       "wipe_inventory_sub": "Slet alle genstande permanent fra dit lager. Denne handling er uigenkaldelig og vil slette alle genstande inkl. vedhæftede filer og billeder.",
-      "wipe_inventory_tags": "Slet også alle mærker",
-      "zero_datetimes": "Nulstil genstandes dato og tid",
-      "zero_datetimes_button": "Nulstil genstandes datoer og tider",
-      "zero_datetimes_confirm": "Er du sikker på du vil nulstille alle dato- og klokkeslætsværdier? Dette kan tage et stykke tid og kan ikke fortrydes.",
-      "zero_datetimes_sub": "Nulstiller klokkeslætsværdien for alle dato- og klokkeslætsfelter i lageret til begyndelsen af datoen. Dette er for at rette en fejl, der blev introduceret tidligt i udviklingen af webstedet, der forårsagede, at tidsværdien blev gemt med tiden, hvilket forårsagede problemer med datofelter, der viste nøjagtige værdier. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Se Github-udgave #236 for flere detaljer.'</a>'"
+      "wipe_inventory_tags": "Slet også alle mærker"
     },
-    "actions_sub": "Anvend flere handlinger på din beholdning på én gang. Dette er uigenkaldelige handlinger. '<b>'Vær forsigtig.'</b>'",
     "backups": "Sikkerhedskopiering & gendannelse",
     "backups_set": {
       "create": "Opret sikkerhedskopi",
       "create_button": "Start sikkerhedskopiering",
-      "create_sub": "Opretter en zip-fil med alle enheder, mærker, brugerdefinerede felter, vedhæftede filer og vedligeholdelsesposter i denne samling. Jobbet kører i baggrunden; artefaktet vises i tabellen nedenfor, når den er klar.",
-      "delete_confirm": "Vil du slette dette backup-artefakt? Fortrydelse er ikke mulig.",
       "download": "Download",
       "failed": "Sikkerhedskopiering mislykkedes. Tjek serverlogfilerne for detaljer.",
       "list_empty": "Ingen sikkerhedskopier endnu.",
@@ -1505,39 +1400,21 @@
         "status": "Status"
       }
     },
-    "backups_sub": "Eksportér hele din samling – enheder, mærker, vedhæftede filer og metadata — til et bærbart zip-arkiv. Gendan et arkiv til en nyligt registreret, tom samling på denne eller en anden server.",
-    "demo_mode_error": {
-      "wipe_inventory": "Lagerbeholdning, mærker, placeringer og vedligeholdelse kan ikke slettes, når Homebox er i demo tilstand. Tjek at du ikke er i demo tilstand, og prøv så igen."
-    },
     "import_export": "Importér/Eksportér",
     "import_export_set": {
       "export": "Eksportér inventar",
       "export_button": "Eksportér inventar",
-      "export_sub": "Eksporterer standard CSV-formatet til HomeBox. Dette vil eksportere alle dine genstande.",
       "import": "Importér beholdning",
-      "import_button": "Importér beholdning",
-      "import_ref_confirm": "Er du sikker på du vil sikre dig, at alle aktiver har en import_ref? Dette kan tage et stykke tid og kan ikke fortrydes.",
-      "import_sub": "Importerer standard CSV-formatet til HomeBox. Uden en '<code>'HB.import_ref'</code>'-kolonne vil dette '<b>'ikke'</b>' overskrive eksisterende genstande i dit lager, kun tilføje nye genstande. Rækker med kolonnen '<code>'HB.import_ref'</code>' flettes ind i eksisterende elementer med samme import_ref, hvis der findes en."
+      "import_button": "Importér beholdning"
     },
-    "import_export_sub": "Importér og eksportér din lagerbeholdning til og fra en CSV-fil. Dette er nyttigt til at migrere dit lager til en ny forekomst af HomeBox.",
     "reports": "Rapporter",
-    "reports_set": {
-      "bill_of_materials": "Stykliste",
-      "bill_of_materials_button": "Generér stykliste",
-      "bill_of_materials_sub": "Genererer en CSV-fil (kommaseparerede værdier), der kan importeres til et regnearksprogram. Dette er en oversigt over din beholdning med grundlæggende genstands- og prisoplysninger."
-    },
     "reports_sub": "Generér forskellige rapporter for dit lager.",
     "toast": {
-      "asset_success": "{ results } aktiver er blevet opdateret.",
       "backup_delete_failed": "Kunne ikke slette sikkerhedskopien.",
       "backup_start_failed": "Kunne ikke starte sikkerhedskopiering.",
       "backup_started": "Sikkerhedskopiering startet — den vises i tabellen, når den er klar.",
       "failed_create_missing_thumbnails": "Manglende miniaturebilleder kunne ikke oprettes.",
-      "failed_ensure_ids": "Aktiv-ID'er kunne ikke sikres.",
-      "failed_ensure_import_refs": "Kunne ikke sikre importreferencer.",
-      "failed_set_primary_photos": "Primære billeder kunne ikke angives.",
       "failed_wipe_inventory": "Kunne ikke rydde beholdningen.",
-      "failed_zero_datetimes": "Dato- og klokkeslætsværdier kunne ikke nulstilles.",
       "restore_failed": "Gendannelsen mislykkedes.",
       "restore_requires_empty": "Gendannelse kræver en samling uden elementer. Skift til en nyligt registreret samling (standardplaceringer og mærker er i orden), og prøv igen.",
       "restore_started": "Gendannelse startet — opdatér om lidt for at se importerede elementer.",

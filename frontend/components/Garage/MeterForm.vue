@@ -11,6 +11,7 @@
     type MeterUpdate,
   } from "~/lib/api/types/data-contracts";
   import { inputUsageDecimal, usageRequestKey } from "~/lib/garage-usage";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     data: MeterList;
@@ -106,8 +107,7 @@
         emit("saved", result.data);
         return;
       }
-      const response = result.data as unknown as { error?: string } | null;
-      error.value = response?.error ?? t("garage.usage.save_failed");
+      error.value = withReason(t("garage.usage.save_failed"), result.data);
     } catch {
       if (!controller.signal.aborted) error.value = t("garage.usage.save_failed");
     } finally {
