@@ -99,6 +99,12 @@ for (const kind of ["item", "location"] as const) {
         .filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) })
         .locator("..")
         .locator("dd");
+    // A location keeps its fields on a tab that is not open at first.
+    const showDetails = async () => {
+      if (kind === "location") await page.getByRole("tab", { name: "Details" }).click();
+      await expect(value("Shelf count")).toBeVisible();
+    };
+    await showDetails();
     await expect(value("Shelf count")).toHaveText("3");
     await expect(value("Calibrated")).toHaveText("Yes");
     await expect(value("Last inspected")).toContainText("03/14/2026");
@@ -145,6 +151,7 @@ for (const kind of ["item", "location"] as const) {
     };
     expect(await save(page, kind, id)).toMatchObject(changed);
     expect(await stored(page, id)).toMatchObject(changed);
+    await showDetails();
     await expect(value("Shelf count")).toHaveText("0");
     await expect(value("Calibrated")).toHaveText("No");
     await expect(value("Last inspected")).toContainText("03/20/2026");
