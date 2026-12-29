@@ -1,0 +1,51 @@
+docs/src/content/docs/en/advanced/garage-operations.mdx
+  s_f032a5c9cdc271::t_93074fd0ff6c98 17,20
+  s_f032a5c9cdc271::t_9d16c07d40bebb 10
+docs/src/content/docs/en/user-guide/finder-contact.mdx
+  s_f032a5c9cdc271::t_9d16c07d40bebb 13
+docs/src/content/docs/en/user-guide/locations.mdx
+  s_f032a5c9cdc271::t_7aa2bcedf72ee9 22
+  s_f032a5c9cdc271::t_aab693ee41ca03 28,32
+  s_f032a5c9cdc271::t_9d16c07d40bebb 25
+docs/src/content/docs/en/user-guide/tips-tricks.mdx
+  s_f032a5c9cdc271::t_aab693ee41ca03 50,54-55
+  s_f032a5c9cdc271::t_9d16c07d40bebb 70
+docs/src/content/docs/en/api/authentication/index.mdx
+  s_f032a5c9cdc271::t_9d16c07d40bebb 59
+docs/src/content/docs/en/user-guide/label-templates.mdx
+  s_f032a5c9cdc271::t_7aa2bcedf72ee9 172
+  s_f032a5c9cdc271::t_9d16c07d40bebb 13,22,48,181,194,199,210,221,223,286-287
+docs/src/content/docs/en/user-guide/value.mdx
+  s_f032a5c9cdc271::t_9d16c07d40bebb 9
+docs/src/content/docs/en/index.mdx
+  s_f032a5c9cdc271::t_9d16c07d40bebb 46,62
+docs/src/content/docs/en/quick-start/configure/search.mdx
+  s_f032a5c9cdc271::t_9d16c07d40bebb 542
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_f032a5c9cdc271::t_93074fd0ff6c98 2,15,113,128,158
+  s_f032a5c9cdc271::t_9d16c07d40bebb 8,22
+docs/src/content/docs/en/user-guide/items.mdx
+  s_f032a5c9cdc271::t_aab693ee41ca03 12,22,24
+  s_f032a5c9cdc271::t_9d16c07d40bebb 49,55-56
+  s_f032a5c9cdc271::t_7aa2bcedf72ee9 19
+docs/src/content/docs/en/user-guide/entity-types.mdx
+  s_f032a5c9cdc271::t_aab693ee41ca03 2,7-10,12-14,16,18,20-21,23,26,28,30,33-35,39,42-47,50,53-56,59,62-63,68,70,72,74,79,81
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_f032a5c9cdc271::t_9d16c07d40bebb 6,19,23-24,47,65,69,105,111,141,155,191,231,252
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f173f36be8b0b35c42238a378f1f7098cd7e7ee",
+  "prompts": {},
+  "sessions": {
+    "s_f032a5c9cdc271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03f36f25-9a18-4a8f-8894-9b792f15e620",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

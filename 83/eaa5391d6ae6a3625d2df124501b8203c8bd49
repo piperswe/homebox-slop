@@ -1,0 +1,24 @@
+frontend/components/Garage/MeterPanel.vue
+  s_f032a5c9cdc271::t_7d55b8177d22fe 459
+  s_f032a5c9cdc271::t_62928f3b2c967b 460
+frontend/composables/use-formatters.ts
+  s_f032a5c9cdc271::t_7d55b8177d22fe 198-201
+frontend/composables/use-formatters.test.ts
+  s_f032a5c9cdc271::t_7d55b8177d22fe 52-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "83eaa5391d6ae6a3625d2df124501b8203c8bd49",
+  "prompts": {},
+  "sessions": {
+    "s_f032a5c9cdc271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03f36f25-9a18-4a8f-8894-9b792f15e620",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

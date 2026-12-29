@@ -1,0 +1,235 @@
+frontend/test/e2e/totals-agree.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 63,118,120,207,212
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 74,206,210
+frontend/test/e2e/form-controls.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 190,251-252,269,369,393,399,426
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_f032a5c9cdc271::t_02dc24e5faf66c 54,173
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 218,243
+  s_f032a5c9cdc271::t_899fe451e40896 78,110,257
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 191,193
+  s_f032a5c9cdc271::t_02dc24e5faf66c 192
+frontend/test/e2e/search-index-progress.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 43,175
+  s_f032a5c9cdc271::t_2437c4eefb3898 49,71
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 46,155,173
+  s_f032a5c9cdc271::t_2b5d65d117666d 51
+  s_f032a5c9cdc271::t_c8f770bc9edd5f 47,61
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_f032a5c9cdc271::t_c8f770bc9edd5f 258-260,270-271
+  s_f032a5c9cdc271::t_2437c4eefb3898 161,267-268
+  s_f032a5c9cdc271::t_899fe451e40896 61,65,245,247,262,264
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 114
+  s_f032a5c9cdc271::t_6f13de743cdab3 82
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 70,105,116,134,154,177,191,205,235,239
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 52,70
+frontend/test/e2e/pirate-language.browser.spec.ts
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 27
+  s_f032a5c9cdc271::t_899fe451e40896 30
+frontend/test/e2e/asset-matches.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 9,120,157,180,182
+frontend/test/e2e/form-controls.ts
+  s_f032a5c9cdc271::t_41b9dde4dda709 49-56
+frontend/test/e2e/template-flags.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 48,52,61,78,82,98,101,105,143,176-177,181
+  s_f032a5c9cdc271::t_02dc24e5faf66c 182
+frontend/test/e2e/hierarchy-ui.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 46-47,52,66,72,86,92,127
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 380,408,423-424,428,473,537,540-541
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 133,194,199,410
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 308
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_f032a5c9cdc271::t_2437c4eefb3898 739,774
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 106,947,949
+  s_f032a5c9cdc271::t_4709fba88328aa 110
+  s_f032a5c9cdc271::t_899fe451e40896 17,31,34,39,61,64-65,67,105,109,120,125,129,140,143-144,174-175,179,224,271,273,275,284,327-328,350-351,357,372,376,419,421,496,499,502,504,506,517,520,523,568,572,583,627,680-681,683,692,730,734-736,738,744,776-777,779,784,787-788,815,817-818,863-864,866,893-894,935-937,952
+  s_f032a5c9cdc271::t_41b9dde4dda709 2,742,778
+  s_f032a5c9cdc271::t_2b5d65d117666d 740
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 566
+  s_f032a5c9cdc271::t_899fe451e40896 246,429,567
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 135
+frontend/test/e2e/offline.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 317
+frontend/test/e2e/bulk-tag-editor-safety.browser.spec.ts
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 97,100
+  s_f032a5c9cdc271::t_899fe451e40896 48,50,54,64-65,108,136,139,145,155,186,190
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 433,451,468-469,549,577,599
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 84,88,197
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_f032a5c9cdc271::t_2b5d65d117666d 298
+  s_f032a5c9cdc271::t_899fe451e40896 355
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_f032a5c9cdc271::t_524be64efade12 368-370
+  s_f032a5c9cdc271::t_2437c4eefb3898 816
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 765,779,783,805,813,822
+  s_f032a5c9cdc271::t_02dc24e5faf66c 436
+  s_f032a5c9cdc271::t_899fe451e40896 80,274,340,344,378,423
+  s_f032a5c9cdc271::t_34e38c18d92ad9 786
+frontend/test/e2e/navigation.browser.spec.ts
+  s_f032a5c9cdc271::t_41b9dde4dda709 2,101
+  s_f032a5c9cdc271::t_02dc24e5faf66c 476
+  s_f032a5c9cdc271::t_899fe451e40896 96-97,177,217-218,239,276,279,291-292,327,329,508-509,519,526,557,562,584,588,612,933-935,954,966,1007,1013,1120,1670,1787,1794-1795,1803,1825,1859,1873,1892,1899,1930,1977
+  s_f032a5c9cdc271::t_34e38c18d92ad9 1097-1099,1106
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_f032a5c9cdc271::t_3d6f9d59c1d471 450
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 424
+  s_f032a5c9cdc271::t_6f13de743cdab3 427-429
+  s_f032a5c9cdc271::t_899fe451e40896 74,240,421,463,468,490,539,542-543
+frontend/test/e2e/quick-add.browser.spec.ts
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 261,347,386,422
+  s_f032a5c9cdc271::t_899fe451e40896 98-99,230-231,235,369-370,373
+  s_f032a5c9cdc271::t_373c3c0124f5ac 368
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 202
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 139,152-153,160,195,214,219,224,246,265,377,399,422,447,464,492,512,538,542,558,562,587,589,613,624,628,648,684,686,693,731,768,790,832,835,894,896-899
+  s_f032a5c9cdc271::t_2437c4eefb3898 481
+  s_f032a5c9cdc271::t_02dc24e5faf66c 140,244,378,400,423,465,493,539,769,833
+  s_f032a5c9cdc271::t_34e38c18d92ad9 402,410,443,473,480,508,554,595,674,784,845,907
+  s_f032a5c9cdc271::t_c8f770bc9edd5f 216,245,259
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_f032a5c9cdc271::t_34e38c18d92ad9 303,432
+  s_f032a5c9cdc271::t_899fe451e40896 109
+frontend/test/e2e/maintenance-costs.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 37,54,61
+frontend/test/e2e/label-live-preview.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 92,103
+frontend/test/e2e/location-selector-safety.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 40-44,46,65-67,73-75
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 787,1869
+  s_f032a5c9cdc271::t_6f13de743cdab3 208
+  s_f032a5c9cdc271::t_34e38c18d92ad9 1862
+  s_f032a5c9cdc271::t_2437c4eefb3898 194,248,1185,1192,1678,1685,1691,1770,1794
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 201,509,1181,1186,1674,1681,1766,1771,1785
+frontend/test/e2e/import-refresh.browser.spec.ts
+  s_f032a5c9cdc271::t_c8f770bc9edd5f 77
+  s_f032a5c9cdc271::t_02dc24e5faf66c 96
+  s_f032a5c9cdc271::t_899fe451e40896 75,79,93,95,117,189
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_f032a5c9cdc271::t_51f409d4409c84 89-97
+  s_f032a5c9cdc271::t_bd9135d44bd36c 1-50,66-71,73-84,86,88,98,100-144,146-162,170-190,193-237,239-253,255-300,302-314,316-340,342-344
+  s_f032a5c9cdc271::t_2437c4eefb3898 341
+  s_f032a5c9cdc271::t_d43b8780d3a2bf 51-65,72,192,238,254
+  s_f032a5c9cdc271::t_2c64b0b9e21da5 85,87,99
+  s_f032a5c9cdc271::t_6f13de743cdab3 163-169
+  s_f032a5c9cdc271::t_deb959289a289d 145,191,301,315
+frontend/test/e2e/wipe-inventory.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 47,52,82,97,121,149,174
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 261
+frontend/test/e2e/legacy-labels.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 63
+frontend/test/e2e/entity-value.browser.spec.ts
+  s_f032a5c9cdc271::t_2437c4eefb3898 77
+  s_f032a5c9cdc271::t_34e38c18d92ad9 75-76
+  s_f032a5c9cdc271::t_899fe451e40896 53
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_f032a5c9cdc271::t_2437c4eefb3898 84
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 71
+  s_f032a5c9cdc271::t_2b5d65d117666d 95
+frontend/test/e2e/legacy-custom-fields.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 64
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 73,189,213,370,567
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 50,186,542
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 120
+  s_f032a5c9cdc271::t_d121c85facf91f 653
+frontend/test/e2e/garage.browser.spec.ts
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 194,214,227,241
+  s_f032a5c9cdc271::t_34e38c18d92ad9 208
+  s_f032a5c9cdc271::t_899fe451e40896 109,120,135,274,335,809,818,1036,1067
+frontend/test/e2e/item-selector-safety.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 30,88,157,220,253,298,337,361,394,429,475,520
+frontend/test/e2e/shared-components.browser.spec.ts
+  s_f032a5c9cdc271::t_02dc24e5faf66c 312-313,358
+  s_f032a5c9cdc271::t_41b9dde4dda709 365-367
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 345
+  s_f032a5c9cdc271::t_2b5d65d117666d 363
+  s_f032a5c9cdc271::t_899fe451e40896 113-115,170-171,251,292,335
+  s_f032a5c9cdc271::t_14ad6948f4e501 237-239,241-247
+frontend/test/e2e/inherited-location.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 39-40,49,71
+frontend/test/e2e/label-template-scope.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 229,286-288
+frontend/test/e2e/pwa-history.browser.spec.ts
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 77
+frontend/test/e2e/narrow-layout.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 228-229,468,471,484,664
+  s_f032a5c9cdc271::t_254f9646ada428 479-481
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 486
+  s_f032a5c9cdc271::t_2437c4eefb3898 485
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_f032a5c9cdc271::t_373c3c0124f5ac 84
+  s_f032a5c9cdc271::t_34e38c18d92ad9 428,528,694
+  s_f032a5c9cdc271::t_899fe451e40896 8,63,65,95,100,102,116,125,151,157,208,258,262,275,277,279,410,412,414,485,487,489,553,573,575,577,673,675,677,723,725,727,877,879,918,969,972,1060,1069,1077,1082-1083,1091,1101-1102,1104,1138,1272
+  s_f032a5c9cdc271::t_2437c4eefb3898 698
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 120,167,250,326,538,646
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 1749-1752,1759
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 179,192,203,1073
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 540
+  s_f032a5c9cdc271::t_254f9646ada428 656-660
+  s_f032a5c9cdc271::t_6f13de743cdab3 747
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 8,397,568,573-574,616,661,668,702,909,911,913,998,1000,1013
+  s_f032a5c9cdc271::t_02dc24e5faf66c 703
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 510
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 464
+frontend/test/e2e/value.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 149
+  s_f032a5c9cdc271::t_c8f770bc9edd5f 144,196
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 86,209,239,408,448-450,514
+  s_f032a5c9cdc271::t_1aa8e6d5c3e471 111
+frontend/test/e2e/bulk-selection-safety.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 39,46,65,89,92,94,100,107,111,137,143,163,173,184-185
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 78
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 113
+  s_f032a5c9cdc271::t_d121c85facf91f 425
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 313,337,343,345-347,378,416,426,469
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 87,496
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 138,505
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_f032a5c9cdc271::t_eb2d72d978a7bf 200,306,354
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 44,152
+frontend/test/e2e/item-page.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 78,194-195,215,217-218,222,225-226,230,236,239,363-367,370,373-376,382,386,388,395,578,582,590,596,627,687,698,708,758,811,813,819-821,824,833-834,842,848-850,878,883-884,896,899,918
+frontend/test/e2e/profile-session.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 39,57,78,80
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_f032a5c9cdc271::t_899fe451e40896 181,202,225,243,276,290-291,294,300
+frontend/test/e2e/tag-suggestions.browser.spec.ts
+  s_f032a5c9cdc271::t_02dc24e5faf66c 60
+  s_f032a5c9cdc271::t_899fe451e40896 59,62,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3bcc309c04411e339827c724bcd4e0c09a36a047",
+  "prompts": {},
+  "sessions": {
+    "s_f032a5c9cdc271": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03f36f25-9a18-4a8f-8894-9b792f15e620",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
