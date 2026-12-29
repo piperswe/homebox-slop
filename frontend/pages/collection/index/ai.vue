@@ -943,10 +943,13 @@
               >
                 {{ words("reasons", reason) }}
                 {{
-                  [...setup.manifest.providers, ...setup.manifest.protocols]
-                    .filter(d => !d.ready && d.reason === reason)
-                    .map(d => d.name)
-                    .join(", ")
+                  [
+                    ...new Set(
+                      [...setup.manifest.providers, ...setup.manifest.protocols]
+                        .filter(d => !d.ready && d.reason === reason)
+                        .map(d => d.name)
+                    ),
+                  ].join(", ")
                 }}
               </p>
             </details>

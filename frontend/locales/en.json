@@ -6456,7 +6456,7 @@
     "auth_keyless": "No authentication",
     "connection_help": "A connection is one provider account or server. Add it, save the draft, then store its API key.",
     "local": "Local server",
-    "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and OIDC users. Only allow trusted accounts.",
+    "local_help": "Use a private or loopback address reachable from Homebox. HTTP sends credentials in clear text. Every account can create a collection, including invited members and people who sign in through single sign-on. Only allow trusted accounts.",
     "public_help": "Use a public HTTPS address. Local servers require closed registration and demo mode turned off.",
     "catalog_price": "{connection} · one model list refresh (US$)",
     "price_help": "When a provider states what a request cost, that amount is recorded. Otherwise the cost per request entered here is used as an estimate, or the provider’s listed price if none is entered. A monthly limit always needs the amount entered here, as the most one request can cost. Leave it empty for unknown pricing or enter 0 for a free model.",
@@ -6750,11 +6750,10 @@
       "unverified_transport": "Not supported yet:",
       "specialized_credentials": "Needs a kind of sign-in that Homebox does not support:"
     },
-    "operation_raw": "API operation: {operation}",
-    "operation_help": "Decides which features can use this profile.",
+    "operation_help": "Decides which features can use this profile. Where “Automatic” is offered, Homebox picks between the provider’s Chat completions and Responses interfaces. Both do the same job.",
     "output_modes": {
-      "json_schema": "Strict schema (json_schema)",
-      "json_object": "Any JSON (json_object)"
+      "json_schema": "Strict schema",
+      "json_object": "Any JSON"
     },
     "effort": {
       "low": "Low",

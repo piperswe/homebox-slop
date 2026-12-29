@@ -115,8 +115,7 @@
           ...operations.map(op => ({ value: op, label: use(op) })),
         ]"
         @update:model-value="operation($event)"
-      /><small v-if="profile.operation">{{ t("ai.operation_raw", { operation: profile.operation }) }}</small
-      ><small v-else>{{ t("ai.operation_help") }}</small></label
+      /><small>{{ t("ai.operation_help") }}</small></label
     >
     <label
       >{{ t("ai.model")
