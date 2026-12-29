@@ -41,6 +41,10 @@ type Impact struct {
 	From             int64    `json:"from"`
 	To               int64    `json:"to"`
 	RollbackRevision int64    `json:"rollbackRevision"`
+	// Restores holds the settings a rollback would publish, so that a review
+	// can show each value. It is not part of what the digest confirms twice:
+	// the digest already covers these settings.
+	Restores *Settings `json:"restores,omitempty"`
 }
 
 // Approval includes individual approved flow digests and a separate
@@ -194,8 +198,24 @@ func (rt *Runtime) target(ctx context.Context, q reader, scope Scope, st State, 
 	}
 	for i, c := range s.Connections {
 		current, ok := st.Active.connection(c.ID)
-		if slices.Contains(st.Disabled, c.ID) || !ok || !current.sameDestination(c) {
-			return Settings{}, problem(ErrPolicy, "rollback.connection", "", "revision", strconv.FormatInt(st.PreviousRevision, 10))
+		reason := ""
+		switch {
+		case !ok:
+			reason = "removed"
+		// A connection that was switched off matters only if the revision would use it.
+		case slices.Contains(st.Disabled, c.ID) && slices.ContainsFunc(s.Profiles, func(p Profile) bool { return p.Connection == c.ID }):
+			reason = "disabled"
+		case !current.sameDestination(c):
+			reason = "changed"
+		}
+		if reason != "" {
+			// The place is the connection's position in the draft, so that
+			// the page can name it. The name itself is never sent back.
+			path := ""
+			if at := slices.IndexFunc(st.Draft.Connections, func(d Connection) bool { return d.ID == c.ID }); at >= 0 {
+				path = "connections[" + strconv.Itoa(at) + "]"
+			}
+			return Settings{}, problem(ErrPolicy, "rollback.connection", path, "revision", strconv.FormatInt(st.PreviousRevision, 10), "reason", reason)
 		}
 		s.Connections[i].CredentialVersion = current.CredentialVersion
 	}
@@ -272,6 +292,10 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 		plan.Blocked = append(plan.Blocked, "index/unavailable")
 	}
 	plan.Digest = digest([]any{scope, plan, s, rt.options, st.ActiveRevision, st.Disabled})
+	if rollback {
+		restored := s
+		plan.Restores = &restored
+	}
 	return plan, s, nil
 }
 

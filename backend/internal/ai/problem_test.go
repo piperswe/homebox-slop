@@ -248,3 +248,10 @@ func TestChangesAreStableAndValueFree(t *testing.T) {
 	gone.Profiles = nil
 	require.Equal(t, []Change{{sectionProfile, kindRemoved, "p1", "Text", []string{}}, {sectionAssignment, kindRemoved, FeatureSearch, FeatureSearch, []string{}}}, changes(active, gone))
 }
+
+func TestUnpricedRequestIsNotAReachedLimit(t *testing.T) {
+	require.ErrorIs(t, errUnpriced, ErrBudget)
+	require.Equal(t, "unpriced", failureCode(errUnpriced))
+	require.Equal(t, "budget", failureCode(ErrBudget))
+	require.Equal(t, "quota", failureCode(ErrQuota))
+}

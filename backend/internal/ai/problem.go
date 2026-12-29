@@ -88,7 +88,7 @@ var problems = map[string]string{
 	"test.consent":                  "A test needs your confirmation.",
 }
 
-var problemParams = []string{"min", "max", "expects", "option", "revision"}
+var problemParams = []string{"min", "max", "expects", "option", "revision", "reason"}
 
 func problem(base error, code, path string, params ...string) *Problem {
 	p := &Problem{Code: code, Path: path, base: base}

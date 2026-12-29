@@ -24,20 +24,22 @@
     props.draft.profiles.find(p => p.id === id)?.name ??
     props.draft.connections.find(c => c.id === id)?.name ??
     t("ai.usage_table.removed");
-  const columns = [
-    "day",
-    "feature",
-    "profile",
-    "reserved",
-    "sent",
-    "retries",
-    "errors",
-    "time",
-    "tokens",
-    "cost",
-    "estimated",
-    "unpriced",
-  ];
+  const columns = ["day", "feature", "profile", "sent", "tokens", "cost", "time"];
+  /** The few things worth knowing about a row's requests, and nothing when all went well. */
+  function detail(u: AiUsage) {
+    const parts: string[] = [];
+    if (u.retries) parts.push(t("ai.usage_table.sent_detail_retries", { n: u.retries }));
+    if (u.errors) parts.push(t("ai.usage_table.sent_detail_errors", { n: u.errors }));
+    if (u.reserved !== u.attempts) parts.push(t("ai.usage_table.sent_detail_reserved", { n: u.reserved }));
+    return parts.join(" · ");
+  }
+  function costDetail(u: AiUsage) {
+    const parts: string[] = [];
+    if (u.estimatedMicros) parts.push(t("ai.usage_table.cost_estimated", { amount: formatMicros(u.estimatedMicros) }));
+    const unknown = u.unknownCost + u.unsettled;
+    if (unknown) parts.push(t("ai.usage_table.cost_unknown", { n: unknown }));
+    return parts.join(" · ");
+  }
 </script>
 <template>
   <Card id="ai-usage" class="grid min-w-0 grid-cols-1 gap-3 p-5" data-ai-usage>
@@ -70,15 +72,16 @@
             <td>{{ u.day }}</td>
             <td>{{ feature(u.feature) }}</td>
             <td>{{ source(u.profile) }}</td>
-            <td>{{ u.reserved }}</td>
-            <td>{{ u.attempts }}</td>
-            <td>{{ u.retries }}</td>
-            <td>{{ u.errors }}</td>
-            <td>{{ formatDuration(u.latencyMs) }}</td>
+            <td class="!whitespace-normal">
+              {{ u.attempts }}
+              <small v-if="detail(u)" class="block">{{ detail(u) }}</small>
+            </td>
             <td>{{ t("ai.test.tokens", { input: u.inputTokens, output: u.outputTokens }) }}</td>
-            <td>{{ formatMicros(u.costMicros) }}</td>
-            <td>{{ formatMicros(u.estimatedMicros) }}</td>
-            <td>{{ u.unknownCost + u.unsettled }}</td>
+            <td class="!whitespace-normal" data-ai-usage-cost>
+              {{ formatMicros(u.costMicros) }}
+              <small v-if="costDetail(u)" class="block">{{ costDetail(u) }}</small>
+            </td>
+            <td>{{ formatDuration(u.latencyMs) }}</td>
           </tr>
         </tbody>
       </table>

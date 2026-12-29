@@ -10082,6 +10082,14 @@ components:
           $ref: "#/components/schemas/ai.Deployment"
         migration:
           $ref: "#/components/schemas/ai.Settings"
+        rollbackBlocked:
+          description: >-
+            RollbackBlocked says why the previous revision cannot be restored,
+            when
+
+            there is one to restore. The page then explains instead of offering it.
+          allOf:
+            - $ref: "#/components/schemas/ai.Refusal"
         spendMicros:
           description: Spend is counted against the monthly limit and includes reservations.
           type: integer
@@ -10465,6 +10473,16 @@ components:
           type: array
           items:
             type: string
+        restores:
+          description: >-
+            Restores holds the settings a rollback would publish, so that a
+            review
+
+            can show each value. It is not part of what the digest confirms twice:
+
+            the digest already covers these settings.
+          allOf:
+            - $ref: "#/components/schemas/ai.Settings"
         rollback:
           type: boolean
         rollbackRevision:
@@ -10633,6 +10651,17 @@ components:
           type: integer
         request:
           type: integer
+    ai.Refusal:
+      type: object
+      properties:
+        code:
+          type: string
+        field:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
     ai.Requirement:
       type: object
       properties:

@@ -101,6 +101,11 @@
       if (close) {
         const target = redirectTo.value;
         closeDialog(DialogID.CreateCollection);
+        // The collection exists either way. A page with unsaved work may keep the current one.
+        if (!(await mayIssueCollectionSwitch())) {
+          await collections.load();
+          return;
+        }
         collections.set(data.id);
         if (target === "") window.location.reload();
         else window.location.href = router.resolve(target).href;

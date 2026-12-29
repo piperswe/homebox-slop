@@ -155,7 +155,10 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		r.priced = false
 		r.maximum = 0
 	}
-	if (!r.priced && (a.MonthlyMicros > 0)) || r.maximum > math.MaxInt64/int64(n) {
+	if !r.priced && a.MonthlyMicros > 0 {
+		return nil, errUnpriced
+	}
+	if r.maximum > math.MaxInt64/int64(n) {
 		return nil, ErrBudget
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
