@@ -1,0 +1,76 @@
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 185
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 164,439,452,468
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_769f8d9d801a56::t_ee81d11b6635e8 243
+  s_769f8d9d801a56::t_2d2bfb23095de1 240,458
+  s_769f8d9d801a56::t_41bcbb6bb913bc 72-73,414,435,437,446-455,459-464,470,484-486,489-492
+frontend/test/e2e/legacy-custom-fields.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 2,63-64,67
+docs/superpowers/evidence/single-item-detail/README.md
+  s_769f8d9d801a56::t_04f1f50c2b5585 1-21
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_769f8d9d801a56::t_ee81d11b6635e8 139-140
+  s_769f8d9d801a56::t_2d2bfb23095de1 142-144,159,161-162,196-197,211,225-231,233,330,348-350,353,366-367,383,385-389,480,547
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_769f8d9d801a56::t_de34856f3e6ca4 63,559
+  s_769f8d9d801a56::t_2d2bfb23095de1 65-66,73-83,90,110,112,561
+docs/src/content/docs/en/advanced/garage-operations.mdx
+  s_769f8d9d801a56::t_ee81d11b6635e8 15,17,19-21
+  s_769f8d9d801a56::t_d4c91e6cdb0d12 23
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 599,859
+  s_769f8d9d801a56::t_ee81d11b6635e8 325
+  s_769f8d9d801a56::t_3be87644b95e23 554-558,560
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 11,293,423,457,508,513-518,668,692,772,961
+  s_769f8d9d801a56::t_de34856f3e6ca4 362,817
+  s_769f8d9d801a56::t_33de7e28ed9747 7-8,780-797
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_769f8d9d801a56::t_ee81d11b6635e8 330
+  s_769f8d9d801a56::t_2d2bfb23095de1 174,180,191,200,216-220,232,260,280,283,317,320
+frontend/test/e2e/garage.browser.spec.ts
+  s_769f8d9d801a56::t_de34856f3e6ca4 132,159,658,673
+  s_769f8d9d801a56::t_2d2bfb23095de1 1,96,100,103-108,112,114,125,130-131,160,181,187,190,205,221,235,242,271,333,398,417,422,438,532,721
+  s_769f8d9d801a56::t_ee81d11b6635e8 516
+  s_769f8d9d801a56::t_31b92c416626e0 520
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_769f8d9d801a56::t_0eba9a8ede7976 1167-1170
+  s_769f8d9d801a56::t_2d2bfb23095de1 747,752,757,766,768,770,775,780,785,789,1164
+frontend/test/e2e/inherited-location.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 3,49
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 543,548-552,595,611
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 198,235,248,307,312-329,331-335,338,345,354,361
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_769f8d9d801a56::t_2d2bfb23095de1 1,66,70-71,139
+  s_769f8d9d801a56::t_ee81d11b6635e8 117
+.github/scripts/run-playwright-ci.sh
+  s_769f8d9d801a56::t_cea549438786cf 19
+.github/workflows/e2e-partial.yaml
+  s_769f8d9d801a56::t_ab9fd24ad9c4e1 58,88,127-131
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_769f8d9d801a56::t_012d46414a4ee5 15
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_769f8d9d801a56::t_5043a04531cc39 14
+frontend/test/playwright.config.ts
+  s_769f8d9d801a56::t_956e6b5e82a5b6 17,21,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e0eb8f5f0c5e7794459e983faeb7dc042602c0e",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
