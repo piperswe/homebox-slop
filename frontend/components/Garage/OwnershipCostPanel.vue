@@ -20,15 +20,25 @@
   } from "~/lib/api/types/data-contracts";
   import type { QueryValue } from "~/lib/api/base/urls";
 
-  const props = withDefaults(defineProps<{ itemId?: string }>(), {
-    itemId: undefined,
-  });
-  const emit = defineEmits<{ sold: []; expenseChanged: [] }>();
+  const props = withDefaults(
+    defineProps<{
+      itemId?: string;
+      /** When the item shown around this panel was last changed. */
+      itemRevision?: string;
+      /** The page still has to load the item again, so its figures may be old. */
+      itemPending?: boolean;
+      /** Open the costs because a link asked for them. */
+      requested?: boolean;
+    }>(),
+    { itemId: undefined, itemRevision: undefined }
+  );
+  const emit = defineEmits<{ itemChanged: []; expenseChanged: [] }>();
+  const route = useRoute();
   const { t } = useI18n();
   const { garage } = useUserApi();
   const { tenant, session, readOnly } = useGarageContext();
   const open = ref(false);
-  const active = ref<"expense" | "purchase" | "sale" | "valuation" | "disposition" | "buyer">();
+  const active = ref<"expense" | "valuation" | "disposition" | "buyer">();
   const expense = ref<GarageExpenseView>();
   const valuation = ref<OwnershipValuation>();
   const report = ref<OwnershipReport>();
@@ -69,6 +79,23 @@
     controller?.abort();
     detailController?.abort();
   });
+
+  // Sale and valuation start from the item as this report read it.
+  const outdated = computed(() => {
+    const read = report.value?.itemUpdatedAt;
+    return !!read && !!props.itemRevision && new Date(props.itemRevision) > new Date(read);
+  });
+  const waiting = computed(() => loading.value || outdated.value || !!props.itemPending);
+  watch([outdated, active], ([old, editor]) => {
+    if (old && !editor && open.value && !loading.value) void load();
+  });
+  watch(
+    () => props.requested,
+    requested => {
+      if (requested && !open.value) toggle();
+    },
+    { immediate: true }
+  );
 
   function toggle() {
     open.value = !open.value;
@@ -171,15 +198,11 @@
   }
 
   function saved() {
-    const legacySale = active.value === "sale";
-    const changedSale = legacySale || active.value === "disposition";
+    const changedItem = active.value === "disposition" || active.value === "valuation";
     const changedExpense = active.value === "expense";
     clearEditor();
-    if (legacySale) {
-      open.value = false;
-      report.value = undefined;
-    }
-    if (changedSale) emit("sold");
+    // The page loads the item again and this panel with it.
+    if (changedItem) emit("itemChanged");
     else void load();
     if (changedExpense) emit("expenseChanged");
   }
@@ -278,7 +301,19 @@
               <dt class="text-sm text-muted-foreground">
                 {{ t("ownership.purchase") }}
               </dt>
-              <dd>{{ money(report.purchase) }}</dd>
+              <dd>
+                {{ money(report.purchase) }}
+                <NuxtLink
+                  v-write-guard
+                  class="ml-2 text-sm underline underline-offset-4"
+                  :to="{
+                    path: `/item/${itemId}/edit`,
+                    hash: '#purchase',
+                    state: { itemReturn: route.fullPath },
+                  }"
+                  >{{ t("ownership.edit_purchase") }}</NuxtLink
+                >
+              </dd>
             </div>
             <div v-if="report.disposition && !report.saleDate">
               <dt class="text-sm text-muted-foreground">
@@ -421,19 +456,15 @@
           <div class="flex flex-wrap gap-2">
             <Button variant="outline" @click="csv">{{ t("ownership.csv") }}</Button>
             <template v-if="itemId">
-              <Button v-if="report.canWrite" @click="choose('expense')">{{ t("ownership.add_expense") }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('purchase')">{{
-                t("ownership.record_purchase")
-              }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('valuation')">{{
-                t("ownership.record_valuation")
-              }}</Button>
-              <Button v-if="report.canWrite && !report.disposition" variant="outline" @click="choose('sale')">{{
-                t("ownership.record_sale")
-              }}</Button>
-              <Button v-if="report.canWrite" variant="outline" @click="choose('disposition')">
-                {{ t(report.disposition ? "ownership.disposition.edit" : "ownership.record_disposition") }}
-              </Button>
+              <template v-if="report.canWrite">
+                <Button :disabled="waiting" @click="choose('expense')">{{ t("ownership.add_expense") }}</Button>
+                <Button variant="outline" :disabled="waiting" @click="choose('valuation')">{{
+                  t("ownership.record_valuation")
+                }}</Button>
+                <Button variant="outline" :disabled="waiting" @click="choose('disposition')">{{
+                  t(report.disposition ? "ownership.disposition.edit" : "ownership.record_disposition")
+                }}</Button>
+              </template>
               <Button variant="outline" @click="active === 'buyer' ? clearEditor() : choose('buyer')">{{
                 t("ownership.buyer.title")
               }}</Button>
@@ -450,10 +481,7 @@
             @saved="saved"
           />
           <OwnershipTransactionForm
-            v-if="
-              itemId &&
-              (active === 'purchase' || active === 'valuation' || active === 'sale' || active === 'disposition')
-            "
+            v-if="itemId && (active === 'valuation' || active === 'disposition')"
             :key="valuation?.id ?? active"
             :item-id="itemId"
             :report="report"
@@ -486,6 +514,7 @@
                 <span>{{ fmtDate(record.date) }} · {{ money(record.price) }} · {{ record.source }}</span>
                 <Button
                   v-if="record.id && report.canWrite"
+                  :disabled="waiting"
                   variant="outline"
                   size="sm"
                   @click="choose('valuation', record)"

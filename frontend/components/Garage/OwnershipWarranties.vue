@@ -53,6 +53,15 @@
       ? available.filter(row => row.dimension === selectedMeter.value?.dimension)
       : available;
   });
+  // The item's own warranty is edited with the item. Once it is linked, the list
+  // below shows it, with its earlier periods.
+  const linkedWarranty = computed(() => props.ownership.warranties.some(row => row.legacyLinked));
+  const route = useRoute();
+  const editWarranty = computed(() => ({
+    path: `/item/${props.itemId}/edit`,
+    hash: "#warranty",
+    state: { itemReturn: route.fullPath },
+  }));
   const renewed = computed(() => new Set(props.ownership.warranties.map(row => row.previousId)));
   const { pending, error, save } = useGarageOwnershipWrite(
     () => props.ownership.canWrite,
@@ -307,17 +316,39 @@
 
 <template>
   <div class="space-y-4">
+    <section v-if="!linkedWarranty" class="space-y-2 rounded-md border p-3" data-testid="item-warranty">
+      <h3 class="font-medium">{{ $t("garage.ownership.coverage_kinds.legacy") }}</h3>
+      <p v-if="ownership.legacy.lifetime" class="text-sm">{{ $t("garage.ownership.lifetime") }}</p>
+      <p v-else-if="ownership.legacy.expiresOn" class="text-sm">
+        {{ $t("garage.ownership.expires_on") }}
+        <DateTime :date="ownership.legacy.expiresOn" format="human" datetime-type="date" />
+      </p>
+      <p v-if="ownership.legacy.notes" class="whitespace-pre-wrap break-words text-sm">{{ ownership.legacy.notes }}</p>
+      <p
+        v-if="!ownership.legacy.lifetime && !ownership.legacy.expiresOn && !ownership.legacy.notes"
+        class="text-sm text-muted-foreground"
+      >
+        {{ $t("items.not_filled_in") }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <Button as-child variant="outline" size="sm">
+          <NuxtLink v-write-guard :to="editWarranty">{{ $t("garage.ownership.legacy_edit") }}</NuxtLink>
+        </Button>
+        <Button
+          v-if="ownership.canWrite && ownership.legacy.available && ownership.lifecycle === 'active'"
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="editorLocked"
+          @click="enroll"
+        >
+          {{ $t("garage.ownership.link_legacy") }}
+        </Button>
+      </div>
+    </section>
+    <p class="text-sm text-muted-foreground">{{ $t("garage.ownership.additional_hint") }}</p>
     <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
       <Button type="button" :disabled="editorLocked" @click="begin()">{{ $t("garage.ownership.add_warranty") }}</Button>
-      <Button
-        v-if="ownership.legacy.available && ownership.lifecycle === 'active'"
-        type="button"
-        variant="outline"
-        :disabled="editorLocked"
-        @click="enroll"
-      >
-        {{ $t("garage.ownership.link_legacy") }}
-      </Button>
     </div>
     <div v-if="ownership.wheelWarrantySource" class="space-y-2 rounded-md border p-3">
       <h4 class="font-medium">{{ $t("garage.ownership.earlier_wheel_warranty") }}</h4>
@@ -548,7 +579,7 @@
       </template>
       <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
         <Button v-if="row.legacyLinked" as-child variant="outline" size="sm">
-          <NuxtLink :to="`/item/${itemId}/edit`">{{ $t("garage.ownership.legacy_edit") }}</NuxtLink>
+          <NuxtLink v-write-guard :to="editWarranty">{{ $t("garage.ownership.legacy_edit") }}</NuxtLink>
         </Button>
         <Button
           v-else-if="row.kind !== 'legacy'"

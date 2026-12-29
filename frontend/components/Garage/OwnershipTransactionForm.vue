@@ -17,7 +17,7 @@
   const props = defineProps<{
     report: OwnershipReport;
     itemId: string;
-    kind: "purchase" | "sale" | "valuation" | "disposition";
+    kind: "valuation" | "disposition";
     valuation?: OwnershipValuation;
   }>();
   const emit = defineEmits<{ close: []; saved: [] }>();
@@ -38,32 +38,22 @@
   const version = props.report.itemUpdatedAt;
   const existing = props.report.disposition;
   const isDisposition = props.kind === "disposition";
-  const needsReview = isDisposition || props.kind === "sale";
   const dispositionKind = ref(existing?.kind ?? GarageDispositionKind.DispositionSale);
-  const precision = ref(existing?.precision ?? GarageDispositionPrecision.DispositionUndated);
-  const notes = ref(existing?.notes ?? "");
+  const precision = ref(existing?.precision ?? GarageDispositionPrecision.DispositionDay);
+  // Without a recorded disposition the report repeats the item's own sale notes,
+  // which belong to the item and are edited there.
+  const initialNotes = (props.report.dispositionRecorded && existing?.notes) || "";
+  const notes = ref(initialNotes);
   const confirmClear = ref(false);
   const clearKey = crypto.randomUUID();
-  const dispositionDate = ref(String(existing?.date ?? ""));
-  const initialPrice = isDisposition
-    ? existing?.proceeds
-    : props.kind === "purchase"
-      ? props.report.purchase
-      : props.kind === "sale"
-        ? props.report.sale
-        : props.valuation?.price;
-  const date = ref(
-    String(
-      (props.kind === "purchase"
-        ? props.report.purchaseDate
-        : props.kind === "sale"
-          ? props.report.saleDate
-          : props.valuation?.date) || props.report.today
-    )
+  const dispositionDate = ref(String(existing ? (existing.date ?? "") : props.report.today));
+  const initialPrice = isDisposition ? props.report.recordedSalePrice : props.valuation?.price;
+  const date = ref(String(props.valuation?.date || props.report.today));
+  const initialAmount = decimalAmount(
+    initialPrice?.amountMinor,
+    initialPrice?.currencyExponent ?? props.report.currencyExponent
   );
-  const amount = ref(
-    decimalAmount(initialPrice?.amountMinor, initialPrice?.currencyExponent ?? props.report.currencyExponent)
-  );
+  const amount = ref(initialAmount);
   const source = ref(props.valuation?.source ?? "");
   const reviewSale = ref(false);
   const busy = ref(false);
@@ -78,7 +68,7 @@
   const exponent = props.valuation?.price.currencyExponent ?? props.report.currencyExponent;
 
   async function loadChecklist() {
-    if (!needsReview || !current() || checklistLoading.value) return;
+    if (!isDisposition || !current() || checklistLoading.value) return;
     checklistLoading.value = true;
     checklistError.value = "";
     try {
@@ -114,11 +104,13 @@
   }
 
   async function save() {
-    if (busy.value || !current() || !version || (needsReview && (!checklist.value || !reviewSale.value))) return;
+    if (busy.value || !current() || !version || (isDisposition && (!checklist.value || !reviewSale.value))) return;
     busy.value = true;
     error.value = "";
     try {
-      const amountMinor = minorUnits(amount.value, exponent, locale.value);
+      // An untouched amount stays as stored, even one this form can only round.
+      const keepAmount = isDisposition && amount.value === initialAmount;
+      const amountMinor = keepAmount ? null : minorUnits(amount.value, exponent, locale.value);
       let result: SaveResult | undefined;
       if (retryConfirmed.value) {
         result = await retryConfirmed.value();
@@ -137,14 +129,35 @@
           },
           controller.signal
         );
-      } else if (props.kind === "disposition") {
-        if (amount.value.trim() && amountMinor == null) throw new Error(t("ownership.save_error"));
+      } else if (
+        dispositionKind.value === GarageDispositionKind.DispositionSale &&
+        precision.value === GarageDispositionPrecision.DispositionDay &&
+        notes.value === initialNotes &&
+        (!existing || props.report.saleDate)
+      ) {
+        // A sale on a known day is a fact of the item, so it stays editable
+        // there while Garage is off.
+        if (!keepAmount && amount.value.trim() && amountMinor == null) throw new Error(t("ownership.save_error"));
+        const input = {
+          date: dispositionDate.value,
+          amountMinor,
+          keepAmount,
+          expectedUpdatedAt: String(version),
+          reviewSale: reviewSale.value,
+          requestKey,
+        };
+        result = await reviewedWrite(input.date, parts =>
+          api.garage.saveOwnershipTransaction(gid, id, "sale", { ...input, ...parts }, controller.signal)
+        );
+      } else {
+        if (!keepAmount && amount.value.trim() && amountMinor == null) throw new Error(t("ownership.save_error"));
         const input: DispositionInput = {
           kind: dispositionKind.value,
           precision: precision.value,
           date: precision.value === GarageDispositionPrecision.DispositionUndated ? "" : dispositionDate.value,
           notes: notes.value,
           amountMinor,
+          keepAmount,
           expectedUpdatedAt: String(version),
           reviewDisposition: reviewSale.value,
           requestKey,
@@ -155,21 +168,6 @@
                 api.garage.saveDisposition(gid, id, { ...input, ...parts }, controller.signal)
               )
             : await api.garage.saveDisposition(gid, id, input, controller.signal);
-      } else {
-        const kind = props.kind;
-        const input = {
-          date: date.value,
-          amountMinor,
-          expectedUpdatedAt: version,
-          reviewSale: reviewSale.value,
-          requestKey,
-        };
-        result =
-          kind === "sale"
-            ? await reviewedWrite(input.date, parts =>
-                api.garage.saveOwnershipTransaction(gid, id, kind, { ...input, ...parts }, controller.signal)
-              )
-            : await api.garage.saveOwnershipTransaction(gid, id, kind, input, controller.signal);
       }
       if (!current() || !result) return;
       if (result.status < 500) retryConfirmed.value = undefined;
@@ -210,7 +208,9 @@
 
 <template>
   <form class="space-y-4 rounded-lg border p-4" @submit.prevent="save">
-    <h3 class="font-semibold">{{ t(`ownership.record_${kind}`) }}</h3>
+    <h3 class="font-semibold">
+      {{ t(isDisposition && existing ? "ownership.disposition.edit" : `ownership.record_${kind}`) }}
+    </h3>
     <fieldset :disabled="busy || !!retryConfirmed" class="grid gap-3 sm:grid-cols-2">
       <template v-if="isDisposition">
         <label class="grid gap-1 text-sm">
@@ -235,7 +235,7 @@
                 label: t(`ownership.disposition.dates.${dateOption}`),
               }))
             "
-            @change="dispositionDate = ''"
+            @change="dispositionDate = precision === GarageDispositionPrecision.DispositionDay ? report.today : ''"
           />
         </label>
         <label v-if="precision !== GarageDispositionPrecision.DispositionUndated" class="grid gap-1 text-sm">
@@ -280,7 +280,7 @@
         >{{ t("ownership.valuation_source") }}
         <Input v-model="source" maxlength="255" required />
       </label>
-      <template v-if="needsReview">
+      <template v-if="isDisposition">
         <p v-if="checklistLoading" role="status" class="text-sm sm:col-span-2">
           {{ t("ownership.loading") }}
         </p>
@@ -292,7 +292,7 @@
         </p>
         <div v-if="checklist" class="space-y-2 rounded border p-3 sm:col-span-2">
           <h4 class="font-medium">
-            {{ t(isDisposition ? "ownership.disposition.checklist" : "ownership.sale_checklist") }}
+            {{ t("ownership.disposition.checklist") }}
           </h4>
           <ul class="list-disc ps-5 text-sm">
             <li>
@@ -314,24 +314,26 @@
             </li>
           </ul>
           <p class="text-sm text-muted-foreground">
-            {{ t(isDisposition ? "ownership.disposition.notice" : "ownership.sale_notice") }}
+            {{ t("ownership.disposition.notice") }}
           </p>
           <label class="flex items-center gap-2 text-sm"
             ><Checkbox v-model="reviewSale" name="review-sale" required />
-            {{ t(isDisposition ? "ownership.disposition.review" : "ownership.review_sale") }}</label
+            {{ t("ownership.disposition.review") }}</label
           >
         </div>
       </template>
       <label v-if="isDisposition && existing" class="flex items-center gap-2 text-sm sm:col-span-2">
         <Checkbox v-model="confirmClear" />
-        {{ t("ownership.disposition.confirm_clear") }}
+        {{
+          t(report.dispositionRecorded ? "ownership.disposition.confirm_clear" : "ownership.disposition.confirm_undo")
+        }}
       </label>
     </fieldset>
     <p v-if="error" role="alert" class="text-sm text-destructive">
       {{ error }}
     </p>
     <div class="flex flex-wrap gap-2">
-      <Button type="submit" :disabled="busy || (needsReview && (!checklist || !reviewSale))">{{
+      <Button type="submit" :disabled="busy || (isDisposition && (!checklist || !reviewSale))">{{
         t("global.save")
       }}</Button>
       <Button
@@ -341,7 +343,7 @@
         :disabled="busy || !!retryConfirmed || !confirmClear"
         @click="clearDisposition"
       >
-        {{ t("ownership.disposition.clear") }}
+        {{ t(report.dispositionRecorded ? "ownership.disposition.clear" : "ownership.disposition.undo") }}
       </Button>
       <Button type="button" variant="outline" :disabled="busy" @click="emit('close')">{{ t("global.cancel") }}</Button>
     </div>
