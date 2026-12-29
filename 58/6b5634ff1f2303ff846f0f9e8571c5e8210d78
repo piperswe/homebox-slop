@@ -1,0 +1,49 @@
+.github/scripts/ai-compatibility.py
+  s_26426733550e2a::t_75055a66edd4b7 1-51
+backend/internal/ai/providers_test.go
+  s_26426733550e2a::t_8d409da53c35ef 1-38
+.github/workflows/ai-compatibility.yml
+  s_26426733550e2a::t_75a23e17543995 1-49
+backend/internal/ai/providers.go
+  s_26426733550e2a::t_aa2cb8a5cf2f0c 4-5,7,11-21,26-36,41-49,52-56,59-62,68-77,82-83,86-100,103-133
+  s_26426733550e2a::t_d84d848742c6ed 1-3,6,8-10,22-25,37-40,50-51,57-58,63-67,78-81,84-85,101-102,134
+backend/go.mod
+  s_26426733550e2a::t_362387b90c174e 133-136,139,149,197,203,216-217,220,224-228,232-234,247
+  s_26426733550e2a::t_b3f7d509075a73 32,260
+backend/internal/ai/sdk_test.go
+  s_26426733550e2a::t_d4891e1b25630b 1-56
+  s_26426733550e2a::t_dfdff0436e8af0 57-60
+backend/internal/ai/legacy_test.go
+  s_26426733550e2a::t_7e7fd11818aa1c 4-6,8-9,12-64,67-88
+  s_26426733550e2a::t_d4fd1a32102c99 1-3,7,10-11,65-66,89
+backend/internal/data/search/embed/provider.go
+  s_26426733550e2a::t_7e7fd11818aa1c 316-322,326-339
+  s_26426733550e2a::t_aa2cb8a5cf2f0c 312-315,323-325,340
+backend/internal/ai/sdk.go
+  s_26426733550e2a::t_6d3b62f2e75cda 1-147
+  s_26426733550e2a::t_ec06ddb26961ec 148-177
+backend/internal/ai/legacy.go
+  s_26426733550e2a::t_7e7fd11818aa1c 4-5,7-8,15-21,26-32,36-50,55-80,82-84,87-91,94-97,101-105,109-114,117-130,133-137,141-143,145,147-150,152-154,157-160,162-188,190-200
+  s_26426733550e2a::t_64e92ddba44b4e 11-13,81,98,138-140,144,146,151,161,189
+  s_26426733550e2a::t_d2865d8ac56ed5 1-3,6,9-10,14,22-25,33-35,51-54,85-86,92-93,99-100,106-108,115-116,131-132,155-156,201
+backend/go.sum
+  s_26426733550e2a::t_37b1b1a4472fd6 141-148,153-154,166-167,190-191,199-200,321-322,373-374,381-382,393-394,444-447,458-459,465,475-476,487-498,505-510,606-607
+backend/internal/ai/testdata/providers.json
+  s_26426733550e2a::t_bc5dd700c3260b 1-1229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "586b5634ff1f2303ff846f0f9e8571c5e8210d78",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
