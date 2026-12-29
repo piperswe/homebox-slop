@@ -1,0 +1,21 @@
+backend/internal/data/search/generation_test.go
+  s_26426733550e2a::t_8bd938ba6375a7 22-43
+backend/internal/data/search/generation.go
+  s_26426733550e2a::t_8bd938ba6375a7 85-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea3e904fef43a11d876589f7963c07c6ef4611a6",
+  "prompts": {},
+  "sessions": {
+    "s_26426733550e2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c052-140e-7580-8d84-73841115772e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
