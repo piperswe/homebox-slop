@@ -134,7 +134,7 @@ func (ctrl *V1Controller) HandleEntitiesGetAll() errchain.HandlerFunc {
 			Search:                 params.Get("q"),
 			ParentIDs:              queryUUIDList(params, "parentIds"),
 			ParentItemIDs:          queryUUIDList(params, "parentItemIds"),
-			EntityTypeIDs:          queryUUIDList(params, "entityTypeIds"),
+			EntityTypeIDs:          queryEntityTypeIDs(params),
 			TagIDs:                 queryUUIDList(params, "tags"),
 			NegateTags:             queryBool(params.Get("negateTags")),
 			MatchAllTags:           queryBool(params.Get("matchAllTags")),

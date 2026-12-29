@@ -479,7 +479,10 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					MissingCount     int     `json:"missingCount"`
 					StaleCount       int     `json:"staleCount"`
 
-					value repo.ValueSum
+					purchase, market, value repo.ValueSum
+				}
+				setTotals := func(b *valBucket) {
+					b.PurchaseTotal, b.MarketValueTotal, b.ValueTotal = b.purchase.Float(), b.market.Float(), b.value.Float()
 				}
 				addTo := func(m map[string]*valBucket, key, label, path string, e repo.EntityOut, valState string) {
 					b, ok := m[key]
@@ -489,11 +492,9 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					}
 					b.ItemCount++
 					b.TotalQuantity += e.Quantity
-					b.PurchaseTotal += e.PurchasePrice
+					b.purchase.Add(&e.PurchasePrice)
+					b.market.Add(e.EstimatedMarketValue)
 					b.value.Add(e.Value())
-					if e.EstimatedMarketValue != nil {
-						b.MarketValueTotal += *e.EstimatedMarketValue
-					}
 					switch valState {
 					case "missing":
 						b.MissingCount++
@@ -508,9 +509,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				finalize := func(m map[string]*valBucket) []valBucket {
 					list := make([]valBucket, 0, len(m))
 					for _, b := range m {
-						b.PurchaseTotal = math.Round(b.PurchaseTotal*100) / 100
-						b.MarketValueTotal = math.Round(b.MarketValueTotal*100) / 100
-						b.ValueTotal = b.value.Float()
+						setTotals(b)
 						list = append(list, *b)
 					}
 					sort.Slice(list, func(i, j int) bool {
@@ -639,14 +638,15 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 								path = cur.Name
 							}
 							addTo(byLocation, cur.ID.String(), cur.Name, path, e, valState)
-							if !rollupLocs || cur.Parent == nil {
+							if !rollupLocs {
 								break
 							}
-							parent, ok := byID[cur.Parent.ID]
-							if !ok || !isLocationEntity(parent) {
+							// As in isUnder: old data may have an item in between.
+							around := effectiveLocation(byID, cur)
+							if around == nil {
 								break
 							}
-							cur = parent
+							cur = *around
 						}
 					}
 
@@ -680,9 +680,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					}
 				}
 
-				totals.PurchaseTotal = math.Round(totals.PurchaseTotal*100) / 100
-				totals.MarketValueTotal = math.Round(totals.MarketValueTotal*100) / 100
-				totals.ValueTotal = totals.value.Float()
+				setTotals(totals)
 
 				return map[string]any{
 					"valuationSemantics": "whole_record",

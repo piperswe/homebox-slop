@@ -26,14 +26,18 @@ func overrideLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) (repo
 	return loc, ok && isLocationEntity(loc)
 }
 
+// maxPlacementDepth is how far up the repository looks for a location, see
+// effectiveLocationCTE. An item nested deeper has none there either.
+const maxPlacementDepth = 64
+
 // effectiveLocation is e's own location override, else its nearest location
 // ancestor, matching EntityOut.Location as returned for a single entity.
 func effectiveLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) *repo.EntityOut {
 	if loc, ok := overrideLocation(byID, e); ok {
 		return &loc
 	}
-	seen := map[uuid.UUID]bool{e.ID: true}
-	for e.Parent != nil && !seen[e.Parent.ID] {
+	// The bound also ends a loop.
+	for depth := 0; depth < maxPlacementDepth && e.Parent != nil; depth++ {
 		parent, ok := byID[e.Parent.ID]
 		if !ok {
 			break
@@ -41,7 +45,6 @@ func effectiveLocation(byID map[uuid.UUID]repo.EntityOut, e repo.EntityOut) *rep
 		if isLocationEntity(parent) {
 			return &parent
 		}
-		seen[parent.ID] = true
 		e = parent
 	}
 	return nil

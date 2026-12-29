@@ -7,5 +7,8 @@ ALTER TABLE value_snapshots ADD COLUMN includes_purchase_prices boolean NOT NULL
 UPDATE value_snapshots SET estimated = total WHERE automatic = true;
 
 -- +goose Down
+-- Without these columns nothing tells that a point includes purchase prices. Keep
+-- it as a fixed point, or upgrading again would take it for estimates only.
+UPDATE value_snapshots SET automatic = false WHERE includes_purchase_prices = true;
 ALTER TABLE value_snapshots DROP COLUMN includes_purchase_prices;
 ALTER TABLE value_snapshots DROP COLUMN estimated;

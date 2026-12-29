@@ -21,6 +21,8 @@ if (typeof ServiceWorkerGlobalScope !== "undefined" && globalThis instanceof Ser
           // The rows of a listing are as good as before; only its total goes.
           // The headers keep telling how old it is.
           const response = await cache.match(request);
+          // The browser may have dropped it since the keys were listed.
+          if (!response) continue;
           const list = await response.json().catch(() => null);
           if (list && list.totalPrice !== undefined) {
             delete list.totalPrice;

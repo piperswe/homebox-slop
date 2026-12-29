@@ -74,6 +74,22 @@ test("old totals leave the offline cache once and the rest stays", async () => {
   expect(await (await cache.match(listing))!.json()).toHaveProperty("totalPrice", 0);
 });
 
+test("an entry that disappears meanwhile does not stop the rest", async () => {
+  const caches = storage();
+  const cache = await caches.open("hb-api-v1");
+  await cache.put(listing, json({ items: [], totalPrice: 1100 }));
+  await cache.put(statistics, json({ total: 1 }));
+  const { open } = caches;
+  caches.open = async name => {
+    const store = await open(name);
+    return { ...store, match: async key => (urlOf(key) === listing ? undefined : store.match(key)) };
+  };
+
+  await activate(caches);
+
+  expect((await cache.keys()).map(key => key.url)).toEqual([listing]);
+});
+
 test("a browser that never cached anything gets no empty cache", async () => {
   const caches = storage();
   await activate(caches);

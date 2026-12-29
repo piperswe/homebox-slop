@@ -86,15 +86,19 @@ export function searchedAssetId(query: string): string | null {
   return tooLarge ? null : digits;
 }
 
+/** The asset ID a search looks up, or null. An image search ignores the text. */
+export function assetLookup(search: { query: string; image: boolean }): string | null {
+  return search.image ? null : searchedAssetId(search.query);
+}
+
 /**
  * The entity types to search. None means items only, the server's default. An
  * asset ID can be on a location, so looking one up covers every type unless
- * some were chosen. An image search ignores the text.
+ * some were chosen.
  */
 export function searchedTypeIds(search: { chosen: Named[]; all: Named[]; query: string; image: boolean }): string[] {
   if (search.chosen.length > 0) return search.chosen.map(type => type.id);
-  const lookup = !search.image && searchedAssetId(search.query) !== null;
-  return lookup ? search.all.map(type => type.id) : [];
+  return assetLookup(search) === null ? [] : search.all.map(type => type.id);
 }
 
 /**

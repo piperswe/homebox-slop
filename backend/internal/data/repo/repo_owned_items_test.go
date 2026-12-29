@@ -257,6 +257,15 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	require.NoError(t, tClient.Entity.UpdateOneID(b).SetParentID(a).Exec(ctx))
 	f.create("in the loop", f.itemType, a, uuid.Nil)
 
+	// Naming the place it is in anyway does not take an item out of its box.
+	named := f.create("same place by name", f.itemType, f.nested(t, "box"), uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(named).SetLocationID(f.shelf).Exec(ctx))
+	// Items inside each other are all in the attic by name. None may vanish.
+	c, d := f.create("ring c", f.itemType, uuid.Nil, f.attic), f.create("ring d", f.itemType, uuid.Nil, f.attic)
+	require.NoError(t, tClient.Entity.UpdateOneID(c).SetParentID(d).SetLocationID(f.attic).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(d).SetParentID(c).SetLocationID(f.attic).Exec(ctx))
+	f.create("in ring c", f.itemType, c, f.attic)
+
 	tree, err := tRepos.Entities.Tree(ctx, f.gid, TreeQuery{WithItems: true})
 	require.NoError(t, err)
 	parents := map[string]string{}
@@ -284,10 +293,14 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	for i := range tree {
 		total += walk(&tree[i], "")
 	}
-	assert.Equal(t, ownedFixtureItems+1+12+1, total)
+	assert.Equal(t, ownedFixtureItems+1+12+1+4, total)
 	assert.Equal(t, "attic", parents["stored elsewhere"])
 	assert.Equal(t, "shelf", parents["nested below"])
 	assert.Equal(t, "box", parents["in box"])
+	assert.Equal(t, "box", parents["same place by name"])
+	assert.Equal(t, "attic", parents["ring c"])
+	assert.Equal(t, "attic", parents["ring d"])
+	assert.Equal(t, "ring c", parents["in ring c"])
 	assert.Equal(t, "level 10", parents["level 11"])
 	assert.Equal(t, "deep 65", parents["at the bottom"])
 	assert.Equal(t, "garage", parents["given away"], "items that are gone stay reachable")
@@ -297,7 +310,7 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, without, 2)
 	assert.Equal(t, "house", without[1].Name)
-	assert.Equal(t, 8+1+12, *without[1].ContainedItemCount)
+	assert.Equal(t, 8+1+12+1, *without[1].ContainedItemCount)
 }
 
 func (f ownedFixture) nested(t *testing.T, name string) uuid.UUID {

@@ -66,9 +66,17 @@ func TestValueSnapshotBasisUpgrade(t *testing.T) {
 			check("2026-01-31", true, &known)
 			check("2026-02-28", false, nil)
 
+			// A point recorded since the upgrade is part purchase prices. Going back
+			// and forth must not turn all of it into estimates.
+			_, err = db.ExecContext(ctx, `INSERT INTO value_snapshots (id, created_at, updated_at, date, total, household, item_count, automatic, estimated, includes_purchase_prices, group_id)
+				VALUES ($1, $2, $2, '2026-03-31', 120.5, 20.25, 7, true, 80, true, $3)`, uuid.New(), now, gid)
+			require.NoError(t, err)
+
 			require.NoError(t, goose.DownTo(db, dialect, 20261231000040))
 			require.NoError(t, goose.Up(db, dialect))
 			check("2026-01-31", true, &known)
+			check("2026-02-28", false, nil)
+			check("2026-03-31", false, nil)
 		})
 	}
 }

@@ -142,6 +142,21 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
   const { assetId } = (await (await page.request.get(`/api/v1/entities/${shelf}`)).json()) as { assetId: string };
   await page.goto(`/search?q=${encodeURIComponent("#" + assetId)}`);
   await expect(results).toHaveText(["Zinc shelf"]);
+  await expect(page.getByText("Locations are not included.")).toBeHidden();
+
+  // Without the list of types the lookup would miss the shelf, so it says so.
+  await page.route("**/api/v1/entity-types*", route => route.fulfill({ status: 500, json: { error: "unavailable" } }));
+  await page.reload();
+  await expect(page.getByText("Failed to search items").first()).toBeVisible();
+  await expect(results).toHaveCount(0);
+  await page.unroute("**/api/v1/entity-types*");
+  await page.getByRole("button", { name: "Search", exact: true }).last().click();
+  await expect(results).toHaveText(["Zinc shelf"]);
+
+  // Not an asset ID, so an ordinary search.
+  await page.goto(`/search?q=${encodeURIComponent("#shelf")}`);
+  await expect(page.getByText("Locations are not included.")).toBeVisible();
+  await expect(page.getByText("Querying Asset ID")).toBeHidden();
 
   // A type that is gone matches nothing. It must not turn into a wider search.
   await page.goto("/search?q=zinc&entityTypeIds=11111111-1111-4111-8111-111111111111");
@@ -150,4 +165,6 @@ test("search leaves locations out unless they are asked for", async ({ page }) =
   await page.getByRole("button", { name: /Deleted type/ }).click();
   await expect(results).toHaveText(["Zinc bucket"]);
   await expect(page.getByText("An entity type in this search no longer exists.")).toBeHidden();
+  await page.goto("/search?q=zinc&entityTypeIds=gone");
+  await expect(page.getByText("No Items Found")).toBeVisible();
 });

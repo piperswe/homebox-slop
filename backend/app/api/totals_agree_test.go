@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
@@ -71,6 +72,17 @@ func TestTotalsAgreeAcrossEndpoints(t *testing.T) {
 	o.get("/entities?parentIds="+room.String(), &listed)
 	require.Len(t, listed.Items, count+2, "sold items stay in the list")
 	require.InDelta(t, *location.TotalPrice, listed.TotalPrice, 1e-12)
+	o.get("/entities?entityTypeIds=gone", &listed)
+	require.Empty(t, listed.Items, "a type that cannot exist must not widen the search")
+
+	// A location that was once an item keeps its price, which no total counts.
+	shelf := o.location("Shelf that was an item", room)
+	require.NoError(t, o.a.db.Entity.UpdateOneID(shelf).SetPurchasePrice(500).Exec(ctx))
+	mixed := repo.EntityListResult{}
+	o.get("/entities?entityTypeIds="+o.entity(shelf).EntityType.ID.String()+"&entityTypeIds="+o.entity(bike).EntityType.ID.String(), &mixed)
+	require.Contains(t, lo.Map(mixed.Items, func(e repo.EntitySummary, _ int) uuid.UUID { return e.ID }), shelf)
+	require.InDelta(t, want, mixed.TotalPrice, 1e-9)
+
 	var locations repo.EntityListResult
 	o.get("/entities?isLocation=true", &locations)
 	for _, l := range locations.Items {
@@ -107,6 +119,62 @@ func TestTotalsAgreeAcrossEndpoints(t *testing.T) {
 			if node.ID == room {
 				require.Equal(t, count, *node.Count)
 			}
+		}
+	}
+}
+
+// Old data can have an item between two locations, more items inside each other
+// than are followed, and sums below a cent.
+func TestMCPValuationPlacementAndPrecision(t *testing.T) {
+	o := newContactOwner(t)
+	ctx := t.Context()
+	room := o.location("Rollup room", uuid.Nil)
+	drawer := o.location("Rollup drawer", uuid.Nil)
+	box := o.item("Rollup box", room)
+	require.NoError(t, o.a.db.Entity.UpdateOneID(drawer).SetParentID(box).Exec(ctx))
+	cable := o.item("Rollup cable", drawer)
+	require.NoError(t, o.a.db.Entity.UpdateOneID(cable).SetPurchasePrice(0.00000001).SetEstimatedMarketValue(0.00000002).Exec(ctx))
+
+	type bucket struct {
+		Label            string  `json:"label"`
+		ItemCount        int     `json:"itemCount"`
+		PurchaseTotal    float64 `json:"purchaseTotal"`
+		MarketValueTotal float64 `json:"marketValueTotal"`
+		ValueTotal       float64 `json:"valueTotal"`
+	}
+	valuation := func() map[string]bucket {
+		var out struct {
+			Totals     bucket   `json:"totals"`
+			ByLocation []bucket `json:"byLocation"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(o.ok("reporting_valuation_summary", nil)), &out))
+		got := map[string]bucket{"": out.Totals}
+		for _, b := range out.ByLocation {
+			got[b.Label] = b
+		}
+		return got
+	}
+	got := valuation()
+	for label, count := range map[string]int{"": 2, "Rollup room": 2, "Rollup drawer": 1} {
+		require.Equal(t, bucket{Label: got[label].Label, ItemCount: count, PurchaseTotal: 0.00000001, MarketValueTotal: 0.00000002, ValueTotal: 0.00000002}, got[label], label)
+	}
+
+	// The last item that is still in the room, and the first that is not.
+	parent := room
+	var chain []uuid.UUID
+	for range 65 {
+		id := o.a.db.Entity.Create().SetName("Nested").SetGroupID(o.gid).SetEntityTypeID(o.entity(box).EntityType.ID).
+			SetParentID(parent).SaveX(ctx).ID
+		chain, parent = append(chain, id), id
+	}
+	require.Equal(t, room, locationOf(o.entity(chain[63])))
+	require.Equal(t, uuid.Nil, locationOf(o.entity(chain[64])))
+	require.Equal(t, 2+64, valuation()["Rollup room"].ItemCount)
+	var listed repo.EntityListResult
+	o.get("/entities?isLocation=true", &listed)
+	for _, l := range listed.Items {
+		if l.ID == room {
+			require.Equal(t, 2+64, *l.ContainedItemCount)
 		}
 	}
 }

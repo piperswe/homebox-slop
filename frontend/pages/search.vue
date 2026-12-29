@@ -27,11 +27,11 @@
   import { pagePosition, scrollBelowHeader, serverJumpOffset } from "~/lib/alphabet";
   import { showAlphabetRail } from "~/lib/list-settings";
   import {
+    assetLookup,
     filterChips,
     insuredParam,
     parseFieldParams,
     restoredTypes,
-    searchedAssetId,
     searchedTypeIds,
     type FilterChip,
     type Named,
@@ -300,16 +300,13 @@
       selectedEntityTypes.value.some(selected => !entityTypes.value.some(type => type.id === selected.id))
   );
 
-  const byAssetId = computed(() => query.value?.startsWith("#") || false);
-  const parsedAssetId = computed(() =>
-    byAssetId.value ? (searchedAssetId(query.value) ?? t("items.invalid_asset_id")) : ""
-  );
+  const lookedUpAssetId = computed(() => assetLookup({ query: query.value || "", image: !!queryImage.value }));
 
   // Say that places are left out, but only to someone who typed what may be one.
   const offerLocations = computed(
     () =>
       query.value.trim() !== "" &&
-      !byAssetId.value &&
+      lookedUpAssetId.value === null &&
       !queryImage.value &&
       selectedEntityTypes.value.length === 0 &&
       entityTypeStore.locationTypes.length > 0
@@ -547,6 +544,24 @@
     const sequence = ++searchSequence;
     loading.value = true;
 
+    // Looking up an asset ID names every type. Without the types it would leave
+    // locations out and look as if there were no such ID.
+    if (lookedUpAssetId.value !== null && selectedEntityTypes.value.length === 0 && entityTypeStore.types === null) {
+      await entityTypeStore.ensureFetched().catch(() => {});
+      if (sequence !== searchSequence) return true;
+      if (entityTypeStore.types === null) {
+        loading.value = false;
+        // Let the same search be tried again.
+        requestedKey = "";
+        if (!keepOnError) {
+          total.value = 0;
+          items.value = [];
+          toast.error(t("items.toast.failed_search_items"));
+        }
+        return false;
+      }
+    }
+
     const options = searchOptions();
     const key = JSON.stringify(options);
     // a pull can run ahead of the typing delay, with a query not yet in the address
@@ -710,7 +725,7 @@
   const showRail = computed(
     () =>
       !queryImage.value &&
-      !byAssetId.value &&
+      lookedUpAssetId.value === null &&
       // Relevance without a search term is name order.
       (orderBy.value === "name" || (orderBy.value === "relevance" && !query.value)) &&
       showAlphabetRail(total.value, preferences.value.alphabetRailThreshold)
@@ -1014,8 +1029,8 @@
               <Button v-if="queryROI" size="sm" variant="outline" @click="clearCrop">Whole photo</Button>
             </div>
           </div>
-          <div v-if="byAssetId" class="pl-2 pt-2 text-sm">
-            <p>{{ $t("items.query_id", { id: parsedAssetId }) }}</p>
+          <div v-if="lookedUpAssetId !== null" class="pl-2 pt-2 text-sm">
+            <p>{{ $t("items.query_id", { id: lookedUpAssetId }) }}</p>
           </div>
         </div>
         <Button class="mb-auto h-12 w-full md:w-auto" @click.prevent="submit">

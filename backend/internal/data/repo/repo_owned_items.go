@@ -103,12 +103,13 @@ func (e EntityOut) Value() *float64 {
 	return value
 }
 
-// OwnedValue totals the listed records that were not disposed of. A list holds
-// archived records only when it was asked for them, so they do count.
+// OwnedValue totals the listed items that were not disposed of. A list holds
+// archived ones only when it was asked for them, so they do count. A location in
+// it adds nothing, even one that still has a price from when it was an item.
 func OwnedValue(items []EntitySummary) float64 {
 	var sum ValueSum
 	for _, item := range items {
-		if !item.Disposed() {
+		if !item.Disposed() && (item.EntityType == nil || !item.EntityType.IsLocation) {
 			value, _ := itemValue(item.EstimatedMarketValue, item.PurchasePrice, false)
 			sum.Add(value)
 		}

@@ -4006,7 +4006,6 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 		Where(where...).
 		WithEntityType().
 		WithParent(func(q *ent.EntityQuery) { q.Select(entity.FieldID) }).
-		WithLocation(func(q *ent.EntityQuery) { q.Select(entity.FieldID) }).
 		Select(entity.FieldName).
 		All(ctx)
 	if err != nil {
@@ -4038,6 +4037,24 @@ func buildTree(rows []*ent.Entity, places placement, counts map[uuid.UUID]int) [
 		nodes[e.ID] = node
 	}
 
+	itemParent := make(map[uuid.UUID]uuid.UUID, len(rows))
+	for _, e := range rows {
+		if parent := e.Edges.Parent; parent != nil && nodes[e.ID].Type == string(EntityPathTypeItem) {
+			itemParent[e.ID] = parent.ID
+		}
+	}
+	// Items that contain each other, in old data, would hide each other.
+	looped := func(id uuid.UUID) bool {
+		seen := map[uuid.UUID]bool{}
+		for cur, ok := itemParent[id]; ok && !seen[cur]; cur, ok = itemParent[cur] {
+			if cur == id {
+				return true
+			}
+			seen[cur] = true
+		}
+		return false
+	}
+
 	var roots []*TreeItem
 	for _, e := range rows {
 		node := nodes[e.ID]
@@ -4050,10 +4067,10 @@ func buildTree(rows []*ent.Entity, places placement, counts map[uuid.UUID]int) [
 			continue
 		}
 		// An item stays with the item it belongs to while both are in the same
-		// place. With a location of its own, or when its parent has one, it is
-		// shown directly in its location.
+		// place, however that came about. Otherwise it is shown directly in its
+		// location.
 		under := location
-		if parent := e.Edges.Parent; parent != nil && !isLocation && entityEdgeID(e.Edges.Location) != location {
+		if parent := e.Edges.Parent; parent != nil && !isLocation && !looped(e.ID) {
 			if at, ok := places.location[parent.ID]; ok && at == location && nodes[parent.ID] != nil &&
 				nodes[parent.ID].Type == string(EntityPathTypeItem) {
 				under = parent.ID

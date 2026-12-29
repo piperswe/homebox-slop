@@ -8,6 +8,7 @@ import {
   filterChips,
   insuredParam,
   parseFieldParams,
+  assetLookup,
   restoredTypes,
   searchedAssetId,
   searchedTypeIds,
@@ -243,6 +244,12 @@ describe("searched entity types", () => {
 
   it("reads the number in an asset ID", () => {
     expect([searchedAssetId("#000-042"), searchedAssetId("#0"), searchedAssetId("#x")]).toEqual(["42", "0", null]);
+  });
+
+  it("ignores the text next to an image", () => {
+    expect(assetLookup({ query: "#7", image: false })).toBe("7");
+    expect(assetLookup({ query: "#7", image: true })).toBeNull();
+    expect(assetLookup({ query: "#shelf", image: false })).toBeNull();
   });
 
   it("keeps a deleted type in the filter, so the search does not widen", () => {
