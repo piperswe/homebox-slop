@@ -299,7 +299,21 @@ test("an existing entry is enriched only when its date is confirmed", async ({ p
   await expect(confirmed).not.toBeChecked();
   await page.getByText("Confirm the actual completion date for this existing entry.").click();
   await expect(confirmed).toBeChecked();
-  expect((await saved(page)).confirmLegacyDate).toBe(true);
+  // Another date than the entry has is only taken with the confirmation.
+  await text(page, "Completed date").fill("2024-05-03");
+  await confirmed.uncheck();
+  const refused = page.waitForResponse(r => r.url().endsWith("/visits") && r.request().method() === "POST");
+  await button(page, "Save service record").click();
+  expect((await refused).ok()).toBe(false);
+  await expect(page.getByText(/confirm the actual completed date for this entry/)).toBeVisible();
+  await expect(confirmed).toBeEnabled();
+  await confirmed.check();
+  expect(await saved(page)).toMatchObject({ confirmLegacyDate: true, date: "2024-05-03" });
+  await page.reload();
+  await button(page, "Service details").click();
+  await editServiceDetails(page);
+  await expect(text(page, "Title")).toHaveValue("Old entry");
+  await expect(text(page, "Completed date")).toHaveValue("2024-05-03");
 });
 
 test("a shared invoice asks before an item loses its operations, and needs every item", async ({ page, request }) => {
@@ -473,6 +487,11 @@ test("a plan saves its type and both switches, and work is snoozed until a readi
     displayUnit: "mi",
     primary: true,
   });
+  await car.post(`/meters/${meter.id}/readings`, {
+    at: { date: "2024-06-01", order: 1 },
+    rawValue: "1950",
+    unit: "mi",
+  });
   await car.open();
   await addService(page, "Add plan");
   const setup = page.getByTestId("service-setup");
@@ -480,14 +499,32 @@ test("a plan saves its type and both switches, and work is snoozed until a readi
   expect(await offered(field(setup, "Plan type"))).toEqual(["manufacturer", "preventive", "track"]);
   await choose(field(setup, "Plan type"), "track");
   await expect(box(setup, "Enabled")).toBeChecked();
+  await box(setup, "Enabled").uncheck();
   await box(setup, "Use severe-duty intervals").check();
   const creating = page.waitForResponse(r => r.url().endsWith("/schedules") && r.request().method() === "POST");
   await button(setup, "Save").click();
   const response = await creating;
   expect(response.ok(), await response.text()).toBeTruthy();
   const plan = await response.json();
-  expect((await car.call("get", `${car.root}/schedules`)).plans).toEqual([
-    expect.objectContaining({ name: "Weekend plan", basis: "track", enabled: true, severeDuty: true }),
+  const plans = async () => (await car.call("get", `${car.root}/schedules`)).plans;
+  expect(await plans()).toEqual([
+    expect.objectContaining({ name: "Weekend plan", basis: "track", enabled: false, severeDuty: true }),
+  ]);
+  await page.reload();
+  await openServiceSetup(page);
+  await button(setup, "Edit").click();
+  await expect(field(setup, "Plan type")).toHaveText("Track");
+  await expect(box(setup, "Enabled")).not.toBeChecked();
+  await expect(box(setup, "Use severe-duty intervals")).toBeChecked();
+  await box(setup, "Enabled").check();
+  await box(setup, "Use severe-duty intervals").uncheck();
+  const changing = page.waitForResponse(
+    r => r.url().endsWith(`/schedules/${plan.id}`) && r.request().method() === "PUT"
+  );
+  await button(setup, "Save").click();
+  expect((await changing).ok()).toBe(true);
+  expect(await plans()).toEqual([
+    expect.objectContaining({ name: "Weekend plan", basis: "track", enabled: true, severeDuty: false }),
   ]);
 
   await car.post(`/schedules/${plan.id}/rules`, {
@@ -521,13 +558,23 @@ test("a plan saves its type and both switches, and work is snoozed until a readi
   await expect(until).toHaveAttribute("aria-invalid", "true");
   await choose(until, meter.id);
   await text(form, "Accumulated usage (mi)").fill("2500");
-  const deciding = page.waitForRequest(r => r.method() !== "GET" && r.url().includes(car.id));
+  const deciding = page.waitForResponse(r => r.request().method() !== "GET" && r.url().includes(car.id));
   await button(form, "Save").click();
-  expect((await deciding).postDataJSON()).toMatchObject({
+  const decided = await deciding;
+  expect(decided.ok(), await decided.text()).toBeTruthy();
+  expect(decided.request().postDataJSON()).toMatchObject({
     kind: "snooze",
     untilDate: "",
     untilReading: { meterId: meter.id, quantity: "2500", unit: "mi" },
   });
+  const { statuses } = await car.call("get", `${car.root}/schedules`);
+  // 2500 miles in kilometres.
+  expect(statuses[0].decision).toMatchObject({
+    kind: "snooze",
+    untilUsage: { meterId: meter.id, quantity: "100584/25" },
+  });
+  await page.reload();
+  await expect(page.getByTestId("service-upcoming").getByText(/ · Snooze$/)).toBeVisible();
 });
 
 test("the catalog looks for the chosen operating conditions", async ({ page, request }) => {

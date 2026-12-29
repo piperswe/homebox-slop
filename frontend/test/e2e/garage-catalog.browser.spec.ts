@@ -188,7 +188,8 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await usage.getByRole("button", { name: "Record reading" }).click();
   await usage.getByLabel("Observation date").fill("2025-12-20");
   await usage.getByLabel("Value shown on the counter").fill("60");
-  // Each step of a refresh drops the preview, so the next one has to wait for the last step.
+  // Each step of a refresh drops the preview, so the next one has to wait for the end of the last step.
+  const loading = page.getByTestId("service-upcoming").getByText("Loading…", { exact: true });
   const refreshed = () =>
     Promise.all(
       ["service-operations", "equipment-roles", "meters"].map(resource =>
@@ -199,6 +200,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   await usage.getByRole("button", { name: "Save", exact: true }).click();
   await reading;
   await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await expect(loading).toHaveCount(0);
   await expect(preview).toHaveCount(0);
   await expect(choice).toBeChecked();
   await expect(phase).toHaveAttribute("data-value", "initial");
@@ -222,6 +224,7 @@ test("keeps the rolling first-service draft when meter and service evidence refr
   const record = refreshed();
   await page.getByRole("button", { name: "Save service record" }).click();
   await record;
+  await expect(loading).toHaveCount(0);
   await expect(preview).toHaveCount(0);
   await expect(lifetime).toHaveValue("0");
   await previewButton.click();
