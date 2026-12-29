@@ -1,0 +1,37 @@
+backend/internal/ai/isolation_test.go
+  s_72f26c8acb9071::t_06fdacaf4c4503 120-137,140-141,145,148-149,151,163,165-172,178-181,192,201,215-250
+  s_72f26c8acb9071::t_efff66f6e3f1e1 4,108-119,251-257
+backend/internal/ai/catalog.go
+  s_72f26c8acb9071::t_38c4188f4d2bef 200,202-203
+backend/internal/ai/admission.go
+  s_72f26c8acb9071::t_38c4188f4d2bef 1-53,60,63-73,79,82-96,98-101,103,105,107-124,127-131,134,136-188
+  s_72f26c8acb9071::t_be92d3c94db017 54-59,61-62,74-78,80-81,97,102,104,106,125-126,132-133,135
+backend/internal/ai/adapters.go
+  s_72f26c8acb9071::t_38c4188f4d2bef 100-101
+backend/internal/ai/transport.go
+  s_72f26c8acb9071::t_38c4188f4d2bef 6,43-44,94,97-99,115-118,179-185,191-196,201-207
+backend/internal/data/search/embed/provider.go
+  s_72f26c8acb9071::t_38c4188f4d2bef 49-51
+backend/internal/ai/admission_test.go
+  s_72f26c8acb9071::t_449096aea26ea5 1-203
+frontend/locales/en.json
+  s_72f26c8acb9071::t_813d11f3fd5c54 6707
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_72f26c8acb9071::t_c05196468a0ea0 30-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c67d33cd9cf37b526bd9ad5e4eca8cdcf414fb4f",
+  "prompts": {},
+  "sessions": {
+    "s_72f26c8acb9071": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c425-2a74-7161-b1e1-c2143d35c478",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
