@@ -120,7 +120,7 @@
         <SelectTrigger :aria-label="$t('components.label_template.editor.properties.barcode_source')" class="h-8">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent class="max-h-80">
+        <SelectContent>
           <template v-if="entitySources.length > 0">
             <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
               {{ $t("components.label_template.editor.properties.entity_fields") }}

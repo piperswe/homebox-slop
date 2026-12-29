@@ -227,7 +227,7 @@
         <SelectTrigger :aria-label="$t('components.label_template.editor.properties.insert_field')" class="h-8 w-40">
           <SelectValue :placeholder="$t('components.label_template.editor.properties.insert_field')" />
         </SelectTrigger>
-        <SelectContent class="max-h-80">
+        <SelectContent>
           <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
             {{ $t("components.label_template.editor.properties.entity_fields") }}
           </div>
