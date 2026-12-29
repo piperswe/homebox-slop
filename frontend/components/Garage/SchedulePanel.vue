@@ -14,6 +14,7 @@
     GarageServicePlanBasis,
     type GarageServiceOccurrenceKey,
     type GarageServicePlanProgress,
+    type MaintenanceEntryWithDetails,
     type MeterList,
     type ScheduleConditionView,
     type ScheduleContextView,
@@ -40,7 +41,16 @@
   } from "~/lib/garage-schedules";
 
   const emit = defineEmits<{ changed: [] }>();
-  const props = defineProps<{ itemId: string }>();
+  const props = defineProps<{
+    itemId: string;
+    /**
+     * Lays the vehicle's Service tab out as upcoming work, history and setup. The tab
+     * passes its own upcoming tasks and history as slots, and starts new records from its menu.
+     */
+    vehicle?: boolean;
+    log?: { startedAt: number; log: MaintenanceEntryWithDetails[] };
+  }>();
+  const slots = defineSlots<{ tasks?: () => unknown; history?: () => unknown; setup?: () => unknown }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
   const readMeters = useDetailMeters();
@@ -66,6 +76,31 @@
   );
   const statuses = computed(() =>
     (data.value?.statuses ?? []).filter(status => plans.value.some(plan => plan.id === status.planId))
+  );
+  // Off the vehicle's tab, the panel also names what a failed load left out.
+  const shown = computed(() => !props.vehicle || !!data.value?.enabled);
+  const catalog = ref<InstanceType<typeof CatalogPanel>>();
+  const appointments = ref<InstanceType<typeof AppointmentsPanel>>();
+  const setup = ref<HTMLElement>();
+  const setupOpen = ref(false);
+  const errorInSetup = ref(false);
+  /** Setup is closed until one of its commands is used. An error is then shown there too. */
+  function openSetup() {
+    setupOpen.value = true;
+    errorInSetup.value = props.vehicle;
+  }
+  const catalogProps = computed(
+    () =>
+      data.value?.enabled &&
+      !data.value.projectionLimited && {
+        itemId: props.itemId,
+        data: data.value,
+        meters: meters.value?.meters ?? [],
+        roles: roles.value,
+        operations: operations.value,
+        canWrite: canWrite.value,
+        vehicle: props.vehicle,
+      }
   );
   const planNames = computed(() => Object.fromEntries((data.value?.plans ?? []).map(plan => [plan.id, plan.name])));
   const ruleNames = computed(() =>
@@ -153,7 +188,7 @@
     revisionsLoading.value = false;
     revisionHistory.value = undefined;
   }
-  watch(ruleDraft, clearPreview, { deep: true, flush: "sync" });
+  watch([ruleDraft, rulePlanId], clearPreview, { deep: true, flush: "sync" });
   const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
   function closeEditors() {
     planDraft.value = undefined;
@@ -365,7 +400,38 @@
     clearPreview();
     closeRevisions();
   });
-  defineExpose({ refresh: load });
+  /** Runs a command of the vehicle's menu, and moves the focus to the editor it opens. */
+  async function openInSetup(open: () => void) {
+    openSetup();
+    open();
+    await nextTick();
+    setup.value?.querySelector<HTMLElement>("form :is(input, select, textarea)")?.focus();
+  }
+  const canAdd = computed(() => !!data.value?.enabled && canWrite.value && !data.value.projectionLimited);
+  defineExpose({
+    refresh: load,
+    canAdd,
+    enabled: computed(() => !!data.value?.enabled),
+    limited: computed(() => !!data.value?.projectionLimited),
+    hasPlans: computed(() => !!data.value?.plans.length),
+    canBook: computed(() => !!appointments.value?.canBook),
+    shownAppointments: computed(() => appointments.value?.shown),
+    openSetup,
+    addPlan: () => openInSetup(() => editPlan()),
+    addRule: () => {
+      const list = data.value?.plans ?? [];
+      const plan = list.find(row => row.enabled) ?? list[0];
+      return plan && openInSetup(() => editRule(plan));
+    },
+    addEvent: () => openInSetup(() => editContext()),
+    addCondition: () => openInSetup(() => editCondition()),
+    async findRecommendations() {
+      openSetup();
+      await nextTick();
+      return catalog.value?.show();
+    },
+    book: () => appointments.value?.book(),
+  });
 
   async function run<T>(
     action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>,
@@ -444,7 +510,18 @@
     });
   }
 
+  function catalogSaved() {
+    emit("changed");
+    void load();
+  }
+
+  function setupToggled(event: Event) {
+    // The lists inside are details too, but toggle does not bubble.
+    if (props.vehicle) setupOpen.value = (event.target as HTMLDetailsElement).open;
+  }
+
   function editPlan(plan?: SchedulePlanView) {
+    openSetup();
     closeEditors();
     planEditId.value = plan?.id;
     planDraft.value = schedulePlanDraft(plan);
@@ -457,11 +534,13 @@
   }
 
   function pausePlan(plan: SchedulePlanView) {
+    openSetup();
     const draft = { ...schedulePlanDraft(plan), enabled: false };
     return saved((id, item, signal) => api.garage.saveSchedulePlan(id, item, plan.id, draft, signal));
   }
 
   function editClone(plan: SchedulePlanView) {
+    openSetup();
     closeEditors();
     clone.value = plan;
     cloneName.value = t("garage.schedules.copy_name", { name: plan.name });
@@ -478,6 +557,7 @@
   }
 
   function editRule(plan: SchedulePlanView, rule?: ScheduleRuleView) {
+    openSetup();
     closeEditors();
     rulePlanId.value = plan.id;
     ruleEditId.value = rule?.id;
@@ -583,6 +663,7 @@
   }
 
   async function showRevisions(rule: ScheduleRuleView, before?: number) {
+    openSetup();
     const group = tenant.value;
     const item = props.itemId;
     if (!group || data.value?.groupId !== group) return;
@@ -623,6 +704,7 @@
   }
 
   function editContext(context?: ScheduleContextView) {
+    openSetup();
     closeEditors();
     if (!data.value) return;
     contextEditId.value = context?.id;
@@ -672,6 +754,7 @@
   }
 
   function editCondition(report?: ScheduleConditionView) {
+    openSetup();
     closeEditors();
     if (!data.value) return;
     conditionEditId.value = report?.id;
@@ -697,6 +780,7 @@
   }
 
   async function remove(resource: "plan" | "events" | "conditions", id: string, revision: number, name: string) {
+    openSetup();
     const scope = requests;
     const { isCanceled } = await confirm.open({
       title: t(`confirm.delete_schedule.${resource}`),
@@ -710,6 +794,7 @@
   }
 
   function selectOccurrence(status: GarageServicePlanProgress) {
+    errorInSetup.value = false;
     closeEditors();
     occurrence.value = status;
     occurrenceDecision.value = status.state === "completed" ? "complete" : GarageServiceDecisionKind.ServiceSnooze;
@@ -766,6 +851,7 @@
   }
 
   function undoSkip(key: GarageServiceOccurrenceKey) {
+    errorInSetup.value = false;
     return saveDecision({
       occurrence: key,
       kind: GarageServiceDecisionKind.ServiceClear,
@@ -776,395 +862,447 @@
 </script>
 
 <template>
-  <section
-    v-if="data?.enabled || loadError || error"
-    class="space-y-4 rounded-lg border bg-card p-4"
+  <div
+    v-if="vehicle || data?.enabled || loadError || error"
+    :class="vehicle ? 'space-y-4' : 'space-y-4 rounded-lg border bg-card p-4'"
     data-testid="service-schedules"
   >
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold">{{ t("garage.schedules.title") }}</h2>
-      <label v-if="!data?.projectionLimited" class="flex items-center gap-2 text-sm"
-        >{{ t("garage.schedules.filter_plans") }}
-        <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
-          <option value="">{{ t("garage.schedules.all_plans") }}</option>
-          <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
-            {{ t(`garage.schedules.basis.${basis}`) }}
-          </option>
-        </select>
-      </label>
-    </div>
-    <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
-    <div v-if="loadError" class="flex flex-wrap items-center gap-2">
-      <p role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
-      <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
-    </div>
-    <p v-if="loading" role="status">{{ t("global.loading") }}</p>
-    <p v-if="data?.projectionLimited" role="alert" class="text-sm text-destructive">
-      {{ t("garage.schedules.projection_limited") }}
-    </p>
-    <CatalogPanel
-      v-if="data?.enabled && !data.projectionLimited"
-      :item-id="itemId"
-      :data="data"
-      :meters="meters?.meters ?? []"
-      :roles="roles"
-      :operations="operations"
-      :can-write="canWrite"
-      @saved="
-        emit('changed');
-        load();
-      "
-    />
-    <AppointmentsPanel
-      v-if="data?.enabled && session"
-      :key="`${session}:${data.groupId}:${itemId}`"
-      :item-id="itemId"
-      :group-id="data.groupId"
-      :today="data.today"
-      :statuses="data.statuses"
-      :projection-limited="!!data.projectionLimited"
-      :role-names="roleNames"
-      :can-write="canWrite"
-    />
-    <details v-if="!data?.projectionLimited" :open="statuses.length > 0">
-      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
-      <ScheduleStatusList
-        v-if="statuses.length"
-        :statuses="statuses"
-        :item-id="itemId"
-        :plan-names="planNames"
-        :rule-names="ruleNames"
-        :role-names="roleNames"
-        :context-names="contextNames"
-        :can-write="canWrite"
-        @select="selectOccurrence"
-        @undo="undoSkip"
-      />
-      <p v-else class="mt-2 text-sm text-muted-foreground">{{ t("garage.schedules.no_status") }}</p>
-    </details>
-    <form
-      v-if="occurrence && canWrite && !data?.projectionLimited"
-      class="grid gap-2 rounded border p-3"
-      @submit.prevent="saveOccurrence"
+    <section
+      class="space-y-4"
+      :class="{ 'rounded-lg border bg-card p-4 sm:p-5': vehicle }"
+      :data-testid="vehicle ? 'service-upcoming' : undefined"
     >
-      <h3 class="font-medium">{{ ruleNames[occurrence.ruleId] }}</h3>
-      <label class="grid gap-1"
-        >{{ t("garage.schedules.action") }}
-        <select v-model="occurrenceDecision" class="h-9 rounded-md border bg-background px-2">
-          <template v-if="occurrence.state !== 'completed'">
-            <option value="snooze">{{ t("garage.schedules.decision.snooze") }}</option>
-            <option value="skip">{{ t("garage.schedules.decision.skip") }}</option>
-            <option value="clear">{{ t("garage.schedules.decision.clear") }}</option>
-          </template>
-          <option v-if="contextNames[occurrence.occurrence.contextId]" value="complete">
-            {{ t("garage.schedules.link_work") }}
-          </option>
-        </select>
-      </label>
-      <template v-if="occurrenceDecision === 'snooze'">
-        <label v-if="meters?.meters.length" class="grid gap-1">
-          {{ t("garage.appointments.snooze_until") }}
-          <select v-model="snoozeBy" class="h-9 rounded-md border bg-background px-2">
-            <option value="date">{{ t("garage.appointments.snooze_day") }}</option>
-            <option value="reading">{{ t("garage.appointments.snooze_reading") }}</option>
-          </select>
-        </label>
-        <label v-if="snoozeBy === 'date'" class="grid gap-1">
-          {{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required />
-        </label>
-        <template v-else>
-          <label class="grid gap-1">
-            {{ t("service_log.meter") }}
-            <select v-model="untilMeter" class="h-9 rounded-md border bg-background px-2" required>
-              <option disabled value="">{{ t("garage.appointments.select_meter") }}</option>
-              <option v-for="meter in meters?.meters" :key="meter.id" :value="meter.id">{{ meter.name }}</option>
-            </select>
-          </label>
-          <label v-if="snoozeMeter" class="grid gap-1">
-            {{ t("garage.appointments.snooze_total", { unit: snoozeMeter.displayUnit }) }}
-            <Input v-model="untilQuantity" type="text" inputmode="decimal" required />
-          </label>
-        </template>
-      </template>
-      <label v-if="occurrenceDecision === 'skip'" class="grid gap-1"
-        >{{ t("garage.schedules.reason_label") }}<Input v-model="reason" required maxlength="800"
-      /></label>
-      <label v-if="occurrenceDecision === 'complete'" class="grid gap-1"
-        >{{ t("garage.schedules.qualifying_work") }}
-        <select v-model="lineId" class="h-9 rounded-md border bg-background px-2" required>
-          <option value="" disabled>{{ t("garage.schedules.select_work") }}</option>
-          <option v-for="line in candidateLines" :key="line.id" :value="line.id">{{ line.label }}</option>
-        </select>
-      </label>
-      <template v-if="occurrenceDecision === 'complete'">
-        <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
-        <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
-        <Button
-          v-if="historyError || history?.nextVisit || history?.nextHistorical"
-          type="button"
-          variant="outline"
-          class="w-fit"
-          :disabled="loading || historyLoading"
-          @click="loadHistory()"
-        >
-          {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
-        </Button>
-      </template>
-      <div class="flex gap-2">
-        <Button
-          type="submit"
-          :disabled="busy || (occurrenceDecision === 'complete' && !candidateLines.some(line => line.id === lineId))"
-          >{{ t("global.save") }}</Button><Button type="button" variant="ghost" @click="closeEditors">{{
-          t("global.cancel")
-        }}</Button>
-      </div>
-    </form>
-    <details open class="space-y-2">
-      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.plans") }}</summary>
-      <article v-for="plan in plans" :key="plan.id" class="space-y-2 rounded border p-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-semibold">{{ plan.name }}</h3>
-            <p class="text-sm text-muted-foreground">
-              {{ t(`garage.schedules.basis.${plan.basis}`) }} ·
-              {{ t(plan.enabled ? "garage.schedules.enabled" : "garage.schedules.paused") }}
-            </p>
-          </div>
-          <div v-if="canWrite" class="flex flex-wrap gap-1">
-            <template v-if="!data?.projectionLimited">
-              <Button size="sm" variant="outline" @click="editRule(plan)">{{ t("garage.schedules.add_rule") }}</Button>
-              <Button size="sm" variant="ghost" @click="editPlan(plan)">{{ t("global.edit") }}</Button>
-              <Button size="sm" variant="ghost" @click="editClone(plan)">{{ t("garage.schedules.clone") }}</Button>
-            </template>
-            <Button v-else-if="plan.enabled" size="sm" variant="outline" @click="pausePlan(plan)">{{
-              t("garage.schedules.pause_plan")
-            }}</Button>
-            <Button size="sm" variant="ghost" @click="remove('plan', plan.id, plan.revision, plan.name)">{{
-              t("global.delete")
-            }}</Button>
-          </div>
-        </div>
-        <ul class="divide-y text-sm">
-          <li v-for="rule in plan.rules" :key="rule.id" class="flex flex-wrap items-center justify-between gap-2 py-1">
-            <div>
-              <span>{{ rule.name }}</span><span class="ml-2 text-muted-foreground"
-                >{{ t(`garage.schedules.mode.${rule.mode}`) }}{{ rule.sourceName ? ` · ${rule.sourceName}` : "" }}</span
-              >
-            </div>
-            <div class="flex gap-1">
-              <Button v-if="canWrite" size="sm" variant="ghost" @click="editRule(plan, rule)">{{
-                t("global.edit")
-              }}</Button>
-              <Button size="sm" variant="ghost" @click="showRevisions(rule)">{{
-                t("garage.schedules.revisions")
-              }}</Button>
-            </div>
-          </li>
-        </ul>
-      </article>
-      <Button v-if="canWrite && !data?.projectionLimited" variant="outline" @click="editPlan()">{{
-        t("garage.schedules.add_plan")
-      }}</Button>
-    </details>
-    <form v-if="planDraft && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="savePlan">
-      <div class="grid gap-2 sm:grid-cols-2">
-        <label class="grid gap-1"
-          >{{ t("garage.schedules.name") }}<Input v-model="planDraft.name" required maxlength="200"
-        /></label>
-        <label class="grid gap-1"
-          >{{ t("garage.schedules.plan_basis")
-          }}<select v-model="planDraft.basis" class="h-9 rounded-md border bg-background px-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold">{{ t(vehicle ? "service_log.upcoming" : "garage.schedules.title") }}</h2>
+        <label v-if="!vehicle && !data?.projectionLimited" class="flex items-center gap-2 text-sm"
+          >{{ t("garage.schedules.filter_plans") }}
+          <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
+            <option value="">{{ t("garage.schedules.all_plans") }}</option>
             <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
               {{ t(`garage.schedules.basis.${basis}`) }}
             </option>
-          </select></label
-        >
-        <label class="grid gap-1"
-          >{{ t("garage.schedules.start_date") }}<Input v-model="planDraft.from" type="date"
-        /></label>
-        <label class="grid gap-1"
-          >{{ t("garage.schedules.end_date") }}<Input v-model="planDraft.through" type="date"
-        /></label>
+          </select>
+        </label>
       </div>
-      <label class="flex items-center gap-2"
-        ><input v-model="planDraft.enabled" type="checkbox" />{{ t("garage.schedules.enabled") }}</label
-      >
-      <label class="flex items-center gap-2"
-        ><input v-model="planDraft.severeDuty" type="checkbox" />{{ t("garage.schedules.severe_duty") }}</label
-      >
-      <div class="flex gap-2">
-        <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button><Button
-          type="button"
-          variant="ghost"
-          @click="closeEditors"
-          >{{ t("global.cancel") }}</Button
-        >
+      <p v-if="error && !errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
+      <div v-if="loadError" class="flex flex-wrap items-center gap-2">
+        <p role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
+        <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
       </div>
-    </form>
-    <form v-if="clone && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="saveClone">
-      <label class="grid gap-1"
-        >{{ t("garage.schedules.clone_name") }}<Input v-model="cloneName" required maxlength="200"
-      /></label>
-      <div class="flex gap-2">
-        <Button type="submit" :disabled="busy">{{ t("garage.schedules.clone") }}</Button><Button
-          type="button"
-          variant="ghost"
-          @click="closeEditors"
-          >{{ t("global.cancel") }}</Button
-        >
-      </div>
-    </form>
-    <ScheduleRuleForm
-      v-if="ruleDraft && canWrite"
-      v-model="ruleDraft"
-      :operations="operations"
-      :roles="roles"
-      :meters="meters"
-      :busy="busy || previewLoading"
-      @save="saveRule"
-      @preview="previewRule"
-      @cancel="closeEditors"
-    />
-    <section v-if="rulePreview" class="rounded border p-3" aria-live="polite">
-      <h3 class="font-medium">{{ t("garage.schedules.preview_rule") }}</h3>
-      <ScheduleStatusList
+      <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+      <p v-if="data?.projectionLimited" role="alert" class="text-sm text-destructive">
+        {{ t("garage.schedules.projection_limited") }}
+      </p>
+      <slot name="tasks" />
+      <CatalogPanel v-if="!vehicle && catalogProps" v-bind="catalogProps" @saved="catalogSaved" />
+      <AppointmentsPanel
+        v-if="data?.enabled && session"
+        ref="appointments"
+        :key="`${session}:${data.groupId}:${itemId}`"
         :item-id="itemId"
-        :statuses="rulePreview"
-        :rule-names="previewRuleNames"
-        :plan-names="previewPlanNames"
+        :group-id="data.groupId"
+        :today="data.today"
+        :statuses="data.statuses"
+        :projection-limited="!!data.projectionLimited"
         :role-names="roleNames"
-        :context-names="previewContextNames"
+        :can-write="canWrite"
+        :vehicle="vehicle"
+        :log="log"
       />
-    </section>
-    <section v-if="revisionHistory" class="space-y-2 rounded border p-3">
-      <h3 class="font-medium">{{ revisionHistory.rule.name }} · {{ t("garage.schedules.revisions") }}</h3>
-      <ul class="divide-y text-sm">
-        <li v-for="rule in revisionHistory.rules" :key="rule.revisionId" class="py-2">
-          <p>
-            {{ t("garage.schedules.revision", { number: rule.revision }) }} · {{ rule.sourceName }}
-            {{ rule.sourceReference }}
-          </p>
-          <p v-for="limit in rule.limits" :key="limit.variant" class="text-muted-foreground">
-            {{ t(`garage.schedules.variant.${limit.variant}`) }} ·
-            {{
-              [
-                limit.months ? t("garage.schedules.count_months", { count: limit.months }) : "",
-                limit.days ? t("garage.schedules.count_days", { count: limit.days }) : "",
-                limit.amount ? `${limit.amount} ${limit.unit}` : "",
-              ]
-                .filter(Boolean)
-                .join(" / ")
-            }}
-            <span v-if="limit.sourceMonths || limit.sourceDays || limit.sourceAmount">
-              · {{ t("garage.schedules.original_guidance") }}
-              {{
-                [
-                  limit.sourceMonths ? t("garage.schedules.count_months", { count: limit.sourceMonths }) : "",
-                  limit.sourceDays ? t("garage.schedules.count_days", { count: limit.sourceDays }) : "",
-                  limit.sourceAmount ? `${limit.sourceAmount} ${limit.sourceUnit}` : "",
-                ]
-                  .filter(Boolean)
-                  .join(" / ")
-              }}</span
-            >
-          </p>
-        </li>
-      </ul>
-      <Button
-        v-if="revisionHistory.next"
-        :disabled="revisionsLoading"
-        size="sm"
-        variant="outline"
-        @click="showRevisions(revisionHistory.rule, revisionHistory.next)"
-        >{{ t("garage.schedules.load_more") }}</Button
+      <details v-if="shown && !data?.projectionLimited" :open="vehicle ? !!data?.statuses.length : statuses.length > 0">
+        <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
+        <label v-if="vehicle && data?.statuses.length" class="mt-3 flex items-center gap-2 text-sm"
+          >{{ t("garage.schedules.filter_plans") }}
+          <select v-model="basisFilter" class="h-9 rounded-md border bg-background px-2">
+            <option value="">{{ t("garage.schedules.all_plans") }}</option>
+            <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
+              {{ t(`garage.schedules.basis.${basis}`) }}
+            </option>
+          </select>
+        </label>
+        <ScheduleStatusList
+          v-if="statuses.length"
+          :statuses="statuses"
+          :item-id="itemId"
+          :plan-names="planNames"
+          :rule-names="ruleNames"
+          :role-names="roleNames"
+          :context-names="contextNames"
+          :can-write="canWrite"
+          @select="selectOccurrence"
+          @undo="undoSkip"
+        />
+        <p v-else class="mt-2 text-sm text-muted-foreground">
+          {{ t(vehicle && data?.plans.length ? "garage.schedules.no_plan_status" : "garage.schedules.no_status") }}
+        </p>
+      </details>
+      <form
+        v-if="occurrence && canWrite && !data?.projectionLimited"
+        class="grid gap-2 rounded border p-3"
+        @submit.prevent="saveOccurrence"
       >
-      <Button size="sm" variant="ghost" @click="closeRevisions">{{ t("global.close") }}</Button>
-    </section>
-    <details class="space-y-2" :open="!!contextDraft || !!data?.projectionLimited">
-      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.events_storage") }}</summary>
-      <ul class="divide-y text-sm">
-        <li
-          v-for="event in data?.contexts"
-          :key="event.id"
-          class="flex flex-wrap items-center justify-between gap-2 py-2"
-        >
-          <p>
-            {{ event.name }} · {{ t(`garage.schedules.context.${event.kind}`) }} · {{ event.date
-            }}<span v-if="event.cancelled"> · {{ t("garage.schedules.state.cancelled") }}</span>
+        <h3 class="font-medium">{{ ruleNames[occurrence.ruleId] }}</h3>
+        <label class="grid gap-1"
+          >{{ t("garage.schedules.action") }}
+          <select v-model="occurrenceDecision" class="h-9 rounded-md border bg-background px-2">
+            <template v-if="occurrence.state !== 'completed'">
+              <option value="snooze">{{ t("garage.schedules.decision.snooze") }}</option>
+              <option value="skip">{{ t("garage.schedules.decision.skip") }}</option>
+              <option value="clear">{{ t("garage.schedules.decision.clear") }}</option>
+            </template>
+            <option v-if="contextNames[occurrence.occurrence.contextId]" value="complete">
+              {{ t("garage.schedules.link_work") }}
+            </option>
+          </select>
+        </label>
+        <template v-if="occurrenceDecision === 'snooze'">
+          <label v-if="meters?.meters.length" class="grid gap-1">
+            {{ t("garage.appointments.snooze_until") }}
+            <select v-model="snoozeBy" class="h-9 rounded-md border bg-background px-2">
+              <option value="date">{{ t("garage.appointments.snooze_day") }}</option>
+              <option value="reading">{{ t("garage.appointments.snooze_reading") }}</option>
+            </select>
+          </label>
+          <label v-if="snoozeBy === 'date'" class="grid gap-1">
+            {{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required />
+          </label>
+          <template v-else>
+            <label class="grid gap-1">
+              {{ t("service_log.meter") }}
+              <select v-model="untilMeter" class="h-9 rounded-md border bg-background px-2" required>
+                <option disabled value="">{{ t("garage.appointments.select_meter") }}</option>
+                <option v-for="meter in meters?.meters" :key="meter.id" :value="meter.id">{{ meter.name }}</option>
+              </select>
+            </label>
+            <label v-if="snoozeMeter" class="grid gap-1">
+              {{ t("garage.appointments.snooze_total", { unit: snoozeMeter.displayUnit }) }}
+              <Input v-model="untilQuantity" type="text" inputmode="decimal" required />
+            </label>
+          </template>
+        </template>
+        <label v-if="occurrenceDecision === 'skip'" class="grid gap-1"
+          >{{ t("garage.schedules.reason_label") }}<Input v-model="reason" required maxlength="800"
+        /></label>
+        <label v-if="occurrenceDecision === 'complete'" class="grid gap-1"
+          >{{ t("garage.schedules.qualifying_work") }}
+          <select v-model="lineId" class="h-9 rounded-md border bg-background px-2" required>
+            <option value="" disabled>{{ t("garage.schedules.select_work") }}</option>
+            <option v-for="line in candidateLines" :key="line.id" :value="line.id">{{ line.label }}</option>
+          </select>
+        </label>
+        <template v-if="occurrenceDecision === 'complete'">
+          <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">
+            {{ t("service_log.loading") }}
           </p>
-          <div v-if="canWrite" class="flex gap-1">
-            <Button variant="ghost" size="sm" @click="editContext(event)">{{ t("global.edit") }}</Button><Button
-              variant="ghost"
-              size="sm"
-              @click="remove('events', event.id, event.revision, event.name)"
-              >{{ t("global.delete") }}</Button
-            >
-          </div>
-        </li>
-      </ul>
-      <Button v-if="canWrite && !data?.projectionLimited" variant="outline" @click="editContext()">{{
-        t("garage.schedules.add_event")
-      }}</Button>
-      <ScheduleContextForm
-        v-if="contextDraft && canWrite"
-        v-model="contextDraft"
-        :contexts="data?.contexts ?? []"
-        :busy="busy"
-        @save="saveContext"
-        @cancel="closeEditors"
-      />
-    </details>
-    <details
-      v-if="!data?.projectionLimited || data.conditions.length"
-      class="space-y-2"
-      :open="!!conditionDraft || !!data?.projectionLimited"
+          <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+          <Button
+            v-if="historyError || history?.nextVisit || history?.nextHistorical"
+            type="button"
+            variant="outline"
+            class="w-fit"
+            :disabled="loading || historyLoading"
+            @click="loadHistory()"
+          >
+            {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+          </Button>
+        </template>
+        <div class="flex gap-2">
+          <Button
+            type="submit"
+            :disabled="busy || (occurrenceDecision === 'complete' && !candidateLines.some(line => line.id === lineId))"
+            >{{ t("global.save") }}</Button><Button type="button" variant="ghost" @click="closeEditors">{{
+            t("global.cancel")
+          }}</Button>
+        </div>
+      </form>
+    </section>
+    <slot name="history" />
+    <component
+      :is="vehicle ? 'details' : 'div'"
+      v-if="shown || slots.setup"
+      ref="setup"
+      class="space-y-4"
+      :class="{ 'rounded-lg border bg-card p-4 sm:p-5': vehicle }"
+      :open="vehicle ? setupOpen || !!data?.projectionLimited : undefined"
+      :data-testid="vehicle ? 'service-setup' : undefined"
+      @toggle="setupToggled"
     >
-      <summary class="cursor-pointer font-medium">{{ t("garage.schedules.conditions") }}</summary>
-      <ul class="divide-y text-sm">
-        <li
-          v-for="report in data?.conditions"
-          :key="report.id"
-          class="flex flex-wrap items-center justify-between gap-2 py-2"
-        >
-          <p>{{ report.signal }} · {{ report.date }} · {{ report.value }} {{ report.unit }}</p>
-          <div v-if="canWrite" class="flex gap-1">
-            <Button v-if="!data?.projectionLimited" variant="ghost" size="sm" @click="editCondition(report)">{{
-              t("global.edit")
-            }}</Button><Button
+      <summary v-if="vehicle" class="cursor-pointer">
+        <h2 class="inline text-lg font-semibold">{{ t("service_log.setup") }}</h2>
+        <span class="mt-1 block text-sm text-muted-foreground">{{ t("service_log.setup_help") }}</span>
+      </summary>
+      <p v-if="error && errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
+      <template v-if="shown">
+        <CatalogPanel v-if="vehicle && catalogProps" ref="catalog" v-bind="catalogProps" @saved="catalogSaved" />
+        <details open class="space-y-2">
+          <summary class="cursor-pointer font-medium">{{ t("garage.schedules.plans") }}</summary>
+          <p v-if="vehicle && !data?.plans.length" class="text-sm text-muted-foreground">
+            {{ t("garage.schedules.no_plans") }}
+          </p>
+          <article v-for="plan in vehicle ? data?.plans : plans" :key="plan.id" class="space-y-2 rounded border p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-semibold">{{ plan.name }}</h3>
+                <p class="text-sm text-muted-foreground">
+                  {{ t(`garage.schedules.basis.${plan.basis}`) }} ·
+                  {{ t(plan.enabled ? "garage.schedules.enabled" : "garage.schedules.paused") }}
+                </p>
+              </div>
+              <div v-if="canWrite" class="flex flex-wrap gap-1">
+                <template v-if="!data?.projectionLimited">
+                  <Button v-if="!vehicle" size="sm" variant="outline" @click="editRule(plan)">{{
+                    t("garage.schedules.add_rule")
+                  }}</Button>
+                  <Button size="sm" variant="ghost" @click="editPlan(plan)">{{ t("global.edit") }}</Button>
+                  <Button size="sm" variant="ghost" @click="editClone(plan)">{{ t("garage.schedules.clone") }}</Button>
+                </template>
+                <Button v-else-if="plan.enabled" size="sm" variant="outline" @click="pausePlan(plan)">{{
+                  t("garage.schedules.pause_plan")
+                }}</Button>
+                <Button size="sm" variant="ghost" @click="remove('plan', plan.id, plan.revision, plan.name)">{{
+                  t("global.delete")
+                }}</Button>
+              </div>
+            </div>
+            <ul class="divide-y text-sm">
+              <li
+                v-for="rule in plan.rules"
+                :key="rule.id"
+                class="flex flex-wrap items-center justify-between gap-2 py-1"
+              >
+                <div>
+                  <span>{{ rule.name }}</span><span class="ml-2 text-muted-foreground"
+                    >{{ t(`garage.schedules.mode.${rule.mode}`)
+                    }}{{ rule.sourceName ? ` · ${rule.sourceName}` : "" }}</span
+                  >
+                </div>
+                <div class="flex gap-1">
+                  <Button v-if="canWrite" size="sm" variant="ghost" @click="editRule(plan, rule)">{{
+                    t("global.edit")
+                  }}</Button>
+                  <Button size="sm" variant="ghost" @click="showRevisions(rule)">{{
+                    t("garage.schedules.revisions")
+                  }}</Button>
+                </div>
+              </li>
+            </ul>
+          </article>
+          <Button v-if="canWrite && !vehicle && !data?.projectionLimited" variant="outline" @click="editPlan()">{{
+            t("garage.schedules.add_plan")
+          }}</Button>
+        </details>
+        <form v-if="planDraft && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="savePlan">
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="grid gap-1"
+              >{{ t("garage.schedules.name") }}<Input v-model="planDraft.name" required maxlength="200"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("garage.schedules.plan_basis")
+              }}<select v-model="planDraft.basis" class="h-9 rounded-md border bg-background px-2">
+                <option v-for="basis in Object.values(GarageServicePlanBasis)" :key="basis" :value="basis">
+                  {{ t(`garage.schedules.basis.${basis}`) }}
+                </option>
+              </select></label
+            >
+            <label class="grid gap-1"
+              >{{ t("garage.schedules.start_date") }}<Input v-model="planDraft.from" type="date"
+            /></label>
+            <label class="grid gap-1"
+              >{{ t("garage.schedules.end_date") }}<Input v-model="planDraft.through" type="date"
+            /></label>
+          </div>
+          <label class="flex items-center gap-2"
+            ><input v-model="planDraft.enabled" type="checkbox" />{{ t("garage.schedules.enabled") }}</label
+          >
+          <label class="flex items-center gap-2"
+            ><input v-model="planDraft.severeDuty" type="checkbox" />{{ t("garage.schedules.severe_duty") }}</label
+          >
+          <div class="flex gap-2">
+            <Button type="submit" :disabled="busy">{{ t("global.save") }}</Button><Button
+              type="button"
               variant="ghost"
-              size="sm"
-              @click="remove('conditions', report.id, report.revision, report.signal)"
-              >{{ t("global.delete") }}</Button
+              @click="closeEditors"
+              >{{ t("global.cancel") }}</Button
             >
           </div>
-        </li>
-      </ul>
-      <Button v-if="canWrite && !data?.projectionLimited" variant="outline" @click="editCondition()">{{
-        t("garage.schedules.add_condition")
-      }}</Button>
-      <ScheduleConditionForm
-        v-if="conditionDraft && canWrite"
-        v-model="conditionDraft"
-        :roles="roles"
-        :visits="history?.visits ?? []"
-        :busy="busy"
-        @save="saveCondition"
-        @cancel="closeEditors"
-      />
-      <template v-if="conditionDraft && canWrite">
-        <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">{{ t("service_log.loading") }}</p>
-        <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
-        <Button
-          v-if="historyError || history?.nextVisit"
-          type="button"
-          variant="outline"
-          class="w-fit"
-          :disabled="loading || historyLoading"
-          @click="loadHistory()"
+        </form>
+        <form v-if="clone && canWrite" class="space-y-2 rounded border p-3" @submit.prevent="saveClone">
+          <label class="grid gap-1"
+            >{{ t("garage.schedules.clone_name") }}<Input v-model="cloneName" required maxlength="200"
+          /></label>
+          <div class="flex gap-2">
+            <Button type="submit" :disabled="busy">{{ t("garage.schedules.clone") }}</Button><Button
+              type="button"
+              variant="ghost"
+              @click="closeEditors"
+              >{{ t("global.cancel") }}</Button
+            >
+          </div>
+        </form>
+        <!-- The operation names are longer than a phone is wide. -->
+        <div v-if="ruleDraft && canWrite" class="space-y-3 [&_:is(label,fieldset,select)]:min-w-0 [&_select]:w-full">
+          <label v-if="vehicle && !ruleEditId && data && data.plans.length > 1" class="grid gap-1">
+            {{ t("garage.schedules.rule_plan") }}
+            <select v-model="rulePlanId" class="h-9 rounded-md border bg-background px-2">
+              <option v-for="plan in data.plans" :key="plan.id" :value="plan.id">{{ plan.name }}</option>
+            </select>
+          </label>
+          <ScheduleRuleForm
+            v-model="ruleDraft"
+            :operations="operations"
+            :roles="roles"
+            :meters="meters"
+            :busy="busy || previewLoading"
+            @save="saveRule"
+            @preview="previewRule"
+            @cancel="closeEditors"
+          />
+        </div>
+        <section v-if="rulePreview" class="rounded border p-3" aria-live="polite">
+          <h3 class="font-medium">{{ t("garage.schedules.preview_rule") }}</h3>
+          <ScheduleStatusList
+            :item-id="itemId"
+            :statuses="rulePreview"
+            :rule-names="previewRuleNames"
+            :plan-names="previewPlanNames"
+            :role-names="roleNames"
+            :context-names="previewContextNames"
+          />
+        </section>
+        <section v-if="revisionHistory" class="space-y-2 rounded border p-3">
+          <h3 class="font-medium">{{ revisionHistory.rule.name }} · {{ t("garage.schedules.revisions") }}</h3>
+          <ul class="divide-y text-sm">
+            <li v-for="rule in revisionHistory.rules" :key="rule.revisionId" class="py-2">
+              <p>
+                {{ t("garage.schedules.revision", { number: rule.revision }) }} · {{ rule.sourceName }}
+                {{ rule.sourceReference }}
+              </p>
+              <p v-for="limit in rule.limits" :key="limit.variant" class="text-muted-foreground">
+                {{ t(`garage.schedules.variant.${limit.variant}`) }} ·
+                {{
+                  [
+                    limit.months ? t("garage.schedules.count_months", { count: limit.months }) : "",
+                    limit.days ? t("garage.schedules.count_days", { count: limit.days }) : "",
+                    limit.amount ? `${limit.amount} ${limit.unit}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" / ")
+                }}
+                <span v-if="limit.sourceMonths || limit.sourceDays || limit.sourceAmount">
+                  · {{ t("garage.schedules.original_guidance") }}
+                  {{
+                    [
+                      limit.sourceMonths ? t("garage.schedules.count_months", { count: limit.sourceMonths }) : "",
+                      limit.sourceDays ? t("garage.schedules.count_days", { count: limit.sourceDays }) : "",
+                      limit.sourceAmount ? `${limit.sourceAmount} ${limit.sourceUnit}` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" / ")
+                  }}</span
+                >
+              </p>
+            </li>
+          </ul>
+          <Button
+            v-if="revisionHistory.next"
+            :disabled="revisionsLoading"
+            size="sm"
+            variant="outline"
+            @click="showRevisions(revisionHistory.rule, revisionHistory.next)"
+            >{{ t("garage.schedules.load_more") }}</Button
+          >
+          <Button size="sm" variant="ghost" @click="closeRevisions">{{ t("global.close") }}</Button>
+        </section>
+        <details class="space-y-2" :open="!!contextDraft || !!data?.projectionLimited">
+          <summary class="cursor-pointer font-medium">{{ t("garage.schedules.events_storage") }}</summary>
+          <ul class="divide-y text-sm">
+            <li
+              v-for="event in data?.contexts"
+              :key="event.id"
+              class="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <p>
+                {{ event.name }} · {{ t(`garage.schedules.context.${event.kind}`) }} · {{ event.date
+                }}<span v-if="event.cancelled"> · {{ t("garage.schedules.state.cancelled") }}</span>
+              </p>
+              <div v-if="canWrite" class="flex gap-1">
+                <Button variant="ghost" size="sm" @click="editContext(event)">{{ t("global.edit") }}</Button><Button
+                  variant="ghost"
+                  size="sm"
+                  @click="remove('events', event.id, event.revision, event.name)"
+                  >{{ t("global.delete") }}</Button
+                >
+              </div>
+            </li>
+          </ul>
+          <Button v-if="canWrite && !vehicle && !data?.projectionLimited" variant="outline" @click="editContext()">{{
+            t("garage.schedules.add_event")
+          }}</Button>
+          <ScheduleContextForm
+            v-if="contextDraft && canWrite"
+            v-model="contextDraft"
+            :contexts="data?.contexts ?? []"
+            :busy="busy"
+            @save="saveContext"
+            @cancel="closeEditors"
+          />
+        </details>
+        <details
+          v-if="!data?.projectionLimited || data.conditions.length"
+          class="space-y-2"
+          :open="!!conditionDraft || !!data?.projectionLimited"
         >
-          {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
-        </Button>
+          <summary class="cursor-pointer font-medium">{{ t("garage.schedules.conditions") }}</summary>
+          <ul class="divide-y text-sm">
+            <li
+              v-for="report in data?.conditions"
+              :key="report.id"
+              class="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <p>{{ report.signal }} · {{ report.date }} · {{ report.value }} {{ report.unit }}</p>
+              <div v-if="canWrite" class="flex gap-1">
+                <Button v-if="!data?.projectionLimited" variant="ghost" size="sm" @click="editCondition(report)">{{
+                  t("global.edit")
+                }}</Button><Button
+                  variant="ghost"
+                  size="sm"
+                  @click="remove('conditions', report.id, report.revision, report.signal)"
+                  >{{ t("global.delete") }}</Button
+                >
+              </div>
+            </li>
+          </ul>
+          <Button v-if="canWrite && !vehicle && !data?.projectionLimited" variant="outline" @click="editCondition()">{{
+            t("garage.schedules.add_condition")
+          }}</Button>
+          <ScheduleConditionForm
+            v-if="conditionDraft && canWrite"
+            v-model="conditionDraft"
+            :roles="roles"
+            :visits="history?.visits ?? []"
+            :busy="busy"
+            @save="saveCondition"
+            @cancel="closeEditors"
+          />
+          <template v-if="conditionDraft && canWrite">
+            <p v-if="historyLoading" role="status" class="text-sm text-muted-foreground">
+              {{ t("service_log.loading") }}
+            </p>
+            <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+            <Button
+              v-if="historyError || history?.nextVisit"
+              type="button"
+              variant="outline"
+              class="w-fit"
+              :disabled="loading || historyLoading"
+              @click="loadHistory()"
+            >
+              {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+            </Button>
+          </template>
+        </details>
       </template>
-    </details>
-  </section>
+      <slot name="setup" />
+    </component>
+  </div>
 </template>

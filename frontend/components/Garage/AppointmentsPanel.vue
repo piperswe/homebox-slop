@@ -7,9 +7,13 @@
     BookingTarget,
     GarageServiceOccurrenceKey,
     GarageServicePlanProgress,
+    MaintenanceEntryWithDetails,
     ServiceAppointmentUpdate,
     ServiceAppointmentView,
   } from "~/lib/api/types/data-contracts";
+  import { Badge } from "~/components/ui/badge";
+  import Markdown from "~/components/global/Markdown.vue";
+  import { dateOrEmpty } from "~/lib/overview/dates";
   import { maintenanceRecordLocation, serviceDateRange } from "~/lib/garage-schedules";
 
   const props = defineProps<{
@@ -20,6 +24,10 @@
     projectionLimited: boolean;
     roleNames: Record<string, string>;
     canWrite: boolean;
+    /** On the vehicle's Service tab, bookings are started from its menu and past ones are put away. */
+    vehicle?: boolean;
+    /** The maintenance log this tab shows, and when its load began. Bookings are also in it. */
+    log?: { startedAt: number; log: MaintenanceEntryWithDetails[] };
   }>();
   const { t } = useI18n();
   const api = useUserApi();
@@ -40,6 +48,8 @@
   const busy = ref(false);
   const error = ref("");
   const loadFailed = ref(false);
+  const nameField = ref<InstanceType<typeof Input>>();
+  const savedAt = shallowReactive(new Map<string, number>());
   const cancellationKeys = new Map<string, string>();
   let request: AbortController | undefined;
 
@@ -80,6 +90,38 @@
       target =>
         occupied.value.has(key(target)) || !candidates.value.some(status => key(status.occurrence) === key(target))
     )
+  );
+
+  // The bookings and the log are separate requests, so an older answer of one can arrive
+  // after a newer one of the other. A pending booking is shown only where they agree, or
+  // when it was saved here after the log was read. Otherwise the tab shows the log's entry.
+  const logged = computed(() => new Map(props.log?.log.map(entry => [entry.appointmentId, entry])));
+  function agrees(row: ServiceAppointmentView) {
+    if (!props.log || (savedAt.get(row.id) ?? -Infinity) > props.log.startedAt) return true;
+    const entry = logged.value.get(row.id);
+    return (
+      !!entry &&
+      !entry.serviceVisitId &&
+      entry.name === row.name &&
+      entry.description === row.notes &&
+      dateOrEmpty(entry.scheduledDate) === dateOrEmpty(row.scheduledDate)
+    );
+  }
+  const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && agrees(row)));
+  const pastRows = computed(() => rows.value.filter(row => row.state !== "pending"));
+  const groups = computed(() =>
+    props.vehicle
+      ? [
+          { past: false, rows: pendingRows.value },
+          { past: true, rows: pastRows.value },
+        ]
+      : [{ past: false, rows: rows.value }]
+  );
+  watch(
+    () => props.log,
+    () => {
+      if (rows.value.some(row => row.state === "pending" && !agrees(row))) void load();
+    }
   );
 
   async function load(cursor?: string) {
@@ -127,6 +169,20 @@
     error.value = "";
   }
 
+  const canBook = computed(() => props.canWrite && !props.projectionLimited && candidates.value.length > 0);
+  async function book() {
+    if (!canBook.value) return;
+    if (!draft.value || editId.value) edit();
+    await nextTick();
+    nameField.value?.element?.focus();
+  }
+  defineExpose({
+    book,
+    canBook,
+    /** Bookings that this panel shows, so that the tab does not repeat them. */
+    shown: computed(() => new Set([...pendingRows.value, ...pastRows.value].map(row => row.id))),
+  });
+
   function discardDraft() {
     draft.value = undefined;
     editId.value = undefined;
@@ -160,6 +216,7 @@
       if (!current.value) return;
       if (result.error) error.value = (result.data as { error?: string })?.error || t("garage.appointments.save_error");
       else {
+        savedAt.set(result.data.id, performance.now());
         rows.value = [result.data, ...rows.value.filter(row => row.id !== result.data.id)];
         discardDraft();
         await runPageRefresh();
@@ -237,13 +294,7 @@
   <section class="space-y-3 border-t pt-4" data-testid="service-appointments">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-semibold">{{ t("garage.appointments.title") }}</h3>
-      <Button
-        v-if="canWrite && !projectionLimited && candidates.length && !draft"
-        type="button"
-        size="sm"
-        variant="outline"
-        @click="edit()"
-      >
+      <Button v-if="canBook && !draft && !vehicle" type="button" size="sm" variant="outline" @click="edit()">
         {{ t("garage.appointments.book") }}
       </Button>
     </div>
@@ -261,7 +312,7 @@
       <fieldset :disabled="busy" class="space-y-3">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">
-            {{ t("service_log.title") }}<Input v-model="draft.name" required maxlength="255" />
+            {{ t("service_log.title") }}<Input ref="nameField" v-model="draft.name" required maxlength="255" />
           </label>
           <label class="grid gap-1 text-sm">
             {{ t("garage.appointments.scheduled_day") }}<Input v-model="draft.scheduledDate" type="date" required />
@@ -325,56 +376,76 @@
         </div>
       </fieldset>
     </form>
-    <p v-if="!loading && !loadFailed && !rows.length && !draft" class="text-sm text-muted-foreground">
-      {{ t("garage.appointments.empty") }}
+    <p
+      v-if="!loading && !loadFailed && !(vehicle ? pendingRows : rows).length && !draft"
+      class="text-sm text-muted-foreground"
+    >
+      {{ t(vehicle ? "garage.appointments.none_pending" : "garage.appointments.empty") }}
     </p>
-    <ul v-if="rows.length" class="divide-y">
-      <li v-for="row in rows" :key="row.id" class="space-y-2 py-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="break-words font-medium">{{ row.name }}</p>
-            <p class="text-sm text-muted-foreground">
-              <DateTime :date="row.scheduledDate" format="human" datetime-type="date" />
-              · {{ t(`garage.appointments.outcomes.${row.state}`) }}
-            </p>
-          </div>
-          <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
-            <Button v-if="!projectionLimited" as-child size="sm">
-              <NuxtLink :to="recordLocation('appointment', row.id)">
-                {{ t("maintenance.list.complete") }}
-              </NuxtLink>
-            </Button>
-            <Button
-              v-if="!projectionLimited"
-              type="button"
-              variant="outline"
-              size="sm"
-              :disabled="busy"
-              @click="edit(row)"
-            >
-              {{ t("garage.appointments.reschedule") }}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" :disabled="busy" @click="cancel(row)">
-              {{ t("garage.appointments.cancel_booking") }}
-            </Button>
-          </div>
-          <Button v-else-if="row.visitId" as-child size="sm" variant="outline">
-            <NuxtLink :to="recordLocation('visit', row.visitId)">
-              {{ t("service_log.details") }}
-            </NuxtLink>
-          </Button>
-        </div>
-        <ul class="list-inside list-disc text-sm">
-          <li v-for="target in row.targets" :key="target.id">
-            {{ [target.name, roleNames[target.target.roleId]].filter(Boolean).join(" · ") }}
-            <span v-if="target.outcome !== 'pending' || !target.available" class="text-muted-foreground">
-              ·
-              {{ t(`garage.appointments.outcomes.${target.outcome === "pending" ? "unavailable" : target.outcome}`) }}
-            </span>
+    <template v-for="group in groups" :key="String(group.past)">
+      <component :is="group.past ? 'details' : 'div'" v-if="group.rows.length">
+        <summary v-if="group.past" class="cursor-pointer text-sm font-medium">
+          {{ t("garage.appointments.past", { count: group.rows.length }) }}
+        </summary>
+        <ul class="divide-y">
+          <li v-for="row in group.rows" :key="row.id" class="space-y-2 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="break-words font-medium">
+                  {{ row.name }}
+                  <Badge
+                    v-if="vehicle && row.state === 'pending' && dateOrEmpty(row.scheduledDate) < today"
+                    variant="destructive"
+                    >{{ t("maintenance.urgency.overdue") }}</Badge
+                  >
+                </p>
+                <p class="text-sm text-muted-foreground">
+                  <DateTime :date="row.scheduledDate" format="human" datetime-type="date" />
+                  · {{ t(`garage.appointments.outcomes.${row.state}`) }}
+                </p>
+              </div>
+              <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
+                <Button v-if="!projectionLimited" as-child size="sm">
+                  <NuxtLink :to="recordLocation('appointment', row.id)">
+                    {{ t("maintenance.list.complete") }}
+                  </NuxtLink>
+                </Button>
+                <Button
+                  v-if="!projectionLimited"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :disabled="busy"
+                  @click="edit(row)"
+                >
+                  {{ t("garage.appointments.reschedule") }}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" :disabled="busy" @click="cancel(row)">
+                  {{ t("garage.appointments.cancel_booking") }}
+                </Button>
+              </div>
+              <Button v-else-if="row.visitId" as-child size="sm" variant="outline">
+                <NuxtLink :to="recordLocation('visit', row.visitId)">
+                  {{ t("service_log.details") }}
+                </NuxtLink>
+              </Button>
+            </div>
+            <Markdown v-if="vehicle && row.notes" :source="row.notes" />
+            <ul class="list-inside list-disc text-sm">
+              <li v-for="target in row.targets" :key="target.id">
+                {{ [target.name, roleNames[target.target.roleId]].filter(Boolean).join(" · ") }}
+                <span v-if="target.outcome !== 'pending' || !target.available" class="text-muted-foreground">
+                  ·
+                  {{
+                    t(`garage.appointments.outcomes.${target.outcome === "pending" ? "unavailable" : target.outcome}`)
+                  }}
+                </span>
+              </li>
+            </ul>
           </li>
         </ul>
-      </li>
-    </ul>
+      </component>
+    </template>
     <Button v-if="nextCursor" type="button" variant="outline" size="sm" :disabled="loading" @click="load(nextCursor)">
       {{ t("service_log.more") }}
     </Button>
