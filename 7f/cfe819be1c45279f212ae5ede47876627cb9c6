@@ -1,0 +1,91 @@
+docs/public/api/openapi-3.0.json
+  s_f19f89708ec44f::t_248616fab89ec6 927-1037,26166-26263
+docs/public/api/swagger-2.0.yaml
+  s_f19f89708ec44f::t_248616fab89ec6 6469-6539,14677-14737
+backend/internal/data/migrations/enrich_settings_test.go
+  s_f19f89708ec44f::t_9d265b1383c6dc 1-20,24,26,34-144
+  s_f19f89708ec44f::t_d3011ef0594c0d 21-23,25,27-33
+backend/app/api/static/docs/openapi-3.json
+  s_f19f89708ec44f::t_248616fab89ec6 927-1037,26166-26263
+docs/public/api/swagger-2.0.json
+  s_f19f89708ec44f::t_248616fab89ec6 897-988,24752-24849
+frontend/lib/api/classes/enrich.ts
+  s_f19f89708ec44f::t_7df7e96e714f4c 1-24
+frontend/lib/api/user.ts
+  s_f19f89708ec44f::t_7df7e96e714f4c 21,44,78
+backend/internal/data/migrations/postgres/20261231000047_enrich_settings.sql
+  s_f19f89708ec44f::t_227bcc679ba34b 1-27
+backend/app/api/enrich_settings_test.go
+  s_f19f89708ec44f::t_62836ed37227e5 1-166
+frontend/pages/collection/index/ai.vue
+  s_f19f89708ec44f::t_8dff91c3b3c42f 11,556
+backend/app/api/static/docs/docs.go
+  s_f19f89708ec44f::t_248616fab89ec6 900-991,24755-24852
+docs/public/api/openapi-3.0.yaml
+  s_f19f89708ec44f::t_248616fab89ec6 544-612,16623-16693
+backend/internal/core/services/service_enrich_archive_test.go
+  s_f19f89708ec44f::t_b5d71e2d0d1e32 17
+  s_f19f89708ec44f::t_bcea973beb0c12 1-16,18-61
+backend/app/api/routes.go
+  s_f19f89708ec44f::t_c9a4cb312f57e2 217-221
+backend/internal/data/repo/repo_enrich_settings_test.go
+  s_f19f89708ec44f::t_f2c6276cc9c50a 1-21,24-26,33-61,63-149,151-179,181-240,242-251,253-300,302-304,306-307,309-329,331-433
+  s_f19f89708ec44f::t_1cb505835b4515 23,27-32,150,180,241,252,301,305,308,330
+  s_f19f89708ec44f::t_7b4aac78b252e4 22,62
+backend/app/api/static/docs/openapi-3.yaml
+  s_f19f89708ec44f::t_248616fab89ec6 544-612,16623-16693
+backend/internal/data/repo/repo_enrich_settings.go
+  s_f19f89708ec44f::t_248616fab89ec6 54
+  s_f19f89708ec44f::t_b73f73c0a8745e 1-53,55-394
+backend/internal/data/migrations/sqlite3/20261231000047_enrich_settings.sql
+  s_f19f89708ec44f::t_227bcc679ba34b 1-27
+backend/app/api/static/docs/swagger.json
+  s_f19f89708ec44f::t_248616fab89ec6 897-988,24752-24849
+backend/app/api/handlers/v1/v1_ctrl_enrich.go
+  s_f19f89708ec44f::t_c9a4cb312f57e2 1-71,73-112
+  s_f19f89708ec44f::t_248616fab89ec6 72
+backend/app/api/static/docs/swagger.yaml
+  s_f19f89708ec44f::t_248616fab89ec6 6469-6539,14677-14737
+frontend/test/e2e/enrichment-limits.browser.spec.ts
+  s_f19f89708ec44f::t_e7b1a7d7d2beda 1,6
+  s_f19f89708ec44f::t_ffc9ca1c2f884d 2-5,7-9,13-102
+  s_f19f89708ec44f::t_b79b9ad76fffe6 10-12
+frontend/locales/en.json
+  s_f19f89708ec44f::t_70ec5db09cc13f 1554-1574
+frontend/components/Enrich/LimitsCard.vue
+  s_f19f89708ec44f::t_ab55a1763a032d 1-169
+backend/internal/data/ent/enrichsecret/enrichsecret.go
+  s_f19f89708ec44f::t_857210d043e41f 1-126
+backend/internal/data/ent/enrichsecret/where.go
+  s_f19f89708ec44f::t_fcc2530a6dd0be 1-370
+backend/internal/data/ent/enrichsettings/enrichsettings.go
+  s_f19f89708ec44f::t_db942df7b63211 1-131
+backend/internal/data/ent/enrichsettings/where.go
+  s_f19f89708ec44f::t_0badd8f2e7f561 1-370
+backend/internal/data/ent/hook/hook.go
+  s_f19f89708ec44f::t_17931cbae3555e 384-407
+backend/internal/data/ent/migrate/schema.go
+  s_f19f89708ec44f::t_90bfc218fa8857 1703-1764,6179-6180,6362-6369
+backend/internal/data/ent/predicate/predicate.go
+  s_f19f89708ec44f::t_823dc7bd3c1bcc 102-107
+backend/internal/data/ent/runtime/runtime.go
+  s_f19f89708ec44f::t_16c09cd1fc7164 39-40,1090-1165
+backend/internal/data/ent/schema/enrich.go
+  s_f19f89708ec44f::t_15bf57e0c6b871 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fcfe819be1c45279f212ae5ede47876627cb9c6",
+  "prompts": {},
+  "sessions": {
+    "s_f19f89708ec44f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "709e8928-93f8-4070-8cff-972fdf934bd8",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
