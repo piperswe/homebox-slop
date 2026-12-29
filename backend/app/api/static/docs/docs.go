@@ -15285,6 +15285,10 @@ const docTemplate = `{
                 "unknownCostRequests": {
                     "type": "integer"
                 },
+                "unpublished": {
+                    "description": "Unpublished counts the differences between the saved draft and the\npublished settings. It words the status line and gates nothing.",
+                    "type": "integer"
+                },
                 "warning": {
                     "type": "boolean"
                 }
@@ -15440,6 +15444,29 @@ const docTemplate = `{
                             "$ref": "#/definitions/ai.Rates"
                         }
                     ]
+                }
+            }
+        },
+        "ai.Change": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "section": {
+                    "type": "string"
                 }
             }
         },
@@ -15774,6 +15801,13 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "changes": {
+                    "description": "Changes compares the target with the published revision From. To is the\nrevision a publication would create. RollbackRevision is the revision\nwhose settings a rollback restores.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ai.Change"
+                    }
+                },
                 "digest": {
                     "type": "string"
                 },
@@ -15789,6 +15823,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/ai.Flow"
                     }
                 },
+                "from": {
+                    "type": "integer"
+                },
                 "purge": {
                     "type": "array",
                     "items": {
@@ -15803,6 +15840,12 @@ const docTemplate = `{
                 },
                 "rollback": {
                     "type": "boolean"
+                },
+                "rollbackRevision": {
+                    "type": "integer"
+                },
+                "to": {
+                    "type": "integer"
                 },
                 "version": {
                     "type": "integer"

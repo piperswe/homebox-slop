@@ -110,8 +110,11 @@ func (g Target) destination() string {
 var numericHost = regexp.MustCompile("(?i)^(0x[0-9a-f]+|[0-9]+)([.](0x[0-9a-f]+|[0-9]+))*[.]?$")
 
 func (p Options) target(gid uuid.UUID, c Connection) (Target, error) {
-	if gid == uuid.Nil || c.Local && !p.Local {
+	if gid == uuid.Nil {
 		return Target{}, ErrPolicy
+	}
+	if c.Local && !p.Local {
+		return Target{}, problem(ErrPolicy, "connection.local_unavailable", "local")
 	}
 	for _, g := range p.TestTargets {
 		if g.ID == c.Provider {
@@ -124,27 +127,31 @@ func (p Options) target(gid uuid.UUID, c Connection) (Target, error) {
 	if c.Local {
 		g.Networks = []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7", "127.0.0.0/8", "::1/128"}
 	}
-	if !g.validEndpoint() || (g.Source != sourceSecret && g.Source != sourceKeyless) || len(c.Prices) > 500 {
-		return Target{}, ErrInvalid
+	if !g.validEndpoint() || (g.Source != sourceSecret && g.Source != sourceKeyless) {
+		return Target{}, endpointProblem(g, c.Local)
+	}
+	invalidPrice := problem(ErrInvalid, "connection.price", "prices")
+	if len(c.Prices) > 500 {
+		return Target{}, invalidPrice
 	}
 	for model, price := range c.Prices {
 		// Catalog listing has no model. The empty key cannot collide with
 		// a profile, which always requires a nonempty model ID.
 		if model == "" {
 			if price.Request == nil || price.InputPerMillion != nil || price.OutputPerMillion != nil {
-				return Target{}, ErrInvalid
+				return Target{}, invalidPrice
 			}
 		} else if !validName(model) {
-			return Target{}, ErrInvalid
+			return Target{}, invalidPrice
 		}
 		for _, n := range []*int64{price.Request, price.InputPerMillion, price.OutputPerMillion} {
 			if n != nil && (*n < 0 || *n > 1000000000) {
-				return Target{}, ErrInvalid
+				return Target{}, invalidPrice
 			}
 		}
 	}
 	if !validHost(g.Endpoint, c.Local) {
-		return Target{}, ErrInvalid
+		return Target{}, endpointProblem(g, c.Local)
 	}
 	return g, nil
 }

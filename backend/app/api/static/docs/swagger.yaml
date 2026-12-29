@@ -41,6 +41,11 @@ definitions:
         $ref: '#/definitions/ai.State'
       unknownCostRequests:
         type: integer
+      unpublished:
+        description: |-
+          Unpublished counts the differences between the saved draft and the
+          published settings. It words the status line and gates nothing.
+        type: integer
       warning:
         type: boolean
     type: object
@@ -144,6 +149,21 @@ definitions:
         - $ref: '#/definitions/ai.Rates'
         description: Price is what the provider's catalog lists, if it lists a usable
           one.
+    type: object
+  ai.Change:
+    properties:
+      fields:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      section:
+        type: string
     type: object
   ai.Connection:
     properties:
@@ -368,6 +388,14 @@ definitions:
         items:
           type: string
         type: array
+      changes:
+        description: |-
+          Changes compares the target with the published revision From. To is the
+          revision a publication would create. RollbackRevision is the revision
+          whose settings a rollback restores.
+        items:
+          $ref: '#/definitions/ai.Change'
+        type: array
       digest:
         type: string
       disabled:
@@ -378,6 +406,8 @@ definitions:
         items:
           $ref: '#/definitions/ai.Flow'
         type: array
+      from:
+        type: integer
       purge:
         items:
           type: string
@@ -388,6 +418,10 @@ definitions:
         type: array
       rollback:
         type: boolean
+      rollbackRevision:
+        type: integer
+      to:
+        type: integer
       version:
         type: integer
     type: object

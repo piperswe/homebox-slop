@@ -3,6 +3,8 @@ package ai
 import (
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -42,25 +44,49 @@ func requirement(feature string) (Requirement, bool) {
 func (p Options) validateProfiles(gid uuid.UUID, s Settings) error {
 	ids := map[string]bool{}
 	for i, profile := range s.Profiles {
-		if ids[profile.ID] || !identifier.MatchString(profile.ID) || !validName(profile.Name) {
-			return fmt.Errorf("profiles[%d].id: %w", i, ErrInvalid)
+		path := fmt.Sprintf("profiles[%d]", i)
+		if !identifier.MatchString(profile.ID) {
+			return fmt.Errorf("%s.id: %w", path, ErrInvalid)
+		}
+		if ids[profile.ID] {
+			return at(path, problem(ErrInvalid, "profile.id", "id"))
+		}
+		if !validName(profile.Name) {
+			return at(path, problem(ErrInvalid, "profile.name", "name"))
 		}
 		ids[profile.ID] = true
 		c, ok := s.connection(profile.Connection)
 		if !ok {
-			return fmt.Errorf("profiles[%d].connection: %w", i, ErrMissing)
+			return at(path, problem(ErrMissing, "profile.connection", "connection"))
 		}
 		g, err := p.target(gid, c)
-		if err != nil || !c.permits(profile.Model) {
-			return fmt.Errorf("profiles[%d].model: %w", i, ErrPolicy)
+		if err != nil {
+			return fmt.Errorf("%s.model: %w", path, ErrPolicy)
+		}
+		if strings.TrimSpace(profile.Model) == "" {
+			return at(path, problem(ErrPolicy, "profile.model", "model"))
+		}
+		if !c.permits(profile.Model) {
+			return at(path, problem(ErrPolicy, "profile.model_not_allowed", "model"))
 		}
 		if err := validateOptions(profile, g); err != nil {
-			return fmt.Errorf("profiles[%d].options: %w", i, err)
+			return at(path, err)
 		}
 	}
-	for feature, a := range s.Assignments {
-		if err := p.validateAssignment(gid, s, feature, a); err != nil {
-			return fmt.Errorf("assignment: %w", err)
+	// Report in a fixed order. Map iteration would name a different
+	// assignment on each attempt.
+	for _, r := range Requirements() {
+		a, ok := s.Assignments[r.Feature]
+		if !ok {
+			continue
+		}
+		if err := p.validateAssignment(gid, s, r.Feature, a); err != nil {
+			return at("assignments."+r.Feature, err)
+		}
+	}
+	for feature := range s.Assignments {
+		if _, ok := requirement(feature); !ok {
+			return problem(ErrInvalid, "assignment.unknown_feature", "")
 		}
 	}
 	return nil
@@ -69,17 +95,20 @@ func (p Options) validateProfiles(gid uuid.UUID, s Settings) error {
 func validateOptions(p Profile, g Target) error {
 	c := contracts[g.Provider]
 	if !slices.Contains(c.operations, p.Operation) || p.Operation == opList || !c.supports(p) {
-		return ErrPolicy
+		return problem(ErrPolicy, "profile.operation", "operation")
 	}
-	if len(p.ModelRevision) > 256 || p.Daily < 0 || p.Daily > 10000000 {
-		return ErrInvalid
+	if len(p.ModelRevision) > 256 {
+		return problem(ErrInvalid, "profile.too_long", "modelRevision", "option", "modelRevision", "max", "256")
+	}
+	if p.Daily < 0 || p.Daily > 10000000 {
+		return option("profile.range", "daily", 0, 10000000)
 	}
 	if p.Format != "" && !slices.Contains(c.formats[p.Operation], p.Format) {
-		return ErrInvalid
+		return problem(ErrInvalid, "profile.format", "format")
 	}
 	// This dialect has no field for a task.
 	if c.dialects[variant(p.Operation, p.Format)] == dialectInput && p.QueryTask+p.DocumentTask != "" {
-		return ErrInvalid
+		return problem(ErrInvalid, "profile.unknown_option", "queryTask")
 	}
 	// Require that every submitted option is meaningful for this transport.
 	clean := Profile{ID: p.ID, Name: p.Name, Connection: p.Connection, Model: p.Model, ModelRevision: p.ModelRevision, Operation: p.Operation, Daily: p.Daily, Format: p.Format}
@@ -87,7 +116,7 @@ func validateOptions(p Profile, g Target) error {
 		return err
 	}
 	if clean != p {
-		return ErrInvalid
+		return problem(ErrInvalid, "profile.unknown_option", "")
 	}
 	return nil
 }
@@ -95,52 +124,76 @@ func validateOptions(p Profile, g Target) error {
 func copyOptions(dst *Profile, p Profile) error {
 	switch p.Operation {
 	case opEmbed:
-		if p.BatchSize < 1 || p.BatchSize > 128 || len(p.QueryPrefix) > 1024 || len(p.QueryTask) > 128 || len(p.DocumentTask) > 128 {
-			return ErrInvalid
+		if p.BatchSize < 1 || p.BatchSize > 128 {
+			return option("profile.range", "batchSize", 1, 128)
 		}
-		if p.Dimensions < 1 || p.Dimensions > 16384 || p.Truncate < 0 || p.Truncate > p.Dimensions {
-			return ErrInvalid
+		for _, text := range []struct {
+			name  string
+			value string
+			limit int
+		}{{"queryPrefix", p.QueryPrefix, 1024}, {"queryTask", p.QueryTask, 128}, {"documentTask", p.DocumentTask, 128}} {
+			if len(text.value) > text.limit {
+				return problem(ErrInvalid, "profile.too_long", text.name, "option", text.name, "max", strconv.Itoa(text.limit))
+			}
+		}
+		if p.Dimensions < 1 || p.Dimensions > 16384 {
+			return option("profile.range", "dimensions", 1, 16384)
+		}
+		if p.Truncate < 0 || p.Truncate > p.Dimensions {
+			return option("profile.range", "truncate", 0, p.Dimensions)
 		}
 		if p.Threshold < 0 || p.Threshold > 1 {
-			return ErrInvalid
+			return option("profile.range", "threshold", 0, 1)
 		}
 		dst.OmitDimensions, dst.Threshold = p.OmitDimensions, p.Threshold
 		dst.Dimensions, dst.BatchSize, dst.QueryPrefix = p.Dimensions, p.BatchSize, p.QueryPrefix
 		dst.QueryTask, dst.DocumentTask, dst.Normalize, dst.Truncate = p.QueryTask, p.DocumentTask, p.Normalize, p.Truncate
 	case opImage:
-		if p.Dimensions < 1 || p.Dimensions > 16384 || p.Joint && !p.CrossModal {
-			return ErrInvalid
+		if p.Dimensions < 1 || p.Dimensions > 16384 {
+			return option("profile.range", "dimensions", 1, 16384)
+		}
+		if p.Joint && !p.CrossModal {
+			return problem(ErrInvalid, "profile.joint", "joint")
 		}
 		dst.Dimensions, dst.CrossModal, dst.Joint = p.Dimensions, p.CrossModal, p.Joint
 	case opRegions:
 		if p.Regions < 1 || p.Regions > 8 {
-			return ErrInvalid
+			return option("profile.range", "regions", 1, 8)
 		}
 		dst.Regions = p.Regions
 	case opRerank:
-		if p.Candidates < 1 || p.Candidates > 100 || p.Threshold < 0 || p.Threshold > 1 {
-			return ErrInvalid
+		if p.Candidates < 1 || p.Candidates > 100 {
+			return option("profile.range", "candidates", 1, 100)
+		}
+		if p.Threshold < 0 || p.Threshold > 1 {
+			return option("profile.range", "threshold", 0, 1)
 		}
 		dst.Candidates, dst.Threshold = p.Candidates, p.Threshold
 	case opDecisions:
 		if p.Daily > 1000 {
-			return ErrInvalid
+			return option("profile.range", "daily", 0, 1000)
 		}
 		dst.Vision, dst.ReviewSelected = p.Vision, p.ReviewSelected
 	case opChat, opResponses:
 		return generationOptions(dst, p)
 	default:
-		return ErrInvalid
+		return problem(ErrInvalid, "profile.operation", "operation")
 	}
 	return nil
 }
 
 func generationOptions(dst *Profile, p Profile) error {
-	if p.OutputLimit < 1 || p.OutputLimit > 16384 || p.Temperature != nil && (*p.Temperature < 0 || *p.Temperature > 2) {
-		return ErrInvalid
+	if p.OutputLimit < 1 || p.OutputLimit > 16384 {
+		return option("profile.range", "outputLimit", 1, 16384)
 	}
-	if !slices.Contains([]string{"", "low", "medium", "high"}, p.Reasoning) || !slices.Contains([]string{"json_schema", "json_object"}, p.OutputMode) {
-		return ErrInvalid
+	if p.Temperature != nil && (*p.Temperature < 0 || *p.Temperature > 2) {
+		return option("profile.range", "temperature", 0, 2)
+	}
+	if !slices.Contains([]string{"", "low", "medium", "high"}, p.Reasoning) {
+		return problem(ErrInvalid, "profile.reasoning", "reasoning")
+	}
+	if !slices.Contains([]string{"json_schema", "json_object"}, p.OutputMode) {
+		return problem(ErrInvalid, "profile.output_mode", "outputMode")
 	}
 	dst.OutputLimit, dst.Temperature, dst.Reasoning, dst.OutputMode = p.OutputLimit, p.Temperature, p.Reasoning, p.OutputMode
 	return nil
@@ -154,15 +207,15 @@ func (p Options) validateAssignment(gid uuid.UUID, s Settings, feature string, a
 	switch a.Mode {
 	case ModeDisabled:
 		if a.Profile != "" || len(a.Alternatives) > 0 || len(a.Data) > 0 {
-			return ErrInvalid
+			return problem(ErrInvalid, "assignment.disabled_data", "mode")
 		}
 		return nil
 	case ModeAssigned:
 		if len(a.Alternatives) > 16 || len(a.Alternatives) > 0 && feature != FeatureInvoice && feature != FeatureOdometer {
-			return ErrInvalid
+			return problem(ErrInvalid, "assignment.alternatives", "alternatives")
 		}
 	default:
-		return ErrInvalid
+		return problem(ErrInvalid, "assignment.mode", "mode")
 	}
 	// Garage selects by model ID. Distinct connections must not make
 	// the same submitted choice resolve to two different recipients.
@@ -170,8 +223,14 @@ func (p Options) validateAssignment(gid uuid.UUID, s Settings, feature string, a
 	seen := map[string]bool{}
 	for _, id := range append([]string{a.Profile}, a.Alternatives...) {
 		profile, ok := s.profile(id)
-		if !ok || seen[id] || models[profile.Model] || !slices.Contains(r.Operations, profile.Operation) {
-			return ErrInvalid
+		if !ok {
+			return problem(ErrInvalid, "assignment.profile", "profile")
+		}
+		if seen[id] || models[profile.Model] {
+			return problem(ErrInvalid, "assignment.duplicate_model", "alternatives")
+		}
+		if !slices.Contains(r.Operations, profile.Operation) {
+			return problem(ErrInvalid, "assignment.operation", "profile")
 		}
 		seen[id] = true
 		models[profile.Model] = true
@@ -181,11 +240,11 @@ func (p Options) validateAssignment(gid uuid.UUID, s Settings, feature string, a
 		}
 		g, err := p.target(gid, c)
 		if err != nil || !slices.Contains(g.Features, feature) {
-			return ErrPolicy
+			return problem(ErrPolicy, "assignment.provider", "profile")
 		}
 		for _, field := range a.Data {
 			if !slices.Contains(g.Data, field) || !slices.Contains(r.Data, field) {
-				return ErrPolicy
+				return problem(ErrPolicy, "assignment.data", "data")
 			}
 		}
 	}

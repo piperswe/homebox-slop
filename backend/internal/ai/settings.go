@@ -118,48 +118,67 @@ func (c Connection) permits(model string) bool {
 }
 
 func validateConnection(c Connection, g Target) error {
-	if !identifier.MatchString(c.ID) || !validName(c.Name) || c.CredentialVersion < 0 {
+	if !identifier.MatchString(c.ID) || c.CredentialVersion < 0 {
 		return ErrInvalid
 	}
-	if c.Timeout < 1 || c.Timeout > g.Timeout || c.Attempts < 1 || c.Attempts > g.Attempts || c.Concurrency < 1 || c.Concurrency > g.Concurrency {
-		return ErrPolicy
+	if !validName(c.Name) {
+		return problem(ErrInvalid, "connection.name", "name")
+	}
+	if c.Timeout < 1 || c.Timeout > g.Timeout {
+		return outside(ErrPolicy, "connection.timeout", "timeout", 1, g.Timeout)
+	}
+	if c.Attempts < 1 || c.Attempts > g.Attempts {
+		return outside(ErrPolicy, "connection.attempts", "attempts", 1, g.Attempts)
+	}
+	if c.Concurrency < 1 || c.Concurrency > g.Concurrency {
+		return outside(ErrPolicy, "connection.concurrency", "concurrency", 1, g.Concurrency)
 	}
 	if len(c.Allow) > 500 || len(c.Deny) > 500 {
-		return ErrInvalid
+		return problem(ErrInvalid, "connection.models", "allow")
 	}
 	for _, id := range c.Allow {
 		if !c.permits(id) {
-			return ErrPolicy
+			return problem(ErrPolicy, "connection.models", "allow")
 		}
 	}
 	for _, id := range c.Deny {
 		if !validName(id) {
-			return ErrInvalid
+			return problem(ErrInvalid, "connection.models", "deny")
 		}
 	}
 	return nil
 }
 
 func (p Options) validateConnections(gid uuid.UUID, s, prior Settings) error {
-	if len(s.Connections) > 64 || len(s.Profiles) > 128 || s.MonthlyMicros < 0 || s.WarningMicros < 0 {
-		return ErrInvalid
+	if len(s.Connections) > 64 || len(s.Profiles) > 128 {
+		return problem(ErrInvalid, "settings.too_many", "")
+	}
+	if s.MonthlyMicros < 0 {
+		return problem(ErrInvalid, "limits.negative", "monthlyMicros")
+	}
+	if s.WarningMicros < 0 {
+		return problem(ErrInvalid, "limits.negative", "warningMicros")
+	}
+	if s.MonthlyMicros > 0 && s.WarningMicros > s.MonthlyMicros {
+		return problem(ErrInvalid, "limits.warning_above_cap", "warningMicros")
 	}
 	seen := map[string]bool{}
 	for i, c := range s.Connections {
+		path := fmt.Sprintf("connections[%d]", i)
 		g, err := p.target(gid, c)
 		if err != nil {
-			return err
+			return at(path, err)
 		}
 		if seen[c.ID] {
-			return fmt.Errorf("connections[%d].id: %w", i, ErrInvalid)
+			return at(path, problem(ErrInvalid, "connection.id", "id"))
 		}
 		seen[c.ID] = true
 		if err := validateConnection(c, g); err != nil {
-			return fmt.Errorf("connections[%d]: %w", i, err)
+			return at(path, err)
 		}
 		prev, exists := prior.connection(c.ID)
 		if exists && !prev.sameDestination(c) {
-			return ErrConflict
+			return at(path, problem(ErrConflict, "connection.destination_locked", "endpoint"))
 		}
 		if c.CredentialVersion != prev.CredentialVersion {
 			return ErrConflict
