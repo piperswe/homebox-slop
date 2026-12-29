@@ -62,7 +62,11 @@ Collection owners can opt in to local, read-only [Garage adapters](../garage-ada
 
 ## Record a service visit
 
-Use **Log service visit** in the vehicle’s **Service** tab or the item's Maintenance tab. Quick mode records an exact completed date and the known cost. Detailed mode adds a shop or DIY provider, invoice number, counter reading, evidence and ordered operations. Browse providers, component roles and custom operations from **Providers, roles and operations**. A role identifies a position on one item, such as a rear hub or a front brake. Select the role when you want the service to apply to that position.
+A vehicle’s **Service** tab has three sections. **Upcoming** holds tasks, appointments and the status of the service plans. **Service history** lists all completed work in one list, newest first. **Setup** is closed until you open it, and holds plans, rules, events, condition reports, providers and operations. **Add** starts any of these records, with a line that says what each one is for.
+
+A label on each record in the history says how it is known: a **Confirmed visit**, **Verified**, **Reported** or **Uncertain evidence**, or a **Completed task** without service details. Approximate dates are shown as they were recorded, and records with an unknown date come last. The totals cover the records listed. The total cost adds only known costs that the current owner paid, and the monthly average appears when there are such costs in at least three months.
+
+Use **Add → Log service visit** in the vehicle’s **Service** tab, or **Log service visit** in another item's Maintenance tab. Quick mode records an exact completed date and the known cost. Detailed mode adds a shop or DIY provider, invoice number, counter reading, evidence and ordered operations. Browse providers, component roles and custom operations from **Providers, roles and operations**, which is in **Setup** on a vehicle. A role identifies a position on one item, such as a rear hub or a front brake. Select the role when you want the service to apply to that position.
 
 Schedule rules can track separate PDK gearbox and clutch oil services, full factory intermediate and major inspections, and BMW Inspection I and II. Log the specific operation to complete its rule. The bundled 2015 Macan PDK rules still use the generic transmission-fluid exchange operation because the catalog source does not identify the oil circuit. A generic rule continues to require its own operation even when specific PDK records exist.
 
@@ -90,7 +94,7 @@ For a shared invoice, enter one paid total and one allocation per item. The allo
 
 Use **Invoice details** for shared receipt notes and printed reference amounts. Include each billed charge or adjustment in the appropriate vehicle allocation. The paid total remains the amount used to reconcile the allocations.
 
-Use **Add historical evidence** for a service book, receipt or recollection with an incomplete date. Record the reported precision, source, confidence and payer. Leave unreported readings and costs empty. A reported reading is kept with the evidence, separately from the confirmed meter series. When you establish the exact date, reconcile the event to a visit. It appears once in the timeline and preserves its source and payer. Undo reconciliation to return the original lines to the historical event.
+Use **Add historical evidence** for a service book, receipt or recollection with an incomplete date. Record the reported precision, source, confidence and payer. Leave unreported readings and costs empty. A reported reading is kept with the evidence, separately from the confirmed meter series. When you establish the exact date, reconcile the event to a visit. It appears once in the history, as a visit that links to the evidence it came from, and preserves its source and payer. Undo reconciliation to return the original lines to the historical event.
 
 Changes to the configured decimal places for a currency apply when you first price a record. Existing priced visits, historical records, and invoices retain their original precision for display and editing.
 
@@ -98,7 +102,7 @@ The original Maintenance editor supports plain entries. Use **Add service detail
 
 ### Service plans and events
 
-Open **Service plans and events** in the vehicle’s **Service** tab or an item's Maintenance tab. Manufacturer, preventive, and track plans can run at the same time. Choose the exact operation and equipment role, enter the interval and its source, preview the result, and confirm the rule. A service operation can satisfy multiple plans. Each plan keeps its own snooze and skip decisions. The status shows confirmed deadlines and measurements alongside separately labeled projections and missing history.
+Use **Add → Add plan** in the vehicle’s **Service** tab and find the saved plans in **Setup**, or open **Service plans and events** in another item's Maintenance tab. Manufacturer, preventive, and track plans can run at the same time. Choose the exact operation and equipment role, enter the interval and its source, preview the result, and confirm the rule. A service operation can satisfy multiple plans. Each plan keeps its own snooze and skip decisions. The status shows confirmed deadlines and measurements alongside separately labeled projections and missing history.
 
 Use track occurrences for preparation, session checks, and follow-up. Link qualifying recorded service to the corresponding checklist task. Seasonal storage can suppress riding prompts while calendar intervals continue. Upcoming service also appears in global Maintenance alongside the separate lists of recorded work and appointments.
 
@@ -184,7 +188,7 @@ The attachment export pins migration `20261231000001` and blob claims migration 
 
 ## Select catalog recommendations
 
-Open **Service plans → Maintenance catalog → Find recommendations**. Homebox matches the item’s make and model with the profile’s original market, model year or exact generation, and any configurations listed by the source. Choose the operating conditions and confirm requested build details from the vehicle or its records. An unknown field or an incompatible configuration leaves the recommendation unavailable. A sourced identity can still be used with a manual plan.
+Use **Add → Find recommendations** in the vehicle’s **Service** tab, or **Service plans → Maintenance catalog → Find recommendations** in another item's Maintenance tab. Homebox matches the item’s make and model with the profile’s original market, model year or exact generation, and any configurations listed by the source. Choose the operating conditions and confirm requested build details from the vehicle or its records. An unknown field or an incompatible configuration leaves the recommendation unavailable. A sourced identity can still be used with a manual plan.
 
 For a part-specific recommendation, use the role for the task and confirm the current model on the assembly’s own role. For example, fork lower-leg work and the fitted suspension fork have separate roles at the front position. A recorded replacement of the observed assembly prompts reconfirmation. A whole-item replacement can require confirmation at several positions. Confirm each fitted model separately. A confirmation can account for all logged replacements that cover that position on the same day. The factory build citation helps identify equipment and remains separate from the owner’s observation.
 
