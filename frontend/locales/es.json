@@ -1,1038 +1,1047 @@
 {
-    "collection": {
-        "copy_invite": "Copiar Link de Invitación",
-        "create_invite": "Crear Invitación",
-        "delete_collection": "Eliminar Colección",
-        "delete_confirm": "¿Seguro que deseas eliminar esta colección? Esta acción no se puede deshacer.",
-        "deleted_collection": "Colección eliminada.",
-        "expires_at": "Expira",
-        "invite_token": "Token",
-        "invite_token_hidden": "Ya no es visible",
-        "invite_token_warning": "Los tokens de invitación solo se muestran una vez. Copia el enlace ahora; no podrás volver a ver este token después de salir o actualizar esta página.",
-        "invites": "Invitaciones",
-        "invites_delete_confirm": "¿Seguro que quieres eliminar esta invitación?",
-        "leave_collection": "Abandonar Colección",
-        "leave_confirm": "¿Seguro que quieres abandonar esta colección?",
-        "left_collection": "Has abandonado la colección.",
-        "manage_collection": "Gestionar Colección",
-        "members": {
-            "cannot_remove_last": "No puedes eliminar al último miembro.",
-            "email": "Correo electrónico",
-            "empty": "Todavía no hay miembros en esta colección.",
-            "member": "Miembro",
-            "name": "Nombre",
-            "owner": "Propietario",
-            "remove_confirm": "¿Seguro que quieres eliminar a este miembro?",
-            "removed": "Miembro eliminado",
-            "role": "Rol"
-        },
-        "no_collections": {
-            "create": "Crear una nueva colección",
-            "join": "Unirse a una colección existente",
-            "message": "Parece que no formas parte de ninguna colección. Crea una nueva colección para tus cosas o únete a una a la que te hayan invitado.",
-            "title": "No Se Han Encontrado Colecciones"
-        },
-        "no_invites": "Sin invitaciones",
-        "remaining_uses": "Usos restantes",
-        "tabs": {
-            "entity_types": "Tipos de Entidad",
-            "invites": "Invitaciones",
-            "members": "Miembros",
-            "notifiers": "Notificadores",
-            "settings": "Ajustes",
-            "tools": "Herramientas"
-        },
-        "uses": "Usos"
+  "collection": {
+    "copy_invite": "Copiar Link de Invitación",
+    "create_invite": "Crear Invitación",
+    "delete_collection": "Eliminar Colección",
+    "delete_confirm": "¿Seguro que deseas eliminar esta colección? Esta acción no se puede deshacer.",
+    "deleted_collection": "Colección eliminada.",
+    "expires_at": "Expira",
+    "invite_token": "Token",
+    "invite_token_hidden": "Ya no es visible",
+    "invite_token_warning": "Los tokens de invitación solo se muestran una vez. Copia el enlace ahora; no podrás volver a ver este token después de salir o actualizar esta página.",
+    "invites": "Invitaciones",
+    "invites_delete_confirm": "¿Seguro que quieres eliminar esta invitación?",
+    "leave_collection": "Abandonar Colección",
+    "leave_confirm": "¿Seguro que quieres abandonar esta colección?",
+    "left_collection": "Has abandonado la colección.",
+    "manage_collection": "Gestionar Colección",
+    "members": {
+      "cannot_remove_last": "No puedes eliminar al último miembro.",
+      "email": "Correo electrónico",
+      "empty": "Todavía no hay miembros en esta colección.",
+      "member": "Miembro",
+      "name": "Nombre",
+      "owner": "Propietario",
+      "remove_confirm": "¿Seguro que quieres eliminar a este miembro?",
+      "removed": "Miembro eliminado",
+      "role": "Rol"
     },
-    "components": {
-        "app": {
-            "create_modal": {
-                "createAndAddAnother": "Usa {shiftKey} + {enterKey} para crear y añadir otro.",
-                "enter": "Intro",
-                "shift": "Mayús"
-            },
-            "import_dialog": {
-                "change_warning": "Se ha modificado el comportamiento de las importaciones con import_refs existentes. Si existe una import_ref en el archivo CSV, el\nelemento se actualizará con los valores del archivo CSV.",
-                "description": "Importa un archivo CSV que contenga tus elementos, etiquetas y ubicaciones. Consulta la documentación para obtener más información sobre el \nformato requerido.",
-                "title": "Importar Archivo CSV",
-                "toast": {
-                    "import_failed": "Importación fallida. Por favor, inténtalo de nuevo más tarde.",
-                    "import_success": "¡Importación exitosa!",
-                    "please_select_file": "Por favor, selecciona un archivo para importar."
-                }
-            },
-            "outdated": {
-                "current_version": "Versión actual",
-                "dismiss": "Ignorar",
-                "latest_version": "Última versión",
-                "new_version_available": "Nueva versión disponible",
-                "new_version_available_link": "Haz click aquí para ver las notas de la versión"
-            }
-        },
-        "collection": {
-            "create_modal": {
-                "name_label": "Nombre de la Colección",
-                "title": "Crear Colección",
-                "toast": {
-                    "already_creating": "Ya se está creando una colección",
-                    "create_failed": "No se pudo crear la colección",
-                    "create_success": "Colección creada",
-                    "please_enter_name": "Introduzca un nombre para la colección"
-                }
-            },
-            "invite_create_modal": {
-                "toast": {
-                    "invalid_expiry_missing": "Por favor, elige una fecha y hora de vencimiento.",
-                    "invalid_expiry_past": "La fecha de vencimiento debe ser en el futuro.",
-                    "invalid_uses": "Los usos deben ser un número entre 1 y 100."
-                }
-            },
-            "join_modal": {
-                "invite_code_label": "Código de Invitación de Colección",
-                "invites_should_look_like": "Las invitaciones deberían verse así:",
-                "join": "Unirse a Colección",
-                "no_invite_code_create_one": "¿Sin código de invitación? Crea una nueva colección en su lugar",
-                "title": "Unirse a una Colección",
-                "toast": {
-                    "already_joining": "Ya te estás uniendo a una colección",
-                    "join_failed": "No se pudo unir a la colección",
-                    "join_success": "Unido a la colección",
-                    "please_enter_valid_join_code": "Por favor, introduce un código de invitación de colección válido"
-                }
-            },
-            "selector": {
-                "collection_options": "Opciones de Colecciones",
-                "create_collection": "Crear Nueva Colección",
-                "join_collection": "Unirse a Colección Existente",
-                "no_collection_found": "No se ha encontrado ninguna colección",
-                "search_collections": "Buscar Colecciones…",
-                "select_collection": "Seleccionar Colección",
-                "your_collections": "Tus Colecciones"
-            }
-        },
-        "color_selector": {
-            "clear": "Borrar color",
-            "color": "Color",
-            "no_color": "Sin color",
-            "no_color_selected": "Ningún color seleccionado",
-            "randomize": "Aleatorizar color"
-        },
-        "entity": {
-            "create_modal": {
-                "clear_template": "Vaciar Plantilla",
-                "delete_photo": "Eliminar foto",
-                "entity_description": "{type} Descripción",
-                "entity_name": "{type} Nombre",
-                "entity_photo": "{type} Foto 📷",
-                "entity_quantity": "{type} Cantidad",
-                "item_selector_no_results_text": "Escribe para buscar…",
-                "parent_item": "Elemento Principal",
-                "product_tooltip_input_barcode": "Autocompletar utilizando un código de barras introducido manualmente",
-                "product_tooltip_scan_barcode": "Autocompletar con un código de barras de 📷",
-                "rotate_photo": "Girar foto",
-                "set_as_primary_photo": "Establecer como foto { isPrimary, select, true {no } false {} other {}}principal",
-                "toast": {
-                    "already_creating": "Ya se está creando un(a) {type}",
-                    "create_failed": "No se ha podido crear {type}",
-                    "create_success": "{type} creado",
-                    "failed_load_parent": "No se ha podido cargar el elemento principal; por favor, selecciónalo manualmente",
-                    "no_canvas_support": "Tu navegador no admite operaciones de canvas",
-                    "please_select_entity_type": "Selecciona un tipo de entidad.",
-                    "please_select_location": "Por favor, selecciona una ubicación.",
-                    "rotate_failed": "No se ha podido girar la imagen: { error }",
-                    "rotate_process_failed": "No se ha podido procesar la imagen girada",
-                    "some_photos_failed": "{count, plural, =0 {No hay fotos para subir.} =1 {1 foto no se ha podido subir.} other {Algunas fotos no se han podido subir.}}",
-                    "upload_failed": "No se ha podido subir la foto: { photoName }",
-                    "upload_success": "{count, plural, =0 {No se han subido fotos.} =1 {La foto se ha subido correctamente.} other {Todas las fotos se han subido correctamente.}}",
-                    "uploading_photos": "{count, plural, =0 {No hay fotos para subir} =1 {Subiendo 1 foto…} other {Subiendo {count} fotos…}}"
-                },
-                "upload_photos": "Subir Fotos",
-                "uploaded": "Foto Subida"
-            },
-            "selector": {
-                "placeholder": "Seleccionar un tipo…"
-            }
-        },
-        "entityTypes": {
-            "card": {
-                "actions": {
-                    "delete": "Eliminar"
-                },
-                "badge_container": "Contenedor",
-                "default_template": "Plantilla predeterminada: {name}",
-                "tooltip": {
-                    "delete": "Eliminar",
-                    "edit": "Editar"
-                }
-            },
-            "confirm": {
-                "convert_item_to_location": "Al convertir un tipo de elemento en un tipo de ubicación, se perderán algunos campos de las entidades que utilicen este tipo. ¿Estás seguro de que quieres continuar?",
-                "delete_entity_type": "¿Estás seguro de que quieres eliminar \"{name}\"?"
-            },
-            "create_dialog": {
-                "button": "Crear",
-                "is_container_location_type_label": "Es un tipo de contenedor / ubicación",
-                "name_label": "Nombre",
-                "title": "Crear Tipo de Entidad"
-            },
-            "page": {
-                "create": "Crear",
-                "empty_button": "Crear Tipo de Entidad",
-                "empty_title": "Aún no se han definido tipos de entidad.",
-                "title": "Tipos de Entidad"
-            },
-            "toasts": {
-                "create_failed": "No se ha podido crear el tipo de entidad",
-                "create_success": "Se ha creado el tipo de entidad",
-                "delete_confirm_failed": "No se ha podido eliminar el tipo de entidad. Asegúrate de que ninguna entidad lo esté utilizando.",
-                "delete_success": "Tipo de entidad eliminado",
-                "name_required": "El nombre es obligatorio",
-                "update_failed": "No se ha podido actualizar el tipo de entidad",
-                "update_success": "Se ha actualizado el tipo de entidad"
-            },
-            "update_dialog": {
-                "button": "Actualizar",
-                "is_container_location_type_label": "Es un tipo de contenedor / ubicación",
-                "name_label": "Nombre",
-                "title": "Actualizar Tipo de Entidad"
-            }
-        },
-        "form": {
-            "min_length": "min {min}",
-            "password": {
-                "toggle_show": "Alternar Visibilidad de la Contraseña"
-            }
-        },
-        "global": {
-            "copy_text": {
-                "continue": "Continuar",
-                "documentation": "documentación",
-                "failed_to_copy": "No se ha podido copiar el texto al portapapeles",
-                "https_required": "porque se requiere HTTPS",
-                "learn_more": "Obtener más información en nuestra"
-            },
-            "date_time": {
-                "ago": "Hace {0}",
-                "days": "días",
-                "hour": "hora",
-                "hours": "horas",
-                "in": "en {0}",
-                "just-now": "Justo ahora",
-                "last-month": "mes pasado",
-                "last-week": "semana pasada",
-                "last-year": "año pasado",
-                "minute": "minuto",
-                "minutes": "minutos",
-                "months": "meses",
-                "next-month": "próximo mes",
-                "next-week": "próxima semana",
-                "next-year": "próximo año",
-                "second": "segundo",
-                "seconds": "segundos",
-                "tomorrow": "mañana",
-                "week": "semana",
-                "weeks": "semanas",
-                "years": "años",
-                "yesterday": "ayer"
-            },
-            "label_maker": {
-                "browser_print": "Imprimir desde el Navegador",
-                "confirm_description": "¿Seguro de que deseas imprimir esta etiqueta?",
-                "download": "Descargar Etiqueta",
-                "print": "Imprimir etiqueta",
-                "server_print": "Imprimir en el Servidor",
-                "titles": "Etiquetas",
-                "toast": {
-                    "load_status_failed": "No se pudo cargar el estado",
-                    "print_failed": "No se pudo imprimir la etiqueta",
-                    "print_success": "Etiqueta impresa"
-                }
-            },
-            "page_qr_code": {
-                "page_url": "URL de página",
-                "qr_tooltip": "Mostrar QR"
-            },
-            "password_score": {
-                "does_not_meet_requirement": "No cumple los requisitos de contraseña segura",
-                "password_strength": "Seguridad de la contraseña"
-            }
-        },
-        "item": {
-            "attachments_list": {
-                "download": "Descargar",
-                "open_new_tab": "Abrir en nueva pestaña"
-            },
-            "product_import": {
-                "barcode": "Código de barras del producto",
-                "db_source": "Fuente de la base de datos",
-                "error_exception": "Se ha producido una excepción al recuperar el código de barras del elemento: ",
-                "error_invalid_barcode": "Código de barras proporcionado no válido",
-                "error_not_found": "No se ha encontrado ningún producto con el código de barras proporcionado.",
-                "import_selected": "Importar seleccionado",
-                "search_item": "Buscar producto",
-                "title": "Importar producto"
-            },
-            "selector": {
-                "clear": "Deseleccionar Elementos",
-                "no_results": "Resultados No Encontrados",
-                "placeholder": "Seleccionar…",
-                "search_placeholder": "Escribe para buscar…",
-                "searching": "Buscando…"
-            },
-            "view": {
-                "change_details": {
-                    "add_tags": "Añadir Etiquetas",
-                    "failed_to_update_item": "No se pudo actualizar el elemento",
-                    "remove_tags": "Eliminar Etiquetas",
-                    "title": "Cambiar Detalles del Elemento"
-                },
-                "selectable": {
-                    "card": "Tarjeta",
-                    "items": "Elementos",
-                    "no_items": "No hay elementos para mostrar",
-                    "select_all": "Seleccionar todo",
-                    "select_card": "Seleccionar tarjeta",
-                    "select_row": "Seleccionar fila",
-                    "table": "Tabla"
-                },
-                "table": {
-                    "dropdown": {
-                        "actions": "Acciones",
-                        "change_location": "Cambiar ubicación",
-                        "change_location_success": "Ubicación cambiada",
-                        "change_tags": "Cambiar Etiquetas",
-                        "change_tags_success": "Etiquetas Cambiadas",
-                        "create_maintenance_item": "Crear entrada de mantenimiento para el elemento",
-                        "create_maintenance_selected": "Crear entrada de mantenimiento para los elementos seleccionados",
-                        "create_maintenance_success": "Entradas de mantenimiento creadas",
-                        "delete_confirmation": "¿Está seguro de que desea eliminar los elementos seleccionados? Esta acción no se puede deshacer.",
-                        "delete_item": "Borrar elemento",
-                        "delete_selected": "Borrar los elementos seleccionados",
-                        "download_csv": "Descargar tabla como CSV",
-                        "download_json": "Descargar tabla como JSON",
-                        "duplicate_item": "Duplicar Elemento",
-                        "duplicate_selected": "Duplicar Elementos Seleccionados",
-                        "error_deleting": "Error al borrar el elemento",
-                        "error_duplicating": "Error al duplicar el elemento",
-                        "open_menu": "Abrir menú",
-                        "open_multi_tab_warning": "Por razones de seguridad, los navegadores no permiten abrir varias pestañas a la vez de forma predeterminada. Para cambiar esto, siga la documentación:",
-                        "toggle_expand": "Alternar Expandir",
-                        "view_item": "Ver elemento",
-                        "view_items": "Ver elementos"
-                    },
-                    "headers": "Encabezados",
-                    "page": "Página",
-                    "quick_actions": "Habilitar \"Acciones Rápidas y Selección\"",
-                    "rows_per_page": "Filas por página",
-                    "selected_rows": "{selected} de {total} filas seleccionadas.",
-                    "table_settings": "Configuración de Tabla",
-                    "view_item": "Ver Elemento"
-                }
-            }
-        },
-        "location": {
-            "create_item": "Crear Elemento",
-            "selector": {
-                "clear": "Deseleccionar Ubicaciones",
-                "no_location_found": "Ubicación no encontrada",
-                "parent_location": "Ubicación Principal",
-                "search_location": "Buscar Ubicaciones",
-                "select_location": "Elegir una Ubicación"
-            },
-            "tree": {
-                "no_locations": "No hay ubicaciones disponibles. Utiliza el botón Crear para añadir una nueva ubicación."
-            }
-        },
-        "quick_menu": {
-            "no_results": "Sin resultados.",
-            "shortcut_hint": "Usa las teclas numéricas para seleccionar rápidamente una acción."
-        },
-        "search": {
-            "filter": {
-                "search_placeholder": "Buscar…"
-            }
-        },
-        "tag": {
-            "create_modal": {
-                "tag_color": "Color de la Etiqueta",
-                "tag_description": "Descripción de la Etiqueta",
-                "tag_icon": "Icono de la etiqueta",
-                "tag_name": "Nombre de la Etiqueta",
-                "tag_parent": "Etiqueta Principal",
-                "title": "Crear Etiqueta",
-                "toast": {
-                    "already_creating": "Ya se está creando una etiqueta",
-                    "create_failed": "No se ha podido crear la etiqueta",
-                    "create_success": "Etiqueta creada",
-                    "tag_name_too_long": "El nombre de la etiqueta no debe tener más de 50 caracteres"
-                }
-            },
-            "selector": {
-                "clear": "Limpiar",
-                "no_tags_found": "No se han encontrado etiquetas",
-                "select_tags": "Seleccionar Etiquetas"
-            }
-        },
-        "template": {
-            "apply_template": "Aplicar una plantilla",
-            "card": {
-                "delete": "Eliminar Plantilla",
-                "duplicate": "Duplicar plantilla",
-                "edit": "Editar plantilla"
-            },
-            "confirm_delete": "¿Eliminar esta plantilla?",
-            "create_modal": {
-                "title": "Crear Plantilla"
-            },
-            "detail": {
-                "default_values": "Valores Predeterminados",
-                "updated": "Actualizado"
-            },
-            "edit_modal": {
-                "title": "Editar Plantilla"
-            },
-            "empty_value": "(vacío)",
-            "form": {
-                "custom_fields": "Campos Personalizados",
-                "default_item_values": "Valores Predeterminados de Elementos",
-                "default_location": "Ubicación Predeterminada",
-                "default_value": "Valor Predeterminado",
-                "field_name": "Nombre del Campo",
-                "item_description": "Descripción del Elemento",
-                "item_name": "Nombre del Elemento",
-                "lifetime_warranty": "Garantía de por vida",
-                "location": "Ubicación",
-                "manufacturer": "Fabricante",
-                "model_number": "Número de Modelo",
-                "no_custom_fields": "Sin campos personalizados.",
-                "template_description": "Descripción de la Plantilla",
-                "template_name": "Nombre de la Plantilla"
-            },
-            "hide_defaults": "Ocultar valores predeterminados",
-            "save_as_template": "Guardar como Plantilla",
-            "selector": {
-                "clear": "Deseleccionar Plantillas",
-                "label": "Plantilla (Opcional)",
-                "not_found": "No se ha encontrado ninguna plantilla",
-                "search": "Buscar plantillas…",
-                "select": "Seleccionar plantilla…"
-            },
-            "show_defaults": "Mostrar valores predeterminados",
-            "toast": {
-                "applied": "Plantilla \"{name}\" aplicada",
-                "create_failed": "No se pudo crear la plantilla",
-                "created": "Plantilla creada",
-                "delete_failed": "No se ha podido eliminar la plantilla",
-                "deleted": "Plantilla eliminada",
-                "duplicate_failed": "No se pudo duplicar la plantilla",
-                "duplicated": "Plantilla duplicada como \"{name}\"",
-                "load_failed": "No se han podido cargar los detalles de la plantilla",
-                "saved_as_template": "Elemento guardado como plantilla \"{name}\"",
-                "update_failed": "No se ha podido actualizar la plantilla",
-                "updated": "Plantilla actualizada"
-            },
-            "using_template": "Usando plantilla: {name}"
+    "no_collections": {
+      "create": "Crear una nueva colección",
+      "join": "Unirse a una colección existente",
+      "message": "Parece que no formas parte de ninguna colección. Crea una nueva colección para tus cosas o únete a una a la que te hayan invitado.",
+      "title": "No Se Han Encontrado Colecciones"
+    },
+    "no_invites": "Sin invitaciones",
+    "remaining_uses": "Usos restantes",
+    "tabs": {
+      "entity_types": "Tipos de Entidad",
+      "invites": "Invitaciones",
+      "members": "Miembros",
+      "notifiers": "Notificadores",
+      "settings": "Ajustes",
+      "tools": "Herramientas"
+    },
+    "uses": "Usos"
+  },
+  "components": {
+    "app": {
+      "create_modal": {
+        "createAndAddAnother": "Usa {shiftKey} + {enterKey} para crear y añadir otro.",
+        "enter": "Intro",
+        "shift": "Mayús"
+      },
+      "import_dialog": {
+        "change_warning": "Se ha modificado el comportamiento de las importaciones con import_refs existentes. Si existe una import_ref en el archivo CSV, el\nelemento se actualizará con los valores del archivo CSV.",
+        "description": "Importa un archivo CSV que contenga tus elementos, etiquetas y ubicaciones. Consulta la documentación para obtener más información sobre el \nformato requerido.",
+        "title": "Importar Archivo CSV",
+        "toast": {
+          "import_failed": "Importación fallida. Por favor, inténtalo de nuevo más tarde.",
+          "import_success": "¡Importación exitosa!",
+          "please_select_file": "Por favor, selecciona un archivo para importar."
         }
+      },
+      "outdated": {
+        "current_version": "Versión actual",
+        "dismiss": "Ignorar",
+        "latest_version": "Última versión",
+        "new_version_available": "Nueva versión disponible",
+        "new_version_available_link": "Haz click aquí para ver las notas de la versión"
+      }
     },
-    "errors": {
-        "api_failure": "Error en la llamada a la API del backend: "
+    "collection": {
+      "create_modal": {
+        "name_label": "Nombre de la Colección",
+        "title": "Crear Colección",
+        "toast": {
+          "already_creating": "Ya se está creando una colección",
+          "create_failed": "No se pudo crear la colección",
+          "create_success": "Colección creada",
+          "please_enter_name": "Introduzca un nombre para la colección"
+        }
+      },
+      "invite_create_modal": {
+        "toast": {
+          "invalid_expiry_missing": "Por favor, elige una fecha y hora de vencimiento.",
+          "invalid_expiry_past": "La fecha de vencimiento debe ser en el futuro.",
+          "invalid_uses": "Los usos deben ser un número entre 1 y 100."
+        }
+      },
+      "join_modal": {
+        "invite_code_label": "Código de Invitación de Colección",
+        "invites_should_look_like": "Las invitaciones deberían verse así:",
+        "join": "Unirse a Colección",
+        "no_invite_code_create_one": "¿Sin código de invitación? Crea una nueva colección en su lugar",
+        "title": "Unirse a una Colección",
+        "toast": {
+          "already_joining": "Ya te estás uniendo a una colección",
+          "join_failed": "No se pudo unir a la colección",
+          "join_success": "Unido a la colección",
+          "please_enter_valid_join_code": "Por favor, introduce un código de invitación de colección válido"
+        }
+      },
+      "selector": {
+        "collection_options": "Opciones de Colecciones",
+        "create_collection": "Crear Nueva Colección",
+        "join_collection": "Unirse a Colección Existente",
+        "no_collection_found": "No se ha encontrado ninguna colección",
+        "search_collections": "Buscar Colecciones…",
+        "select_collection": "Seleccionar Colección",
+        "your_collections": "Tus Colecciones"
+      }
+    },
+    "color_selector": {
+      "clear": "Borrar color",
+      "color": "Color",
+      "no_color": "Sin color",
+      "no_color_selected": "Ningún color seleccionado",
+      "randomize": "Aleatorizar color"
+    },
+    "entity": {
+      "create_modal": {
+        "clear_template": "Vaciar Plantilla",
+        "delete_photo": "Eliminar foto",
+        "entity_description": "{type} Descripción",
+        "entity_name": "{type} Nombre",
+        "entity_photo": "{type} Foto 📷",
+        "entity_quantity": "{type} Cantidad",
+        "item_selector_no_results_text": "Escribe para buscar…",
+        "parent_item": "Elemento Principal",
+        "product_tooltip_input_barcode": "Autocompletar utilizando un código de barras introducido manualmente",
+        "product_tooltip_scan_barcode": "Autocompletar con un código de barras de 📷",
+        "rotate_photo": "Girar foto",
+        "set_as_primary_photo": "Establecer como foto { isPrimary, select, true {no } false {} other {}}principal",
+        "toast": {
+          "already_creating": "Ya se está creando un(a) {type}",
+          "create_failed": "No se ha podido crear {type}",
+          "create_success": "{type} creado",
+          "failed_load_parent": "No se ha podido cargar el elemento principal; por favor, selecciónalo manualmente",
+          "no_canvas_support": "Tu navegador no admite operaciones de canvas",
+          "please_select_entity_type": "Selecciona un tipo de entidad.",
+          "please_select_location": "Por favor, selecciona una ubicación.",
+          "rotate_failed": "No se ha podido girar la imagen: { error }",
+          "rotate_process_failed": "No se ha podido procesar la imagen girada",
+          "some_photos_failed": "{count, plural, =0 {No hay fotos para subir.} =1 {1 foto no se ha podido subir.} other {Algunas fotos no se han podido subir.}}",
+          "upload_failed": "No se ha podido subir la foto: { photoName }",
+          "upload_success": "{count, plural, =0 {No se han subido fotos.} =1 {La foto se ha subido correctamente.} other {Todas las fotos se han subido correctamente.}}",
+          "uploading_photos": "{count, plural, =0 {No hay fotos para subir} =1 {Subiendo 1 foto…} other {Subiendo {count} fotos…}}"
+        },
+        "upload_photos": "Subir Fotos",
+        "uploaded": "Foto Subida"
+      },
+      "selector": {
+        "placeholder": "Seleccionar un tipo…"
+      }
+    },
+    "entityTypes": {
+      "card": {
+        "actions": {
+          "delete": "Eliminar"
+        },
+        "badge_container": "Contenedor",
+        "default_template": "Plantilla predeterminada: {name}",
+        "tooltip": {
+          "delete": "Eliminar",
+          "edit": "Editar"
+        }
+      },
+      "confirm": {
+        "convert_item_to_location": "Al convertir un tipo de elemento en un tipo de ubicación, se perderán algunos campos de las entidades que utilicen este tipo. ¿Estás seguro de que quieres continuar?",
+        "delete_entity_type": "¿Estás seguro de que quieres eliminar \"{name}\"?"
+      },
+      "create_dialog": {
+        "button": "Crear",
+        "is_container_location_type_label": "Es un tipo de contenedor / ubicación",
+        "name_label": "Nombre",
+        "title": "Crear Tipo de Entidad"
+      },
+      "page": {
+        "create": "Crear",
+        "empty_button": "Crear Tipo de Entidad",
+        "empty_title": "Aún no se han definido tipos de entidad.",
+        "title": "Tipos de Entidad"
+      },
+      "toasts": {
+        "create_failed": "No se ha podido crear el tipo de entidad",
+        "create_success": "Se ha creado el tipo de entidad",
+        "delete_confirm_failed": "No se ha podido eliminar el tipo de entidad. Asegúrate de que ninguna entidad lo esté utilizando.",
+        "delete_success": "Tipo de entidad eliminado",
+        "name_required": "El nombre es obligatorio",
+        "update_failed": "No se ha podido actualizar el tipo de entidad",
+        "update_success": "Se ha actualizado el tipo de entidad"
+      },
+      "update_dialog": {
+        "button": "Actualizar",
+        "is_container_location_type_label": "Es un tipo de contenedor / ubicación",
+        "name_label": "Nombre",
+        "title": "Actualizar Tipo de Entidad"
+      }
+    },
+    "form": {
+      "min_length": "min {min}",
+      "password": {
+        "toggle_show": "Alternar Visibilidad de la Contraseña"
+      }
     },
     "global": {
-        "add": "Añadir",
-        "archived": "Archivado",
-        "build": "Compilación: { build }",
-        "cancel": "Cancelar",
-        "close": "Cerrar",
-        "confirm": "Confirmar",
-        "create": "Crear",
-        "create_and_add": "Crear y Añadir Otro",
-        "create_subitem": "Crear Subelemento",
-        "created": "Creado",
-        "delete": "Eliminar",
-        "delete_confirm": "¿Estás seguro de que deseas eliminar este elemento? ",
-        "demo_instance": "Esta es una instancia de demostración",
-        "details": "Detalles",
-        "duplicate": "Duplicar",
-        "edit": "Editar",
-        "email": "Email",
-        "entity": "Entidad",
-        "entity_type": "Tipo de Entidad",
-        "follow_dev": "Seguir al Desarrollador",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versión: { version } Compilación: { build } '</a>'"
+      "copy_text": {
+        "continue": "Continuar",
+        "documentation": "documentación",
+        "failed_to_copy": "No se ha podido copiar el texto al portapapeles",
+        "https_required": "porque se requiere HTTPS",
+        "learn_more": "Obtener más información en nuestra"
+      },
+      "date_time": {
+        "ago": "Hace {0}",
+        "days": "días",
+        "hour": "hora",
+        "hours": "horas",
+        "in": "en {0}",
+        "just-now": "Justo ahora",
+        "last-month": "mes pasado",
+        "last-week": "semana pasada",
+        "last-year": "año pasado",
+        "minute": "minuto",
+        "minutes": "minutos",
+        "months": "meses",
+        "next-month": "próximo mes",
+        "next-week": "próxima semana",
+        "next-year": "próximo año",
+        "second": "segundo",
+        "seconds": "segundos",
+        "tomorrow": "mañana",
+        "week": "semana",
+        "weeks": "semanas",
+        "years": "años",
+        "yesterday": "ayer"
+      },
+      "page_qr_code": {
+        "page_url": "URL de página",
+        "qr_tooltip": "Mostrar QR"
+      },
+      "password_score": {
+        "does_not_meet_requirement": "No cumple los requisitos de contraseña segura",
+        "password_strength": "Seguridad de la contraseña"
+      }
+    },
+    "item": {
+      "attachments_list": {
+        "download": "Descargar",
+        "open_new_tab": "Abrir en nueva pestaña"
+      },
+      "product_import": {
+        "barcode": "Código de barras del producto",
+        "db_source": "Fuente de la base de datos",
+        "error_exception": "Se ha producido una excepción al recuperar el código de barras del elemento: ",
+        "error_invalid_barcode": "Código de barras proporcionado no válido",
+        "error_not_found": "No se ha encontrado ningún producto con el código de barras proporcionado.",
+        "import_selected": "Importar seleccionado",
+        "search_item": "Buscar producto",
+        "title": "Importar producto"
+      },
+      "selector": {
+        "clear": "Deseleccionar Elementos",
+        "no_results": "Resultados No Encontrados",
+        "placeholder": "Seleccionar…",
+        "search_placeholder": "Escribe para buscar…",
+        "searching": "Buscando…"
+      },
+      "view": {
+        "change_details": {
+          "add_tags": "Añadir Etiquetas",
+          "failed_to_update_item": "No se pudo actualizar el elemento",
+          "remove_tags": "Eliminar Etiquetas",
+          "title": "Cambiar Detalles del Elemento"
         },
-        "github": "Proyecto GitHub",
-        "insured": "Asegurado",
-        "item": "Elemento",
-        "items": "Elementos",
-        "join_discord": "Únete al Discord",
-        "loading": "Cargando…",
-        "location": "Ubicación",
-        "locations": "Ubicaciones",
-        "maintenance": "Mantenimiento",
-        "name": "Nombre",
-        "navigate": "Navegar",
-        "no": "No",
-        "password": "Contraseña",
-        "preview": "Vista previa",
-        "quantity": "Cantidad",
-        "read_docs": "Lee la Documentación",
-        "return_home": "Regresar a Inicio",
-        "save": "Guardar",
-        "search": "Buscar",
-        "select": "Seleccionar...",
-        "show_less": "Mostrar menos",
-        "show_more": "Mostrar más",
-        "sign_out": "Cerrar Sesión",
-        "submit": "Enviar",
-        "tags": "Etiquetas",
-        "type": "Tipo",
-        "unknown": "Desconocido",
-        "update": "Actualizar",
-        "updating": "Actualizando",
-        "value": "Valor",
-        "version": "Versión: { version }",
-        "welcome": "Bienvenido/a, { username }",
-        "yes": "Sí"
-    },
-    "home": {
-        "quick_statistics": "Estadísticas rápidas",
-        "recently_added": "Añadidos Recientemente",
-        "storage_locations": "Ubicaciones de almacenamiento",
-        "tags": "Etiquetas",
-        "total_items": "Elementos Totales",
-        "total_locations": "Ubicaciones Totales",
-        "total_tags": "Etiquetas Totales",
-        "total_value": "Valor Total"
-    },
-    "index": {
-        "back_to_login": "Volver al inicio de sesión",
-        "disabled_registration": "Registro Desactivado",
-        "dont_join_group": "¿No quieres unirte a un grupo?",
-        "forgot_password": "¿Has olvidado tu contraseña?",
-        "forgot_password_check_email": "Si ese correo electrónico está asociado a una cuenta, un enlace para restablecerla está en camino. El enlace caducará en una hora.",
-        "forgot_password_send": "Enviar enlace de restablecimiento",
-        "forgot_password_subtitle": "Introduce la dirección de correo electrónico de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.",
-        "forgot_password_title": "Restablecer contraseña",
-        "joining_group": "¡Te estás uniendo a un grupo existente!",
-        "login": "Iniciar sesión",
-        "or": "o",
-        "register": "Registrarse",
-        "remember_me": "Recuérdame",
-        "reset_password_invalid": "Este enlace de restablecimiento no es válido o ha caducado. Solicita uno nuevo.",
-        "reset_password_missing_token": "Falta el token de restablecimiento. Vuelve a abrir el enlace del correo electrónico o solicita uno nuevo.",
-        "reset_password_set": "Establecer nueva contraseña",
-        "reset_password_subtitle": "Elige una nueva contraseña para tu cuenta.",
-        "reset_password_success": "Se ha restablecido tu contraseña. Inicia sesión con la nueva contraseña.",
-        "reset_password_title": "Restablece tu contraseña",
-        "set_email": "¿Cuál es tu email?",
-        "set_name": "¿Cómo te llamas?",
-        "set_password": "Establece tu contraseña",
-        "tagline": "Rastrea, Organiza y Gestiona tus Cosas.",
-        "title": "Organiza y Etiqueta Tus Cosas",
-        "toast": {
-            "invalid_email": "Dirección de correo electrónico no válida",
-            "invalid_email_password": "E-mail y/o contraseña no válido",
-            "login_success": "Sesión iniciada correctamente",
-            "oidc_access_denied": "Acceso denegado: Tu cuenta no tiene el rol/pertenencia al grupo requerido",
-            "oidc_auth_failed": "Autenticación OIDC fallida",
-            "oidc_invalid_response": "Se recibió una respuesta OIDC no válida",
-            "oidc_provider_error": "El proveedor OIDC devolvió un error",
-            "oidc_security_error": "Error de seguridad OIDC - posible ataque CSRF",
-            "oidc_session_expired": "La sesión OIDC ha caducado",
-            "oidc_token_expired": "El token OIDC ha caducado",
-            "oidc_token_invalid": "La firma del token OIDC no es válida",
-            "problem_registering": "Problema al registrar al usuario",
-            "user_registered": "Usuario registrado"
+        "selectable": {
+          "card": "Tarjeta",
+          "items": "Elementos",
+          "no_items": "No hay elementos para mostrar",
+          "select_all": "Seleccionar todo",
+          "select_card": "Seleccionar tarjeta",
+          "select_row": "Seleccionar fila",
+          "table": "Tabla"
+        },
+        "table": {
+          "dropdown": {
+            "actions": "Acciones",
+            "change_location": "Cambiar ubicación",
+            "change_location_success": "Ubicación cambiada",
+            "change_tags": "Cambiar Etiquetas",
+            "change_tags_success": "Etiquetas Cambiadas",
+            "create_maintenance_item": "Crear entrada de mantenimiento para el elemento",
+            "create_maintenance_selected": "Crear entrada de mantenimiento para los elementos seleccionados",
+            "create_maintenance_success": "Entradas de mantenimiento creadas",
+            "delete_confirmation": "¿Está seguro de que desea eliminar los elementos seleccionados? Esta acción no se puede deshacer.",
+            "delete_item": "Borrar elemento",
+            "delete_selected": "Borrar los elementos seleccionados",
+            "download_csv": "Descargar tabla como CSV",
+            "download_json": "Descargar tabla como JSON",
+            "duplicate_item": "Duplicar Elemento",
+            "duplicate_selected": "Duplicar Elementos Seleccionados",
+            "error_deleting": "Error al borrar el elemento",
+            "error_duplicating": "Error al duplicar el elemento",
+            "open_menu": "Abrir menú",
+            "open_multi_tab_warning": "Por razones de seguridad, los navegadores no permiten abrir varias pestañas a la vez de forma predeterminada. Para cambiar esto, siga la documentación:",
+            "print_label_item": "Imprimir Etiquetas",
+            "quick_print_failed": "Error al imprimir etiquetas",
+            "quick_print_item": "Impresión Rápida",
+            "quick_print_selected": "Impresión Rápida Seleccionada",
+            "toggle_expand": "Alternar Expandir",
+            "view_item": "Ver elemento",
+            "view_items": "Ver elementos"
+          },
+          "headers": "Encabezados",
+          "page": "Página",
+          "quick_actions": "Habilitar \"Acciones Rápidas y Selección\"",
+          "rows_per_page": "Filas por página",
+          "selected_rows": "{selected} de {total} filas seleccionadas.",
+          "table_settings": "Configuración de Tabla",
+          "view_item": "Ver Elemento"
         }
+      }
     },
-    "items": {
-        "add": "Añadir",
-        "advanced": "Avanzado",
-        "archived": "Archivado",
-        "asset_id": "Activo ID",
-        "associated_with_multiple": "Este Id de Activo está asociado con múltiples elementos",
-        "attachment": "Adjunto",
-        "attachments": "Adjuntos",
-        "changes_persisted_immediately": "Los cambios en los archivos adjuntos se guardarán inmediatamente",
-        "created_at": "Creado El",
+    "label_template": {
+      "print_button": {
+        "download_png": "Descargar plantilla como PNG",
+        "more": "Más opciones de impresión",
+        "print_label": "Imprimir etiqueta",
+        "sent": "Etiqueta enviada a imprimir",
+        "server_print_hint": "Administradores pueden habilitar la impresión desde el servidor con HBOX_LABEL_MAKER_PRINT_COMMAND."
+      },
+      "print_dialog": {
+        "copies": "Copias",
+        "create_template": "Crear una plantilla",
+        "download_pdf": "Descargar PDF",
+        "download_png": "Descargar PNG",
+        "manage_templates": "Administrar plantillas",
+        "print_one": "Imprimir 1 etiqueta",
+        "send_to": "Enviado a",
+        "subtitle_items_one": "1 elemento seleccionado",
+        "template": "Plantilla",
+        "total": "Total"
+      },
+      "toast": {
+        "downloaded": "Etiqueta descargada"
+      }
+    },
+    "location": {
+      "create_item": "Crear Elemento",
+      "selector": {
+        "clear": "Deseleccionar Ubicaciones",
+        "no_location_found": "Ubicación no encontrada",
+        "parent_location": "Ubicación Principal",
+        "search_location": "Buscar Ubicaciones",
+        "select_location": "Elegir una Ubicación"
+      },
+      "tree": {
+        "no_locations": "No hay ubicaciones disponibles. Utiliza el botón Crear para añadir una nueva ubicación."
+      }
+    },
+    "quick_menu": {
+      "no_results": "Sin resultados.",
+      "shortcut_hint": "Usa las teclas numéricas para seleccionar rápidamente una acción."
+    },
+    "search": {
+      "filter": {
+        "search_placeholder": "Buscar…"
+      }
+    },
+    "tag": {
+      "create_modal": {
+        "tag_color": "Color de la Etiqueta",
+        "tag_description": "Descripción de la Etiqueta",
+        "tag_icon": "Icono de la etiqueta",
+        "tag_name": "Nombre de la Etiqueta",
+        "tag_parent": "Etiqueta Principal",
+        "title": "Crear Etiqueta",
+        "toast": {
+          "already_creating": "Ya se está creando una etiqueta",
+          "create_failed": "No se ha podido crear la etiqueta",
+          "create_success": "Etiqueta creada",
+          "tag_name_too_long": "El nombre de la etiqueta no debe tener más de 50 caracteres"
+        }
+      },
+      "selector": {
+        "clear": "Limpiar",
+        "no_tags_found": "No se han encontrado etiquetas",
+        "select_tags": "Seleccionar Etiquetas"
+      }
+    },
+    "template": {
+      "apply_template": "Aplicar una plantilla",
+      "card": {
+        "delete": "Eliminar Plantilla",
+        "duplicate": "Duplicar plantilla",
+        "edit": "Editar plantilla"
+      },
+      "confirm_delete": "¿Eliminar esta plantilla?",
+      "create_modal": {
+        "title": "Crear Plantilla"
+      },
+      "detail": {
+        "default_values": "Valores Predeterminados",
+        "updated": "Actualizado"
+      },
+      "edit_modal": {
+        "title": "Editar Plantilla"
+      },
+      "empty_value": "(vacío)",
+      "form": {
         "custom_fields": "Campos Personalizados",
-        "delete_attachment_confirm": "¿Estás seguro de que deseas eliminar este adjunto?",
-        "delete_item_confirm": "¿Estás seguro de que deseas eliminar este elemento?",
-        "description": "Descripción",
-        "details": "Detalles",
-        "drag_and_drop": "Arrastra y suelta los archivos aquí o selecciona los archivos",
-        "duplicate": {
-            "copy_attachments": "Copiar Adjuntos",
-            "copy_custom_fields": "Copiar Campos Personalizados",
-            "copy_maintenance": "Copiar Mantenimiento",
-            "custom_prefix": "Copiar Prefijo",
-            "enable_custom_prefix": "Habilitar Prefijo Personalizado",
-            "override_instructions": "Mantén pulsada la tecla Mayús mientras haces clic en el botón Duplicar para anular estos ajustes.",
-            "prefix": "Copia de ",
-            "prefix_instructions": "Este prefijo se añadirá al principio del nombre del elemento duplicado. Incluye un espacio al final del prefijo para añadir un espacio entre el prefijo y el nombre del elemento.",
-            "temporary_title": "Configuración temporal",
-            "title": "Configuración Duplicados"
-        },
-        "edit": {
-            "change_entity_type_confirm": "Cambiar el tipo de entidad puede provocar la pérdida de datos en los campos que no se comparten entre el tipo de entidad actual y el nuevo. ¿Estás seguro de que quieres cambiar el tipo de entidad?",
-            "edit_attachment_dialog": {
-                "attachment_title": "Título del Adjunto",
-                "attachment_type": "Tipo de Adjunto",
-                "primary_photo": "Foto Principal",
-                "primary_photo_sub": "Esta opción sólo está disponible para las fotos. Sólo puede haber una foto principal. Si seleccionas esta opción, la foto principal actual, si existe, se deseleccionará.",
-                "select_type": "Seleccionar un tipo",
-                "title": "Editar Adjunto"
-            },
-            "view_image": "Ver imagen"
-        },
-        "edit_details": "Editar detalles",
-        "field": "Campo",
-        "field_selector": "Selector de Campo",
-        "field_value": "Valor del Campo",
-        "first": "Primer",
-        "include_archive": "Incluir Elementos Archivados",
-        "insured": "Asegurado",
-        "invalid_asset_id": "ID de Activo no válido",
-        "last": "Último",
-        "lifetime_warranty": "Garantía Permanente",
+        "default_item_values": "Valores Predeterminados de Elementos",
+        "default_location": "Ubicación Predeterminada",
+        "default_value": "Valor Predeterminado",
+        "field_name": "Nombre del Campo",
+        "item_description": "Descripción del Elemento",
+        "item_name": "Nombre del Elemento",
+        "lifetime_warranty": "Garantía de por vida",
         "location": "Ubicación",
-        "manual": "Manual",
-        "manuals": "Manuales",
         "manufacturer": "Fabricante",
         "model_number": "Número de Modelo",
-        "name": "Nombre",
-        "negate_tags": "Negar Etiquetas Seleccionadas",
-        "next_page": "Siguiente Página",
-        "no_attachments": "No se encontraron adjuntos",
-        "no_results": "No se Encontraron Elementos",
-        "notes": "Notas",
-        "only_with_photo": "Solo elementos con foto",
-        "only_without_photo": "Solo elementos sin foto",
-        "options": "Opciones",
-        "order_by": "Ordenar Por",
-        "pages": "Página { page } de { totalPages }",
-        "parent_item": "Elemento Principial",
-        "photo": "Foto",
-        "photos": "Fotos",
-        "prev_page": "Anterior Página",
-        "purchase_date": "Fecha de Compra",
-        "purchase_details": "Detalles de Compra",
-        "purchase_price": "Precio de Compra",
-        "purchased_from": "Comprado de",
-        "quantity": "Cantidad",
-        "query_id": "Consultar Número ID del Activo: { id }",
-        "receipt": "Recibo",
-        "receipts": "Recibos",
-        "reset_search": "Restablecer Búsqueda",
-        "results": "{ total } Resultados",
-        "select_field": "Seleccionar un campo",
-        "select_value": "Selecciona un valor",
-        "serial_number": "Número de serie",
-        "show_advanced_view_options": "Mostrar Opciones Avanzadas de Vista",
-        "show_empty": "Mostrar vacío",
-        "sold_at": "Vendido el",
-        "sold_details": "Detalles de Venta",
-        "sold_price": "Precio de venta",
-        "sold_to": "Vendido a",
-        "sync_child_locations": "Sincronizar ubicaciones de elementos hijos",
-        "tip_1": "Los filtros de ubicación y etiquetas utilizan el operador \"OR\". Si se selecciona más de uno, sólo uno será\n necesario para obtener una coincidencia.",
-        "tip_2": "Las búsquedas precedidas de \"#\" buscarán un ID de activo (por ejemplo, \"#000-001\")",
-        "tip_3": "Los filtros de campo utilizan el operador \"OR\". Si se selecciona más de uno, sólo se requerirá uno para una\n coincidencia.",
-        "tips": "Sugerencias",
-        "tips_sub": "Sugerencias de Búsqueda",
-        "toast": {
-            "asset_not_found": "Activo no encontrado",
-            "attachment_deleted": "Adjunto eliminado",
-            "attachment_too_large": "El archivo adjunto es demasiado grande: supera el límite de subida del servidor",
-            "attachment_updated": "Adjunto actualizado",
-            "attachment_uploaded": "Adjunto subido",
-            "child_items_location_no_longer_synced": "Las ubicaciones de los elementos hijos ya no se sincronizarán con este elemento.",
-            "child_items_location_synced": "Las ubicaciones de los elementos hijos se han sincronizado con este elemento",
-            "child_location_desync": "Se ha eliminado el elemento principal; ahora el elemento se encuentra directamente en la ubicación seleccionada",
-            "error_loading_parent_data": "Se ha producido un error al intentar cargar los datos principales",
-            "failed_adjust_quantity": "Error al ajustar la cantidad",
-            "failed_delete_attachment": "Error al eliminar el adjunto",
-            "failed_delete_item": "Error al eliminar el elemento",
-            "failed_duplicate_item": "Error al duplicar el elemento",
-            "failed_load_asset": "No se ha podido cargar el activo",
-            "failed_load_item": "No se ha podido cargar el elemento",
-            "failed_load_items": "No se han podido cargar los elementos",
-            "failed_save": "Error al guardar el elemento",
-            "failed_save_no_location": "Error al guardar el elemento: no se ha seleccionado ninguna ubicación",
-            "failed_search_items": "No se han podido buscar los elementos",
-            "failed_update_attachment": "Error al actualizar el adjunto",
-            "failed_upload_attachment": "Error al cargar el adjunto",
-            "item_deleted": "Elemento eliminado",
-            "item_saved": "Elemento guardado",
-            "quantity_cannot_negative": "La cantidad no puede ser negativa",
-            "sync_child_location": "El elemento principal seleccionado sincroniza las ubicaciones de sus elementos secundarios con la suya. La ubicación ha sido actualizada."
-        },
-        "updated_at": "Actualizado El",
-        "warranty": "Garantía",
-        "warranty_details": "Detalles de Garantía",
-        "warranty_expires": "Expiración Garantía"
-    },
-    "languages": {
-        "bs-BA": "Bosnio (Bosnia y Herzegovina)",
-        "ca": "Catalán",
-        "cs-CZ": "Checo",
-        "de": "Alemán",
-        "en": "Inglés",
-        "es": "Español",
-        "fi-FI": "Finés",
-        "fr": "Francés",
-        "hu": "Húngaro",
-        "id-ID": "Indonesio",
-        "it": "Italiano",
-        "ja-JP": "Japonés",
-        "ko-KR": "Coreano",
-        "lb-LU": "Luxemburgués (Luxemburgo)",
-        "lt-LT": "Lituano (Lituania)",
-        "nb-NO": "Noruego Bokmål",
-        "nl": "Holandés",
-        "pl": "Polaco",
-        "pt-BR": "Portugués (Brasil)",
-        "pt-PT": "Portugués (Portugal)",
-        "ru": "Ruso",
-        "sl": "Esloveno",
-        "sv": "Sueco",
-        "ta-IN": "Tamil",
-        "th-TH": "Tailandés",
-        "tr": "Turco",
-        "uk-UA": "Ucraniano",
-        "vi-VN": "Vietnamita",
-        "zh-CN": "Chino (Simplificado)",
-        "zh-HK": "Chino (Hong Kong)",
-        "zh-MO": "Chino (Macao)",
-        "zh-TW": "Chino (Tradicional)"
-    },
-    "languages.da-DK": "Danés",
-    "languages.el-GR": "Griego",
-    "languages.en@pirate": "Inglés (Pirata)",
-    "languages.ro-RO": "Rumano",
-    "languages.sk-SK": "Eslovaco",
-    "languages.sq-AL": "Albano",
-    "languages.sr-RS": "Serbio (Serbia)",
-    "locations": {
-        "child_locations": "Ubicaciones Hijas",
-        "collapse_tree": "Colapsar Árbol",
-        "expand_tree": "Expandir Árbol",
-        "hide_items": "Ocultar elementos",
-        "no_results": "Ubicaciones No Encontradas",
-        "show_items": "Mostrar elementos",
-        "toast": {
-            "failed_delete_location": "Error al eliminar la ubicación",
-            "failed_load_location": "Error al cargar la ubicación",
-            "failed_update_location": "Error al actualizar la ubicación",
-            "location_deleted": "Ubicación eliminada",
-            "location_updated": "Ubicación actualizada"
-        },
-        "update_location": "Actualizar Ubicación"
-    },
-    "maintenance": {
-        "filter": {
-            "both": "Ambos",
-            "completed": "Completado",
-            "scheduled": "Programado"
-        },
-        "list": {
-            "complete": "Completar",
-            "create_first": "Crea Tu Primera Entrada",
-            "delete": "Eliminar",
-            "duplicate": "Duplicar",
-            "edit": "Editar",
-            "new": "Nuevo"
-        },
-        "modal": {
-            "completed_date": "Fecha Completado",
-            "cost": "Coste",
-            "delete_confirmation": "¿Seguro que quieres borrar esta entrada?",
-            "edit_action": "Actualizar",
-            "edit_title": "Editar Entrada",
-            "entry_name": "Nombre de Entrada",
-            "new_action": "Crear",
-            "new_title": "Nueva Entrada",
-            "notes": "Notas",
-            "scheduled_date": "Fecha Programada"
-        },
-        "monthly_average": "Promedio Mensual",
-        "toast": {
-            "failed_to_create": "Error al crear la entrada",
-            "failed_to_delete": "Error al eliminar la entrada",
-            "failed_to_update": "Error al actualizar la entrada"
-        },
-        "total_cost": "Coste Total",
-        "total_entries": "Total de Entradas"
-    },
-    "menu": {
-        "collection": "Colección",
-        "create_item": "Elemento / Activo",
-        "create_location": "Ubicación",
-        "create_tag": "Etiqueta",
-        "home": "Inicio",
-        "locations": "Ubicaciones",
-        "maintenance": "Mantenimiento",
-        "profile": "Perfil",
-        "scanner": "Escáner",
-        "search": "Buscar",
-        "templates": "Plantillas"
-    },
-    "pages": {
-        "templates": {
-            "no_templates": "Aún no hay plantillas.",
-            "title": "Plantillas"
-        }
-    },
-    "profile": {
-        "active": "Activo",
-        "api_key_copied": "Copiado al portapapeles",
-        "api_key_copy": "Copiar",
-        "api_key_create": "Crear clave API",
-        "api_key_created": "Creado",
-        "api_key_delete_confirm": "¿Estás seguro de que quieres revocar esta clave API? Los clientes que la estén utilizando perderán el acceso de inmediato.",
-        "api_key_expires_at": "Expira",
-        "api_key_last_used": "Último uso",
-        "api_key_name": "Nombre",
-        "api_key_name_placeholder": "ej. Home Assistant",
-        "api_key_never_used": "Nunca",
-        "api_key_no_expiration": "No expira",
-        "api_key_set_expiration": "Establecer fecha de expiración",
-        "api_key_token_label": "Tu nueva clave API",
-        "api_key_token_warning": "Copia este token ahora. Por motivos de seguridad, no volverá a aparecer.",
-        "api_keys": "Claves API",
-        "api_keys_sub": "Tokens estáticos para acceso programático. Cada clave tiene los mismos permisos que tu cuenta.",
-        "change_password": "Cambiar Contraseña",
-        "currency_format": "Formato Divisa",
-        "current_password": "Contraseña Actual",
-        "delete_account": "Eliminar Cuenta",
-        "delete_account_confirm": "¿Seguro que quieres eliminar tu cuenta? Si eres el último miembro de tu grupo, se eliminarán todos tus datos. Esta acción no se puede deshacer.",
-        "delete_account_sub": "Elimina tu cuenta y todos sus datos asociados. Esto no se puede deshacer.",
-        "delete_notifier_confirm": "¿Estás seguro de que deseas eliminar este notificador?",
-        "display_legacy_header": "{ currentValue, select, true {Desactivar Encabezado Heredado} false {Activar Encabezado Heredado} other {Not Hit}}",
-        "enabled": "Habilitado",
-        "example": "Ejemplo",
-        "group_settings": "Ajustes de Grupo",
-        "group_settings_sub": "Configuración de Grupo Compartido. Es posible que tengas que actualizar tu navegador para que se apliquen algunos ajustes.",
-        "inactive": "Inactivo",
-        "language": "Idioma",
-        "legacy_image_fit": "{ currentValue, select, true {Desactivar Código Heredado: Ajustar Imagen con Barras} false {Activar Código Heredado: Rellenar Imagen con Recorte} other {No Seleccionado}}",
-        "logout_all_confirm": "Se cerrará la sesión en todos los dispositivos, incluido el actual. Será necesario iniciar sesión de nuevo. ¿Seguro que desea continuar?",
-        "logout_all_devices": "Cerrar Sesión en Todos los Dispositivos",
-        "moved_notice_body": "Las notificaciones, invitaciones y configuraciones de divisa se han trasladado a las páginas de colección.",
-        "moved_notice_description": "Ahora estos ajustes se gestionan por colección.",
-        "moved_notice_link_invites": "Invitaciones de colección",
-        "moved_notice_link_notifiers": "Notificadores de la colección",
-        "moved_notice_link_settings": "Configuración de la divisa de la colección",
-        "moved_notice_title": "¿Buscas notificaciones, invitaciones o ajustes de divisa?",
-        "new_password": "Nueva Contraseña",
-        "no_api_keys": "Aún no hay claves API",
-        "no_notifiers": "No hay notificadores configurados",
-        "no_override": "No reemplazar",
-        "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Notificación",
-        "notifiers": "Notificaciones",
-        "notifiers_sub": "Recibe notificaciones de los próximos recordatorios de mantenimiento",
-        "override_locale": "No Reemplazar Idioma de Fecha y Divisa",
-        "test": "Probar",
-        "theme_settings": "Ajustes de Tema",
-        "theme_settings_sub": "La configuración del tema se guarda en el almacenamiento local de tu navegador. Puedes cambiar el tema en cualquier momento. Si tienes\n problemas para configurar el tema, prueba a actualizar el navegador.",
-        "toast": {
-            "account_deleted": "Tu cuenta ha sido eliminada.",
-            "api_key_created": "Clave API creada.",
-            "api_key_deleted": "Clave API revocada.",
-            "failed_api_key_create": "No se ha podido crear la clave API.",
-            "failed_api_key_delete": "No se ha podido revocar la clave API.",
-            "failed_change_password": "Error al cambiar la contraseña.",
-            "failed_create_notifier": "Error al crear el notificador.",
-            "failed_delete_account": "Error al eliminar tu cuenta.",
-            "failed_delete_notifier": "Error al eliminar el notificador.",
-            "failed_get_currencies": "No se han podido obtener las divisas",
-            "failed_logout_all": "Error al cerrar la sesión en todos los dispositivos.",
-            "failed_test_notifier": "No se ha podido probar el notificador.",
-            "failed_update_group": "Error al actualizar el grupo",
-            "failed_update_notifier": "Error al actualizar el notificador.",
-            "group_updated": "Grupo actualizado",
-            "logout_all_success": "Sesión cerrada en todos los dispositivos.",
-            "notifier_test_success": "Prueba del notificador correcta.",
-            "password_changed": "Contraseña cambiada correctamente."
-        },
-        "update_group": "Actualizar Grupo",
-        "update_language": "Cambiar Idioma",
-        "url": "URL",
-        "user_profile": "Perfil de Usuario",
-        "user_profile_sub": "Invita a usuarios y gestiona tu cuenta."
-    },
-    "reports": {
-        "label_generator": {
-            "asset_end": "Activo Final",
-            "asset_start": "Activo Inicial",
-            "base_url": "URL Base",
-            "bordered_labels": "Etiquetas con bordes",
-            "generate_page": "Generar Página",
-            "input_placeholder": "Escribe aquí",
-            "instruction_1": "El Generador de Etiquetas HomeBox es una herramienta que para ayudarte a imprimir etiquetas para tu inventario HomeBox. Están pensadas para\n ser etiquetas de impresión anticipada para que puedas imprimir muchas etiquetas y tenerlas listas para usarlas",
-            "instruction_2": "Como tal, estas etiquetas funcionan imprimiendo un código QR de URL e información ID de Activo en una etiqueta. Si has desactivado\n ID de Activo en la configuración de tu HomeBox, puedes seguir utilizando esta herramienta, pero los IDs de Activo no harán referencia a ningún elemento",
-            "instruction_3": "Esta función se encuentra en las primeras etapas de desarrollo y puede cambiar en futuras versiones. Si tienes algún comentario, indícalo\n en la '<a href=\"https://github.com/sysadminsmedia/homebox/discussions/53\">'Discusión de GitHub'</a>'",
-            "label_height": "Altura de la Etiqueta",
-            "label_width": "Ancho de la Etiqueta",
-            "measure_type": "Tipo de Medida",
-            "page_bottom_padding": "Margen Inferior de Página",
-            "page_height": "Altura de la Página",
-            "page_left_padding": "Margen Izquierdo de Página",
-            "page_right_padding": "Margen Derecho de Página",
-            "page_top_padding": "Margen Superior de Página",
-            "page_width": "Ancho de Página",
-            "print_location_row": "Imprimir Fila de Ubicación",
-            "qr_code_example": "Ejemplo de Código QR",
-            "replace_homebox_behavior": "Reemplazar el comportamiento del texto «HomeBox»",
-            "replace_homebox_behavior_always_replace": "Reemplazar Siempre \"HomeBox\"",
-            "replace_homebox_behavior_item_no_location": "Reemplazar «HomeBox» cuando el elemento no tiene ubicación",
-            "replace_homebox_behavior_item_no_name": "Reemplazar «HomeBox» cuando el elemento no tiene nombre",
-            "replace_homebox_behavior_item_no_name_no_location": "Reemplazar «HomeBox» cuando el elemento no tiene nombre ni ubicación",
-            "replace_homebox_behavior_show_homebox": "Mostrar \"HomeBox\"",
-            "replace_homebox_text": "Texto de reemplazado",
-            "skip_first_labels": "Omitir Etiquetas Iniciales",
-            "tip_1": "Los valores predeterminados están configurados para\n '<a href=\"https://www.avery.com/templates/5260\">'hojas de etiquetas Avery 5260'</a>'. Si utilizas un tipo de hoja diferente,\n tendrás que ajustar la configuración para que coincida con tu hoja.",
-            "tip_2": "Si estás personalizando tu hoja las dimensiones están en pulgadas. Cuando estaba creando la hoja de etiquetas 5260, descubrí que\n las dimensiones usadas en su plantilla no coincidían con las necesarias para imprimir dentro de las casillas.\n '<b>'Prepárate para algo de prueba y error.'</b>'",
-            "tip_3": "Al imprimir, asegúrate de:\n '<ol><li>'Establecer los márgenes en 0 o Ninguno'</li><li>'Establecer la escala al 100%'</li><li>'Desactivar impresión a doble cara'</li><li>'Imprimir una página de prueba antes de imprimir varias páginas'</li></ol>'",
-            "tips": "Sugerencias",
-            "title": "Generador de Etiquetas",
-            "toast": {
-                "page_too_small_card": "El tamaño de la página es demasiado pequeño para el tamaño de la tarjeta"
-            }
-        }
-    },
-    "scanner": {
-        "barcode_detected_message": "código de barras del producto detectado",
-        "barcode_fetch_data": "Obtener datos del producto",
-        "error": "Se ha producido un error mientras se escaneaba",
-        "invalid_url": "URL de código de barras inválido",
-        "no_sources": "No hay fuentes de vídeo disponibles",
-        "permission_denied": "Permiso de cámara denegado, por favor, permite el acceso a la cámara en la configuración de tu navegador",
-        "select_video_source": "Elige una fuente de vídeo",
-        "title": "Escaner",
-        "unsupported": "La API Media Stream no se puede utilizar sin HTTPS"
-    },
-    "scanner_ar": {
-        "ar_mode": "Modo RA",
-        "back": "Atrás",
-        "child_items": "{count, plural, one {elemento hijo} other {elementos hijos}}",
-        "children": "{count, plural, one {sub-ubicación} other {sub-ubicaciones}}",
-        "items": "{count, plural, one {elemento} other {elementos}}",
-        "items_in_location": "{count, plural, one {elemento} other {elementos}}",
-        "more": "más",
-        "not_found": "Elemento no encontrado",
-        "qty": "Ctd",
-        "retry": "Reintentar",
-        "scanning": "Escaneando",
-        "switch_camera": "Cambiar Cámara",
-        "title": "Escáner RA",
-        "unsupported": "Este navegador no es compatible con el escaneo RA"
-    },
-    "tags": {
-        "no_results": "No se han encontrado etiquetas",
-        "tag_delete_confirm": "¿Estás seguro de que deseas eliminar esta etiqueta? Esta acción no se puede deshacer.",
-        "toast": {
-            "failed_delete_tag": "No se ha podido eliminar la etiqueta",
-            "failed_load_tag": "No se ha podido cargar la etiqueta",
-            "failed_update_tag": "No se ha podido actualizar la etiqueta",
-            "tag_deleted": "Etiqueta eliminada",
-            "tag_updated": "Etiqueta actualizada"
-        },
-        "update_tag": "Actualizar Etiqueta"
-    },
-    "tools": {
-        "actions": "Acciones de Inventario",
-        "actions_set": {
-            "create_missing_thumbnails": "Crear Miniaturas que Faltan",
-            "create_missing_thumbnails_button": "Crear Miniaturas",
-            "create_missing_thumbnails_confirm": "¿Estás seguro de que deseas crear las miniaturas que faltan? Esto puede tardar un poco y no se puede pausar.",
-            "create_missing_thumbnails_sub": "Crea miniaturas para todos los archivos adjuntos compatibles con la configuración actual. Esto es útil para los adjuntos que se subieron antes de la versión v0.20.0 de Homebox. Esto no sobreescribirá las miniaturas existentes, sólo creará nuevas para los adjuntos que no tienen una miniatura. Ten en cuenta que las miniaturas se crean en segundo plano y pueden tardar un poco en completarse.",
-            "ensure_ids": "Asegurar IDs de Activos",
-            "ensure_ids_button": "Asignar ID a los artículos",
-            "ensure_ids_confirm": "¿Estás seguro de que quieres asegurarte de que todos los activos tengan un ID? Esto puede tardar un tiempo y no puede deshacerse.",
-            "ensure_ids_sub": "Asegura que todos los elementos de tu inventario tienen un campo asset_id válido. Esto se hace encontrando el campo asset_id actual más alto en la base de datos y aplicando el siguiente valor a cada elemento que tenga un campo asset_id sin establecer. Esto se hace en orden del campo created_at.",
-            "ensure_import_refs": "Verificar Referencias de Importación",
-            "ensure_import_refs_button": "Verificar Referencias de Importación",
-            "ensure_import_refs_sub": "Garantiza que todos los elementos de tu inventario tienen un campo import_ref válido. Esto se hace generando aleatoriamente una cadena de 8 caracteres para cada elemento que tenga un campo import_ref sin establecer.",
-            "set_primary_photo": "Establecer Foto Principal",
-            "set_primary_photo_button": "Establecer Foto Principal",
-            "set_primary_photo_confirm": "¿Estás seguro de que quieres configurar las fotos principales? Esto puede tardar un tiempo y no se puede deshacer.",
-            "set_primary_photo_sub": "En la versión v0.10.0 de Homebox, se añadió el indicador de imagen principal a los ficheros adjuntos de tipo foto. Esta acción establecerá la primera imagen de cada elemento como su imagen principal, si no hay una imagen principal ya definida. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Ver PR #576 en GitHub'</a>'",
-            "wipe_inventory": "Vaciar Inventario",
-            "wipe_inventory_button": "Vaciar Inventario",
-            "wipe_inventory_confirm": "¿Estás seguro de que quieres borrar todo tu inventario? Esto eliminará todos los elementos y no se podrá deshacer.",
-            "wipe_inventory_locations": "Eliminar también todas las ubicaciones",
-            "wipe_inventory_maintenance": "Eliminar también todos los registros de mantenimiento",
-            "wipe_inventory_note": "Nota: Solo los propietarios del grupo pueden realizar esta acción.",
-            "wipe_inventory_sub": "Elimina de forma permanente todos los elementos de tu inventario. Esta acción es irreversible y eliminará todos los datos de los elementos, incluidos los archivos adjuntos y las fotos.",
-            "wipe_inventory_tags": "Eliminar también todas las etiquetas",
-            "zero_datetimes": "Poner a cero las horas de los elementos",
-            "zero_datetimes_button": "Poner a cero las horas de los elementos",
-            "zero_datetimes_confirm": "¿Estás seguro de que deseas restablecer todos los valores de fecha y hora? Esto puede tardar un tiempo y no se puede deshacer.",
-            "zero_datetimes_sub": "Restablece el valor de la hora para todos los campos de fecha/hora en tu inventario al principio de esa fecha. Esto se hace para corregir un error que se introdujo al principio del desarrollo de la aplicación, que causó que el valor de la hora se almacenase con la fecha, lo cual produjo problemas al mostrar valores precisos del campo. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Ver el issue #236 de GitHub para más detalles.'</a>'"
-        },
-        "actions_sub": "Aplica Acciones a tu inventario de forma masiva. Estas acciones son irreversibles. '<b>'Ten Cuidado.'</b>'",
-        "backups": "Crear Copia de Seguridad & Restaurar",
-        "backups_set": {
-            "create": "Crear Copia de Seguridad",
-            "create_button": "Iniciar Copia de Seguridad",
-            "create_sub": "Crea un archivo zip con todas las entidades, etiquetas, campos personalizados, archivos adjuntos y registros de mantenimiento de esta colección. La tarea se ejecuta en segundo plano; el archivo aparecerá en la tabla de abajo cuando esté listo.",
-            "delete_confirm": "¿Eliminar este elemento de respaldo? Esta acción no se puede deshacer.",
-            "download": "Descargar",
-            "failed": "La copia de seguridad ha fallado. Consulta los registros del servidor para obtener más detalles.",
-            "list_empty": "Aún no hay copias de seguridad.",
-            "restore": "Restaurar desde una Copia de Seguridad",
-            "restore_button": "Cargar & Restaurar",
-            "restore_sub": "Sube un archivo zip de respaldo para rellenar esta colección. La colección no debe contener ningún elemento todavía; las ubicaciones y etiquetas predeterminadas se borrarán automáticamente como parte de la restauración.",
-            "table": {
-                "actions": "Acciones",
-                "created": "Creado",
-                "size": "Tamaño",
-                "status": "Estado"
-            }
-        },
-        "backups_sub": "Exporta toda tu colección (entidades, etiquetas, archivos adjuntos y metadatos) a un archivo zip portátil. Restaura un archivo en una colección vacía recién registrada, ya sea en este servidor o en otro.",
-        "demo_mode_error": {
-            "wipe_inventory": "El inventario, las etiquetas, las ubicaciones y los registros de mantenimiento no se pueden borrar mientras Homebox esté en modo demostración. Asegúrate de que no se encuentra en modo demostración y vuelve a intentarlo."
-        },
-        "import_export": "Importar/Exportar",
-        "import_export_set": {
-            "export": "Exportar Inventario",
-            "export_button": "Exportar Inventario",
-            "export_sub": "Exporta el formato CSV estándar para Homebox. Esto exportará todos los elementos de tu inventario.",
-            "import": "Importar Inventario",
-            "import_button": "Importar Inventario",
-            "import_ref_confirm": "¿Estás seguro de que deseas asegurarte de que todos los activos tengan un import_ref? Esto puede tardar un tiempo y no se puede deshacer.",
-            "import_sub": "Importa el formato CSV estándar para Homebox. Sin una columna '<code>'HB.import_ref'</code>', esto '<b>'no'</b>' sobrescribirá cualquier elemento existente en tu inventario, sólo añadirá nuevos elementos. Las filas con una columna '<code>'HB.import_ref'</code>' se fusionan con los elementos existentes con la misma import_ref, si existe."
-        },
-        "import_export_sub": "Importa y exporta tu inventario a y desde un archivo CSV. Esto es útil para migrar tu inventario a una nueva instancia de Homebox.",
-        "reports": "Informes",
-        "reports_set": {
-            "asset_labels": "Etiquetas de identificación de artículos",
-            "asset_labels_button": "Generador de Etiquetas",
-            "asset_labels_sub": "Genera un PDF para impresión de etiquetas para un rango de IDs de Activos. Estas etiquetas no son específicas para tu inventario, por lo que puedes imprimirlas con antelación y aplicarlas a tu inventario cuando las recibas.",
-            "bill_of_materials": "Lista de Materiales",
-            "bill_of_materials_button": "Generar Lista de Materiales",
-            "bill_of_materials_sub": "Genera un archivo CSV (Valores Separados por Comas) que puede importarse a un programa de hojas de cálculo. Es un resumen de tu inventario con información básica sobre elementos y precios."
-        },
-        "reports_sub": "Genera diferentes informes para tu inventario.",
-        "toast": {
-            "asset_success": "Se han actualizado { results } activos.",
-            "backup_delete_failed": "No se ha podido eliminar la copia de seguridad.",
-            "backup_start_failed": "No se ha podido iniciar la copia de seguridad.",
-            "backup_started": "Se ha iniciado la copia de seguridad — aparecerá en la tabla cuando esté lista.",
-            "failed_create_missing_thumbnails": "No se han podido crear las miniaturas que faltaban.",
-            "failed_ensure_ids": "Error al asegurar los ID de los activos.",
-            "failed_ensure_import_refs": "Error al asegurar las ref. de importación.",
-            "failed_set_primary_photos": "No se han podido establecer las fotos principales.",
-            "failed_wipe_inventory": "No se pudo vaciar el inventario.",
-            "failed_zero_datetimes": "Error al restablecer los valores de fecha y hora.",
-            "restore_failed": "La restauración ha fallado.",
-            "restore_requires_empty": "Restaurar requiere una colección sin elementos. Cambia a una colección recién creada (puedes dejar las ubicaciones y etiquetas predeterminadas) e inténtalo de nuevo.",
-            "restore_started": "Se ha iniciado la restauración — actualiza la página en unos instantes para ver los elementos importados.",
-            "wipe_inventory_success": "Inventario borrado correctamente. { results } elementos eliminados."
-        }
+        "no_custom_fields": "Sin campos personalizados.",
+        "template_description": "Descripción de la Plantilla",
+        "template_name": "Nombre de la Plantilla"
+      },
+      "hide_defaults": "Ocultar valores predeterminados",
+      "save_as_template": "Guardar como Plantilla",
+      "selector": {
+        "clear": "Deseleccionar Plantillas",
+        "label": "Plantilla (Opcional)",
+        "not_found": "No se ha encontrado ninguna plantilla",
+        "search": "Buscar plantillas…",
+        "select": "Seleccionar plantilla…"
+      },
+      "show_defaults": "Mostrar valores predeterminados",
+      "toast": {
+        "applied": "Plantilla \"{name}\" aplicada",
+        "create_failed": "No se pudo crear la plantilla",
+        "created": "Plantilla creada",
+        "delete_failed": "No se ha podido eliminar la plantilla",
+        "deleted": "Plantilla eliminada",
+        "duplicate_failed": "No se pudo duplicar la plantilla",
+        "duplicated": "Plantilla duplicada como \"{name}\"",
+        "load_failed": "No se han podido cargar los detalles de la plantilla",
+        "saved_as_template": "Elemento guardado como plantilla \"{name}\"",
+        "update_failed": "No se ha podido actualizar la plantilla",
+        "updated": "Plantilla actualizada"
+      },
+      "using_template": "Usando plantilla: {name}"
     }
+  },
+  "errors": {
+    "api_failure": "Error en la llamada a la API del backend: "
+  },
+  "global": {
+    "add": "Añadir",
+    "archived": "Archivado",
+    "build": "Compilación: { build }",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "create": "Crear",
+    "create_and_add": "Crear y Añadir Otro",
+    "create_subitem": "Crear Subelemento",
+    "created": "Creado",
+    "default": "Defecto",
+    "delete": "Eliminar",
+    "delete_confirm": "¿Estás seguro de que deseas eliminar este elemento?. ",
+    "demo_instance": "Esta es una instancia de demostración",
+    "details": "Detalles",
+    "duplicate": "Duplicar",
+    "edit": "Editar",
+    "email": "Email",
+    "entity": "Entidad",
+    "entity_type": "Tipo de Entidad",
+    "entity_types": "Tipos de Entidad",
+    "follow_dev": "Seguir al Desarrollador",
+    "footer": {
+      "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
+      "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versión: { version } Compilación: { build } '</a>'"
+    },
+    "github": "Proyecto GitHub",
+    "insured": "Asegurado",
+    "item": "Elemento",
+    "items": "Elementos",
+    "join_discord": "Únete al Discord",
+    "loading": "Cargando…",
+    "location": "Ubicación",
+    "locations": "Ubicaciones",
+    "maintenance": "Mantenimiento",
+    "name": "Nombre",
+    "navigate": "Navegar",
+    "no": "No",
+    "password": "Contraseña",
+    "preview": "Vista previa",
+    "quantity": "Cantidad",
+    "read_docs": "Lee la Documentación",
+    "results": "Resultados",
+    "return_home": "Regresar a Inicio",
+    "save": "Guardar",
+    "search": "Buscar",
+    "select": "Seleccionar...",
+    "show_less": "Mostrar menos",
+    "show_more": "Mostrar más",
+    "sign_out": "Cerrar Sesión",
+    "submit": "Enviar",
+    "tags": "Etiquetas",
+    "type": "Tipo",
+    "unknown": "Desconocido",
+    "update": "Actualizar",
+    "updating": "Actualizando",
+    "value": "Valor",
+    "version": "Versión: { version }",
+    "welcome": "Bienvenido/a, { username }",
+    "yes": "Sí"
+  },
+  "home": {
+    "quick_statistics": "Estadísticas rápidas",
+    "recently_added": "Añadidos Recientemente",
+    "storage_locations": "Ubicaciones de almacenamiento",
+    "tags": "Etiquetas",
+    "total_items": "Elementos Totales",
+    "total_locations": "Ubicaciones Totales",
+    "total_tags": "Etiquetas Totales",
+    "total_value": "Valor Total"
+  },
+  "index": {
+    "back_to_login": "Volver al inicio de sesión",
+    "disabled_registration": "Registro Desactivado",
+    "dont_join_group": "¿No quieres unirte a un grupo?",
+    "forgot_password": "¿Has olvidado tu contraseña?",
+    "forgot_password_check_email": "Si este correo electrónico está asociado a una cuenta, recibirás un enlace para restablecer tu contraseña. El enlace vence en una hora.",
+    "forgot_password_send": "Enviar enlace de restablecimiento",
+    "forgot_password_subtitle": "Introduce la dirección de correo electrónico de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.",
+    "forgot_password_title": "Restablecer contraseña",
+    "joining_group": "¡Te estás uniendo a un grupo existente!",
+    "login": "Iniciar sesión",
+    "or": "o",
+    "register": "Registrarse",
+    "remember_me": "Recuérdame",
+    "reset_password_invalid": "Este enlace de restablecimiento no es válido o ha caducado. Solicita uno nuevo.",
+    "reset_password_missing_token": "Falta el token de restablecimiento. Vuelve a abrir el enlace del correo electrónico o solicita uno nuevo.",
+    "reset_password_set": "Establecer nueva contraseña",
+    "reset_password_subtitle": "Elige una nueva contraseña para tu cuenta.",
+    "reset_password_success": "Se ha restablecido tu contraseña. Inicia sesión con la nueva contraseña.",
+    "reset_password_title": "Restablece tu contraseña",
+    "set_email": "¿Cuál es tu email?",
+    "set_name": "¿Cómo te llamas?",
+    "set_password": "Establece tu contraseña",
+    "tagline": "Rastrea, Organiza y Gestiona tus Cosas.",
+    "title": "Organiza y Etiqueta Tus Cosas",
+    "toast": {
+      "invalid_email": "Dirección de correo electrónico inválida",
+      "invalid_email_password": "E-mail y/o contraseña inválido",
+      "login_success": "Sesión iniciada correctamente",
+      "oidc_access_denied": "Acceso denegado: Tu cuenta no tiene el rol o la membresía de grupo requeridos",
+      "oidc_auth_failed": "Autenticación OIDC fallida",
+      "oidc_invalid_response": "Se recibió una respuesta OIDC inválida",
+      "oidc_provider_error": "El proveedor OIDC devolvió un error",
+      "oidc_security_error": "Error de seguridad OIDC - posible ataque CSRF",
+      "oidc_session_expired": "La sesión OIDC ha caducado",
+      "oidc_token_expired": "El token OIDC ha caducado",
+      "oidc_token_invalid": "La firma del token OIDC no es válida",
+      "problem_registering": "Problema al registrar al usuario",
+      "user_registered": "Usuario registrado"
+    }
+  },
+  "items": {
+    "add": "Añadir",
+    "advanced": "Avanzado",
+    "archived": "Archivado",
+    "asc": "Ascendente",
+    "asset_id": "Activo ID",
+    "associated_with_multiple": "Este Id de Activo está asociado con múltiples elementos",
+    "attachment": "Adjunto",
+    "attachments": "Adjuntos",
+    "changes_persisted_immediately": "Los cambios en los archivos adjuntos se guardarán inmediatamente",
+    "created_at": "Creado El",
+    "custom_fields": "Campos Personalizados",
+    "delete_attachment_confirm": "¿Estás seguro de que deseas eliminar este adjunto?",
+    "delete_item_confirm": "¿Estás seguro de que deseas eliminar este elemento?",
+    "desc": "Descendente",
+    "description": "Descripción",
+    "details": "Detalles",
+    "drag_and_drop": "Arrastre y suelte los archivos aquí o haga clic para seleccionarlos",
+    "duplicate": {
+      "copy_attachments": "Copiar Adjuntos",
+      "copy_custom_fields": "Copiar Campos Personalizados",
+      "copy_maintenance": "Copiar Mantenimiento",
+      "custom_prefix": "Copiar Prefijo",
+      "enable_custom_prefix": "Habilitar Prefijo Personalizado",
+      "override_instructions": "Mantén pulsada la tecla Mayús mientras haces clic en el botón Duplicar para anular estos ajustes.",
+      "prefix": "Copia de ",
+      "prefix_instructions": "Este prefijo se añadirá al principio del nombre del elemento duplicado. Incluye un espacio al final del prefijo para añadir un espacio entre el prefijo y el nombre del elemento.",
+      "temporary_title": "Configuración temporal",
+      "title": "Configuración Duplicados"
+    },
+    "edit": {
+      "change_entity_type_confirm": "Cambiar el tipo de entidad puede provocar la pérdida de datos en los campos que no se comparten entre el tipo de entidad actual y el nuevo. ¿Estás seguro de que quieres cambiar el tipo de entidad?",
+      "edit_attachment_dialog": {
+        "attachment_title": "Título del Adjunto",
+        "attachment_type": "Tipo de Adjunto",
+        "primary_photo": "Foto Principal",
+        "primary_photo_sub": "Opción solo disponible para fotos. Solo se permite una foto principal. Al seleccionarla, se desmarcará la principal actual.",
+        "select_type": "Seleccionar un tipo",
+        "title": "Editar Adjunto"
+      },
+      "view_image": "Ver imagen"
+    },
+    "edit_details": "Editar detalles",
+    "field": "Campo",
+    "field_selector": "Selector de Campo",
+    "field_value": "Valor del Campo",
+    "first": "Primer",
+    "include_archive": "Incluir Elementos Archivados",
+    "insured": "Asegurado",
+    "invalid_asset_id": "ID de Activo inválido",
+    "last": "Último",
+    "lifetime_warranty": "Garantía Permanente",
+    "location": "Ubicación",
+    "manual": "Manual",
+    "manuals": "Manuales",
+    "manufacturer": "Fabricante",
+    "match_all_tags": "Coincidir con todas las etiquetas",
+    "model_number": "Número de Modelo",
+    "name": "Nombre",
+    "negate_tags": "Excluir etiquetas seleccionadas",
+    "next_page": "Siguiente Página",
+    "no_attachments": "No se encontraron adjuntos",
+    "no_results": "No se Encontraron Elementos",
+    "no_saved_searches": "No hay búsquedas guardadas",
+    "notes": "Notas",
+    "only_with_photo": "Solo elementos con foto",
+    "only_without_photo": "Solo elementos sin foto",
+    "options": "Opciones",
+    "order_by": "Ordenar Por",
+    "pages": "Página { page } de { totalPages }",
+    "parent_item": "Elemento Principial",
+    "photo": "Foto",
+    "photos": "Fotos",
+    "prev_page": "Página Anterior",
+    "print_custom_label": "Imprimir etiqueta personalizada",
+    "purchase_date": "Fecha de Compra",
+    "purchase_details": "Detalles de Compra",
+    "purchase_price": "Precio de Compra",
+    "purchased_from": "Comprado en",
+    "quantity": "Cantidad",
+    "query_id": "Consultar Número ID de Activo: { id }",
+    "quick_print": "Impresión rápida",
+    "quick_print_failed": "Error al imprimir etiqueta",
+    "quick_print_success": "Etiqueta enviada a la impresora",
+    "receipt": "Recibo",
+    "receipts": "Recibos",
+    "reset_search": "Restablecer Búsqueda",
+    "results": "{ total } Resultados",
+    "saved_search_name": "Guardar búsqueda como...",
+    "saved_searches": "Búsquedas guardadas",
+    "select_field": "Seleccione un campo",
+    "select_value": "Seleccione un valor",
+    "serial_number": "Número de serie",
+    "show_advanced_view_options": "Mostrar Opciones Avanzadas",
+    "show_empty": "Mostrar vacío",
+    "sold_at": "Vendido el",
+    "sold_details": "Detalles de Venta",
+    "sold_notes": "Notas de Venta",
+    "sold_price": "Precio de venta",
+    "sold_to": "Vendido a",
+    "sync_child_locations": "Sincronizar ubicaciones de elementos hijos",
+    "tip_1": "Los filtros de ubicación y etiquetas utilizan el operador \"OR\". Si se selecciona más de uno, sólo uno será\n necesario para obtener una coincidencia.",
+    "tip_2": "Las búsquedas precedidas de \"#\" buscarán un ID de activo (por ejemplo, \"#000-001\")",
+    "tip_3": "Los filtros de campo utilizan el operador \"OR\". Si se selecciona más de uno, sólo se requerirá uno para una\n coincidencia.",
+    "tip_4": "La búsqueda coincide con nombres, descripciones, números de serie y modelo, fabricantes, notas, fuentes de compra, nombres de etiquetas y valores de campos personalizados. Cada palabra debe coincidir en alguna parte; escribe las palabras entre comillas para buscar una frase exacta.",
+    "tips": "Sugerencias",
+    "tips_sub": "Sugerencias de Búsqueda",
+    "toast": {
+      "asset_not_found": "Activo no encontrado",
+      "attachment_deleted": "Adjunto eliminado",
+      "attachment_too_large": "El archivo adjunto supera el tamaño máximo permitido por el servidor",
+      "attachment_updated": "Adjunto actualizado",
+      "attachment_uploaded": "Adjunto subido",
+      "child_items_location_no_longer_synced": "Las ubicaciones de los elementos hijos ya no se sincronizarán con este elemento.",
+      "child_items_location_synced": "Las ubicaciones de los elementos hijos se han sincronizado con este elemento",
+      "child_location_desync": "Se ha eliminado el elemento principal; ahora el elemento se encuentra directamente en la ubicación seleccionada",
+      "error_loading_parent_data": "Se ha producido un error al intentar cargar los datos principales",
+      "failed_adjust_quantity": "Error al ajustar la cantidad",
+      "failed_delete_attachment": "Error al eliminar el adjunto",
+      "failed_delete_item": "Error al eliminar el elemento",
+      "failed_duplicate_item": "Error al duplicar el elemento",
+      "failed_load_asset": "Error al cargar activo",
+      "failed_load_item": "Error al cargar elemento",
+      "failed_load_items": "Error al cargar los elementos",
+      "failed_save": "Error al guardar elemento",
+      "failed_save_no_location": "Error al guardar elemento: no se ha seleccionado ninguna ubicación",
+      "failed_search_items": "Error al buscar elementos",
+      "failed_update_attachment": "Error al actualizar adjunto",
+      "failed_upload_attachment": "Error al cargar adjunto",
+      "item_deleted": "Elemento eliminado",
+      "item_saved": "Elemento guardado",
+      "quantity_cannot_negative": "La cantidad no puede ser negativa",
+      "saved_search_deleted": "Búsqueda guardada eliminada",
+      "saved_search_name_required": "Nombre de búsqueda guardada requerida",
+      "saved_search_saved": "Búsqueda guardada",
+      "sync_child_location": "El elemento principal seleccionado sincroniza las ubicaciones de sus elementos secundarios con la suya. La ubicación ha sido actualizada."
+    },
+    "updated_at": "Actualizado El",
+    "warranty": "Garantía",
+    "warranty_details": "Detalles de Garantía",
+    "warranty_expires": "Expiración Garantía"
+  },
+  "languages": {
+    "bs-BA": "Bosnio (Bosnia y Herzegovina)",
+    "ca": "Catalán",
+    "cs-CZ": "Checo",
+    "de": "Alemán",
+    "en": "Inglés",
+    "es": "Español",
+    "fi-FI": "Finlandés",
+    "fr": "Francés",
+    "hu": "Húngaro",
+    "id-ID": "Indonesio",
+    "it": "Italiano",
+    "ja-JP": "Japonés",
+    "ko-KR": "Coreano",
+    "lb-LU": "Luxemburgués (Luxemburgo)",
+    "lt-LT": "Lituano (Lituania)",
+    "nb-NO": "Noruego Bokmål",
+    "nl": "Holandés",
+    "pl": "Polaco",
+    "pt-BR": "Portugués (Brasil)",
+    "pt-PT": "Portugués (Portugal)",
+    "ru": "Ruso",
+    "sl": "Esloveno",
+    "sv": "Sueco",
+    "ta-IN": "Tamil",
+    "th-TH": "Tailandés",
+    "tr": "Turco",
+    "uk-UA": "Ucraniano",
+    "vi-VN": "Vietnamita",
+    "zh-CN": "Chino (Simplificado)",
+    "zh-HK": "Chino (Hong Kong)",
+    "zh-MO": "Chino (Macao)",
+    "zh-TW": "Chino (Tradicional)"
+  },
+  "languages.da-DK": "Danés",
+  "languages.el-GR": "Griego",
+  "languages.en@pirate": "Inglés (Pirata)",
+  "languages.ro-RO": "Rumano",
+  "languages.sk-SK": "Eslovaco",
+  "languages.sq-AL": "Albano",
+  "languages.sr-RS": "Serbio (Serbia)",
+  "locations": {
+    "child_locations": "Ubicaciones Hijas",
+    "collapse_tree": "Colapsar Árbol",
+    "expand_tree": "Expandir Árbol",
+    "hide_items": "Ocultar elementos",
+    "no_results": "Ubicaciones No Encontradas",
+    "show_items": "Mostrar elementos",
+    "toast": {
+      "failed_delete_location": "Error al eliminar ubicación",
+      "failed_load_location": "Error al cargar ubicación",
+      "failed_update_location": "Error al actualizar ubicación",
+      "location_deleted": "Ubicación eliminada",
+      "location_updated": "Ubicación actualizada"
+    },
+    "update_location": "Actualizar Ubicación",
+    "print_label_template": "Imprimir Etiqueta",
+    "quick_print": "Impresión rápida",
+    "quick_print_failed": "Error al imprimir etiqueta",
+    "quick_print_success": "Etiqueta enviada a la impresora"
+  },
+  "maintenance": {
+    "filter": {
+      "both": "Ambos",
+      "completed": "Completado",
+      "scheduled": "Programado"
+    },
+    "list": {
+      "complete": "Completar",
+      "create_first": "Crea Tu Primera Entrada",
+      "delete": "Eliminar",
+      "duplicate": "Duplicar",
+      "edit": "Editar",
+      "new": "Nuevo"
+    },
+    "modal": {
+      "completed_date": "Fecha de Finalización",
+      "cost": "Costo",
+      "delete_confirmation": "¿Seguro que quieres borrar esta entrada?",
+      "edit_action": "Actualizar",
+      "edit_title": "Editar Entrada",
+      "entry_name": "Nombre de Entrada",
+      "new_action": "Crear",
+      "new_title": "Nueva Entrada",
+      "notes": "Notas",
+      "scheduled_date": "Fecha Programada"
+    },
+    "monthly_average": "Promedio Mensual",
+    "toast": {
+      "failed_to_create": "Error al crear entrada",
+      "failed_to_delete": "Error al eliminar entrada",
+      "failed_to_update": "Error al actualizar entrada"
+    },
+    "total_cost": "Costo Total",
+    "total_entries": "Total de Entradas"
+  },
+  "menu": {
+    "collection": "Colección",
+    "create_item": "Elemento / Activo",
+    "create_location": "Ubicación",
+    "create_tag": "Etiqueta",
+    "home": "Inicio",
+    "label_templates": "Plantillas de etiquetas",
+    "locations": "Ubicaciones",
+    "maintenance": "Mantenimiento",
+    "profile": "Perfil",
+    "scanner": "Escáner",
+    "search": "Buscar",
+    "templates": "Plantillas"
+  },
+  "pages": {
+    "label_templates": {
+      "title": "Plantillas de etiquetas"
+    },
+    "templates": {
+      "no_templates": "Aún no hay plantillas.",
+      "title": "Plantillas"
+    }
+  },
+  "profile": {
+    "active": "Activo",
+    "api_key_copied": "Copiado al portapapeles",
+    "api_key_copy": "Copiar",
+    "api_key_create": "Crear clave API",
+    "api_key_created": "Creado",
+    "api_key_delete_confirm": "¿Estás seguro de que quieres revocar esta clave API? Los clientes que la estén utilizando perderán el acceso de inmediato.",
+    "api_key_expires_at": "Expira",
+    "api_key_last_used": "Último uso",
+    "api_key_name": "Nombre",
+    "api_key_name_placeholder": "ej. Home Assistant",
+    "api_key_never_used": "Nunca",
+    "api_key_no_expiration": "No expira",
+    "api_key_set_expiration": "Establecer fecha de expiración",
+    "api_key_token_label": "Tu nueva clave API",
+    "api_key_token_warning": "Copia este token ahora. Por motivos de seguridad, no volverá a aparecer.",
+    "api_keys": "Claves API",
+    "api_keys_sub": "Tokens estáticos para acceso programático. Cada clave tiene los mismos permisos que tu cuenta.",
+    "change_password": "Cambiar Contraseña",
+    "currency_format": "Formato Divisa",
+    "current_password": "Contraseña Actual",
+    "delete_account": "Eliminar Cuenta",
+    "delete_account_confirm": "¿Seguro que quieres eliminar tu cuenta? Si eres el último miembro de tu grupo, se eliminarán todos tus datos. Esta acción no se puede deshacer.",
+    "delete_account_sub": "Elimina tu cuenta y todos sus datos asociados. Esto no se puede deshacer.",
+    "delete_notifier_confirm": "¿Estás seguro de que deseas eliminar este notificador?",
+    "display_legacy_header": "{ currentValue, select, true {Desactivar Encabezado Heredado} false {Activar Encabezado Heredado} other {Not Hit}}",
+    "enabled": "Habilitado",
+    "example": "Ejemplo",
+    "group_settings": "Ajustes de Grupo",
+    "group_settings_sub": "Configuración de Grupo Compartido. Es posible que tengas que actualizar tu navegador para que se apliquen algunos ajustes.",
+    "inactive": "Inactivo",
+    "language": "Idioma",
+    "legacy_image_fit": "{ currentValue, select, true {Desactivar Código Heredado: Ajustar Imagen con Barras} false {Activar Código Heredado: Rellenar Imagen con Recorte} other {No Seleccionado}}",
+    "logout_all_confirm": "Se cerrará la sesión en todos los dispositivos, incluido el actual. Será necesario iniciar sesión de nuevo. ¿Seguro que desea continuar?",
+    "logout_all_devices": "Cerrar Sesión en Todos los Dispositivos",
+    "moved_notice_body": "Las notificaciones, invitaciones y configuraciones de divisa se han trasladado a las páginas de colección.",
+    "moved_notice_description": "Ahora estos ajustes se gestionan por colección.",
+    "moved_notice_link_invites": "Invitaciones de colección",
+    "moved_notice_link_notifiers": "Notificadores de la colección",
+    "moved_notice_link_settings": "Configuración de la divisa de la colección",
+    "moved_notice_title": "¿Buscas notificaciones, invitaciones o ajustes de divisa?",
+    "new_password": "Nueva Contraseña",
+    "no_api_keys": "Aún no hay claves API",
+    "no_notifiers": "No hay notificadores configurados",
+    "no_override": "No reemplazar",
+    "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Notificación",
+    "notifiers": "Notificaciones",
+    "notifiers_sub": "Recibe notificaciones de los próximos recordatorios de mantenimiento",
+    "override_locale": "No Reemplazar Idioma de Fecha y Divisa",
+    "test": "Probar",
+    "theme_settings": "Ajustes de Tema",
+    "theme_settings_sub": "La configuración del tema se guarda en el almacenamiento local de tu navegador. Puedes cambiar el tema en cualquier momento. Si tienes\n problemas para configurar el tema, prueba a actualizar el navegador.",
+    "toast": {
+      "account_deleted": "Tu cuenta ha sido eliminada.",
+      "api_key_created": "Clave API creada.",
+      "api_key_deleted": "Clave API revocada.",
+      "failed_api_key_create": "No se ha podido crear la clave API.",
+      "failed_api_key_delete": "No se ha podido revocar la clave API.",
+      "failed_change_password": "Error al cambiar la contraseña.",
+      "failed_create_notifier": "Error al crear el notificador.",
+      "failed_delete_account": "Error al eliminar tu cuenta.",
+      "failed_delete_notifier": "Error al eliminar el notificador.",
+      "failed_get_currencies": "No se han podido obtener las divisas",
+      "failed_logout_all": "Error al cerrar la sesión en todos los dispositivos.",
+      "failed_test_notifier": "No se ha podido probar el notificador.",
+      "failed_update_group": "Error al actualizar el grupo",
+      "failed_update_notifier": "Error al actualizar el notificador.",
+      "group_updated": "Grupo actualizado",
+      "logout_all_success": "Sesión cerrada en todos los dispositivos.",
+      "notifier_test_success": "Prueba del notificador correcta.",
+      "password_changed": "Contraseña cambiada correctamente."
+    },
+    "update_group": "Actualizar Grupo",
+    "update_language": "Cambiar Idioma",
+    "url": "URL",
+    "user_profile": "Perfil de Usuario",
+    "user_profile_sub": "Invita a usuarios y gestiona tu cuenta."
+  },
+  "reports": {
+    "label_generator": {
+      "asset_end": "Activo Final",
+      "asset_start": "Activo Inicial",
+      "skip_first_labels": "Omitir Etiquetas Iniciales",
+      "title": "Generador de Etiquetas"
+    }
+  },
+  "scanner": {
+    "barcode_detected_message": "código de barras del producto detectado",
+    "barcode_fetch_data": "Obtener datos del producto",
+    "error": "Se ha producido un error mientras se escaneaba",
+    "invalid_url": "URL de código de barras inválido",
+    "no_sources": "No hay fuentes de vídeo disponibles",
+    "permission_denied": "Permiso de cámara denegado, por favor, permite el acceso a la cámara en la configuración de tu navegador",
+    "select_video_source": "Elige una fuente de vídeo",
+    "title": "Escaner",
+    "unsupported": "La API Media Stream no se puede utilizar sin HTTPS"
+  },
+  "scanner_ar": {
+    "ar_mode": "Modo RA",
+    "back": "Atrás",
+    "child_items": "{count, plural, one {elemento hijo} other {elementos hijos}}",
+    "children": "{count, plural, one {sub-ubicación} other {sub-ubicaciones}}",
+    "items": "{count, plural, one {elemento} other {elementos}}",
+    "items_in_location": "{count, plural, one {elemento} other {elementos}}",
+    "more": "más",
+    "not_found": "Elemento no encontrado",
+    "qty": "Ctd",
+    "retry": "Reintentar",
+    "scanning": "Escaneando",
+    "switch_camera": "Cambiar Cámara",
+    "title": "Escáner RA",
+    "unsupported": "Este navegador no es compatible con el escaneo RA"
+  },
+  "tags": {
+    "no_results": "No se han encontrado etiquetas",
+    "tag_delete_confirm": "¿Estás seguro de que deseas eliminar esta etiqueta? Esta acción no se puede deshacer.",
+    "toast": {
+      "failed_delete_tag": "No se ha podido eliminar la etiqueta",
+      "failed_load_tag": "No se ha podido cargar la etiqueta",
+      "failed_update_tag": "No se ha podido actualizar la etiqueta",
+      "tag_deleted": "Etiqueta eliminada",
+      "tag_updated": "Etiqueta actualizada"
+    },
+    "update_tag": "Actualizar Etiqueta"
+  },
+  "tools": {
+    "actions": "Acciones de Inventario",
+    "actions_set": {
+      "create_missing_thumbnails": "Crear Miniaturas que Faltan",
+      "create_missing_thumbnails_button": "Crear Miniaturas",
+      "create_missing_thumbnails_confirm": "¿Estás seguro de que deseas crear las miniaturas que faltan? Esto puede tardar un poco y no se puede pausar.",
+      "create_missing_thumbnails_sub": "Crea miniaturas para todos los archivos adjuntos compatibles con la configuración actual. Esto es útil para los adjuntos que se subieron antes de la versión v0.20.0 de Homebox. Esto no sobreescribirá las miniaturas existentes, sólo creará nuevas para los adjuntos que no tienen una miniatura. Ten en cuenta que las miniaturas se crean en segundo plano y pueden tardar un poco en completarse.",
+      "ensure_ids": "Asegurar IDs de Activos",
+      "ensure_ids_button": "Asignar ID a los artículos",
+      "ensure_ids_confirm": "¿Estás seguro de que quieres asegurarte de que todos los activos tengan un ID? Esto puede tardar un tiempo y no puede deshacerse.",
+      "ensure_ids_sub": "Asegura que todos los elementos de tu inventario tienen un campo asset_id válido. Esto se hace encontrando el campo asset_id actual más alto en la base de datos y aplicando el siguiente valor a cada elemento que tenga un campo asset_id sin establecer. Esto se hace en orden del campo created_at.",
+      "ensure_import_refs": "Verificar Referencias de Importación",
+      "ensure_import_refs_button": "Verificar Referencias de Importación",
+      "ensure_import_refs_sub": "Garantiza que todos los elementos de tu inventario tienen un campo import_ref válido. Esto se hace generando aleatoriamente una cadena de 8 caracteres para cada elemento que tenga un campo import_ref sin establecer.",
+      "set_primary_photo": "Establecer Foto Principal",
+      "set_primary_photo_button": "Establecer Foto Principal",
+      "set_primary_photo_confirm": "¿Estás seguro de que quieres configurar las fotos principales? Esto puede tardar un tiempo y no se puede deshacer.",
+      "set_primary_photo_sub": "En la versión v0.10.0 de Homebox, se añadió el indicador de imagen principal a los ficheros adjuntos de tipo foto. Esta acción establecerá la primera imagen de cada elemento como su imagen principal, si no hay una imagen principal ya definida. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Ver PR #576 en GitHub'</a>'",
+      "wipe_inventory": "Vaciar Inventario",
+      "wipe_inventory_button": "Vaciar Inventario",
+      "wipe_inventory_confirm": "¿Estás seguro de que quieres borrar todo tu inventario? Esto eliminará todos los elementos y no se podrá deshacer.",
+      "wipe_inventory_locations": "Eliminar también todas las ubicaciones",
+      "wipe_inventory_maintenance": "Eliminar también todos los registros de mantenimiento",
+      "wipe_inventory_note": "Nota: Solo los propietarios del grupo pueden realizar esta acción.",
+      "wipe_inventory_sub": "Elimina de forma permanente todos los elementos de tu inventario. Esta acción es irreversible y eliminará todos los datos de los elementos, incluidos los archivos adjuntos y las fotos.",
+      "wipe_inventory_tags": "Eliminar también todas las etiquetas",
+      "zero_datetimes": "Poner a cero las horas de los elementos",
+      "zero_datetimes_button": "Poner a cero las horas de los elementos",
+      "zero_datetimes_confirm": "¿Estás seguro de que deseas restablecer todos los valores de fecha y hora? Esto puede tardar un tiempo y no se puede deshacer.",
+      "zero_datetimes_sub": "Restablece el valor de la hora para todos los campos de fecha/hora en tu inventario al principio de esa fecha. Esto se hace para corregir un error que se introdujo al principio del desarrollo de la aplicación, que causó que el valor de la hora se almacenase con la fecha, lo cual produjo problemas al mostrar valores precisos del campo. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Ver el issue #236 de GitHub para más detalles.'</a>'"
+    },
+    "actions_sub": "Aplica Acciones a tu inventario de forma masiva. Estas acciones son irreversibles. '<b>'Ten Cuidado.'</b>'",
+    "backups": "Crear Copia de Seguridad & Restaurar",
+    "backups_set": {
+      "create": "Crear Copia de Seguridad",
+      "create_button": "Iniciar Copia de Seguridad",
+      "create_sub": "Crea un archivo zip con todas las entidades, etiquetas, campos personalizados, archivos adjuntos y registros de mantenimiento de esta colección. La tarea se ejecuta en segundo plano; el archivo aparecerá en la tabla de abajo cuando esté listo.",
+      "delete_confirm": "¿Eliminar este elemento de respaldo? Esta acción no se puede deshacer.",
+      "download": "Descargar",
+      "failed": "La copia de seguridad ha fallado. Consulta los registros del servidor para obtener más detalles.",
+      "list_empty": "Aún no hay copias de seguridad.",
+      "restore": "Restaurar desde una Copia de Seguridad",
+      "restore_button": "Cargar & Restaurar",
+      "restore_sub": "Sube un archivo zip de respaldo para rellenar esta colección. La colección no debe contener ningún elemento todavía; las ubicaciones y etiquetas predeterminadas se borrarán automáticamente como parte de la restauración.",
+      "table": {
+        "actions": "Acciones",
+        "created": "Creado",
+        "size": "Tamaño",
+        "status": "Estado"
+      }
+    },
+    "backups_sub": "Exporta toda tu colección (entidades, etiquetas, archivos adjuntos y metadatos) a un archivo zip portátil. Restaura un archivo en una colección vacía recién registrada, ya sea en este servidor o en otro.",
+    "demo_mode_error": {
+      "wipe_inventory": "El inventario, las etiquetas, las ubicaciones y los registros de mantenimiento no se pueden borrar mientras Homebox esté en modo demostración. Asegúrate de que no se encuentra en modo demostración y vuelve a intentarlo."
+    },
+    "import_export": "Importar/Exportar",
+    "import_export_set": {
+      "export": "Exportar Inventario",
+      "export_button": "Exportar Inventario",
+      "export_sub": "Exporta el formato CSV estándar para Homebox. Esto exportará todos los elementos de tu inventario.",
+      "import": "Importar Inventario",
+      "import_button": "Importar Inventario",
+      "import_ref_confirm": "¿Estás seguro de que deseas asegurarte de que todos los activos tengan un import_ref? Esto puede tardar un tiempo y no se puede deshacer.",
+      "import_sub": "Importa el formato CSV estándar para Homebox. Sin una columna '<code>'HB.import_ref'</code>', esto '<b>'no'</b>' sobrescribirá cualquier elemento existente en tu inventario, sólo añadirá nuevos elementos. Las filas con una columna '<code>'HB.import_ref'</code>' se fusionan con los elementos existentes con la misma import_ref, si existe."
+    },
+    "import_export_sub": "Importa y exporta tu inventario a y desde un archivo CSV. Esto es útil para migrar tu inventario a una nueva instancia de Homebox.",
+    "reports": "Informes",
+    "reports_set": {
+      "asset_labels": "Etiquetas de identificación de artículos",
+      "asset_labels_button": "Generador de Etiquetas",
+      "asset_labels_sub": "Genera un PDF para impresión de etiquetas para un rango de IDs de Activos. Estas etiquetas no son específicas para tu inventario, por lo que puedes imprimirlas con antelación y aplicarlas a tu inventario cuando las recibas.",
+      "bill_of_materials": "Lista de Materiales",
+      "bill_of_materials_button": "Generar Lista de Materiales",
+      "bill_of_materials_sub": "Genera un archivo CSV (Valores Separados por Comas) que puede importarse a un programa de hojas de cálculo. Es un resumen de tu inventario con información básica sobre elementos y precios."
+    },
+    "reports_sub": "Genera diferentes informes para tu inventario.",
+    "toast": {
+      "asset_success": "Se han actualizado { results } activos.",
+      "backup_delete_failed": "No se ha podido eliminar la copia de seguridad.",
+      "backup_start_failed": "No se ha podido iniciar la copia de seguridad.",
+      "backup_started": "Se ha iniciado la copia de seguridad — aparecerá en la tabla cuando esté lista.",
+      "failed_create_missing_thumbnails": "No se han podido crear las miniaturas que faltaban.",
+      "failed_ensure_ids": "Error al asegurar los ID de los activos.",
+      "failed_ensure_import_refs": "Error al asegurar las ref. de importación.",
+      "failed_set_primary_photos": "No se han podido establecer las fotos principales.",
+      "failed_wipe_inventory": "No se pudo vaciar el inventario.",
+      "failed_zero_datetimes": "Error al restablecer los valores de fecha y hora.",
+      "restore_failed": "La restauración ha fallado.",
+      "restore_requires_empty": "Restaurar requiere una colección sin elementos. Cambia a una colección recién creada (puedes dejar las ubicaciones y etiquetas predeterminadas) e inténtalo de nuevo.",
+      "restore_started": "Se ha iniciado la restauración — actualiza la página en unos instantes para ver los elementos importados.",
+      "wipe_inventory_success": "Inventario borrado correctamente. { results } elementos eliminados."
+    }
+  }
 }

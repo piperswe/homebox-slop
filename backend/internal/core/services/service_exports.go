@@ -1870,6 +1870,57 @@ func boolColumns(ctx context.Context, db sqlQuerier, dialect, table string) (map
 	return cols, nil
 }
 
+// tableColumns returns the names of every column of table on the destination
+// database. The import only accepts row keys that match one of them exactly; see
+// rejectUnknownColumns.
+func tableColumns(ctx context.Context, db sqlQuerier, dialect, table string) (map[string]struct{}, error) {
+	if !isValidSQLIdent(table) {
+		return nil, fmt.Errorf("invalid table identifier %q", table)
+	}
+
+	query := `SELECT name FROM pragma_table_info(?)`
+	if dialect == "postgres" {
+		query = `SELECT column_name FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = $1`
+	}
+
+	rows, err := db.QueryContext(ctx, query, table)
+	if err != nil {
+		return nil, fmt.Errorf("introspect columns on %q: %w", table, err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	cols := make(map[string]struct{})
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, fmt.Errorf("introspect columns on %q: %w", table, err)
+		}
+		cols[name] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("introspect columns on %q: %w", table, err)
+	}
+	return cols, nil
+}
+
+// rejectUnknownColumns fails if row carries a key that is not byte-for-byte the
+// name of a column in dbCols.
+//
+// Every other import check (FK remapping, group/user reassignment, attachment
+// path validation) looks columns up by their exact name, but SQLite resolves
+// column names case-insensitively. Without this check a key such as "PATH" or
+// "Group_Entities" skips all of them and is still written to the real column.
+// It also refuses SQLite's implicit rowid aliases, which are not listed columns.
+func rejectUnknownColumns(row map[string]any, table string, dbCols map[string]struct{}) error {
+	for col := range row {
+		if _, ok := dbCols[col]; !ok {
+			return fmt.Errorf("insert %s: unknown column %q", table, col)
+		}
+	}
+	return nil
+}
+
 // fkColumns returns the columns of table that participate in a foreign-key
 // constraint on the destination database. The import uses this to make sure
 // every FK column a row carries is one the tableSpec knows how to remap; see
@@ -2099,8 +2150,10 @@ func quoteIdent(_ string, ident string) string {
 }
 
 // isValidSQLIdent returns true if s is a syntactically conservative SQL
-// identifier: an ASCII letter or underscore followed by letters, digits, or
-// underscores. The import path runs JSON map keys through this before they
+// identifier: a lower-case ASCII letter or underscore followed by lower-case
+// letters, digits, or underscores. Upper case is refused because SQLite matches
+// column names case-insensitively, so a case variant would name the same column
+// while evading exact-name checks; every column in the schema is lower case. The import path runs JSON map keys through this before they
 // are interpolated as column names, so a hostile export zip cannot smuggle
 // SQL into a table name or column list. dumpTable populates these keys from
 // rows.Columns(), which only ever returns plain identifiers, so every legit
@@ -2112,7 +2165,6 @@ func isValidSQLIdent(s string) bool {
 	for i, r := range s {
 		switch {
 		case r >= 'a' && r <= 'z',
-			r >= 'A' && r <= 'Z',
 			r == '_':
 			// always allowed
 		case (r >= '0' && r <= '9') && i > 0:
@@ -2439,7 +2491,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 		if !spec.includesArchiveTable(manifest) {
 			continue
 		}
-		var boolCols, dbFKCols, knownFKCols map[string]struct{}
+		var dbCols, boolCols, dbFKCols, knownFKCols map[string]struct{}
 		var scalarTypes map[string]string
 		initialized := false
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
@@ -2453,6 +2505,10 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			// for the whole file even though rows are now decoded one at a time.
 			if !initialized {
 				var err error
+				dbCols, err = tableColumns(ctx, tx, s.dialect, spec.name)
+				if err != nil {
+					return err
+				}
 				boolCols, err = boolColumns(ctx, tx, s.dialect, spec.name)
 				if err != nil {
 					return err
@@ -2468,6 +2524,9 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 				}
 				initialized = true
 			}
+			if err := rejectUnknownColumns(row, spec.name, dbCols); err != nil {
+				return err
+			}
 			if err := rejectUnmappedFKColumns(row, spec.name, dbFKCols, knownFKCols); err != nil {
 				return err
 			}
@@ -2477,10 +2536,8 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			if err := bindArchiveScalars(row, scalarTypes); err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
 			}
-			if spec.name == "entity_templates" {
-				if err := remapTemplateTagDefaults(row, remapFK); err != nil {
-					return err
-				}
+			if err := remapArchiveTemplateDefaults(spec.name, row, remapFK); err != nil {
+				return err
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
@@ -2532,6 +2589,13 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 	}
 
 	return nil
+}
+
+func remapArchiveTemplateDefaults(table string, row map[string]any, remapFK func(string, any) (any, error)) error {
+	if table != "entity_templates" {
+		return nil
+	}
+	return remapTemplateTagDefaults(row, remapFK)
 }
 
 func maintenanceArchiveCutoff(exportedAt time.Time) string {

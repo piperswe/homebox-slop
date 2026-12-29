@@ -780,6 +780,9 @@ func removeGroupMembership(ctx context.Context, tx *ent.Tx, groupID, userID uuid
 		attachmentpreference.UserID(userID)).Exec(ctx); err != nil {
 		return nil, err
 	}
+	// Keep notifier rows because historical Garage delivery evidence references
+	// them with ON DELETE CASCADE. Membership-scoped queries and dispatch
+	// rechecks already make a removed member's destinations inert.
 	return reassignDefaultGroups(ctx, tx, groupID, []uuid.UUID{userID})
 }
 

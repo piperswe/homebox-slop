@@ -170,7 +170,8 @@ func (r *EntityTemplatesRepository) mapTemplateOut(ctx context.Context, gid uuid
 		}
 	}
 
-	// Fetch tags from database using stored IDs
+	// Fetch tags from database using stored IDs. The IDs are a plain JSON list with
+	// no foreign key, so scope the lookup: an ID from another group must not resolve.
 	tags := make([]TemplateTagSummary, 0)
 	if len(template.DefaultTagIds) > 0 {
 		tagEntities, err := r.db.Tag.Query().

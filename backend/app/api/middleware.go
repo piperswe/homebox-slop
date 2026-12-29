@@ -641,7 +641,7 @@ func (a *app) authThrottle(next errchain.Handler, countEveryRequest bool) errcha
 		key := baseKey
 		var identity string
 		if !countEveryRequest {
-			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/users/login") {
+			if r.Method == http.MethodPost && strings.HasSuffix(strings.TrimRight(r.URL.Path, "/"), "/users/login") {
 				r, identity = providers.PrepareLoginForm(r)
 				identity = strings.ToLower(strings.TrimSpace(identity))
 			} else if actor := services.UseUserCtx(r.Context()); actor != nil {
@@ -811,9 +811,10 @@ func extractClientIP(r *http.Request, trustProxy bool) string {
 	return r.RemoteAddr
 }
 
-// keyForRequest returns a unique key for the given request.
+// keyForRequest returns a unique key for the given request. Trailing slashes are
+// dropped because the router serves both forms, which must share one counter.
 func (l *authRateLimiter) keyForRequest(r *http.Request, trustProxy bool) string {
-	return extractClientIP(r, trustProxy) + "|" + r.URL.Path
+	return extractClientIP(r, trustProxy) + "|" + strings.TrimRight(r.URL.Path, "/")
 }
 
 // simpleRateLimiter provides token bucket rate limiting per client IP.
