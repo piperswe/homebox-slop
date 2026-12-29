@@ -358,11 +358,12 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 		},
 		{
 			Name:        "reporting_valuation_summary",
-			Description: "Aggregate purchase price and estimated market value by location hierarchy, tag hierarchy, and entity type with configurable exclusions and zero-vs-null-vs-stale coverage metrics. Overall totals never double-count items with multiple tags. Note: purchasePrice and estimatedMarketValue represent whole-record values, not per-unit.",
+			Description: "Aggregate purchase price and estimated market value by location hierarchy, tag hierarchy, and entity type with configurable exclusions and zero-vs-null-vs-stale coverage metrics. Overall totals never double-count items with multiple tags. valueTotal takes each item's estimatedMarketValue when present, otherwise its purchasePrice; with the default exclusions its overall total is the one shown on the Home, Value and Insurance pages. Note: purchasePrice and estimatedMarketValue represent whole-record values, not per-unit.",
 			Write:       false,
 			Annotations: &ToolAnnotations{ReadOnly: true, Idempotent: true},
 			InputSchema: schemaObj(map[string]any{
 				"excludeArchived":            propBool("Exclude archived items (default true)"),
+				"excludeSold":                propBool("Exclude items that were sold or otherwise disposed of (default true)"),
 				"excludeTagIds":              propStrArray("Exclude items having any of these tag UUIDs (e.g. employer-owned, vehicles)", 0),
 				"excludeDescendantTags":      propBool("Expand excludeTagIds to descendant tags (default true)"),
 				"excludeLocationIds":         propStrArray("Exclude items in these location UUIDs", 0),
@@ -383,6 +384,10 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 				excludeArchived := true
 				if b, ok := getBool(args, "excludeArchived"); ok {
 					excludeArchived = b
+				}
+				excludeSold := true
+				if b, ok := getBool(args, "excludeSold"); ok {
+					excludeSold = b
 				}
 				excludeDescTags := true
 				if b, ok := getBool(args, "excludeDescendantTags"); ok {
@@ -468,10 +473,13 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					TotalQuantity    float64 `json:"totalQuantity"`
 					PurchaseTotal    float64 `json:"purchaseTotal"`
 					MarketValueTotal float64 `json:"marketValueTotal"`
+					ValueTotal       float64 `json:"valueTotal"`
 					ValuedCount      int     `json:"valuedCount"`
 					ZeroValuedCount  int     `json:"zeroValuedCount"`
 					MissingCount     int     `json:"missingCount"`
 					StaleCount       int     `json:"staleCount"`
+
+					value repo.ValueSum
 				}
 				addTo := func(m map[string]*valBucket, key, label, path string, e repo.EntityOut, valState string) {
 					b, ok := m[key]
@@ -482,6 +490,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					b.ItemCount++
 					b.TotalQuantity += e.Quantity
 					b.PurchaseTotal += e.PurchasePrice
+					b.value.Add(e.Value())
 					if e.EstimatedMarketValue != nil {
 						b.MarketValueTotal += *e.EstimatedMarketValue
 					}
@@ -501,6 +510,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					for _, b := range m {
 						b.PurchaseTotal = math.Round(b.PurchaseTotal*100) / 100
 						b.MarketValueTotal = math.Round(b.MarketValueTotal*100) / 100
+						b.ValueTotal = b.value.Float()
 						list = append(list, *b)
 					}
 					sort.Slice(list, func(i, j int) bool {
@@ -538,7 +548,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 					if isLocationEntity(e) {
 						continue
 					}
-					if excludeArchived && e.Archived {
+					if (excludeArchived && e.Archived) || (excludeSold && e.Disposed()) {
 						excludedCount++
 						continue
 					}
@@ -672,6 +682,7 @@ func reportingTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool r
 
 				totals.PurchaseTotal = math.Round(totals.PurchaseTotal*100) / 100
 				totals.MarketValueTotal = math.Round(totals.MarketValueTotal*100) / 100
+				totals.ValueTotal = totals.value.Float()
 
 				return map[string]any{
 					"valuationSemantics": "whole_record",
