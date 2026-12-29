@@ -35990,6 +35990,9 @@ const docTemplate = `{
         "validate.ErrorResponse": {
             "type": "object",
             "properties": {
+                "code": {
+                    "type": "string"
+                },
                 "error": {
                     "type": "string"
                 },

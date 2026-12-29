@@ -29,6 +29,7 @@
   } from "~/lib/api/types/data-contracts";
   import { useI18n } from "vue-i18n";
   import { inputUsageDecimal } from "~/lib/garage-usage";
+  import { withReason } from "~/lib/request-error";
 
   interface PositionedMatch extends CatalogMatch {
     key: string;
@@ -193,7 +194,7 @@
       const response = await garageRequest(action(groupId, current.signal), current.signal);
       if (scope !== current || !response) return;
       if (response.error) {
-        error.value = (response.data as { error?: string })?.error || t("garage.catalog.request_failed");
+        error.value = withReason(t("garage.catalog.request_failed"), response.data);
         return;
       }
       return response.data;

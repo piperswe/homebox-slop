@@ -14,7 +14,6 @@
         "leave_collection": "Esci dalla raccolta",
         "leave_confirm": "Sei sicuro di voler uscire dalla raccolta?",
         "left_collection": "Sei uscito dalla raccolta.",
-        "manage_collection": "Gestisci Raccolta",
         "members": {
             "cannot_remove_last": "Non puoi rimuovere l'ultimo membro.",
             "email": "Email",
@@ -35,11 +34,9 @@
         "no_invites": "Nessun Invito",
         "remaining_uses": "Utilizzi rimasti",
         "tabs": {
-            "entity_types": "Tipi di entità",
             "invites": "Inviti",
             "members": "Membri",
             "notifiers": "Notifiche",
-            "settings": "Impostazioni",
             "tools": "Strumenti"
         },
         "uses": "Usi"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Il comportamento per le importazioni con import_ref esistenti è cambiato. \nSe un import_ref è presente nel file CSV, l'articolo verrà aggiornato con i valori presenti nel file CSV.",
-                "description": "Importa un file CSV contenente gli articoli, le etichette e le posizioni. Vedi la documentazione per ulteriori informazioni sul \nformato richiesto.",
                 "title": "Importa File CSV",
                 "toast": {
                     "import_failed": "Importazione non riuscita. Per favore riprova più tardi.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Opzioni Raccolta",
                 "create_collection": "Crea Nuova Raccolta",
                 "join_collection": "Unisciti alla Raccolta Esistente",
                 "no_collection_found": "Nessuna raccolta trovata",
@@ -123,7 +117,7 @@
                 "delete_photo": "Elimina foto",
                 "entity_description": "{type} Descrizione",
                 "entity_name": "{type} Nome",
-                "entity_photo": "{type} Foto 📷",
+                "entity_photo": "{type} Foto",
                 "entity_quantity": "{type} Quantità",
                 "item_selector_no_results_text": "Scrivi per cercare…",
                 "parent_item": "Oggetto padre",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Ruota la foto",
                 "set_as_primary_photo": "Imposta come { isPrimary, select, true {non} false {} other {}} foto principale",
                 "toast": {
-                    "already_creating": "Già creando un {type}",
                     "create_failed": "Non ho potuto creare un {type}",
                     "create_success": "{type} creato",
                     "failed_load_parent": "Non è possibile caricare l'oggetto parent - seleziona manualmente",
                     "no_canvas_support": "Il browser non supporta operazioni canvas",
-                    "please_select_entity_type": "Per favore seleziona un tipo di entità.",
                     "please_select_location": "Per favore seleziona un luogo.",
                     "rotate_failed": "Errore nel ruotare l' immagine: { error }",
                     "rotate_process_failed": "Errore nel processare l'immagine ruotata",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Cancella"
                 },
-                "badge_container": "Contenitore",
                 "default_template": "Modello predefinito: {name}",
                 "tooltip": {
                     "delete": "Cancella",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "La conversione di un elemento in una posizione comporterà la perdita di campi per le entità che utilizzano questo tipo. Si è sicuri di voler continuare?",
                 "delete_entity_type": "Sei sicuro di voler eliminare l'articolo \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Crea",
-                "is_container_location_type_label": "è un contenitore / posizione",
-                "name_label": "Nome",
-                "title": "Crea un tipo di entità"
-            },
-            "page": {
-                "create": "Crea",
-                "empty_button": "Crea un tipo di entità",
-                "empty_title": "Nessun tipo di entità ancora definito.",
-                "title": "Tipi di entità"
+                "name_label": "Nome"
             },
             "toasts": {
-                "create_failed": "Impossibile creare la voce",
-                "create_success": "Tipo di entità creato",
-                "delete_confirm_failed": "Impossibile eliminare il tipo di entità. Assicurarsi che nessuna entità lo stia utilizzando.",
-                "delete_success": "Tipo di entità cancellato",
-                "name_required": "Il nome è obbligatorio",
-                "update_failed": "Impossibile aggiornare la voce",
-                "update_success": "Tipo di entità aggiornato"
+                "name_required": "Il nome è obbligatorio"
             },
             "update_dialog": {
-                "button": "Aggiorna",
-                "is_container_location_type_label": "è un contenitore / posizione",
-                "name_label": "Nome",
-                "title": "Aggiorna tipo di entità"
+                "name_label": "Nome"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Attiva/disattiva visualizzazione password"
             }
@@ -352,7 +323,6 @@
                 "height": "Altezza",
                 "label_preset": "Dimensione etichetta",
                 "name": "Nome modello",
-                "name_placeholder": "es., Nome Articolo",
                 "preset": "Preset dimensione etichetta",
                 "preset_custom": "Dimensioni personalizzate",
                 "preset_placeholder": "Seleziona un preset o usane uno personalizzato",
@@ -467,17 +437,12 @@
             "using_template": "Template in uso: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Chiamata API backend non riuscita: "
-    },
     "global": {
         "add": "Aggiungi",
         "archived": "Archiviato",
-        "build": "Compila: { build }",
         "cancel": "Ignora",
         "close": "Chiudi",
         "confirm": "Conferma",
-        "create": "Crea",
         "create_and_add": "Crea e aggiungi un altro",
         "create_subitem": "Crea sotto-elemento",
         "created": "Creato",
@@ -488,14 +453,7 @@
         "duplicate": "Duplica",
         "edit": "Modifica",
         "email": "Email",
-        "entity": "Entità",
-        "entity_type": "Tipi di entità",
-        "entity_types": "Tipi di entità",
         "follow_dev": "Segui lo Sviluppatore",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versione: { version } Build: { build } '</a>'"
-        },
         "github": "Progetto GitHub",
         "insured": "Assicurato",
         "item": "Articolo",
@@ -520,12 +478,9 @@
         "show_less": "Mostra meno",
         "show_more": "Mostra di più",
         "sign_out": "Disconnetti",
-        "submit": "Invia",
         "tags": "Tag",
         "type": "Tipo",
         "unknown": "Sconosciuto",
-        "update": "Aggiorna",
-        "updating": "Aggiornamento",
         "value": "Valore",
         "version": "Versione: { version }",
         "welcome": "Benvenuto, { username }",
@@ -544,13 +499,11 @@
     "index": {
         "back_to_login": "Torna al login",
         "disabled_registration": "Registrazione Disabilitata",
-        "dont_join_group": "Non vuoi unirti a un gruppo?",
         "forgot_password": "Password dimenticata?",
         "forgot_password_check_email": "Se quell'indirizzo email è associato ad un account, riceverai a breve un link per reimpostare la password. Il link scade tra un'ora.",
         "forgot_password_send": "Invia link di reset",
         "forgot_password_subtitle": "Inserisci l'indirizzo email associato al tuo account e ti invieremo un link per reimpostare la password.",
         "forgot_password_title": "Reimposta la password",
-        "joining_group": "Stai unendoti a un gruppo esistente!",
         "login": "Accedi",
         "or": "o",
         "register": "Registrati",
@@ -576,8 +529,6 @@
             "oidc_provider_error": "Il provider OIDC ha ritornato un errore",
             "oidc_security_error": "OIDC errore di sicurezza - Possibile attacco CSRF",
             "oidc_session_expired": "Sessione OIDC scaduta",
-            "oidc_token_expired": "Token OIDC scaduto",
-            "oidc_token_invalid": "Firma token OIDC non valida",
             "problem_registering": "Problema durante la registrazione dell'utente",
             "user_registered": "Utente registrato"
         }
@@ -592,7 +543,6 @@
         "attachment": "Allegato",
         "attachments": "Allegati",
         "changes_persisted_immediately": "Le modifiche agli allegati verranno salvate immediatamente",
-        "created_at": "Creato Il",
         "custom_fields": "Campi Personalizzati",
         "delete_attachment_confirm": "Eliminare l'allegato?",
         "delete_item_confirm": "Sei sicuro di voler eliminare questo articolo?",
@@ -613,7 +563,6 @@
             "title": "Duplica Impostazioni"
         },
         "edit": {
-            "change_entity_type_confirm": "La modifica del tipo di entità potrebbe causare la perdita di dati nei campi non condivisi tra il tipo di entità corrente e quello nuovo. Si è certi di voler modificare il tipo di entità?",
             "edit_attachment_dialog": {
                 "attachment_title": "Titolo allegato",
                 "attachment_type": "Tipo di allegato",
@@ -631,7 +580,6 @@
         "first": "Primo",
         "include_archive": "Includi Articoli Archiviati",
         "insured": "Assicurato",
-        "invalid_asset_id": "ID dell'asset non valido",
         "last": "Ultimo",
         "lifetime_warranty": "Garanzia a vita",
         "location": "Luogo",
@@ -678,9 +626,6 @@
         "sold_price": "Prezzo di vendita",
         "sold_to": "Venduto a",
         "sync_child_locations": "Sincronizza le posizioni degli elementi figlio",
-        "tip_1": "I filtri di posizione ed etichetta utilizzano l'operazione 'OR'. Se ne viene selezionato più\n di uno, ne sarà richiesto solo uno per una corrispondenza.",
-        "tip_2": "Le ricerche con prefisso '#' cercheranno un ID asset (esempio '#000-001')",
-        "tip_3": "I filtri di campo utilizzano l'operazione 'OR'. Se ne viene selezionato più di uno, ne sarà\n richiesto solo uno per una corrispondenza.",
         "tip_4": "La ricerca comprende nomi, descrizioni, numeri di serie e di modello, produttori, note, fonti di acquisto, nomi di tag e valori di campi personalizzati. Ogni parola deve trovare una corrispondenza; racchiudi le parole tra virgolette doppie per cercare una frase esatta.",
         "tips": "Suggerimenti",
         "tips_sub": "Suggerimenti per la Ricerca",
@@ -697,7 +642,6 @@
             "failed_delete_attachment": "Impossibile cancellare l'allegato",
             "failed_delete_item": "Impossibile cancellare l'elemento",
             "failed_duplicate_item": "Impossibile duplicare l'elemento",
-            "failed_load_asset": "Impossibile caricare l'asset",
             "failed_load_item": "Impossibile caricare l'elemento",
             "failed_load_items": "Impossibile caricare gli elementi",
             "failed_save": "Impossibile salvare l'elemento",
@@ -710,8 +654,7 @@
             "quantity_cannot_negative": "La quantità non può essere negativa",
             "saved_search_deleted": "Ricerca salvata eliminata",
             "saved_search_name_required": "Il nome della ricerca è obbligatorio",
-            "saved_search_saved": "Ricerca salvata",
-            "sync_child_location": "Il contenitore selezionato ha sincronizzato le posizioni dei suoi elementi interni. La posizione è stata aggiornata."
+            "saved_search_saved": "Ricerca salvata"
         },
         "updated_at": "Aggiornato Il",
         "warranty": "Garanzia",
@@ -752,12 +695,8 @@
         "zh-MO": "Cinese (Macao)",
         "zh-TW": "Cinese (tradizionale)"
     },
-    "languages.da-DK": "Danese",
     "languages.el-GR": "Greco",
     "languages.en@pirate": "Inglese (Pirata)",
-    "languages.ro-RO": "Rumeno",
-    "languages.sk-SK": "Slovacco",
-    "languages.sq-AL": "Albanese",
     "languages.sr-RS": "Serbo",
     "locations": {
         "child_locations": "Ubicazione figlia",
@@ -785,17 +724,14 @@
             "create_first": "Crea la tua prima voce",
             "delete": "Elimina",
             "duplicate": "Duplicare",
-            "edit": "Modifica",
-            "new": "Nuova"
+            "edit": "Modifica"
         },
         "modal": {
             "completed_date": "Data di completamento",
             "cost": "Costo",
             "delete_confirmation": "Sei sicuro di voler eliminare questa voce?",
-            "edit_action": "Aggiornare",
             "edit_title": "Modifica voce",
             "entry_name": "Inserisci il Nome",
-            "new_action": "Crea",
             "new_title": "Nuova Voce",
             "notes": "Note",
             "scheduled_date": "Data programmata"
@@ -811,7 +747,6 @@
     },
     "menu": {
         "collection": "Collezione",
-        "create_item": "Articolo / Asset",
         "create_location": "Ubicazione",
         "create_tag": "Tag",
         "home": "Home",
@@ -846,22 +781,15 @@
         "api_key_token_label": "La tua nuova chiave API",
         "api_key_token_warning": "Copia questo token ora. Per la tua sicurezza, non verrà più mostrato.",
         "api_keys": "Chiavi API",
-        "api_keys_sub": "Token statici per l'accesso programmatico. Ogni chiave ha le stesse autorizzazioni del tuo account.",
         "change_password": "Cambia Password",
         "currency_format": "Formato Valuta",
         "current_password": "Password Corrente",
         "delete_account": "Elimina Account",
-        "delete_account_confirm": "Sei sicuro di voler eliminare il tuo account? Se sei l’ultimo membro del tuo gruppo, tutti i tuoi dati verranno cancellati. Questa azione non può essere annullata.",
-        "delete_account_sub": "Elimina il tuo account e tutti i dati associati. Questa operazione non può essere annullata.",
         "delete_notifier_confirm": "Sei sicuro di voler eliminare questo promemoria?",
-        "display_legacy_header": "{ currentValue, select, true {Disable Legacy Header} false {Enable Legacy Header} other {Not Hit}}",
         "enabled": "Abilitato",
         "example": "Esempio",
-        "group_settings": "Impostazioni Gruppo",
-        "group_settings_sub": "Impostazioni Gruppo Condivise. Potrebbe essere necessario aggiornare il browser affinché alcune impostazioni vengano applicate.",
         "inactive": "Inattivo",
         "language": "Lingua",
-        "legacy_image_fit": "{ currentValue, select, true {Disabilita ridimensionamento legacy: Ridimensiona Immagine con Barre} false {Abilita ridimensionamento legacy: Riempi immagine con ritaglio} other {Not Hit}}",
         "logout_all_confirm": "Questa operazione ti disconnetterà da tutti i dispositivi, incluso questo. Dovrai accedere nuovamente. Vuoi continuare?",
         "logout_all_devices": "Esci da tutti i dispositivi",
         "moved_notice_body": "Promemoria, inviti, e impostazioni della valuta sono state spostate nella pagina delle collezioni.",
@@ -874,7 +802,6 @@
         "no_api_keys": "Ancora nessuna chiave API",
         "no_notifiers": "Nessun notificatore configurato",
         "no_override": "Non sostituire",
-        "notifier_modal": "{ type, select, true {Modifica} false {Crea} other {Altro}} Notifier",
         "notifiers": "Notifiche",
         "notifiers_sub": "Ricevi notifiche per i prossimi promemoria di manutenzione",
         "override_locale": "Sovrascrivi Data e Valuta della lingua",
@@ -894,23 +821,17 @@
             "failed_get_currencies": "Impossibile ottenere le valute",
             "failed_logout_all": "Impossibile disconnettersi da tutti i dispositivi.",
             "failed_test_notifier": "Impossibile testare il promemoria.",
-            "failed_update_group": "Impossibile aggiornare il gruppo",
             "failed_update_notifier": "Impossibile aggiornare il promemoria.",
-            "group_updated": "Gruppo aggiornato",
             "logout_all_success": "Disconnesso da tutti i dispositivi.",
             "notifier_test_success": "Promemoria testato con successo.",
             "password_changed": "Password cambiata con successo."
         },
-        "update_group": "Aggiorna Gruppo",
-        "update_language": "Aggiorna Lingua",
         "url": "URL",
         "user_profile": "Profilo Utente",
         "user_profile_sub": "Invita utenti e gestisci il tuo account."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Fine Asset",
-            "asset_start": "Inizio Asset",
             "skip_first_labels": "Salta le Prime Etichette",
             "title": "Generatore di etichette"
         }
@@ -959,38 +880,18 @@
             "create_missing_thumbnails": "Crea miniature mancanti",
             "create_missing_thumbnails_button": "Crea miniature",
             "create_missing_thumbnails_confirm": "Sei sicuro di voler creare le miniature mancanti? Questa operazione potrebbe richiedere un po' di tempo e non può essere messa in pausa.",
-            "create_missing_thumbnails_sub": "Crea miniature per tutti gli allegati supportati dalla configurazione corrente. Questo è utile per gli allegati caricati prima del rilascio della versione v0.20.0 di Homebox. Non sovrascriverà le miniature esistenti, ma creerà nuove miniature solo per gli allegati che non ne hanno una. Tieni presente che le miniature vengono generate in background e l’operazione potrebbe richiedere del tempo.",
-            "ensure_ids": "Verifica ID delle risorse",
-            "ensure_ids_button": "Verifica ID delle risorse",
-            "ensure_ids_confirm": "Sei sicuro di voler assegnare un ID a tutti gli asset? Questa operazione potrebbe richiedere tempo e non può essere annullata.",
-            "ensure_ids_sub": "Garantisce che tutti gli articoli nel tuo inventario abbiano un campo asset_id valido. Questo viene fatto trovando il campo asset_id corrente più alto nel database e applicando il valore successivo a ogni articolo che ha un campo asset_id non impostato. Questo viene fatto per il campo created_at.",
-            "ensure_import_refs": "Verifica riferimenti di importazione",
-            "ensure_import_refs_button": "Verifica riferimenti di importazione",
-            "ensure_import_refs_sub": "Verifica che tutti gli articoli nel tuo inventario abbiano un campo import_ref valido. Questo viene fatto generando in modo casuale una stringa di 8 caratteri per ogni articolo che ha un campo import_ref non impostato.",
-            "set_primary_photo": "Imposta foto principale",
-            "set_primary_photo_button": "Imposta immagine principale",
-            "set_primary_photo_confirm": "Sei sicuro di voler impostare le foto principali? Questa operazione potrebbe richiedere tempo e non può essere annullata.",
-            "set_primary_photo_sub": "Nella versione v0.10.0 di Homebox, il campo immagine principale è stato aggiunto agli allegati di tipo foto. Questa azione imposterà il campo immagine principale alla prima immagine nella matrice allegati nel database, se non è già impostato. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Vedi GitHub PR #576'</a>'",
             "wipe_inventory": "Cancella Inventario",
             "wipe_inventory_button": "Cancella Inventario",
             "wipe_inventory_confirm": "Sei sicuro di voler cancellare l'intero inventario? Questo cancellerà tutti gli oggetti e non può essere annullato.",
             "wipe_inventory_locations": "Cancella anche tutte le posizioni",
             "wipe_inventory_maintenance": "Cancella anche tutti i registri di manutenzione",
-            "wipe_inventory_note": "Nota: Solo i proprietari del gruppo possono eseguire questa operazione.",
             "wipe_inventory_sub": "Cancella in modo permanente tutti gli oggetti del tuo inventario. Questa azione è irreversibile e rimuoverà tutti i dati degli oggetti inclusi allegati e foto.",
-            "wipe_inventory_tags": "Cancella anche tutti i tag",
-            "zero_datetimes": "Azzera Data e Orario articolo",
-            "zero_datetimes_button": "Azzera Date e Ora articolo",
-            "zero_datetimes_confirm": "Sei sicuro di voler reimpostare tutti i valori di data e ora? Questa operazione potrebbe richiedere tempo e non può essere annullata.",
-            "zero_datetimes_sub": "Reimposta il valore dell'ora per tutti i campi data e ora dell'inventario all'inizio della data. Questo è per correggere un bug che è stato introdotto all'inizio dello sviluppo del sito che ha causato il valore di orario memorizzato con il tempo che ha causato problemi con i campi data visualizzazione dei valori esatti. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Vedi Github Issue #236 per maggiori dettagli.'</a>'"
+            "wipe_inventory_tags": "Cancella anche tutti i tag"
         },
-        "actions_sub": "Applica Azioni massive al tuo inventario. Questo sono azioni irreversibili. '<b>'Presta attenzione.'</b>'",
         "backups": "Backup & Ripristino",
         "backups_set": {
             "create": "Crea backup",
             "create_button": "Avvia backup",
-            "create_sub": "Crea un file zip contenente tutte le entità, i tag, i campi personalizzati, gli allegati e i record di manutenzione presenti in questa raccolta. Il processo viene eseguito in background; l'artefatto verrà visualizzato nella tabella sottostante al termine dell'operazione.",
-            "delete_confirm": "Eliminare questo artefatto di backup? Questa operazione non può essere annullata.",
             "download": "Download",
             "failed": "Backup non riuscito. Controllare i log del server per i dettagli.",
             "list_empty": "Nessun backup ancora disponibile.",
@@ -1004,39 +905,21 @@
                 "status": "Stato"
             }
         },
-        "backups_sub": "Esporta l'intera raccolta (entità, tag, allegati e metadati) in un archivio zip portatile. Ripristina un archivio in una raccolta vuota appena registrata su questo server o su un altro.",
-        "demo_mode_error": {
-            "wipe_inventory": "Inventario, tag, posizioni e registri di manutenzione non possono essere cancellati mentre Homebox è in modalità demo. Assicurati di non essere in modalità demo e riprova."
-        },
         "import_export": "Importa/Esporta",
         "import_export_set": {
             "export": "Esporta Inventario",
             "export_button": "Esporta Inventario",
-            "export_sub": "Esporta il formato CSV standard per Homebox. Questo esporterà tutti gli articoli del tuo inventario.",
             "import": "Importa Inventario",
-            "import_button": "Importa Inventario",
-            "import_ref_confirm": "Sei sicuro di voler garantire che tutti gli asset abbiano un import_ref? Questa operazione potrebbe richiedere tempo e non può essere annullata.",
-            "import_sub": "Importa il formato CSV standard per Homebox. Senza una colonna '<code>'HB.import_ref'</code>' questo '<b>'non'</b>' sovrascriverà gli articoli esistenti nel tuo inventario, aggiungerà solamente nuovi articoli. Le righe con una colonna '<code>'HB.import_ref'</code>' saranno unite agli articoli esistenti con lo stesso import_ref, se presente."
+            "import_button": "Importa Inventario"
         },
-        "import_export_sub": "Importa ed esporta il tuo inventario da e verso un file CSV. Questo è utile per migrare il tuo inventario verso una nuova istanza di Homebox.",
         "reports": "Rapporti",
-        "reports_set": {
-            "bill_of_materials": "Distinta base",
-            "bill_of_materials_button": "Genera BOM",
-            "bill_of_materials_sub": "Genera un file CSV (Valori Separati dalla Virgola) che può essere importato in un foglio di calcolo. Questo è un sommario del tuo inventario con informazioni di base su articoli e prezzi."
-        },
         "reports_sub": "Genera diversi report per il tuo inventario.",
         "toast": {
-            "asset_success": "{ results } assets sono stati aggiornati.",
             "backup_delete_failed": "Impossibile eliminare il backup.",
             "backup_start_failed": "Impossibile avviare il backup.",
             "backup_started": "Avvio del backup: verrà visualizzato nella tabella al termine del processo.",
             "failed_create_missing_thumbnails": "Impossibile creare le miniature mancanti.",
-            "failed_ensure_ids": "Impossibile garantire gli ID degli asset.",
-            "failed_ensure_import_refs": "Impossibile garantire i riferimenti di importazione.",
-            "failed_set_primary_photos": "Impossibile configurare le foto pricipali.",
             "failed_wipe_inventory": "Cancellazione inventario fallita.",
-            "failed_zero_datetimes": "Impossibile reimpostare i valori di data e ora.",
             "restore_failed": "Ripristino non riuscito.",
             "restore_requires_empty": "Il ripristino richiede una raccolta senza elementi. Passa a una raccolta appena registrata (le posizioni e i tag predefiniti vanno bene) e riprova.",
             "restore_started": "Ripristino avviato — aggiorna a breve per vedere gli elementi importati.",

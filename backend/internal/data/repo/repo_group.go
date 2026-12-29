@@ -30,7 +30,7 @@ import (
 var (
 	ErrInvitationExpired       = errors.New("invitation expired")
 	ErrInvitationUsed          = errors.New("invitation used up")
-	ErrInvitationAlreadyMember = errors.New("user already a member of this group")
+	ErrInvitationAlreadyMember = errors.New("you are already a member of this collection")
 )
 
 // PersonalCollectionName fits a user's name and suffix within the group schema's byte limit.
@@ -719,7 +719,7 @@ var ErrCollectionNeedsOwner = errors.New("a shared collection must retain an own
 // has the required role inside the membership mutation transaction.
 var ErrCollectionMembershipChanged = errors.New("only the owner of this collection can perform this action")
 
-var ErrLastCollectionMember = errors.New("cannot remove the last member from the group")
+var ErrLastCollectionMember = errors.New("cannot remove the last member of the collection")
 
 var ErrLeaveNeedsOwner = errors.New("cannot remove yourself without another collection owner")
 

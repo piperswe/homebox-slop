@@ -7,8 +7,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Delovanje pri uvozih z obstoječimi import_refs se je spremenilo. Če je import_ref prisoten v datoteki CSV, bo\nelement posodobljen z vrednostmi v datoteki CSV.",
-                "description": "Uvozite datoteko CSV, ki vsebuje vaše predmete, oznake in lokacije. Poglejte si dokumentacijo za več informacij o\nzahtevani obliki.",
                 "title": "Uvozi CSV datoteko",
                 "toast": {
                     "import_failed": "Uvoz ni uspel. Poskusite pozneje.",
@@ -120,10 +118,8 @@
     "global": {
         "add": "Dodaj",
         "archived": "Arhivirano",
-        "build": "Gradnja: { build }",
         "cancel": "Prekliči",
         "confirm": "Potrdi",
-        "create": "Ustvari",
         "create_and_add": "Ustvari in dodaj še enega",
         "create_subitem": "Ustvari podrejeni predmet",
         "created": "Ustvarjeno",
@@ -135,10 +131,6 @@
         "edit": "Uredi",
         "email": "E-pošta",
         "follow_dev": "Sledi razvijjalcu",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/{ version }\" target=\"_blank\"'>' Verzija: { version } Gradnja: { build } '</a>'"
-        },
         "github": "GitHub projekt",
         "insured": "Zavarovano",
         "items": "Predmeti",
@@ -155,10 +147,7 @@
         "save": "Shrani",
         "search": "Iskanje",
         "sign_out": "Odjava",
-        "submit": "Pošlji",
         "unknown": "Neznano",
-        "update": "Posodobi",
-        "updating": "Posodabljanje",
         "value": "Vrednost",
         "version": "Verzija: { version }",
         "welcome": "Dobrodošel, { username }"
@@ -173,8 +162,6 @@
     },
     "index": {
         "disabled_registration": "Registracija je onemogočena",
-        "dont_join_group": "Se ne želite pridružiti skupini?",
-        "joining_group": "Pridružujete se obstoječi skupini!",
         "login": "Prijava",
         "register": "Registriraj se",
         "remember_me": "Zapomni si me",
@@ -200,7 +187,6 @@
         "attachment": "Priloga",
         "attachments": "Priloge",
         "changes_persisted_immediately": "Spremembe prilog bodo takoj shranjene",
-        "created_at": "Ustvarjeno ob",
         "custom_fields": "Polje po meri",
         "delete_attachment_confirm": "Ali ste prepričani, da želite izbrisati to priponko?",
         "delete_item_confirm": "Ste prepričani, da želite izbrisati ta predmet?",
@@ -223,7 +209,6 @@
         "first": "Prvi",
         "include_archive": "Vključi arhivirane predmete",
         "insured": "Zavarovano",
-        "invalid_asset_id": "Neveljaven ID sredstva",
         "last": "Zadnji",
         "lifetime_warranty": "Doživljenjska garancija",
         "location": "Lokacija",
@@ -263,9 +248,6 @@
         "sold_price": "Prodajna cena",
         "sold_to": "Prodano k",
         "sync_child_locations": "Sinhronizirajte lokacije podrejenih predmetov",
-        "tip_1": "Filtri lokacij in oznak uporabljajo operacijo 'ALI'. Če je izbranih več kot ena, bo izbrana samo ena\n potrebna za ujemanje.",
-        "tip_2": "Iskanja s predpono '#' bodo iskala ID sredstva (primer '#000-001')",
-        "tip_3": "Filtri polj uporabljajo operacijo 'ALI'. Če je izbranih več kot eno, bo za ujemanje dovolj samo\n eno.",
         "tips": "Nasveti",
         "tips_sub": "Nasveti za iskanje",
         "toast": {
@@ -280,7 +262,6 @@
             "failed_delete_attachment": "Brisanje priloge ni uspelo",
             "failed_delete_item": "Brisanje predmeta ni uspelo",
             "failed_duplicate_item": "Podvajanje predmeta ni uspelo",
-            "failed_load_asset": "Nalaganje sredstva ni uspelo",
             "failed_load_item": "Nalaganje predmeta ni uspelo",
             "failed_load_items": "Nalaganje predmetov ni uspelo",
             "failed_save": "Shranjevanje predmeta ni uspelo",
@@ -290,8 +271,7 @@
             "failed_upload_attachment": "Nalaganje priloge ni uspelo",
             "item_deleted": "Predmet izbrisan",
             "item_saved": "Predmet shranjen",
-            "quantity_cannot_negative": "Količina ne more biti negativna",
-            "sync_child_location": "Izbran nadrejen predmet sinhronizira lokacijo podrejenih predmetov s svojo. Lokacija je bila posodobljena."
+            "quantity_cannot_negative": "Količina ne more biti negativna"
         },
         "updated_at": "Posodobljeno ob",
         "warranty": "Garancija",
@@ -331,9 +311,6 @@
         "zh-MO": "kitajščina (Makav)",
         "zh-TW": "kitajščina (tradicionalna)"
     },
-    "languages.da-DK": "danščina",
-    "languages.ro-RO": "romunščina",
-    "languages.sk-SK": "slovaščina",
     "locations": {
         "child_locations": "Podrejene lokacije",
         "collapse_tree": "Strni drevo",
@@ -358,17 +335,14 @@
             "create_first": "Ustvarite prvi vnos",
             "delete": "Izbriši",
             "duplicate": "Podvoji",
-            "edit": "Uredi",
-            "new": "Nov"
+            "edit": "Uredi"
         },
         "modal": {
             "completed_date": "Datum zaključka",
             "cost": "Stroški",
             "delete_confirmation": "Ali ste prepričani, da želite izbrisati ta vnos?",
-            "edit_action": "Posodobi",
             "edit_title": "Uredi vnos",
             "entry_name": "Ime vnosa",
-            "new_action": "Ustvari",
             "new_title": "Nov vnos",
             "notes": "Opombe",
             "scheduled_date": "Načrtovani datum"
@@ -383,7 +357,6 @@
         "total_entries": "Vseh predmetov"
     },
     "menu": {
-        "create_item": "Predmet / Sredstvo",
         "create_location": "Lokacija",
         "home": "Domov",
         "locations": "Lokacije",
@@ -398,20 +371,14 @@
         "currency_format": "Oblika valute",
         "current_password": "Trenutno geslo",
         "delete_account": "Izbriši račun",
-        "delete_account_confirm": "Ste prepričani, da želite izbrisati svoj račun? Če ste zadnji član v svoji skupini, bodo vsi vaši podatki izbrisani. Tega dejanja ni mogoče razveljaviti.",
-        "delete_account_sub": "Izbrišite svoj račun in vse z njim povezane podatke. Tega ni mogoče razveljaviti.",
         "delete_notifier_confirm": "Ali ste prepričani, da želite izbrisati to obveščanje?",
-        "display_legacy_header": "{ currentValue, select, true {Onemogoči staro glavo strani} false {Omogoči staro glavo strani} other {Ni pritisnjeno}}",
         "enabled": "Omogočeno",
         "example": "Primer",
-        "group_settings": "Nastavitve skupine",
-        "group_settings_sub": "Nastavitve skupine v skupni rabi. Morda boste morali osvežiti brskalnik, da bodo nekatere nastavitve veljale.",
         "inactive": "Neaktivno",
         "language": "Jezik",
         "new_password": "Novo geslo",
         "no_notifiers": "Ni nastavljenih obveščanj",
         "no_override": "Brez spremembe",
-        "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Obveščevalec",
         "notifiers": "Obveščevalci",
         "notifiers_sub": "Prejemajte obvestila za prihajajoče opomnike o vzdrževanju",
         "override_locale": "Spremeni jezik datuma in valute",
@@ -426,22 +393,16 @@
             "failed_delete_notifier": "Izbris obveščevalca ni uspel.",
             "failed_get_currencies": "Nalaganje valut ni uspelo",
             "failed_test_notifier": "Testiranje obveščevalca ni uspelo.",
-            "failed_update_group": "Posodobitev skupine ni uspelo",
             "failed_update_notifier": "Posodobitev obveščevalca ni uspelo.",
-            "group_updated": "Skupina posodobljena",
             "notifier_test_success": "Test obveščevalca uspešen.",
             "password_changed": "Geslo je bilo uspešno spremenjeno."
         },
-        "update_group": "Posodobi skupino",
-        "update_language": "Posodobi jezik",
         "url": "URL",
         "user_profile": "Profil uporabnika",
         "user_profile_sub": "Povabite uporabnike in upravljajte svoj račun."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Končno sredstvo",
-            "asset_start": "Začetno sredstvo",
             "title": "Generator Nalepk"
         }
     },
@@ -459,50 +420,19 @@
         "actions_set": {
             "create_missing_thumbnails": "Ustvari manjkajoče predoglede",
             "create_missing_thumbnails_button": "Ustvari Predoglede",
-            "create_missing_thumbnails_confirm": "Ali ste prepričani, da želite ustvariti manjkajoče predoglede? To lahko traja nekaj časa in ni možno ustaviti.",
-            "create_missing_thumbnails_sub": "Ustvari predoglede za vse priloge, ki jih omogoča trenutna konfiguracija. To je uporabno za priloge, ki so bile naložene pred Homebox izdajo v0.20.0. To ne bo prepisalo obstoječih predogledov, ampak samo izdelalo nove za priloge ki še nimajo predogledov. Upoštevajte da so predogledi izdelani v ozadju in da to lahko traja nekaj časa.",
-            "ensure_ids": "Zagotovi ID-je sredstev",
-            "ensure_ids_button": "Zagotovi ID-je sredstev",
-            "ensure_ids_confirm": "Ali ste prepričani, da želite zagotoviti, da imajo vsi predmeti ID? To lahko traja nekaj časa in ni možno razveljaviti.",
-            "ensure_ids_sub": "Zagotavlja, da imajo vsi predmeti v vašem inventarju veljavno polje asset_id. To storite tako, da poiščete najvišje trenutno polje asset_id v bazi podatkov in uporabite naslednjo vrednost za vsak element, ki ima nenastavljeno polje asset_id. To se naredi po vrstnem redu polja created_at.",
-            "ensure_import_refs": "Zagotovi uvoz referenc",
-            "ensure_import_refs_button": "Zagotovi uvoz referenc",
-            "ensure_import_refs_sub": "Zagotavlja, da imajo vsi predmeti v vašem inventarju veljavno polje import_ref. To se naredi tako, da se naključno ustvari 8-mestni niz za vsak element, ki ima nenastavljeno polje import_ref.",
-            "set_primary_photo": "Nastavi primarno fotografijo",
-            "set_primary_photo_button": "Nastavi primarno fotografijo",
-            "set_primary_photo_confirm": "Ali ste prepričani, da želite nastaviti glavne fotografije? To lahko traja nekaj časa in ni možno razveljaviti.",
-            "set_primary_photo_sub": "V različici v0.10.0 Homeboxa je bilo primarno slikovno polje dodano prilogam tipa fotografija. To dejanje bo polje primarne slike nastavilo na prvo sliko v tabeli prilog v bazi podatkov, če še ni nastavljeno. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Glej GitHub PR #576'</a>'",
-            "zero_datetimes": "Datumski časi ničelnega elementa",
-            "zero_datetimes_button": "Datumski časi ničelnega elementa",
-            "zero_datetimes_confirm": "Ali ste prepričani, da želite ponastaviti vse vnose datuma in časa? To lahko traja nekaj časa in ni možno razveljaviti.",
-            "zero_datetimes_sub": "Ponastavi časovno vrednost za vsa polja datuma in časa v vašem inventarju na začetek datuma. To je namenjeno odpravljanju napake, ki je bila predstavljena zgodaj v razvoju spletnega mesta in je povzročila, da je bila časovna vrednost shranjena s časom, kar je povzročilo težave z datumskimi polji, ki prikazujejo točne vrednosti. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Glejte številko 236 Githuba za več podrobnosti.'</a> '"
+            "create_missing_thumbnails_confirm": "Ali ste prepričani, da želite ustvariti manjkajoče predoglede? To lahko traja nekaj časa in ni možno ustaviti."
         },
-        "actions_sub": "Uporabite dejanja v večjem obsegu za svoj inventar. To so nepovratna dejanja. '<b>'Bodite previdni.'</b>'",
         "import_export": "Uvozi/Izvozi",
         "import_export_set": {
             "export": "Izvozi inventar",
             "export_button": "Izvozi Inventar",
-            "export_sub": "Izvozi standardni format CSV za Homebox. S tem boste izvozili vse predmete v vašem inventarju.",
             "import": "Uvozi inventar",
-            "import_button": "Uvozi inventar",
-            "import_ref_confirm": "Ali ste prepričani, da želite zagotoviti, da imajo vsa sredstva določen import_ref? To lahko traja nekaj časa in ni možno razveljaviti.",
-            "import_sub": "Uvozi standardni format CSV za Homebox. Brez stolpca '<code>'HB.import_ref'</code>' to '<b>'ne'</b>' bo prepisalo vse obstoječe elemente v vašem inventarju, samo dodaja nove elemente. Vrstice s stolpcem '<code>'HB.import_ref'</code>' so združene v obstoječe elemente z istim import_ref, če le ta obstaja."
+            "import_button": "Uvozi inventar"
         },
-        "import_export_sub": "Uvozite in izvozite svoj inventar v in iz datoteke CSV. To je uporabno za selitev vašega inventarja v novo namestitev Homeboxa.",
         "reports": "Poročila",
-        "reports_set": {
-            "bill_of_materials": "Kosovnica",
-            "bill_of_materials_button": "Ustvari kosovnico",
-            "bill_of_materials_sub": "Ustvari datoteko CSV (vrednosti, ločene z vejico), ki jo je mogoče uvoziti v program za preglednice. To je povzetek vaše zaloge z osnovnimi informacijami o izdelkih in cenah."
-        },
         "reports_sub": "Ustvari različna poročila za svoj inventar.",
         "toast": {
-            "asset_success": "{ results } predmetov je bilo posodobljenih.",
-            "failed_create_missing_thumbnails": "Izdelava manjkajočih predogledov ni uspela.",
-            "failed_ensure_ids": "Zagotavljanje IDjev predmetov ni uspelo.",
-            "failed_ensure_import_refs": "Zagotavljanje import_ref ni uspelo.",
-            "failed_set_primary_photos": "Nastavljanje primarnih fotografij ni uspelo.",
-            "failed_zero_datetimes": "Ponastavitev vnosov datuma in časa ni uspelo."
+            "failed_create_missing_thumbnails": "Izdelava manjkajočih predogledov ni uspela."
         }
     }
 }

@@ -408,7 +408,7 @@
 
         <DialogFooter>
           <Button v-write-guard type="submit" :disabled="updating" :aria-busy="updating">{{
-            $t("global.update")
+            $t("global.save")
           }}</Button>
         </DialogFooter>
       </form>

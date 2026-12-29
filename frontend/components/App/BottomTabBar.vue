@@ -34,7 +34,7 @@
 
   const leading = computed(() => [
     { id: "home", to: "/home", label: t("menu.home"), icon: MdiHome },
-    { id: "search", to: "/search", label: t("global.items"), icon: MdiMagnify },
+    { id: "search", to: "/search", label: t("menu.search"), icon: MdiMagnify },
   ]);
 
   const primary = computed(() =>

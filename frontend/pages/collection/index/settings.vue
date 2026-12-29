@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { withReason } from "~/lib/request-error";
   import { Checkbox } from "~/components/ui/checkbox";
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
@@ -179,8 +180,7 @@
             (reason): reason is string => typeof reason === "string" && !!reason.trim()
           );
         }
-        const summary =
-          typeof body?.error === "string" && body.error ? body.error : t("profile.toast.failed_update_group");
+        const summary = withReason(t("profile.toast.failed_update_group"), body);
         error.value = summary;
         toast.error(fieldErrors.value[0] ?? summary);
         return;
@@ -289,7 +289,7 @@
         <div class="mt-4">
           <Button v-write-guard variant="secondary" size="sm" :disabled="saving" @click="save">
             <MdiLoading v-if="saving" class="mr-2 inline-block animate-spin" />
-            <span>{{ $t("profile.update_group") }}</span>
+            <span>{{ $t("global.save") }}</span>
           </Button>
         </div>
       </div>

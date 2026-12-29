@@ -89,7 +89,7 @@
         />
       </Label>
       <Button v-write-guard :disabled="busy" type="submit">{{
-        $t(editing ? "global.update" : "attachment_catalog.create")
+        $t(editing ? "global.save" : "attachment_catalog.create")
       }}</Button>
       <Button
         v-if="editing"

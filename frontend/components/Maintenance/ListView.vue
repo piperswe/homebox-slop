@@ -234,7 +234,7 @@
       </ButtonGroup>
       <Button v-if="props.currentItemId" v-write-guard class="ml-auto" size="sm" @click="createEntry">
         <MdiPlus />
-        {{ $t("maintenance.list.new") }}
+        {{ $t("global.add") }}
       </Button>
     </div>
   </section>

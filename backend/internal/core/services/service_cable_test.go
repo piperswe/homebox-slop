@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -512,6 +513,7 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 				},
 			}}
 			_, err = e.SaveCable(ctx, g.ID, item.ID, edit, true)
+			require.ErrorIs(t, err, repo.ErrCableStockHistory)
 			require.ErrorIs(t, err, repo.ErrCableHistory)
 			after, err := e.CableStock(ctx, g.ID, item.ID)
 			require.NoError(t, err)
@@ -687,6 +689,7 @@ func TestCableTestHistory(t *testing.T) {
 			change.RequestKey = uuid.NewString()
 			change.Profile.Paths = nil
 			_, err = e.SaveCable(ctx, g.ID, item.ID, change, true)
+			require.ErrorIs(t, err, repo.ErrCableTestHistory)
 			require.ErrorIs(t, err, repo.ErrCableHistory)
 		})
 	}
@@ -962,7 +965,7 @@ func TestCableBatch(t *testing.T) {
 			_, err = e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.ErrorIs(t, err, cables.ErrInvalid)
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("JPY").Exec(ctx))
-			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen pair", Quantity: 2})
+			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen *pair*", Quantity: 2})
 			require.NoError(t, err)
 			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(ctx))
 			pair := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
@@ -973,6 +976,8 @@ func TestCableBatch(t *testing.T) {
 			_, err = e.BatchCables(ctx, g.ID, yen.ID, pair, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.InDelta(t, 51, f.client.Entity.GetX(ctx, yenPlan.Rows[0].ID).PurchasePrice, 0.00001)
+			require.Empty(t, f.client.Entity.GetX(ctx, yenPlan.Rows[0].ID).Notes)
+			require.Equal(t, "Split from Yen \\*pair\\*. The price was shared equally.", f.client.Entity.GetX(ctx, yenPlan.Rows[1].ID).Notes)
 			require.InDelta(t, 50, f.client.Entity.GetX(ctx, yenPlan.Rows[1].ID).PurchasePrice, 0.00001)
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("USD").Exec(ctx))
 			for _, qty := range []int{1, 3} {
@@ -997,6 +1002,7 @@ func TestCableBatch(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, lot.ID, result.Rows[1].ID)
 				require.Equal(t, int64(500+qty), result.Rows[1].Asset)
+				require.Equal(t, fmt.Sprintf("Split from Lot (asset ID 000-50%d). The price was shared equally.", qty), f.client.Entity.GetX(ctx, result.Rows[0].ID).Notes)
 				require.Equal(t, result.Rows[0].ID, photo.QueryEntity().OnlyX(ctx).ID)
 				require.True(t, f.client.Attachment.GetX(ctx, photo.ID).Primary)
 				require.True(t, f.client.Attachment.GetX(ctx, primary.ID).Primary)
@@ -1175,6 +1181,11 @@ func TestCableConnectionText(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, []string{shown}, preview.Cables.Connections)
 
+			changed := detail.Profile
+			changed.Endpoints[1].Label = "C"
+			_, err = e.SaveCable(ctx, g.ID, lead.ID, repo.CableSave{Profile: changed, ExpectedRevision: detail.Revision, RequestKey: uuid.NewString()}, true)
+			require.ErrorIs(t, err, repo.ErrCableLinkHistory)
+			require.ErrorIs(t, err, repo.ErrCableHistory)
 			change(repo.ConnectionCommand{Action: "disconnect", LinkID: &linked[0].ID, ExpectedRevision: linked[0].Revision})
 			port.Revision, port.Connector = 1, "hdmi.a"
 			history := change(repo.ConnectionCommand{Action: savePort, Port: &port})

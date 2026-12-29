@@ -14272,6 +14272,8 @@ definitions:
     type: object
   validate.ErrorResponse:
     properties:
+      code:
+        type: string
       error:
         type: string
       fields:

@@ -421,7 +421,7 @@
             "
             >{{ $t("attachment_catalog.replace_file") }}</Button
           >
-          <Button v-write-guard :disabled="busy" @click="save">{{ $t("global.update") }}</Button>
+          <Button v-write-guard :disabled="busy" @click="save">{{ $t("global.save") }}</Button>
         </DialogFooter>
       </template>
     </DialogContent>

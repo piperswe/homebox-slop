@@ -16,8 +16,19 @@
           @select="id => (entry.itemIds = id ? [id] : [])"
         />
         <FormTextField v-model="entry.name" autofocus :label="$t('maintenance.modal.entry_name')" />
-        <DatePicker v-model="entry.completedDate" :label="$t('maintenance.modal.completed_date')" />
-        <DatePicker v-model="entry.scheduledDate" :label="$t('maintenance.modal.scheduled_date')" />
+        <DatePicker
+          v-model="entry.completedDate"
+          :label="$t('maintenance.modal.completed_date')"
+          :describedby="dateNeeded ? dateMessageId : undefined"
+        />
+        <DatePicker
+          v-model="entry.scheduledDate"
+          :label="$t('maintenance.modal.scheduled_date')"
+          :describedby="dateNeeded ? dateMessageId : undefined"
+        />
+        <p v-if="dateNeeded" :id="dateMessageId" role="alert" class="text-sm text-destructive">
+          {{ $t("maintenance.modal.date_needed") }}
+        </p>
         <FormTextArea v-model="entry.description" :label="$t('maintenance.modal.notes')" />
         <FormTextField
           v-model="entry.estimatedCost"
@@ -38,13 +49,7 @@
         <DialogFooter>
           <Button v-write-guard type="submit" :disabled="busy || !canSubmit">
             <MdiPost />
-            {{
-              hasRetriedTargets
-                ? $t("components.overview.retry")
-                : entry.id
-                  ? $t("maintenance.modal.edit_action")
-                  : $t("maintenance.modal.new_action")
-            }}
+            {{ hasRetriedTargets ? $t("components.overview.retry") : entry.id ? $t("global.save") : $t("global.add") }}
           </Button>
         </DialogFooter>
       </form>
@@ -74,6 +79,10 @@
   const busy = ref(false);
   const unknownCount = ref(0);
   const validationError = ref("");
+  const dateMessageId = useId();
+  const dateAsked = ref(false);
+  /** Either date is enough, so one message belongs to both. */
+  const dateNeeded = computed(() => dateAsked.value && !entry.completedDate && !entry.scheduledDate);
   const hasRetriedTargets = ref(false);
   const estimateTouched = ref(false);
   const actualTouched = ref(false);
@@ -140,6 +149,9 @@
     const current = () =>
       invocation === scope && scopeCurrent() && !signal.aborted && activeDialog.value === DialogID.EditMaintenance;
     validationError.value = "";
+    dateAsked.value = true;
+    if (!entry.name.trim()) validationError.value = t("maintenance.modal.name_needed");
+    if (dateNeeded.value || validationError.value) return;
     const cost = decimalCost(entry.cost);
     if (cost === null) {
       validationError.value = t("maintenance.modal.invalid_cost");
@@ -210,6 +222,7 @@
       cancel();
       unknownCount.value = 0;
       validationError.value = "";
+      dateAsked.value = false;
       hasRetriedTargets.value = false;
       estimateTouched.value = false;
       actualTouched.value = false;

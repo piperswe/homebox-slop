@@ -425,7 +425,7 @@
           <DialogFooter>
             <Button v-write-guard :disabled="apiKeyForm.submitting || !apiKeyForm.name.trim()" type="submit">
               <MdiLoading v-if="apiKeyForm.submitting" class="animate-spin" />
-              {{ $t("global.create") }}
+              {{ $t("global.add") }}
             </Button>
           </DialogFooter>
         </form>
@@ -527,7 +527,7 @@
           <DialogFooter>
             <Button v-write-guard :disabled="!passwordChange.isValid || passwordChange.loading" type="submit">
               <MdiLoading v-if="passwordChange.loading" class="animate-spin" />
-              {{ $t("global.submit") }}
+              {{ $t("global.save") }}
             </Button>
           </DialogFooter>
         </form>

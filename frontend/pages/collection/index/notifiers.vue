@@ -161,7 +161,7 @@
                 {{ $t("profile.test") }}
               </Button>
               <div class="grow" />
-              <Button v-write-guard type="submit">{{ $t(targetID ? "global.save" : "global.create") }}</Button>
+              <Button v-write-guard type="submit">{{ $t(targetID ? "global.save" : "global.add") }}</Button>
             </DialogFooter>
           </div>
         </form>
@@ -173,7 +173,7 @@
       <template #actions>
         <Button v-write-guard @click="openNotifierDialog(null)">
           <MdiPlus />
-          {{ $t("global.create") }}
+          {{ $t("global.add") }}
         </Button>
       </template>
     </AppPageHeader>

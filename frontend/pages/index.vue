@@ -993,7 +993,7 @@
                     :disabled="authCommitInFlight"
                     @click="loginWithOIDC"
                   >
-                    {{ status.oidc.buttonText || "Sign in with OIDC" }}
+                    {{ status.oidc.buttonText || $t("index.login_with_sso") }}
                   </Button>
 
                   <p
@@ -1034,10 +1034,7 @@
       </div>
     </div>
     <footer class="bottom-0 mt-auto w-full pb-4 text-center">
-      <p v-if="status" class="text-center text-sm">
-        {{ $t("global.build", { build: status.build.commit }) }}
-      </p>
-      <!-- Outside the status check: an unreachable server is when this is wanted. -->
+      <!-- Shown without a server as well: that is when it is wanted. -->
       <NuxtLink to="/diagnostics" class="text-sm underline">{{ $t("diagnostics.title") }}</NuxtLink>
     </footer>
   </div>

@@ -104,7 +104,7 @@
       draft.value = undefined;
       target.value = undefined;
       previous = "";
-      message.value = "Connections updated.";
+      message.value = "Connections saved.";
     } finally {
       busy.value = false;
     }

@@ -12,6 +12,7 @@
     type EnergyUpdate,
   } from "~/lib/api/types/data-contracts";
   import { energyInstants } from "~/lib/garage-energy";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     page: EnergyPage;
@@ -182,7 +183,7 @@
       );
       if (!result || !canWrite.value) return;
       if (result.error) {
-        error.value = (result.data as { error?: string })?.error || t("garage.energy.save_error");
+        error.value = withReason(t("garage.energy.save_error"), result.data);
         return;
       }
       emit("saved");

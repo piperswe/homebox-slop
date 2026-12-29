@@ -16,6 +16,7 @@
   import Markdown from "~/components/global/Markdown.vue";
   import { dateOrEmpty } from "~/lib/overview/dates";
   import { maintenanceRecordLocation } from "~/lib/garage-schedules";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     itemId: string;
@@ -335,7 +336,7 @@
     try {
       const result = await api.garage.saveServiceAppointment(props.groupId, props.itemId, editId.value, draft.value);
       if (!current.value) return;
-      if (result.error) error.value = (result.data as { error?: string })?.error || t("garage.appointments.save_error");
+      if (result.error) error.value = withReason(t("garage.appointments.save_error"), result.data);
       else {
         savedAt.set(result.data.id, performance.now());
         rows.value = [result.data, ...rows.value.filter(row => row.id !== result.data.id)];
@@ -369,8 +370,7 @@
         requestKey,
       });
       if (!current.value) return;
-      if (response.error)
-        error.value = (response.data as { error?: string })?.error || t("garage.appointments.save_error");
+      if (response.error) error.value = withReason(t("garage.appointments.save_error"), response.data);
       else {
         cancellationKeys.delete(command);
         savedAt.set(row.id, performance.now());

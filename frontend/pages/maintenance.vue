@@ -37,7 +37,7 @@
         <template #actions>
           <Button v-write-guard :disabled="!tenant" @click="createEntry">
             <MdiPlus />
-            {{ $t("global.create") }}
+            {{ $t("global.add") }}
           </Button>
         </template>
       </AppPageHeader>

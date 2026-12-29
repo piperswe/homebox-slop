@@ -15,7 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 )
 
-var ErrEntityTypeInUse = errors.New("entity type is in use")
+var ErrEntityTypeInUse = errors.New("item type is in use")
 
 type EntityTypeRepository struct {
 	db  *ent.Client

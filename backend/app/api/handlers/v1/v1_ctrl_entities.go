@@ -305,7 +305,7 @@ func (ctrl *V1Controller) HandleEntityFullPath() errchain.HandlerFunc {
 			return out, err
 		}
 		if len(out) == 0 {
-			return nil, validate.NewRequestError(errors.New("entity unavailable"), http.StatusNotFound)
+			return nil, validate.NewRequestError(errors.New("item not found"), http.StatusNotFound)
 		}
 		span.SetAttributes(attribute.Int("path.depth", len(out)))
 		return out, nil

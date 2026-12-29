@@ -41,6 +41,7 @@
     type ScheduleConditionDraft,
     type ScheduleContextDraft,
   } from "~/lib/garage-schedules";
+  import { withReason } from "~/lib/request-error";
 
   const emit = defineEmits<{ changed: []; logOutdated: [] }>();
   const props = defineProps<{
@@ -513,8 +514,7 @@
     if (scope.signal.aborted) return;
     if (!response) return;
     if (response.error) {
-      const details = response.data as { error?: string } | undefined;
-      error.value = details?.error || t("garage.schedules.save_error");
+      error.value = withReason(t("garage.schedules.save_error"), response.data);
       return;
     }
     await onSuccess(response.data);
@@ -656,10 +656,6 @@
     if (
       !validScheduleInteger(draft.fixedEarlyDays, 0, 36600) ||
       !validScheduleInteger(draft.taskDays, 0, 36600) ||
-      (isInterval &&
-        !limits.some(
-          limit => limit.days > 0 || limit.months > 0 || Number(inputUsageDecimal(limit.amount, locale.value)) > 0
-        )) ||
       limits.some(
         limit =>
           !validScheduleInteger(limit.months, 0, 1200) ||
@@ -670,6 +666,14 @@
       )
     ) {
       error.value = t("garage.schedules.save_error");
+      return;
+    }
+    const amounts = limits.map(limit => Number(inputUsageDecimal(limit.amount, locale.value)));
+    if (isInterval && !limits.some((limit, i) => limit.days > 0 || limit.months > 0 || amounts[i]! > 0)) {
+      // An amount that is no number is a wrong value, not a missing interval.
+      error.value = t(
+        amounts.every(amount => amount === 0) ? "garage.schedules.interval_needed" : "garage.schedules.save_error"
+      );
       return;
     }
     const baseline = {

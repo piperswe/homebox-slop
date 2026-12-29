@@ -207,7 +207,7 @@
         ancestors: getTagAncestors(tag.id),
       }));
     if (props.allowCreate && !creating.value && term && !catalogById.value.has(term) && !nameExists(term)) {
-      filtered.push({ value: "create-item", label: `${t("global.create")} ${term}`, ancestors: "" });
+      filtered.push({ value: "create-item", label: `${t("global.add")} ${term}`, ancestors: "" });
     }
     return filtered;
   });

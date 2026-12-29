@@ -31,6 +31,7 @@
     VisitReading,
   } from "~/lib/api/types/data-contracts";
   import { wholeItemRole } from "~/lib/garage-schedules";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     itemId: string;
@@ -433,7 +434,7 @@
           : await api.garage.saveServiceVisit(props.groupId, props.itemId, props.visit?.id, visit, check);
       if (!current.value) return;
       if (result.error) {
-        error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+        error.value = withReason(t("service_log.save_error"), result.data);
       } else if (!check) {
         emit("saved");
       } else {

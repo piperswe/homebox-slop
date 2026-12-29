@@ -71,6 +71,7 @@
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
   import { asRecordError, isRecordId, recordFailure, RecordError } from "~~/lib/record-state";
   import { itemWrites } from "~~/lib/serial-queue";
+  import { cableHistoryMessage, withReason } from "~/lib/request-error";
 
   const { t } = useI18n();
   const confirmGarageResume = useConfirmGarageResume();
@@ -511,12 +512,15 @@
       const reason = result?.data as { error?: string; fields?: string | Record<string, string> } | undefined;
       const messages =
         typeof reason?.fields === "string" ? reason.fields : Object.values(reason?.fields ?? {}).join(" ");
+      const history = cableHistoryMessage(reason);
       const conflict = result?.status === 409 && /revision|concurrent|changed/i.test(reason?.error ?? "");
       saveError.value = unknown
         ? t("detail_tabs.unknown_save")
-        : conflict
-          ? t("detail_tabs.review")
-          : messages || reason?.error || t("items.toast.failed_save");
+        : history
+          ? t(history)
+          : conflict
+            ? t("detail_tabs.review")
+            : messages || withReason(t("items.toast.failed_save"), reason);
       return;
     }
     leaving = true;
@@ -1061,7 +1065,7 @@
         >
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
-          {{ $t(uncertain ? "detail_tabs.retry_original" : "detail_tabs.save_changes") }}
+          {{ $t(uncertain ? "detail_tabs.retry_original" : "global.save") }}
         </Button>
       </div>
       <p v-if="saveError" ref="errorNotice" tabindex="-1" role="alert" class="mb-3 text-destructive">{{ saveError }}</p>
@@ -1097,7 +1101,7 @@
               :items="results"
               item-text="name"
               :label="$t('items.parent_item')"
-              no-results-text="Type to search..."
+              :no-results-text="$t('components.entity.create_modal.item_selector_no_results_text')"
               :exclude-items="[item]"
               :is-loading="isLoading"
               :search-outcome="searchOutcome"

@@ -334,7 +334,7 @@
         <TagVehicleField v-model="updateData.isVehicle" />
         <DialogFooter>
           <Button v-write-guard type="submit" :loading="updating" :disabled="updating">
-            {{ $t("global.update") }}
+            {{ $t("global.save") }}
           </Button>
         </DialogFooter>
       </form>

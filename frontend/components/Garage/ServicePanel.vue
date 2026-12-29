@@ -23,6 +23,7 @@
     ServiceRole,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
+  import { withReason } from "~/lib/request-error";
 
   const props = withDefaults(
     defineProps<{
@@ -675,7 +676,7 @@
     if (reconcile.value !== source) {
       // The user went on to another record, which stays open. The lists still have to follow.
       if (!result.error) emit("changed");
-    } else if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+    } else if (result.error) error.value = withReason(t("service_log.save_error"), result.data);
     else await changed();
   }
 

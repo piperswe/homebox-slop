@@ -36,7 +36,7 @@ func bindCSVExportRefs(ctx context.Context, gid uuid.UUID, rows []reporting.Expo
 		}
 		_, err = work.GetByRef(ctx, gid, row.ImportRef)
 		if err == nil {
-			return fmt.Errorf("CSV row %d: exported identity reference belongs to another entity", i+2)
+			return fmt.Errorf("CSV row %d: exported identity reference belongs to another item", i+2)
 		}
 		if !ent.IsNotFound(err) {
 			return fmt.Errorf("CSV row %d: check exported identity reference: %w", i+2, err)

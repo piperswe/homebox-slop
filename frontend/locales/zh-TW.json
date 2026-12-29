@@ -14,7 +14,6 @@
         "leave_collection": "離開收藏",
         "leave_confirm": "是否確認離開收藏集？",
         "left_collection": "你已離開該收藏。",
-        "manage_collection": "管理收藏",
         "members": {
             "cannot_remove_last": "無法將最後一位成員移除。",
             "email": "電子郵件",
@@ -35,11 +34,9 @@
         "no_invites": "無邀請",
         "remaining_uses": "剩餘使用次數",
         "tabs": {
-            "entity_types": "實體類型",
             "invites": "邀請",
             "members": "成員",
             "notifiers": "通知",
-            "settings": "設定",
             "tools": "工具"
         },
         "uses": "使用"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "現有 import_refs 的導入行為已變更。如果 CSV 檔案中存在 import_ref，則\n項目將使用 CSV 檔案中的值進行更新。",
-                "description": "匯入包含您的商品、標籤和位置的 CSV 檔案。有關所需格式的更多信息\n，請參閱文件。",
                 "title": "匯入CSV檔案",
                 "toast": {
                     "import_failed": "匯入失敗。請稍後再試。",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "收藏選項",
                 "create_collection": "建立新收藏",
                 "join_collection": "加入存在收藏",
                 "no_collection_found": "無收藏結果",
@@ -123,7 +117,7 @@
                 "delete_photo": "刪除圖片",
                 "entity_description": "{type}描述",
                 "entity_name": "{type}名稱",
-                "entity_photo": "{type}圖片📷",
+                "entity_photo": "{type}圖片",
                 "entity_quantity": "{type}數量",
                 "item_selector_no_results_text": "輸入以搜尋…",
                 "parent_item": "母物品",
@@ -132,12 +126,10 @@
                 "rotate_photo": "旋轉圖片",
                 "set_as_primary_photo": "{isPrimary, select, true {取消設定封面圖片} false {設定為封面圖片} other {設定為封面圖片}}",
                 "toast": {
-                    "already_creating": "建立{type}中",
                     "create_failed": "無法建立{type}",
                     "create_success": "已建立{type}",
                     "failed_load_parent": "無法讀取母物品，請手動選取",
                     "no_canvas_support": "您的瀏覽器不支援Canvas",
-                    "please_select_entity_type": "請選擇實體類型。",
                     "please_select_location": "請選擇一個位置。",
                     "rotate_failed": "旋轉圖片失敗：{ error }",
                     "rotate_process_failed": "旋轉圖片失敗",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "刪除"
                 },
-                "badge_container": "容器",
                 "default_template": "預設範本：{name}",
                 "tooltip": {
                     "delete": "刪除",
@@ -169,22 +160,7 @@
                 "delete_entity_type": "是否確認刪除「{name}」？"
             },
             "create_dialog": {
-                "button": "新增",
-                "is_container_location_type_label": "位置或容器類型實體",
-                "name_label": "名稱",
-                "title": "新增實體類型"
-            },
-            "page": {
-                "create": "新增",
-                "empty_button": "新增實體類型",
-                "empty_title": "尚未建立任何實體類型。",
-                "title": "實體類型"
-            },
-            "toasts": {
-                "create_failed": "新增實體類型失敗",
-                "create_success": "已新增實體類型",
-                "delete_confirm_failed": "刪除實體類型失敗，請確認無物品使用此實體。",
-                "delete_success": "已刪除實體類型"
+                "name_label": "名稱"
             }
         },
         "form": {
@@ -408,16 +384,11 @@
             "using_template": "正在使用「{name}」範本"
         }
     },
-    "errors": {
-        "api_failure": "後台API指令失敗： "
-    },
     "global": {
         "add": "新增",
         "archived": "封存",
-        "build": "組建：{ build }",
         "cancel": "取消",
         "confirm": "確認",
-        "create": "新增",
         "create_and_add": "建立並新增下一個",
         "create_subitem": "建立附屬品",
         "created": "已建立",
@@ -429,10 +400,6 @@
         "edit": "編輯",
         "email": "電子郵件",
         "follow_dev": "追蹤開發人員",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API接口'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' 版本: { version } 組建: { build } '</a>'"
-        },
         "github": "GitHub專案",
         "insured": "已投保",
         "items": "物品",
@@ -451,11 +418,8 @@
         "save": "儲存",
         "search": "搜尋",
         "sign_out": "登出",
-        "submit": "送出",
         "tags": "標籤",
         "unknown": "未知",
-        "update": "更新",
-        "updating": "更新中",
         "value": "值",
         "version": "版本:{ version }",
         "welcome": "您好，{ username }",
@@ -473,8 +437,6 @@
     },
     "index": {
         "disabled_registration": "註冊已停用",
-        "dont_join_group": "不想加入群組？",
-        "joining_group": "您已加入群組！",
         "login": "登入",
         "or": "或",
         "register": "註冊",
@@ -494,8 +456,6 @@
             "oidc_provider_error": "OIDC提供者回應錯誤",
             "oidc_security_error": "OIDC安全性錯誤 - 可能正遭受CSRF攻擊",
             "oidc_session_expired": "OIDC 工作階段逾時",
-            "oidc_token_expired": "OIDC token 過期",
-            "oidc_token_invalid": "無效的OIDC token簽名",
             "problem_registering": "註冊時發生錯誤",
             "user_registered": "已註冊使用者"
         }
@@ -509,7 +469,6 @@
         "attachment": "附件",
         "attachments": "附件",
         "changes_persisted_immediately": "附件變更將立即儲存",
-        "created_at": "建立於",
         "custom_fields": "自訂欄位",
         "delete_attachment_confirm": "是否確認刪除此附件？",
         "delete_item_confirm": "是否確認刪除此物品？",
@@ -546,7 +505,6 @@
         "first": "第一項",
         "include_archive": "包含已封存物品",
         "insured": "已投保",
-        "invalid_asset_id": "無效的資產ID",
         "last": "最後一項",
         "lifetime_warranty": "終身保固",
         "location": "位置",
@@ -589,9 +547,6 @@
         "sold_price": "售出價格",
         "sold_to": "受買人",
         "sync_child_locations": "同步化子物品位置",
-        "tip_1": "位置/標籤篩選時使用「OR」進行運算，條件多選時任一條件符合\n即視為符合。",
-        "tip_2": "以「#」開頭搜尋時將搜尋資產 ID（例「#000-001」）",
-        "tip_3": "欄位篩選時使用「OR」進行運算，條件多選時任一條件符合\n即視為符合。",
         "tips": "小技巧",
         "tips_sub": "搜尋技巧",
         "toast": {
@@ -606,7 +561,6 @@
             "failed_delete_attachment": "附件刪除失敗",
             "failed_delete_item": "物品刪除失敗",
             "failed_duplicate_item": "物品複製失敗",
-            "failed_load_asset": "資產載入失敗",
             "failed_load_item": "物品載入失敗",
             "failed_load_items": "物品載入失敗",
             "failed_save": "物品儲存失敗",
@@ -616,8 +570,7 @@
             "failed_upload_attachment": "上傳附件失敗",
             "item_deleted": "已刪除物品",
             "item_saved": "已儲存物品",
-            "quantity_cannot_negative": "數量不可為負數",
-            "sync_child_location": "母子物品已同步，位置已同步更新。"
+            "quantity_cannot_negative": "數量不可為負數"
         },
         "updated_at": "更新於",
         "warranty": "保固",
@@ -689,17 +642,14 @@
             "create_first": "新增資料",
             "delete": "刪除",
             "duplicate": "複製",
-            "edit": "編輯",
-            "new": "新增"
+            "edit": "編輯"
         },
         "modal": {
             "completed_date": "完成日期",
             "cost": "維修費用",
             "delete_confirmation": "是否確認刪除此紀錄？",
-            "edit_action": "更新",
             "edit_title": "編輯維修資料",
             "entry_name": "維修資料名稱",
-            "new_action": "建立",
             "new_title": "建立新維修紀錄",
             "notes": "備註",
             "scheduled_date": "預約日期"
@@ -715,7 +665,6 @@
     },
     "menu": {
         "collection": "收藏",
-        "create_item": "物品/資產",
         "create_location": "位置",
         "create_tag": "標籤",
         "home": "家中",
@@ -738,17 +687,11 @@
         "currency_format": "貨幣格式",
         "current_password": "目前密碼",
         "delete_account": "刪除帳戶",
-        "delete_account_confirm": "是否確認刪除帳戶？若你為群組最後一位成員則群組所有資料將被刪除！此作業無法復原。",
-        "delete_account_sub": "刪除你的帳戶和所有相關資料。此作業無法復原。",
         "delete_notifier_confirm": "是否確認刪除此通知？",
-        "display_legacy_header": "{ currentValue, select, true {停用傳統標頭} false {啟用傳統標頭} other {Not Hit}}",
         "enabled": "啟用",
         "example": "範例",
-        "group_settings": "群組設定",
-        "group_settings_sub": "共享群組設定。一些設定需要重新整理後才會生效。",
         "inactive": "停用",
         "language": "語言",
-        "legacy_image_fit": "{ currentValue, select, true {停用傳統填滿：使用半透明填滿} false {啟用傳統填滿：圖片材切填滿} other {Not Hit}}",
         "moved_notice_body": "通知、邀請和貨幣設定已移動至收藏頁面。",
         "moved_notice_description": "這些設定將會針對每個收藏集分別設定。",
         "moved_notice_link_invites": "收藏集邀請",
@@ -758,7 +701,6 @@
         "new_password": "新密碼",
         "no_notifiers": "無已設定通知",
         "no_override": "預設",
-        "notifier_modal": "通知 { type, select, true {編輯} false {建立} other {其他}}",
         "notifiers": "通知",
         "notifiers_sub": "接收即將到來的維修提醒",
         "override_locale": "日期和幣值語言設定",
@@ -773,27 +715,18 @@
             "failed_delete_notifier": "通知刪除失敗。",
             "failed_get_currencies": "取得貨幣資訊失敗",
             "failed_test_notifier": "通知測試傳送失敗。",
-            "failed_update_group": "群組更新失敗",
             "failed_update_notifier": "通知更新失敗。",
-            "group_updated": "已更新群組",
             "notifier_test_success": "推播通知已成功測試。",
             "password_changed": "密碼修改成功。"
         },
-        "update_group": "更新群組",
-        "update_language": "更新語言",
         "url": "網址",
         "user_profile": "使用者資料",
         "user_profile_sub": "邀請使用者並管理您的帳戶。"
     },
     "reports": {
         "label_generator": {
-            "asset_end": "結束Asset ID",
-            "asset_start": "開始Asset ID",
             "skip_first_labels": "略過起始標籤數",
-            "title": "標籤產生器",
-            "tip_1": "此功能預設使用'<a href=\"https://www.avery.com/templates/5260\">'Avery 5260標籤紙'</a>'。\n若您使用不同標籤紙，\n請調整以下設定以符合您的標籤尺寸。",
-            "tip_2": "調整設定時，請注意預設單位為英寸（in）。\n在設定 Avery 5260 標籤紙時我們發現使用官方建議尺寸，實際列印仍無法完全對齊標籤格，\n'<b>'因此建議預留一些測試與調整的空間。'</b>'",
-            "tip_3": "列印時請注意：\n'<ol><li>'將白邊設定為「0」或「無」'</li><li>'將放大倍率設定為100%'</li><li>'停用雙面列印'</li><li>'先列印一張測試確認後再列印多張'</li></ol>'"
+            "title": "標籤產生器"
         }
     },
     "scanner": {
@@ -824,61 +757,26 @@
             "create_missing_thumbnails": "建立遺失縮圖",
             "create_missing_thumbnails_button": "建立縮圖",
             "create_missing_thumbnails_confirm": "是否確認要建立遺失縮圖？此作業需要數分鐘完成且無法暫停。",
-            "create_missing_thumbnails_sub": "為目前支援的所有附件建立縮圖。此功能適用於HomeBox v0.20.0版本之前上傳的附件，且將不會覆寫現有的縮圖僅為無縮圖的附件產生縮圖。請注意，縮圖會在背景建立且需要一些時間完成。",
-            "ensure_ids": "驗證Asset ID",
-            "ensure_ids_button": "驗證",
-            "ensure_ids_confirm": "確認是否驗證所有物品Asset ID？此作業可能需要一段時間，且Asset ID變更後無法復原。",
-            "ensure_ids_sub": "此功能用以確保每一件物品皆包含一個有效的Asset ID。系統將尋找目前最大的Asset ID並依序填入目前尚未擁有Asset ID的物品，填寫順序將由物品創立時間而定。",
-            "ensure_import_refs": "驗證匯入參照",
-            "ensure_import_refs_button": "驗證",
-            "ensure_import_refs_sub": "此功能用以確保每一件物品皆包含一個有效的import_ref（匯入參照）。若物品為包含一個有效的import_ref則系統將填入隨機生成的一個8個字元字串。",
-            "set_primary_photo": "自動設定封面圖片",
-            "set_primary_photo_button": "自動設定",
-            "set_primary_photo_confirm": "是否自動設定封面圖片？此作業將無法復原。",
-            "set_primary_photo_sub": "Homebox v0.10.0 (2023年10月10日發行)版本中加入主要封面功能。此功能可用於v0.10.0之前建立且無縮圖的物品，系統將自動使用物品中最早上傳圖片作為封面。‘<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">’詳細請見GitHub PR #576'</a>'",
             "wipe_inventory": "清除所有收藏",
             "wipe_inventory_button": "清除所有收藏",
             "wipe_inventory_confirm": "是否確認清除所有收藏？此作業將刪除所有物品且無法復原。",
             "wipe_inventory_locations": "當然所有的位置也將清除",
             "wipe_inventory_maintenance": "還有所有的維修紀錄",
-            "wipe_inventory_note": "補充：僅有群組擁有者可執行此作業。",
             "wipe_inventory_sub": "永久移除所有物品和收藏。此作業無法復原且將一並移除所有物品資料、附件和照片。",
-            "wipe_inventory_tags": "也會清除所有標籤",
-            "zero_datetimes": "重設物品建立時間",
-            "zero_datetimes_button": "重設",
-            "zero_datetimes_confirm": "是否確認重設所有物品建立時間？此作業可能需要一段時間，且無法復原。",
-            "zero_datetimes_sub": "重設所有物品的時間並設為最初日期。此功能用以修復早期版本錯誤，該錯誤會在儲存日期時同時包含時間，導致日期欄位不正確顯示。'<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'詳細請見GitHub Issue #236'</a>'"
-        },
-        "actions_sub": "以下功能將影響整個收藏集內所有物品，'<b>'且無法復原請小心使用！'</b>'",
-        "demo_mode_error": {
-            "wipe_inventory": "收藏、標籤、位置和維修紀錄無法清除且您目前正在使用示範模式。請確認並非示範環境下再次操作。"
+            "wipe_inventory_tags": "也會清除所有標籤"
         },
         "import_export": "匯入/匯出（CSV格式）",
         "import_export_set": {
             "export": "匯出收藏",
             "export_button": "匯出",
-            "export_sub": "匯出HomeBox專用之標準CSV格式文件。此作業將匯出'<br>'所有'</br>'於收藏集中的物品。",
             "import": "匯入（CSV格式）",
-            "import_button": "匯入",
-            "import_ref_confirm": "是否確認執行驗證所有物品包含有效import_ref值？此作業可能需要一段時間，且無法復原。",
-            "import_sub": "匯入HomeBox專用之標準CSV格式文件。若匯入物品中未包含'<code>'HB.import_ref'</code>'值則'<b>'不會'</b>'覆寫任何已存在的物品，僅會新增為新物品。\n若匯入物品中包含'<code>'HB.import_ref'</code>'且和現有物品重複時，相同物品將會被合併；若無重複則僅會新增為新物品。"
+            "import_button": "匯入"
         },
-        "import_export_sub": "將收藏集匯入或匯出為CSV檔案，方便您轉移HomeBox資料。",
         "reports": "統計資料",
-        "reports_set": {
-            "bill_of_materials": "BOM表（材料表）",
-            "bill_of_materials_button": "製作BOM表",
-            "bill_of_materials_sub": "製作CSV格式檔案，該檔案可以匯入其他表單類型程式。檔案中統整收藏集中物品和價格資訊。"
-        },
         "reports_sub": "製作收藏物品的各種報表。",
         "toast": {
-            "asset_success": "{ results }資產已經更新。",
             "failed_create_missing_thumbnails": "自動建立縮圖失敗。",
-            "failed_ensure_ids": "Asset ID驗證失敗。",
-            "failed_ensure_import_refs": "驗證import refs失敗。",
-            "failed_set_primary_photos": "設定封面圖片失敗。",
             "failed_wipe_inventory": "清除收藏集失敗。",
-            "failed_zero_datetimes": "重設物品建立時間失敗。",
             "wipe_inventory_success": "已成功清除收藏集。已刪除{ results }個物品。"
         }
     }

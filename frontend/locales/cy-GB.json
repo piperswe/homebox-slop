@@ -14,7 +14,6 @@
         "leave_collection": "Gadael y Casgliad",
         "leave_confirm": "Ydych chi'n siwr eich fod am adael y casgliad yma?",
         "left_collection": "Rydych wedi gadael y casgliad.",
-        "manage_collection": "Rheoli'r Casgliad",
         "members": {
             "cannot_remove_last": "Nid ydych yn gallu tynnu yr aelod olaf.",
             "email": "Ebost",
@@ -35,11 +34,9 @@
         "no_invites": "Dim gwahoddiadau",
         "remaining_uses": "Defnyddiau sy'n weddill",
         "tabs": {
-            "entity_types": "Mathau o Endidau",
             "invites": "Gwahoddiadau",
             "members": "Aelodau",
             "notifiers": "Hysbyswyr",
-            "settings": "Gosodiadau",
             "tools": "Offer"
         },
         "uses": "Defnydd"
@@ -50,7 +47,6 @@
                 "createAndAddAnother": "Defnyddiwch {shiftKey} + {enterKey} i greu ac ychwannegu un arall."
             },
             "import_dialog": {
-                "description": "Mewnforiwch ffeil CSV sy'n cynnwys eich eitemau, labeli a lleoliadau. \nGweler y dogfennau am fwy o wybodaeth am y fformat gofynnol.",
                 "title": "Mewnforio ffeil CSV",
                 "toast": {
                     "import_failed": "Mewnforio wedi methu. Triwch eto wedyn os gwelwch yn dda.",
@@ -98,7 +94,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Dewisiadau Casgliad",
                 "create_collection": "Creu Casgliad Newydd",
                 "join_collection": "Ymuno a Chasgliad sy'n bodoli eisioes",
                 "no_collection_found": "Dim casgliad wedi'w ddarganfod",
@@ -120,7 +115,7 @@
                 "delete_photo": "Dileu llun",
                 "entity_description": "{type} Disgrifiad",
                 "entity_name": "{type} Enw",
-                "entity_photo": "{type} Llun 📷",
+                "entity_photo": "{type} Llun",
                 "entity_quantity": "{type} Nifer",
                 "item_selector_no_results_text": "Teipiwch i chwilio…",
                 "parent_item": "Rhiant Eitem",
@@ -129,12 +124,10 @@
                 "rotate_photo": "Troi'r Llun",
                 "set_as_primary_photo": "Dewis { isPrimary, select, true {non-} false {} other {}} fel prif lun",
                 "toast": {
-                    "already_creating": "Wrthi yn creu {type} yn barod",
                     "create_failed": "Methwyd a chreu {type}",
                     "create_success": "Crewyd {type}",
                     "failed_load_parent": "Methwyd a llwytho rhiant eitem - dewisiwch eich hun",
                     "no_canvas_support": "Dydy eich porwr ddim yn cefnogi gweithrediadau cynfas",
-                    "please_select_entity_type": "Dewiswch fath o endid.",
                     "please_select_location": "Dewisiwch leoliad.",
                     "rotate_failed": "Methwyd a troi'r llun: { error }",
                     "rotate_process_failed": "Methwyd a phrosesu y llun oedd wedi'w throi",
@@ -155,7 +148,6 @@
                 "actions": {
                     "delete": "Dileu"
                 },
-                "badge_container": "Cynhwysydd",
                 "default_template": "Templed diofyn: {name}",
                 "tooltip": {
                     "delete": "Dileu",
@@ -163,39 +155,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Bydd newid eitem i leoliad yn arwain at golli meysydd ar gyfer endidau sy'n defnyddio'r math hwn. Ydych chi'n siŵr eich bod chi eisiau parhau?",
                 "delete_entity_type": "Ydych chi'n siwr eich fod chi am ddileu \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Creu",
-                "is_container_location_type_label": "Yn fath o gynhwysydd / lleoliad",
-                "name_label": "Enw",
-                "title": "Creu teip endid"
-            },
-            "page": {
-                "create": "Creu",
-                "empty_button": "Creu Math Endid",
-                "empty_title": "Dim mathau o endid wedi'w ddifinio eto.",
-                "title": "Mathau o Endid"
+                "name_label": "Enw"
             },
             "toasts": {
-                "create_failed": "Methyd a chreu math edid",
-                "create_success": "Crewyd math edid",
-                "delete_confirm_failed": "Methwyd a dileu y math edid. Gwnewch yn siwr does ddim endid yn ei ddefnyddio.",
-                "delete_success": "Dilewyd math edid",
-                "name_required": "Mae Enw yn ofynnol",
-                "update_failed": "Methwyd a diweddaru y math endid",
-                "update_success": "Diweddarwyd y math endid"
+                "name_required": "Mae Enw yn ofynnol"
             },
             "update_dialog": {
-                "button": "Diweddaru",
-                "is_container_location_type_label": "Yn fath o gynhwysydd / lleoliad",
-                "name_label": "Enw",
-                "title": "Diweddaru Math Endid"
+                "name_label": "Enw"
             }
         },
         "form": {
-            "min_length": "lleiafswm {min}",
             "password": {
                 "toggle_show": "Togglo Dangos Cyfrinair"
             }

@@ -170,7 +170,7 @@
       <template #actions>
         <Button v-write-guard @click="openDialog(DialogID.CreateTag)">
           <MdiPlus />
-          {{ $t("global.create") }}
+          {{ $t("global.add") }}
         </Button>
       </template>
     </AppPageHeader>

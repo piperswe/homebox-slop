@@ -357,7 +357,7 @@ func TestCollectionZoneResetAndValidationContract(t *testing.T) {
 	zone(json.RawMessage(`{}`), "America/Chicago")
 	zone(json.RawMessage(`{"timeZone":null}`), "America/Chicago")
 	put(json.RawMessage(`{"timeZone":"Invalid/Zone"}`), "", http.StatusBadRequest)
-	o.fails("group_update", map[string]any{"garageTimeZone": ""}, "IANA time zone")
+	o.fails("group_update", map[string]any{"garageTimeZone": ""}, "choose a time zone by region and city")
 	o.ok("group_update", map[string]any{"garageTimeZone": nil})
 	o.ok("group_update", map[string]any{"name": "MCP preserved its zone"})
 	stored, err := o.a.repos.Groups.GroupByID(t.Context(), o.gid)

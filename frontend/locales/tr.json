@@ -14,7 +14,6 @@
     "leave_collection": "Koleksiyondan Ayrıl",
     "leave_confirm": "Bu koleksiyondan ayrılmak istediğinizden emin misiniz?",
     "left_collection": "Koleksiyondan ayrıldınız.",
-    "manage_collection": "Koleksiyonu Yönet",
     "members": {
       "cannot_remove_last": "Son üyeyi çıkaramazsınız.",
       "email": "E-posta",
@@ -35,11 +34,9 @@
     "no_invites": "Davet yok",
     "remaining_uses": "Kalan kullanım",
     "tabs": {
-      "entity_types": "Varlık Türleri",
       "invites": "Davetler",
       "members": "Üyeler",
       "notifiers": "Bildirimler",
-      "settings": "Ayarlar",
       "tools": "Araçlar"
     },
     "uses": "Kullanımlar"
@@ -52,8 +49,6 @@
         "shift": "Üst Karakter"
       },
       "import_dialog": {
-        "change_warning": "Mevcut import_refs ile içe aktarmaların davranışı değişti. CSV dosyasında bir import_ref varsa, \nöğe CSV dosyasındaki değerlerle güncellenecektir.",
-        "description": "Öğelerinizi, etiketlerinizi ve konumlarınızı içeren bir CSV dosyasını içe aktarın. Daha fazla\nbilgi için dökümanları okuyun.",
         "title": "CSV dosyasını içeri aktar",
         "toast": {
           "import_failed": "İçe aktarım başarısız. Lütfen daha sonra tekrar deneyin.",
@@ -101,7 +96,6 @@
         }
       },
       "selector": {
-        "collection_options": "Koleksiyon Seçenekleri",
         "create_collection": "Yeni Koleksiyon Oluştur",
         "join_collection": "Mevcut Koleksiyona Katıl",
         "no_collection_found": "Koleksiyon bulunamadı",
@@ -123,7 +117,7 @@
         "delete_photo": "Fotoğrafı Sil",
         "entity_description": "{type} Açıklaması",
         "entity_name": "{type} Adı",
-        "entity_photo": "{type} Fotoğrafı 📷",
+        "entity_photo": "{type} Fotoğrafı",
         "entity_quantity": "{type} Miktarı",
         "item_selector_no_results_text": "Aramak için yazın…",
         "parent_item": "Üst Öğe",
@@ -132,12 +126,10 @@
         "rotate_photo": "Fotoğrafı Döndür",
         "set_as_primary_photo": "{ isPrimary, select, true {Ana fotoğraf olmaktan çıkar} false {Ana fotoğraf olarak ayarla} other {Ana fotoğraf olarak ayarla}}",
         "toast": {
-          "already_creating": "Zaten bir {type} oluşturuluyor",
           "create_failed": "{type} oluşturulamadı",
           "create_success": "{type} oluşturuldu",
           "failed_load_parent": "Üst öğe yüklenemedi - lütfen manuel olarak seçin",
           "no_canvas_support": "Tarayıcınız canvas işlemlerini desteklemiyor",
-          "please_select_entity_type": "Lütfen bir varlık türü seçin.",
           "please_select_location": "Lütfen bir konum seçin.",
           "rotate_failed": "Görüntü döndürülemedi: { error }",
           "rotate_process_failed": "Döndürülen görüntü işlenemedi",
@@ -158,7 +150,6 @@
         "actions": {
           "delete": "Sil"
         },
-        "badge_container": "Konteyner",
         "default_template": "Varsayılan şablon: {name}",
         "tooltip": {
           "delete": "Sil",
@@ -166,39 +157,19 @@
         }
       },
       "confirm": {
-        "convert_item_to_location": "Bir öğe türünü bir konum türüne dönüştürmek, bu türü kullanan varlıklar için alanların kaybına neden olacaktır. Devam etmek istediğinizden emin misiniz?",
         "delete_entity_type": "\"{name}\" öğesini silmek istediğinizden emin misiniz?"
       },
       "create_dialog": {
-        "button": "Oluştur",
-        "is_container_location_type_label": "Bir konteyner / konum türüdür",
-        "name_label": "İsim",
-        "title": "Varlık Türü Oluştur"
-      },
-      "page": {
-        "create": "Oluştur",
-        "empty_button": "Varlık Türü Oluştur",
-        "empty_title": "Henüz tanımlanmış bir varlık türü yok.",
-        "title": "Varlık Türleri"
+        "name_label": "İsim"
       },
       "toasts": {
-        "create_failed": "Varlık türü oluşturulamadı",
-        "create_success": "Varlık türü oluşturuldu",
-        "delete_confirm_failed": "Varlık türü silinemedi. Hiçbir varlığın bu türü kullanmadığundan emin olun.",
-        "delete_success": "Varlık türü silindi",
-        "name_required": "İsim gereklidir",
-        "update_failed": "Varlık türü güncellenemedi",
-        "update_success": "Varlık türü güncellendi"
+        "name_required": "İsim gereklidir"
       },
       "update_dialog": {
-        "button": "Güncelle",
-        "is_container_location_type_label": "Kapsayıcı / konum türüdür",
-        "name_label": "İsim",
-        "title": "Varlık Türünü Güncelle"
+        "name_label": "İsim"
       }
     },
     "form": {
-      "min_length": "en az {min}",
       "password": {
         "toggle_show": "Şifreyi Göster/Gizle"
       }
@@ -421,17 +392,12 @@
       "using_template": "Kullanılan şablon: {name}"
     }
   },
-  "errors": {
-    "api_failure": "Backend API çağrısı başarısız oldu: "
-  },
   "global": {
     "add": "Ekle",
     "archived": "Arşivlendi",
-    "build": "Sürüm: { build }",
     "cancel": "İptal",
     "close": "Kapat",
     "confirm": "Onaylayın",
-    "create": "Oluştur",
     "create_and_add": "Oluştur ve Bir Tane Daha Ekle",
     "create_subitem": "Alt Öğe Oluştur",
     "created": "Oluşturuldu",
@@ -442,14 +408,7 @@
     "duplicate": "Kopyala",
     "edit": "Düzenle",
     "email": "Elektronik posta",
-    "entity": "Varlık",
-    "entity_type": "Varlık Türü",
-    "entity_types": "Varlık Türleri",
     "follow_dev": "Geliştiriciyi takip edin",
-    "footer": {
-      "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-      "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Sürüm: { version } Yapı: { build } '</a>'"
-    },
     "github": "GitHub Projesi",
     "insured": "Sigortalı",
     "item": "Öğe",
@@ -474,12 +433,9 @@
     "show_less": "Daha az göster",
     "show_more": "Daha fazla göster",
     "sign_out": "Oturumu kapat",
-    "submit": "Gönder",
     "tags": "Etiketler",
     "type": "Tür",
     "unknown": "Bilinmeyen",
-    "update": "Güncelle",
-    "updating": "Güncelleniyor",
     "value": "Değer",
     "version": "Sürüm: { version }",
     "welcome": "Hoşgeldin, { username }",
@@ -498,13 +454,11 @@
   "index": {
     "back_to_login": "Girişe dön",
     "disabled_registration": "Kayıt olma devre dışı",
-    "dont_join_group": "Bir gruba katılmak istemiyor musunuz?",
     "forgot_password": "Şifrenizi mi unuttunuz?",
     "forgot_password_check_email": "Bu e-posta adresi bir hesaba bağlıysa, sıfırlama bağlantısı gönderildi. Bağlantı bir saat sonra geçerliliğini yitirir.",
     "forgot_password_send": "Sıfırlama bağlantısı gönder",
     "forgot_password_subtitle": "Hesabınızın e-posta adresini girin, şifrenizi sıfırlamanız için size bir bağlantı gönderelim.",
     "forgot_password_title": "Şifrenizi sıfırlayın",
-    "joining_group": "Mevcut bir gruba katılıyorsunuz!",
     "login": "Oturum Aç",
     "or": "veya",
     "register": "Kaydolun",
@@ -530,8 +484,6 @@
       "oidc_provider_error": "OIDC sağlayıcısı bir hata döndürdü",
       "oidc_security_error": "OIDC güvenlik hatası - olası CSRF saldırısı",
       "oidc_session_expired": "OIDC oturumunun süresi doldu",
-      "oidc_token_expired": "OIDC belirtecinin süresi doldu",
-      "oidc_token_invalid": "OIDC belirteç imzası geçersiz",
       "problem_registering": "Kullanıcı kaydedilirken sorun oluştu",
       "user_registered": "Kullanıcı kaydedildi"
     }
@@ -546,7 +498,6 @@
     "attachment": "Ek",
     "attachments": "Ekler",
     "changes_persisted_immediately": "Eklerde yapılan değişiklikler hemen kaydedilecektir",
-    "created_at": "Oluşturulma",
     "custom_fields": "Özel Alanlar",
     "delete_attachment_confirm": "Bu eki silmek istediğinizden emin misiniz?",
     "delete_item_confirm": "Bu öğeyi silmek istediğinizden emin misiniz?",
@@ -567,7 +518,6 @@
       "title": "Ayarların Kopyasını Oluştur"
     },
     "edit": {
-      "change_entity_type_confirm": "Varlık türünü değiştirmek, mevcut ve yeni varlık türleri arasında ortak olmayan alanlarda veri kaybına neden olabilir. Varlık türünü değiştirmek istediğinizden emin misiniz?",
       "edit_attachment_dialog": {
         "attachment_title": "Ek Başlığı",
         "attachment_type": "Ek Türü",
@@ -585,7 +535,6 @@
     "first": "Birinci",
     "include_archive": "Arşivlenen Öğeleri Dahil Et",
     "insured": "Sigortalı",
-    "invalid_asset_id": "Geçersiz Varlık Kimliği",
     "last": "Son",
     "lifetime_warranty": "Ömür Boyu Garanti",
     "location": "Konum",
@@ -632,9 +581,6 @@
     "sold_price": "Satış Fiyatı",
     "sold_to": "Satılan Kişi",
     "sync_child_locations": "Alt öğelerin konumlarını senkronize et",
-    "tip_1": "Konum ve etiket filtreleri 'VEYA' işlemini kullanır. Birden fazla seçilirse eşleşme için yalnızca birinin\n uyması yeterlidir.",
-    "tip_2": "'#' ile başlayan aramalar bir varlık kimliğini sorgular (örneğin '#000-001')",
-    "tip_3": "Alan filtreleri 'VEYA' işlemini kullanır. Birden fazla seçenek seçilirse, eşleşme için yalnızca birinin \nkarşılanması yeterlidir.",
     "tip_4": "Arama; adlarda, açıklamalarda, seri ve model numaralarında, üreticilerde, notlarda, satın alma kaynaklarında, etiket adlarında ve özel alan değerlerinde eşleşme arar. Her kelime bir yerde eşleşmelidir; tam bir ifadeyi aramak için kelimeleri çift tırnak içine alın.",
     "tips": "İpuçları",
     "tips_sub": "Arama İpuçları",
@@ -651,7 +597,6 @@
       "failed_delete_attachment": "Ek silinemedi",
       "failed_delete_item": "Öğe silinemedi",
       "failed_duplicate_item": "Öğe çoğaltılamadı",
-      "failed_load_asset": "Varlık yüklenemedi",
       "failed_load_item": "Öğe yüklenemedi",
       "failed_load_items": "Öğeler yüklenemedi",
       "failed_save": "Öğe kaydedilemedi",
@@ -664,8 +609,7 @@
       "quantity_cannot_negative": "Miktar negatif olamaz",
       "saved_search_deleted": "Kayıtlı arama silindi",
       "saved_search_name_required": "Kayıtlı arama adı gerekli",
-      "saved_search_saved": "Arama kaydedildi",
-      "sync_child_location": "Seçilen üst öğe, alt öğelerinin konumlarını kendi konumuyla eşitler. Konum güncellendi."
+      "saved_search_saved": "Arama kaydedildi"
     },
     "updated_at": "Güncelleme",
     "warranty": "Garanti",
@@ -707,9 +651,6 @@
     "zh-MO": "Çince (Macau)",
     "zh-TW": "Geleneksel Çince"
   },
-  "languages.da-DK": "Danca",
-  "languages.ro-RO": "Romence",
-  "languages.sk-SK": "Slovakça",
   "locations": {
     "child_locations": "Alt konumlar",
     "collapse_tree": "Ağacı Daralt",
@@ -736,17 +677,14 @@
       "create_first": "İlk Kaydınızı Oluşturun",
       "delete": "Sil",
       "duplicate": "Kopyala",
-      "edit": "Düzenle",
-      "new": "Yeni"
+      "edit": "Düzenle"
     },
     "modal": {
       "completed_date": "Tamamlanma Tarihi",
       "cost": "Maliyet",
       "delete_confirmation": "Bu kaydı silmek istediğinizden emin misiniz?",
-      "edit_action": "Güncelle",
       "edit_title": "Kaydı Düzenle",
       "entry_name": "Kayıt Adı",
-      "new_action": "Oluştur",
       "new_title": "Yeni Kayıt",
       "notes": "Notlar",
       "scheduled_date": "Planlanan Tarih"
@@ -762,7 +700,6 @@
   },
   "menu": {
     "collection": "Koleksiyon",
-    "create_item": "Öğe / Varlık",
     "create_location": "Konum",
     "create_tag": "Etiket",
     "home": "Ev",
@@ -791,22 +728,15 @@
     "api_key_token_label": "Yeni API anahtarınız",
     "api_key_token_warning": "Bu belirteci şimdi kopyalayın. Güvenliğiniz için tekrar gösterilmeyecek.",
     "api_keys": "API Anahtarları",
-    "api_keys_sub": "Programatik erişim için sabit belirteçler. Her anahtar, hesabınızla aynı izinlere sahiptir.",
     "change_password": "Şifre Değiştir",
     "currency_format": "Para Birimi Biçimi",
     "current_password": "Mevcut Şifre",
     "delete_account": "Hesabı Sil",
-    "delete_account_confirm": "Hesabınızı silmek istediğinizden emin misiniz? Grubunuzun son üyesiyseniz tüm verileriniz silinir. Bu işlem geri alınamaz.",
-    "delete_account_sub": "Hesabınızı ve ona bağlı tüm verileri silin. Bu işlem geri alınamaz.",
     "delete_notifier_confirm": "Bu uyarıcıyı silmek istediğinizden emin misiniz?",
-    "display_legacy_header": "{ currentValue, select, true {Eski Başlığı Devre Dışı Bırak} false {Eski Başlığı Etkinleştir} other {Vurulmadı}}",
     "enabled": "Etkinleştirildi",
     "example": "Örnek",
-    "group_settings": "Grup Ayarları",
-    "group_settings_sub": "Paylaşılan Grup Ayarları. Bazı ayarların uygulanabilmesi için tarayıcınızı yenilemeniz gerekebilir.",
     "inactive": "Etkin Değil",
     "language": "Dil",
-    "legacy_image_fit": "{ currentValue, select, true {Eski Sığmayı Kapat: Çubuklar ile Sığdır} false {Eski Sığmayı Aç: Resmi Keserek Doldur} other {Vurulmadı}}",
     "logout_all_confirm": "Bu işlem, bu cihaz dahil tüm cihazlarda oturumunuzu kapatır. Tekrar giriş yapmanız gerekecek. Devam edilsin mi?",
     "logout_all_devices": "Tüm Cihazlarda Oturumu Kapat",
     "moved_notice_body": "Bildirimler, davetler ve para birimi ayarları koleksiyon sayfalarına taşındı.",
@@ -819,7 +749,6 @@
     "no_api_keys": "Henüz API anahtarı yok",
     "no_notifiers": "Yapılandırılmış bildirimci yok",
     "no_override": "Geçersiz kılma yok",
-    "notifier_modal": "{ type, select, true {Edit} false {Create} other {Other}} Bildirici",
     "notifiers": "Bildirimde Bulunanlar",
     "notifiers_sub": "Yaklaşan bakım hatırlatmaları için bildirimler alın",
     "override_locale": "Tarih ve Para Birimi Dilini Değiştir",
@@ -839,23 +768,17 @@
       "failed_get_currencies": "Para birimleri alınamadı",
       "failed_logout_all": "Tüm cihazlarda oturum kapatılamadı.",
       "failed_test_notifier": "Bildirici test edilemedi.",
-      "failed_update_group": "Grup güncellenemedi",
       "failed_update_notifier": "Bildirici güncellenemedi.",
-      "group_updated": "Grup güncellendi",
       "logout_all_success": "Tüm cihazlarda oturum kapatıldı.",
       "notifier_test_success": "Bildirici testi başarılı.",
       "password_changed": "Şifre başarıyla değiştirildi."
     },
-    "update_group": "Grubu Güncelle",
-    "update_language": "Dili Güncelle",
     "url": "URL",
     "user_profile": "Kullanıcı Profili",
     "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
   },
   "reports": {
     "label_generator": {
-      "asset_end": "Varlık Bitişi",
-      "asset_start": "Varlık Başlangıcı",
       "skip_first_labels": "İlk Etiketleri Atla",
       "title": "Etiket Oluşturucu"
     }
@@ -877,38 +800,18 @@
       "create_missing_thumbnails": "Eksik Küçük Resimleri Oluştur",
       "create_missing_thumbnails_button": "Küçük Resimleri Oluştur",
       "create_missing_thumbnails_confirm": "Eksik küçük resimleri oluşturmak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve duraklatılamaz.",
-      "create_missing_thumbnails_sub": "Mevcut yapılandırmanın desteklediği tüm ekler için küçük resimler oluşturur. Bu, Homebox v0.20.0 sürümünden önce yüklenen ekler için faydalıdır. Mevcut küçük resimlerin üzerine yazmaz, yalnızca küçük resmi olmayan ekler için yenilerini oluşturur. Küçük resimlerin arka planda oluşturulduğunu ve tamamlanmasının biraz zaman alabileceğini unutmayın.",
-      "ensure_ids": "Varlık Kimliklerini Sağlayın",
-      "ensure_ids_button": "Varlık Kimliklerini Sağlayın",
-      "ensure_ids_confirm": "Tüm varlıkların bir kimliğe sahip olmasını sağlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
-      "ensure_ids_sub": "Envanterinizdeki tüm öğelerin geçerli bir asset_id alanına sahip olmasını sağlar. Bu, veritabanındaki en yüksek mevcut asset_id alanını bulup, ayarlanmamış asset_id alanına sahip her öğeye bir sonraki değeri uygulayarak yapılır. Bu işlem, created_at alanına göre sıralanarak gerçekleştirilir.",
-      "ensure_import_refs": "İçe Aktarma Referanslarını Sağlayın",
-      "ensure_import_refs_button": "İçe Aktarma Referanslarını Sağlayın",
-      "ensure_import_refs_sub": "Envanterinizdeki tüm öğelerin geçerli bir import_ref alanına sahip olmasını sağlar. Bu, ayarlanmamış import_ref alanına sahip her öğe için rastgele 8 karakterli bir dize oluşturarak yapılır.",
-      "set_primary_photo": "Ana Fotoğrafı Ayarla",
-      "set_primary_photo_button": "Ana Fotoğrafı Ayarla",
-      "set_primary_photo_confirm": "Ana fotoğrafları ayarlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
-      "set_primary_photo_sub": "Homebox'un v0.10.0 sürümünde, fotoğraf türündeki ekler için birincil görüntü alanı eklendi. Bu işlem, veritabanındaki ekler dizisindeki ilk görüntüyü, eğer zaten ayarlanmamışsa, birincil görüntü alanı olarak ayarlayacaktır. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'GitHub #576'yı Gör'</a>",
       "wipe_inventory": "Envanteri Temizle",
       "wipe_inventory_button": "Envanteri Temizle",
       "wipe_inventory_confirm": "Tüm envanterinizi temizlemek istediğinizden emin misiniz? Bu işlem tüm öğeleri siler ve geri alınamaz.",
       "wipe_inventory_locations": "Tüm konumları da temizle",
       "wipe_inventory_maintenance": "Tüm bakım kayıtlarını da temizle",
-      "wipe_inventory_note": "Not: Bu işlemi yalnızca grup sahipleri gerçekleştirebilir.",
       "wipe_inventory_sub": "Envanterinizdeki tüm öğeleri kalıcı olarak siler. Bu işlem geri döndürülemez ve ekler ile fotoğraflar dahil tüm öğe verilerini kaldırır.",
-      "wipe_inventory_tags": "Tüm etiketleri de temizle",
-      "zero_datetimes": "Sıfır Öğesi Tarih Saatleri",
-      "zero_datetimes_button": "Sıfır Öğe Tarih Saatleri",
-      "zero_datetimes_confirm": "Tüm tarih ve saat değerlerini sıfırlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
-      "zero_datetimes_sub": "Tarih saat alanlarındaki tüm zaman değerlerini en baştaki tarihe sıfırlar. Bu, sitenin geliştirilmesi sırasında erken aşamalarda ortaya çıkan ve zaman değerinin saklanmasına neden olan bir hatayı düzeltmek içindir; bu da tarih alanlarının doğru değerler göstermesinde sorunlara yol açıyordu. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Daha fazla bilgi için Github Sorunu #236'ya Bakın.'</a>'"
+      "wipe_inventory_tags": "Tüm etiketleri de temizle"
     },
-    "actions_sub": "Envanterinize toplu olarak işlemler uygulayın. Bu işlemler geri alınamaz. '<b>'Dikkatli olun.'</b>",
     "backups": "Yedekleme ve Geri Yükleme",
     "backups_set": {
       "create": "Yedek Oluştur",
       "create_button": "Yedeklemeyi Başlat",
-      "create_sub": "Bu koleksiyondaki tüm varlıkları, etiketleri, özel alanları, ekleri ve bakım kayıtlarını içeren bir zip dosyası oluşturur. İşlem arka planda çalışır; dosya hazır olduğunda aşağıdaki tabloda görünür.",
-      "delete_confirm": "Bu yedek dosyası silinsin mi? Bu işlem geri alınamaz.",
       "download": "İndir",
       "failed": "Yedekleme başarısız oldu. Ayrıntılar için sunucu günlüklerini kontrol edin.",
       "list_empty": "Henüz yedek yok.",
@@ -922,39 +825,21 @@
         "status": "Durum"
       }
     },
-    "backups_sub": "Tüm koleksiyonunuzu (varlıklar, etiketler, ekler ve meta veriler) taşınabilir bir zip arşivine aktarın. Bir arşivi bu veya başka bir sunucuda yeni oluşturulmuş, boş bir koleksiyona geri yükleyin.",
-    "demo_mode_error": {
-      "wipe_inventory": "Homebox demo modundayken envanter, etiketler, konumlar ve bakım kayıtları temizlenemez. Lütfen demo modunda olmadığınızdan emin olup tekrar deneyin."
-    },
     "import_export": "İçe Aktar/Dışa Aktar",
     "import_export_set": {
       "export": "Envanteri Dışa Aktar",
       "export_button": "Envanteri Dışa Aktar",
-      "export_sub": "Homebox için standart CSV formatını dışa aktarır. Bu, envanterinizdeki tüm öğeleri dışa aktaracaktır.",
       "import": "Envanteri İçe Aktar",
-      "import_button": "Envanteri İçe Aktar",
-      "import_ref_confirm": "Tüm varlıkların bir import_ref değerine sahip olmasını sağlamak istediğinizden emin misiniz? Bu işlem biraz zaman alabilir ve geri alınamaz.",
-      "import_sub": "Homebox için standart CSV formatını içe aktarır. '<code>'HB.import_ref'</code>' sütunu olmadan, bu mevcut envanterinizdeki herhangi bir öğeyi '<b>'üzerine yazmaz'</b>', yalnızca yeni öğeler ekler. '<code>'HB.import_ref'</code>' sütununa sahip satırlar, varsa aynı import_ref'e sahip mevcut öğelerle birleştirilir."
+      "import_button": "Envanteri İçe Aktar"
     },
-    "import_export_sub": "Envanterinizi bir CSV dosyasına içe ve dışa aktarın. Bu, envanterinizi yeni bir Homebox örneğine taşımak için faydalıdır.",
     "reports": "Raporlar",
-    "reports_set": {
-      "bill_of_materials": "Malzeme Listesi",
-      "bill_of_materials_button": "Malzeme Listesi Oluştur",
-      "bill_of_materials_sub": "Bir elektronik tablo programına içe aktarılabilen bir CSV (Virgülle Ayrılmış Değerler) dosyası oluşturur. Bu, envanterinizin temel öğe ve fiyat bilgileriyle birlikte bir özetidir."
-    },
     "reports_sub": "Envanteriniz için farklı raporlar oluşturun.",
     "toast": {
-      "asset_success": "{ results } varlık güncellendi.",
       "backup_delete_failed": "Yedek silinemedi.",
       "backup_start_failed": "Yedekleme başlatılamadı.",
       "backup_started": "Yedekleme başlatıldı; hazır olduğunda tabloda görünecek.",
       "failed_create_missing_thumbnails": "Eksik küçük resimler oluşturulamadı.",
-      "failed_ensure_ids": "Varlık kimlikleri sağlanamadı.",
-      "failed_ensure_import_refs": "İçe aktarma referansları sağlanamadı.",
-      "failed_set_primary_photos": "Ana fotoğraflar ayarlanamadı.",
       "failed_wipe_inventory": "Envanter temizlenemedi.",
-      "failed_zero_datetimes": "Tarih ve saat değerleri sıfırlanamadı.",
       "restore_failed": "Geri yükleme başarısız oldu.",
       "restore_requires_empty": "Geri yükleme için öğe içermeyen bir koleksiyon gerekir. Yeni oluşturulmuş bir koleksiyona geçin (varsayılan konumlar ve etiketler sorun değildir) ve tekrar deneyin.",
       "restore_started": "Geri yükleme başlatıldı; içe aktarılan öğeleri görmek için birazdan sayfayı yenileyin.",

@@ -2745,7 +2745,7 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 }
 
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
-var ErrOptimisticConflict = errors.New("optimistic concurrency conflict: entity was modified concurrently")
+var ErrOptimisticConflict = errors.New("the item changed after it was loaded; reload it before saving")
 
 // lockEntityVersion checks the exact database version within a write transaction.
 // SQLite's storage lock already reserves the writer, so comparing decoded

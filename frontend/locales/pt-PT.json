@@ -14,7 +14,6 @@
         "leave_collection": "Sair da coleção",
         "leave_confirm": "Tem a certeza que quer sair desta coleção?",
         "left_collection": "Você saiu da coleção.",
-        "manage_collection": "Gerir Coleção",
         "members": {
             "cannot_remove_last": "Não pode remover o último membro.",
             "email": "Email",
@@ -35,11 +34,9 @@
         "no_invites": "Nenhum convite",
         "remaining_uses": "Usos restantes",
         "tabs": {
-            "entity_types": "Tipos de entidades",
             "invites": "Convites",
             "members": "Membros",
             "notifiers": "Notificadores",
-            "settings": "Definições",
             "tools": "Ferramentas"
         },
         "uses": "Utilizadores"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "O comportamento para importações com import_refs existente foi alterado. Se um import_ref estiver presente no ficheiro CSV, o item será atualizado com os valores do ficheiro CSV.",
-                "description": "Importe um ficheiro CSV contendo os seus itens, etiquetas e localizações. Consulte a documentação para mais \ninformações sobre o formato exigido.",
                 "title": "Importar Ficheiro CSV",
                 "toast": {
                     "import_failed": "Falha na importação. Tente novamente mais tarde.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Opções da coleção",
                 "create_collection": "Criar uma nova coleção",
                 "join_collection": "Aderir a uma coleção existente",
                 "no_collection_found": "Nenhuma coleção encontrada",
@@ -123,7 +117,7 @@
                 "delete_photo": "Apagar foto",
                 "entity_description": "{type} Description",
                 "entity_name": "{type} Nome",
-                "entity_photo": "{type} Foto 📷",
+                "entity_photo": "{type} Foto",
                 "entity_quantity": "{type} Quantidade",
                 "item_selector_no_results_text": "Digite para pesquisar…",
                 "parent_item": "Item pai",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Girar foto",
                 "set_as_primary_photo": "Definir como { isPrimary, select, true {non-} false {} other {}}foto principal",
                 "toast": {
-                    "already_creating": "Já a criar um {type}",
                     "create_failed": "Não foi possível criar {type}",
                     "create_success": "{type} criado",
                     "failed_load_parent": "Falha ao carregar o item pai - por favor selecione manualmente",
                     "no_canvas_support": "O seu navegador não suporta operações de canvas",
-                    "please_select_entity_type": "Por favor selecione um tipo de entidade.",
                     "please_select_location": "Por favor, selecione um local.",
                     "rotate_failed": "Falha ao rodar imagem: { error }",
                     "rotate_process_failed": "Falha ao processar a imagem rotacionada",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Eliminar"
                 },
-                "badge_container": "Recipiente",
                 "default_template": "Modelo padrão: {name}",
                 "tooltip": {
                     "delete": "Apagar",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "A conversão de um tipo de item num tipo de local resultará na perda de campos para as entidades que utilizam esse tipo. Tem a certeza de que quer continuar?",
                 "delete_entity_type": "Tem a certeza de que pretende eliminar \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Criar",
-                "is_container_location_type_label": "É um contentor / tipo de localização",
-                "name_label": "Nome",
-                "title": "Criar tipo de entidade"
-            },
-            "page": {
-                "create": "Criar",
-                "empty_button": "Criar tipo de entidade",
-                "empty_title": "Nenhum tipo de entidade definido ainda.",
-                "title": "Tipos de entidades"
+                "name_label": "Nome"
             },
             "toasts": {
-                "create_failed": "A criação do tipode entidade falhou",
-                "create_success": "Criado o tipo de entidade",
-                "delete_confirm_failed": "Apagar o tipo de entidade falhou. Verifique se não há outras entidades a utilizá-lo.",
-                "delete_success": "O tipo de entidade foi apagado",
-                "name_required": "É necessário o nome",
-                "update_failed": "A actualização do tipo de entidade falhou",
-                "update_success": "Foi actualizado o tipo de entidade"
+                "name_required": "É necessário o nome"
             },
             "update_dialog": {
-                "button": "Actualizar",
-                "is_container_location_type_label": "É um contentor / tipo de local",
-                "name_label": "Nome",
-                "title": "Actualizar o tipo de entidade"
+                "name_label": "Nome"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Alternar Visibilidade da Palavra-passe"
             }
@@ -353,16 +324,11 @@
             "shortcut_hint": "Use as teclas numéricas para selecionar rapidamente uma ação."
         }
     },
-    "errors": {
-        "api_failure": "Falha na chamada da API de back-end: "
-    },
     "global": {
         "add": "Adicionar",
         "archived": "Arquivado",
-        "build": "Compilação: { build }",
         "cancel": "Cancelar",
         "confirm": "Confirmar",
-        "create": "Criar",
         "create_and_add": "Criar e Adicionar Outro",
         "create_subitem": "Criar Subitem",
         "created": "Criado",
@@ -374,10 +340,6 @@
         "edit": "Editar",
         "email": "Email",
         "follow_dev": "Siga o Desenvolvedor",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/{ version }\" target=\"_blank\"'>' Versão: { version } Compilação: { build } '</a>'"
-        },
         "github": "Projeto GitHub",
         "insured": "Com seguro",
         "items": "Itens",
@@ -395,10 +357,7 @@
         "save": "Guardar",
         "search": "Pesquisar",
         "sign_out": "Terminar Sessão",
-        "submit": "Submeter",
         "unknown": "Desconhecido",
-        "update": "Atualizar",
-        "updating": "A Atualizar",
         "value": "Valor",
         "version": "Versão: { version }",
         "welcome": "Bem-vindo, { username }"
@@ -413,8 +372,6 @@
     },
     "index": {
         "disabled_registration": "Registo Desativado",
-        "dont_join_group": "Não quer juntar-se a um grupo?",
-        "joining_group": "Está a Juntar-se a um Grupo Existente!",
         "login": "Iniciar Sessão",
         "register": "Registar",
         "remember_me": "Lembrar-me",
@@ -440,7 +397,6 @@
         "attachment": "Anexo",
         "attachments": "Anexos",
         "changes_persisted_immediately": "Alterações nos anexos serão guardadas imediatamente",
-        "created_at": "Criado Em",
         "custom_fields": "Campos Personalizados",
         "delete_attachment_confirm": "Tem a certeza de que deseja eliminar este anexo?",
         "delete_item_confirm": "Tem a certeza de que deseja eliminar este item?",
@@ -476,7 +432,6 @@
         "first": "Primeiro",
         "include_archive": "Incluir Itens Arquivados",
         "insured": "Com seguro",
-        "invalid_asset_id": "ID de Ativo inválido",
         "last": "Último",
         "lifetime_warranty": "Garantia Vitalícia",
         "location": "Localização",
@@ -516,9 +471,6 @@
         "sold_price": "Preço de Venda",
         "sold_to": "Vendido a",
         "sync_child_locations": "Sincronizar localizações dos subitens",
-        "tip_1": "Os filtros de localização e etiqueta usam a operação 'OU'. Se mais do que um for selecionado, \nbasta que um corresponda.",
-        "tip_2": "Pesquisas com o prefixo '#' irão procurar um ID de ativo (exemplo '#000-001')",
-        "tip_3": "Os filtros de campo usam a operação 'OU'. Se mais do que um for selecionado, \nbasta que um corresponda.",
         "tips": "Dicas",
         "tips_sub": "Dicas de Pesquisa",
         "toast": {
@@ -533,7 +485,6 @@
             "failed_delete_attachment": "Falha ao eliminar anexo",
             "failed_delete_item": "Falha ao eliminar item",
             "failed_duplicate_item": "Falha ao duplicar item",
-            "failed_load_asset": "Falha ao carregar ativo",
             "failed_load_item": "Falha ao carregar item",
             "failed_load_items": "Falha ao carregar itens",
             "failed_save": "Falha ao guardar item",
@@ -543,8 +494,7 @@
             "failed_upload_attachment": "Falha ao carregar anexo",
             "item_deleted": "Item eliminado",
             "item_saved": "Item guardado",
-            "quantity_cannot_negative": "A quantidade não pode ser negativa",
-            "sync_child_location": "O item principal selecionado sincroniza as localizações dos sub-itens com a sua. A localização foi atualizada."
+            "quantity_cannot_negative": "A quantidade não pode ser negativa"
         },
         "updated_at": "Atualizado Em",
         "warranty": "Garantia",
@@ -613,17 +563,14 @@
             "create_first": "Criar a Sua Primeira Entrada",
             "delete": "Eliminar",
             "duplicate": "Duplicar",
-            "edit": "Editar",
-            "new": "Novo"
+            "edit": "Editar"
         },
         "modal": {
             "completed_date": "Data de Conclusão",
             "cost": "Custo",
             "delete_confirmation": "Tem a certeza de que deseja eliminar esta entrada?",
-            "edit_action": "Atualizar",
             "edit_title": "Editar Entrada",
             "entry_name": "Nome da Entrada",
-            "new_action": "Criar",
             "new_title": "Nova Entrada",
             "notes": "Notas",
             "scheduled_date": "Data Agendada"
@@ -638,7 +585,6 @@
         "total_entries": "Total de Entradas"
     },
     "menu": {
-        "create_item": "Item / Ativo",
         "create_location": "Localização",
         "home": "Início",
         "locations": "Localizações",
@@ -653,21 +599,14 @@
         "currency_format": "Formato de Moeda",
         "current_password": "Palavra-passe Atual",
         "delete_account": "Eliminar Conta",
-        "delete_account_confirm": "Tem a certeza de que deseja eliminar a sua conta? Se for o último membro do grupo, todos os dados serão eliminados. Esta ação não pode ser desfeita.",
-        "delete_account_sub": "Eliminar a sua conta e todos os dados associados. Esta ação não pode ser desfeita.",
         "delete_notifier_confirm": "Tem a certeza de que deseja eliminar este notificador?",
-        "display_legacy_header": "{ currentValue, select, true {Desativar Cabeçalho Legacy} false {Ativar Cabeçalho Legacy} other {Sem Resultado} }",
         "enabled": "Ativado",
         "example": "Exemplo",
-        "group_settings": "Definições do Grupo",
-        "group_settings_sub": "Definições Partilhadas do Grupo. Pode ser necessário atualizar a página para aplicar algumas definições.",
         "inactive": "Inativo",
         "language": "Idioma",
-        "legacy_image_fit": "{ currentValue, select, true {Desativar ajuste herdado: ajustar imagem com barras} false {Ativar ajuste herdado: preencher imagem com recorte} other {Not Hit}}",
         "new_password": "Nova Palavra-passe",
         "no_notifiers": "Nenhum notificador configurado",
         "no_override": "Sem substituição",
-        "notifier_modal": "{ type, select, true {Editar} false {Criar} other {Outro} } Notificador",
         "notifiers": "Notificadores",
         "notifiers_sub": "Receba notificações para os próximos lembretes de manutenção",
         "override_locale": "Substituir Data e Idioma da Moeda",
@@ -682,22 +621,16 @@
             "failed_delete_notifier": "Falha ao eliminar notificador.",
             "failed_get_currencies": "Falha ao obter moedas",
             "failed_test_notifier": "Falha ao testar notificador.",
-            "failed_update_group": "Falha ao atualizar grupo",
             "failed_update_notifier": "Falha ao atualizar notificador.",
-            "group_updated": "Grupo atualizado",
             "notifier_test_success": "Teste do notificador bem-sucedido.",
             "password_changed": "Palavra-passe alterada com sucesso."
         },
-        "update_group": "Atualizar Grupo",
-        "update_language": "Atualizar Idioma",
         "url": "URL",
         "user_profile": "Perfil de Utilizador",
         "user_profile_sub": "Convide utilizadores e faça a gestão da sua conta."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Fim do Ativo",
-            "asset_start": "Início do Ativo",
             "title": "Gerador de Etiquetas"
         }
     },
@@ -717,50 +650,19 @@
         "actions_set": {
             "create_missing_thumbnails": "Criar miniaturas em falta",
             "create_missing_thumbnails_button": "Criar miniaturas",
-            "create_missing_thumbnails_confirm": "Tem a certeza que pretende criar miniaturas em falta? Esta ação poderá demorar e não pode ser colocada em pausa.",
-            "create_missing_thumbnails_sub": "Cria miniaturas para todos os anexos que são suportados pela configuração atual. Isto é útil para anexos que foram enviados antes do lançamento da v0.20.0 de Homebox. Isto não irá substituir as miniaturas existentes, apenas irá criar umas novas para anexos que não têm miniatura. Por favor note que as miniaturas são criadas em segundo plano e podem demorar a finalizar.",
-            "ensure_ids": "Garantir IDs dos Ativos",
-            "ensure_ids_button": "Garantir IDs dos Ativos",
-            "ensure_ids_confirm": "Tem a certeza de que deseja garantir que todos os ativos têm um ID? Isto pode demorar e não pode ser desfeito.",
-            "ensure_ids_sub": "Garante que todos os itens do inventário têm um campo asset_id válido. É feito encontrando o maior asset_id atual na base de dados e atribuindo o próximo valor a cada item sem asset_id definido. A ordem é baseada no campo created_at.",
-            "ensure_import_refs": "Garantir Referências de Importação",
-            "ensure_import_refs_button": "Garantir Referências de Importação",
-            "ensure_import_refs_sub": "Garante que todos os itens do inventário têm um campo import_ref válido. É feito gerando aleatoriamente uma sequência de 8 caracteres para cada item sem import_ref definido.",
-            "set_primary_photo": "Definir Foto Principal",
-            "set_primary_photo_button": "Definir Foto Principal",
-            "set_primary_photo_confirm": "Tem a certeza de que deseja definir fotos principais? Isto pode demorar e não pode ser desfeito.",
-            "set_primary_photo_sub": "Na versão v0.10.0 do Homebox foi adicionado o campo de imagem principal aos anexos do tipo foto. Esta ação define a imagem principal como a primeira imagem no array de anexos da base de dados, caso ainda não esteja definida. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Ver PR #576 no GitHub'</a>'",
-            "zero_datetimes": "Zerar Datas e Horas dos Itens",
-            "zero_datetimes_button": "Zerar Datas e Horas dos Itens",
-            "zero_datetimes_confirm": "Tem a certeza de que deseja repor todos os valores de data e hora? Isto pode demorar e não pode ser desfeito.",
-            "zero_datetimes_sub": "Repõe o valor da hora de todos os campos de data/hora do inventário para o início do dia. Isto corrige um erro inicial no site que causava problemas na apresentação correta das datas. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Ver Issue #236 no GitHub para mais detalhes.'</a>'"
+            "create_missing_thumbnails_confirm": "Tem a certeza que pretende criar miniaturas em falta? Esta ação poderá demorar e não pode ser colocada em pausa."
         },
-        "actions_sub": "Aplicar Ações em Massa no inventário. Estas ações são irreversíveis. '<b>'Tenha cuidado.'</b>'",
         "import_export": "Importar/Exportar",
         "import_export_set": {
             "export": "Exportar Inventário",
             "export_button": "Exportar Inventário",
-            "export_sub": "Exporta o formato CSV padrão para o Homebox. Isto vai exportar todos os items do inventário.",
             "import": "Importar Inventário",
-            "import_button": "Importar Inventário",
-            "import_ref_confirm": "Tem a certeza de que deseja garantir que todos os ativos têm um import_ref? Isto pode demorar e não pode ser desfeito.",
-            "import_sub": "Importa o formato standard do CSV para o Homebox. Sem uma coluna '<code>'HB.import_ref'</code>' , isto '<b>'não '</b>' vai escrever por cima de items existentes no inventário, apenas adiciona novos. As linhas com uma coluna '<code>'HB.import_ref'</code>' vão ser fundidas com os items que tenham o mesmo import_ref, se existirem."
+            "import_button": "Importar Inventário"
         },
-        "import_export_sub": "Importar e exportar o seu inventário de/para um ficheiro CSV. Útil para migração entre instâncias do Homebox.",
         "reports": "Relatórios",
-        "reports_set": {
-            "bill_of_materials": "Lista de Materiais",
-            "bill_of_materials_button": "Gerar Lista de Materiais",
-            "bill_of_materials_sub": "Gera um ficheiro CSV (Valores Separados por Vírgulas) que pode ser importado para uma folha de cálculo. Isto é um resumo do seu inventário com a informação do item e do preço."
-        },
         "reports_sub": "Gerar diferentes relatórios para o seu inventário.",
         "toast": {
-            "asset_success": "{ results } ativos foram atualizados.",
-            "failed_create_missing_thumbnails": "Falha ao criar miniaturas em falta.",
-            "failed_ensure_ids": "Falha ao garantir IDs dos ativos.",
-            "failed_ensure_import_refs": "Falha ao garantir referências de importação.",
-            "failed_set_primary_photos": "Falha ao definir fotos principais.",
-            "failed_zero_datetimes": "Falha ao repor datas e horas."
+            "failed_create_missing_thumbnails": "Falha ao criar miniaturas em falta."
         }
     }
 }

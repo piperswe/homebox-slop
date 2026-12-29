@@ -14,7 +14,6 @@
         "leave_collection": "Napusti zbirku",
         "leave_confirm": "Sigurno želiš napustiti ovu zbirku?",
         "left_collection": "Napustili ste zbirku.",
-        "manage_collection": "Upravljaj zbirkom",
         "members": {
             "cannot_remove_last": "Ne možeš maknuti zadnjega člana.",
             "email": "Email",
@@ -35,11 +34,9 @@
         "no_invites": "Nema pozivnice",
         "remaining_uses": "Preostale upotrebe",
         "tabs": {
-            "entity_types": "Vrste entiteta",
             "invites": "Pozivnice",
             "members": "Članovi",
             "notifiers": "Obavijestitelji",
-            "settings": "Postavke",
             "tools": "Alati"
         },
         "uses": "Korisnici"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Ponašanje uvoza s postojećim import_refs se promijenilo. Ako je import_ref prisutan u CSV datoteci, \nstavka će se ažurirati s vrijednostima iz CSV datoteke.",
-                "description": "Uvezi CSV datoteku koja sadrži vaše stavke, oznake i lokacije. Za više informacija o potrebnom formatu pogledaj \ndokumentaciju.",
                 "title": "Uvezi CSV Datoteku",
                 "toast": {
                     "import_failed": "Uvoz nije uspio. Pokušaj ponovno kasnije.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Opcije zbirke",
                 "create_collection": "Napravi novu zbirku",
                 "join_collection": "Pridruži se postojećoj zbirci",
                 "no_collection_found": "Zbirka nije pronađena",
@@ -123,7 +117,7 @@
                 "delete_photo": "Izbriši sliku",
                 "entity_description": "{type} Opis",
                 "entity_name": "{type} Ime",
-                "entity_photo": "{type} Foto 📷",
+                "entity_photo": "{type} Foto",
                 "entity_quantity": "{type} Količina",
                 "item_selector_no_results_text": "Upiši za pretraživanje…",
                 "parent_item": "Nadređena stavka",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Rotiranje fotografije",
                 "set_as_primary_photo": "Postavi kao { isPrimary, select, true {non-} false {} other {}}primarna fotografija",
                 "toast": {
-                    "already_creating": "Već se stvara {type}",
                     "create_failed": "Nije moguće stvoriti {type}",
                     "create_success": "{type} je napravljen",
                     "failed_load_parent": "Nije uspjelo učitavanje nadređene stavke - odaberi ručno",
                     "no_canvas_support": "Vaš preglednik ne podržava operacije s platnom (canvas)",
-                    "please_select_entity_type": "Molimo odaberi vrstu entiteta.",
                     "please_select_location": "Molim odaberi lokaciju.",
                     "rotate_failed": "Nije uspjelo rotiranje slike: { error }",
                     "rotate_process_failed": "Nije uspjela obrada rotirane slike",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Izbrisati"
                 },
-                "badge_container": "Kontejner",
                 "default_template": "Zadani predložak: {name}",
                 "tooltip": {
                     "delete": "Izbrisati",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Pretvaranje vrste \"stavka\"u vrstu \"lokacija\" rezultirat će gubitkom polja za entitete koji koriste ovu vrstu. Jeste li sigurni da želite nastaviti?",
                 "delete_entity_type": "Jeste li sigurni da želite izbrisati \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Stvori",
-                "is_container_location_type_label": "Vrsta je kontejnera/lokacije",
-                "name_label": "Ime",
-                "title": "Stvori vrstu entiteta"
-            },
-            "page": {
-                "create": "Stvori",
-                "empty_button": "Stvori vrstu entiteta",
-                "empty_title": "Još nisu definirane vrste entiteta.",
-                "title": "Vrste entiteta"
+                "name_label": "Ime"
             },
             "toasts": {
-                "create_failed": "Nije uspjelo stvaranje vrste entiteta",
-                "create_success": "Stvorena je vrsta entiteta",
-                "delete_confirm_failed": "Brisanje vrste entiteta nije uspjelo. Provjerite da je ne koriste nijedni entiteti.",
-                "delete_success": "Izbrisana je vrsta entiteta",
-                "name_required": "Ime je obavezno",
-                "update_failed": "Nije uspjelo ažuriranje vrste entiteta",
-                "update_success": "Vrsta entiteta je ažurirana"
+                "name_required": "Ime je obavezno"
             },
             "update_dialog": {
-                "button": "Ažuriraj",
-                "is_container_location_type_label": "Vrsta je kontejnera/lokacije",
-                "name_label": "Ime",
-                "title": "Ažuriraj vrstu entiteta"
+                "name_label": "Ime"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Uključi/isključi prikaz lozinke"
             }

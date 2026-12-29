@@ -103,7 +103,7 @@
       </p>
 
       <div class="mt-4 flex justify-end">
-        <Button type="submit" :disabled="loading" :aria-busy="loading">{{ $t("global.create") }}</Button>
+        <Button type="submit" :disabled="loading" :aria-busy="loading">{{ $t("global.add") }}</Button>
       </div>
     </form>
   </BaseModal>

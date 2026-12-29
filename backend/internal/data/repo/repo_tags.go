@@ -17,8 +17,8 @@ import (
 )
 
 var (
-	ErrTagNotFound       = errors.New("tag not found or does not belong to group")
-	ErrTagParentNotFound = errors.New("parent tag not found or does not belong to this group")
+	ErrTagNotFound       = errors.New("tag not found in this collection")
+	ErrTagParentNotFound = errors.New("parent tag not found in this collection")
 	ErrTagCycle          = errors.New("cycle detected")
 	ErrTagMaxDepth       = errors.New("max depth of 5 exceeded")
 )

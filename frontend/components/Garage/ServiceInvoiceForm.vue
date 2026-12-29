@@ -23,6 +23,7 @@
     ServiceProvider,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     groupId: string;
@@ -385,7 +386,7 @@
         signal
       );
       if (!isCurrent(signal) || !result) return;
-      if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+      if (result.error) error.value = withReason(t("service_log.save_error"), result.data);
       else emit("saved");
     } catch (err) {
       if (isCurrent(signal)) error.value = err instanceof Error ? err.message : t("service_log.save_error");

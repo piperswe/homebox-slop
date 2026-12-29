@@ -7,7 +7,6 @@
     "title": "Finn esker",
     "action": "Finn eske",
     "match": {
-      "empty": "Det er ikke registrert noe i denne beholderen.",
       "show": "Vis innhold",
       "title": "Innhold: {target}"
     },
@@ -41,7 +40,6 @@
       "starting": "Starter skanneren …"
     },
     "target": {
-      "asset": "Asset-ID {id}",
       "change": "Endre",
       "choose": "Velg hva du leter etter",
       "seeking": "Leter etter {target}"
@@ -71,7 +69,6 @@
     "action_unavailable": "Samlingen kan ikke endres",
     "leave_confirm": "Vil du forlate denne samlingen?",
     "left_collection": "Du har forlatt samlingen.",
-    "manage_collection": "Administrer samlingen",
     "members": {
       "cannot_remove_last": "Du kan ikke fjerne det siste medlemmet.",
       "email": "E-post",
@@ -92,11 +89,9 @@
     "no_invites": "Ingen invitasjoner",
     "remaining_uses": "Gjenværende bruk",
     "tabs": {
-      "entity_types": "Enhetstyper",
       "invites": "Invitasjoner",
       "members": "Medlemmer",
       "notifiers": "Varslingstjenester",
-      "settings": "Innstillinger",
       "tools": "Verktøy"
     },
     "uses": "Antall ganger koden kan brukes"
@@ -126,8 +121,6 @@
         "title": "Noe gikk galt"
       },
       "import_dialog": {
-        "change_warning": "Import av eksisterende import_ref-verdier fungerer nå annerledes. Når CSV-filen inneholder en import_ref, oppdateres objektet med verdiene fra CSV-filen.",
-        "description": "Importer en CSV-fil med objekter, merkelapper og lokasjoner. Du finner mer informasjon om filformatet i dokumentasjonen.",
         "title": "Importer CSV-fil",
         "toast": {
           "import_failed": "Importen mislyktes. Prøv igjen senere.",
@@ -187,7 +180,6 @@
         }
       },
       "selector": {
-        "collection_options": "Samlingsinnstillinger",
         "create_collection": "Opprett ny samling",
         "join_collection": "Bli med i en eksisterende samling",
         "no_collection_found": "Fant ingen samling",
@@ -209,9 +201,9 @@
         "delete_photo": "Slett bilde",
         "entity_description": "Beskrivelse ({type})",
         "entity_name": "Navn ({type})",
-        "entity_photo": "Bilde ({type}) 📷",
+        "entity_photo": "Bilde ({type})",
         "entity_quantity": "Antall ({type})",
-        "item_photo": "Bilde av objektet 📷",
+        "item_photo": "Bilde av objektet",
         "item_selector_no_results_text": "Skriv for å søke …",
         "parent_item": "Overordnet objekt",
         "product_tooltip_input_barcode": "Fyll ut automatisk med en strekkode du skriver inn",
@@ -219,12 +211,10 @@
         "rotate_photo": "Roter bildet",
         "set_as_primary_photo": "{ isPrimary, select, true {Fjern som hovedbilde} false {Bruk som hovedbilde} other {Bruk som hovedbilde}}",
         "toast": {
-          "already_creating": "Oppretting pågår allerede for {type}",
           "create_failed": "Kunne ikke opprette {type}",
           "create_success": "Opprettet {type}",
           "failed_load_parent": "Kunne ikke laste inn overordnet objekt. Velg det manuelt.",
           "no_canvas_support": "Nettleseren din støtter ikke Canvas-funksjoner",
-          "please_select_entity_type": "Velg en enhetstype.",
           "please_select_location": "Velg en lokasjon.",
           "rotate_failed": "Kunne ikke rotere bildet: { error }",
           "rotate_process_failed": "Kunne ikke behandle det roterte bildet",
@@ -247,7 +237,6 @@
         "actions": {
           "delete": "Slett"
         },
-        "badge_container": "Beholder",
         "default_template": "Standardmal: {name}",
         "tooltip": {
           "delete": "Slett",
@@ -255,40 +244,20 @@
         }
       },
       "confirm": {
-        "convert_item_to_location": "Hvis du gjør om en objekttype til en lokasjonstype, mister enheter av denne typen noen felt. Vil du fortsette?",
         "delete_entity_type": "Vil du slette «{name}»?"
       },
       "create_dialog": {
-        "button": "Opprett",
-        "is_container_location_type_label": "Er en beholder eller lokasjonstype",
-        "name_label": "Navn",
-        "title": "Opprett enhetstype"
-      },
-      "page": {
-        "create": "Opprett",
-        "empty_button": "Opprett enhetstype",
-        "empty_title": "Ingen enhetstyper er definert ennå.",
-        "title": "Enhetstyper"
+        "name_label": "Navn"
       },
       "toasts": {
-        "create_failed": "Kunne ikke opprette enhetstypen",
-        "create_success": "Enhetstypen ble opprettet",
-        "delete_confirm_failed": "Kunne ikke slette enhetstypen. Kontroller at ingen enheter bruker den.",
-        "delete_success": "Enhetstypen ble slettet",
-        "name_required": "Navn er påkrevd",
-        "update_failed": "Kunne ikke oppdatere enhetstypen",
-        "update_success": "Enhetstypen ble oppdatert"
+        "name_required": "Navn er påkrevd"
       },
       "update_dialog": {
-        "button": "Oppdater",
-        "is_container_location_type_label": "Er en beholder eller lokasjonstype",
-        "name_label": "Navn",
-        "title": "Oppdater enhetstype"
+        "name_label": "Navn"
       }
     },
     "form": {
       "too_long_bytes": "Bruk høyst {max} byte.",
-      "min_length": "minst {min}",
       "password": {
         "toggle_show": "Vis eller skjul passord"
       }
@@ -672,13 +641,11 @@
         "description": "Opprett en ny mal for utskrift av etiketter",
         "start_from": "Start med",
         "starter_blank": "Tom etikett",
-        "starter_asset_tag": "Asset-ID-etikett (12 mm tape)",
         "starter_bin_barcode": "Strekkode for kasse (12 mm tape)",
         "starter_bin_qr": "QR-kode for kasse (24 mm tape)"
       },
       "form": {
         "name": "Malnavn",
-        "name_placeholder": "f.eks. utstyrsetikett",
         "description": "Beskrivelse",
         "description_placeholder": "Valgfri beskrivelse",
         "label_preset": "Etikettstørrelse",
@@ -767,7 +734,6 @@
           "quantity": "Antall",
           "notes": "Notater",
           "item_url": "Objektets nettadresse",
-          "asset_url": "Nettadresse for Asset-ID",
           "current_date": "Dagens dato",
           "current_time": "Gjeldende klokkeslett",
           "item_count": "Antall objekter",
@@ -779,10 +745,8 @@
         },
         "barcode_sources": {
           "location_name": "Plasseringsnavn",
-          "page_url": "URL til entitetens side",
           "item_url": "Objektets nettadresse",
           "location_url": "Lokasjonens nettadresse",
-          "asset_url": "Nettadresse for Asset-ID",
           "asset_id": "Asset-ID",
           "serial_number": "Serienummer",
           "model_number": "Modellnummer",
@@ -1006,7 +970,6 @@
         "print_many": "Skriv ut {count} etiketter",
         "label_printer": "Etikettskriver",
         "label_printer_hint": "Konfigurert på serveren",
-        "server_print_disabled_hint": "Administratorer kan aktivere utskrift via serveren med HBOX_LABEL_MAKER_PRINT_COMMAND.",
         "ptouch": "P-touch (denne nettleseren)",
         "ptouch_hint": "PT-D610BT med {width} mm tape via USB",
         "ptouch_unsupported": "Utskrift med P-touch krever Chrome eller Edge på en datamaskin",
@@ -1021,7 +984,6 @@
         "download_png": "Last ned etiketten som PNG",
         "no_defaults": "Hurtigutskrift krever en standardmal og utskrift via serveren",
         "sent": "Etikett sendt til skriveren",
-        "server_print_hint": "Administratorer kan aktivere utskrift via serveren med HBOX_LABEL_MAKER_PRINT_COMMAND.",
         "set_default": "Velg standardmal…",
         "change_default": "Endre standardmal…"
       },
@@ -1097,9 +1059,6 @@
       "title": "Logg over API-forespørsler"
     }
   },
-  "errors": {
-    "api_failure": "Kallet til serverens API mislyktes: "
-  },
   "capture": {
     "more_documents": "Last inn flere dokumenter",
     "title": "Registrer dokumenter og kilometerstand",
@@ -1117,8 +1076,6 @@
     "uploaded": "Originalen er lagret på dette objektet.",
     "template": "Last ned CSV-mal",
     "preview": "Forhåndsvis mottaker",
-    "dry_run": "Prøvekjør CSV-importen",
-    "no_rows": "CSV-filen inneholder en overskriftsrad og ingen oppføringer.",
     "mapping": "Tilordning av CSV-kolonner",
     "default_column": "Bruk kolonneoverskriften fra malen",
     "destination": "Mottaker {provider} · {model}",
@@ -1236,9 +1193,6 @@
       "signals": "Kanalsignaler, atskilt med komma",
       "clear_location": "Fjern plasseringen {name}",
       "with_location": "Plassering · {name}",
-      "with_subtree": "Plassering · {name} og underbeholdere",
-      "subtree": "Ta med underbeholdere",
-      "ranking": "Valgfri rangering etter betydning (deles ikke)",
       "ranking_hint": "Bare treff som oppfyller filtrene, rangeres",
       "require_tip": "Krev en tilgjengelig avtakbar spiss",
       "directional": "Krev A → B",
@@ -1264,12 +1218,9 @@
       "searching": "Søker …",
       "results": "{count, plural, one {# treff} other {# treff}}",
       "profiles": "{count, plural, one {# profil} other {# profiler}}",
-      "candidates": "{count, plural, one {# mulig objekt uten profil} other {# mulige objekter uten profil}}",
       "untested": "{count, number} venter på testing",
       "installed_count": "{count, plural, one {# aktiv tilkobling} other {# aktive tilkoblinger}}",
       "failure_count": "{count, plural, one {# feil de siste 30 dagene} other {# feil de siste 30 dagene}}",
-      "deterministic": "Bruker fast sorteringsrekkefølge",
-      "empty": "Ingen kabler oppfylte alle filtrene. Se over kravene eller se etter objekter uten profil i inventaret.",
       "empty_page": "Denne resultatsiden er tom. Gå til en tidligere side.",
       "select_page": "Velg denne siden",
       "select_item": "Velg {name}",
@@ -1589,8 +1540,6 @@
         "elm327-obd2": "ELM327 OBD-II (eksperimentell)"
       },
       "error": "Kunne ikke fullføre tilkoblingsforespørselen.",
-      "active": "Tilgang aktiv",
-      "expired": "Tilgang utløpt",
       "disconnected": "Frakoblet",
       "expires": "Utløper",
       "last_sync": "Sist synkronisert",
@@ -1601,12 +1550,10 @@
       "configure_bmw": "Koble til BMW CarData",
       "configure_obd": "Koble til OBD-II",
       "bmw_requirements": "Eksperimentell. Krever en kompatibel BMW beregnet på EU-markedet, en tilknyttet ConnectedDrive-konto og samtykke til BMW CarData. Tilgjengelighet i USA er ikke bekreftet. Den lokale adapteren leser bare kilometerstanden.",
-      "obd_requirements": "Eksperimentell. Bruk en seriell ELM327-adapter med USB og et kjøretøy med ISO 15765-4 CAN, 11-biters ID-er og 500 kbit/s. Tilgangen brukes til å sende inn lagrede feilkoder for gjennomgang på dette kjøretøyet.",
       "meter_required": "Konfigurer en primær distansemåler før du kobler til BMW CarData.",
       "meter_target": "Måler for dette kjøretøyet: {name}",
       "scope_readings": "Tillat innsending av kilometerstand",
       "scope_summary": "Tillat lesing av den nyeste målerverdien og når den ble registrert",
-      "valid_for": "Tilgangens varighet",
       "days": "{count} dag | {count} dager",
       "consent": "Jeg godkjenner den valgte tilgangen for dette kjøretøyet og vil lagre den hemmelige nøkkelen på den lokale adapteren min.",
       "issue": "Generer hemmelig nøkkel",
@@ -1634,7 +1581,6 @@
       "documents": "Dokumenter",
       "warranties": "Garantier",
       "renewals": "Registrering og kontroller",
-      "provenance": "Proveniens og originalitet",
       "load_failed": "Kunne ikke laste inn eierhistorikken.",
       "write_failed": "Kunne ikke lagre oppføringen i eierhistorikken.",
       "read_only": "Aktiver Garasje og koble til serveren for å endre disse oppføringene.",
@@ -1657,7 +1603,6 @@
       "load_service_targets_failed": "Kunne ikke laste inn serviceoppføringene.",
       "unlink_document": "Fjern koblingen",
       "manage_service_links": "Rediger servicekoblingene i den opprinnelige serviceoppføringen.",
-      "no_link_targets": "Registrer en gyldighetsperiode eller en opplysning om proveniens for å koble til dokumentasjon.",
       "date_from": "Tidligste dato",
       "date_to": "Seneste dato",
       "precision": "Datopresisjon",
@@ -1669,7 +1614,6 @@
       "confidence": "Pålitelighet",
       "originality": "Originalitet",
       "description": "Opplysning eller observasjon",
-      "add_claim": "Registrer proveniens",
       "no_claims": "Registrer en observasjon eller opplysning og hvor den kommer fra.",
       "claims_help": "Registrer opplysninger om samsvarende serienumre og tidligere eiere, med kilde og grad av pålitelighet.",
       "add_term": "Registrer en gyldighetsperiode",
@@ -1804,9 +1748,7 @@
         "visit": "Servicebesøk",
         "historical_event": "Historisk hendelse",
         "invoice": "Felles faktura",
-        "coverage": "Garanti",
-        "renewal": "Lovpålagt gyldighetsperiode",
-        "provenance": "Opplysning om proveniens"
+        "coverage": "Garanti"
       }
     },
     "energy": {
@@ -2052,11 +1994,7 @@
       "evidence_kind_label": "Dokumentasjonstype",
       "select_attachment": "Velg et eksisterende objektvedlegg",
       "link_file": "Koble til fil",
-      "documents": "Indekserte dokumenter",
-      "link_document": "Koble til indeksert dokument",
       "unlink_document": "Fjern dokumentkoblingen",
-      "document_search": "Søk i indekserte dokumenter",
-      "document_label": "Indeksert dokument",
       "no_documents": "Det finnes ingen samsvarende dokumenter å koble til.",
       "change_state": "Endre status",
       "new_state": "Ny status",
@@ -2163,8 +2101,6 @@
       "clone": "Dupliser",
       "clone_name": "Navn på den nye planen",
       "copy_name": "Kopi av {name}",
-      "revisions": "Regelrevisjoner",
-      "revision": "Revisjon {number}",
       "load_more": "Last inn flere",
       "no_upcoming": "Ingen kommende service i denne samlingen.",
       "upcoming": "Kommende service",
@@ -2195,7 +2131,6 @@
       "unit": "Enhet",
       "lead_usage": "Antall målerenheter før fristvarsel",
       "starting_lifetime": "Bekreftet total bruk ved start",
-      "starting_reading": "ID for bekreftet startavlesning",
       "original_guidance": "Opprinnelige retningslinjer",
       "add_variant": "Legg til {variant}",
       "signal": "Navn på tilstand eller måling",
@@ -2384,8 +2319,7 @@
     "create_error": "Kunne ikke opprette objektet i samlingen.",
     "create_item": "Opprett et objekt",
     "delete": {
-      "bulk_preview": "Objekter med garasjehistorikk i utvalget: {count}. Arkiver dem for å beholde historikken.",
-      "preview": "Vil du slette dette objektet permanent? Dette sletter også {vehicleProfiles} kjøretøyprofiler, {garageCorrections} garasjekorrigeringer, {usageMeters} målere, {usageReadings} avlesninger, {energyEvents} fyllinger eller ladeøkter, {maintenanceEntries} vedlikeholdsoppføringer, {serviceAppointments} serviceavtaler, {schedulePlans} serviceplaner, {scheduleContexts} arrangements- eller lagringsoppføringer, {scheduleConditions} tilstandsrapporter, {garageDocuments} indekserte dokumenter, {garageProvenance} kildeoppføringer, {garageCoverageTerms} garantier, {garageRenewalTerms} oppføringer om lovpålagte fornyelser, {garagePlatePeriods} skiltoppføringer, {issues} problemer, {inspectionChecklists} sjekklister for kontroll, {inspections} kontrollresultater, {restorationProjects} restaureringsprosjekter og {attachments} vedlegg. Arkiver objektet for å beholde historikken."
+      "bulk_preview": "Objekter med garasjehistorikk i utvalget: {count}. Arkiver dem for å beholde historikken."
     },
     "usage": {
       "title": "Bruk",
@@ -2585,7 +2519,6 @@
     "settings": {
       "enable": "Aktiver Garasje for denne samlingen",
       "pause_reminders": "Sett garasjepåminnelser på pause",
-      "time_zone": "Tidssone for Garasje (IANA)",
       "title": "Garasje",
       "visibility": "Du kan aktivere Garasje her når som helst. Garasjehistorikken og sikkerhetskopiene beholdes når du deaktiverer funksjonen."
     },
@@ -2606,11 +2539,9 @@
     "actions": "Handlinger",
     "add": "Legg til",
     "archived": "Arkivert",
-    "build": "Bygg: { build }",
     "cancel": "Avbryt",
     "close": "Lukk",
     "confirm": "Bekreft",
-    "create": "Opprett",
     "create_and_add": "Opprett og legg til et nytt",
     "create_subitem": "Opprett underobjekt",
     "created": "Opprettet",
@@ -2624,14 +2555,7 @@
     "duplicate": "Dupliser",
     "edit": "Rediger",
     "email": "E-post",
-    "entity": "Enhet",
-    "entity_type": "Enhetstype",
-    "entity_types": "Enhetstyper",
     "follow_dev": "Følg utvikleren",
-    "footer": {
-      "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-      "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versjon: { version } Bygg: { build } '</a>'"
-    },
     "github": "GitHub-prosjekt",
     "insured": "Forsikret",
     "item": "Objekt",
@@ -2662,12 +2586,9 @@
     "show_less": "Vis mindre",
     "show_more": "Vis mer",
     "sign_out": "Logg ut",
-    "submit": "Send inn",
     "tags": "Merkelapper",
     "type": "Type",
     "unknown": "Ukjent",
-    "update": "Oppdater",
-    "updating": "Oppdaterer",
     "upload": "Last opp",
     "value": "Verdi",
     "version": "Versjon: { version }",
@@ -2710,14 +2631,12 @@
   "index": {
     "back_to_login": "Tilbake til innlogging",
     "disabled_registration": "Registrering er deaktivert",
-    "dont_join_group": "Vil du heller opprette en egen gruppe?",
     "forgot_password": "Glemt passordet?",
     "found_item": "Har du funnet dette objektet?",
     "forgot_password_check_email": "Hvis e-postadressen er knyttet til en konto, får du snart en lenke for å tilbakestille passordet. Lenken utløper om én time.",
     "forgot_password_send": "Send lenke for tilbakestilling",
     "forgot_password_subtitle": "Skriv inn e-postadressen til kontoen din, så sender vi deg en lenke for å tilbakestille passordet.",
     "forgot_password_title": "Tilbakestill passordet ditt",
-    "joining_group": "Du er i ferd med å bli med i en eksisterende gruppe!",
     "login": "Logg inn",
     "login_with_passkey": "Logg inn med en passnøkkel",
     "oauth": {
@@ -2726,7 +2645,6 @@
       "cancel": "Avbryt",
       "invalid_body": "Autorisasjonslenken er ugyldig eller har utløpt. Start på nytt fra appen din.",
       "invalid_title": "Ugyldig autorisasjonslenke",
-      "no_account_delete_notice": "Appen får ikke tillatelse til å slette Homebox-kontoen din med denne tilgangen.",
       "permissions_notice": "Hvis du godkjenner, får appen tilgang til Homebox-samlingen din frem til du logger ut av alle enheter eller endrer passordet.",
       "redirect_notice": "Når du fortsetter, sendes du videre til:",
       "request_summary": "ber om tilgang til Homebox-samlingen din.",
@@ -2777,8 +2695,6 @@
       "oidc_provider_error": "OIDC-leverandøren returnerte en feil",
       "oidc_security_error": "Sikkerhetsfeil i OIDC. Mulig CSRF-angrep.",
       "oidc_session_expired": "OIDC-økten har utløpt",
-      "oidc_token_expired": "OIDC-tokenet har utløpt",
-      "oidc_token_invalid": "OIDC-tokenets signatur er ugyldig",
       "problem_registering": "Kunne ikke registrere brukeren",
       "passkey_failed": "Pålogging med tilgangsnøkkel mislyktes",
       "passkey_unsupported": "Denne nettleseren støtter ikke tilgangsnøkler",
@@ -2825,13 +2741,11 @@
     "technical_reference": "Teknisk referanse / datablad",
     "service_manual": "Service- eller reparasjonshåndbok",
     "safety_regulatory": "Sikkerhet og regelverk",
-    "provenance": "Opprinnelse og eierskap",
     "configuration": "Konfigurasjon / byggespesifikasjon",
     "service_history": "Servicehistorikk",
     "video": "Video",
     "attachments": "Vedlegg",
     "changes_persisted_immediately": "Endringer i vedlegg lagres umiddelbart",
-    "created_at": "Opprettet",
     "custom_fields": "Egendefinerte felt",
     "decrease_quantity": "Reduser antallet",
     "delete_attachment_confirm": "Vil du slette dette vedlegget?",
@@ -2854,7 +2768,6 @@
       "title": "Innstillinger for duplisering"
     },
     "edit": {
-      "change_entity_type_confirm": "Hvis du endrer enhetstype, kan du miste data i felt som den nye typen mangler. Vil du endre enhetstype?",
       "edit_attachment_dialog": {
         "attachment_title": "Vedleggstittel",
         "attachment_type": "Vedleggstype",
@@ -2940,11 +2853,7 @@
     "sold_to": "Solgt til",
     "sold_notes": "Salgsnotater",
     "sync_child_locations": "Synkroniser lokasjonene til underobjektene",
-    "tip_1": "Filtre for lokasjoner og merkelapper bruker «ELLER». Hvis du velger flere, holder det at ett av dem gir treff.",
-    "tip_2": "Start søket med '#' for å søke etter en Asset-ID, for eksempel '#000-001'.",
-    "tip_3": "Feltfiltre bruker «ELLER». Hvis du velger flere, holder det at ett av dem gir treff.",
     "tip_4": "Søket omfatter navn, beskrivelser, serie- og modellnummer, produsenter, notater, kjøpssteder, navn på merkelapper og verdier i egendefinerte felt. Hvert ord må gi treff i minst ett av feltene. Bruk doble anførselstegn for å søke etter en nøyaktig frase.",
-    "types_missing": "En objekttype i dette søket finnes ikke lenger. Velg hvilke typer det skal søkes i, eller fjern filtrene.",
     "deleted_type": "Slettet type",
     "tips": "Tips",
     "tips_sub": "Søketips",
@@ -2966,7 +2875,6 @@
       "failed_delete_attachment": "Kunne ikke slette vedlegget",
       "failed_delete_item": "Kunne ikke slette objektet",
       "failed_duplicate_item": "Kunne ikke duplisere objektet",
-      "failed_load_asset": "Kunne ikke laste inn objektet",
       "failed_load_item": "Kunne ikke laste inn objektet",
       "failed_load_items": "Kunne ikke laste inn objektene",
       "failed_save": "Kunne ikke lagre objektet",
@@ -2981,8 +2889,7 @@
       "quantity_cannot_negative": "Antallet kan ikke være negativt",
       "saved_search_deleted": "Det lagrede søket er slettet",
       "saved_search_name_required": "Gi søket et navn for å lagre det",
-      "saved_search_saved": "Søket er lagret",
-      "sync_child_location": "Det valgte overordnede objektet synkroniserer lokasjonene til underobjektene med sin egen. Lokasjonen er oppdatert."
+      "saved_search_saved": "Søket er lagret"
     },
     "updated_at": "Oppdatert",
     "warranty": "Garanti",
@@ -3069,8 +2976,6 @@
     "contained_items": "{count, plural, =1 {1 objekt} other {# objekter}}, inkludert underlokasjoner",
     "value_with_sub": "Verdi, inkludert underlokasjoner",
     "value_direct": "Direkte på denne lokasjonen",
-    "load_failed": "Kunne ikke laste vedleggsdetaljer.",
-    "refresh_after_save_failed": "Endringene ble lagret, men vedleggslisten kunne ikke oppdateres.",
     "no_matches": "Ingen lokasjoner samsvarer med søket",
     "search": "Søk i lokasjoner"
   },
@@ -3085,8 +2990,7 @@
       "create_first": "Opprett den første oppføringen",
       "delete": "Slett",
       "duplicate": "Dupliser",
-      "edit": "Rediger",
-      "new": "Ny"
+      "edit": "Rediger"
     },
     "modal": {
       "estimated_cost": "Anslått kostnad",
@@ -3095,10 +2999,8 @@
       "completed_date": "Fullføringsdato",
       "cost": "Kostnad",
       "delete_confirmation": "Vil du slette denne oppføringen?",
-      "edit_action": "Oppdater",
       "edit_title": "Rediger oppføring",
       "entry_name": "Navn på oppføringen",
-      "new_action": "Opprett",
       "new_title": "Ny oppføring",
       "notes": "Notater",
       "scheduled_date": "Planlagt dato"
@@ -3119,8 +3021,6 @@
   },
   "menu": {
     "collection": "Samling",
-    "collection_options": "Samlingsinnstillinger",
-    "create_item": "Objekt",
     "create_location": "Plassering",
     "create_tag": "Merkelapp",
     "home": "Hjem",
@@ -3354,22 +3254,15 @@
     "api_key_token_label": "Din nye API-nøkkel",
     "api_key_token_warning": "Kopier denne nøkkelen nå. Av sikkerhetsgrunner vises den bare denne ene gangen.",
     "api_keys": "API-nøkler",
-    "api_keys_sub": "Statiske tilgangstokener for programmatisk tilgang. Hver nøkkel har de samme tillatelsene som kontoen din.",
     "change_password": "Endre passord",
     "currency_format": "Valutaformat",
     "current_password": "Gjeldende passord",
     "delete_account": "Slett konto",
-    "delete_account_confirm": "Er du sikker på at du vil slette kontoen din? Hvis du er siste medlem i gruppen, slettes alle dataene dine. Handlingen kan ikke angres.",
-    "delete_account_sub": "Slett kontoen din og alle tilhørende data. Handlingen kan ikke angres.",
     "delete_notifier_confirm": "Er du sikker på at du vil slette denne varsleren?",
-    "display_legacy_header": "{ currentValue, select, true {Slå av gammelt toppfelt} false {Slå på gammelt toppfelt} other {Ukjent tilstand}}",
     "enabled": "Aktivert",
     "example": "Eksempel",
-    "group_settings": "Gruppeinnstillinger",
-    "group_settings_sub": "Felles innstillinger for gruppen. Du må kanskje laste siden på nytt før enkelte innstillinger trer i kraft.",
     "inactive": "Inaktiv",
     "language": "Språk",
-    "legacy_image_fit": "{ currentValue, select, true {Slå av gammel bildetilpasning: Vis hele bildet med kantfelt} false {Slå på gammel bildetilpasning: Fyll rammen ved å beskjære bildet} other {Ukjent tilstand}}",
     "logout_all_confirm": "Du logges av på alle enheter, også denne. Du må logge inn på nytt. Vil du fortsette?",
     "logout_all_devices": "Logg ut av alle enheter",
     "measurement_auto": "Automatisk: {system}",
@@ -3386,7 +3279,6 @@
     "no_api_keys": "Ingen API-nøkler ennå",
     "no_notifiers": "Ingen varslere konfigurert",
     "no_override": "Bruk standard",
-    "notifier_modal": "{ type, select, true {Rediger varsler} false {Opprett varsler} other {Varsler}}",
     "notifiers": "Varslere",
     "notifiers_sub": "Få påminnelser om kommende vedlikehold og garantier som utløper",
     "override_locale": "Velg eget språk for dato- og valutaformat",
@@ -3475,9 +3367,7 @@
       "failed_get_currencies": "Kunne ikke hente valutaer",
       "failed_logout_all": "Kunne ikke logge ut av alle enhetene.",
       "failed_test_notifier": "Kunne ikke teste varsleren.",
-      "failed_update_group": "Kunne ikke oppdatere gruppen",
       "failed_update_notifier": "Kunne ikke oppdatere varsleren.",
-      "group_updated": "Gruppen er oppdatert",
       "logout_all_success": "Du er logget ut av alle enheter.",
       "notifier_test_success": "Testen av varsleren var vellykket.",
       "oidc_link_already_linked": "Kontoen din er allerede koblet til en SSO-konto. Koble den fra først.",
@@ -3490,8 +3380,6 @@
       "failed_sso_unlink": "Kunne ikke koble fra SSO-kontoen din.",
       "sso_wrong_password": "Feil passord."
     },
-    "update_group": "Oppdater gruppe",
-    "update_language": "Oppdater språk",
     "url": "URL",
     "user_profile": "Brukerprofil",
     "user_profile_sub": "Inviter brukere og administrer kontoen din.",
@@ -3529,14 +3417,10 @@
   },
   "reports": {
     "label_generator": {
-      "asset_end": "Siste Asset-ID",
-      "asset_start": "Første Asset-ID",
       "description": "Skriv ut etiketter på forhånd for et intervall av Asset-ID-er med en av etikettmalene dine. Hver Asset-ID som ennå ikke er i bruk, får en etikett med bare ID-en og lenken, klar til å festes på et objekt når det kommer inn.",
       "download_pdf": "Last ned PDF",
       "errors": {
-        "end_before_start": "Siste Asset-ID må være et heltall som er lik eller høyere enn første Asset-ID",
         "skip_invalid": "Antallet som hoppes over, må være null eller et positivt heltall",
-        "start_invalid": "Første Asset-ID må være et heltall på minst 1",
         "too_many": "Du kan generere maksimalt {max} etiketter om gangen"
       },
       "label_count": "Etiketter som skal genereres: {count}",
@@ -3547,7 +3431,6 @@
       "range_title": "Asset-ID-er",
       "sheet_capacity": "Arket i denne malen har plass til {count} etiketter.",
       "skip_first_labels": "Hopp over de første etikettene",
-      "template_hint": "Bruk '{{asset_id}}' og en QR-kode med objektets URL som kilde når du skriver ut etiketter på forhånd. Objektfeltene fylles ut for Asset-ID-er som allerede er i bruk.",
       "title": "Etikettgenerator"
     }
   },
@@ -3556,7 +3439,6 @@
     "barcode_fetch_data": "Hent produktdata",
     "error": "Det oppstod en feil under skanning",
     "invalid_url": "Ugyldig URL i strekkoden",
-    "no_match": "Skann en HomeBox-etikett for et objekt eller en lokasjon, eller skann en produktstrekkode.",
     "no_sources": "Ingen tilgjengelige videokilder",
     "permission_denied": "Tilgang til kameraet ble avvist. Tillat kameratilgang i nettleserinnstillingene.",
     "select_video_source": "Velg en videokilde",
@@ -3629,43 +3511,18 @@
     "search": "Søk etter merkelapper"
   },
   "search_index": {
-    "title": "Fremdrift for vektorindeksering",
-    "subtitle": "Søkeindeks for gjeldende samling",
-    "description": "Se fremdriften for indeksering av tekst og bilder med visuell kontekst.",
     "open": "Vis fremdrift",
     "refresh": "Oppdater",
-    "loading": "Laster inn status for indeksering…",
-    "failed": "Kunne ikke oppdatere statusen for indekseringen. Prøv igjen for å se de nyeste tallene.",
-    "disabled": "Vektorsøk er ikke aktivert på denne serveren.",
-    "text": "Tekstvektorer",
-    "text_note": "Omfatter alle enheter i beholdningen, inkludert lokasjoner og arkiverte enheter. Bare oppdaterte dokumenter for den valgte modellen regnes som indeksert.",
-    "photo": "Bildevektorer med visuell kontekst",
-    "photo_note": "Omfatter opptil tre egnede bilder per aktivt objekt. Bilder indekseres kontinuerlig i bakgrunnen, uten at du trenger å utføre et visuelt søk.",
-    "photo_disabled": "Vedvarende bildesøk med visuell kontekst er deaktivert, så det finnes ingen dekningstall for bilder.",
     "ready": "Klar",
     "pending": "Ufullstendig",
-    "worker": "Bakgrunnsprosess:",
     "worker_idle": "Inaktiv",
     "worker_queued": "I kø",
     "worker_working": "Arbeider",
     "worker_backing_off": "Venter på nytt forsøk",
     "worker_blocked": "Blokkert",
-    "failure_provider_access": "Leverandøren av inferens avviste tilgang eller betaling. Kontroller innloggingsopplysninger, tillatelser eller budsjett. Indekseringen prøver igjen automatisk.",
-    "failure_rate_limited": "Leverandøren begrenser antall forespørsler. Indekseringen prøver igjen automatisk.",
-    "failure_provider_unavailable": "Leverandøren er midlertidig utilgjengelig. Indekseringen prøver igjen automatisk.",
-    "failure_provider_rejected": "Leverandøren avviste forespørselen. Kontroller konfigurasjonen. Indekseringen prøver igjen automatisk.",
-    "failure_timeout": "Tidsavbrudd under indeksering. Indekseringen prøver igjen automatisk.",
-    "failure_index_limit": "Samlingen overskrider grensen for bildeindeksen. Indekseringen prøver igjen når samlingen endres.",
-    "failure_index_error": "Indekseringen mislyktes. Bakgrunnsprosessen prøver igjen automatisk.",
-    "shared_backoff": "Arbeid i kø venter på det felles tidsrommet for nytt forsøk.",
     "last_attempt": "Siste forsøk: {time}",
-    "last_success": "Siste vellykkede gjennomgang: {time}",
     "next_retry": "Neste forsøk: {time}",
     "indexed": "{indexed} av {total} behandlet",
-    "vectors": "{count} med vektorer",
-    "stale": "{count} utdaterte",
-    "remaining": "{count} ennå ikke indeksert",
-    "no_signal": "{count} ferdigbehandlet uten visuelt signal",
     "last_checked": "Sist kontrollert: {time}",
     "auto_refresh": "Oppdateres automatisk hvert femte sekund mens siden er åpen."
   },
@@ -3675,38 +3532,18 @@
       "create_missing_thumbnails": "Opprett manglende miniatyrbilder",
       "create_missing_thumbnails_button": "Opprett miniatyrbilder",
       "create_missing_thumbnails_confirm": "Er du sikker på at du vil opprette manglende miniatyrbilder? Det kan ta en stund, og prosessen kan ikke settes på pause.",
-      "create_missing_thumbnails_sub": "Oppretter miniatyrbilder i bakgrunnen for vedlegg som støttes med gjeldende innstillinger. Dette kan være nyttig for vedlegg lastet opp før Homebox v0.20.0. Handlingen omfatter bare vedlegg uten miniatyrbilde og kan ta en stund.",
-      "ensure_ids": "Fyll ut manglende Asset-ID-er",
-      "ensure_ids_button": "Fyll ut manglende Asset-ID-er",
-      "ensure_ids_confirm": "Er du sikker på at du vil gi alle objekter en Asset-ID? Det kan ta en stund, og handlingen kan ikke angres.",
-      "ensure_ids_sub": "Sørger for at alle objekter i beholdningen har en gyldig verdi i feltet asset_id. Objekter uten asset_id får neste ledige verdi etter den høyeste verdien i databasen, i rekkefølgen angitt av created_at.",
-      "ensure_import_refs": "Fyll ut manglende importreferanser",
-      "ensure_import_refs_button": "Fyll ut manglende importreferanser",
-      "ensure_import_refs_sub": "Sørger for at alle objekter i beholdningen har en gyldig verdi i feltet import_ref. Objekter uten import_ref får en tilfeldig streng på åtte tegn.",
-      "set_primary_photo": "Angi hovedbilde",
-      "set_primary_photo_button": "Angi hovedbilde",
-      "set_primary_photo_confirm": "Er du sikker på at du vil angi hovedbilder? Det kan ta en stund, og handlingen kan ikke angres.",
-      "set_primary_photo_sub": "I Homebox v0.10.0 fikk bildevedlegg et felt for hovedbilde. For objekter uten hovedbilde velger denne handlingen det første bildet i vedleggslisten i databasen. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Se GitHub PR #576'</a>'",
       "wipe_inventory": "Tøm beholdningen",
       "wipe_inventory_button": "Tøm beholdningen",
       "wipe_inventory_confirm": "Er du sikker på at du vil tømme hele beholdningen? Alle objekter slettes, og handlingen kan ikke angres.",
       "wipe_inventory_locations": "Slett også alle lokasjoner",
       "wipe_inventory_maintenance": "Slett også alle vedlikeholdsoppføringer",
-      "wipe_inventory_note": "Bare gruppeeiere kan utføre denne handlingen.",
       "wipe_inventory_sub": "Sletter alle objekter i beholdningen permanent, inkludert alle objektdata, vedlegg og bilder. Handlingen kan ikke angres.",
-      "wipe_inventory_tags": "Slett også alle merkelapper",
-      "zero_datetimes": "Nullstill klokkeslett for objekter",
-      "zero_datetimes_button": "Nullstill klokkeslett for objekter",
-      "zero_datetimes_confirm": "Er du sikker på at du vil nullstille alle klokkeslett? Det kan ta en stund, og handlingen kan ikke angres.",
-      "zero_datetimes_sub": "Setter klokkeslettet til midnatt i alle felter med dato og klokkeslett i beholdningen. Dette retter en feil fra tidlig i utviklingen der lagrede klokkeslett kunne føre til at datofeltene viste feil dato. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Se GitHub-sak #236 for mer informasjon.'</a>'"
+      "wipe_inventory_tags": "Slett også alle merkelapper"
     },
-    "actions_sub": "Utfør handlinger på hele beholdningen samtidig. Handlingene kan ikke angres. '<b>'Vær forsiktig.'</b>'",
     "backups": "Sikkerhetskopiering og gjenoppretting",
     "backups_set": {
       "create": "Opprett sikkerhetskopi",
       "create_button": "Start sikkerhetskopiering",
-      "create_sub": "Lager et ZIP-arkiv med alle enheter, merkelapper, tilpassede felt, vedlegg og vedlikeholdsoppføringer i samlingen. Jobben kjøres i bakgrunnen, og arkivet vises i tabellen nedenfor når det er klart.",
-      "delete_confirm": "Vil du slette denne sikkerhetskopien? Handlingen kan ikke angres.",
       "download": "Last ned",
       "failed": "Sikkerhetskopieringen mislyktes. Se serverloggene for detaljer.",
       "list_empty": "Ingen sikkerhetskopier ennå.",
@@ -3720,39 +3557,21 @@
         "status": "Status"
       }
     },
-    "backups_sub": "Eksporter hele samlingen med enheter, merkelapper, vedlegg og metadata til et ZIP-arkiv. Arkivet kan gjenopprettes i en ny, tom samling på denne eller en annen server.",
-    "demo_mode_error": {
-      "wipe_inventory": "Du kan ikke slette beholdningen, merkelapper, lokasjoner eller vedlikeholdsoppføringer mens Homebox er i demomodus. Avslutt demomodusen og prøv igjen."
-    },
     "import_export": "Import og eksport",
     "import_export_set": {
       "export": "Eksporter beholdning",
       "export_button": "Eksporter beholdning",
-      "export_sub": "Eksporterer alle objekter i beholdningen til en fil i Homebox sitt standard CSV-format.",
       "import": "Importer beholdning",
-      "import_button": "Importer beholdning",
-      "import_ref_confirm": "Er du sikker på at du vil gi alle objekter en import_ref? Det kan ta en stund, og handlingen kan ikke angres.",
-      "import_sub": "Importerer en fil i Homebox sitt standard CSV-format. Uten kolonnen '<code>'HB.import_ref'</code>' blir eksisterende objekter '<b>'ikke'</b>' overskrevet. Nye objekter legges til. Rader med en verdi i kolonnen '<code>'HB.import_ref'</code>' slås sammen med eksisterende objekter som har samme import_ref, hvis de finnes."
+      "import_button": "Importer beholdning"
     },
-    "import_export_sub": "Importer beholdningen fra en CSV-fil eller eksporter den til en CSV-fil. Dette kan brukes til å flytte beholdningen til en ny Homebox-instans.",
     "reports": "Rapporter",
-    "reports_set": {
-      "bill_of_materials": "Materialliste",
-      "bill_of_materials_button": "Generer materialliste",
-      "bill_of_materials_sub": "Genererer en CSV-fil som kan importeres i et regnearkprogram. Filen oppsummerer beholdningen med grunnleggende opplysninger om objekter og priser."
-    },
     "reports_sub": "Generer ulike rapporter for beholdningen.",
     "toast": {
-      "asset_success": "{ results } objekter er oppdatert.",
       "backup_delete_failed": "Kunne ikke slette sikkerhetskopien.",
       "backup_start_failed": "Kunne ikke starte sikkerhetskopieringen.",
       "backup_started": "Sikkerhetskopieringen har startet. Sikkerhetskopien vises i tabellen når den er klar.",
       "failed_create_missing_thumbnails": "Kunne ikke opprette manglende miniatyrbilder.",
-      "failed_ensure_ids": "Kunne ikke fylle ut manglende Asset-ID-er.",
-      "failed_ensure_import_refs": "Kunne ikke fylle ut manglende importreferanser.",
-      "failed_set_primary_photos": "Kunne ikke angi hovedbilder.",
       "failed_wipe_inventory": "Kunne ikke tømme beholdningen.",
-      "failed_zero_datetimes": "Kunne ikke nullstille klokkeslettene.",
       "restore_failed": "Gjenopprettingen mislyktes.",
       "restore_requires_empty": "Gjenoppretting krever en samling uten objekter. Bytt til en ny samling og prøv igjen. Standardlokasjoner og standardmerkelapper kan ligge i samlingen.",
       "restore_started": "Gjenopprettingen har startet. Last siden på nytt om litt for å se de importerte objektene.",
@@ -3763,7 +3582,6 @@
     "by_location": "Verdi per lokasjon",
     "by_tag": "Verdi per merkelapp",
     "cards": {
-      "count": "Objektoppføringer",
       "household": "Verdi av innbo",
       "household_hint": "Uten kjøretøy",
       "total": "Samlet verdi",
@@ -3779,7 +3597,6 @@
     "filter_by": "Filtrer etter {name}",
     "filtered_value": "Verdi for utvalget:",
     "filters": {
-      "all_assets": "Alle objekter",
       "all_locations": "Alle lokasjoner",
       "all_tags": "Alle merkelapper",
       "household_only": "Bare innbo",
@@ -3810,12 +3627,10 @@
     "no_estimates": "Ingen objekter har en anslått markedsverdi eller kjøpspris ennå.",
     "no_location": "Ingen lokasjon",
     "no_match": "Ingen objekter samsvarer med søket.",
-    "purchase_prices": "{amount} av dette er kjøpspriser, for {count, plural, =1 {1 oppføring} other {# oppføringer}} uten anslått markedsverdi.",
     "page_of": "Side {page} av {pages}",
     "parent_location": "Overordnet lokasjon",
     "parent_tag": "Overordnet merkelapp",
     "previous": "Forrige",
-    "records": "{count, plural, =1 {1 oppføring} other {# oppføringer}}",
     "retry": "Prøv igjen",
     "search": "Søk etter objekter",
     "table": {
@@ -4111,7 +3926,6 @@
     "csv": "Last ned CSV",
     "add_expense": "Registrer utgift eller kreditering",
     "edit_expense": "Rediger utgift eller kreditering",
-    "record_purchase": "Registrer kjøp",
     "record_valuation": "Registrer verdivurdering",
     "record_sale": "Registrer salg",
     "record_disposition": "Registrer avhending",
@@ -4173,12 +3987,9 @@
     "current_link": "Tilknyttet oppføring",
     "stock_purchase": "Innkjøpt lagerobjekt",
     "delete_expense": "Vil du slette denne utgiften eller krediteringen permanent?",
-    "sale_checklist": "Sjekkliste for salg",
     "pending_maintenance": "{count} utestående vedlikeholdsoppføringer",
     "open_issues": "{count} uløste problemer",
     "retained_parts": "{count} deler som beholdes",
-    "sale_notice": "Når du registrerer salget, flyttes kjøretøyet til Tidligere kjøretøy, påminnelsene stopper og historikken beholdes.",
-    "review_sale": "Jeg har gjennomgått gjenstående arbeid og deler som beholdes.",
     "categories": {
       "maintenance": "Vedlikehold",
       "repair": "Reparasjon",
@@ -4247,7 +4058,6 @@
       "identifiers": "Fullstendige kjøretøyidentifikatorer",
       "reading": "Registrerte avlesninger",
       "build": "Ombyggingshistorikk",
-      "provenance": "Proveniens",
       "retainedParts": "Originaldeler som beholdes",
       "provider": "Leverandørnavn",
       "titles": "Oppføringstitler",
@@ -4263,7 +4073,6 @@
       "empty": "Ingen servicehistorikk i denne perioden.",
       "error": "Forhåndsvisningen eller nedlastingen mislyktes. Kontroller valget og forhåndsvis på nytt.",
       "kinds": {
-        "provenance": "Proveniens",
         "visit": "Servicebesøk",
         "historical": "Historisk service",
         "legacy": "Eldre serviceoppføring",
@@ -4283,7 +4092,6 @@
         "private_notes": "private notater",
         "provider_names": "leverandørnavn",
         "build_history": "ombyggingshistorikk",
-        "provenance": "proveniens",
         "retained_parts": "deler som beholdes",
         "unselected_attachments": "vedlegg som ikke er valgt"
       }

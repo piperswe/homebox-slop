@@ -238,7 +238,7 @@ export function makeColumns({
             variant: "ghost",
             onClick: () => !disableSort && column.toggleSorting(column.getIsSorted() === "asc"),
           },
-          () => sortable(column, "items.created_at")
+          () => sortable(column, "global.created")
         ),
       cell: ({ row }) =>
         h(

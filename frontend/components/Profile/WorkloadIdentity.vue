@@ -359,7 +359,7 @@
           <DialogFooter>
             <Button v-write-guard :disabled="!canSubmit" type="submit">
               <MdiLoading v-if="form.submitting" class="animate-spin" />
-              {{ $t("global.create") }}
+              {{ $t("global.add") }}
             </Button>
           </DialogFooter>
         </form>

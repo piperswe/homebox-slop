@@ -14,7 +14,6 @@
         "leave_collection": "verlaat versameling",
         "leave_confirm": "Is jy seker jy wil die versameling verlaat?",
         "left_collection": "Jy het die versameling verlaat.",
-        "manage_collection": "bestuur versameling",
         "members": {
             "cannot_remove_last": "Jy kan nie die laaste lid verwyder nie.",
             "email": "Epos",
@@ -35,11 +34,9 @@
         "no_invites": "Geen uitnodigings nie",
         "remaining_uses": "Oorblywende gebruike",
         "tabs": {
-            "entity_types": "Entiteitsoorte",
             "invites": "Nooiens",
             "members": "Lede",
             "notifiers": "Kennisgewers",
-            "settings": "Instellings",
             "tools": "Gereedskap"
         },
         "uses": "Gebruik"
@@ -52,8 +49,6 @@
                 "shift": "Skuif"
             },
             "import_dialog": {
-                "change_warning": "Die gedrag vir invoere met bestaande import_refs het verander. As 'n import_ref in die CSV-lêer voorkom, sal die item opgedateer word met die waardes in die CSV-lêer.",
-                "description": "Voer 'n CSV-lêer in wat jou items, etikette en plekke bevat. Sien die dokumentasie vir meer inligting oor die vereiste formaat.",
                 "title": "Voer CSV-lêer in",
                 "toast": {
                     "import_failed": "Invoer het misluk. Probeer asseblief later weer.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Versamelingopsies",
                 "create_collection": "Skep nuwe versameling",
                 "join_collection": "Sluit aan by bestaande versameling",
                 "no_collection_found": "Geen versameling gevind nie",
@@ -123,7 +117,7 @@
                 "delete_photo": "Verwyder foto",
                 "entity_description": "{type} Beskrywing",
                 "entity_name": "{type} Naam",
-                "entity_photo": "{type} Foto 📷",
+                "entity_photo": "{type} Foto",
                 "entity_quantity": "{type} Hoeveelheid",
                 "item_selector_no_results_text": "Tik om te soek…",
                 "parent_item": "Oueritem",
@@ -132,7 +126,6 @@
                 "rotate_photo": "Draai foto",
                 "set_as_primary_photo": "Stel as { isPrimary, select, true {nie-} false {} ander {}}hooffoto",
                 "toast": {
-                    "already_creating": "Besig om reeds 'n {type} te skep",
                     "create_failed": "Kon nie {type} skep nie"
                 }
             }

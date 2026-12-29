@@ -1565,7 +1565,7 @@
           </div>
           <div class="flex flex-wrap gap-1 text-wrap text-xs">
             <div>
-              {{ $t("items.created_at") }}
+              {{ $t("global.created") }}
               <DateTime :date="item?.createdAt" />
             </div>
             -

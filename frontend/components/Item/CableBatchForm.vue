@@ -128,8 +128,8 @@
         <p>
           {{
             split
-              ? "The designated unit keeps the original ID, receipts and unassigned photos. Values are divided equally using the collection currency precision."
-              : "Create additional units in this location without copying prices, serials, photos, test history or connections."
+              ? "The unit you choose keeps the original item, its receipts and the photos you do not assign. The price and values are shared equally."
+              : "Adds more units in this location. Prices, serials, photos, test history and connections are not copied."
           }}
         </p>
         <p>
@@ -149,7 +149,7 @@
         <fieldset v-for="(row, i) in units" :key="i" class="grid gap-x-4 gap-y-3 rounded-md border p-3 sm:grid-cols-2">
           <legend class="px-1 font-semibold">Unit {{ i + 1 }}</legend>
           <label v-if="split" class="cable-label sm:col-span-full"
-            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep original asset on unit
+            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep the original item and asset ID on unit
             {{ i + 1 }}</label
           >
           <label class="cable-label"
@@ -202,7 +202,7 @@
       <div v-if="pending" role="status">
         <p>Preview · no changes saved yet</p>
         <p v-for="(row, i) in pending.plan.rows" :key="row.id">
-          Unit {{ i + 1 }} · {{ row.id === item.id ? "Original asset" : "New item" }} {{ row.asset || "" }} · purchase
+          Unit {{ i + 1 }} · {{ row.id === item.id ? "Original item" : "New item" }} {{ row.asset || "" }} · purchase
           {{ amount(row.amount.purchase, item.purchasePriceKnown || !!item.purchasePrice) }} · market value
           {{ amount(row.amount.market, true) }} · sold for
           {{ amount(row.amount.sold, item.soldPriceKnown || !!item.soldPrice) }}
