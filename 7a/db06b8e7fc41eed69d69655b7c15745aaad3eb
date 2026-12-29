@@ -1,0 +1,19 @@
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_769f8d9d801a56::t_4c66466458d969 91-94,331,356,358-359,361,366,649
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7adb06b8e7fc41eed69d69655b7c15745aaad3eb",
+  "prompts": {},
+  "sessions": {
+    "s_769f8d9d801a56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2be80-d74c-7a82-bb68-41ef1a2c350d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
