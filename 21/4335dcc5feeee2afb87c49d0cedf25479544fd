@@ -1,0 +1,83 @@
+frontend/pages/label-templates/[id]/edit.vue
+  s_a22b5dc46efad1::t_5dd5a96bed6222 633,637,641
+  s_a22b5dc46efad1::t_ff10fe8e018235 2
+frontend/components/Profile/CableScopeSelect.vue
+  s_a22b5dc46efad1::t_ff10fe8e018235 2
+  s_a22b5dc46efad1::t_5dd5a96bed6222 9-16
+frontend/pages/attachment-search.vue
+  s_a22b5dc46efad1::t_a960207a7ddfc0 145-148
+  s_a22b5dc46efad1::t_5dd5a96bed6222 101-104,106-108,110-114,141-144,149-150
+  s_a22b5dc46efad1::t_ff10fe8e018235 2,105,109
+frontend/components/Item/AttachmentMetadataEditor.vue
+  s_a22b5dc46efad1::t_5dd5a96bed6222 274-277,279-282,313-316,318-322,332,344,362-366,371-372,389
+  s_a22b5dc46efad1::t_17f6e90074a5ac 278
+  s_a22b5dc46efad1::t_a960207a7ddfc0 367-370
+  s_a22b5dc46efad1::t_ff10fe8e018235 2,304,317
+frontend/components/LabelTemplate/Editor/LabelSettings.vue
+  s_a22b5dc46efad1::t_5dd5a96bed6222 289,293,297
+  s_a22b5dc46efad1::t_ff10fe8e018235 2
+frontend/pages/collection/index/ai.vue
+  s_a22b5dc46efad1::t_17f6e90074a5ac 932
+  s_a22b5dc46efad1::t_a960207a7ddfc0 563-568,724-729,796-803,958-967,977-983
+  s_a22b5dc46efad1::t_60502117175a3a 4,449,452,974-975,1101,1105,1107,1110,1114-1121
+  s_a22b5dc46efad1::t_8849580daa4622 678-680,789,870-871,885-886
+  s_a22b5dc46efad1::t_ff10fe8e018235 2-3,559,576,730,913,929,943
+  s_a22b5dc46efad1::t_5dd5a96bed6222 676-677,681,722-723,731,787,794,806,868-869,887,925-928,930-931,933-935,939,941-942,944-947,952
+frontend/components/Item/AttachmentCategoryPicker.vue
+  s_a22b5dc46efad1::t_a960207a7ddfc0 3-4,69-78
+  s_a22b5dc46efad1::t_60502117175a3a 169
+  s_a22b5dc46efad1::t_9f4ead4aa34d6d 79
+frontend/components/Item/AttachmentFilters.vue
+  s_a22b5dc46efad1::t_a960207a7ddfc0 156-159
+  s_a22b5dc46efad1::t_17f6e90074a5ac 122
+  s_a22b5dc46efad1::t_ff10fe8e018235 2,118
+  s_a22b5dc46efad1::t_5dd5a96bed6222 114-117,119-121,123-124,152-155,160-161
+frontend/components/AI/ProfileFields.vue
+  s_a22b5dc46efad1::t_5dd5a96bed6222 78-79,81-82,85-88,91-93,152-158,161-169
+  s_a22b5dc46efad1::t_60502117175a3a 3,67-69,140
+  s_a22b5dc46efad1::t_8849580daa4622 80
+  s_a22b5dc46efad1::t_17f6e90074a5ac 89
+  s_a22b5dc46efad1::t_ff10fe8e018235 2,90
+frontend/components/Item/DecodedAttachment.vue
+  s_a22b5dc46efad1::t_60502117175a3a 2,142-146
+frontend/components/AI/ConnectionFields.vue
+  s_a22b5dc46efad1::t_8849580daa4622 99
+  s_a22b5dc46efad1::t_5dd5a96bed6222 96-97,101
+  s_a22b5dc46efad1::t_a960207a7ddfc0 91-95
+  s_a22b5dc46efad1::t_ff10fe8e018235 2
+  s_a22b5dc46efad1::t_60502117175a3a 3,47-48,51-60,98,100
+frontend/components/Profile/OfflineData.vue
+  s_a22b5dc46efad1::t_8849580daa4622 29
+  s_a22b5dc46efad1::t_5dd5a96bed6222 27-28,30
+  s_a22b5dc46efad1::t_ff10fe8e018235 46
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_a22b5dc46efad1::t_60502117175a3a 164,169,370,372-373
+  s_a22b5dc46efad1::t_a960207a7ddfc0 2
+frontend/pages/garage/index.vue
+  s_a22b5dc46efad1::t_17f6e90074a5ac 313
+  s_a22b5dc46efad1::t_5dd5a96bed6222 307,310-312,314-315
+  s_a22b5dc46efad1::t_ff10fe8e018235 2
+frontend/pages/collection/index/settings.vue
+  s_a22b5dc46efad1::t_ff10fe8e018235 2,237
+  s_a22b5dc46efad1::t_5dd5a96bed6222 246,256
+frontend/pages/collection/index/attachment-categories.vue
+  s_a22b5dc46efad1::t_ff10fe8e018235 2
+  s_a22b5dc46efad1::t_5dd5a96bed6222 84-85,87
+  s_a22b5dc46efad1::t_8849580daa4622 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "214335dcc5feeee2afb87c49d0cedf25479544fd",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

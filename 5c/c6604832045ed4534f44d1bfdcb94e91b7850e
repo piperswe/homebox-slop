@@ -1,0 +1,33 @@
+backend/internal/core/services/service_cable_test.go
+  s_a22b5dc46efad1::t_52dded1e32211b 29,163,1049,1084,1155,1164,1180
+  s_a22b5dc46efad1::t_74aa00cd89f739 1132-1154,1156-1163,1165-1170,1172-1179,1181-1186
+  s_a22b5dc46efad1::t_707ea9b4a36019 1171
+backend/internal/data/repo/repo_cable_lifecycle.go
+  s_a22b5dc46efad1::t_e6e07818589c02 111,113-117,119-126,132,150
+backend/internal/core/cables/connection.go
+  s_a22b5dc46efad1::t_e6e07818589c02 1-42
+backend/internal/data/repo/repo_cables.go
+  s_a22b5dc46efad1::t_e6e07818589c02 162-169
+backend/internal/data/repo/repo_cable_connections.go
+  s_a22b5dc46efad1::t_e6e07818589c02 90-96,98
+backend/internal/data/repo/repo_entities.go
+  s_a22b5dc46efad1::t_e6e07818589c02 2078-2081
+backend/internal/core/cables/connection_test.go
+  s_a22b5dc46efad1::t_e6e07818589c02 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5cc6604832045ed4534f44d1bfdcb94e91b7850e",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

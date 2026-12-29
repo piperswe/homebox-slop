@@ -1,0 +1,91 @@
+frontend/test/e2e/form-controls.ts
+  s_a22b5dc46efad1::t_5f3fbd78d146ce 5-6,8-9
+  s_a22b5dc46efad1::t_24dde85957fb83 1-4,12-13,17-19,21-30,33-35,42-43
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 7,10-11,14-16,20,41
+  s_a22b5dc46efad1::t_d1c170fe6bf873 31-32,36-40
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_a22b5dc46efad1::t_550bb14270f147 1-49,59-159,161-233,235-238,240-276,280-285,291-292,294-302,305-327,329-356,358-366,371-378,380-482
+  s_a22b5dc46efad1::t_c4986b7bf157a1 328
+  s_a22b5dc46efad1::t_9ad6bc7dc32cd6 239,278,288-290,303-304
+  s_a22b5dc46efad1::t_8de04f154c8811 379
+  s_a22b5dc46efad1::t_2a7f2416c96048 50,160,234,357,367-370
+  s_a22b5dc46efad1::t_49b4cec90fc4eb 51-58,286-287,293
+  s_a22b5dc46efad1::t_ab9d85b33faecb 277,279
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 3,93,117,127,215-216,449,520,549,559
+frontend/test/e2e/garage-catalog.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 3,168,312,429,455,622
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 167,201,456
+frontend/test/e2e/garage-ownership.browser.spec.ts
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 3,266-269,274-275,278-280,409-412,416,418-419,423-424,595
+  s_a22b5dc46efad1::t_00300eced9a70d 469-470
+  s_a22b5dc46efad1::t_24dde85957fb83 69,71,106,119,155-156,276,300,463,574
+frontend/test/e2e/garage-capture.browser.spec.ts
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 86,602
+  s_a22b5dc46efad1::t_763cefa398b482 11
+  s_a22b5dc46efad1::t_24dde85957fb83 77,97,102,109,249,407,410,414,494-495,588,590
+  s_a22b5dc46efad1::t_00300eced9a70d 409
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 404,444,446,448,540,563,565-566,610-611,615-616,699,704,719,748,908,913,1169,1198,1204,1211,1567,1614
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 10,447,449-450,570,620-623,705-708,717,720,910-912,1196-1197,1201-1203,1580
+  s_a22b5dc46efad1::t_763cefa398b482 1626
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 73,81,223,294,315,434,449,466,493
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 338,503
+  s_a22b5dc46efad1::t_00300eced9a70d 435
+  s_a22b5dc46efad1::t_d1c170fe6bf873 3,298-299,301-302,306,309,311,313,339
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 11,251
+frontend/test/e2e/garage.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 5,127,427,712,733
+  s_a22b5dc46efad1::t_00300eced9a70d 435
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 3,114,116
+  s_a22b5dc46efad1::t_5f3fbd78d146ce 111
+  s_a22b5dc46efad1::t_24dde85957fb83 100,105
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 323,338,349,352
+  s_a22b5dc46efad1::t_24dde85957fb83 3,209,224,293,321,336,350
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 425,430-431,435,444-445,795,825
+  s_a22b5dc46efad1::t_24dde85957fb83 4,295,301,315-317,433,440,460,462,468,515-516,518,521-525,649,772-773,806-807,820
+  s_a22b5dc46efad1::t_9f0827a1b34699 389,437
+  s_a22b5dc46efad1::t_5f3fbd78d146ce 299,383-385,429,432
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_a22b5dc46efad1::t_d1c170fe6bf873 4,784-785,793-794
+  s_a22b5dc46efad1::t_24dde85957fb83 176,179,248,679,748
+  s_a22b5dc46efad1::t_00300eced9a70d 1003-1004,1006-1007
+frontend/test/e2e/form-controls.browser.spec.ts
+  s_a22b5dc46efad1::t_7d36071528a7f3 81,303,322,355
+  s_a22b5dc46efad1::t_2a7f2416c96048 1,70,131,222,270-271,282,293
+  s_a22b5dc46efad1::t_49b4cec90fc4eb 155,173,361-364
+  s_a22b5dc46efad1::t_763cefa398b482 349-353
+  s_a22b5dc46efad1::t_78dd971de23d94 55-58,60-61,65,69,74
+  s_a22b5dc46efad1::t_587900e3122973 59
+  s_a22b5dc46efad1::t_e9d8c2921e9ca2 2-54,62-64,66-68,71-73,75-80,82-130,132-154,156-172,174-221,223-269,272-281,283-292,294-302,304-321,323-348,354,356-360,365
+frontend/test/e2e/garage-wheels.browser.spec.ts
+  s_a22b5dc46efad1::t_763cefa398b482 172-175
+  s_a22b5dc46efad1::t_24dde85957fb83 5,248,453
+  s_a22b5dc46efad1::t_2a7f2416c96048 251
+frontend/test/e2e/garage-energy.browser.spec.ts
+  s_a22b5dc46efad1::t_96fe5ce412cbdc 3,167,172-173,188
+  s_a22b5dc46efad1::t_24dde85957fb83 91-93,96,104,191,232
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_a22b5dc46efad1::t_24dde85957fb83 4,64,72,637-639
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71e22e9c2a4bd1cac3e32f60325e1b071e154bef",
+  "prompts": {},
+  "sessions": {
+    "s_a22b5dc46efad1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aabed08a-4d22-417e-a9e6-82e2a0a50065",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
