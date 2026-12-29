@@ -1,0 +1,20 @@
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_63cfe4bc05be83::t_7ead46d7e53ae9 1161-1163
+  s_63cfe4bc05be83::t_19ad188e9db59e 1147-1154,1160,1164-1165,1167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e8668ebc8b7a977f7dd48f40518911b4ba4355a",
+  "prompts": {},
+  "sessions": {
+    "s_63cfe4bc05be83": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba74-2c25-77c1-bf1f-6f7d71672ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
