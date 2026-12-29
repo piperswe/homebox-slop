@@ -1,0 +1,145 @@
+frontend/composables/use-item-bulk-actions.ts
+  s_91bfe92a3972d8::t_a6bb29152db9d2 34-39,73-76,124,130,141-143
+frontend/test/e2e/garage-issues.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 407
+frontend/pages/tag/[id].vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 80-84
+frontend/test/e2e/wipe-inventory.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 97,121,174
+frontend/components/Profile/Passkeys.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 167-171
+frontend/components/WipeInventoryDialog.vue
+  s_91bfe92a3972d8::t_fc027e1f74b2af 42-43
+frontend/test/e2e/garage-schedules.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 73,696
+frontend/components/ui/alert-dialog/AlertDialogCancel.vue
+  s_91bfe92a3972d8::t_fc027e1f74b2af 2,7-10,13,23
+frontend/pages/collection/index/tools.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 297-301,318-322,339-343,360-364,381-385,513-517,550-554,580-583
+frontend/test/e2e/mobile-item-actions.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 191,205
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 231
+frontend/components/Garage/OwnershipWarranties.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 276,278
+frontend/components/Garage/ServicePanel.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 634-638,672-676
+frontend/composables/use-garage-context.ts
+  s_91bfe92a3972d8::t_a6bb29152db9d2 67-68,153,155
+frontend/test/e2e/garage.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 106,812
+frontend/components/Detail/ItemShell.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 1121-1125
+frontend/components/Garage/SchedulePanel.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 701-705
+frontend/pages/template/[id].vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 58-62
+frontend/components/Garage/AppointmentsPanel.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 174-179
+frontend/components/Garage/EnergyPanel.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 205-209
+frontend/test/e2e/mobile-media.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 153,367,441,532,574,650
+frontend/composables/use-confirm.test.ts
+  s_91bfe92a3972d8::t_fc027e1f74b2af 1-61
+frontend/pages/label-templates/[id]/edit.vue
+  s_91bfe92a3972d8::t_d7449010c1cbb5 196-202
+frontend/components/Garage/OwnershipDocuments.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 266-270
+frontend/test/e2e/garage-appointments.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 164
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 211
+frontend/components/Garage/ServiceInvoiceForm.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 235-239,390-394,404-408
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 76,78
+frontend/pages/profile.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 80-84,153-157,275-279
+frontend/components/LabelTemplate/Card.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 66-70
+frontend/test/e2e/pdf-viewer.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 276,381,429,476
+frontend/locales/en.json
+  s_91bfe92a3972d8::t_d7449010c1cbb5 1414-1448
+  s_91bfe92a3972d8::t_7cee2680f32902 3072
+  s_91bfe92a3972d8::t_a6bb29152db9d2 206
+frontend/composables/use-attachment-upload.ts
+  s_91bfe92a3972d8::t_a6bb29152db9d2 138-139
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 65,345,554
+frontend/components/Item/VideoUploadDialog.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 139-143
+frontend/test/e2e/passkeys.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 250
+frontend/components/Garage/OwnershipExpenseForm.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 284-288
+frontend/test/e2e/item-detail-route-safety.browser.spec.ts
+  s_91bfe92a3972d8::t_aca537c342b4ab 74,306,361,571,576
+frontend/pages/location/[id]/index/index.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 101-105
+frontend/components/Maintenance/ListView.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 243-247
+frontend/components/ModalConfirm.vue
+  s_91bfe92a3972d8::t_fc027e1f74b2af 5-14,18-22,24,26-27,46,48
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 227,574
+frontend/pages/collection/index.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 194-199
+frontend/components/Garage/ServiceEditor.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 262-266,280-284
+frontend/test/e2e/garage-service.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 199,323,800
+  s_91bfe92a3972d8::t_aca537c342b4ab 313
+frontend/pages/item/[id]/index/edit.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 498-502,840-844
+  s_91bfe92a3972d8::t_d7449010c1cbb5 275-281,430-439
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 156,260,1078
+frontend/composables/use-attachment-viewer-deletion.ts
+  s_91bfe92a3972d8::t_a6bb29152db9d2 71-75
+frontend/components/Profile/OfflineData.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 152-156
+frontend/test/e2e/attachment-previews.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 430
+frontend/composables/use-confirm.ts
+  s_91bfe92a3972d8::t_fc027e1f74b2af 1-16,18,20,22-23,27-28,30-39,43-50
+frontend/test/e2e/profile-session.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 80
+frontend/components/Template/Card.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 26-30
+frontend/pages/collection/index/notifiers.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 103-107
+frontend/pages/collection/index/invites.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 137-141
+frontend/test/e2e/garage-ownership-costs.browser.spec.ts
+  s_91bfe92a3972d8::t_ea4e4548a17bc7 163
+frontend/test/e2e/shared-components.browser.spec.ts
+  s_91bfe92a3972d8::t_3dde619b7876ce 1-38,44-110,112-115,117-157,162-178,181-209,211-227
+  s_91bfe92a3972d8::t_65dbebc8291f6b 179-180,210
+  s_91bfe92a3972d8::t_90e8f03c76eb8b 39-43,111,116,158-161
+frontend/pages/collection/index/entity-types.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 209-213,241-245
+frontend/pages/location/[id]/index/edit.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 286-290
+frontend/pages/label-templates/queue.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 58-62
+frontend/components/Profile/WorkloadIdentity.vue
+  s_91bfe92a3972d8::t_a6bb29152db9d2 214-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a77d9304c4a992598c20754b3da98cb73396257",
+  "prompts": {},
+  "sessions": {
+    "s_91bfe92a3972d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2175b5a3-1440-4989-9c3f-b5aad2be7306",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
