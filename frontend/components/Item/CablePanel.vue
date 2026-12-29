@@ -156,6 +156,10 @@
       syncing.value = false;
     }
   }
+  // By item, because a tip in the draft can already hold another item than the saved one.
+  const tipNames = computed(
+    () => new Map(saved.value?.profile.configurations.flatMap(c => c.tips.map(tip => [tip.itemId, tip.snapshot])))
+  );
   let draftRevision = 0;
   function edit() {
     if (stale.value || syncing.value) return;
@@ -508,7 +512,7 @@
                   v-model="tip.itemId"
                   :item-id="item.id"
                   label="Component"
-                  :snapshot="tip.snapshot"
+                  :snapshot="tipNames.get(tip.itemId) ?? ''"
                   required
                 />
               </div>

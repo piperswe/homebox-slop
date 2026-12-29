@@ -343,7 +343,7 @@
                 v-model="draft.testerId"
                 :item-id="item.id"
                 label="Tester item"
-                :snapshot="draft.tester"
+                snapshot=""
                 :required="false"
               />
               <label class="cable-label"

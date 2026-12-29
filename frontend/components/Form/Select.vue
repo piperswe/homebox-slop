@@ -34,13 +34,14 @@
   const message = ref("");
 
   const index = computed(() => optionIndex(props.options, props.modelValue));
-  const key = computed(() => optionKey(props.options[index.value]?.value ?? props.modelValue));
+  // Of the option shown, which for an absent value can be an explicit null.
+  const key = computed(() => optionKey(index.value < 0 ? props.modelValue : props.options[index.value]!.value));
   const missing = computed(() => index.value < 0 || isBlank(props.modelValue));
   const groups = computed(() => {
-    const result: { label?: string; options: typeof props.options }[] = [];
+    const result: { label?: string; options: (typeof props.options)[number][] }[] = [];
     for (const option of props.options) {
       const last = result.at(-1);
-      if (last && last.label === option.group) last.options = [...last.options, option];
+      if (last && last.label === option.group) last.options.push(option);
       else result.push({ label: option.group, options: [option] });
     }
     return result;

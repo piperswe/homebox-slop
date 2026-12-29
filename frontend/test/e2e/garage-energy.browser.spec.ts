@@ -185,10 +185,11 @@ test("an energy edit stays open while a replacement odometer reading is recorded
   const readingResponse = await recorded;
   expect(readingResponse.ok()).toBeTruthy();
   const { id: laterReading } = await readingResponse.json();
-  await expect.poll(() => offered(reading)).toContain(laterReading);
+  await expect.poll(async () => (await offered(reading, "label")).join("\n")).toContain("1010 mi");
   await expect(timestamp).toHaveValue("2024-03-01T13:00");
   await expect(quantity).toHaveValue("5");
   await choose(reading, laterReading);
+  await expect(reading).toContainText("1010 mi");
   const saved = page.waitForResponse(
     response => response.request().method() === "PUT" && new URL(response.url()).pathname === `${api}/energy/${eventId}`
   );

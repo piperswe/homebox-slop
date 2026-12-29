@@ -157,7 +157,14 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await expect(form.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await form.getByLabel("Date", { exact: true }).fill("2025-09-01");
   await form.getByLabel("Amount (USD)", { exact: true }).fill("25000");
+  // The review is required of the form itself, not only by its Save button.
+  const unmet = () =>
+    form.evaluate((form: HTMLFormElement) =>
+      [...form.elements].filter(e => !(e as HTMLInputElement).validity.valid).map(e => (e as HTMLInputElement).name)
+    );
+  expect(await unmet()).toEqual(["review-sale"]);
   await form.getByLabel("I reviewed the outstanding work and retained parts.").check();
+  expect(await unmet()).toEqual([]);
   await form.getByRole("button", { name: "Save", exact: true }).click();
   const partsReview = page.getByRole("alertdialog");
   await expect(partsReview.getByText(/Retained original carburetor/)).toBeVisible();

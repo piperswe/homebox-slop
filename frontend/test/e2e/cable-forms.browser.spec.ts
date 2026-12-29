@@ -45,7 +45,7 @@ const stored = async (page: Page, id: string) =>
   (await (await page.request.get(`/api/v1/entities/${id}/cable-profile`)).json()).profile;
 
 /** A profile in which every enum field holds a value whose stored form is not fit to show. */
-async function detailedCable(page: Page) {
+async function detailedCable(page: Page, reserved = true) {
   const [cable, tip] = [await item(page, "Bench cable"), await item(page, "Magnetic tip")];
   // The server lists records by ID.
   const [a, b, c, magnetic, power, data] = Array.from({ length: 6 }, uuid).sort() as [
@@ -67,7 +67,7 @@ async function detailedCable(page: Page) {
     shielding: "unknown",
     jacket: "Braided nylon",
     environmentRating: "",
-    reserved: true,
+    reserved,
     endpoints: [
       { ...end, id: a, label: "A", connector: "usb.c", role: "power_input", termination: "plug" },
       { ...end, id: b, label: "B", connector: "usb.c", role: "unknown", termination: "tip_interface" },
@@ -383,6 +383,87 @@ test("choosing the current option again changes nothing", async ({ page }) => {
   await expect(text(path, "Converter details")).toHaveCount(0);
 });
 
+test("choosing the none option again keeps what a new measurement already has", async ({ page }) => {
+  await owner(page);
+  const { cable } = await detailedCable(page);
+  await page.goto(`/item/${cable}?tab=testing`);
+  await page.getByRole("button", { name: "Record cable test" }).click();
+  const first = page.getByRole("group", { name: "Measurement 1", exact: true });
+  await choose(field(first, "Tested endpoint"), { label: "C" });
+  await choose(field(first, "Installed configuration"), { label: "Magnetic" });
+  // A new measurement has no path yet, which is shown as this option.
+  await choose(field(first, "Tested path"), { label: "Whole item or endpoint" });
+  await expect(field(first, "Tested endpoint")).toHaveText("C");
+  await expect(field(first, "Installed configuration")).toHaveText("Magnetic");
+});
+
+test("a component keeps its own name when its picker is shown again", async ({ page }) => {
+  await owner(page);
+  const { cable } = await detailedCable(page);
+  const spare = await item(page, "Spare tip");
+  const editor = await openEditor(page, cable);
+  await choose(field(editor.getByRole("group", { name: "Endpoint C", exact: true }), "Termination"), "tip_interface");
+  const magnetic = editor.getByRole("group", { name: "Configuration Magnetic", exact: true });
+  await expect(field(magnetic, "Component")).toHaveText("Magnetic tip");
+  await magnetic.getByRole("searchbox", { name: "Search Component" }).fill("Spare");
+  await choose(field(magnetic, "Component"), spare);
+  await choose(field(magnetic, "Tip interface"), { label: "C" });
+  await expect(field(magnetic, "Component")).toHaveText("Spare tip");
+
+  await page.goto(`/item/${cable}?tab=testing`);
+  await page.getByRole("button", { name: "Record cable test" }).click();
+  await text(page, "Tester model and firmware").fill("FNIRSI 1.2");
+  await page.getByRole("searchbox", { name: "Search Tester item" }).fill("Spare");
+  await choose(field(page, "Tester item"), spare);
+  await text(page, "Setup, target and orientation").fill("Bench");
+  const first = page.getByRole("group", { name: "Measurement 1", exact: true });
+  await choose(field(first, "Property"), "usb.rate");
+  await choose(field(first, "Tested endpoint"), { label: "C" });
+  await choose(field(first, "Installed configuration"), { label: "Magnetic" });
+  await page.getByRole("button", { name: "Preview test" }).click();
+  await expect(page.getByRole("heading", { name: "Preview after submission" })).toBeVisible();
+  await page.getByRole("button", { name: "Revise" }).click();
+  await expect(field(page, "Tester item")).toHaveText("Spare tip");
+});
+
+test("new cables without an asset number are told apart by unit, not by ID", async ({ page }) => {
+  await owner(page);
+  const lot = await item(page, "Patch lead");
+  // As from a server that does not number assets automatically.
+  await page.route("**/cable-batches", async route => {
+    const response = await route.fetch();
+    const plan = await response.json();
+    // The preview goes back to the server unchanged when it is confirmed.
+    if (route.request().postDataJSON().confirm) for (const row of plan.rows) row.asset = 0;
+    await route.fulfill({ response, json: plan });
+  });
+  await page.goto(`/item/${lot}?tab=equipment`);
+  await page.getByText("Batch creation and lot conversion").click();
+  await page.getByRole("button", { name: "Prepare units" }).click();
+  await page.getByRole("button", { name: "Preview batch" }).click();
+  await page.getByRole("button", { name: "Confirm batch" }).click();
+  await expect(page.getByRole("link", { name: "Patch lead · Unit 2" })).toBeVisible();
+  await expect(page.locator("[data-cable]")).not.toContainText(raw);
+});
+
+test("a search in a location that no longer exists does not show its ID", async ({ page }) => {
+  await owner(page);
+  await page.goto("/cables");
+  await page.getByRole("button", { name: "Search cables" }).click();
+  await page.waitForURL(url => url.searchParams.has("filters"));
+  const url = new URL(page.url());
+  const missing = uuid();
+  const filters = { ...JSON.parse(url.searchParams.get("filters")!), locationId: missing, subtree: false };
+  url.searchParams.set("filters", JSON.stringify(filters));
+  const search = page.waitForRequest(r => r.method() === "POST" && (r.postData() ?? "").includes(missing));
+  await page.goto(url.toString());
+  await search;
+  await expect(page.getByText("Location · (unavailable)")).toBeVisible();
+  await page.getByText("Endpoint details, location and ranking").click();
+  await page.getByRole("button", { name: "Clear location (unavailable)" }).click();
+  await expect(page.getByText("Location · (unavailable)")).toHaveCount(0);
+});
+
 for (const width of [1440, 390]) {
   test(`labels sit directly at their controls at ${width}px`, async ({ page }) => {
     await owner(page);
@@ -442,7 +523,7 @@ for (const width of [1440, 390]) {
 
 test("a saved port shows names, and connections name their connectors", async ({ page }) => {
   await owner(page);
-  const { cable } = await detailedCable(page);
+  const { cable, a } = await detailedCable(page, false);
   const dock = await item(page, "Dock");
   await page.goto(`/item/${dock}?tab=equipment`);
   const panel = page.locator("[data-cable]");
@@ -478,5 +559,23 @@ test("a saved port shows names, and connections name their connectors", async ({
   await panel.getByRole("button", { name: "Save port" }).click();
   await expect(field(panel, "Port role")).toHaveCount(0);
   expect((await connections()).ports[0].claims ?? []).toEqual([]);
-  expect(cable).toBeTruthy();
+
+  await panel.getByRole("button", { name: "Connect cable", exact: true }).click();
+  await panel.getByRole("searchbox", { name: "Search Cable item" }).fill("Bench");
+  await choose(field(panel, "Cable item"), cable);
+  expect(await offered(field(panel, "Connected endpoint"), "label")).toEqual([
+    "Choose end",
+    "A · USB Type-C",
+    "B · USB Type-C",
+    "C · 8P8C",
+  ]);
+  await choose(field(panel, "Connected endpoint"), a);
+  await choose(field(panel, "Installed configuration"), { label: "Magnetic" });
+  await panel.getByRole("button", { name: "Record connection" }).click();
+  const connection = "Bench cable · A (USB Type-C) ↔ Dock · Rear (USB Type-C)";
+  await expect(panel.getByText(connection)).toBeVisible();
+  await expect(panel).not.toContainText(raw);
+  await panel.getByRole("button", { name: "Disconnect", exact: true }).click();
+  await expect(panel.getByText(/^Disconnected/)).toBeVisible();
+  await expect(panel.getByText(connection)).toBeVisible();
 });

@@ -111,7 +111,7 @@
     <div v-if="completed" role="status">
       <p>Saved {{ completed.rows.length }} individual cables.</p>
       <NuxtLink v-for="(row, i) in completed.rows" :key="row.id" class="block underline" :to="cableDestination(row.id)"
-        >{{ units[i]?.name }} · {{ row.asset || row.id }}</NuxtLink
+        >{{ units[i]?.name }} · {{ row.asset || `Unit ${i + 1}` }}</NuxtLink
       >
     </div>
     <form v-else class="space-y-3" @submit.prevent="submit">

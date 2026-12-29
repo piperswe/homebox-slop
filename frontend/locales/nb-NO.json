@@ -1427,7 +1427,8 @@
       "unavailable_connector": "Utilgjengelig kontakt · {key}",
       "custom_connector": "Finner du ikke kontakten?",
       "custom_connector_help": "Eiere av samlingen kan legge til en kontakt som alle i samlingen deretter kan velge. Dette endrer ikke kabelen.",
-      "other_value": "Annen verdi"
+      "other_value": "Annen verdi",
+      "unavailable_location": "(utilgjengelig)"
     },
     "values": {
       "cable": "Kabel",

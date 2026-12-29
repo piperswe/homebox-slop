@@ -14,6 +14,7 @@
   import { downloadCableCSV } from "~/lib/cable-transfer";
   import { emptyQuery, parseCableQuery, requirement, type CableQueryWarning } from "~/lib/cable-search";
   import { useFlatLocations } from "~/composables/use-location-helpers";
+  import { useLocationStore } from "~~/stores/locations";
   import LocationSelector from "~/components/Location/Selector.vue";
   import CableSelection from "~/components/Item/CableSelection.vue";
   import CableConnectorPicker from "~/components/Item/CableConnectorPicker.vue";
@@ -42,6 +43,16 @@
   });
   const query = ref(emptyQuery());
   const locations = useFlatLocations();
+  const locationStore = useLocationStore();
+  /** The location of a search made elsewhere or earlier, which may since be archived or deleted. */
+  const locationName = computed(() => {
+    const id = query.value.locationId;
+    return (
+      locations.value.find(l => l.id === id)?.treeString ??
+      locationStore.locationsWithArchived.find(l => l.id === id)?.name ??
+      (locationStore.tree ? t("cables.ui.unavailable_location") : "…")
+    );
+  });
   const location = ref<EntitySummary | null>(null);
   const phrase = ref("");
   const warnings = ref<CableQueryWarning[]>([]);
@@ -242,7 +253,7 @@
         <p v-if="query.locationId" class="text-sm">
           {{
             $t(query.subtree ? "cables.ui.with_subtree" : "cables.ui.with_location", {
-              name: locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId,
+              name: locationName,
             })
           }}
         </p>
@@ -418,7 +429,7 @@
               >
                 {{
                   $t("cables.ui.clear_location", {
-                    name: locations.find(l => l.id === query.locationId)?.treeString ?? query.locationId,
+                    name: locationName,
                   })
                 }}
               </Button>
