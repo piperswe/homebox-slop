@@ -302,6 +302,8 @@ test("a list opens at its field on a phone, also after a link to another section
     await page.keyboard.press("Enter");
     const list = page.getByRole("listbox");
     await expect(list.getByRole("option")).toHaveCount(3);
+    // A style element is what makes WebKit scroll back to the linked section.
+    await expect(list.locator("style")).toHaveCount(0);
     // The list touches its field, below or above it.
     await expect
       .poll(async () => {
