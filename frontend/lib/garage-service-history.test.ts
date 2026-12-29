@@ -542,4 +542,11 @@ describe("serviceHistoryStats", () => {
     const vague = [priced(1, "2024-01-01", { dateTo: "2024-12-31", precision: "year" }), priced(2, undefined)];
     expect(stats({ log: two, historical: vague })).toMatchObject({ total: 430, average: null });
   });
+
+  test("the order of the records does not change the sums", () => {
+    const costs = [10.2, 21.9, 1.3, 6.9];
+    const log = costs.map((cost, index) => paid(String(index), `2025-0${index + 1}-01`, cost));
+    const newestLast = costs.map((cost, index) => paid(String(index), `2025-0${4 - index}-01`, cost));
+    for (const rows of [log, newestLast]) expect(stats({ log: rows })).toMatchObject({ total: 40.3, average: 10.075 });
+  });
 });

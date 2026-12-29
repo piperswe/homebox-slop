@@ -144,16 +144,16 @@
     const visits = new Set(log.log.map(entry => entry.serviceVisitId));
     const unlike = rows.value.filter(row => !agrees(row) || (row.visitId && !visits.has(row.visitId)));
     // The log does not have the work of a booking, so older bookings are read again even if they look the same.
-    if (followed !== log && (missing || unlike.length || readAt < log.startedAt)) {
+    if (followed !== log && (missing || readAt < log.startedAt)) {
       followed = log;
       void load();
       return;
     }
-    if (missing && nextCursor.value) {
+    if (missing && nextCursor.value && !loadFailed.value) {
       void load(nextCursor.value);
       return;
     }
-    // These were read after the log, so the log is the older one.
+    // The log may be the older one. If not, the new one is newer than these, and they are read again.
     const newer = unlike.map(row => `${row.id}/${row.revision}`).filter(revision => !relogged.has(revision));
     if (newer.length) {
       newer.forEach(revision => relogged.add(revision));
@@ -203,7 +203,7 @@
     } finally {
       if (!controller.signal.aborted) {
         loading.value = false;
-        if (!loadFailed.value) followLog();
+        followLog();
       }
     }
   }

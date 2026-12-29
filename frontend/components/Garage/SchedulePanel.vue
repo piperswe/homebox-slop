@@ -190,7 +190,9 @@
   }
   watch([ruleDraft, rulePlanId], clearPreview, { deep: true, flush: "sync" });
   const finishedCursor = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+  let editor = 0;
   function closeEditors() {
+    editor++;
     planDraft.value = undefined;
     clone.value = undefined;
     ruleDraft.value = undefined;
@@ -465,8 +467,10 @@
   async function saved<T>(
     action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>
   ) {
+    const opened = editor;
     return run(action, async () => {
-      closeEditors();
+      // Another editor can have been opened while this one was saving.
+      if (opened === editor) closeEditors();
       emit("changed");
       await load();
     });

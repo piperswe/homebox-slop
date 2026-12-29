@@ -6,6 +6,7 @@ import type {
   ServiceVisit,
 } from "./api/types/data-contracts";
 import { toDateOnlyString } from "./datelib/dateOnly";
+import { GARAGE_MAX_CURRENCY_EXPONENT } from "./garage-ownership";
 import { FINISHED_SERVICE_HISTORY_CURSOR } from "./garage-service";
 import { dateOrEmpty } from "./overview/dates";
 import { maintenanceUrgency } from "./overview/maintenance";
@@ -336,9 +337,13 @@ function knownSpend(
   return { amount: totalMinor / 10 ** currencyExponent, month: month === dateTo?.slice(0, 7) ? month : "" };
 }
 
+/** Garage amounts have at most this many decimals. */
+const SUM_UNITS = 10 ** GARAGE_MAX_CURRENCY_EXPONENT;
+
 export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: string, today: string) {
   const spend = records.flatMap(record => knownSpend(record, currency, today) ?? []);
-  const sum = (rows: typeof spend) => rows.reduce((total, row) => total + row.amount, 0);
+  // Whole units, because the order of the records must not change how a sum is rounded.
+  const sum = (rows: typeof spend) => rows.reduce((total, row) => total + Math.round(row.amount * SUM_UNITS), 0);
   const dated = spend.filter(row => row.month);
   const months = new Set(dated.map(row => row.month)).size;
   const evidence = records.filter(record => record.kind === "evidence").length;
@@ -348,7 +353,7 @@ export function serviceHistoryStats(records: ServiceHistoryRecord[], currency: s
     evidence,
     /** Records with a cost that counts. The rest are unknown, estimates, or paid by others. */
     priced: spend.length,
-    total: spend.length ? sum(spend) : null,
-    average: months >= MIN_AVERAGE_MONTHS ? sum(dated) / months : null,
+    total: spend.length ? sum(spend) / SUM_UNITS : null,
+    average: months >= MIN_AVERAGE_MONTHS ? sum(dated) / (SUM_UNITS * months) : null,
   };
 }

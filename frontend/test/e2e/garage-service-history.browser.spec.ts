@@ -366,21 +366,25 @@ test("keeps a form that is saving, and lists its record", async ({ page, request
   await expect(details).toBeEnabled();
 });
 
-test("shows known costs in the right currency although the history cannot be read", async ({ page, request }) => {
-  const car = await vehicle(request);
-  await car.send("put", "/api/v1/groups", {
-    name: car.group.name,
-    currency: "iqd",
-    garage: { enabled: true, timeZone: "UTC" },
+for (const [currency, shown] of [
+  ["iqd", /IQD\s0\.125/],
+  ["slsh", /0\.13 SLSH/],
+] as const)
+  test(`shows known costs in ${currency} although the history cannot be read`, async ({ page, request }) => {
+    const car = await vehicle(request);
+    await car.send("put", "/api/v1/groups", {
+      name: car.group.name,
+      currency,
+      garage: { enabled: true, timeZone: "UTC" },
+    });
+    await car.task({ name: "Known cost", completedDate: "2024-01-01", cost: "0.125" });
+    await page.route(
+      url => url.pathname === `${car.root}/service-history` && url.searchParams.has("limit"),
+      route => route.fulfill({ status: 503, json: { error: "Test unavailable" } })
+    );
+    await open(page, car);
+    await expect(rowOf(page, "Known cost")).toContainText(shown);
   });
-  await car.task({ name: "Known cost", completedDate: "2024-01-01", cost: "0.125" });
-  await page.route(
-    url => url.pathname === `${car.root}/service-history` && url.searchParams.has("limit"),
-    route => route.fulfill({ status: 503, json: { error: "Test unavailable" } })
-  );
-  await open(page, car);
-  await expect(rowOf(page, "Known cost")).toContainText(/IQD\s0\.125/);
-});
 
 test("shows totals with the digits of the collection's currency", async ({ page, request }) => {
   const car = await vehicle(request);
@@ -522,6 +526,21 @@ test("reads more than a page of each kind in order, and recovers from a failed p
   await expect(rowsOf(page)).toHaveCount(212);
 });
 
+test("does not claim that there is no work when the evidence cannot be read", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await car.evidence({ title: "Unread evidence", precision: "unknown" });
+  await page.route(
+    url => url.pathname === `${car.root}/service-history` && !url.searchParams.get("historicalCursor"),
+    route =>
+      new URL(route.request().url()).searchParams.has("limit")
+        ? route.fulfill({ status: 503, json: { error: "Test unavailable" } })
+        : route.continue()
+  );
+  await open(page, car);
+  await expect(page.getByRole("alert").filter({ hasText: "history and its totals are incomplete" })).toBeVisible();
+  await expect(historyOf(page)).not.toContainText("No completed work yet.");
+});
+
 test("keeps the history readable when its record metadata or the schedule is unavailable", async ({
   page,
   request,
@@ -648,6 +667,33 @@ test("still finds recommendations for an archived vehicle, which cannot be chang
   await expect(page.getByRole("menuitem", { name: "Add plan", exact: true })).toHaveAttribute("aria-disabled", "true");
   await page.getByRole("menuitem", { name: "Find recommendations", exact: true }).click();
   await expect(page.getByTestId("garage-catalog")).toBeFocused();
+});
+
+test("keeps a plan that is started while another one is saved", async ({ page, request }) => {
+  const car = await vehicle(request);
+  await open(page, car);
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    url => url.pathname === `${car.root}/schedules`,
+    async route => {
+      if (route.request().method() !== "POST") return route.continue();
+      const response = await route.fetch();
+      await release.promise;
+      await route.fulfill({ response });
+    }
+  );
+  const setup = page.getByTestId("service-setup");
+  await addService(page, "Add plan");
+  await setup.getByLabel("Name", { exact: true }).fill("First plan");
+  const sent = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/schedules"));
+  await setup.getByRole("button", { name: "Save", exact: true }).click();
+  await sent;
+  await addService(page, "Add plan");
+  await expect(setup.getByLabel("Name", { exact: true })).toHaveValue("");
+  await setup.getByLabel("Name", { exact: true }).fill("Second plan");
+  release.resolve();
+  await expect(setup.getByText("First plan", { exact: true })).toBeVisible();
+  await expect(setup.getByLabel("Name", { exact: true })).toHaveValue("Second plan");
 });
 
 test("asks which plan a new rule is for, and drops the other plan's preview", async ({ page, request }) => {
@@ -853,6 +899,37 @@ test.describe("bookings", () => {
     await expect(bookings.getByText("After the log", { exact: true })).toBeVisible();
     await expect(bookings.getByRole("button", { name: "Reschedule" })).toHaveCount(1);
     await expect(upcomingOf(page).getByText("After the log", { exact: true })).toHaveCount(1);
+  });
+
+  test("shows a booking that is newer than the log although the bookings cannot be read twice", async ({
+    page,
+    request,
+  }) => {
+    const { car, booking } = await booked(request);
+    await car.post(`/appointments/${booking.id}/cancel`, { expectedRevision: booking.revision });
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      url => url.pathname === `${car.root}/schedules`,
+      async route => {
+        await release.promise;
+        await route.continue();
+      }
+    );
+    let reads = 0;
+    await page.route(isBookings(car.root), route =>
+      reads++ ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.continue()
+    );
+    await open(page, car);
+    await expect(historyOf(page).getByText("No completed work yet.")).toBeVisible();
+    const { statuses } = await car.read(`${car.root}/schedules`);
+    await car.post("/appointments", {
+      name: "Read once",
+      scheduledDate: "2098-03-01",
+      expectedRevision: 0,
+      targets: [statuses[0].occurrence],
+    });
+    release.resolve();
+    await expect(upcomingOf(page).getByText("Read once", { exact: true })).toHaveCount(1);
   });
 
   test("lists a saved visit although its form was left while saving", async ({ page, request }) => {
