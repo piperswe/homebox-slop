@@ -569,3 +569,8 @@ func (r *TagRepository) DeleteByGroup(ctx context.Context, gid, id uuid.UUID) er
 
 	return nil
 }
+
+// DecisionTags avoids counting items or fetching an unbounded hierarchy.
+func (r *TagRepository) DecisionTags(ctx context.Context, gid uuid.UUID, limit int) ([]TagSummary, error) {
+	return mapTagsOut(r.db.Tag.Query().Where(tag.HasGroupWith(group.ID(gid))).Order(ent.Asc(tag.FieldName), ent.Asc(tag.FieldID)).Limit(limit).WithParent().All(ctx))
+}

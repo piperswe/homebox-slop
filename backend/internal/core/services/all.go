@@ -157,6 +157,9 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 		opt(options)
 	}
 
+	if options.captureLimits == nil {
+		options.captureLimits = embed.NewInferenceLimits(2)
+	}
 	userSvc := &UserService{repos: repos, mailer: options.mailer}
 	currencyRegistry := currencies.NewCurrencyService(options.currencies)
 	return &AllServices{

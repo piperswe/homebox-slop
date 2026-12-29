@@ -226,3 +226,47 @@ func groundedPhotoJobs(gid uuid.UUID, rows []*ent.Entity) ([]groundedPhotoJob, e
 func fmtIndexTooLarge() error {
 	return search.ErrGroundedIndexTooLarge
 }
+
+// DecisionPhotos checks item ownership even for text-only requests. For vision
+// it uses the same eligible attachments, ordering and fallback as grounded search.
+func (r *EntityRepository) DecisionPhotos(ctx context.Context, gid, id uuid.UUID, vision bool) ([][]byte, error) {
+	q := r.db.Entity.Query().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(false)))
+	if vision {
+		q.WithAttachments(func(aq *ent.AttachmentQuery) {
+			aq.Where(attachment.TypeEQ(attachment.TypePhoto)).Order(ent.Desc("primary"), ent.Asc("id")).WithThumbnail(WithThumbnailRelationships)
+		})
+	}
+	row, err := q.Only(ctx)
+	if err != nil || !vision {
+		return nil, err
+	}
+	jobs, err := groundedPhotoJobs(gid, []*ent.Entity{row})
+	if err != nil || len(jobs) == 0 {
+		return nil, err
+	}
+	bucket, err := blob.OpenBucket(ctx, r.attachments.GetConnString())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = bucket.Close() }()
+	var photos [][]byte
+	for _, job := range jobs {
+		raw, err := readSearchPhoto(ctx, job.paths, func(path string) ([]byte, error) {
+			reader, err := bucket.NewReader(ctx, r.attachments.GetFullPath(path), nil)
+			if err != nil {
+				return nil, err
+			}
+			defer func() { _ = reader.Close() }()
+			return io.ReadAll(io.LimitReader(reader, embed.MaxImageBytes+1))
+		})
+		if err != nil {
+			return nil, err
+		}
+		photo, err := embed.DecisionPhoto(raw)
+		if err != nil {
+			return nil, err
+		}
+		photos = append(photos, photo)
+	}
+	return photos, nil
+}
