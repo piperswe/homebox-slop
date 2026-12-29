@@ -11,8 +11,10 @@
   const emit = defineEmits<{ set: [field: string, value: string, reason: string, done: () => void] }>();
   const { t, te } = useI18n();
   const field = ref("vision");
-  const value = ref("");
+  const value = ref<string | number>("");
   const reason = ref("");
+  // A number box hands back a number, and 0 is a value like any other.
+  const blank = computed(() => String(value.value ?? "").trim() === "");
   // This form's own count of dollar boxes showing something that is not an amount.
   // It also keeps such a box from blocking the page's Save draft.
   const badAmounts = ref(0);
@@ -94,7 +96,7 @@
       <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
         <Button
           variant="outline"
-          :disabled="busy || dirty || !reason.trim() || !value || badAmounts > 0"
+          :disabled="busy || dirty || !reason.trim() || blank || badAmounts > 0"
           @click="send(String(value))"
           >{{ t("ai.override") }}</Button
         >
