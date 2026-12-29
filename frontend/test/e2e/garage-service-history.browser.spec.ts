@@ -460,6 +460,16 @@ test("does not move a button away while the work to link is read again", async (
   await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
   await expect(upcoming.getByRole("button", { name: "Load older service records" })).toBeEnabled();
   await expectHeldButton(page, car, "service-history");
+
+  // Before the first answer the list says that it is loading.
+  const held = await holdAnswers(page, car, "service-history");
+  await page.reload();
+  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  const work = upcoming.getByRole("combobox", { name: "Qualifying service line" });
+  await expect(work).toHaveText(/^Loading/);
+  held.release();
+  await expect(work).toHaveText("Select completed work");
 });
 
 for (const [currency, shown] of [

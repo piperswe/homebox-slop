@@ -255,6 +255,7 @@
     operations.value = [];
     roles.value = [];
     history.value = undefined;
+    moreWork.value = false;
     historyLoading.value = false;
     historyError.value = false;
     busy.value = false;
@@ -1072,7 +1073,11 @@
             v-model="lineId"
             required
             :options="[
-              { value: '', label: t('garage.schedules.select_work'), disabled: true },
+              {
+                value: '',
+                label: t(loading && !history ? 'service_log.loading' : 'garage.schedules.select_work'),
+                disabled: true,
+              },
               ...candidateLines.map(line => ({ value: line.id, label: line.label })),
             ]"
           />
