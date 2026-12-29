@@ -53,7 +53,8 @@ export function useItemSearch(client: UserClient, opts?: SearchOptions) {
       );
 
       if (scope && (scope.signal.aborted || !scope.current())) return false;
-      if (error || !data) {
+      // A proxy's login page or a broken answer is not an empty inventory.
+      if (error || data?.items === undefined) {
         console.error("useItemSearch.search error:", error);
         return false;
       }

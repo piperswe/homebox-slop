@@ -28,9 +28,16 @@ export function unwrap<T>(response: { data: T; error?: unknown }): T {
  * onPageRefresh for data held in a ref; see createDataRefresh. `pending` is that
  * of the useAsyncData that otherwise fills the ref.
  */
-export function onDataRefresh<T>(target: Ref<T>, pending: Ref<boolean>, load: () => Promise<T>, key?: () => unknown) {
+export function onDataRefresh<T>(
+  target: Ref<T>,
+  pending: Ref<boolean>,
+  load: (current: () => boolean) => Promise<T>,
+  key?: () => unknown
+) {
   const settled = () => until(pending).toBe(false);
-  const { handler, dispose } = createDataRefresh(target, load, key, settled);
+  let ownLoads = 0;
+  watch(pending, started => started && ownLoads++, { flush: "sync" });
+  const { handler, dispose } = createDataRefresh(target, load, key, settled, () => ownLoads);
   onPageRefresh(handler);
   onScopeDispose(dispose);
   return handler;

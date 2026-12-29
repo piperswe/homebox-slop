@@ -121,4 +121,31 @@ describe("createDataRefresh beside the page's own load", () => {
     await pull;
     expect(target.value).toBe("newer");
   });
+
+  it.each(["an answer", "a failure"])("drops %s to a request that is older than that load", async outcome => {
+    const target = { value: undefined as string | undefined };
+    let ownLoads = 0;
+    const response = Promise.withResolvers<string>();
+    let counts: (() => boolean) | undefined;
+    const load = vi.fn((current: () => boolean) => {
+      counts = current;
+      return response.promise;
+    });
+    const pull = createDataRefresh(
+      target,
+      load,
+      () => null,
+      async () => {},
+      () => ownLoads
+    ).handler();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+    expect(counts!()).toBe(true);
+
+    ownLoads++; // "Try again", which is refused and leaves the data as it was
+    expect(counts!()).toBe(false);
+    if (outcome === "an answer") response.resolve("older");
+    else response.reject(new Error("older"));
+    await pull;
+    expect(target.value).toBeUndefined();
+  });
 });

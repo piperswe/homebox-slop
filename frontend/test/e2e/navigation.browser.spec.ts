@@ -703,6 +703,91 @@ test.describe("a record on screen that is loaded again", () => {
   }
 });
 
+test.describe("a pull that is overtaken by trying again", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const contents = (url: URL) =>
+    url.pathname === "/api/v1/entities" && (url.searchParams.has("tags") || url.searchParams.has("parentIds"));
+
+  test("does not put its older answer over the newer one", async ({ page }) => {
+    for (const [path, record, name] of await keeper(page)) {
+      const detail = (url: URL) => new RegExp(`^/api/v1/(entities|tags)/${path.split("/").pop()}$`).test(url.pathname);
+      const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+      const pull = async () => {
+        await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+        const asked = page.waitForRequest(request => detail(new URL(request.url())));
+        await pullToRefresh(page);
+        await asked;
+      };
+      await page.goto(path);
+      await expect(title(page, name)).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.route(detail, refuse(403));
+      await pull();
+      await expect(alert).toBeVisible();
+
+      // Pulled again, answered slowly, and deleted by the time of the newer request.
+      await page.unroute(detail);
+      const release = Promise.withResolvers<void>();
+      const answered = Promise.withResolvers<void>();
+      const held = Promise.withResolvers<void>();
+      await page.route(detail, async route => {
+        const response = await route.fetch();
+        held.resolve();
+        await release.promise;
+        await route.fulfill({ response }).catch(() => undefined);
+        answered.resolve();
+      });
+      await pull();
+      await held.promise;
+      // The newer route goes first.
+      await page.route(detail, refuse(404));
+      await alert.getByRole("button", { name: "Try again" }).click();
+      const missing = title(page, `${record === "tag" ? "Tag" : "Location"} not found`);
+      await expect(missing).toBeVisible();
+      release.resolve();
+      await answered.promise;
+      await page.waitForTimeout(500);
+      await expect(missing).toBeVisible();
+      await expect(title(page, name)).toHaveCount(0);
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+
+  test("does not hide contents that have been loaded since", async ({ page }) => {
+    for (const [path, record, name] of await keeper(page)) {
+      const detail = (url: URL) => new RegExp(`^/api/v1/(entities|tags)/${path.split("/").pop()}$`).test(url.pathname);
+      await page.goto(path);
+      await expect(title(page, name)).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const release = Promise.withResolvers<void>();
+      const answered = Promise.withResolvers<void>();
+      const held = Promise.withResolvers<void>();
+      await page.route(detail, refuse(403));
+      await page.route(contents, async route => {
+        held.resolve();
+        await release.promise;
+        await refuse(500)(route);
+        answered.resolve();
+      });
+      await pullToRefresh(page);
+      await held.promise;
+      const alert = page.getByRole("alert").filter({ hasText: `Failed to load ${record}` });
+      await expect(alert).toBeVisible();
+      await page.unroute(detail);
+      await page.route(contents, route => route.continue());
+      await alert.getByRole("button", { name: "Try again" }).click();
+      await expect(title(page, name)).toBeVisible();
+      const item = page.getByRole("main").getByText("Cordless drill").first();
+      await expect(item).toBeVisible();
+      release.resolve();
+      await answered.promise;
+      await page.waitForTimeout(500);
+      await expect(item).toBeVisible();
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
+});
+
 test.describe("a collection that changes under the page", () => {
   /** An owner of two collections, with the first one selected. */
   async function twoCollections(page: Page) {
@@ -1067,25 +1152,32 @@ test("Maintenance entries cannot be started before the collection is known", asy
   await expect(page.getByRole("dialog").getByRole("combobox", { name: "Item" })).toBeVisible();
 });
 
-test("Maintenance says when its items could not be loaded, and loads them again", async ({ page }) => {
-  await signIn(page);
-  await page.goto("/maintenance");
-  const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
-  await expect(create).toBeEnabled();
-  await expect.poll(() => activeCollection(page)).toBeTruthy();
-  await page.waitForLoadState("networkidle");
-  const items = (url: URL) => url.pathname === "/api/v1/entities";
-  await page.route(items, refuse(500));
-  await create.click();
-  const dialog = page.getByRole("dialog", { name: "New Entry" });
-  const alert = dialog.getByRole("alert").filter({ hasText: "Failed to load items" });
-  await expect(alert).toBeVisible();
-  await page.unroute(items);
-  await alert.getByRole("button", { name: "Try again" }).click();
-  await expect(alert).toHaveCount(0);
-  await dialog.getByRole("combobox", { name: "Item" }).click();
-  await expect(page.getByRole("option", { name: /Cordless drill/ })).toBeVisible();
-});
+for (const [how, answer] of [
+  ["were refused", refuse(500)],
+  [
+    "came back as a login page",
+    (route: Route) => route.fulfill({ contentType: "text/html", body: "<h1>Log in</h1>" }).catch(() => undefined),
+  ],
+] as const)
+  test(`Maintenance says when its items ${how}, and loads them again`, async ({ page }) => {
+    await signIn(page);
+    await page.goto("/maintenance");
+    const create = page.getByRole("main").getByRole("button", { name: "Create", exact: true });
+    await expect(create).toBeEnabled();
+    await expect.poll(() => activeCollection(page)).toBeTruthy();
+    await page.waitForLoadState("networkidle");
+    const items = (url: URL) => url.pathname === "/api/v1/entities";
+    await page.route(items, answer);
+    await create.click();
+    const dialog = page.getByRole("dialog", { name: "New Entry" });
+    const alert = dialog.getByRole("alert").filter({ hasText: "Failed to load items" });
+    await expect(alert).toBeVisible();
+    await page.unroute(items);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(alert).toHaveCount(0);
+    await dialog.getByRole("combobox", { name: "Item" }).click();
+    await expect(page.getByRole("option", { name: /Cordless drill/ })).toBeVisible();
+  });
 
 test("Maintenance tells items with the same name apart and finds one by what it shows", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

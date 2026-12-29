@@ -73,12 +73,12 @@
   onDataRefresh(
     tag,
     pending,
-    async () => {
+    async current => {
       const target = context.capture(tagId.value);
       const result = await api.tags.get(target.id);
       if (!target.current()) throw new Error("Tag changed");
       if (isRefusal(result)) {
-        lost(target.id, result);
+        if (current()) lost(target.id, result);
         return undefined;
       }
       const data = unwrap(result);

@@ -88,12 +88,12 @@
   const reloadLocation = onDataRefresh(
     location,
     pending,
-    async () => {
+    async current => {
       const target = pageContext.capture(locationId.value);
       const result = await api.items.getLocation(target.id);
       if (!target.current()) throw new Error("Location changed");
       if (isRefusal(result)) {
-        lost(target.id, result);
+        if (current()) lost(target.id, result);
         return undefined;
       }
       const data = unwrap(result);
@@ -281,15 +281,15 @@
   const reloadContents = onDataRefresh(
     items,
     itemsPending,
-    async () => {
+    async current => {
       const target = pageContext.capture(locationId.value);
       try {
         const result = unwrap(await api.items.getAll({ parentIds: [target.id] }));
         if (!target.current()) throw new Error("Location changed");
-        itemListFailed.value = false;
+        if (current()) itemListFailed.value = false;
         return result;
       } catch (error) {
-        if (target.current()) itemListFailed.value = true;
+        if (target.current() && current()) itemListFailed.value = true;
         throw error;
       }
     },
