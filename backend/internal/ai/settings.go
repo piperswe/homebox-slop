@@ -11,6 +11,9 @@ import (
 
 // Settings is a self-contained revision. Secret values never enter this type.
 type Settings struct {
+	Approvals     map[string]string     `json:"approvals,omitempty"`
+	Destinations  map[string]string     `json:"destinations,omitempty"`
+	Spaces        map[string]Space      `json:"spaces,omitempty"`
 	Connections   []Connection          `json:"connections"`
 	Profiles      []Profile             `json:"profiles"`
 	Assignments   map[string]Assignment `json:"assignments"`

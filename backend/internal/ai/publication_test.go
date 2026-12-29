@@ -1,0 +1,119 @@
+package ai
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+)
+
+func TestPublication(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			rt := mockRuntime(t, driver, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/v1/rerank" {
+					w.WriteHeader(404)
+					return
+				}
+				_, _ = fmt.Fprint(w, `{"results":[{"index":0,"relevance_score":0.8}]}`)
+			})
+			rt.robust = true
+			rt.deployment.Driver = embeddingDriver
+			rt.policy.Grants[0].Features = []string{FeatureRerank}
+			scope := addScope(t, rt.db)
+			ctx := t.Context()
+			d := testDraft()
+			d.Profiles[0] = Profile{ID: "p1", Name: "Rank", Model: "Foo", Connection: "one", Operation: opRerank, Candidates: 10}
+			d.Assignments = map[string]Assignment{FeatureRerank: {Mode: ModeAssigned, Profile: "p1", Data: []string{"query", "name"}}}
+			_, err := rt.SaveDraft(ctx, scope, 0, d)
+			require.NoError(t, err)
+			_, err = rt.SetCredential(ctx, scope, 1, "one", "secret")
+			require.NoError(t, err)
+			impact, err := rt.Plan(ctx, scope, 2, false)
+			require.NoError(t, err)
+			require.NotEmpty(t, impact.Blocked)
+			e, err := rt.Probe(ctx, scope, 2, FeatureRerank, "p1", true)
+			require.NoError(t, err)
+			require.Equal(t, "supported", e.Status)
+			impact, err = rt.Plan(ctx, scope, 2, false)
+			require.NoError(t, err)
+			require.Empty(t, impact.Blocked)
+			in := Approval{Version: 2, Digest: impact.Digest}
+			_, err = rt.Apply(ctx, scope, in, false)
+			require.ErrorIs(t, err, ErrPolicy)
+			in.Approve = []string{impact.Flows[0].Digest}
+			_, err = rt.Apply(ctx, scope, in, false)
+			require.NoError(t, err)
+			_, err = rt.Apply(ctx, scope, in, false)
+			require.ErrorIs(t, err, ErrConflict)
+			snap, err := rt.Resolve(ctx, scope)
+			require.NoError(t, err)
+			require.True(t, snap.Managed)
+			b, err := snap.Lookup(ctx, FeatureRerank, "")
+			require.NoError(t, err)
+			_, err = rt.SetCredential(ctx, scope, 3, "one", "two")
+			require.NoError(t, err)
+			_, err = rt.Probe(ctx, scope, 4, FeatureRerank, "p1", true)
+			require.NoError(t, err)
+			impact, err = rt.Plan(ctx, scope, 4, false)
+			require.NoError(t, err)
+			require.False(t, impact.Flows[0].Changed)
+			require.Empty(t, impact.Rebuild)
+			_, err = rt.Apply(ctx, scope, Approval{Version: 4, Digest: impact.Digest}, false)
+			require.NoError(t, err)
+			require.ErrorIs(t, b.check(ctx), ErrConflict)
+			snap, err = rt.Resolve(ctx, scope)
+			require.NoError(t, err)
+			newBinding, err := snap.Lookup(ctx, FeatureRerank, "")
+			require.NoError(t, err)
+			require.Equal(t, b.FlowID(), newBinding.FlowID())
+			_, err = rt.Disable(ctx, scope, 5, "one")
+			require.NoError(t, err)
+			require.ErrorIs(t, newBinding.check(ctx), ErrPolicy)
+			rt.policy.Enabled = false
+			snap, err = rt.Resolve(ctx, scope)
+			require.ErrorIs(t, err, ErrPolicy)
+			require.True(t, snap.Managed)
+		})
+	}
+}
+
+func TestStagedPlan(t *testing.T) {
+	rt := mockRuntime(t, config.DriverSqlite3, func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Input []string }
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		data := []any{}
+		for i := range req.Input {
+			data = append(data, map[string]any{"index": i, "embedding": []int{1, 2}})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+	})
+	rt.deployment.Driver = embeddingDriver
+	ctx := t.Context()
+	scope := addScope(t, rt.db)
+	_, err := rt.SaveDraft(ctx, scope, 0, testDraft())
+	require.NoError(t, err)
+	_, err = rt.SetCredential(ctx, scope, 1, "one", "test")
+	require.NoError(t, err)
+	_, err = rt.Probe(ctx, scope, 2, FeatureSearch, "p1", true)
+	require.NoError(t, err)
+	plan, err := rt.Plan(ctx, scope, 2, false)
+	require.NoError(t, err)
+	require.Contains(t, plan.Blocked, "index/unavailable")
+	rt.index = func(context.Context, *sql.Tx, uuid.UUID, Settings) error { return nil }
+	plan, err = rt.Plan(ctx, scope, 2, false)
+	require.NoError(t, err)
+	require.Empty(t, plan.Blocked)
+	_, err = rt.Apply(ctx, scope, Approval{Version: 2, Digest: plan.Digest, Approve: []string{plan.Flows[0].Digest}}, false)
+	require.NoError(t, err)
+	st, err := rt.Read(ctx, scope.Group)
+	require.NoError(t, err)
+	require.Zero(t, st.ActiveRevision)
+	require.EqualValues(t, 3, st.PendingRevision)
+}

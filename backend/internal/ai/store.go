@@ -180,6 +180,7 @@ func (s *Store) SaveDraft(ctx context.Context, scope Scope, expected int64, draf
 		if err := s.checkDependencies(ctx, tx, scope.Group, st, draft); err != nil {
 			return err
 		}
+		draft.Approvals, draft.Spaces, draft.Destinations = nil, nil, nil
 		st.Draft = draft
 		return nil
 	})
