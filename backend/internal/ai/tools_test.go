@@ -30,6 +30,8 @@ type scripted struct {
 	path    string
 	delay   time.Duration
 	hold    chan struct{}
+	// fail is how many requests, from the first, are answered with a 500.
+	fail int
 	// respond, when set, chooses the reply and an optional gate from the request.
 	respond func(body []byte) (reply string, gate <-chan struct{})
 }
@@ -44,6 +46,7 @@ func (s *scripted) handler(w http.ResponseWriter, r *http.Request) {
 		reply = s.replies[min(n, len(s.replies))-1]
 	}
 	path, delay, respond := s.path, s.delay, s.respond
+	failed := n <= s.fail
 	var hold <-chan struct{} = s.hold
 	s.mu.Unlock()
 	if path != "" && r.URL.Path != path {
@@ -68,6 +71,10 @@ func (s *scripted) handler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
+	if failed {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 	_, _ = io.WriteString(w, reply)
 }
 

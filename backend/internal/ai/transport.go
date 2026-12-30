@@ -167,7 +167,7 @@ type outbound struct {
 	converse  bool
 	textBytes int64
 	images    int
-	paid      *bill
+	paid      *tally
 }
 
 // deadline is the one duration a request, its client and the SDK relay share.
@@ -369,7 +369,7 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 			return ErrUsage
 		}
 		if req.paid != nil {
-			*req.paid = paid
+			req.paid.add(paid)
 		}
 		return result.err
 	})
@@ -576,6 +576,20 @@ type bill struct {
 	cost   int64
 	known  bool
 	source string
+}
+
+// tally is what a whole turn cost. A retried turn costs what every attempt
+// cost, and its cost is known only when each attempt's is.
+type tally struct {
+	bill
+	attempts int
+}
+
+func (t *tally) add(attempt bill) {
+	t.cost += attempt.cost
+	t.known = attempt.known && (t.attempts == 0 || t.known)
+	t.source = attempt.source
+	t.attempts++
 }
 
 // bill prefers what the provider charged to the owner's price, and that to
