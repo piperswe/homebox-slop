@@ -55,3 +55,27 @@ func NewHardenedClient(rawURL string, timeout time.Duration, isLocal func(net.IP
 		},
 	}
 }
+
+// RejectNonPublicNetwork checks the resolved peer at dial time, including
+// IPv4-mapped IPv6 and transition addresses.
+func RejectNonPublicNetwork() func(string, string, syscall.RawConn) error {
+	return func(_, address string, _ syscall.RawConn) error {
+		peer, err := netip.ParseAddrPort(address)
+		ip := peer.Addr().Unmap()
+		if err != nil || !allowedPeer(ip, true, nil) {
+			return ErrDestination
+		}
+		for _, p := range specialUse {
+			if p.Contains(ip) {
+				return ErrDestination
+			}
+		}
+		return nil
+	}
+}
+
+var specialUse = []netip.Prefix{
+	netip.MustParsePrefix("192.0.2.0/24"), netip.MustParsePrefix("198.51.100.0/24"), netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("192.88.99.0/24"), netip.MustParsePrefix("2001::/23"), netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("3fff::/20"), netip.MustParsePrefix("100::/64"), netip.MustParsePrefix("::/96"),
+}
