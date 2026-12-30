@@ -126,7 +126,9 @@ jobs:
         run: |
           set -euo pipefail
           services=./internal/core/services
-          coverage_flags=(-race -timeout=15m -covermode=atomic)
+          # The AI package sets up both databases for most of its tests and
+          # takes about 15 minutes under the race detector.
+          coverage_flags=(-race -timeout=30m -covermode=atomic)
           test_flags=(-count=1 "${coverage_flags[@]}" -coverprofile=coverage.out -v)
           case "$GO_TEST_SUITE" in
             app)
