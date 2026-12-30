@@ -1,0 +1,27 @@
+backend/internal/ai/destinations.go
+  s_9743094d19410a::t_1ec182bc2540d2 29
+backend/internal/ai/meter.go
+  s_9743094d19410a::t_4f8b19dff80c4c 1-44
+backend/internal/ai/meter_test.go
+  s_9743094d19410a::t_a9e39beb932582 1-239
+backend/internal/ai/transport.go
+  s_9743094d19410a::t_37248e551fbae2 239,241-244,248,279-301,303,310,312-326,329-330,344,356,394-396,398-400,442,622-623,632-635,638-641
+backend/internal/ai/usage.go
+  s_9743094d19410a::t_0c31a882902eee 165,181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d29235a97e01cc313223f70df3bff21fdd73bff3",
+  "prompts": {},
+  "sessions": {
+    "s_9743094d19410a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-ce1d-7050-ba61-87edd832f9df",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
