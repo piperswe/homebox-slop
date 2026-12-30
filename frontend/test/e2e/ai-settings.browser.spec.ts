@@ -307,6 +307,15 @@ test("owners can price and assign enrichment profiles without outbound calls", a
 
   await pricing.evaluate(element => element.scrollIntoView({ block: "center" }));
   await pricing.screenshot({ path: info.outputPath("enrichment-pricing.png") });
+  await button("Model profiles").click();
+  const panel = page.locator("[data-ai-test]");
+  const feature = panel.getByRole("combobox", { name: /^Feature to test/ });
+  expect((await offered(feature, "label")).filter(label => label.startsWith("Enrichment"))).toEqual(["Enrichment"]);
+  await choose(feature, "enrich");
+  await expect(panel.getByRole("checkbox", { name: /Agent/ })).toBeChecked();
+  await expect(page.locator("[data-ai-evidence] b").filter({ hasText: /^Enrichment/ })).toHaveText(["Enrichment"]);
+  await panel.evaluate(element => element.scrollIntoView({ block: "center" }));
+  await panel.screenshot({ path: info.outputPath("ai-test-enrichment.png") });
   await button("Assignments").click();
   // Enrichment has a group of its own: the default first, then the nine stages.
   await expect(page.getByRole("heading", { name: "Enrichment", exact: true })).toBeVisible();

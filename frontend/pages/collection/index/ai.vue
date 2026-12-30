@@ -36,7 +36,9 @@
   import type { TResponse } from "~/lib/requests";
   import type { AISettingsAPI } from "~/lib/api/classes/ai";
   import {
+    evidenceFeature,
     featureKey,
+    testFeatureKey,
     aiTabs,
     describeProblem,
     draftState,
@@ -563,7 +565,7 @@
   }
   function verification(p: AiProfile, f: string) {
     if (!matchesSaved(p)) return "unknown";
-    const e = view.value?.evidence?.find(x => x.feature === f && x.profile === p.id);
+    const e = view.value?.evidence?.find(x => x.feature === evidenceFeature(f) && x.profile === p.id);
     return e?.status ?? "unknown";
   }
   function choices(f: string) {
@@ -673,7 +675,7 @@
     const { isCanceled } = await confirm.open({
       title: t(ids.length > 1 ? "ai.compare" : "ai.probe"),
       message: t("ai.consent", {
-        feature: label(task),
+        feature: t("ai.features." + testFeatureKey(task)),
         destinations: chosen.map(p => t("ai.consent_item", { profile: p.name, endpoint: endpointOf(p) })).join("; "),
       }),
       tone: "default",
@@ -688,7 +690,7 @@
       comparison.value = result;
       tested.value = task;
       notice.value = t(result.some(e => e.attempts) ? "ai.notices.tested" : "ai.notices.not_sent", {
-        feature: label(task),
+        feature: t("ai.features." + testFeatureKey(task)),
       });
       // A test is a paid request, so the totals move without a reload.
       // A period the report refuses is the Usage tab's to explain, not the test's.
@@ -896,7 +898,7 @@
   });
   function profileTests(p: AiProfile) {
     return (setup.value?.requirements ?? [])
-      .filter(r => options(r.feature).some(x => x.id === p.id))
+      .filter(r => evidenceFeature(r.feature) === r.feature && options(r.feature).some(x => x.id === p.id))
       .map(r => ({
         feature: r.feature,
         evidence: matchesSaved(p)
@@ -1235,7 +1237,7 @@
             <small>{{ t("ai.used_by") }} {{ usedBy(p).join(", ") || t("ai.used_by_none") }}</small>
             <ul v-if="profileTests(p).length" class="grid grid-cols-1 gap-1 text-sm" data-ai-evidence>
               <li v-for="row in profileTests(p)" :key="row.feature">
-                <b>{{ label(row.feature) }}</b> ·
+                <b>{{ t("ai.features." + testFeatureKey(row.feature)) }}</b> ·
                 <template v-if="row.evidence">
                   {{ describeOutcome(row.evidence, t, te) }}
                   <small

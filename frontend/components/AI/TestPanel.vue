@@ -5,7 +5,7 @@
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
   import { toggled } from "~/lib/form-select";
-  import { featureKey, describeCost, describeOutcome, formatDuration } from "~/lib/ai-settings";
+  import { evidenceFeature, testFeatureKey, describeCost, describeOutcome, formatDuration } from "~/lib/ai-settings";
   import type { AiEvidence, AiProfile, AiRequirement } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -24,13 +24,14 @@
     costs: [];
   }>();
   const { t, te } = useI18n();
+  const tests = computed(() => props.requirements.filter(r => evidenceFeature(r.feature) === r.feature));
   const usable = (f: string) => !props.unavailable.includes(f) && props.candidates(f).length > 0;
   const feature = ref("");
   const chosen = ref<string[]>([]);
   // Start on a feature that can actually be tested, and move off one that no longer can.
   watchEffect(() => {
     if (feature.value && usable(feature.value)) return;
-    feature.value = props.requirements.find(r => usable(r.feature))?.feature ?? feature.value;
+    feature.value = tests.value.find(r => usable(r.feature))?.feature ?? feature.value;
   });
   const offered = computed(() => (feature.value ? props.candidates(feature.value) : []));
   watch(
@@ -42,7 +43,7 @@
     { immediate: true }
   );
   const needs = (f: string) =>
-    (props.requirements.find(r => r.feature === f)?.operations ?? [])
+    (tests.value.find(r => r.feature === f)?.operations ?? [])
       .map(op => (te("ai.operations." + op) ? t("ai.operations." + op) : op))
       .join(" / ");
   const why = computed(() => {
@@ -52,8 +53,7 @@
     return "";
   });
   const signal = (s: string) => (te("ai.signals." + s) ? t("ai.signals." + s) : s);
-  const name = (id: string) =>
-    props.requirements.flatMap(r => props.candidates(r.feature)).find(p => p.id === id)?.name ?? "";
+  const name = (id: string) => tests.value.flatMap(r => props.candidates(r.feature)).find(p => p.id === id)?.name ?? "";
 </script>
 <template>
   <Card id="ai-test" class="grid min-w-0 grid-cols-1 gap-3 p-5" data-ai-test>
@@ -65,12 +65,12 @@
         }}<FormSelect
           v-model="feature"
           :options="
-            requirements.map(r => ({
+            tests.map(r => ({
               value: r.feature,
               label: usable(r.feature)
-                ? t('ai.features.' + featureKey(r.feature))
+                ? t('ai.features.' + testFeatureKey(r.feature))
                 : t('ai.test.feature_unusable', {
-                    feature: t('ai.features.' + featureKey(r.feature)),
+                    feature: t('ai.features.' + testFeatureKey(r.feature)),
                     reason: unavailable.includes(r.feature) ? t('ai.test.no_driver') : t('ai.test.no_profile'),
                   }),
               disabled: !usable(r.feature),
@@ -100,14 +100,14 @@
     <p v-else>
       {{
         t("ai.test.nothing", {
-          use: requirements.map(r => needs(r.feature))[0] ?? "",
+          use: tests.map(r => needs(r.feature))[0] ?? "",
         })
       }}
     </p>
 
     <div v-if="results.length" class="overflow-auto" data-ai-test-results>
       <h4>
-        {{ t("ai.test.results", { feature: t("ai.features." + featureKey(tested)) }) }}
+        {{ t("ai.test.results", { feature: t("ai.features." + testFeatureKey(tested)) }) }}
       </h4>
       <table class="w-full text-sm">
         <thead>

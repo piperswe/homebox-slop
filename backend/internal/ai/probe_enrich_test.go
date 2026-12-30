@@ -105,9 +105,30 @@ func (f *enrichFixture) ready(t *testing.T) *enrichFixture {
 	t.Helper()
 	f.probe(t, FeatureEnrichDefault, "fast")
 	f.probe(t, FeatureEnrichDefault, strongProfile)
-	f.probe(t, FeatureEnrichDocuments, strongProfile)
 	f.publish(t)
 	return f
+}
+
+func TestStageTestUsesDefaultDestinationPolicy(t *testing.T) {
+	f := newEnrichFixture(t, config.DriverSqlite3, func(g *Target, d *Settings) {
+		g.Features = []string{FeatureEnrichDefault}
+		d.Assignments = map[string]Assignment{}
+	})
+	ctx := t.Context()
+	ids := []string{"fast", strongProfile}
+	_, err := f.rt.ProbeBudget(ctx, f.scope, f.version, FeatureEnrichRecord, ids)
+	require.NoError(t, err)
+	rows, err := f.rt.Compare(ctx, f.scope, f.version, FeatureEnrichRecord, ids, true)
+	require.NoError(t, err)
+	require.Len(t, rows, len(ids))
+	for _, e := range rows {
+		require.Equal(t, FeatureEnrichDefault, e.Feature)
+		require.Equal(t, supportedStatus, e.Status)
+	}
+	st, err := f.rt.Read(ctx, f.scope.Group)
+	require.NoError(t, err)
+	_, err = f.rt.binding(f.scope, st.Draft, f.version, FeatureEnrichRecord, "fast")
+	require.ErrorIs(t, err, ErrPolicy, "a shared test does not authorize the stage")
 }
 
 func TestProbe_StageFeatureCallsEchoTool(t *testing.T) {
@@ -130,11 +151,25 @@ func TestProbe_StageFeatureCallsEchoTool(t *testing.T) {
 	require.Contains(t, second, `"role":"tool"`)
 	require.Contains(t, second, `"tool_choice":"auto"`)
 
-	// D2: the same vision profile on a feature with no photos class is tested with text only.
+	// Older clients can still request a stage, including one that never sees photos.
 	e = f.probe(t, FeatureEnrichRecord, "fast")
+	require.Equal(t, FeatureEnrichDefault, e.Feature)
 	require.Equal(t, supportedStatus, e.Status)
-	require.Equal(t, []string{toolsSignal}, e.Signals)
-	require.NotContains(t, string(f.provider.body(t, 2)), "image_url")
+	require.Equal(t, []string{toolsSignal, signalVision}, e.Signals)
+	require.Contains(t, string(f.provider.body(t, 2)), "image_url")
+	st, err := f.rt.Read(t.Context(), f.scope.Group)
+	require.NoError(t, err)
+	rows, err := f.rt.EvidenceFor(t.Context(), f.scope, st.Draft)
+	require.NoError(t, err)
+	var fast []Evidence
+	for _, row := range rows {
+		if row.Profile == "fast" {
+			fast = append(fast, row)
+		}
+	}
+	require.Len(t, fast, 2)
+	require.Contains(t, fast, e)
+	require.Contains(t, fast, Evidence{Profile: "fast", Feature: FeatureInvoice, Status: "unknown"})
 
 	e = f.probe(t, FeatureEnrichDefault, strongProfile)
 	require.Equal(t, supportedStatus, e.Status)
@@ -191,7 +226,6 @@ func TestEnrichFeature_DraftProbePublishResolve(t *testing.T) {
 			require.ElementsMatch(t, []string{"enrich/fast/probe", "enrich/strong/probe", "enrich.documents/strong/probe"}, plan.Blocked)
 			f.probe(t, FeatureEnrichDefault, "fast")
 			f.probe(t, FeatureEnrichDefault, strongProfile)
-			f.probe(t, FeatureEnrichDocuments, strongProfile)
 			plan = f.publish(t)
 			require.Len(t, plan.Flows, 3, "an inheriting stage has no flow of its own")
 			require.Empty(t, plan.Disabled, "a stage on the default is not being switched off")
@@ -291,21 +325,16 @@ func TestPublication_ReviewListsStageFeature(t *testing.T) {
 	require.True(t, flow.Changed)
 }
 
-// C22 and D2: one vision profile serves Identify and Record, with an image
-// probe only for the feature that can receive photos.
-func TestPublication_VisionProfileOnTextStage(t *testing.T) {
+func TestPublication_OneEnrichmentTestCoversAllStages(t *testing.T) {
 	f := newEnrichFixture(t, config.DriverSqlite3, func(_ *Target, d *Settings) {
-		d.Assignments = map[string]Assignment{
-			FeatureEnrichIdentify: {Mode: ModeAssigned, Profile: "fast", Data: []string{"name", FeaturePhotos}},
-			FeatureEnrichRecord:   {Mode: ModeAssigned, Profile: "fast", Data: []string{"name", "tags"}},
+		for _, stage := range EnrichFeatures() {
+			d.Assignments[stage] = Assignment{Mode: ModeAssigned, Profile: "fast", Data: []string{"name"}}
 		}
+		d.Assignments[FeatureEnrichDefault] = Assignment{Mode: ModeDisabled}
+		d.Assignments[FeatureEnrichIdentify] = Assignment{Mode: ModeAssigned, Profile: "fast", Data: []string{"name", FeaturePhotos}}
 	})
-	f.probe(t, FeatureEnrichIdentify, "fast")
-	f.probe(t, FeatureEnrichRecord, "fast")
-	require.Equal(t, 4, f.provider.count())
-	for i, image := range []bool{true, true, false, false} {
-		require.Equal(t, image, bytes.Contains(f.provider.body(t, i), []byte("data:image/jpeg")), "only the Identify test carries the image (request %d)", i)
-	}
+	f.probe(t, FeatureEnrichDefault, "fast")
+	require.Equal(t, 2, f.provider.count())
 	f.publish(t)
 	b, err := f.lookup(t, FeatureEnrichRecord, "")
 	require.NoError(t, err)
@@ -317,8 +346,7 @@ func TestPublication_VisionProfileOnTextStage(t *testing.T) {
 	d.Profiles[0].Vision = false
 	f.version, err = f.rt.SaveDraft(t.Context(), f.scope, f.version, d)
 	require.NoError(t, err)
-	f.probe(t, FeatureEnrichIdentify, "fast")
-	f.probe(t, FeatureEnrichRecord, "fast")
+	f.probe(t, FeatureEnrichDefault, "fast")
 	plan, err := f.rt.Plan(t.Context(), f.scope, f.version, false)
 	require.NoError(t, err)
 	require.Equal(t, []string{"enrich.identify/fast/data"}, plan.Blocked)
@@ -362,7 +390,11 @@ func TestPublication_ExistingVisionRulesUnchanged(t *testing.T) {
 		"photo stage on a text model":   {bind(FeatureEnrichIdentify, Profile{Operation: opChat}, 120), []string{toolsSignal}, nil},
 		"stage on a short connection":   {bind(FeatureEnrichRecord, Profile{Operation: opChat}, 60), []string{toolsSignal}, ErrConnectionTimeout},
 	} {
-		putEvidence(t, rt, tc.b, tc.b.connection.Timeout, tc.signals...)
+		tested := tc.b
+		if enrichFeature(tested.feature) {
+			tested.feature = FeatureEnrichDefault
+		}
+		putEvidence(t, rt, tested, tc.b.connection.Timeout, tc.signals...)
 		err := tc.b.verifyEvidence(ctx, rt.db)
 		if tc.want == nil {
 			require.NoError(t, err, name)
