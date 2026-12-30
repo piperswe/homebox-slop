@@ -1,0 +1,21 @@
+frontend/test/e2e/overviews.browser.spec.ts
+  s_1672d6d2f39feb::t_9653a1e80b96b2 552-566
+frontend/test/e2e/label-print.browser.spec.ts
+  s_1672d6d2f39feb::t_9653a1e80b96b2 620
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5983a7c581cfcbf234a65c49066238bc4b040293",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
