@@ -1,0 +1,332 @@
+frontend/locales/zh-CN.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 695
+backend/internal/enrich/writer_files.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 20,173-174,198-201,203,205-207,209,212,351-352
+  s_31dce819d1ff65::t_a4c7108986853f 353
+backend/internal/core/services/service_tag_suggestions.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 270-273
+backend/internal/ai/accounting.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-452
+backend/internal/enrich/writer_publish.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 52-62,64-68,242,381,391
+  s_31dce819d1ff65::t_17e68afd0c46a9 422-431
+backend/internal/ai/transport.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 216,222-226,250-256,259-267,292-316,331-333,364-367,404-408,452-455
+frontend/pages/cables.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 18-33,45,48,64,66-98,127-128,168-175,193-211,217-218,224,236,240-266,268-271,273-289,301,309,326-330,334-335,352-357,366-372,374-404,406,409-410,412,414-415,417,419-422,424-471,473,475,478-480,483-636,638,640,642-647,650-655,657-714,716-757,761-762,764,767-851,853-855,857-864,866-877
+frontend/components/Tag/ChipList.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-74
+frontend/locales/zh-TW.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 319
+frontend/stores/entityTypes.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 3,37-38,69-71
+frontend/components/Template/Card.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 4,9-10,27-28,116,118-122,127,130,132,134-138,141-144
+frontend/locales/fr.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 616
+frontend/pages/tags.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 185,187,192-193,196,201-202,209-216
+backend/app/api/ai_probe_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 28
+frontend/components/Detail/CableFacts.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 3-4,6-7,15-16,18-26,40,44-45,48,61,100,104-114
+docs/superpowers/specs/2026-12-28-adaptive-vehicle-detail-prd.md
+  s_31dce819d1ff65::t_e59f1853bd1fd0 106,113
+frontend/lib/requests/requests.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 36-45
+frontend/locales/sk-SK.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 695
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 118-122,154-155,190,251-252,284-287,326,328,336,345,352,402,404,502,512,531-535,572,575-577
+frontend/components/Detail/FileUses.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 72,83
+backend/internal/data/search/generation_accounting_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-271
+backend/internal/ai/usage_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 47
+frontend/components/Form/MarkdownEditor.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 7,58-67,76
+backend/internal/data/search/generation.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 277-281
+frontend/locales/uk-UA.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+frontend/test/playwright.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 7-18
+backend/internal/core/services/service_tag_suggestions_managed_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-9,11-16,18,20
+  s_31dce819d1ff65::t_07d9cce794a5ce 10
+  s_31dce819d1ff65::t_4505dec96b39e2 17,19
+backend/internal/ai/problem_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 258-262
+backend/internal/enrich/stages/verify_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 98-112
+backend/internal/data/search/embedding.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 989,1014,1113,1121-1122,1125,1157-1164,1220
+frontend/components/ui/dialog-provider/utils.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 61,88-107,120-121,201,203,209,214,222,232,238-239,263,267,269,273,277
+backend/internal/ai/accounting_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-575
+frontend/lib/requests/index.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1
+frontend/components/Item/CableFinder.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 22-23,77,81,105,108-124,126-156,170,186-191,193,195,199-203,280,317
+frontend/locales/da-DK.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 699
+frontend/lib/same-name.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-11
+frontend/components/Entity/Selector.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 3,30-31
+frontend/stores/stale.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 12-14,230-319
+frontend/components/Item/CableScan.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 7-8,61-65
+frontend/lib/cable-evidence.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-52
+frontend/test/e2e/first-load.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-283
+frontend/lib/cable-search.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 31-82,186,190-191
+frontend/composables/use-cable-display.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 32-36,95
+frontend/lib/cable-profile.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 2,40-49
+  s_31dce819d1ff65::t_9bb74357bbd1e6 50
+frontend/composables/use-collections.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 18-20,53-64,66-67,78-89,114-117,171-174
+frontend/pages/item/[id]/index/edit.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 333,336-338,390-395,479-492,534,541,544,558,1086
+frontend/components/global/ListControls.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 31
+frontend/test/e2e/account.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-50
+backend/internal/ai/store.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 10,22-31
+backend/internal/data/search/embed/admission.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 440-446
+frontend/lib/cable-evidence.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-58
+frontend/locales/tr.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+backend/app/api/main.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 312-313
+backend/internal/sys/config/conf.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 103-111
+frontend/composables/use-formatters.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 203-207
+frontend/components/Item/CableTests.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 16,21,33,103-106,227,238-249,268-274,276-280,283-288,290,294,310-316,403-406
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 4,638,641-642,644,646,653-654,657,662
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 93,114
+backend/internal/ai/jobs.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 12-14,27-33,60-63,270-273,275,277-281,283,285-307
+frontend/locales/bg-BG.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+frontend/components/Item/CablePorts.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 187
+backend/internal/enrich/sources/download_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 8,306-339
+  s_31dce819d1ff65::t_cd3e91b70d4aac 340
+frontend/locales/hu.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 364
+frontend/components/Entity/Path.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-25
+backend/internal/data/migrations/enrich_product_cache_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 16
+frontend/components/Entity/CreateModal.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 50,53,189,319,357,414-415,455-456,474,613-616,660,665,689,694,756-783,799,817,819,1022-1023,1138-1140,1175,1178-1183,1192,1382,1391
+frontend/locales/nb-NO.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 548
+frontend/composables/use-keep-in-view.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-26
+frontend/pages/template/[id].vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 202-215,444-451
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 90,93-94
+frontend/locales/de.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 606
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 93
+frontend/components/Location/Tree/Node.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 69,84,95-97,100
+frontend/test/e2e/locations-tags.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-344
+backend/internal/enrich/sources/download.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 8,77,312-313,332-382
+  s_31dce819d1ff65::t_e2db745c1a809d 383
+backend/internal/data/migrations/sqlite3/20261231000054_ai_settlements.sql
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-11
+frontend/locales/pt-BR.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+frontend/locales/cs-CZ.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 695
+frontend/pages/tag/[id].vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 25,148-151,294,346
+frontend/pages/location/[id]/index/index.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 11,41-42,251-275,278-285,319,356,373,424-427,444-464,483-484
+frontend/stores/locations.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 4,6,51-52,68-70,82,84-85,100-101,120-122,126-127
+frontend/test/e2e/cables.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-701
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 4,7-8,11,13-21,334,341,349,351,365,367,373-374,382,390,393,395,403,406,409,420,461,466-468,487,500,509,518,536,569,581-585,594,608,673,675-677,681,683-684,708,713-715,735,815-817,845,875,967-968,981,983,991-992,1003-1004,1122-1123
+frontend/lib/ai-settings.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 328-331
+backend/internal/enrich/writer.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 6-7,130-142,318-322
+frontend/components/Item/CableEvidence.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-95
+frontend/lib/item-detail.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 13,15,57-63,132-162
+backend/app/api/enrich_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 32
+frontend/locales/ko-KR.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 315
+frontend/locales/hr-HR.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 315
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_31dce819d1ff65::t_e59f1853bd1fd0 104-105
+frontend/components/Form/LengthField.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-60
+frontend/components/Detail/ItemShell.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 75-76,1110,1132,1210-1212,1236-1237,1263,1527,1533,1545,1753-1769,1801-1839,1855
+frontend/composables/use-unsaved-changes.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-35
+frontend/locales/el-GR.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+frontend/components/Tag/Tree/Node.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 51,67,77-80
+frontend/locales/kmr.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 267
+frontend/pages/locations.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 191,193,198-199,202,207-208,211,217-218
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 4,52-57,77-80,316,318,389-390,392,407
+frontend/lib/item-detail.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 18,34,48-49,59,64-67,69,82-85,142
+frontend/pages/location/[id]/index/edit.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 4,28,32-34,45-46,62,73-74,77-80,88-89,151-152,157-164,166,174,178,204,206-208,212-217,219-223,225-229,255-263,265-267,320-321,383-392,398,401-405,411-412,414-415,421-422,426-432,438,441,465,473,485,491,493-494,498,501
+backend/internal/data/repo/repo_enrich_files.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 5,11,15,377-471
+frontend/locales/lt-LT.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+backend/internal/data/migrations/postgres/20261231000055_enrich_product_cache.sql
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-14
+backend/internal/data/search/index_workers.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 13-14,16-26,70-73
+frontend/locales/ja-JP.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 699
+frontend/locales/ca.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 408
+frontend/locales/fi-FI.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 270
+frontend/components/Item/CablePanel.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 6,17-23,65-67,80,93-146,246-259,261-268,270-279,281-287,289-297,337,346,350,415-434,436-437,439-444,446-448,451,453,456,461,464,466,469,475-476,478,480,483-486,490-519,521-522,524-525,528-529,531-532,535-582,584-661,663-722,724-739,741-779,781-791
+backend/internal/data/migrations/sqlite3/20261231000055_enrich_product_cache.sql
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-14
+backend/internal/enrich/writer_publish_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 114-115,117,140-142,154,190-209
+  s_31dce819d1ff65::t_9606d622ecc98d 210-211
+frontend/components/Item/WireStock.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 5-16,20,45-46,65,79-81,112,114,118-120,143-206,223-226,228-238,244-248,289,309
+backend/internal/ai/metadata.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 51-61,68
+backend/internal/ai/catalog.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 212-214,216-232
+frontend/lib/ai-settings.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 406-419,423-424,428-452
+  s_31dce819d1ff65::t_e157cb24b7d666 453-454
+frontend/lib/same-name.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-22
+backend/internal/enrich/types.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 141-143
+frontend/composables/use-item-detail.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 9,11-12
+frontend/locales/cy-GB.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 323
+frontend/locales/it.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 371
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_31dce819d1ff65::t_e59f1853bd1fd0 66
+frontend/locales/pl.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 684
+frontend/stores/tags.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 2,4,6,18,35,39-40,55-58,63,69
+frontend/lib/cable-search.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 2,90-133
+frontend/components/Form/SameNameNote.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-13
+frontend/test/e2e/home-search.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 573-578,580,582-583,589
+frontend/lib/cable-profile.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 73-74,77-89
+  s_31dce819d1ff65::t_3598f2629d1e69 90
+frontend/locales/sv.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 327
+backend/internal/core/services/service_receipts_archive_test.go
+  s_31dce819d1ff65::t_aeff39af9deb35 109
+backend/app/api/handlers/v1/v1_ctrl_ai_errors_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-34
+backend/internal/enrich/writer_files_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 17-20,143,229,375,385,411-485
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_31dce819d1ff65::t_e59f1853bd1fd0 71-74
+frontend/locales/es.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 353
+frontend/locales/nl.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 436
+frontend/test/e2e/form-controls.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1,57-61
+  s_31dce819d1ff65::t_cd2f696ff2a805 62
+frontend/locales/en.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1316,2142,2154,2171-2172,2195,2205,2234,2241-2246,2281,2351,2355-2404,3724-3725,4337-4338,4907-4910,7362-7373,7380-7381,7649-7671
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 98-101
+backend/app/api/ai_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 53
+frontend/test/e2e/templates.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-187
+backend/internal/ai/admission_test.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 192-200,208,210,212-216,218-224
+backend/internal/ai/usage.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 41,103-104,115-118,123,153-155,160-183,196-201,203-204,211-212,215,218,223-224,227-238,246-249,251-252,254-256,269-278,281,283-284,286,290,292,294,296,298,300-301,303-304,306,317
+frontend/composables/use-collections.test.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 3-8,63-106
+backend/internal/data/migrations/postgres/20261231000054_ai_settlements.sql
+  s_31dce819d1ff65::t_e59f1853bd1fd0 1-11
+backend/internal/data/repo/repo_grounded_search.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 144,165-166
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_31dce819d1ff65::t_e59f1853bd1fd0 58,60,104
+backend/internal/enrich/stages/verify.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 168,178-190
+  s_31dce819d1ff65::t_3a8b698befff52 191
+frontend/locales/ar-AA.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 267
+backend/internal/enrich/cache.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 22-23,25-26
+backend/internal/enrich/spec/outcome.go
+  s_31dce819d1ff65::t_e59f1853bd1fd0 110-112
+frontend/components/Tag/CreateModal.vue
+  s_31dce819d1ff65::t_e59f1853bd1fd0 13,49-50,85-87
+  s_31dce819d1ff65::t_d94922f6c32844 88
+frontend/locales/ru.json
+  s_31dce819d1ff65::t_e59f1853bd1fd0 349
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2415736dcaaac79a781a6a6d268d8173c30fa72",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
