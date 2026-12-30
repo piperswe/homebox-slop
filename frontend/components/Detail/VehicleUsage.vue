@@ -3,7 +3,7 @@
   import { Button } from "~/components/ui/button";
   import MeterPanel from "~/components/Garage/MeterPanel.vue";
   import EnergyPanel from "~/components/Garage/EnergyPanel.vue";
-  import { vehicleLog } from "~/lib/vehicle-log";
+  import { ownTime, vehicleLog } from "~/lib/vehicle-log";
   import { usageDecimal } from "~/lib/garage-usage";
   const props = defineProps<{ itemId: string; vehicleUnit: string; propulsion: string }>();
   const emit = defineEmits<{ reading: [id: string]; energy: [] }>();
@@ -105,6 +105,7 @@
               class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1"
             >
               <button class="break-words text-right underline underline-offset-4" @click="select(event.stream)">
+                <template v-if="ownTime(row, event)">{{ fmtDayTime(event.localDate, event.localTime) }} · </template>
                 {{ $t("garage.energy." + event.stream) }} · {{ usageDecimal(event.quantity, locale) }}
                 {{ $t("garage.energy.units." + event.unit) }} ·
                 {{

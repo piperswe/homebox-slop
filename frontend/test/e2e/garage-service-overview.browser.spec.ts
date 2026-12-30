@@ -88,7 +88,9 @@ test("a plan of many services keeps the history in view and says first what is d
   const car = await garageCar(request, page);
   await car.plan("Factory plan", { fine: 9, review: 4, soon: 3, today: 1, overdue: 3 }, "manufacturer");
   await car.plan("Winter care", { fine: 4 });
-  await car.post("/maintenance", { name: "Wash and wax", scheduledDate: car.day(5), description: "", cost: "0" });
+  const checklist = Array.from({ length: 40 }, (_, index) => `- Step ${index + 1}`).join("\n");
+  for (const [index, name] of ["Wash and wax", "Clean the boot", "Order mats"].entries())
+    await car.post("/maintenance", { name, scheduledDate: car.day(5 + index), description: checklist, cost: "0" });
   const { statuses } = await car.read();
   const booked = statuses.find((status: { ruleName: string }) => status.ruleName === "overdue 1");
   await car.post("/appointments", {
@@ -101,22 +103,39 @@ test("a plan of many services keeps the history in view and says first what is d
   await car.post("/appointments", {
     name: "Big booking",
     scheduledDate: car.day(4),
-    notes: "",
+    notes: checklist,
     targets: many.map((status: { occurrence: unknown }) => status.occurrence),
+  });
+  await car.post("/appointments", {
+    name: "Late booking",
+    scheduledDate: car.day(6),
+    notes: checklist,
+    targets: [statuses.find((status: { ruleName: string }) => status.ruleName === "soon 1").occurrence],
   });
   await car.open();
   const services = servicesOf(page);
   await expect(services.getByTestId("service-summary")).toHaveText(
     "24 services in 2 plans · 3 overdue · 1 due · 3 due soon · 4 need your input"
   );
+  // The next booking and the next tasks are shown, the others open on request.
   await expect(page.getByText("Spring booking")).toBeVisible();
+  await expect(page.getByText("Late booking")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show 1 more task" })).toBeVisible();
+  await page.getByRole("button", { name: "Show 2 more appointments" }).click();
+  await expect(page.getByText("Late booking")).toBeVisible();
   await expect(page.getByText("Wash and wax")).toBeVisible();
   // A booking of many services lists them on request.
   const bookings = page.getByRole("listitem").filter({ hasText: "Big booking" });
   await expect(bookings.getByRole("listitem").locator("visible=true")).toHaveCount(0);
+  await expect(page.getByText("Step 40").locator("visible=true")).toHaveCount(0);
+  await bookings.getByText("Notes", { exact: true }).click();
+  await expect(bookings.getByText("Step 40")).toBeVisible();
+  await bookings.getByText("Notes", { exact: true }).click();
   await bookings.getByText("13 services", { exact: true }).click();
   await expect(bookings.getByRole("listitem").locator("visible=true")).toHaveCount(13);
   await bookings.getByText("13 services", { exact: true }).click();
+  await page.getByRole("button", { name: "Show fewer appointments" }).click();
+  await expect(bookings).toHaveCount(0);
   const shown = await namesOf(page);
   expect(shown).toHaveLength(5);
   expect(shown.slice(0, 3).every(name => name.startsWith("overdue"))).toBe(true);
@@ -261,6 +280,9 @@ test("a save that fails late names its own service", async ({ page, request }) =
   await row.getByRole("button", { name: "Snooze or skip" }).click();
   await row.getByLabel("Snooze until", { exact: true }).fill(car.day(20));
   await row.getByRole("button", { name: "Save", exact: true }).click();
+  // The line stays open, so that the answer is seen.
+  await row.locator("summary").click();
+  await expect(row.getByLabel("Snooze until", { exact: true })).toBeVisible();
   // Another service cannot take the editor away, but a command of the menu can.
   await expect(other.getByRole("button", { name: "Snooze or skip" })).toBeDisabled();
   await addService(page, "Add rule");
@@ -294,7 +316,7 @@ test("a small plan is a plain list, and no plan says how to begin", async ({ pag
   await expect(services.getByRole("button", { name: /^Show/ })).toHaveCount(0);
   await expect(services.getByTestId("service-summary")).toHaveCount(0);
   const tasks = upcoming.getByRole("heading", { name: /^Task / });
-  await expect(tasks).toHaveCount(3);
-  await upcoming.getByRole("button", { name: "Show 2 more tasks" }).click();
+  await expect(tasks).toHaveCount(2);
+  await upcoming.getByRole("button", { name: "Show 3 more tasks" }).click();
   await expect(tasks).toHaveCount(5);
 });

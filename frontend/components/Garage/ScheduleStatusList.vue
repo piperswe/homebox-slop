@@ -128,8 +128,10 @@
         :open="isOpen(serviceStatusKey(status))"
         @toggle="rowToggled(serviceStatusKey(status), $event)"
       >
+        <!-- An editor and what it says stay in view until it is closed. -->
         <summary
           class="flex cursor-pointer list-none items-start gap-1 rounded py-2 text-sm hover:bg-muted coarse:min-h-11 coarse:py-3 [&::-webkit-details-marker]:hidden"
+          @click="serviceStatusKey(status) === selected && $event.preventDefault()"
         >
           <MdiChevronRight class="size-5 shrink-0 text-muted-foreground group-open:rotate-90" aria-hidden="true" />
           <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -257,6 +259,9 @@
             class="text-sm text-muted-foreground"
           >
             {{ reasonText(status.reasons) }}
+          </p>
+          <p v-if="status.suppression && status.decision" class="text-sm text-muted-foreground">
+            {{ decisionText(status) }}
           </p>
           <div v-if="canWrite" class="flex flex-wrap gap-2">
             <Button

@@ -111,7 +111,10 @@
         {{ t("garage.reminders.uncertain", reminders.uncertain) }}
       </p>
     </div>
-    <p v-if="!items.length && !busy && !next && !error" class="text-sm text-muted-foreground">
+    <p
+      v-if="!items.length && !busy && !next && !error && !reminders?.serverPaused"
+      class="text-sm text-muted-foreground"
+    >
       {{ t("garage.schedules.no_upcoming") }}
     </p>
     <article v-for="item in items" :key="item.itemId" class="rounded border px-3 py-2">

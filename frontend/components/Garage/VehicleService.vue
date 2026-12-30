@@ -51,7 +51,7 @@
     )
   );
 
-  const shownTasks = 3;
+  const shownTasks = 2;
   const allTasks = ref(false);
 
   const filters = ref<MaintenanceFilters>({});

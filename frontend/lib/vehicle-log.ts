@@ -9,6 +9,11 @@ export interface UsageRow {
   events: EnergyEventView[];
 }
 
+/** Whether a stop needs its own time in a row that has the time of its reading. */
+export function ownTime(row: UsageRow, event: EnergyEventView) {
+  return event.localDate !== row.day || event.localTime.slice(0, 5) !== row.time.slice(0, 5);
+}
+
 // Links are explicit. Matching a day, amount or time never proves identity.
 // Rebuild from both accumulated pages so a later page can complete an earlier row.
 export function vehicleLog(

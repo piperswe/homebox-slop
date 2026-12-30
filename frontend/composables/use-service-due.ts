@@ -54,6 +54,9 @@ export function useServiceDue() {
   }
 
   function dueText(status: ServiceDue) {
+    const reasons = reasonText(status.reasons ?? []);
+    // One limit is not known, so the date of the other is not when it is due.
+    if (status.state === GarageScheduleState.ScheduleReview && reasons) return reasons;
     const parts = [
       { state: status.calendar?.due ? status.calendar.state : status.state, text: calendarText(status) },
       { state: status.usage?.state, text: usageText(status) },
@@ -61,7 +64,7 @@ export function useServiceDue() {
     // Of two limits, name the one that is reached: the other can be months away.
     const deciding = urgent.includes(status.state) ? parts.filter(part => part.state === status.state) : parts;
     const join = (texts: typeof parts) => texts.map(part => part.text).join(" · ");
-    return join(deciding) || reasonText(status.reasons ?? []) || join(parts);
+    return join(deciding) || reasons || join(parts);
   }
 
   return { dueText, reasonText };

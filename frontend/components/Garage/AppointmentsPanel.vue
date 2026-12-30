@@ -12,8 +12,10 @@
     ServiceAppointmentUpdate,
     ServiceAppointmentView,
   } from "~/lib/api/types/data-contracts";
+  import MdiCalendarEdit from "~icons/mdi/calendar-edit";
+  import MdiCalendarRemove from "~icons/mdi/calendar-remove";
   import { Badge } from "~/components/ui/badge";
-  import Markdown from "~/components/global/Markdown.vue";
+  import ShortText from "~/components/Maintenance/ShortText.vue";
   import { dateOrEmpty } from "~/lib/overview/dates";
   import { maintenanceRecordLocation } from "~/lib/garage-schedules";
   import { withReason } from "~/lib/request-error";
@@ -142,7 +144,12 @@
     if (readAt.value < (props.log?.readAt ?? 0)) return false;
     return row.state !== "pending" || !logged.value.get(row.entryId)?.serviceVisitId;
   }
-  const pendingRows = computed(() => rows.value.filter(row => row.state === "pending" && visible(row)));
+  // The next one first, because the others can be put away.
+  const pendingRows = computed(() =>
+    rows.value
+      .filter(row => row.state === "pending" && visible(row))
+      .sort((a, b) => String(a.scheduledDate).localeCompare(String(b.scheduledDate)))
+  );
   const pastRows = computed(() => rows.value.filter(row => row.state !== "pending" && visible(row)));
   /** Bookings that this panel shows, so that the tab does not repeat them. */
   const shown = computed(() => new Set([...pendingRows.value, ...pastRows.value].map(row => row.id)));
@@ -158,8 +165,8 @@
   const nothingListed = computed(
     () => !(props.vehicle ? pendingRows : rows).value.length && !othersPossible.value && !draft.value
   );
-  // On a vehicle's tab the history stays near, however much is booked.
-  const shownBookings = 3;
+  // On a vehicle's tab the history stays in view, however much is booked.
+  const shownBookings = 1;
   const shownTargets = 3;
   const allPending = ref(false);
   const targetsClosed = (row: ServiceAppointmentView) => !!props.vehicle && row.targets.length > shownTargets;
@@ -356,6 +363,8 @@
       else {
         savedAt.set(result.data.id, performance.now());
         rows.value = [result.data, ...rows.value.filter(row => row.id !== result.data.id)];
+        // What was just saved is in view, also when another booking is the next one.
+        if (pendingRows.value[0]?.id !== result.data.id) allPending.value = true;
         // Its row says what it books now. Work that was taken off here is free, and not done elsewhere.
         bookedTargets.value = bookedTargets.value.filter(target => target.appointmentId !== result.data.id);
         discardDraft();
@@ -532,9 +541,13 @@
           {{ t("garage.appointments.past", { count: group.rows.length }) }}
         </summary>
         <ul class="divide-y">
-          <li v-for="row in group.rows" :key="row.id" class="space-y-2 py-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
+          <li v-for="row in group.rows" :key="row.id" :class="vehicle ? 'space-y-1 py-2' : 'space-y-2 py-3'">
+            <!-- Beside the services there is little room, so two of the buttons are icons there. -->
+            <div
+              class="flex flex-wrap items-center justify-between gap-2"
+              :class="{ 'xl:flex-nowrap xl:items-start': vehicle }"
+            >
+              <div class="min-w-0">
                 <p class="break-words font-medium">
                   {{ row.name }}
                   <Badge
@@ -548,7 +561,7 @@
                   · {{ t(`garage.appointments.outcomes.${row.state}`) }}
                 </p>
               </div>
-              <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
+              <div v-if="row.state === 'pending' && canWrite" class="flex shrink-0 flex-wrap gap-2 max-sm:shrink">
                 <Button v-if="!projectionLimited" variant="outline" as-child size="sm">
                   <NuxtLink :to="recordLocation('appointment', row.id)">
                     {{ t("maintenance.list.complete") }}
@@ -560,12 +573,22 @@
                   variant="outline"
                   size="sm"
                   :disabled="busy"
+                  :aria-label="t('garage.appointments.reschedule')"
                   @click="edit(row)"
                 >
-                  {{ t("garage.appointments.reschedule") }}
+                  <MdiCalendarEdit v-if="vehicle" aria-hidden="true" />
+                  <span :class="{ 'xl:hidden': vehicle }">{{ t("garage.appointments.reschedule") }}</span>
                 </Button>
-                <Button type="button" variant="ghost" size="sm" :disabled="busy" @click="cancel(row)">
-                  {{ t("garage.appointments.cancel_booking") }}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  :disabled="busy"
+                  :aria-label="t('garage.appointments.cancel_booking')"
+                  @click="cancel(row)"
+                >
+                  <MdiCalendarRemove v-if="vehicle" aria-hidden="true" />
+                  <span :class="{ 'xl:hidden': vehicle }">{{ t("garage.appointments.cancel_booking") }}</span>
                 </Button>
               </div>
               <Button v-else-if="row.visitId" as-child size="sm" variant="outline">
@@ -574,7 +597,7 @@
                 </NuxtLink>
               </Button>
             </div>
-            <Markdown v-if="vehicle && row.notes" :source="row.notes" />
+            <ShortText v-if="vehicle && row.notes" :source="row.notes" :label="t('service_log.notes')" />
             <component :is="targetsClosed(row) ? 'details' : 'div'" class="text-sm">
               <summary v-if="targetsClosed(row)" class="cursor-pointer coarse:py-3">{{ targetsText(row) }}</summary>
               <ul class="list-inside list-disc">

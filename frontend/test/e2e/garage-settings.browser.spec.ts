@@ -142,6 +142,7 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await page.goto("/maintenance");
   await expect(page.getByRole("heading", { name: "Upcoming service" })).toBeVisible();
   await expect(page.getByText("Garage reminders are off.")).toHaveCount(0);
+  await expect(page.getByText("No upcoming service in this collection.")).toBeVisible();
 
   // What the operator of the server stopped, no setting of the collection starts.
   await page.route("**/api/v1/garage/reminders", async route => {
@@ -150,6 +151,8 @@ test("collection owners can opt into Garage and preserve settings across reloads
   });
   await page.reload();
   await expect(page.getByText(/^Garage reminders are stopped for this whole server/)).toBeVisible();
+  // The server reads no services then, so it does not know of any.
+  await expect(page.getByText("No upcoming service in this collection.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open the reminder setting" })).toHaveCount(0);
 });
 

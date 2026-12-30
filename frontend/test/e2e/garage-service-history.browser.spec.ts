@@ -1259,8 +1259,10 @@ test.describe("bookings", () => {
     await expect.poll(() => requests).toBe(1);
     await book("Also booked elsewhere", "Coolant");
     await returnToPage(page);
+    await upcoming.getByRole("button", { name: "Show 1 more task" }).click();
     await expect(upcoming.getByText("Also booked elsewhere", { exact: true })).toBeVisible();
     release.resolve();
+    await upcoming.getByRole("button", { name: "Show 2 more appointments" }).click();
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toHaveCount(3);
     await expect(upcoming.getByRole("button", { name: "Cancel appointment" })).toHaveCount(3);
     await expect(upcoming.getByText("Also booked elsewhere", { exact: true })).toHaveCount(1);

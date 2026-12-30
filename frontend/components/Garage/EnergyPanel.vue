@@ -333,10 +333,11 @@
         <p v-if="trend.missingPriceCount" class="text-sm text-muted-foreground">
           {{ $t("garage.energy.missing_prices", { count: trend.missingPriceCount }) }}
         </p>
-        <p v-if="!trend.intervals.length" class="text-sm text-muted-foreground">
+        <!-- Beyond the limit nothing was calculated, which says nothing about the stops. -->
+        <p v-if="!trend.intervals.length && !page.trendLimited" class="text-sm text-muted-foreground">
           {{ $t(`garage.energy.no_consumption.${trend.stream}`) }}
         </p>
-        <ol v-else class="divide-y rounded-md border">
+        <ol v-if="trend.intervals.length" class="divide-y rounded-md border">
           <li v-for="(interval, index) in trend.intervals" :key="index" class="space-y-1 p-2 text-sm">
             <p class="font-medium">{{ fmtDateRange(interval.startDay, interval.endDay) }}</p>
             <p v-if="interval.gap" class="text-muted-foreground">{{ $t(`garage.energy.gaps.${interval.gap}`) }}</p>

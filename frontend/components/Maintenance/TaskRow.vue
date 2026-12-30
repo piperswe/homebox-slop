@@ -7,7 +7,7 @@
   import MdiEdit from "~icons/mdi/edit";
   import MdiPlus from "~icons/mdi/plus";
   import MoreActions from "~/components/App/MoreActions.vue";
-  import Markdown from "~/components/global/Markdown.vue";
+  import ShortText from "~/components/Maintenance/ShortText.vue";
   import EntryBadges from "~/components/Maintenance/EntryBadges.vue";
   import { Button } from "@/components/ui/button";
   import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -79,6 +79,6 @@
         </MoreActions>
       </div>
     </div>
-    <Markdown v-if="entry.description" :source="entry.description" />
+    <ShortText v-if="entry.description" :source="entry.description" :label="t('maintenance.modal.notes')" />
   </article>
 </template>

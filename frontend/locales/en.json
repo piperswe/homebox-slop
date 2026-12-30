@@ -2421,7 +2421,7 @@
       "imperial": "Miles and imperial gallons",
       "metric": "Kilometers and liters",
       "mixed_travel": "For hybrids, fuel and charging are tracked separately. Rates use total vehicle distance.",
-      "trend_limited": "Some figures are missing because this period or its meters contain too much history. Choose a shorter period to see them. The stops and sessions and the spending totals are complete.",
+      "trend_limited": "Some figures, also of the spending, can be missing because this period or its meters contain too much history. Choose a shorter period to see them. The list of stops and sessions is complete.",
       "charge_context": "Charging intervals start at a recorded level within the available history. Interval grouping may differ from a report with more history.",
       "sources_limited": "Showing up to 100 matching readings and 100 unlinked expenses.",
       "spending": "Recorded spending",

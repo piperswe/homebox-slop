@@ -34,6 +34,15 @@ describe("dueText", () => {
     );
   });
 
+  it("says what is missing before the date of the limit that is known", () => {
+    const usage = { state: "review", threshold: "5000", unit: "mi" };
+    const review = { state: "review", calendar: later, usage };
+    expect(dueText({ ...review, reasons: ["missing_service_reading"] })).toBe(
+      en.garage.schedules.reason.missing_service_reading
+    );
+    expect(dueText(review)).toBe("Due 2027-02-01");
+  });
+
   it("names both limits while neither is reached", () => {
     const usage = { state: "upcoming", threshold: "5000", unit: "mi", remaining: "1200" };
     expect(dueText({ state: "upcoming", calendar: later, usage })).toBe("Due 2027-02-01 · 1,200 mi left");
