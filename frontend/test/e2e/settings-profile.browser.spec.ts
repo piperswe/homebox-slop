@@ -136,13 +136,17 @@ test.describe("before signing in", () => {
     await page.getByTestId("login-button").click();
     await old.fill("grace@example.test");
     await page.getByTestId("register-button").click();
+    // The password was for the first one.
+    await expect(form.getByLabel("Set your password")).toHaveValue("");
     await form.getByLabel("What's your name?").fill("Grace");
+    await form.getByLabel("Set your password").fill("another horse battery staple");
     const late = page.waitForResponse("**/api/v1/users/register");
     answer.resolve();
     await late;
     await expect(form.getByTestId("confirm-register-button")).toBeEnabled();
     await expect(own).toHaveValue("grace@example.test");
     await expect(form.getByLabel("What's your name?")).toHaveValue("Grace");
+    await expect(form.getByLabel("Set your password")).toHaveValue("another horse battery staple");
   });
 
   test("where nobody can register, the login card says so", async ({ page }) => {
@@ -404,9 +408,25 @@ test.describe("collection", () => {
     const picker = page.getByRole("combobox", { name: "Garage time zone" });
     await expect(picker).toHaveText("Server time zone");
     expect(await save()).not.toHaveProperty("timeZone");
+    // Also when it is chosen while something else is being saved.
+    const answer = Promise.withResolvers<void>();
+    await page.route("**/api/v1/groups", async route => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      const response = await route.fetch();
+      await answer.promise;
+      await route.fulfill({ response });
+    });
+    const button = page.getByRole("button", { name: "Save", exact: true });
+    const sent = page.waitForRequest(call => call.method() === "PUT" && call.url().endsWith("/api/v1/groups"));
+    await button.click();
+    expect((await sent).postDataJSON().garage).not.toHaveProperty("timeZone");
     await picker.click();
     await page.getByRole("option", { name: "Server time zone" }).click();
+    answer.resolve();
+    await expect(button).toBeEnabled();
     expect((await save()).timeZone).toBe("");
+    // Once is enough.
+    expect(await save()).not.toHaveProperty("timeZone", "");
   });
 
   test("the tools work on the collection on screen, and leave out what it cannot use", async ({ page, request }) => {
@@ -493,7 +513,7 @@ test.describe("collection", () => {
     await dialog.getByRole("textbox").fill(name);
     await dialog.getByRole("button", { name: "Wipe inventory" }).click();
     await expect.poll(() => tenants.length).toBe(1);
-    expect(tenants).not.toContain(other.id);
+    expect(tenants).toEqual([(await account.call<{ id: string }>("get", "/groups")).id]);
     await page.evaluate(id => {
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);

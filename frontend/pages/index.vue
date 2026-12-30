@@ -504,6 +504,8 @@
   let formTurn = 0;
   function showRegisterForm(show: boolean) {
     formTurn++;
+    // It was for the account that is being added right now.
+    if (!show && loading.value) password.value = "";
     const [from, to] = show ? [email, newEmail] : [newEmail, email];
     if (from.value && from.value !== DEMO_EMAIL && from.value !== carriedEmail && from.value !== to.value) {
       to.value = from.value;

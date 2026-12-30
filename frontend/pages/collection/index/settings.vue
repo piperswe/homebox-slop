@@ -49,7 +49,7 @@
   const garageTimeZone = ref("");
   let zoneBaseline = "";
   // The server starts Garage in its own zone unless one is kept from before. Only a choice made here ends that one.
-  let zoneChosen = false;
+  let zoneChoices = 0;
   const garageRemindersPaused = ref(true);
   const contactMessage = ref("");
   const contactDetails = ref("");
@@ -72,7 +72,6 @@
     const enabled = saved.garage?.enabled ?? false;
     const zone = saved.garage?.timeZone ?? "";
     zoneBaseline = !enabled && zone === "UTC" ? "" : zone;
-    zoneChosen = false;
     if (name.value === submitted.name) name.value = saved.name;
     if (currencyCode.value === submitted.currency) currencyCode.value = saved.currency;
     if (cablesEnabled.value === submitted.cables) cablesEnabled.value = saved.cablesEnabled ?? false;
@@ -108,6 +107,7 @@
         return;
       }
 
+      zoneChoices = 0;
       hydrate(res.data);
     } catch (e) {
       if (signal.aborted) return;
@@ -174,6 +174,7 @@
     const { signal } = collectionScope;
     const submitted = draft();
     const zone = submitted.zone.trim();
+    const choices = zoneChoices;
     saving.value = true;
     error.value = null;
     fieldErrors.value = [];
@@ -186,7 +187,7 @@
           cablesEnabled: submitted.cables,
           garage: {
             enabled: submitted.garage,
-            timeZone: zone || (zoneBaseline || zoneChosen ? "" : undefined),
+            timeZone: zone || (zoneBaseline || choices ? "" : undefined),
             remindersPaused: submitted.reminders,
           },
           contactMessage: submitted.message,
@@ -211,6 +212,8 @@
       }
 
       hydrate(res.data, submitted);
+      // One made while this was saved is for the next time.
+      zoneChoices -= choices;
       setCurrency(res.data.currency);
       garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
       cableNavigation.setEnabled(collectionId, res.data.cablesEnabled);
@@ -294,7 +297,7 @@
                 v-model="garageTimeZone"
                 :label="$t('garage.settings.time_zone')"
                 :none="$t('garage.reminders.server_time_zone')"
-                @choose="zoneChosen = true"
+                @choose="zoneChoices++"
               />
               <div class="space-y-2">
                 <label class="flex items-center gap-2">
