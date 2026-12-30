@@ -34,7 +34,10 @@ it("reads issues from the first page, and one that moved between pages once", as
   const page = await readIssuePages(read, 3);
   expect(page?.issues).toEqual([issue("b", "critical"), issue("a", "low")]);
   expect(page?.nextCursor).toBeUndefined();
-  expect(read.mock.calls).toEqual([[], ["a-cursor"]]);
+  expect(read.mock.calls).toEqual([
+    [undefined, 30],
+    ["a-cursor", 30],
+  ]);
 });
 
 it("reads the issues again when one moved to a page that was read", async () => {
@@ -47,6 +50,32 @@ it("reads the issues again when one moved to a page that was read", async () => 
   const read = vi.fn(async () => answers.shift());
   expect((await readIssuePages(read, 3))?.issues.map(row => row.id)).toEqual(["c", "a", "b", "d"]);
   expect(read).toHaveBeenCalledTimes(4);
+});
+
+it("reads the issues again when their number changed on the way", async () => {
+  const answers = [
+    issuePage([issue("a", "high"), issue("b", "moderate")], 3, "b-cursor"),
+    issuePage([], 2), // Issue b is resolved and c is critical by now.
+    issuePage([issue("c", "critical"), issue("a", "high")], 2),
+  ];
+  const read = vi.fn(async () => answers.shift());
+  expect((await readIssuePages(read, 3))?.issues.map(row => row.id)).toEqual(["c", "a"]);
+});
+
+it("asks for all issues at once as long as the server allows it", async () => {
+  const read = vi.fn<(cursor: string | undefined, limit: number) => Promise<IssuePage | undefined>>(async () =>
+    issuePage([issue("a", "high")], 1)
+  );
+  for (const [depth, limit] of [
+    [0, 30],
+    [30, 30],
+    [31, 60],
+    [91, 100],
+    [400, 100],
+  ] as const) {
+    await readIssuePages(read, depth);
+    expect(read).toHaveBeenLastCalledWith(undefined, limit);
+  }
 });
 
 it("does not go on for a count that never agrees", async () => {

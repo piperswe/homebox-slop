@@ -295,10 +295,11 @@
     const groupId = tenant.value;
     const signal = scope.signal;
     beginAction();
-    const page = await readIssuePages(async cursor => {
-      const result = await garageRequest(api.garage.issues(groupId, props.itemId, { cursor }, signal), signal).catch(
-        () => undefined
-      );
+    const page = await readIssuePages(async (cursor, limit) => {
+      const result = await garageRequest(
+        api.garage.issues(groupId, props.itemId, { cursor, limit }, signal),
+        signal
+      ).catch(() => undefined);
       if (failedAction(result, signal) || !result) return;
       if (result.data.groupId === groupId) return result.data;
       busy.value = false;

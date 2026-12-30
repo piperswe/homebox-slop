@@ -184,9 +184,9 @@
 
   async function loadIssues(depth?: number) {
     const requestKey = task.value?.requestKey;
-    const page = await readIssuePages(async cursor => {
+    const page = await readIssuePages(async (cursor, limit) => {
       if (requestKey !== task.value?.requestKey) return;
-      return choices.run(signal => api.garage.issues(group, item, cursor ? { cursor } : {}, signal));
+      return choices.run(signal => api.garage.issues(group, item, { cursor, limit }, signal));
     }, depth);
     if (!page || requestKey !== task.value?.requestKey) return;
     issues.value = issueChoices(issues.value, page, task.value?.issueId ?? undefined);

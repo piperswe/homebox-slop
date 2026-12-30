@@ -359,7 +359,7 @@ test("a restoration task can be linked to an issue that became critical meanwhil
   await panel.getByRole("button", { name: "Add task" }).click();
   await panel.getByLabel("Task name").fill("Fix the clip");
   const linked = panel.getByRole("combobox", { name: "Linked issue" });
-  expect(await offered(linked, "label")).toHaveLength(3);
+  await expect.poll(() => offered(linked, "label")).toHaveLength(3);
   await send("put", `/${car}/issues/${clip.id}`, { ...issue("Loose clip", "critical"), expectedRevision: 1 });
   await panel.getByRole("button", { name: "Load more" }).last().click();
   await expect.poll(() => offered(linked, "label")).toHaveLength(5);

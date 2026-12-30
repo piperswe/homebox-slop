@@ -92,9 +92,9 @@
   async function load(depth = 0) {
     const revision = ++listRead;
     const open = openOnly.value;
-    const page = await readIssuePages(async cursor => {
+    const page = await readIssuePages(async (cursor, limit) => {
       if (listRead !== revision || openOnly.value !== open) return;
-      return listScope.run(signal => api.garage.issues(group, item, { cursor, open }, signal));
+      return listScope.run(signal => api.garage.issues(group, item, { cursor, limit, open }, signal));
     }, depth);
     if (!page || listRead !== revision || openOnly.value !== open) return;
     data.value = page;
