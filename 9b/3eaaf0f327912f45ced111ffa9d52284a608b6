@@ -1,0 +1,30 @@
+frontend/locales/en.json
+  s_c22d9b115f41f1::t_a2df4cd118eaef 91
+  s_c22d9b115f41f1::t_4561f8a882b6ed 58-81
+frontend/components/Enrich/ItemPanel.test.ts
+  s_c22d9b115f41f1::t_5624ff46c47545 39
+frontend/components/Enrich/ItemPanel.vue
+  s_c22d9b115f41f1::t_1497a831fa39fd 7,21,116,182,191-194,197-237
+frontend/components/Enrich/shared.test.ts
+  s_c22d9b115f41f1::t_3537e70f8af513 2-4,18-41
+frontend/components/Enrich/shared.ts
+  s_c22d9b115f41f1::t_a6bf0f0273d42c 2,20,40-66
+frontend/pages/enrichment/[id].vue
+  s_c22d9b115f41f1::t_9ee3309ec4ebb3 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b3eaaf0f327912f45ced111ffa9d52284a608b6",
+  "prompts": {},
+  "sessions": {
+    "s_c22d9b115f41f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7fe-e72f-7630-a935-bddda4029c3d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
