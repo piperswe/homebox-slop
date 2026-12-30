@@ -34,30 +34,8 @@ func recordInputs(ctx context.Context, rc *enrich.RunContext) (enrich.Inputs, er
 	// a second time: the writer folds committed changes into Values.
 	in.Extra = in.Text + "\n" + in.Extra
 	in.Text = "Item record"
-	if rc.Identity != nil && rc.Model != nil {
-		id := *rc.Identity
-		// Conflicts may contain old values outside this profile's data grant.
-		id.Conflicts = nil
-		if !rc.Model.Allows(manufacturerKey) {
-			id.Brand = ""
-			id.ManufacturerDomain = ""
-		}
-		if !rc.Model.Allows("modelNumber") {
-			id.Model = ""
-			id.Variant = ""
-			id.PartNumber = ""
-			id.SettlingMarking = ""
-		}
-		if !rc.Model.Allows("customFields") {
-			id.ProductCode = ""
-		}
-		raw, err := json.Marshal(id)
-		if err != nil {
-			return in, err
-		}
-		if rc.Guard.Check(string(raw)) == nil {
-			in.Extra += "\nProduct identity: " + string(raw)
-		}
+	if err := addIdentity(&in, rc); err != nil {
+		return in, err
 	}
 	for _, tool := range enrich.ToolsFor(record(), rc) {
 		if tool.Spec.Name != "tags_tree" {
@@ -118,4 +96,33 @@ func runRecord(ctx context.Context, m enrich.Model, d enrich.Definition, rc *enr
 		}
 	}
 	return r, tr, u, nil
+}
+
+func addIdentity(in *enrich.Inputs, rc *enrich.RunContext) error {
+	if rc.Identity != nil && rc.Model != nil {
+		id := *rc.Identity
+		// Conflicts may contain old values outside this profile's data grant.
+		id.Conflicts = nil
+		if !rc.Model.Allows(manufacturerKey) {
+			id.Brand = ""
+			id.ManufacturerDomain = ""
+		}
+		if !rc.Model.Allows("modelNumber") {
+			id.Model = ""
+			id.Variant = ""
+			id.PartNumber = ""
+			id.SettlingMarking = ""
+		}
+		if !rc.Model.Allows("customFields") {
+			id.ProductCode = ""
+		}
+		raw, err := json.Marshal(id)
+		if err != nil {
+			return err
+		}
+		if rc.Guard.Check(string(raw)) == nil {
+			in.Extra += "\nProduct identity: " + string(raw)
+		}
+	}
+	return nil
 }

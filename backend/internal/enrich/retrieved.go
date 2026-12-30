@@ -193,3 +193,12 @@ func (r *Retrieved) HasLink(page, target string) bool {
 	defer r.mu.RUnlock()
 	return r.links[[2]string{urlKey(page), urlKey(target)}]
 }
+
+func (r *Retrieved) deniedURL(raw string) bool {
+	if r == nil {
+		return false
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.denied[urlKey(raw)]
+}
