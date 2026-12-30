@@ -175,7 +175,7 @@
         ref="nameInput"
         v-model="form.name"
         :trigger-focus="focused"
-        :autofocus="true"
+        :autofocus="focused"
         :label="
           $t('components.entity.create_modal.entity_name', {
             type: selectedEntityType?.name ?? '',

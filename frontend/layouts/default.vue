@@ -75,7 +75,11 @@
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
               </div>
-              <DropdownMenuContent class="z-40 min-w-[var(--reka-dropdown-menu-trigger-width)]">
+              <!-- The dialog it opened has the focus: taking it back would close a list opened there. -->
+              <DropdownMenuContent
+                class="z-40 min-w-[var(--reka-dropdown-menu-trigger-width)]"
+                @close-auto-focus="activeDialog && $event.preventDefault()"
+              >
                 <DropdownMenuItem
                   v-for="btn in dropdown"
                   :key="btn.id"
@@ -379,7 +383,7 @@
   const authCtx = useAuthContext();
   const greeting = computed(() => t("global.welcome", { username: authCtx.user?.name || "User" }));
 
-  const { openDialog } = useDialog();
+  const { activeDialog, openDialog } = useDialog();
   const { readOnly } = useConnectivity();
 
   const preferences = useViewPreferences();

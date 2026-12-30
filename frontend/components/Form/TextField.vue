@@ -154,7 +154,13 @@
     describedBy: () => attrs["aria-describedby"] as string | undefined,
   });
 
-  watchPostEffect(() => {
-    if (props.triggerFocus) input.value?.element?.focus();
-  });
+  // Only when it is asked for: an effect also runs when the dialog renders again, and would
+  // take the focus from a list that was just opened there.
+  watch(
+    [() => props.triggerFocus, () => input.value?.element],
+    ([wanted, element]) => {
+      if (wanted) element?.focus();
+    },
+    { immediate: true, flush: "post" }
+  );
 </script>

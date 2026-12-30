@@ -26,7 +26,7 @@
 
   const { t } = useI18n();
   const route = useRoute();
-  const { openDialog } = useDialog();
+  const { activeDialog, openDialog } = useDialog();
   const { openMobile, setOpenMobile } = useSidebar();
   const preferences = useViewPreferences();
 
@@ -85,7 +85,8 @@
               <span class="max-w-full truncate px-1">{{ $t("components.app.bottom_tab_bar.add") }}</span>
             </DropdownMenuTrigger>
           </div>
-          <DropdownMenuContent side="top" class="z-40">
+          <!-- The dialog it opened has the focus: taking it back would close a list opened there. -->
+          <DropdownMenuContent side="top" class="z-40" @close-auto-focus="activeDialog && $event.preventDefault()">
             <DropdownMenuItem
               v-for="action in createActions"
               :key="action.id"

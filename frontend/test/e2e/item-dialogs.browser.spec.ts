@@ -62,6 +62,12 @@ function additions(page: Page) {
   return sent;
 }
 
+/** A page that needs little, with the app ready for its shortcuts. */
+async function openProfile(page: Page) {
+  await page.goto("/profile");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+}
+
 async function openAdd(page: Page, name: "Item" | "Location" | "Tag") {
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name, exact: true }).click();
@@ -83,7 +89,7 @@ test("the add dialog says what it adds, has a type field, and starts at the name
 test("on a phone the add dialog opens without the keyboard", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page, request);
-  await page.goto("/profile");
+  await openProfile(page);
   await page.keyboard.press("Shift+Digit1");
   const name = page.getByRole("dialog").getByLabel(/^Item name/);
   await expect(name).toBeVisible();
@@ -137,8 +143,8 @@ test.describe("adding before the form is ready", () => {
     await dialog.getByRole("button", { name: "Add and start another" }).click();
     template.release();
     await expect.poll(() => sent.length).toBe(1);
-    await expect(dialog.getByLabel(/^Item name/)).toHaveValue("");
-    await expect(dialog).toBeVisible();
+    // The dialog stays, with the template filled in for the next one.
+    await expect(dialog.getByLabel(/^Item name/)).toHaveValue("Template name");
     expect(sent).toHaveLength(1);
   });
 
@@ -217,10 +223,10 @@ test("an item type dialog opened right after loading stays open", async ({ page,
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("They get a page of their own among the locations")).toBeVisible();
   await dialog.getByLabel(/^Name/).fill("Tool");
-  const known = page.waitForResponse(/\/api\/v1\/groups\/all$/);
+  const current = () => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"));
+  expect(await current()).toBeFalsy();
   groups.release();
-  await known;
-  await expect(page.getByRole("combobox", { name: "Select collection" })).not.toHaveText(/Select/);
+  await expect.poll(current).toBeTruthy();
   await expect(dialog.getByLabel(/^Name/)).toHaveValue("Tool");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -330,7 +336,7 @@ test("on a phone a message leaves the buttons of a dialog free", async ({ page, 
   await page.route("**/api/v1/tags", route =>
     route.request().method() === "POST" ? route.fulfill({ status: 500, json: { error: "no" } }) : route.fallback()
   );
-  await page.goto("/profile");
+  await openProfile(page);
   await page.keyboard.press("Shift+Digit3");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Tag name/).fill("Camping");
@@ -366,6 +372,28 @@ test("on a phone a message leaves the buttons of a dialog free", async ({ page, 
   for (const ratio of contrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 
+test("a list opened right away in an add dialog stays open", async ({ page, request }) => {
+  const data = await setup(page, request);
+  await data.post("/tags", { name: "Camping", description: "", color: "" });
+  await openProfile(page);
+  for (const [kind, name, list] of [
+    ["Item", /^Item name/, "Parent location"],
+    ["Tag", /^Tag name/, "Parent tag"],
+  ] as const) {
+    const dialog = await openAdd(page, kind);
+    await expect(dialog.getByLabel(name)).toBeFocused();
+    await dialog.getByRole("combobox", { name: list }).click();
+    const search = page.locator("input:focus");
+    await expect(search).toHaveAttribute("placeholder", /./);
+    // Long enough for the menu that opened the dialog to be gone.
+    await page.waitForTimeout(400);
+    await expect(search).toHaveAttribute("placeholder", /./);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+
 test("the icons of a tag have names, and none is chosen by its label", async ({ page, request }) => {
   await setup(page, request);
   await page.goto("/profile");
@@ -383,7 +411,7 @@ test("the icons of a tag have names, and none is chosen by its label", async ({ 
 
 test("the quick menu finds a page by its name", async ({ page, request }) => {
   await setup(page, request);
-  await page.goto("/profile");
+  await openProfile(page);
   await page.keyboard.press("Control+Backquote");
   const menu = page.getByRole("dialog", { name: "Quick menu" });
   await menu.getByPlaceholder("Search pages and actions").fill("warran");
