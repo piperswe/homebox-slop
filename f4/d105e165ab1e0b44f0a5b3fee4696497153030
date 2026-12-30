@@ -1,0 +1,22 @@
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_da7e4d73b7febf 48-57,62-65,172,234-236,246,251-253,269,272,294,383,402,408-412,415,418,420-425,435-444,446-448,468-470,477,481,509-510,529-538,569-590,598,604,606,628,639-645,647-648,650-653,655-656,658-659,667-674,676-688,698-699,704,715-716,719,722,726-751,856-857,859-861,863,865-866,868,870-906,908-914,916-942,945-950,952-955,957-980,984-992,994-1015,1032-1050,1053-1057,1059
+  s_1672d6d2f39feb::t_5d0fc28beaba4a 3,1238
+frontend/components/Entity/Selector.vue
+  s_1672d6d2f39feb::t_f9fd7cf1ada201 3-4,28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4d105e165ab1e0b44f0a5b3fee4696497153030",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
