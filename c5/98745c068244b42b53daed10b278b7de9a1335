@@ -1,0 +1,33 @@
+backend/internal/enrich/sources/reader_test.go
+  s_d50ce8e3492f4a::t_64e37b9eb2dc21 1-136
+backend/internal/core/garage/capture/source.go
+  s_d50ce8e3492f4a::t_64e37b9eb2dc21 241-252
+backend/internal/enrich/sources/robots.go
+  s_d50ce8e3492f4a::t_64e37b9eb2dc21 1-41,43-46
+  s_d50ce8e3492f4a::t_3cb99e826eeb2e 42
+backend/internal/enrich/sources/reader.go
+  s_d50ce8e3492f4a::t_64e37b9eb2dc21 1-136
+backend/internal/enrich/sources/browserrun.go
+  s_d50ce8e3492f4a::t_64e37b9eb2dc21 1-32,34-36
+  s_d50ce8e3492f4a::t_a489c467ea82b4 33
+backend/go.mod
+  s_d50ce8e3492f4a::t_4201741c475ee7 48,79
+backend/go.sum
+  s_d50ce8e3492f4a::t_0e1ee444af4e7c 509-510
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c598745c068244b42b53daed10b278b7de9a1335",
+  "prompts": {},
+  "sessions": {
+    "s_d50ce8e3492f4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-82cc-7512-9c9f-f20a7661060f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
