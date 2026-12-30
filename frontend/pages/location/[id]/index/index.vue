@@ -66,7 +66,7 @@
   const viewerDeletedIds = new Set<string>();
 
   const unavailable = useUnavailableOffline(
-    () => reload(),
+    () => reload("automatic"),
     () => state.value === "loading" || pulling
   );
   let pulling = false;
@@ -277,11 +277,11 @@
     retry: refreshItems,
   } = useDetailContents(api.items, locationId, pageContext, "parentIds");
   /** What took the location down usually took its contents too. */
-  function reload() {
-    return Promise.allSettled([refreshLocation(), refreshItems()]);
+  function reload(source: "manual" | "automatic") {
+    return Promise.allSettled([refreshLocation(), refreshItems(source)]);
   }
   function tryAgain() {
-    retry(reload);
+    retry(() => reload("manual"));
   }
   // The header's value includes the locations below this one. What is directly in
   // it is worth a second figure only when that reads differently. A listing kept

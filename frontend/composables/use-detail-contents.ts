@@ -34,7 +34,8 @@ export function useDetailContents(
     };
   };
 
-  async function load(next: number, order: SortingState, refresh = false) {
+  async function load(next: number, order: SortingState, source: "manual" | "automatic" | "refresh" = "manual") {
+    const refresh = source === "refresh";
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
@@ -73,7 +74,7 @@ export function useDetailContents(
       // The item shell reports its own cache miss. A missing later page still
       // needs feedback because the last successful page remains on screen.
       if (result.value || filter !== "parentItemIds" || !readOnly.value) {
-        if (!failed.value || !refresh)
+        if (!failed.value || source === "manual")
           toast.error(t(readOnly.value ? "offline.not_cached" : "items.toast.failed_load_items"));
       }
       failed.value = true;
@@ -98,7 +99,7 @@ export function useDetailContents(
   );
   watch(size, () => void load(1, sorting.value));
   onScopeDispose(() => controller?.abort());
-  const refresh = () => load(page.value, sorting.value, true);
+  const refresh = () => load(page.value, sorting.value, "refresh");
   onPageRefresh(refresh);
   const pagination = computed<Pagination>(() => ({
     page: page.value,
@@ -128,5 +129,7 @@ export function useDetailContents(
       return !target.current() || response.error ? null : response.data.items;
     },
   }));
-  return { result, pending, failed, pagination, refresh, retry: () => load(page.value, sorting.value) };
+  // Reconnect attempts share one error notification until a read succeeds.
+  const retry = (source: "manual" | "automatic" = "manual") => load(page.value, sorting.value, source);
+  return { result, pending, failed, pagination, refresh, retry };
 }

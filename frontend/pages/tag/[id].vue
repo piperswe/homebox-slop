@@ -50,7 +50,7 @@
   const pageKey = computed(() => `${context.scopeKey}:${tagId.value}:${context.scopeCurrent.value}`);
 
   const unavailable = useUnavailableOffline(
-    () => reload(),
+    () => reload("automatic"),
     () => state.value === "loading" || pulling
   );
   let pulling = false;
@@ -261,11 +261,11 @@
   const totalValue = computed(() => knownAmount(items.value?.totalPrice, items.value?.totalPriceKnown));
 
   /** What took the tag down usually took its items too. */
-  function reload() {
-    return Promise.allSettled([refreshTag(), refreshItems()]);
+  function reload(source: "manual" | "automatic") {
+    return Promise.allSettled([refreshTag(), refreshItems(source)]);
   }
   function tryAgain() {
-    retry(reload);
+    retry(() => reload("manual"));
   }
 </script>
 
