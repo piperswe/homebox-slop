@@ -467,10 +467,13 @@ func TestRunner_StageInheritsEnrichmentDefault(t *testing.T) {
 				run := f.execute(f.start())
 				require.Equal(t, "verified", row(run, identifyStage).State)
 				require.Positive(t, run.CostMicros)
-				require.Contains(t, string(provider.Body(before)), "ZX123456")
+				// The research conversation never holds the serial, whatever
+				// the assignment allows.
+				for i := before; i < provider.Count(); i++ {
+					require.NotContains(t, string(provider.Body(i)), "ZX123456")
+				}
 				if change != "" {
 					require.Equal(t, 2, row(run, identifyStage).Attempts)
-					require.NotContains(t, string(provider.Body(provider.Count()-1)), "ZX123456")
 				}
 			})
 		}

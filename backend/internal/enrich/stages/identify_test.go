@@ -175,6 +175,31 @@ func TestIdentify_PhotoGuardReasonAndConflict(t *testing.T) {
 	require.True(t, found)
 }
 
+// The conversation that can search and read pages never holds the item's
+// serial, in its prompt or through item_read, so a hostile page has nothing
+// to ask the model to send out.
+func TestIdentify_ResearchConversationNeverHoldsSerial(t *testing.T) {
+	const serial = "KEEPME12345"
+	values := map[string]json.RawMessage{"name": json.RawMessage(`"Pine"`), "serialNumber": json.RawMessage(`"` + serial + `"`)}
+	text, err := json.Marshal(values)
+	require.NoError(t, err)
+	in := enrich.Inputs{Text: string(text), Values: values}
+	m := &script{t: t, calls: []ai.ToolCall{
+		{ID: "read", Name: "item_read", Arguments: json.RawMessage(`{}`)},
+		submit(`{"state":"verified","reason":"done","identity":{"level":"family","brand":"Fictum","settlingMarking":"underside"}}`),
+	}}
+	rc := &enrich.RunContext{Guard: enrich.NewGuard("", "", "", "", nil, nil), Item: in, Retrieved: &enrich.Retrieved{}}
+	r, _, _, err := enrich.RunStage(t.Context(), m, identifyDef(t), rc, in)
+	require.NoError(t, err)
+	require.Equal(t, spec.StateVerified, r.State)
+	raw, err := json.Marshal(m.messages)
+	require.NoError(t, err)
+	require.NotContains(t, string(raw), serial)
+	require.Contains(t, string(raw), "Pine")
+	// The evaluated snapshot keeps it for the writer and the fingerprint.
+	require.Contains(t, string(rc.Item.Values["serialNumber"]), serial)
+}
+
 type blockedSearch struct{ t *testing.T }
 
 func (blockedSearch) Name() string { return "fake" }

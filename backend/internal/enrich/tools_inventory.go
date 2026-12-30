@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"strings"
 
 	"github.com/google/uuid"
@@ -13,7 +14,13 @@ import (
 
 func itemRead(_ context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
 	// The runner projected the evaluated snapshot. Never read a newer, unprojected item.
-	return ToolOutput{Value: rc.Item.Values}, nil
+	// Only the photo phase, which has no network tools, may see the serial.
+	if _, ok := rc.Item.Values[serial]; !ok || rc.PhaseOne {
+		return ToolOutput{Value: rc.Item.Values}, nil
+	}
+	public := maps.Clone(rc.Item.Values)
+	delete(public, serial)
+	return ToolOutput{Value: public}, nil
 }
 
 func tagsTree(ctx context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
