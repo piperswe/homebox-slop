@@ -106,7 +106,7 @@
       }
     );
     const choosePort = () => {
-      if (ports[side].some(p => p.id === wanted)) sockets[side].portId = wanted;
+      if (wanted) sockets[side].portId = ports[side].some(p => p.id === wanted) ? wanted : null;
       wanted = undefined;
     };
     // A link can name a port, and Back can return to such a link.

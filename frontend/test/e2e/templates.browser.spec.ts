@@ -172,3 +172,16 @@ test("a chosen template survives entering a barcode before anything was loaded",
   await expect(form(page).getByLabel("Item quantity")).toHaveValue("3");
   expect(await remembered(page)).toBeNull();
 });
+
+test("a template whose answer broke off is not used", async ({ page, request }) => {
+  const account = await signIn(page, request);
+  const id = await template(account, "Power tool", { defaultName: "Cordless drill" });
+  await page.route(`**/api/v1/templates/${id}`, route =>
+    route.fulfill({ status: 200, contentType: "application/json", body: '{"id":' })
+  );
+  await page.goto("/templates");
+  await card(page, "Power tool").getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByText("Failed to load template details")).toBeVisible();
+  await expect(form(page).getByText(/^Using template/)).toHaveCount(0);
+  await expect(form(page).getByLabel("Item quantity")).toHaveValue("1");
+});

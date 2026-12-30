@@ -282,6 +282,25 @@ test("another collection starts without the filters and ports of the last one", 
   await expect(page.getByRole("checkbox", { name: "Use a saved source port" })).not.toBeChecked();
 });
 
+test("closing a bulk change asks again for the list that was chosen meanwhile", async ({ page, request }) => {
+  const { cable, spool } = await library(page, request);
+  await cable("Desk cable");
+  await spool("Blue wire");
+  await page.goto("/cables");
+  await page.getByRole("checkbox", { name: "Select this page" }).check();
+  await page.getByLabel("New colors").fill("Black");
+  await page.getByRole("button", { name: "Preview edits" }).click();
+  const close = page.getByRole("button", { name: "Close and refresh" });
+  await expect(close).toBeVisible();
+  const slow = await hold(page, "**/cables/search");
+  await choose(page.getByRole("combobox", { name: "Inventory" }), { label: "Wire stock" });
+  await slow.asked;
+  await close.click();
+  slow.release();
+  await expect(results(page)).toHaveText([/Blue wire/]);
+  await expect(page).toHaveURL(/%22stock%22:true/);
+});
+
 test("the list that arrives late leaves the answer of the finder", async ({ page, request }) => {
   const { cable } = await library(page, request);
   await cable("Desk cable");

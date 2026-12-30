@@ -293,6 +293,7 @@
   }
   function removeConnector(key: string) {
     added.value = added.value.filter(c => c.key !== key);
+    message.value = "";
     for (const end of draft.value?.endpoints ?? []) if (end.connector === key) end.connector = "unknown";
   }
 </script>

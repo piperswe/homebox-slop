@@ -244,6 +244,8 @@
     await router.replace({ query: { ...address, filters: shared }, hash });
     return true;
   }
+  /** Asks again for the list, which can still be on its way for other filters than the ones on screen. */
+  const refresh = () => void search(0, asked);
   /** Searches with the filters in the address, or with none. */
   async function searchAddress() {
     const filter = (known = route.query.filters);
@@ -763,7 +765,7 @@
             <CableSelection
               v-if="selected.length"
               :items="page.items.filter(row => selected.includes(row.item.id)).map(row => row.item)"
-              @refresh="search(0, page.applied)"
+              @refresh="refresh"
             />
             <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <article

@@ -452,7 +452,8 @@
     let data: EntityTemplateOut | null = null;
     try {
       const result = await Promise.race([api.templates.get(templateId), superseded]);
-      data = !result || result.error ? null : result.data;
+      // An answer that broke off halfway is no template.
+      data = result && !result.error && result.data?.id === templateId ? result.data : null;
     } catch (error) {
       if (request === templateRequestGeneration) console.error("Template fetch error:", error);
     }
