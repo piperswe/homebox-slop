@@ -119,7 +119,9 @@
           @image-decoded="image.decoded = true"
         />
       </div>
-      <div class="absolute right-1 top-1 flex gap-1">
+      <!-- A row of its own, so that it covers neither the picture nor the buttons of the inspector. It
+           comes last for the keyboard, which starts at the file. -->
+      <div class="order-first flex gap-1 justify-self-end p-1">
         <a
           :class="buttonVariants({ variant: 'outline', size: 'icon' })"
           :href="image.originalSrc"

@@ -22,7 +22,7 @@
   const trigger = ref<InstanceType<typeof Button> | null>(null);
 
   // Half way up the screen, but not over the controls above the list or the bars at the
-  // bottom. The bar for selected items leaves no room for it on a short screen.
+  // bottom. It hides where they leave no room, on a short screen.
   const top = ref("50%");
   const covered = ref(false);
   function place() {
@@ -33,11 +33,16 @@
       .map(element => element.getBoundingClientRect())
       .filter(box => box.height > 0)
       .map(box => box.top);
-    const lowest = Math.min(innerHeight, ...edges) - height - 8;
-    const y = Math.max(0, Math.min(Math.max((innerHeight - height) / 2, start + 8), lowest));
+    const floor = Math.min(innerHeight, ...edges);
+    const ceiling = Math.max(
+      0,
+      document.querySelector("header[data-no-pull-refresh]")?.getBoundingClientRect().bottom ?? 0
+    );
+    const wanted = Math.max((innerHeight - height) / 2, start + 8);
+    const y = Math.max(ceiling, Math.min(wanted, floor - height - 8));
     const bar = props.list?.querySelector("[data-bulk-bar]");
     top.value = `${Math.round(y)}px`;
-    covered.value = !!bar && y + height > bar.getBoundingClientRect().top;
+    covered.value = y + height > Math.min(floor, bar?.getBoundingClientRect().top ?? floor);
   }
   onMounted(place);
   useEventListener("scroll", place, { passive: true });

@@ -544,6 +544,16 @@ test.describe("on a phone", () => {
         return boxes.slice(1).every((box, i) => box.x >= boxes[i]!.x + boxes[i]!.width);
       })
       .toBe(true);
+    // Neither the picture nor its thumbnail can be shown: the buttons of the file move up.
+    const load = photo.getByRole("button", { name: "Load preview", exact: true });
+    await expect(async () => {
+      const image = photo.getByRole("img", { name: "photo.png" });
+      if (await image.count()) await image.first().dispatchEvent("error");
+      await expect(load).toBeVisible({ timeout: 500 });
+      await expect(image).toHaveCount(0, { timeout: 500 });
+    }).toPass();
+    const lowest = Math.max(...(await Promise.all(controls.map(async c => (await c.boundingBox())!.y + 72))));
+    expect((await load.boundingBox())!.y).toBeGreaterThanOrEqual(lowest);
 
     await page.goto("/search");
     await page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "Add" }).tap();

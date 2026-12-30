@@ -87,7 +87,7 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction v-write-guard @action="startBackup">
+          <DetailAction v-write-guard :disabled="!prefs.collectionId" @action="startBackup">
             <template #title>{{ $t("tools.backups_set.create") }}</template>
             {{ $t("tools.backups_set.create_sub") }}
             <template #button> {{ $t("tools.backups_set.create_button") }} </template>

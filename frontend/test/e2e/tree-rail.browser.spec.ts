@@ -143,4 +143,16 @@ test("the letters are large enough to tap, close again, and do not undo the jump
     return button.height >= 88 && button.y >= 0 && button.y + button.height <= bar.y;
   };
   await expect.poll(() => clear(page.locator("[data-bottom-tab-bar]"))).toBe(true);
+  await expect(open).toBeVisible();
+  // The banner of a lost connection leaves no room for it. With normal text it does, on a phone.
+  await page.route("**/api/**", route => route.abort("internetdisconnected"));
+  await page.context().setOffline(true);
+  const banner = page.getByTestId("offline-banner");
+  await expect(banner).toBeVisible();
+  await expect(open).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  await expect(open).toBeVisible();
+  const [button, bar] = [(await open.boundingBox())!, (await banner.boundingBox())!];
+  expect(button.y + button.height).toBeLessThanOrEqual(bar.y);
 });
