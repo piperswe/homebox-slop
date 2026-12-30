@@ -34,6 +34,7 @@ it("labels each stage state and shows the question on the waiting stage", async 
   const app = createSSRApp({
     render: compile(template, { comments: false }),
     setup: () => ({
+      duplicates: [],
       status,
       run,
       stages: run.Stages,

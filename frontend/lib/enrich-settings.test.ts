@@ -196,3 +196,11 @@ describe("enrichment settings", () => {
     expect(forbidden).toHaveBeenCalledOnce();
   });
 });
+
+it.each([0, 60])("persists the warranty lead of %i days", async days => {
+  const { state, save, load } = await fixture();
+  state.draft!.warrantyLeadDays = days;
+  await save();
+  await load();
+  expect(state.draft!.warrantyLeadDays).toBe(days);
+});

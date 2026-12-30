@@ -31,6 +31,8 @@ function setup(rows = [entry]) {
   const list = vi.fn().mockResolvedValue({ data: rows });
   const answer = vi.fn().mockResolvedValue({});
   const count = vi.fn().mockResolvedValue({ data: { count: rows.length } });
+  const act = vi.fn().mockResolvedValue({}),
+    snooze = vi.fn().mockResolvedValue({});
   const dismiss = vi.fn().mockResolvedValue({});
   const navigate = vi.fn();
   vi.stubGlobal("useState", () => revision);
@@ -44,12 +46,12 @@ function setup(rows = [entry]) {
     runWithContext: (fn: () => unknown) => fn(),
   }));
   vi.stubGlobal("useUserApi", () => ({
-    inbox: { list, count, dismiss },
+    inbox: { list, count, act, snooze, dismiss },
     enrich: { answer },
   }));
   vi.stubGlobal("navigateTo", navigate);
   vi.stubGlobal("useRefreshInboxCount", useRefreshInboxCount);
-  return { scope, tenant, list, answer, count, dismiss, navigate, revision };
+  return { scope, tenant, list, answer, count, act, snooze, dismiss, navigate, revision };
 }
 
 afterEach(() => {
@@ -161,5 +163,31 @@ it("opens the item with the enrichment dialog requested", async () => {
   const page = scope.run(useInbox)!;
   await page.act(entry, { ...keep, kind: "rerun" });
   expect(navigate).toHaveBeenCalledWith("/item/item?enrich=1");
+  scope.stop();
+});
+
+it("counts before filtering, reloads stale actions and resets on tenant change", async () => {
+  const row = { ...entry, id: "maintenance:abc", source: "maintenance" };
+  const { scope, list, tenant, act, snooze } = setup([
+    row,
+    entry,
+    { ...entry, source: "enrichment_failed", id: "enrichment_failed:abc" },
+  ]);
+  const page = scope.run(useInbox)!;
+  await nextTick();
+  page.filter.value = "maintenance";
+  expect(page.filtered.value).toEqual([row]);
+  expect(page.counts.value.enrichment).toBe(2);
+  act.mockResolvedValueOnce({ error: true, status: 409 });
+  await page.act(row, { ...keep, kind: "complete", id: "complete" });
+  expect(act).toHaveBeenCalledWith("group", row.id, "complete", expect.any(AbortSignal));
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(page.notice.value).toBe("inbox.stale");
+  await page.act(row, { ...keep, kind: "snooze", id: "snooze" });
+  expect(snooze).toHaveBeenCalledWith("group", row.id, 7, expect.any(AbortSignal));
+  expect(page.filtered.value).toEqual([]);
+  tenant.value = "other";
+  await nextTick();
+  expect(page.filter.value).toBe("all");
   scope.stop();
 });

@@ -25,6 +25,11 @@
   const { t } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi();
+  const refreshCount = useRefreshInboxCount();
+  const route = useRoute();
+  const router = useRouter();
+  const discardConfirm = useConfirm();
+
   const opened = ref(false);
   const busy = ref(false);
   const options = ref<CaptureOptions>();
@@ -251,6 +256,7 @@
         const result = await api.garage.captureCSV(gid, props.itemId, { ...original, mapping: mapping.value }, signal);
         if (signal.aborted) return;
         if (result.error) throw new Error(fail(result.data));
+        refreshCount();
         showDraft(result.data);
         return;
       }
@@ -298,6 +304,7 @@
       if (result.error) throw new Error(fail(result.data));
       consent.value = false;
       preview.value = undefined;
+      refreshCount();
       showDraft(result.data);
     });
   }
@@ -311,12 +318,36 @@
     void perform(async (gid, signal) => {
       const result = await api.garage.captureDraft(gid, props.itemId, id, signal);
       if (signal.aborted) return;
-      if (result.error) throw new Error(fail(result.data));
+      if (result.error) throw new Error(result.status === 404 ? t("capture.draft_missing") : fail(result.data));
       showDraft(result.data);
     });
   }
 
+  // Consume the deep link before opening the review, so revisiting Imports
+  // or changing collection cannot replay a previous selection.
+  watch(
+    [() => route.query.draft, tenant, session, readOnly, busy],
+    async ([id, group, user, offline, pending]) => {
+      if (typeof id !== "string" || !id || !group || !user || offline || pending || route.query.section !== "imports")
+        return;
+      const item = props.itemId;
+      const { draft: _, ...query } = route.query;
+      await router.replace({ query, hash: route.hash });
+      if (group !== tenant.value || user !== session.value || item !== props.itemId) return;
+      if (!opened.value) await toggle();
+      if (group !== tenant.value || user !== session.value || item !== props.itemId || !opened.value || !options.value)
+        return;
+      if (!/^[0-9a-f-]{36}$/i.test(id)) {
+        error.value = t("capture.draft_missing");
+        return;
+      }
+      readDraft(id);
+    },
+    { immediate: true, flush: "post" }
+  );
+
   function removeDraft(id: string) {
+    refreshCount();
     drafts.value = drafts.value.filter(draft => draft.id !== id);
     active.value = undefined;
   }
@@ -345,6 +376,18 @@
     const id = active.value?.id;
     if (!id) return;
     void perform(async (gid, signal) => {
+      if (
+        (
+          await discardConfirm.open({
+            title: t("inbox.actions.discard"),
+            message: t("inbox.discard_confirm"),
+            tone: "destructive",
+          })
+        ).isCanceled ||
+        signal.aborted ||
+        active.value?.id !== id
+      )
+        return;
       const result = await api.garage.captureDismiss(gid, props.itemId, id, signal);
       if (signal.aborted) return;
       if (result.error) throw new Error(fail(result.data));

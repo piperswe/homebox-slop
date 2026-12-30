@@ -9,6 +9,17 @@ export function useInbox() {
   const app = useNuxtApp();
   const refreshCount = useRefreshInboxCount();
   const entries = ref<InboxEntry[]>();
+  const sources = ["all", "enrichment", "maintenance", "garage", "warranty", "capture"] as const;
+  const filter = ref<(typeof sources)[number]>("all");
+  const groupOf = (row: InboxEntry) => (row.source === "enrichment_failed" ? "enrichment" : row.source);
+  const counts = computed(() =>
+    Object.fromEntries(
+      sources.map(key => [key, entries.value?.filter(row => key === "all" || groupOf(row) === key).length ?? 0])
+    )
+  );
+  const filtered = computed(
+    () => entries.value?.filter(row => filter.value === "all" || groupOf(row) === filter.value) ?? []
+  );
   const failed = ref(false);
   const notice = ref("");
   const busy = ref(false);
@@ -19,6 +30,7 @@ export function useInbox() {
   watch(
     [tenant, session, () => auth.sessionVersion],
     ([group, user], _, onCleanup) => {
+      filter.value = "all";
       scope = new AbortController();
       const request = scope;
       onCleanup(() => request.abort());
@@ -49,13 +61,14 @@ export function useInbox() {
   }
 
   async function act(entry: InboxEntry, action: Action) {
-    if (busy.value) return;
+    if (busy.value || (readOnly.value && action.kind !== "open")) return;
     if (action.kind === "open" || action.kind === "rerun") {
       refreshCount();
       return navigateTo(action.kind === "rerun" ? `/item/${entry.itemId}?enrich=1` : action.href);
     }
     const group = tenant.value;
-    if (!group || readOnly.value || (action.kind !== "answer" && action.kind !== "dismiss")) return;
+    if (!group || readOnly.value || !["answer", "dismiss", "complete", "discard", "snooze"].includes(action.kind))
+      return;
     notice.value = "";
     let note = "";
     if (action.kind === "answer" && (action.requiresNote ?? entry.requiresNote)) {
@@ -80,13 +93,18 @@ export function useInbox() {
               {},
               signal
             )
-          : await api.inbox.dismiss(group, entry.id, signal);
+          : action.kind === "dismiss"
+            ? await api.inbox.dismiss(group, entry.id, signal)
+            : action.kind === "snooze"
+              ? await api.inbox.snooze(group, entry.id, 7, signal)
+              : await api.inbox.act(group, entry.id, action.id, signal);
       if (signal.aborted) return;
       if (!result.error) {
         entries.value = entries.value?.filter(row => row.id !== entry.id);
         if (draft.value?.id === entry.id) draft.value = undefined;
-      } else if (result.status === 409 && (result.data as { code?: string })?.code === "proposal_changed") {
-        notice.value = "inbox.changed";
+      } else if (result.status === 409) {
+        notice.value =
+          (result.data as { code?: string })?.code === "proposal_changed" ? "inbox.changed" : "inbox.stale";
         draft.value = undefined;
         await load();
       } else notice.value = "inbox.action_failed";
@@ -100,6 +118,10 @@ export function useInbox() {
     }
   }
   return {
+    sources,
+    filter,
+    filtered,
+    counts,
     entries,
     failed,
     notice,

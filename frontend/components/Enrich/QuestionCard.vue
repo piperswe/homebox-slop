@@ -8,6 +8,7 @@
   const emit = defineEmits<{ answered: [] }>();
   const { t } = useI18n();
   const { tenant, readOnly } = useGarageContext();
+  const refreshCount = useRefreshInboxCount();
   const api = useUserApi(null);
   // A vehicle's serial is withheld until the member asks to see identifiers.
   // The answer is refused while it is hidden, so the choices wait for that.
@@ -64,6 +65,7 @@
           { identifiers: !!revealed.value }
         )
       );
+      refreshCount();
       emit("answered");
     } catch (e) {
       error.value = problem(e);

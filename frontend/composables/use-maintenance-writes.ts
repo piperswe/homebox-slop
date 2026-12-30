@@ -13,6 +13,11 @@ export function useMaintenanceWrites(options: {
   openAppointment: (id: string) => Promise<unknown> | undefined;
   changed: () => void;
 }) {
+  const refreshCount = useRefreshInboxCount();
+  function changed() {
+    refreshCount();
+    options.changed();
+  }
   const nuxt = useNuxtApp();
   const { t } = useI18n();
   const confirm = useConfirm();
@@ -52,7 +57,7 @@ export function useMaintenanceWrites(options: {
     const { error, refused } = await action.api.maintenance.delete(entry.id, action.collection);
     if (!action.current() || refused) return;
     if (error) toast.error(t("maintenance.toast.failed_to_delete"));
-    else options.changed();
+    else changed();
   }
 
   async function completeEntry(entry: MaintenanceEntryWithDetails) {
@@ -75,11 +80,11 @@ export function useMaintenanceWrites(options: {
     );
     if (!action.current() || refused) return;
     if (error) toast.error(t("maintenance.toast.failed_to_update"));
-    else options.changed();
+    else changed();
   }
 
   function onClose(result?: boolean) {
-    if (result) options.changed();
+    if (result) changed();
   }
 
   function createEntry() {
