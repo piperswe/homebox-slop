@@ -614,6 +614,10 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\/collection\/members$/);
     await page.goBack();
     await expect(current).toBeInViewport({ ratio: 0.95 });
+    // Members may still have the focus. A new width must not bring it back.
+    await page.setViewportSize({ width: 380, height: 844 });
+    await page.waitForTimeout(300);
+    await expect(current).toBeInViewport({ ratio: 0.95 });
   });
 });
 

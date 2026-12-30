@@ -33,17 +33,23 @@
   }
 
   let current: Element | null | undefined;
+  // The entry to keep in view: the focused or the current one, whichever came last.
+  let kept: Element | null | undefined;
+
   function revealCurrent() {
     const found = row.value?.querySelector('[aria-selected="true"], [aria-current]');
-    if (found === current) return settle();
-    current = found;
-    reveal(found);
+    if (found !== current) current = kept = found;
+    settle();
+  }
+
+  function onFocus(event: FocusEvent) {
+    kept = event.target as Element;
+    reveal(kept);
   }
 
   // An entry that arrives later, or a new width, can push the entry in use out of view.
   function settle() {
-    const focused = document.activeElement;
-    reveal(row.value?.contains(focused) ? focused : current);
+    reveal(kept?.isConnected ? kept : current);
   }
 
   onMounted(revealCurrent);
@@ -68,7 +74,8 @@
       data-scroll-row
       class="flex gap-1 overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible [&::-webkit-scrollbar]:hidden max-md:[&_*]:shrink-0 max-md:[&_*]:whitespace-nowrap"
       @scroll.passive="measure"
-      @focusin="reveal($event.target as Element)"
+      @focusin="onFocus"
+      @focusout="kept = current"
     >
       <slot />
     </div>
