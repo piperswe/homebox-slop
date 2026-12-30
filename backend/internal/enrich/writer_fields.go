@@ -85,6 +85,12 @@ func customValue(f repo.EntityFieldData, v string) (repo.EntityFieldData, error)
 
 func currentText(item repo.EntityOut, c Change) string {
 	switch c.Field {
+	case warrantyExpires:
+		return item.WarrantyExpires.String()
+	case warrantyDetails:
+		return item.WarrantyDetails
+	case lifetimeWarranty:
+		return strconv.FormatBool(item.LifetimeWarranty)
 	case purchaseFrom:
 		return item.PurchaseFrom
 	case purchaseDate:
@@ -258,9 +264,15 @@ func setValue(tx *repo.EnrichWrite, item repo.EntityOut, c Change, undo bool) er
 	switch c.Field {
 	case repo.HistoryFieldMarketValue:
 		return tx.RestoreMarketValue(json.RawMessage(v))
-	case purchaseFrom:
+	case lifetimeWarranty:
+		b, err := strconv.ParseBool(changeText(c))
+		if err != nil {
+			return err
+		}
+		return tx.SetColumn(c.Field, b)
+	case warrantyDetails, purchaseFrom:
 		return tx.SetColumn(c.Field, v)
-	case purchaseDate:
+	case warrantyExpires, purchaseDate:
 		if v == "" {
 			return tx.SetColumn(c.Field, nil)
 		}
@@ -298,7 +310,7 @@ func setValue(tx *repo.EnrichWrite, item repo.EntityOut, c Change, undo bool) er
 }
 
 func changeText(c Change) string {
-	if c.Field == repo.HistoryFieldPurchasePrice && len(c.Value) > 0 && c.Value[0] != '"' {
+	if (c.Field == lifetimeWarranty || c.Field == repo.HistoryFieldPurchasePrice) && len(c.Value) > 0 && c.Value[0] != '"' {
 		return string(c.Value)
 	}
 	return asText(c.Value)
@@ -306,6 +318,8 @@ func changeText(c Change) string {
 
 func historyText(row repo.ItemChange, raw json.RawMessage) string {
 	switch row.Field {
+	case lifetimeWarranty:
+		return changeText(Change{Field: lifetimeWarranty, Value: raw})
 	case repo.HistoryFieldMarketValue:
 		if row.Kind == repo.HistoryFieldKind {
 			return string(raw)

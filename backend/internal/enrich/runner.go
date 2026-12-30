@@ -296,6 +296,20 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 			}
 			_, private := FileInputs(e.def, items, settings)
 			stale = !bytes.Equal(e.in.Values[fileInputKey(e.def)], private)
+			if e.def.Stage == StageWarranty {
+				now := warrantySnapshot(item)
+				if rc.DryRun {
+					run, err := w.Run()
+					if err != nil {
+						return err
+					}
+					now, err = now.simulated(run)
+					if err != nil {
+						return err
+					}
+				}
+				stale = stale || rc.warranty != now
+			}
 		}
 		if stale || inputsChanged(item, e.in, nil) {
 			stale = true
@@ -375,6 +389,17 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 		e.in.ReceiptRevision, currency, err = rc.Repos.Receipts.ReceiptContext(ctx, rc.GroupID)
 		e.in.Values = maps.Clone(e.in.Values)
 		e.in.Values[purchasePrivate] = purchasePrivateInputs(item, currency, r.d.Writer.registry)
+	}
+	if err == nil && e.def.Stage == StageWarranty {
+		rc.warranty = warrantySnapshot(item)
+		if rc.DryRun {
+			run, readErr := rc.Repos.Enrich.Run(ctx, rc.GroupID, rc.RunID)
+			if readErr != nil {
+				return empty, readErr
+			}
+			rc.warranty, err = rc.warranty.simulated(run)
+		}
+		e.in.Values[warrantyKey] = writerJSON(inputDigest(writerJSON(rc.warranty)))
 	}
 	return mem[string(e.def.Stage)], err
 }

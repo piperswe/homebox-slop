@@ -99,13 +99,7 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 					return err
 				}
 				report.Removed++
-				stage := StageDocuments
-				if h.Basis == receiptBasis {
-					stage = StagePurchase
-				}
-				if h.Basis == manifestBasis || binaryCategory(h.Field) || h.Field == "release_notes" {
-					stage = StageDrivers
-				}
+				stage := attachmentStage(h)
 				if err := tx.Forget(string(stage)); err != nil {
 					return err
 				}
@@ -130,6 +124,8 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 			report.Restored = append(report.Restored, c.Field)
 			stage := StageRecord
 			switch c.Field {
+			case lifetimeWarranty, warrantyExpires, warrantyDetails:
+				stage = StageWarranty
 			case repo.HistoryFieldMarketValue:
 				stage = StageValue
 			case purchaseDate, purchaseFrom, repo.HistoryFieldPurchasePrice:
@@ -147,4 +143,18 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 		return UndoReport{}, err
 	}
 	return report, nil
+}
+
+func attachmentStage(h repo.ItemChange) Stage {
+	stage := StageDocuments
+	if h.Field == warrantyKey {
+		stage = StageWarranty
+	}
+	if h.Basis == receiptBasis {
+		stage = StagePurchase
+	}
+	if h.Basis == manifestBasis || binaryCategory(h.Field) || h.Field == "release_notes" {
+		stage = StageDrivers
+	}
+	return stage
 }

@@ -275,6 +275,9 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 		if err != nil {
 			return err
 		}
+		if s.def.Stage == StageWarranty {
+			in.Values[warrantyKey] = writerJSON(inputDigest(writerJSON(warrantySnapshot(item))))
+		}
 		for _, v := range s.decision.Applied {
 			key := fieldKey(v.Change)
 			if _, ok := in.Values[key]; ok {

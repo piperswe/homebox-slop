@@ -215,17 +215,8 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		}
 		// An owner may have removed a trusted site or lowered a limit since
 		// the files were researched. Both plans would agree under the old policy.
-		changed := s.inputChanged(res)
-		reason, err := outdated(rc, tx, d.Stage, changed && retried(run, d.Stage))
-		if err != nil {
+		if proceed, err := s.checkFileInputs(run, res, &queued); !proceed {
 			return err
-		}
-		if reason != "" {
-			return s.finish(run, retry(reason))
-		}
-		if changed {
-			queued = true
-			return s.queueInputRetry()
 		}
 		if !rc.DryRun && plan.State != StateRetry {
 			if err := saveDigests(tx, digests); err != nil {
@@ -252,6 +243,14 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		res.State, res.Reason = locked.State, locked.Reason
 		res.Platforms = locked.Platforms
 		s.decision.Platforms = locked.Platforms
+		if d.Stage == StageWarranty {
+			if err := s.applyWarranty(&res); err != nil {
+				return err
+			}
+			if res.State != StateVerified {
+				return s.finish(run, res)
+			}
+		}
 		if locked.State != StateRetry {
 			s.decision.Files = locked.Outcomes
 			if !rc.DryRun {
@@ -386,4 +385,34 @@ func saveDigests(tx *repo.EnrichWrite, digests []repo.EnrichDigests) error {
 		}
 	}
 	return nil
+}
+
+func (s *stageWrite) checkFileInputs(run repo.EnrichRun, res Result, queued *bool) (bool, error) {
+	changed := s.inputChanged(res)
+	if s.def.Stage == StageWarranty {
+		now := warrantySnapshot(s.item)
+		if s.rc.DryRun {
+			var err error
+			now, err = now.simulated(run)
+			if err != nil {
+				return false, err
+			}
+		}
+		changed = changed || now != s.rc.warranty
+		if changed && retried(run, s.def.Stage) {
+			return false, s.finish(run, Result{State: StateUnresolved, Reason: "Warranty inputs changed again"})
+		}
+	}
+	reason, err := outdated(s.rc, s.tx, s.def.Stage, changed && retried(run, s.def.Stage))
+	if err != nil {
+		return false, err
+	}
+	if reason != "" {
+		return false, s.finish(run, retry(reason))
+	}
+	if changed {
+		*queued = true
+		return false, s.queueInputRetry()
+	}
+	return true, nil
 }

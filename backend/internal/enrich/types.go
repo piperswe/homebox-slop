@@ -75,6 +75,7 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
+	Warranty     *WarrantyProposal     `json:"warranty,omitempty"`
 	Candidates   []uuid.UUID           `json:"candidates,omitempty"`
 	Observations *Observations         `json:"-"`
 	State        State                 `json:"state"`
@@ -132,6 +133,7 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
+	warranty   warrantyInputs
 	purchase   bool
 	Currencies *currencies.CurrencyRegistry
 	FromCache  *ProductFindings

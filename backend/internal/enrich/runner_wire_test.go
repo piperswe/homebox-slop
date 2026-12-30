@@ -91,6 +91,7 @@ func AcceptanceRuntime(t *testing.T, op string, retry bool) (*ent.Client, *aites
 		driver = postgresDialect
 	}
 	w := wireDatabase(t, driver, op)
+	w.settings.Assignments[ai.FeatureEnrichWarranty] = ai.Assignment{Mode: ai.ModeDisabled}
 	w.settings.Profiles[0].Vision = true
 	w.settings.Connections[0].Prices = map[string]ai.Price{"m": {Request: new(int64(10)), ImageTokens: new(int64(26000)), InputPerMillion: new(int64(0)), OutputPerMillion: new(int64(0))}}
 	a := w.settings.Assignments[ai.FeatureEnrichDefault]

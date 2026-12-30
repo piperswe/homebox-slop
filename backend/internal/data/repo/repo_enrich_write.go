@@ -260,6 +260,8 @@ func (w *EnrichWrite) SetColumn(key string, value any) error {
 				return err
 			}
 		}
+	}
+	if column == entity.FieldPurchaseDate || column == entity.FieldWarrantyExpires || column == entity.FieldWarrantyDetails || column == entity.FieldLifetimeWarranty {
 		if err := markLinkedWarrantyRemindersDirty(w.ctx, w.tx, w.run.GroupID, *w.run.EntityID); err != nil {
 			return err
 		}

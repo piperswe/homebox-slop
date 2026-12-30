@@ -190,6 +190,8 @@ func answerDefinition(stage Stage) Definition {
 	}
 	// A persisted question may outlive the worker that registered its stage.
 	switch stage {
+	case StageWarranty:
+		return Definition{Stage: stage, Owns: []string{warrantyExpires, warrantyDetails, lifetimeWarranty}}
 	case StagePurchase:
 		return Definition{Stage: stage, Owns: []string{repo.HistoryFieldPurchasePrice}}
 	case StageIdentify:
@@ -244,6 +246,9 @@ func approve(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) e
 	settings, err := tx.Settings()
 	if err != nil {
 		return err
+	}
+	if q.Stage == string(StageWarranty) && q.Subject == warrantyKey {
+		return approveWarranty(tx, item, q, p, settings.RetiredFields)
 	}
 	def := answerDefinition(Stage(q.Stage))
 	if fieldAllowed(def, settings.RetiredFields, p.Change) != "" {

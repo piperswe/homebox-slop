@@ -130,7 +130,7 @@ func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 	}
 	switch name {
 	case downloadTool:
-		return (stage == StageDocuments || stage == StageDrivers) && rc.Stager != nil && enabled(rc, stage, "download")
+		return (stage == StageDocuments || stage == StageDrivers || stage == StageWarranty) && rc.Stager != nil && enabled(rc, stage, "download")
 	case archiveTool:
 		return (stage == StageDocuments || stage == StageDrivers) && rc.Research.Archive != nil && enabled(rc, stage, "wayback")
 	case searchTool:
