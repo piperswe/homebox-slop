@@ -343,6 +343,23 @@ tasks:
       - pnpm exec playwright install
       - sh ./test/run-playwright.sh {{ .CLI_ARGS }}
 
+  test:e2e:enrich:
+    desc: Run Chromium enrichment tests with a private API and scripted model
+    dir: frontend
+    cmds:
+      - task: test:e2e:enrich-assets
+      - pnpm exec playwright install chromium
+      - sh ./test/run-enrich.sh {{ .CLI_ARGS }}
+
+  test:e2e:enrich-assets:
+    internal: true
+    status:
+      - test -x "$E2E_API_BINARY" && test -x "$E2E_AITEST_BINARY"
+    cmds:
+      - task: ptouch:build
+      - cd frontend && pnpm install --frozen-lockfile && pnpm run build
+      - cp -r frontend/.output/public backend/app/api/static/
+
   test:e2e:passkeys:
     desc: Runs Chromium WebAuthn/passkey and MCP OAuth E2E tests against a dedicated non-demo server
     dir: frontend

@@ -137,6 +137,10 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 			line, _, _ := strings.Cut(first.text(), "\n")
 			if name, ok := strings.CutPrefix(line, "Stage: "); ok {
 				stage = strings.TrimSpace(name)
+			} else if strings.HasPrefix(line, "Establish the exact product") {
+				stage = "identify"
+			} else if strings.HasPrefix(line, "Use the established identity") {
+				stage = "record"
 			}
 		}
 	}
@@ -152,7 +156,18 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 	}
 	n := p.next[stage]
 	p.next[stage]++
-	return steps[min(n, len(steps)-1)], req.Model, i
+	step := steps[min(n, len(steps)-1)]
+	// Record sends the projected item as one JSON line after "Item record".
+	if stage == "record" && len(msgs) > 1 && strings.Contains(step.Arguments, "{{itemName}}") {
+		_, rest, _ := strings.Cut(msgs[1].text(), "\n")
+		line, _, _ := strings.Cut(rest, "\n")
+		var item struct{ Name string }
+		if json.Unmarshal([]byte(line), &item) == nil {
+			value, _ := json.Marshal(item.Name)
+			step.Arguments = strings.ReplaceAll(step.Arguments, "{{itemName}}", string(value[1:len(value)-1]))
+		}
+	}
+	return step, req.Model, i
 }
 
 func (s Step) reply(model string, index int, responses bool) map[string]any {

@@ -73,6 +73,10 @@ jobs:
             -o "$RUNNER_TEMP/api-context/go/bin/api" ./app/api/*.go
           go build -trimpath -buildvcs=false -ldflags "-s -w" \
             -o "$RUNNER_TEMP/api-context/go/bin/hc" ./app/tools/healthcheck
+          if [[ "$RELEASE_BUILD" != true && "$GOARCH" == amd64 ]]; then
+            go build -trimpath -buildvcs=false -ldflags "-s -w" \
+              -o "$RUNNER_TEMP/api-context/go/bin/aitest" ./app/tools/aitest
+          fi
       - name: Package API
         id: package
         run: |
