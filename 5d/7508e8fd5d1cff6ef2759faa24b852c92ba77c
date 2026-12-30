@@ -1,0 +1,53 @@
+frontend/test/run-enrich.sh
+  s_0d23bd92db0cdc::t_9526c014de027b 1-26,33-39,41-57
+  s_0d23bd92db0cdc::t_bbb1b7185e3814 27-32,40
+Taskfile.yml
+  s_0d23bd92db0cdc::t_57a0cfb7919ea7 359-361
+  s_0d23bd92db0cdc::t_9526c014de027b 346-356,358,362
+  s_0d23bd92db0cdc::t_e60d389829d47f 357
+.github/workflows/pull-requests.yaml
+  s_0d23bd92db0cdc::t_9526c014de027b 86,88-97,99-100,104-112
+  s_0d23bd92db0cdc::t_54f465839a20b7 87,98,101-103,184,193
+frontend/test/playwright.config.ts
+  s_0d23bd92db0cdc::t_9526c014de027b 6
+frontend/test/playwright.enrich.config.ts
+  s_0d23bd92db0cdc::t_9526c014de027b 1-13
+.github/scripts/run-playwright-ci.sh
+  s_0d23bd92db0cdc::t_34ac3c9704c694 14,22
+.github/scripts/test_ci_profile.py
+  s_0d23bd92db0cdc::t_90661acc37439f 126
+.github/workflows/partial-api-build.yaml
+  s_0d23bd92db0cdc::t_107ba26e453005 76-79
+backend/internal/ai/aitest/provider.go
+  s_0d23bd92db0cdc::t_98b38a1f748f31 140-143,159-170
+frontend/test/e2e/fixture.enrich.browser.spec.ts
+  s_0d23bd92db0cdc::t_1e8ead12f1fdc2 1-10
+frontend/test/enrich-model.json
+  s_0d23bd92db0cdc::t_386c455b21feac 1-28
+frontend/test/enrich-fixture.ts
+  s_4d2a3afb37fc30::t_63948a26e5db30 1-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d7508e8fd5d1cff6ef2759faa24b852c92ba77c",
+  "prompts": {},
+  "sessions": {
+    "s_0d23bd92db0cdc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c512-e9f6-71a1-9e42-952dd4d1e168",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_4d2a3afb37fc30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c513-469b-7ca3-a2f8-3c5a581f4fdc",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
