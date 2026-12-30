@@ -99,7 +99,7 @@ func (s *Service) parseJob(ctx context.Context, j repo.ReceiptJob, x docextract.
 		}
 		err = e
 	}
-	blocked := errors.Is(err, ai.ErrBudget) || errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrPolicy) || errors.Is(err, docextract.ErrBusy) || ctx.Err() != nil
+	blocked := blockedParse(err) || ctx.Err() != nil
 	finish, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer stop()
 	if e := s.repo.FailParse(finish, j, f, blocked); e != nil {
@@ -110,6 +110,18 @@ func (s *Service) parseJob(ctx context.Context, j repo.ReceiptJob, x docextract.
 	}
 	return nil
 }
+// blockedParse reports whether a parse stopped before any extraction was
+// attempted: a spending limit, a quota, a policy, or a busy connection. Such a
+// stop gives the attempt back, so a receipt does not fail for waiting its turn.
+func blockedParse(err error) bool {
+	for _, target := range []error{ai.ErrBudget, ai.ErrQuota, ai.ErrPolicy, ai.ErrCapacity, ai.ErrReservation, ai.ErrAccounting, docextract.ErrBusy} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) extract(ctx context.Context, data []byte, x docextract.Extractor) (repo.ReceiptParsedFields, []repo.ReceiptLineCreate, error) {
 	var empty repo.ReceiptParsedFields
 	kind, n, err := docextract.Describe(ctx, data, docextract.ReceiptLimits)

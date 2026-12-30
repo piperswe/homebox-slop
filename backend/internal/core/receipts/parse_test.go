@@ -3,10 +3,12 @@ package receipts
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 )
@@ -64,4 +66,12 @@ func TestParseNext_EMLWithPDFAttachment(t *testing.T) {
 	worked, err := s.ParseNext(t.Context())
 	require.NoError(t, err)
 	require.False(t, worked)
+}
+
+func TestBlockedParse_BusyConnectionKeepsTheAttempt(t *testing.T) {
+	for _, err := range []error{ai.ErrCapacity, ai.ErrBudget, ai.ErrQuota, ai.ErrPolicy, ai.ErrReservation, ai.ErrAccounting, docextract.ErrBusy} {
+		require.True(t, blockedParse(fmt.Errorf("admit: %w", err)), err)
+	}
+	require.False(t, blockedParse(docextract.ErrOutput))
+	require.False(t, blockedParse(nil))
 }
