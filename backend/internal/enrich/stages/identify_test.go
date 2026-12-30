@@ -176,11 +176,11 @@ func TestIdentify_PhotoGuardReasonAndConflict(t *testing.T) {
 }
 
 // The conversation that can search and read pages never holds the item's
-// serial, in its prompt or through item_read, so a hostile page has nothing
-// to ask the model to send out.
-func TestIdentify_ResearchConversationNeverHoldsSerial(t *testing.T) {
+// serial or its notes, in its prompt or through item_read, so a hostile page
+// cannot ask the model to send them out.
+func TestIdentify_ResearchConversationHoldsNoSerialOrNotes(t *testing.T) {
 	const serial = "KEEPME12345"
-	values := map[string]json.RawMessage{"name": json.RawMessage(`"Pine"`), "serialNumber": json.RawMessage(`"` + serial + `"`)}
+	values := map[string]json.RawMessage{"name": json.RawMessage(`"Pine"`), "serialNumber": json.RawMessage(`"` + serial + `"`), "notes": json.RawMessage(`"Gift from Aunt Example"`)}
 	text, err := json.Marshal(values)
 	require.NoError(t, err)
 	in := enrich.Inputs{Text: string(text), Values: values}
@@ -195,6 +195,7 @@ func TestIdentify_ResearchConversationNeverHoldsSerial(t *testing.T) {
 	raw, err := json.Marshal(m.messages)
 	require.NoError(t, err)
 	require.NotContains(t, string(raw), serial)
+	require.NotContains(t, string(raw), "Aunt Example")
 	require.Contains(t, string(raw), "Pine")
 	// The evaluated snapshot keeps it for the writer and the fingerprint.
 	require.Contains(t, string(rc.Item.Values["serialNumber"]), serial)

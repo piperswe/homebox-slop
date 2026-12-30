@@ -14,12 +14,14 @@ import (
 
 func itemRead(_ context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
 	// The runner projected the evaluated snapshot. Never read a newer, unprojected item.
-	// Only the photo phase, which has no network tools, may see the serial.
-	if _, ok := rc.Item.Values[serial]; !ok || rc.PhaseOne {
+	// Only the photo phase, which has no network tools, may see the serial
+	// and the member's notes.
+	if rc.PhaseOne {
 		return ToolOutput{Value: rc.Item.Values}, nil
 	}
 	public := maps.Clone(rc.Item.Values)
 	delete(public, serial)
+	delete(public, "notes")
 	return ToolOutput{Value: public}, nil
 }
 

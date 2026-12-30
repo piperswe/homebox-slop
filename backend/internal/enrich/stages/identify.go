@@ -78,20 +78,26 @@ func addPhotos(in *enrich.Inputs, rows []*ent.Attachment, read func(*ent.Attachm
 	return nil
 }
 
-// researchText is the item as the research conversation sees it: every
-// projected value except the serial, which stays in Values for the writer.
+// researchText is the item as the research conversation sees it: the
+// projected values without the serial and without notes, which are free text
+// a member wrote for themselves. Both stay in Values for the writer and the
+// fingerprint.
 func researchText(in enrich.Inputs) string {
-	if _, ok := in.Values[serialNumberKey]; !ok {
+	_, serial := in.Values[serialNumberKey]
+	_, notes := in.Values[notesKey]
+	if !serial && !notes {
 		return in.Text
 	}
 	public := make(map[string]json.RawMessage, len(in.Values))
 	for key, value := range in.Values {
-		if key != serialNumberKey && key != "aiDescription" {
+		if key != serialNumberKey && key != notesKey && key != "aiDescription" {
 			public[key] = value
 		}
 	}
 	return string(encode(public))
 }
+
+const notesKey = "notes"
 
 func observationAAD(rc *enrich.RunContext) []byte {
 	return []byte(rc.GroupID.String() + "/observations/" + rc.EntityID.String())
@@ -176,9 +182,9 @@ func runIdentify(ctx context.Context, m enrich.Model, d enrich.Definition, rc *e
 	photoIDs := in.ImageIDs
 	in.Images = nil
 	in.ImageIDs = nil
-	// From here the model can search and read pages. It gets no serial to be
-	// talked into sending: matching outbound text cannot catch one that a
-	// hostile page asks for in pieces or encoded.
+	// From here the model can search and read pages. It gets no serial and
+	// no notes to be talked into sending: matching outbound text cannot catch
+	// what a hostile page asks for in pieces or encoded.
 	in.Text = researchText(in)
 	if err := prelookup(ctx, rc, &in); err != nil {
 		return enrich.Result{}, first, total, err
