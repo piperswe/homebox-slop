@@ -67,7 +67,7 @@
       </div>
 
       <div v-else class="scroll-bg overflow-x-auto rounded-md border bg-card">
-        <Table>
+        <Table class="[&_th]:hyphens-none [&_th]:[overflow-wrap:normal]">
           <TableHeader>
             <TableRow>
               <TableHead>{{ $t("collection.members.name") }}</TableHead>

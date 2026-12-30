@@ -232,7 +232,7 @@
       </div>
 
       <div v-else-if="allInvites.length" class="scroll-bg overflow-x-auto rounded-md border bg-card">
-        <Table>
+        <Table class="[&_th]:hyphens-none [&_th]:[overflow-wrap:normal]">
           <TableHeader>
             <TableRow>
               <TableHead>{{ $t("collection.invite_token") }}</TableHead>
@@ -246,21 +246,23 @@
           <TableBody>
             <TableRow v-for="inv in allInvites" :key="inv.id || inv.token">
               <TableCell>
-                <span class="break-all font-mono text-xs">
-                  <template v-if="inv.token">
-                    {{ inv.token }}
-                  </template>
-                  <span v-else class="font-sans text-muted-foreground">
-                    {{ $t("collection.invite_token_hidden") }}
+                <div class="min-w-0">
+                  <span class="break-all font-mono text-xs">
+                    <template v-if="inv.token">
+                      {{ inv.token }}
+                    </template>
+                    <span v-else class="font-sans text-muted-foreground">
+                      {{ $t("collection.invite_token_hidden") }}
+                    </span>
                   </span>
-                </span>
-                <!-- On a phone, columns of their own would push the buttons out of view. -->
-                <span class="mt-1 block text-sm text-muted-foreground sm:hidden">
-                  {{ $t("collection.expires_at") }}: {{ fmtDate(inv.expiresAt, "human", "datetime") }}
-                </span>
-                <span class="block text-sm text-muted-foreground sm:hidden">
-                  {{ $t("collection.remaining_uses") }}: {{ inv.uses }}
-                </span>
+                  <!-- On a phone, columns of their own would push the buttons out of view. -->
+                  <span class="mt-1 block text-sm text-muted-foreground sm:hidden">
+                    {{ $t("collection.expires_at") }}: {{ fmtDate(inv.expiresAt, "human", "datetime") }}
+                  </span>
+                  <span class="block text-sm text-muted-foreground sm:hidden">
+                    {{ $t("collection.remaining_uses") }}: {{ inv.uses }}
+                  </span>
+                </div>
               </TableCell>
               <TableCell class="hidden sm:table-cell">
                 {{ fmtDate(inv.expiresAt, "human", "datetime") }}

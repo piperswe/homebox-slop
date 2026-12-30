@@ -42,7 +42,10 @@
             <template #button> {{ $t("tools.backups_set.create_button") }} </template>
           </DetailAction>
           <div class="py-3">
-            <table v-if="backups.length > 0" class="w-full text-sm">
+            <table
+              v-if="backups.length > 0"
+              class="w-full text-sm [&_td:not(:last-child)]:pr-2 [&_th:not(:last-child)]:pr-2 [&_th]:hyphens-none [&_th]:[overflow-wrap:normal]"
+            >
               <thead>
                 <tr class="text-left text-muted-foreground">
                   <th class="py-1">{{ $t("tools.backups_set.table.created") }}</th>
