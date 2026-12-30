@@ -3,6 +3,7 @@ package enrich_test
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -11,11 +12,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 )
 
+const wholeScope = "includes_children"
 const guideBasis = "guide"
 
 type valueGate struct {
@@ -116,6 +119,8 @@ func TestAcceptance_EveryValueHasDateBasisAndSource(t *testing.T) {
 			require.Equal(t, g.now.Format(time.DateOnly), item.EstimatedMarketValueDate.String())
 			text := item.EstimatedMarketValueJustification
 			require.NotContains(t, text, "disclose receipts")
+			g.run()
+			require.Equal(t, 1, g.searches, "a saved valuation should be remembered")
 			require.Contains(t, text, ", as of ")
 			if basis == "limited" {
 				require.Contains(t, text, "Limitation:")
@@ -172,14 +177,15 @@ func TestAcceptance_FamilyOnlyValue(t *testing.T) {
 }
 func TestAcceptance_NoDoubleCounting(t *testing.T) {
 	g := valueSetup(t, "asking")
-	g.scope = "includes_children"
+	g.scope = wholeScope
 	g.run()
 	parent := g.item()
 	g.parent = g.id
 	g.id = g.add()
 	g.in.ItemIDs = []uuid.UUID{g.id}
-	g.scope, g.amount = "included_in_parent", "0"
+	g.scope, g.amount, g.basis = "included_in_parent", "0", "limited"
 	g.run()
+	require.NoError(t, g.approve())
 	part := g.item()
 	require.NotNil(t, part.EstimatedMarketValue)
 	require.Zero(t, *part.EstimatedMarketValue)
@@ -191,7 +197,7 @@ func TestAcceptance_NoDoubleCounting(t *testing.T) {
 
 func TestAcceptance_ValuePositivePartRequiresReview(t *testing.T) {
 	g := valueSetup(t, "asking")
-	g.scope = "includes_children"
+	g.scope = wholeScope
 	g.run()
 	parent := g.id
 	g.parent = parent
@@ -207,7 +213,7 @@ func TestAcceptance_ValuePositivePartRequiresReview(t *testing.T) {
 
 func TestAcceptance_ValueUndoRestoresParentScope(t *testing.T) {
 	g := valueSetup(t, "asking")
-	g.scope = "includes_children"
+	g.scope = wholeScope
 	g.run()
 	g.scope = "standalone"
 	g.in.Force = true
@@ -235,7 +241,7 @@ func TestAcceptance_ParentAndChildInEitherOrder(t *testing.T) {
 			if reverse {
 				g.in.ItemIDs = []uuid.UUID{child, g.id}
 			}
-			g.scope = "includes_children"
+			g.scope = wholeScope
 			first := g.run()
 			second := g.execute(g.claim())
 			require.Equal(t, "verified", row(first, "value").State)
@@ -248,4 +254,135 @@ func TestAcceptance_ParentAndChildInEitherOrder(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestValueConcurrentRelativeDeletion(t *testing.T) {
+	if os.Getenv("TEST_POSTGRES_URL") == "" {
+		t.Skip("PostgreSQL row and storage locks")
+	}
+	for name, deleteFirst := range map[string]bool{"delete first": true, "value first": false} {
+		t.Run(name, func(t *testing.T) {
+			g := valueSetup(t, "asking")
+			g.parent = g.id
+			child := g.add()
+			c := g.start()
+			ctx, cancel := context.WithTimeout(g.ctx, 15*time.Second)
+			defer cancel()
+			entered, release := make(chan struct{}), make(chan struct{})
+			pause := func() {
+				close(entered)
+				select {
+				case <-release:
+				case <-ctx.Done():
+				}
+			}
+			if deleteFirst {
+				g.db.Entity.Use(func(next ent.Mutator) ent.Mutator {
+					return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+						if m.Op().Is(ent.OpDelete | ent.OpDeleteOne) {
+							pause()
+						}
+						return next.Mutate(ctx, m)
+					})
+				})
+			}
+			results := make(chan error, 2)
+			remove := func() { results <- g.r.Entities.DeleteByGroup(ctx, g.gid, child) }
+			apply := func() {
+				results <- g.r.Enrich.ApplyValue(ctx, g.gid, c.Run.ID, c.Token, func(*repo.EnrichWrite) error {
+					if !deleteFirst {
+						pause()
+					}
+					return nil
+				})
+			}
+			first, second := apply, remove
+			if deleteFirst {
+				first, second = remove, apply
+			}
+			go first()
+			select {
+			case <-entered:
+			case err := <-results:
+				t.Fatalf("first operation exited before its lock: %v", err)
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			go second()
+			select {
+			case err := <-results:
+				t.Fatalf("second operation bypassed the lock: %v", err)
+			case <-time.After(100 * time.Millisecond):
+			}
+			close(release)
+			require.NoError(t, <-results)
+			require.NoError(t, <-results)
+		})
+	}
+}
+
+func TestAcceptance_ValueChildPriceReopensParent(t *testing.T) {
+	for _, dry := range []bool{false, true} {
+		g := valueSetup(t, "asking")
+		g.scope = wholeScope
+		g.parent = g.id
+		child := g.add()
+		g.in.ItemIDs = []uuid.UUID{g.id}
+		g.run()
+		require.Empty(t, g.questions())
+		require.NoError(t, g.db.Entity.UpdateOneID(child).SetPurchasePrice(20).Exec(repo.WithoutHistory(g.ctx)))
+		g.in.DryRun = dry
+		r := g.run()
+		require.Equal(t, 2, g.searches)
+		require.Equal(t, "waiting", row(r, "value").State)
+		require.Contains(t, string(row(r, "value").Decision), "20.00 USD")
+	}
+}
+
+func TestValueConcurrentEdits(t *testing.T) {
+	if os.Getenv("TEST_POSTGRES_URL") == "" {
+		t.Skip("PostgreSQL row locks")
+	}
+	g := valueSetup(t, "asking")
+	other := g.add()
+	shelf := g.parent
+	g.parent = g.id
+	child := g.add()
+	c := g.start()
+	p := repo.EditPrincipal{GroupID: g.gid, UserID: g.who.UserID, Caller: "session", Key: []byte("fictional test key")}
+	ctx, cancel := context.WithTimeout(repo.WithActor(g.ctx, repo.Actor{Kind: repo.ActorUser, UserID: g.who.UserID, Origin: repo.OriginWeb}), 25*time.Second)
+	defer cancel()
+	overlap := func(change func() error) {
+		t.Helper()
+		result := make(chan error, 1)
+		err := g.r.Enrich.ApplyValue(ctx, g.gid, c.Run.ID, c.Token, func(*repo.EnrichWrite) error {
+			go func() { result <- change() }()
+			select {
+			case err := <-result:
+				t.Fatalf("mutation completed under value lock: %v", err)
+			case <-time.After(100 * time.Millisecond):
+			}
+			return nil
+		})
+		require.NoError(t, err)
+		require.NoError(t, <-result)
+	}
+	for _, id := range []uuid.UUID{g.id, other} {
+		draft, err := g.r.Entities.EditDraft(ctx, p, id)
+		require.NoError(t, err)
+		item, err := g.r.Entities.GetOneByGroup(ctx, g.gid, id)
+		require.NoError(t, err)
+		edit, err := item.AsUpdate()
+		require.NoError(t, err)
+		edit.Name = "Revised lamp"
+		overlap(func() error {
+			_, err := g.r.Entities.SaveDetail(ctx, p, id, repo.DetailEdit{Item: &edit, FieldToken: draft.FieldToken, RequestKey: uuid.NewString()}, time.Now())
+			return err
+		})
+	}
+	overlap(func() error { return g.db.Group.UpdateOneID(g.gid).SetCurrency("EUR").Exec(ctx) })
+	overlap(func() error {
+		return g.db.Entity.UpdateOneID(child).SetName("Lamp shade").Exec(repo.WithoutHistory(ctx))
+	})
+	overlap(func() error { return g.db.Entity.UpdateOneID(child).SetParentID(shelf).Exec(repo.WithoutHistory(ctx)) })
 }

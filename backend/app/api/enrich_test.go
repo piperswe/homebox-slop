@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai/aitest"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/migrations"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -224,15 +225,67 @@ func TestStartRevaluation_RunsOnlyValue(t *testing.T) {
 	}
 	require.Contains(t, string(call("GET", nil, 200)), `"count":1`)
 	call("POST", map[string]bool{}, 422)
-	publishEnrichModel(t, o)
 	s := repo.DefaultEnrichSettings()
+	revision := 0
+	save := func() {
+		var err error
+		revision, err = o.a.repos.Enrich.SaveSettings(ctx, o.gid, revision, s)
+		require.NoError(t, err)
+	}
+	s.Sources["exa"] = repo.EnrichSourceConfig{Enabled: false, Stages: []string{string(spec.StageValue)}}
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"blocked":"no_source"`)
+	call("POST", map[string]bool{}, 422)
 	s.Sources["exa"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{string(spec.StageValue)}}
-	_, err := o.a.repos.Enrich.SaveSettings(ctx, o.gid, 0, s)
-	require.NoError(t, err)
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"blocked":"no_model"`)
+	call("POST", map[string]bool{}, 422)
+	publishEnrichModel(t, o)
+	s.DisabledStages = []string{string(spec.StageValue)}
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"blocked":"value_off"`)
+	call("POST", map[string]bool{}, 422)
+	s.DisabledStages = nil
+	s.RevaluationDays = 0
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"count":0`)
+	call("POST", map[string]bool{}, 422)
+	s.RevaluationDays = 365
+	save()
 	var batch repo.EnrichBatch
 	require.NoError(t, json.Unmarshal(call("POST", map[string]bool{"dryRun": true, "silent": true}, 201), &batch))
 	require.Equal(t, uid, batch.CreatedBy)
 	require.Equal(t, []string{string(spec.StageValue)}, batch.Stages)
 	require.True(t, batch.DryRun)
 	require.True(t, batch.Silent)
+}
+
+func TestRevaluationCap(t *testing.T) {
+	o := newContactOwner(t)
+	f := connectorFixture{owner: o}
+	_, token := o.member("reviewer@example.test")
+	room := o.location("Room", uuid.Nil)
+	extra := o.item("Extra lamp", room)
+	typ := o.entity(extra).EntityType.ID
+	old := time.Now().UTC().AddDate(-2, 0, 0)
+	ctx := repo.FixtureCtx(t.Context())
+	for range 50 {
+		items := make([]*ent.EntityCreate, 100)
+		for i := range items {
+			items[i] = o.a.db.Entity.Create().SetGroupID(o.gid).SetEntityTypeID(typ).SetParentID(room).SetName("Lamp").SetQuantity(1).SetEstimatedMarketValue(25).SetEstimatedMarketValueDate(old)
+		}
+		require.NoError(t, o.a.db.Entity.CreateBulk(items...).Exec(ctx))
+	}
+	check := func(capped bool) {
+		t.Helper()
+		r := f.request("GET", enrichmentPath+"revalue", token, o.gid.String(), nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		var p services.RevaluePreview
+		require.NoError(t, json.Unmarshal(r.Body.Bytes(), &p))
+		require.Equal(t, 5000, p.Count)
+		require.Equal(t, capped, p.Capped)
+	}
+	check(false)
+	require.NoError(t, o.a.db.Entity.UpdateOneID(extra).SetEstimatedMarketValue(25).SetEstimatedMarketValueDate(old).Exec(ctx))
+	check(true)
 }

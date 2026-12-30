@@ -189,3 +189,32 @@ func TestPurchaseRule_ParentAlreadyIncludesPart(t *testing.T) {
 		})
 	}
 }
+
+func TestPurchaseRule_ReceiptBeforeParentValue(t *testing.T) {
+	for label, dry := range map[string]bool{"apply": false, "preview": true} {
+		t.Run(label, func(t *testing.T) {
+			writerTest(t, StagePurchase, dry, func(f *writerFixture) {
+				id := seedReceipt(f, "invoice")
+				item := f.item()
+				parent, err := f.Repos.Entities.Create(repo.WithoutHistory(f.Context), f.GroupID, repo.EntityCreate{Name: "Camera kit", EntityTypeID: item.EntityType.ID, ParentID: item.Parent.ID})
+				require.NoError(f.T, err)
+				f.edit(func(d *repo.EntityUpdate) { d.ParentID = parent.ID })
+				f.snapshot()
+				require.Len(f.T, f.result(selection(id)).Applied, 3)
+				rel, err := f.Repos.Enrich.ValueContext(f.Context, f.GroupID, f.BatchID, &parent, dry)
+				require.NoError(f.T, err)
+				require.Len(f.T, rel.Children, 1)
+				require.NotNil(f.T, rel.Children[0].Worth)
+				require.InDelta(f.T, 13.5, *rel.Children[0].Worth, 1e-7)
+				v := Valuation{ValueProposal: ValueProposal{Scope: includesChildren}}
+				key, reasons := valueReasons(v, snapshotForValue(parent, rel, f.registry), true)
+				require.Equal(f.T, "children", key)
+				require.Contains(f.T, reasons[0], "13.50 USD")
+				child := f.item()
+				_, err = f.Repos.Enrich.ValueContext(f.Context, f.GroupID, f.BatchID, &child, dry)
+				require.NoError(f.T, err)
+				require.InDelta(f.T, 13.5, child.PurchasePrice, 1e-7)
+			})
+		})
+	}
+}

@@ -231,13 +231,26 @@ func (s *Stager) stage(req *http.Request, expect string, allowed []string, inten
 	if left := s.maxTotal - s.total; s.maxTotal > 0 && (limit == 0 || left < limit) {
 		limit = left
 	}
-	check := func(ctx context.Context, u *url.URL) error {
+	hostPolicy := func(u *url.URL) error {
 		if !PublicHost(u.Hostname()) {
 			return httputil.ErrDestination
 		}
 		if !HostAllowed(u.Hostname(), allowed) {
 			intent.Host = normalizeHost(u.Hostname())
 			return ErrHostNotAllowed
+		}
+		return nil
+	}
+	// The offline transport refuses requests before it invokes hop checks.
+	// Preserve local policy refusals without touching robots or the network.
+	if offlineResearch {
+		if err := hostPolicy(req.URL); err != nil {
+			return f, err
+		}
+	}
+	check := func(ctx context.Context, u *url.URL) error {
+		if err := hostPolicy(u); err != nil {
+			return err
 		}
 		return s.reader.allowed(ctx, u)
 	}
