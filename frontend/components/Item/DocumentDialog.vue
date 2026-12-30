@@ -94,10 +94,18 @@
             )
           }}
         </DialogDescription>
+        <a
+          :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+          :href="selected.src"
+          :download="selected.filename || selected.title"
+          :aria-label="$t('global.download')"
+        >
+          <MdiDownload aria-hidden="true" />
+        </a>
         <Button
           v-if="!readOnly"
           v-write-guard
-          variant="destructive"
+          variant="destructive-outline"
           size="icon"
           :aria-label="$t('global.delete')"
           :disabled="deletionPending"
@@ -105,15 +113,12 @@
         >
           <MdiDelete aria-hidden="true" />
         </Button>
-        <a
-          :class="buttonVariants({ size: 'icon' })"
-          :href="selected.src"
-          :download="selected.filename || selected.title"
-          :aria-label="$t('global.download')"
+        <Button
+          variant="outline"
+          size="icon"
+          :aria-label="$t('global.close')"
+          @click="closeDialog(DialogID.ItemDocument)"
         >
-          <MdiDownload aria-hidden="true" />
-        </a>
-        <Button size="icon" :aria-label="$t('global.close')" @click="closeDialog(DialogID.ItemDocument)">
           <MdiClose aria-hidden="true" />
         </Button>
       </div>

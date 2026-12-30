@@ -384,7 +384,7 @@
                 <TooltipTrigger as-child>
                   <Button
                     v-write-guard
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
                     class="size-8"
                     :aria-label="$t('global.edit')"
@@ -399,9 +399,9 @@
                 <TooltipTrigger as-child>
                   <Button
                     v-write-guard
-                    variant="ghost"
+                    variant="destructive-outline"
                     size="icon"
-                    class="size-8 text-destructive"
+                    class="size-8"
                     :aria-label="$t('global.delete')"
                     :disabled="deletions.has(et.id)"
                     @click="deleteEntityType(et)"
@@ -419,7 +419,7 @@
 
     <div v-else class="flex flex-col items-center justify-center py-12 text-center">
       <p class="mb-4 text-muted-foreground">{{ t("components.entityTypes.page.empty_title") }}</p>
-      <Button v-write-guard @click="openDialog(DialogID.CreateEntityType)">
+      <Button v-write-guard variant="outline" @click="openDialog(DialogID.CreateEntityType)">
         <MdiPlus class="mr-2" />
         {{ t("components.entityTypes.page.empty_button") }}
       </Button>

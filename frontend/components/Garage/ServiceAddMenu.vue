@@ -43,7 +43,7 @@
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button v-write-guard :aria-label="t('service_log.add.menu')">
+      <Button v-write-guard variant="outline" :aria-label="t('service_log.add.menu')">
         <MdiPlus />
         {{ t("global.add") }}
       </Button>

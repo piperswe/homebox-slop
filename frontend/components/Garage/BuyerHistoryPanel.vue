@@ -202,7 +202,7 @@
           </a>
         </div>
       </fieldset>
-      <Button type="submit" :disabled="busy">{{ t("ownership.buyer.preview") }}</Button>
+      <Button variant="outline" type="submit" :disabled="busy">{{ t("ownership.buyer.preview") }}</Button>
     </form>
     <p v-if="error" role="alert" class="text-sm text-destructive">
       {{ withReason(t("ownership.buyer.error"), refusal) }}
@@ -260,7 +260,9 @@
           {{ file.name }}
         </li>
       </ul>
-      <Button type="button" :disabled="busy" @click="download">{{ t("ownership.buyer.download") }}</Button>
+      <Button variant="outline" type="button" :disabled="busy" @click="download">{{
+        t("ownership.buyer.download")
+      }}</Button>
     </article>
   </section>
 </template>

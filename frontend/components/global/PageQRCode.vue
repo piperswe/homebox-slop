@@ -136,6 +136,7 @@
   <Tooltip>
     <TooltipTrigger as-child>
       <Button
+        variant="outline"
         size="icon"
         :aria-label="$t('components.global.page_qr_code.qr_tooltip')"
         @click="openDialog(DialogID.PageQRCode)"

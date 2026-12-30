@@ -24,7 +24,7 @@
         class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white"
       >
         <p>{{ $t(`pages.quick_add.camera.${status}`) }}</p>
-        <Button v-if="canRetry" type="button" variant="secondary" @click="camera.start()">
+        <Button v-if="canRetry" type="button" variant="outline" @click="camera.start()">
           {{ $t("pages.quick_add.camera.retry") }}
         </Button>
       </div>
@@ -82,7 +82,7 @@
           <Button
             type="button"
             size="icon"
-            variant="destructive"
+            variant="outline"
             :aria-label="$t('pages.quick_add.delete_photo', { number: index + 1 })"
             :disabled="blocked"
             @click="quickAdd.removePhoto(photo.id)"

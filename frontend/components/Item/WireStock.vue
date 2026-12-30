@@ -133,14 +133,20 @@
 </script>
 <template>
   <p role="status">{{ error }}</p>
-  <Button v-if="!loading && (failed || !stock || stock.revision !== revision)" type="button" @click="refresh">{{
-    $t("global.retry")
-  }}</Button>
+  <Button
+    v-if="!loading && (failed || !stock || stock.revision !== revision)"
+    variant="outline"
+    type="button"
+    @click="refresh"
+    >{{ $t("global.retry") }}</Button
+  >
   <form v-if="stock" @submit.prevent="measure">
     <p>
       {{ $t("cables.ui.remaining", { length: length(stock.movements[0]?.remainingMm) }) }}
     </p>
-    <Button v-if="review" type="button" @click="review = false">{{ $t("detail_tabs.review_balance") }}</Button>
+    <Button v-if="review" variant="outline" type="button" @click="review = false">{{
+      $t("detail_tabs.review_balance")
+    }}</Button>
     <details>
       <summary class="cable-disclosure">{{ $t("cables.ui.measure_stock") }}</summary>
       <label class="cable-label"

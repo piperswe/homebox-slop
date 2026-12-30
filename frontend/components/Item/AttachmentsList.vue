@@ -23,7 +23,7 @@
             <Tooltip>
               <TooltipTrigger as-child>
                 <a
-                  :class="buttonVariants({ size: 'icon' })"
+                  :class="buttonVariants({ variant: 'outline', size: 'icon' })"
                   :href="attachment.path"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -50,7 +50,7 @@
             <Tooltip>
               <TooltipTrigger as-child>
                 <a
-                  :class="buttonVariants({ size: 'icon' })"
+                  :class="buttonVariants({ variant: 'outline', size: 'icon' })"
                   :href="attachmentURL(attachment.id)"
                   :download="attachmentFilename(attachment)"
                 >
@@ -61,7 +61,11 @@
             </Tooltip>
             <Tooltip>
               <TooltipTrigger as-child>
-                <a :class="buttonVariants({ size: 'icon' })" :href="attachmentURL(attachment.id)" target="_blank">
+                <a
+                  :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+                  :href="attachmentURL(attachment.id)"
+                  target="_blank"
+                >
                   <MdiOpenInNew />
                 </a>
               </TooltipTrigger>

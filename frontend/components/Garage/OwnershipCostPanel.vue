@@ -278,7 +278,7 @@
               ]"
             />
           </label>
-          <Button type="submit" variant="secondary" :disabled="loading">{{ t("ownership.apply") }}</Button>
+          <Button type="submit" variant="outline" :disabled="loading">{{ t("ownership.apply") }}</Button>
         </form>
         <p v-if="loading" role="status" class="text-sm">
           {{ t("ownership.loading") }}
@@ -476,7 +476,9 @@
             <Button variant="outline" @click="csv">{{ t("ownership.csv") }}</Button>
             <template v-if="itemId">
               <template v-if="report.canWrite">
-                <Button :disabled="waiting" @click="choose('expense')">{{ t("ownership.add_expense") }}</Button>
+                <Button variant="outline" :disabled="waiting" @click="choose('expense')">{{
+                  t("ownership.add_expense")
+                }}</Button>
                 <Button variant="outline" :disabled="waiting" @click="choose('valuation')">{{
                   t("ownership.record_valuation")
                 }}</Button>

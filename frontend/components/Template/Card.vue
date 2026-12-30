@@ -134,7 +134,7 @@
       <Button
         v-write-guard
         size="icon"
-        variant="destructive"
+        variant="destructive-outline"
         class="size-8"
         :title="$t('components.template.card.delete')"
         @click="handleDelete"

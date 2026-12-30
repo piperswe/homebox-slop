@@ -717,7 +717,7 @@
       </p>
       <div class="flex flex-wrap gap-2">
         <Button v-write-guard type="submit">{{ t("service_log.save") }}</Button>
-        <Button v-if="invoice" v-write-guard type="button" variant="outline" @click="remove">{{
+        <Button v-if="invoice" v-write-guard type="button" variant="destructive-outline" @click="remove">{{
           t("service_log.delete_invoice")
         }}</Button>
         <Button type="button" variant="ghost" @click="emit('close')">{{ t("service_log.cancel") }}</Button>

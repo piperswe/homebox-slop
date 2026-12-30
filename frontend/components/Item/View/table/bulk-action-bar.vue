@@ -141,7 +141,7 @@
           </Button>
           <Button
             v-write-guard
-            variant="destructive"
+            variant="destructive-outline"
             :class="actionClass"
             :disabled="blocked"
             @click="run(deleteItems(selected))"

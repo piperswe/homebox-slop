@@ -421,7 +421,9 @@
         />
         {{ $t("garage.issues.open_only") }}
       </label>
-      <Button v-if="canWrite" type="button" :disabled="busy" @click="edit()">{{ $t("garage.issues.add") }}</Button>
+      <Button v-if="canWrite" variant="outline" type="button" :disabled="busy" @click="edit()">{{
+        $t("garage.issues.add")
+      }}</Button>
     </div>
     <p v-for="message in errors" :key="message" role="alert">{{ message }}</p>
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>

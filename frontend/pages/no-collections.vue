@@ -63,7 +63,7 @@
             </Button>
             <Button
               class="w-full sm:w-auto"
-              variant="secondary"
+              variant="outline"
               @click="
                 openDialog(DialogID.JoinCollection, {
                   params: {

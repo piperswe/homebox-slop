@@ -10,12 +10,14 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Card } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
+  import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
   import { Badge } from "@/components/ui/badge";
   import ColorSelector from "@/components/Form/ColorSelector.vue";
   import IconSelector from "@/components/Form/IconSelector.vue";
   import { getContrastTextColor, utf8Length } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import AppMoreActions from "~/components/App/MoreActions.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import FormTextField from "~/components/Form/TextField.vue";
@@ -102,19 +104,18 @@
   const confirm = useConfirm();
 
   async function confirmDelete() {
+    const target = context.capture(tagId.value);
     const { isCanceled } = await confirm.open({
       title: t("confirm.delete_tag"),
       message: t("tags.tag_delete_confirm"),
       tone: "destructive",
     });
 
-    if (isCanceled) {
-      return;
-    }
+    if (isCanceled || !target.current()) return;
 
-    const { error } = await api.tags.delete(tagId.value);
-
-    if (error) {
+    const result = await api.tags.delete(target.id).catch(() => null);
+    if (!target.current()) return;
+    if (!result || result.error) {
       toast.error(t("tags.toast.failed_delete_tag"));
       return;
     }
@@ -376,10 +377,12 @@
           <MdiPencil />
           {{ $t("global.edit") }}
         </Button>
-        <Button v-write-guard variant="destructive" @click="confirmDelete()">
-          <MdiDelete />
-          {{ $t("global.delete") }}
-        </Button>
+        <AppMoreActions>
+          <DropdownMenuItem v-write-guard variant="destructive" @click="confirmDelete()">
+            <MdiDelete class="mr-2 size-4" />
+            {{ $t("global.delete") }}
+          </DropdownMenuItem>
+        </AppMoreActions>
       </template>
     </AppPageHeader>
     <Card v-if="tag.description" class="p-3">

@@ -119,28 +119,29 @@
           @image-decoded="image.decoded = true"
         />
       </div>
+      <a
+        :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+        :href="image.originalSrc"
+        :download="image.filename || image.title"
+        class="absolute right-[84px] top-1"
+        :aria-label="$t('global.download')"
+      >
+        <MdiDownload aria-hidden="true" />
+      </a>
       <Button
         v-if="!readOnly"
         v-write-guard
-        variant="destructive"
+        variant="destructive-outline"
         size="icon"
-        class="absolute right-[84px] top-1"
+        class="absolute right-11 top-1"
         :aria-label="$t('global.delete')"
         :disabled="deletionPending"
         @click="deleteAttachment"
       >
         <MdiDelete aria-hidden="true" />
       </Button>
-      <a
-        :class="buttonVariants({ size: 'icon' })"
-        :href="image.originalSrc"
-        :download="image.filename || image.title"
-        class="absolute right-11 top-1"
-        :aria-label="$t('global.download')"
-      >
-        <MdiDownload aria-hidden="true" />
-      </a>
       <Button
+        variant="outline"
         size="icon"
         class="absolute right-1 top-1"
         :aria-label="$t('global.close')"

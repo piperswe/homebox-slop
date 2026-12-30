@@ -13,7 +13,7 @@
         <TooltipProvider class="flex gap-2" :delay-duration="0">
           <Tooltip>
             <TooltipTrigger as-child>
-              <Button size="icon" type="button" variant="destructive" @click.prevent="emit('delete', index)">
+              <Button size="icon" type="button" variant="outline" @click.prevent="emit('delete', index)">
                 <MdiDelete />
                 <div class="sr-only">
                   {{ photoLabel($t("components.entity.create_modal.delete_photo"), index, photo.photoName) }}
@@ -27,7 +27,7 @@
 
           <Tooltip>
             <TooltipTrigger as-child>
-              <Button size="icon" type="button" variant="default" @click.prevent="emit('rotate', index)">
+              <Button size="icon" type="button" variant="outline" @click.prevent="emit('rotate', index)">
                 <MdiRotateClockwise />
                 <div class="sr-only">
                   {{ photoLabel($t("components.entity.create_modal.rotate_photo"), index, photo.photoName) }}

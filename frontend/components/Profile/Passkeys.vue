@@ -257,7 +257,7 @@
               <Button
                 v-if="!isDemo"
                 v-write-guard
-                variant="destructive"
+                variant="destructive-outline"
                 size="icon"
                 :aria-label="$t('global.delete')"
                 data-testid="passkey-delete-button"
@@ -293,7 +293,7 @@
         <div class="mt-4">
           <Button
             v-write-guard
-            variant="secondary"
+            variant="outline"
             size="sm"
             :disabled="!canAddPasskey || form.submitting"
             data-testid="add-passkey-button"

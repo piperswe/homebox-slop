@@ -439,6 +439,7 @@
           :key="item.id"
           type="button"
           :variant="picked?.id === item.id ? 'default' : 'outline'"
+          :aria-pressed="picked?.id === item.id"
           :disabled="busy"
           @click="select(item)"
           >{{ item.name }}</Button

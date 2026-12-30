@@ -354,9 +354,14 @@
       <p v-if="data && !data.projects.length" class="text-sm text-muted-foreground">
         {{ $t("garage.issues.no_projects") }}
       </p>
-      <Button v-if="canWrite" :disabled="busy || !currencyAvailable" type="button" @click="editProject()">{{
-        $t("garage.issues.new_project")
-      }}</Button>
+      <Button
+        v-if="canWrite"
+        variant="outline"
+        :disabled="busy || !currencyAvailable"
+        type="button"
+        @click="editProject()"
+        >{{ $t("garage.issues.new_project") }}</Button
+      >
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="listing.error.value" role="alert">{{ listing.error.value }}</p>

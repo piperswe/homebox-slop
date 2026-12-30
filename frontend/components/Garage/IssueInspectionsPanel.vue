@@ -168,7 +168,7 @@
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-semibold">{{ $t("garage.issues.checklists") }}</h3>
-      <Button v-if="canWrite" type="button" :disabled="busy" @click="edit()">{{
+      <Button v-if="canWrite" variant="outline" type="button" :disabled="busy" @click="edit()">{{
         $t("garage.issues.new_checklist")
       }}</Button>
     </div>

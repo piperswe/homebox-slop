@@ -11,6 +11,7 @@
   } from "~/lib/item-detail";
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
+  import AppMoreActions from "~/components/App/MoreActions.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { isRecordId, isRefusal, recordFailure, type RecordFailure } from "~/lib/record-state";
   import VehicleOverview from "./VehicleOverview.vue";
@@ -48,17 +49,10 @@
   import MdiDelete from "~icons/mdi/delete";
   import MdiPlusBoxMultipleOutline from "~icons/mdi/plus-box-multiple-outline";
   import MdiContentSaveEdit from "~icons/mdi/content-save-edit";
-  import MdiDotsVertical from "~icons/mdi/dots-vertical";
   import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
   import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import MdiShapePlusOutline from "~icons/mdi/shape-plus-outline";
-  import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-  } from "@/components/ui/dropdown-menu";
+  import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
   import {
     Breadcrumb,
     BreadcrumbItem,
@@ -1613,50 +1607,49 @@
             </NuxtLink>
           </Button>
           <PageQRCode :name="item.name" :asset-id="item.assetId" :url="shareUrl" />
-          <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
+          <Button
+            v-write-guard
+            variant="outline"
+            class="w-9 md:w-auto"
+            :aria-label="$t('global.create_subitem')"
+            @click="createSubitem"
+          >
             <MdiPlus />
             <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>
           </Button>
 
           <!-- More actions dropdown -->
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="icon" :aria-label="$t('global.more_actions')">
-                <MdiDotsVertical class="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-56">
-              <template v-if="setupChoices.length">
-                <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
-                  <MdiShapePlusOutline class="mr-2 size-4" />
-                  {{ $t("item_setup.action") }}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </template>
-              <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
-                <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
-                {{ $t("global.duplicate") }}
-              </DropdownMenuItem>
-              <DropdownMenuItem v-write-guard @click="saveAsTemplate">
-                <MdiContentSaveEdit class="mr-2 size-4" />
-                {{ $t("components.template.save_as_template") }}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                v-if="!snapshot && canArchive"
-                v-write-guard
-                :disabled="archiving"
-                @click="setArchived(!item.archived)"
-              >
-                <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
-                {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
+          <AppMoreActions>
+            <template v-if="setupChoices.length">
+              <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
+                <MdiShapePlusOutline class="mr-2 size-4" />
+                {{ $t("item_setup.action") }}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem v-write-guard variant="destructive" @click="deleteItem">
-                <MdiDelete class="mr-2 size-4" />
-                {{ $t("global.delete") }}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </template>
+            <DropdownMenuItem v-write-guard @click="handleDuplicateClick">
+              <MdiPlusBoxMultipleOutline class="mr-2 size-4" />
+              {{ $t("global.duplicate") }}
+            </DropdownMenuItem>
+            <DropdownMenuItem v-write-guard @click="saveAsTemplate">
+              <MdiContentSaveEdit class="mr-2 size-4" />
+              {{ $t("components.template.save_as_template") }}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              v-if="!snapshot && canArchive"
+              v-write-guard
+              :disabled="archiving"
+              @click="setArchived(!item.archived)"
+            >
+              <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
+              {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem v-write-guard variant="destructive" @click="deleteItem">
+              <MdiDelete class="mr-2 size-4" />
+              {{ $t("global.delete") }}
+            </DropdownMenuItem>
+          </AppMoreActions>
         </template>
       </AppPageHeader>
       <Card v-if="item.description || item.aiDescription" class="p-3">

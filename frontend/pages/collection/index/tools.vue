@@ -158,6 +158,7 @@
               />
               <Button
                 v-write-guard
+                variant="outline"
                 class="min-w-52 grow"
                 size="lg"
                 :disabled="!prefs.collectionId"
@@ -237,7 +238,7 @@
             </template>
           </DetailAction>
           <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped. -->
-          <DetailAction v-write-guard :disabled="statusState === 'pending'" @action="wipeInventory">
+          <DetailAction v-write-guard destructive :disabled="statusState === 'pending'" @action="wipeInventory">
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.wipe_inventory_sub'))" />

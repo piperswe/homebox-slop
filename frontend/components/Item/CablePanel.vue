@@ -357,7 +357,7 @@
         />
         <div v-if="stale && !syncing" role="alert">
           {{ $t("cables.ui.load_details") }}
-          <Button type="button" @click="observe(observedRevision)">{{ $t("global.retry") }}</Button>
+          <Button variant="outline" type="button" @click="observe(observedRevision)">{{ $t("global.retry") }}</Button>
         </div>
         <Button
           v-if="item.quantity === 1 && canSetup"

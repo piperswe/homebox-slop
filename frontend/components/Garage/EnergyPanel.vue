@@ -377,7 +377,7 @@
               >
               <Button
                 size="sm"
-                variant="ghost"
+                variant="destructive-outline"
                 :disabled="removing || form?.busy || (!!editStream && editing?.id !== record.id)"
                 @click="remove(record)"
                 >{{ $t("garage.energy.remove") }}</Button

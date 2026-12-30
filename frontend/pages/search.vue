@@ -1207,7 +1207,7 @@
             </Select>
 
             <Separator />
-            <Button @click="reset"> {{ $t("items.reset_search") }} </Button>
+            <Button variant="outline" @click="reset"> {{ $t("items.reset_search") }} </Button>
           </PopoverContent>
         </Popover>
         <div class="grow" />
@@ -1228,7 +1228,7 @@
                   {{ saved.name }}
                 </Button>
                 <Button
-                  variant="destructive"
+                  variant="destructive-outline"
                   size="icon"
                   :aria-label="$t('global.delete_named', { name: saved.name })"
                   @click="deleteSavedSearch(saved.id)"
@@ -1306,7 +1306,7 @@
             </Select>
           </div>
           <Button
-            variant="destructive"
+            variant="outline"
             type="button"
             size="icon"
             class="my-auto"
@@ -1316,7 +1316,7 @@
             <MdiDelete />
           </Button>
         </div>
-        <Button type="button" size="sm" class="mt-2" @click="() => fieldTuples.push(['', ''])">
+        <Button variant="outline" type="button" size="sm" class="mt-2" @click="() => fieldTuples.push(['', ''])">
           {{ $t("items.add") }}
         </Button>
       </div>

@@ -336,7 +336,7 @@
           <Button
             variant="ghost"
             size="icon"
-            class="size-10 text-destructive hover:text-destructive"
+            class="size-10"
             :disabled="!props.hasSelection"
             :aria-label="$t('components.label_template.editor.tools.delete')"
             @click="emit('deleteSelected')"

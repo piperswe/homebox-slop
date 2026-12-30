@@ -449,7 +449,7 @@
             class="w-full rounded-md border bg-muted px-3 py-2 font-mono text-sm"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <Button variant="secondary" size="icon" :aria-label="$t('profile.api_key_copy')" @click="copyApiKey">
+          <Button variant="outline" size="icon" :aria-label="$t('profile.api_key_copy')" @click="copyApiKey">
             <MdiContentCopy />
           </Button>
         </div>
@@ -543,13 +543,13 @@
 
         <div class="p-4">
           <div class="flex flex-wrap gap-2">
-            <Button v-write-guard variant="secondary" size="sm" @click="openDialog(DialogID.ChangePassword)">
+            <Button v-write-guard variant="outline" size="sm" @click="openDialog(DialogID.ChangePassword)">
               {{ $t("profile.change_password") }}
             </Button>
-            <Button v-write-guard variant="secondary" size="sm" @click="logoutAllDevices">
+            <Button v-write-guard variant="outline" size="sm" @click="logoutAllDevices">
               {{ $t("profile.logout_all_devices") }}
             </Button>
-            <Button variant="secondary" size="sm" @click="openDialog(DialogID.DuplicateSettings)">
+            <Button variant="outline" size="sm" @click="openDialog(DialogID.DuplicateSettings)">
               {{ $t("items.duplicate.title") }}
             </Button>
           </div>
@@ -574,13 +574,13 @@
             {{ $t("profile.sso_no_password") }}
           </p>
           <div v-if="canLinkSso || canUnlinkSso">
-            <Button v-if="canLinkSso" v-write-guard variant="secondary" size="sm" @click="openSsoConfirm('link')">
+            <Button v-if="canLinkSso" v-write-guard variant="outline" size="sm" @click="openSsoConfirm('link')">
               {{ $t("profile.sso_link") }}
             </Button>
             <Button
               v-else-if="canUnlinkSso"
               v-write-guard
-              variant="secondary"
+              variant="outline"
               size="sm"
               @click="openSsoConfirm('unlink')"
             >
@@ -613,7 +613,7 @@
                 <p class="mr-auto text-lg">{{ k.name }}</p>
                 <Button
                   v-write-guard
-                  variant="destructive"
+                  variant="destructive-outline"
                   size="icon"
                   :aria-label="$t('global.delete')"
                   @click="revokeApiKey(k)"
@@ -645,7 +645,7 @@
           </div>
 
           <div class="mt-4">
-            <Button v-write-guard variant="secondary" size="sm" @click="openCreateApiKey">
+            <Button v-write-guard variant="outline" size="sm" @click="openCreateApiKey">
               {{ $t("profile.api_key_create") }}
             </Button>
           </div>
@@ -670,7 +670,7 @@
           </BaseSectionHeader>
         </template>
         <div class="border-t-2 p-4 px-6">
-          <Button as-child size="sm" variant="secondary">
+          <Button as-child size="sm" variant="outline">
             <NuxtLink to="/diagnostics">{{ $t("diagnostics.open") }}</NuxtLink>
           </Button>
         </div>
@@ -717,14 +717,14 @@
 
         <div class="px-4 pb-4">
           <div class="mb-3 flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setDisplayHeader">
+            <Button variant="outline" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setDisplayHeader">
               {{
                 $t("profile.display_legacy_header", {
                   currentValue: preferences.displayLegacyHeader,
                 })
               }}
             </Button>
-            <Button variant="secondary" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setLegacyImageFit">
+            <Button variant="outline" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setLegacyImageFit">
               {{
                 $t("profile.legacy_image_fit", {
                   currentValue: preferences.legacyImageFit,
@@ -786,7 +786,7 @@
           </BaseSectionHeader>
         </template>
         <div class="border-t-2 p-4 px-6">
-          <Button v-write-guard size="sm" variant="destructive" @click="deleteProfile">
+          <Button v-write-guard size="sm" variant="destructive-outline" @click="deleteProfile">
             {{ $t("profile.delete_account") }}
           </Button>
         </div>

@@ -30,7 +30,7 @@
               {{ $t("components.item.product_lookup.scan") }}
             </Button>
             <Button
-              :variant="searching ? 'destructive' : 'default'"
+              :variant="searching ? 'outline' : 'default'"
               class="h-10 flex-1"
               @click="searching ? cancelLookup() : retrieveProductInfo()"
             >
@@ -115,7 +115,7 @@
             <Button type="button" variant="outline" :disabled="!barcodeFromInput" @click="compare(null)">
               {{ $t("components.item.product_lookup.use_barcode_only") }}
             </Button>
-            <Button type="button" :disabled="!selectedProduct" @click="compare(selectedProduct)">
+            <Button variant="outline" type="button" :disabled="!selectedProduct" @click="compare(selectedProduct)">
               {{ $t("components.item.product_lookup.compare") }}
             </Button>
           </template>

@@ -160,7 +160,7 @@
         </div>
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           size="sm"
           class="self-start"
           :disabled="entries.length === 0"

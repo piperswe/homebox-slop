@@ -219,14 +219,12 @@
       <template #actions>
         <Button
           v-write-guard
-          variant="outline"
-          size="icon"
-          :title="primaryLabel"
-          :aria-label="primaryLabel"
+          variant="destructive-outline"
           :disabled="!primaryAction || actionLoading"
           @click="handleCollectionPrimaryAction"
         >
-          <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" class="size-4" />
+          <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" aria-hidden="true" />
+          {{ primaryLabel }}
         </Button>
       </template>
     </AppPageHeader>

@@ -514,7 +514,7 @@
     <div class="flex flex-wrap gap-2">
       <Button type="submit" :disabled="saving">{{ t("global.save") }}</Button>
       <Button type="button" variant="outline" @click="emit('close')">{{ t("global.cancel") }}</Button>
-      <Button v-if="expense" type="button" variant="destructive" :disabled="saving" @click="remove">{{
+      <Button v-if="expense" type="button" variant="destructive-outline" :disabled="saving" @click="remove">{{
         t("global.delete")
       }}</Button>
     </div>

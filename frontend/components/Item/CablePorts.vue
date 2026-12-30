@@ -267,7 +267,7 @@
             <Button
               v-if="draft.revision && !hasHistory(draft.id)"
               type="button"
-              variant="outline"
+              variant="destructive-outline"
               class="h-auto min-h-9 whitespace-normal border-foreground/70"
               @click="send({ action: 'delete_port', port: draft })"
             >

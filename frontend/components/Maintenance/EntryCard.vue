@@ -110,6 +110,7 @@
         <Button
           v-if="!hideComplete"
           v-write-guard
+          variant="outline"
           size="sm"
           :disabled="onItem && !serviceReady"
           @click="emit('complete')"
@@ -119,10 +120,10 @@
         </Button>
       </template>
       <template v-else-if="entry.serviceVisitId">
-        <Button v-if="onItem" size="sm" :disabled="!serviceReady" @click="emit('details', $event)">{{
+        <Button v-if="onItem" variant="outline" size="sm" :disabled="!serviceReady" @click="emit('details', $event)">{{
           t("service_log.details")
         }}</Button>
-        <Button v-else as-child size="sm">
+        <Button v-else variant="outline" as-child size="sm">
           <NuxtLink :to="{ path: `/item/${entry.itemID}/maintenance`, query: { visit: entry.serviceVisitId } }">{{
             t("service_log.details")
           }}</NuxtLink>
@@ -138,7 +139,7 @@
           @click="emit('enrich')"
           >{{ t("service_log.enrich") }}</Button
         >
-        <Button size="sm" @click="emit('edit')">
+        <Button variant="outline" size="sm" @click="emit('edit')">
           <MdiEdit />
           {{ $t("maintenance.list.edit") }}
         </Button>
@@ -150,7 +151,7 @@
           <MdiContentDuplicate />
           {{ $t("maintenance.list.duplicate") }}
         </Button>
-        <Button v-write-guard size="sm" variant="destructive" @click="emit('delete')">
+        <Button v-write-guard size="sm" variant="destructive-outline" @click="emit('delete')">
           <MdiDelete />
           {{ $t("maintenance.list.delete") }}
         </Button>

@@ -18,7 +18,7 @@
             <MdiBarcodeScan class="mr-2 size-5" aria-hidden="true" />
             {{ $t("components.item.product_lookup.scan") }}
           </Button>
-          <Button v-if="busy" type="button" variant="destructive" class="flex-1" @click="cancel">
+          <Button v-if="busy" type="button" variant="outline" class="flex-1" @click="cancel">
             <MdiLoading class="mr-2 animate-spin" />
             {{ $t("global.cancel") }}
           </Button>
@@ -69,7 +69,7 @@
           </li>
         </ul>
 
-        <Button v-else variant="secondary" @click="createItem">
+        <Button v-else variant="outline" @click="createItem">
           {{ $t("components.item.product_find.create") }}
         </Button>
       </template>
