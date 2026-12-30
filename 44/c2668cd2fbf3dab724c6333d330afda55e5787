@@ -1,0 +1,20 @@
+frontend/test/e2e/settings-profile.browser.spec.ts
+  s_9dba0546f7ce93::t_1d82bfa07f582b 584-588
+  s_9dba0546f7ce93::t_2cc4c68f61177e 579-583,589-593
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44c2668cd2fbf3dab724c6333d330afda55e5787",
+  "prompts": {},
+  "sessions": {
+    "s_9dba0546f7ce93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8d3-efef-71a0-8bf6-a4d166bb28a4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
