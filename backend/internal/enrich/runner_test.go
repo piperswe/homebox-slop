@@ -39,6 +39,7 @@ type fixture struct {
 	in                            repo.EnrichBatchCreate
 	identify, record, alternative string
 	hook                          func(string) error
+	afterRead                     func(string)
 	messages                      []string
 	deny                          string
 }
@@ -94,7 +95,15 @@ type model struct {
 	feature, answer string
 }
 
-func (m model) Allows(c string) bool { return c != m.f.deny }
+func (m model) Allows(c string) bool {
+	// Projection asks this after the runner has read the item.
+	if f := m.f; f.afterRead != nil {
+		hook := f.afterRead
+		f.afterRead = nil
+		hook(m.feature)
+	}
+	return c != m.f.deny
+}
 func (m model) Converse(_ context.Context, msg []ai.Message, _ []ai.ToolSpec, _ string) (ai.Turn, error) {
 	f := m.f
 	for _, v := range msg {
@@ -322,6 +331,22 @@ func TestRunner_SkipsVerifiedAndExhaustedByMemory(t *testing.T) {
 	require.Equal(t, "search_exhausted", row(run, "record").State)
 	f.in.Force = true
 	require.Equal(t, 1, row(f.execute(f.start()), "record").Attempts)
+}
+
+// A member's edit that lands after the runner read the item, but before a
+// remembered result is restored, is evaluated afresh and not skipped.
+func TestRunner_MemoryIsNotRestoredOverANewerEdit(t *testing.T) {
+	f := setup(t)
+	f.execute(f.start())
+	require.Zero(t, row(f.execute(f.start()), identifyStage).Attempts)
+	f.afterRead = func(feature string) {
+		require.Equal(t, ai.FeatureEnrichIdentify, feature)
+		f.db.Entity.UpdateOneID(f.id).SetModelNumber("Edited-9").ExecX(repo.WithoutHistory(f.ctx))
+	}
+	run := f.execute(f.start())
+	require.Nil(t, f.afterRead)
+	require.Equal(t, 1, row(run, identifyStage).Attempts)
+	require.Contains(t, strings.Join(f.messages, ""), "Edited-9")
 }
 func TestRunner_OwnWritesDoNotReopenStage(t *testing.T) {
 	f := setup(t)

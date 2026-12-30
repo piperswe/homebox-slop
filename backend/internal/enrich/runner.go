@@ -257,7 +257,18 @@ func (r *Runner) dispatch(ctx context.Context, c repo.EnrichClaim, ready []Stage
 
 func (r *Runner) restore(ctx context.Context, e evaluation) error {
 	rc, m := e.rc, e.memory
-	return rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(w *repo.EnrichWrite) error {
+	stale := false
+	err := rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(w *repo.EnrichWrite) error {
+		// The memory matched the item as it was read. A member may have
+		// edited it since, so compare again under the lock, as Apply does.
+		item, err := w.Item()
+		if err != nil {
+			return err
+		}
+		if inputsChanged(item, e.in, nil) {
+			stale = true
+			return w.SaveStage(m.Stage, repo.EnrichStageUpdate{State: string(StateQueued), Reason: "inputs_changed"})
+		}
 		if e.def.Stage == StageIdentify && e.result.Identity != nil {
 			if err := w.SaveIdentity(writerJSON(e.result.Identity)); err != nil {
 				return err
@@ -265,6 +276,10 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 		}
 		return w.SaveStage(m.Stage, repo.EnrichStageUpdate{State: m.State, Reason: m.Reason + " (Skipped: unchanged since the last run)", Result: m.Output, Fingerprint: m.Fingerprint, Applied: true})
 	})
+	if err == nil && stale {
+		return ErrStaleInput
+	}
+	return err
 }
 
 func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) (repo.EnrichMemory, error) {

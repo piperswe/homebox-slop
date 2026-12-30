@@ -104,9 +104,6 @@ func retried(run repo.EnrichRun, stage Stage) bool {
 }
 
 func (s *stageWrite) inputChanged(res Result) bool {
-	if s.item.UpdatedAt.Equal(s.in.Revision) {
-		return false
-	}
 	written := map[string]bool{}
 	for _, c := range res.Changes {
 		written[fieldKey(c)] = true
@@ -116,11 +113,20 @@ func (s *stageWrite) inputChanged(res Result) bool {
 			written[fieldKey(*a.Change)] = true
 		}
 	}
-	for k, v := range s.in.Values {
+	return inputsChanged(s.item, s.in, written)
+}
+
+// inputsChanged compares the evaluated snapshot with the item as it is now,
+// under the write lock. Fields the result itself writes are left out.
+func inputsChanged(item repo.EntityOut, in Inputs, written map[string]bool) bool {
+	if item.UpdatedAt.Equal(in.Revision) {
+		return false
+	}
+	for k, v := range in.Values {
 		if written[k] {
 			continue
 		}
-		if now := snapshotValue(s.item, k); now != nil && !bytes.Equal(v, now) || now == nil && strings.HasPrefix(k, customPrefix) {
+		if now := snapshotValue(item, k); now != nil && !bytes.Equal(v, now) || now == nil && strings.HasPrefix(k, customPrefix) {
 			return true
 		}
 	}
