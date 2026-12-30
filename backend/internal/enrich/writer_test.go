@@ -233,6 +233,21 @@ func TestWriter_RenameAlwaysQuestion(t *testing.T) {
 	})
 }
 
+// A suggested tag whose question key would not fit in storage is refused on
+// its own; the stage's other changes still apply.
+func TestWriter_RejectsTagSuggestionOverKeyLimit(t *testing.T) {
+	writerTest(t, StageRecord, false, func(f *writerFixture) {
+		c := f.change(aiText, "A reading lamp")
+		d := f.result(Result{State: StateVerified, Changes: []Change{c}, Asks: []Ask{
+			{Kind: spec.QuestionNewTag, Subject: strings.Repeat("a", 153), Evidence: []Evidence{c.Source}},
+			{Kind: spec.QuestionNewTag, Subject: strings.Repeat("a", 152), Evidence: []Evidence{c.Source}},
+		}})
+		require.Len(f.T, d.Rejected, 1)
+		require.Len(f.T, d.Asked, 1)
+		require.Equal(f.T, "A reading lamp", f.item().AIDescription)
+	})
+}
+
 func TestWriter_ExistingTagsApplyNewTagAsks(t *testing.T) {
 	writerTest(t, StageRecord, false, func(f *writerFixture) {
 		id := f.db.Tag.Create().SetName("Optics").SetGroupID(f.GroupID).SaveX(f.Context).ID
