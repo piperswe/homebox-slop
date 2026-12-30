@@ -1,0 +1,31 @@
+backend/internal/core/inbox/source_enrichment.go
+  s_a20f59525a614f::t_c3db66e2b57c32 6,48-52
+  s_a20f59525a614f::t_24c2f52428342c 53
+frontend/components/Enrich/QuestionCard.test.ts
+  s_a20f59525a614f::t_388fa5ef0f9f94 1-57
+frontend/locales/en.json
+  s_a20f59525a614f::t_7412098f88bd29 40-41
+backend/internal/core/inbox/inbox_test.go
+  s_a20f59525a614f::t_1f5695865e28ef 7
+  s_a20f59525a614f::t_16f4a53a36b604 25-39
+  s_a20f59525a614f::t_4e86c0b3f5e95e 40
+frontend/components/Enrich/QuestionCard.vue
+  s_a20f59525a614f::t_388fa5ef0f9f94 15,17,19,22,77,87,91,108
+  s_a20f59525a614f::t_7412098f88bd29 12-14,16,18,37-53,59-66,78-84,121-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99970469b5965a3cc64051f3fcc739a68a6ad83c",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
