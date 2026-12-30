@@ -36,6 +36,7 @@
   import type { TResponse } from "~/lib/requests";
   import type { AISettingsAPI } from "~/lib/api/classes/ai";
   import {
+    featureKey,
     aiTabs,
     describeProblem,
     draftState,
@@ -97,7 +98,8 @@
     return unix ? fmtDate(unix * 1000, "human", "datetime") : t("ai.never");
   }
   function label(key: string) {
-    return t("ai.features." + key);
+    // A dotted feature ID cannot be a message key when another ID is its prefix.
+    return t("ai.features." + featureKey(key));
   }
   const words = (group: string, key: string) => (te(`ai.${group}.${key}`) ? t(`ai.${group}.${key}`) : key);
   function id() {
@@ -124,7 +126,8 @@
     s.assignments ??= {};
     for (const r of setup.value?.requirements ?? []) {
       const a = (s.assignments[r.feature] ??= {
-        mode: "disabled",
+        // A stage with no assignment of its own follows the enrichment default.
+        mode: r.feature.startsWith("enrich.") ? "default" : "disabled",
         profile: "",
         alternatives: [],
         data: [],
@@ -858,7 +861,7 @@
           >
             <div>
               {{ label(r.feature) }}
-              <small>{{ t("ai.feature_help." + r.feature) }}</small>
+              <small>{{ t("ai.feature_help." + featureKey(r.feature)) }}</small>
               <small v-if="setup.unavailable.includes(r.feature)">{{
                 t("ai.driver", { driver: view.legacy.driver })
               }}</small>
@@ -1141,7 +1144,7 @@
           >
             <div>
               <h3>{{ label(r.feature) }}</h3>
-              <small>{{ t("ai.feature_help." + r.feature) }}</small>
+              <small>{{ t("ai.feature_help." + featureKey(r.feature)) }}</small>
             </div>
             <p v-if="where.anchor === 'ai-assignment-' + r.feature && error" role="alert">{{ error }}</p>
             <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
@@ -1224,7 +1227,7 @@
               </template>
               <div>
                 <p class="!font-medium !text-foreground">{{ t("ai.data") }}</p>
-                <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature) }}</small>
+                <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature.split(".")[0]) }}</small>
                 <small v-if="!draft.assignments[r.feature]!.profile">{{ t("ai.data_blocked.no_profile") }}</small>
               </div>
               <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-field="data">

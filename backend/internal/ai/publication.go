@@ -132,7 +132,22 @@ func (b Binding) validData() bool {
 	case FeatureOdometer:
 		return b.Allows(FeaturePhotos)
 	}
-	return false
+	return enrichFeature(b.feature) && b.validEnrichData(b.feature)
+}
+
+// validEnrichData checks the classes against one stage's row, which may be
+// narrower than the feature the binding was approved for.
+func (b Binding) validEnrichData(feature string) bool {
+	r, ok := requirement(feature)
+	if !ok || !b.Allows("name") || b.Allows(FeaturePhotos) && !b.profile.Vision {
+		return false
+	}
+	for _, class := range b.data {
+		if !slices.Contains(r.Data, class) {
+			return false
+		}
+	}
+	return true
 }
 
 // blocker words a ready failure for the review. It decides nothing: it only

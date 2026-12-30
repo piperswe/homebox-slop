@@ -3,7 +3,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
-  import { formatDuration, formatMicros } from "~/lib/ai-settings";
+  import { featureKey, formatDuration, formatMicros } from "~/lib/ai-settings";
   import type { AiSettings, AiUsage, GroupMemberSummary } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -19,7 +19,8 @@
   const from = defineModel<string>("from", { required: true });
   const to = defineModel<string>("to", { required: true });
   const member = defineModel<string>("member", { required: true });
-  const feature = (f: string) => (te("ai.features." + f) ? t("ai.features." + f) : t("ai.usage_features." + f, f));
+  const feature = (f: string) =>
+    te("ai.features." + featureKey(f)) ? t("ai.features." + featureKey(f)) : t("ai.usage_features." + f, f);
   const source = (id: string) =>
     props.draft.profiles.find(p => p.id === id)?.name ??
     props.draft.connections.find(c => c.id === id)?.name ??

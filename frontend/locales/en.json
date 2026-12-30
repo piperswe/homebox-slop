@@ -6510,7 +6510,17 @@
       "rerank": "Search reranking",
       "tags": "Tag suggestions",
       "invoice": "Garage invoices",
-      "odometer": "Odometer capture"
+      "odometer": "Odometer capture",
+      "enrich": "Enrichment default",
+      "enrich_identify": "Enrichment: Identify",
+      "enrich_record": "Enrichment: Record",
+      "enrich_documents": "Enrichment: Documents",
+      "enrich_drivers": "Enrichment: Drivers",
+      "enrich_purchase": "Enrichment: Purchase",
+      "enrich_warranty": "Enrichment: Warranty",
+      "enrich_value": "Enrichment: Value",
+      "enrich_cable": "Enrichment: Cable profile",
+      "enrich_garage": "Enrichment: Garage"
     },
     "fields": {
       "name": "Name",
@@ -6553,7 +6563,12 @@
       "query": "Search queries",
       "photos": "Photos",
       "crops": "Image crops",
-      "documents": "Documents"
+      "documents": "Documents",
+      "receipts": "Receipt text",
+      "purchaseDate": "Purchase date",
+      "purchaseSeller": "Seller",
+      "purchasePrice": "Purchase price",
+      "condition": "Condition"
     },
     "compatible": "OpenAI or compatible server",
     "auth_secret": "API key",
@@ -6946,6 +6961,7 @@
     "default_untested": "This profile cannot be published for this feature yet ({status}).",
     "or": " or ",
     "data_rules": {
+      "enrich": "Needs the item name. Photos need a profile with “Allow photo input”.",
       "search": "Needs search queries and at least one item field.",
       "rerank": "Needs search queries and at least one item field.",
       "tags": "Needs the name and the location path. Photos need a profile with “Allow photo input”.",
@@ -6960,6 +6976,16 @@
       "vision": "Turn on “Allow photo input” on the profile “{profile}”."
     },
     "feature_help": {
+      "enrich": "Sets the profile and allowed data for stages that follow the default.",
+      "enrich_identify": "Identifies an item from its details and photos.",
+      "enrich_record": "Suggests a description and other item details.",
+      "enrich_documents": "Looks for manuals and other documents.",
+      "enrich_drivers": "Looks for device drivers.",
+      "enrich_purchase": "Suggests purchase details from receipts.",
+      "enrich_warranty": "Looks for warranty information.",
+      "enrich_value": "Estimates the item’s value.",
+      "enrich_cable": "Suggests cable details.",
+      "enrich_garage": "Suggests vehicle details.",
       "search": "Finds items by meaning, not only by exact words.",
       "photos": "Finds items by what their photos show.",
       "regions": "Finds the item inside a photo, so that photo search looks at the right part.",

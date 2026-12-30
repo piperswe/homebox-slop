@@ -154,9 +154,9 @@ func TestReviewExplainsItself(t *testing.T) {
 			require.True(t, impact.Flows[0].Changed)
 
 			var resets int
-			_, err = rt.SetOverride(ctx, scope, 8, "p1", "vision", "supported", "seen in the provider documentation")
+			_, err = rt.SetOverride(ctx, scope, 8, "p1", signalVision, "supported", "seen in the provider documentation")
 			require.NoError(t, err)
-			_, err = rt.SetOverride(ctx, scope, 9, "p1", "vision", "", "no longer needed")
+			_, err = rt.SetOverride(ctx, scope, 9, "p1", signalVision, "", "no longer needed")
 			require.NoError(t, err)
 			require.NoError(t, rt.db.QueryRowContext(ctx, "SELECT count(*) FROM ai_audit WHERE group_id=$1 AND action='override_reset'", scope.Group).Scan(&resets))
 			require.Equal(t, 1, resets)

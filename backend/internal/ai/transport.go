@@ -45,6 +45,15 @@ type Runtime struct {
 	robust          bool
 	index           IndexCheck
 	legacyEndpoints map[string]string
+	// unit is one configured timeout second. Tests shorten it.
+	unit time.Duration
+}
+
+func (rt *Runtime) seconds(n int) time.Duration {
+	if rt.unit > 0 {
+		return time.Duration(n) * rt.unit
+	}
+	return time.Duration(n) * time.Second
 }
 
 type pool struct {
@@ -219,6 +228,19 @@ type outbound struct {
 	payload   []byte
 	sdk       bool
 	limit     int64
+	// timeout is set only by tool turns. Zero keeps the connection timeout
+	// for the request and the SDK's fixed minute for its relay.
+	timeout time.Duration
+}
+
+// deadline is the one duration a request, its client and the SDK relay share.
+func (r route) deadline(req outbound) (request, relay time.Duration) {
+	request = r.runtime.seconds(r.connection.Timeout)
+	if req.timeout <= 0 {
+		return request, 60 * time.Second
+	}
+	request = min(request, req.timeout)
+	return request, request
 }
 
 func (r route) allowance() Allowance {
@@ -247,7 +269,8 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	if req.endpoint != r.target.Endpoint && !strings.HasPrefix(req.endpoint, r.target.Endpoint+"/") {
 		return nil, ErrPolicy
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(r.connection.Timeout)*time.Second)
+	timeout, relay := r.deadline(req)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	key, release, err := r.acquire(ctx)
 	if err != nil {
@@ -275,7 +298,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		}
 		send := func(c context.Context) wireResult { return r.send(c, req, key, reserved, i > 0) }
 		if req.sdk {
-			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, send)
+			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, send)
 		} else {
 			result = send(ctx)
 		}
@@ -303,7 +326,8 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		if err := r.check(ctx); err != nil {
 			return err
 		}
-		client, err := httputil.DestinationClient(req.endpoint, r.target.Networks, time.Duration(r.connection.Timeout)*time.Second)
+		timeout, _ := r.deadline(req)
+		client, err := httputil.DestinationClient(req.endpoint, r.target.Networks, timeout)
 		if err != nil {
 			return ErrPolicy
 		}

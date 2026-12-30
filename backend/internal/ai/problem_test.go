@@ -44,7 +44,7 @@ func TestProblemsNameTheSetting(t *testing.T) {
 		params map[string]string
 	}{
 		{"name", func(s *Settings) { s.Connections[0].Name = " " }, "connection.name", "connections[0].name", ErrInvalid, nil},
-		{"timeout", func(s *Settings) { s.Connections[0].Timeout = 999 }, "connection.timeout", "connections[0].timeout", ErrPolicy, map[string]string{"min": "1", "max": "60"}},
+		{"timeout", func(s *Settings) { s.Connections[0].Timeout = 999 }, "connection.timeout", "connections[0].timeout", ErrPolicy, map[string]string{"min": "1", "max": "300"}},
 		{"attempts", func(s *Settings) { s.Connections[0].Attempts = 0 }, "connection.attempts", "connections[0].attempts", ErrPolicy, map[string]string{"min": "1", "max": "3"}},
 		{"slash", func(s *Settings) { s.Connections[0].Endpoint += "/" }, "connection.endpoint.slash", endpointPath, ErrInvalid, nil},
 		{"scheme", func(s *Settings) { s.Connections[0].Endpoint = "ftp://api.example.com/v1" }, "connection.endpoint.scheme", endpointPath, ErrInvalid, nil},
@@ -168,7 +168,7 @@ func TestProblemsNeverEchoInput(t *testing.T) {
 	for _, err := range []error{
 		func() error { _, err := store.SetCredential(t.Context(), scope, 0, "one", " "+marker); return err }(),
 		func() error {
-			_, err := store.SetOverride(t.Context(), scope, 0, "p1", "vision", marker, "why")
+			_, err := store.SetOverride(t.Context(), scope, 0, "p1", signalVision, marker, "why")
 			return err
 		}(),
 		func() error {
@@ -176,7 +176,7 @@ func TestProblemsNeverEchoInput(t *testing.T) {
 			return err
 		}(),
 		func() error {
-			_, err := store.SetOverride(t.Context(), scope, 0, "p1", "vision", "unknown", marker+"\n")
+			_, err := store.SetOverride(t.Context(), scope, 0, "p1", signalVision, "unknown", marker+"\n")
 			return err
 		}(),
 	} {
@@ -190,7 +190,7 @@ func TestProblemsNeverEchoInput(t *testing.T) {
 func TestOverrideProblems(t *testing.T) {
 	store := NewStore(fixtureDB(t, config.DriverSqlite3), Options{})
 	scope := Scope{Group: uuid.New(), Actor: uuid.New()}
-	for field, expects := range map[string]string{"vision": "capability", "contextLength": "number", "effectiveDate": "date"} {
+	for field, expects := range map[string]string{signalVision: "capability", "contextLength": "number", "effectiveDate": "date"} {
 		_, err := store.SetOverride(t.Context(), scope, 0, "p1", field, "nonsense", "why")
 		var p *Problem
 		require.ErrorAs(t, err, &p)
@@ -214,7 +214,7 @@ func TestChangesAreStableAndValueFree(t *testing.T) {
 	next.Connections[0].CredentialVersion = 7
 	next.Connections = append(next.Connections, Connection{ID: "two", Name: "Main"}, Connection{ID: "0", Name: "Main"})
 	next.Profiles[0].BatchSize = 16
-	next.Overrides = map[string]map[string]Annotation{"p1": {"vision": {Value: "supported"}}}
+	next.Overrides = map[string]map[string]Annotation{"p1": {signalVision: {Value: "supported"}}}
 	next.Profiles = append(next.Profiles, Profile{ID: "p2", Name: "Other"})
 	next.Assignments[FeatureSearch] = Assignment{Mode: ModeAssigned, Profile: "p1", Data: []string{"name", fieldQuery, "notes"}}
 	next.Assignments[FeatureTags] = Assignment{Mode: ModeAssigned, Profile: "p2"}

@@ -88,6 +88,9 @@ type Assignment struct {
 const (
 	ModeDisabled = "disabled"
 	ModeAssigned = "assigned"
+	// ModeDefault makes an enrichment stage use the enrichment default's
+	// profile, approval and evidence. It is not deployment inheritance.
+	ModeDefault = "default"
 )
 
 func (s Settings) connection(id string) (Connection, bool) {

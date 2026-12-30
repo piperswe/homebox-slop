@@ -5,7 +5,7 @@
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
   import { toggled } from "~/lib/form-select";
-  import { describeCost, describeOutcome, formatDuration } from "~/lib/ai-settings";
+  import { featureKey, describeCost, describeOutcome, formatDuration } from "~/lib/ai-settings";
   import type { AiEvidence, AiProfile, AiRequirement } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -67,9 +67,9 @@
             requirements.map(r => ({
               value: r.feature,
               label: usable(r.feature)
-                ? t('ai.features.' + r.feature)
+                ? t('ai.features.' + featureKey(r.feature))
                 : t('ai.test.feature_unusable', {
-                    feature: t('ai.features.' + r.feature),
+                    feature: t('ai.features.' + featureKey(r.feature)),
                     reason: unavailable.includes(r.feature) ? t('ai.test.no_driver') : t('ai.test.no_profile'),
                   }),
               disabled: !usable(r.feature),
@@ -106,7 +106,7 @@
 
     <div v-if="results.length" class="overflow-auto" data-ai-test-results>
       <h4>
-        {{ t("ai.test.results", { feature: t("ai.features." + tested) }) }}
+        {{ t("ai.test.results", { feature: t("ai.features." + featureKey(tested)) }) }}
       </h4>
       <table class="w-full text-sm">
         <thead>

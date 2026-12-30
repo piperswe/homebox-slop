@@ -187,7 +187,7 @@ func validHost(endpoint string, local bool) bool {
 }
 
 func template(provider string) Target {
-	g := Target{ID: provider, Provider: provider, Source: sourceSecret, Timeout: 60, Concurrency: 8, Attempts: 3, Version: 1}
+	g := Target{ID: provider, Provider: provider, Source: sourceSecret, Timeout: 300, Concurrency: 8, Attempts: 3, Version: 1}
 	c := contracts[provider]
 	g.Endpoint = c.base
 	if !strings.Contains(c.origin, "{account}") && c.origin != "" {
