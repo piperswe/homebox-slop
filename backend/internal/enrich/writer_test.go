@@ -459,6 +459,18 @@ func TestWriter_MoveAIResearchedKeepsForeignText(t *testing.T) {
 	})
 }
 
+// The identity columns limit bytes, so 100 three-byte characters are refused
+// as a proposal and never reach storage, where they would fail the stage.
+func TestWriter_RejectsValueOverByteLimit(t *testing.T) {
+	writerTest(t, StageIdentify, false, func(f *writerFixture) {
+		d := f.apply(f.change(modelField, strings.Repeat("型", 100)), f.change(brandField, "Fictum"))
+		require.Len(f.T, d.Rejected, 1)
+		require.Equal(f.T, "value too long", d.Rejected[0].Reason)
+		require.Empty(f.T, f.item().ModelNumber)
+		require.Equal(f.T, "Fictum", f.item().Manufacturer)
+	})
+}
+
 func TestWriter_MoveAIResearchedTwoMarkersAsks(t *testing.T) {
 	for _, suffix := range []string{"AI Researched:\nMore", "## Personal notes\nMore", ""} {
 		writerTest(t, StageRecord, false, func(f *writerFixture) {

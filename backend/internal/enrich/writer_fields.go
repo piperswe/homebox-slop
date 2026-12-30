@@ -235,7 +235,9 @@ func normalizeChange(tx *repo.EnrichWrite, item repo.EntityOut, c *Change, compo
 		if !composing && utf8.RuneCountInString(v) > repo.MaxAIDescriptionRunes {
 			return "AI description too long", nil
 		}
-	case utf8.RuneCountInString(v) > 255:
+	// The columns' limits count bytes, so a value of 255 characters can
+	// still be refused by storage and take the whole stage with it.
+	case len(v) > 255:
 		return "value too long", nil
 	}
 	c.Value = writerJSON(v)
