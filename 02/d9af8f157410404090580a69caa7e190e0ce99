@@ -1,0 +1,55 @@
+backend/internal/ai/adapters.go
+  s_6ed647de796c60::t_e9415cf360cd5e 8,13,86-97,160-162,215-216,227-231,304-306,339-353
+backend/internal/ai/catalog.go
+  s_6ed647de796c60::t_886d5448615122 277
+backend/internal/ai/native_test.go
+  s_6ed647de796c60::t_393702f7dced3c 223
+backend/internal/ai/providers.go
+  s_6ed647de796c60::t_405d24eb6a89f1 84-86,162,169,176-177
+backend/internal/ai/providers_test.go
+  s_6ed647de796c60::t_c9617ad95995ec 6,45-57
+backend/internal/ai/sdk.go
+  s_6ed647de796c60::t_d8db95c172ad80 21-22,25-33,36-39,41-46,48-55,57-64,67-68,70,73-76,78-89,91-101,103-105,107-113,115-133,135-138,140-143,145-154,158
+backend/internal/ai/sdk_test.go
+  s_6ed647de796c60::t_1559c3abf9e044 5-8,12-13,16-32,35,39-130,132-153,156-163,165-198
+backend/internal/ai/tools.go
+  s_6ed647de796c60::t_678ec880c1aa2d 221
+backend/internal/ai/tools_chat_test.go
+  s_d729ab030eefb8::t_32d05c977a8711 21
+backend/internal/ai/tools_responses_test.go
+  s_d729ab030eefb8::t_405d0dd852cd14 31,113,165
+backend/internal/ai/transport.go
+  s_6ed647de796c60::t_2a71b9a11af851 155-162,168,179-181,183,185,214,249,332
+backend/internal/core/decisions/bifrost.go
+  s_6ed647de796c60::t_ab5274a6b9271b 1-79
+backend/internal/core/decisions/client.go
+  s_6ed647de796c60::t_d220f8f240dd0b 49-59,62,65,86-88,90,94-101,115
+backend/internal/core/decisions/client_test.go
+  s_6ed647de796c60::t_88641d83107dc3 4,73-115
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_6ed647de796c60::t_6ce3da0d4d0768 19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02d9af8f157410404090580a69caa7e190e0ce99",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d729ab030eefb8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4f2-caa3-7bc0-8c4d-d8cc7c9f4e80",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
