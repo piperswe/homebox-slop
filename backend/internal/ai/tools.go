@@ -239,7 +239,8 @@ type turnCodec struct {
 }
 
 var turnCodecs = map[string]turnCodec{
-	opChat: {chatTurn, chatReply},
+	opChat:      {chatTurn, chatReply},
+	opResponses: {responsesTurn, responsesReply},
 }
 
 // toolArguments accepts the JSON text a provider returns for a call. An
