@@ -92,14 +92,19 @@ func TestCoverage_PlaceAndPhoto(t *testing.T) {
 	f.create("in box", f.itemType, box, uuid.Nil)
 	f.create("stored elsewhere", f.itemType, box, attic)
 	f.create("loose", f.itemType, uuid.Nil, uuid.Nil)
-	attach := func(kind attachment.Type, primary bool, thumbnail *uuid.UUID) uuid.UUID {
-		row := tClient.Attachment.Create().SetEntityID(box).SetTitle("a").SetPath("a").SetType(kind).SetPrimary(primary).
+	foreign := other.create("foreign", other.itemType, uuid.Nil, uuid.Nil)
+	attach := func(id uuid.UUID, kind attachment.Type, primary bool, thumbnail *uuid.UUID) uuid.UUID {
+		row := tClient.Attachment.Create().SetEntityID(id).SetTitle("a").SetPath("a").SetType(kind).SetPrimary(primary).
 			SetNillableThumbnailID(thumbnail).SaveX(FixtureCtx(ctx))
 		return row.ID
 	}
-	attach(attachment.TypePhoto, false, nil)
-	small := tClient.Attachment.Create().SetTitle("t").SetPath("t").SetType(attachment.TypeThumbnail).SaveX(FixtureCtx(ctx)).ID
-	photo := attach(attachment.TypePhoto, true, &small)
+	shrink := func() uuid.UUID {
+		return tClient.Attachment.Create().SetTitle("t").SetPath("t").SetType(attachment.TypeThumbnail).SaveX(FixtureCtx(ctx)).ID
+	}
+	attach(box, attachment.TypePhoto, false, nil)
+	small, foreignSmall := shrink(), shrink()
+	photo := attach(box, attachment.TypePhoto, true, &small)
+	foreignPhoto := attach(foreign, attachment.TypePhoto, true, &foreignSmall)
 
 	report, err := tRepos.Entities.Coverage(ctx, f.gid)
 	require.NoError(t, err)
@@ -115,6 +120,10 @@ func TestCoverage_PlaceAndPhoto(t *testing.T) {
 	assert.Equal(t, &small, items["box"].ThumbnailID)
 	assert.Nil(t, items["in box"].ImageID)
 	assert.Nil(t, items["in box"].ThumbnailID)
+	// Each collection sees its own photos only.
+	assert.NotContains(t, items, "foreign")
+	assert.Equal(t, &foreignPhoto, other.coverage()["foreign"].ImageID)
+	assert.Equal(t, &foreignSmall, other.coverage()["foreign"].ThumbnailID)
 }
 
 func TestEntityRepository_QueryOnlyArchived(t *testing.T) {

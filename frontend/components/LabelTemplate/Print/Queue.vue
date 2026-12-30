@@ -92,8 +92,16 @@
   // Also scrolls the prompt into view on a long queue. A tab that is not open cannot take the focus.
   watch(
     [prompt, () => props.visible],
-    ([asked, visible]) => {
-      if (asked && visible) promptElement.value?.querySelector<HTMLElement>("[data-continue]")?.focus();
+    async ([asked, visible], _before, onCleanup) => {
+      let stopped = !asked || !visible;
+      onCleanup(() => (stopped = true));
+      // A tab shows its content only a moment after it was selected.
+      for (let frame = 0; !stopped && frame < 30; frame++) {
+        const go = promptElement.value?.querySelector<HTMLElement>("[data-continue]");
+        go?.focus();
+        if (go && document.activeElement === go) return;
+        await new Promise(requestAnimationFrame);
+      }
     },
     { flush: "post" }
   );

@@ -67,6 +67,40 @@ func TestPDFPageSizeAgreesWithLayout(t *testing.T) {
 	require.ErrorContains(t, err, "positive width and height")
 }
 
+// The print page says how many labels a page has room for, and offers that many
+// positions to start at. packedPageCapacity in frontend/lib/label-printing.ts
+// calculates it, with the same numbers in its test.
+func TestPackedPageCapacity(t *testing.T) {
+	renderer, err := NewTemplateRenderer()
+	require.NoError(t, err)
+	for _, c := range []struct {
+		width, height, offsetX, offsetY float64
+		page                            PDFPageSize
+		capacity                        int
+	}{
+		{66.7, 25.4, 0, 0, PDFPageLetter, 16},
+		{66.7, 25.4, 0, 25, PDFPageLetter, 14},
+		{66.7, 25.4, 0, 0, PDFPageA4, 18},
+		{62, 29, -5, 0, PDFPageLetter, 21},
+		{250, 300, 0, 0, PDFPageLetter, 1},
+	} {
+		template := &TemplateData{Width: c.width, Height: c.height, DPI: 72, CanvasData: map[string]interface{}{}}
+		opts := DefaultPDFOptions()
+		opts.PageSize = c.page
+		opts.MarginLeft += c.offsetX
+		opts.MarginTop += c.offsetY
+		for extra, pages := range []string{"/Count 1\n", "/Count 2\n"} {
+			items := make([]*EntityData, c.capacity+extra)
+			for i := range items {
+				items[i] = &EntityData{}
+			}
+			pdf, err := renderer.RenderToPDF(template, items, opts)
+			require.NoError(t, err)
+			require.Contains(t, string(pdf), pages, "%+v with %d labels", c, len(items))
+		}
+	}
+}
+
 func TestSheetSkipAndNativeDPIAvoidResampling(t *testing.T) {
 	renderer, err := NewTemplateRenderer()
 	require.NoError(t, err)

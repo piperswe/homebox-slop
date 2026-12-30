@@ -186,7 +186,8 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   const inclusive = page.getByRole("row", { name: /Carry case.*Including sub-items/ });
   const toolbox = page.getByRole("row", { name: /Toolbox/ });
   const hint = page.getByText(/Including sub-items adds the values/);
-  await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  const current = page.locator("[aria-current=page]").filter({ hasText: /^\d+$/ });
+  await expect(current).toHaveText("1");
   await expect(inclusive).toBeVisible();
   await expect(own).toHaveCount(0);
   await expect(toolbox).toHaveCount(1);
@@ -195,8 +196,8 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   await expect(toolbox).not.toContainText(/Item only|Including sub-items/);
   await expect(page.getByText(/Filtered value:.*1,490.*25 items/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await page.getByRole("button", { name: "Page 2", exact: true }).click();
+  await expect(current).toHaveText("2");
   await expect(own).toBeVisible();
   await expect(inclusive).toHaveCount(0);
   await expect(own.locator("..").getByRole("row")).toHaveCount(1);
@@ -210,8 +211,9 @@ test("inventory rows are ranked before pagination", async ({ page }) => {
   await expect(toolbox).toBeVisible();
   items = report.items;
   events.send(JSON.stringify({ event: "entity.mutation" }));
-  await expect(page.getByText("Page 1 of 2")).toBeVisible({ timeout: 10_000 });
-  await expect(inclusive).toBeVisible();
+  // A reload of the data does not turn the page that the address names.
+  await expect(current).toHaveText("2", { timeout: 10_000 });
+  await expect(own).toBeVisible();
 
   await page.getByPlaceholder("Search items").fill("Toolbox");
   await expect(toolbox).toBeVisible();

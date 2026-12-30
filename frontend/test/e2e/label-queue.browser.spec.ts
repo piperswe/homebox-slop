@@ -110,11 +110,11 @@ const printer = (page: Page) =>
 const load = (page: Page, loaded: number) =>
   page.evaluate(mm => sessionStorage.setItem("printer", JSON.stringify({ loaded: mm, ends: [] })), loaded);
 
-async function login(page: Page) {
+async function login(page: Page, email = EMAIL, password = PASSWORD) {
   await page.goto("/home");
   await expect(page).toHaveURL("/");
-  await page.fill("input[type='text']", EMAIL);
-  await page.fill("input[type='password']", PASSWORD);
+  await page.fill("input[type='text']", email);
+  await page.fill("input[type='password']", password);
   await page.click("button[type='submit']");
   await expect(page).toHaveURL("/home");
 }
@@ -138,6 +138,9 @@ const template = (page: Page, name: string, tapeMm: 12 | 24) =>
     canvasData: { version: "6.0.0", objects: [] },
   });
 
+/** Says how many labels it prints. */
+const printButton = (page: Page) => page.getByRole("button", { name: /^Print (\d+ )?labels?$/ });
+
 /** Queue labels for a new item through the print dialog. */
 async function queueItem(page: Page, itemName: string, templateName: string, copies: number) {
   const id = await create(page, "/api/v1/entities", { name: itemName, description: "", quantity: 1 });
@@ -158,7 +161,7 @@ async function queueBothWidths(page: Page) {
   await template(page, `wide ${run}`, 24);
   await queueItem(page, `Narrow thing ${run}`, `narrow ${run}`, 2);
   await queueItem(page, `Wide thing ${run}`, `wide ${run}`, 1);
-  await page.goto("/label-templates/queue");
+  await page.goto("/label-templates/print?tab=queue");
   await expect(page.getByText(`Narrow thing ${run}`)).toBeVisible();
   await expect(page.getByText(`Wide thing ${run}`)).toBeVisible();
   return run;
@@ -169,7 +172,7 @@ test.beforeEach(({ page }) => page.addInitScript(installPrinter));
 
 test("prints two widths with one cassette swap", async ({ page }) => {
   await queueBothWidths(page);
-  await page.getByRole("button", { name: "Print queue", exact: true }).click();
+  await printButton(page).click();
 
   const prompt = page.getByRole("alertdialog");
   await expect(prompt).toContainText("Load the 24 mm cassette");
@@ -184,7 +187,7 @@ test("prints two widths with one cassette swap", async ({ page }) => {
 
 test("keeps what did not print", async ({ page }) => {
   const run = await queueBothWidths(page);
-  await page.getByRole("button", { name: "Print queue", exact: true }).click();
+  await printButton(page).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop" }).click();
 
   await page.reload();
@@ -195,7 +198,7 @@ test("keeps what did not print", async ({ page }) => {
 test("removes the label that was printing when the page was left", async ({ page }) => {
   const run = await queueBothWidths(page);
   await page.evaluate(() => (window.holdPage = 2)); // the first label, after the empty lead page
-  await page.getByRole("button", { name: "Print queue", exact: true }).click();
+  await printButton(page).click();
   await page.waitForFunction(() => !!window.releasePage);
 
   await page.getByRole("link", { name: "Back" }).click();
@@ -205,7 +208,7 @@ test("removes the label that was printing when the page was left", async ({ page
   await expect.poll(async () => (await printer(page)).ends.length).toBe(3);
 
   await page.reload();
-  await page.goto("/label-templates/queue");
+  await page.goto("/label-templates/print?tab=queue");
   await expect(page.getByRole("spinbutton", { name: `Copies of Narrow thing ${run}` })).toHaveValue("1");
 });
 
@@ -229,22 +232,22 @@ test("still queues a label when its name cannot be fetched", async ({ page }) =>
 
 test("does not let a second tab print the same queue", async ({ page, context }) => {
   await queueBothWidths(page);
-  await page.getByRole("button", { name: "Print queue", exact: true }).click();
+  await printButton(page).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
 
   const second = await context.newPage();
   await second.addInitScript(installPrinter);
-  await second.goto("/label-templates/queue");
-  await second.getByRole("button", { name: "Print queue", exact: true }).click();
+  await second.goto("/label-templates/print?tab=queue");
+  await printButton(second).click();
 
   await expect(second.getByText("This queue is already printing in another tab.")).toBeVisible();
   expect((await printer(second)).ends).toEqual([]);
 });
 
 /** A template and items for it, with the items put straight into the stored queue. */
-async function seed(page: Page, copies: number[], height = 10.8) {
+async function seed(page: Page, copies: number[], height = 10.8, signIn = true) {
   const run = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-  await login(page);
+  if (signIn) await login(page);
   const res = await page.request.get("/api/v1/users/self");
   const { item: user } = (await res.json()) as { item: { id: string; defaultGroupId: string } };
   const templateId = await create(page, "/api/v1/label-templates", {
@@ -268,12 +271,10 @@ async function seed(page: Page, copies: number[], height = 10.8) {
     ([key, value]) => localStorage.setItem(key!, value!),
     [`homebox/label-queue/v1/${user.id}/${user.defaultGroupId}`, JSON.stringify(entries)]
   );
-  await page.goto("/label-templates/queue");
+  await page.goto("/label-templates/print?tab=queue");
   await expect(page.getByText(entries[0]!.name)).toBeVisible();
   return { run, templateId, entries };
 }
-
-const printButton = (page: Page) => page.getByRole("button", { name: "Print queue", exact: true });
 
 test("prints nothing of a group when one label cannot be rendered", async ({ page }) => {
   const { entries } = await seed(page, [1, 1]);
@@ -320,7 +321,7 @@ test("keeps Print disabled while a label is still printing", async ({ page }) =>
   await page.waitForFunction(() => !!window.releasePage);
 
   await page.getByRole("link", { name: "Back" }).click();
-  await page.getByRole("link", { name: /Print queue/ }).click();
+  await page.getByRole("link", { name: /^Queue \(/ }).click();
   await expect(printButton(page)).toBeDisabled();
   await expect(page.getByRole("spinbutton", { name: `Copies of ${entries[0]!.name}` })).toBeDisabled();
   expect(
@@ -436,7 +437,7 @@ test("queues from the dialog into the collection it was opened in", async ({ pag
 test("queues from batch print into the collection the page shows", async ({ page }) => {
   const { entries } = await seed(page, [1]);
   const [collection] = Object.keys(await queued(page));
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   await page.getByPlaceholder("Search").last().fill(entries[0]!.name);
   await page.getByRole("checkbox", { name: entries[0]!.name }).click();
   await page.getByRole("combobox", { name: "Choose a template" }).click();
@@ -529,4 +530,110 @@ test("an empty queue after the printer chooser produces no success notification"
   await expect(page.getByText("The queue is empty.")).toBeVisible();
   await expect(page.getByText("Print queue finished")).toHaveCount(0);
   expect((await printer(page)).ends).toEqual([]);
+});
+
+test("counts only the labels that can be printed", async ({ page }) => {
+  const { entries } = await seed(page, [2, 3]);
+  await expect(page.getByRole("button", { name: "Print 5 labels" })).toBeEnabled();
+  await expect(page.getByRole("tab", { name: "Queue (5)" })).toBeVisible();
+  await page.evaluate(id => {
+    const key = Object.keys(localStorage).find(k => k.startsWith("homebox/label-queue/"))!;
+    const entries = JSON.parse(localStorage.getItem(key)!) as { id: string; templateId: string }[];
+    entries.find(e => e.id === id)!.templateId = "00000000-0000-4000-8000-000000000000";
+    localStorage.setItem(key, JSON.stringify(entries));
+  }, entries[1]!.id);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Can't print" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print 2 labels" })).toBeEnabled();
+  await printButton(page).click();
+  await expect(page.getByRole("button", { name: "Print labels", exact: true })).toBeDisabled();
+  expect((await printer(page)).ends).toEqual([0x0c, 0x0c, 0x1a]);
+  await expect(page.getByText(entries[1]!.name)).toBeVisible();
+});
+
+test("prints what was in the queue at the click, and keeps what is added meanwhile", async ({ page }) => {
+  const { entries } = await seed(page, [1]);
+  await page.evaluate(() => (window.holdLookup = true));
+  await page.getByRole("button", { name: "Print 1 label", exact: true }).click();
+  await page.waitForFunction(() => !!window.releaseLookup);
+  // Another tab adds a label, and two more copies of the one that was asked for.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(k => k.startsWith("homebox/label-queue/"))!;
+    const [first] = JSON.parse(localStorage.getItem(key)!);
+    const newValue = JSON.stringify([
+      { ...first, copies: 3 },
+      { ...first, id: "added", entityId: first.templateId, name: "Added later" },
+    ]);
+    localStorage.setItem(key, newValue);
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue, storageArea: localStorage }));
+    window.holdLookup = false;
+    window.releaseLookup!();
+  });
+  await expect(page.getByRole("spinbutton", { name: `Copies of ${entries[0]!.name}` })).toHaveValue("2");
+  await expect(page.getByText("Added later")).toBeVisible();
+  await expect(printButton(page)).toBeEnabled();
+  expect((await printer(page)).ends).toEqual([0x0c, 0x1a]);
+});
+
+test("brings its tab back when the next cassette is needed", async ({ page }) => {
+  await queueBothWidths(page);
+  await page.evaluate(() => (window.holdPage = 3));
+  await printButton(page).click();
+  await page.waitForFunction(() => !!window.releasePage);
+  await page.getByRole("tab", { name: "Asset ID range" }).click();
+  await expect(page.getByLabel("First asset ID")).toBeVisible();
+  await page.evaluate(() => {
+    window.holdPage = undefined;
+    window.releasePage!();
+  });
+  const prompt = page.getByRole("alertdialog");
+  await expect(prompt).toContainText("Load the 24 mm cassette");
+  await expect(page).toHaveURL(/tab=queue/);
+  await expect(prompt.getByRole("button", { name: "Continue" })).toBeFocused();
+  await load(page, 24);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("The queue is empty.")).toBeVisible();
+});
+
+test("lets the collection be switched only when the printer has answered", async ({ page }) => {
+  test.slow();
+  const email = `queue-${crypto.randomUUID()}@example.test`;
+  const password = "Label queue fixture password";
+  await expect(async () => {
+    const data = { name: "Queue owner", email, password, token: "" };
+    expect((await page.request.post("/api/v1/users/register", { data })).status()).toBe(204);
+  }).toPass({ intervals: [5_000], timeout: 60_000 });
+  await login(page, email, password);
+  expect((await page.request.post("/api/v1/groups", { data: { name: "Second collection" } })).ok()).toBe(true);
+  const { entries } = await seed(page, [1, 1], 10.8, false);
+  const before = await queued(page);
+  await page.evaluate(() => (window.holdPage = 2));
+  await printButton(page).click();
+  await page.waitForFunction(() => !!window.releasePage);
+
+  const collections = page.getByRole("combobox", { name: "Select collection" });
+  const switchTo = async () => {
+    await collections.click();
+    await page.getByRole("option", { name: "Second collection" }).click();
+  };
+  await switchTo();
+  await expect(page.getByText(/Labels are being printed\. Cancel that first/)).toBeVisible();
+  await expect(page.getByText(entries[0]!.name)).toBeVisible();
+  expect(await queued(page)).toEqual(before);
+  // Cancelling does not end the label that the printer is in the middle of.
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await switchTo();
+  await expect(page.getByText(entries[0]!.name)).toBeVisible();
+  await expect(collections).not.toContainText("Second collection");
+
+  await page.evaluate(() => window.releasePage!());
+  await expect(printButton(page)).toBeEnabled();
+  const left = await queued(page);
+  expect(Object.values(left)).toEqual([1]);
+  const reloaded = page.waitForEvent("load");
+  await switchTo();
+  await reloaded;
+  await expect(collections).toContainText("Second collection");
+  await expect(page.getByText("The queue is empty.")).toBeVisible();
+  expect(await queued(page)).toMatchObject(left);
 });

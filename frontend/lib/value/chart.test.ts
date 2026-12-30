@@ -44,3 +44,9 @@ test("a history of zeros runs along the bottom, and one day is no line", () => {
   expect(valueChart([], box)).toBeNull();
   expect(valueChart([at("0001-01-01", 5), at("2026-01-01", 5)], box)).toBeNull();
 });
+
+test("a total that never changes, also below 0, stays inside", () => {
+  const debts = valueChart([at("2026-01-01", -40), at("2026-02-01", -40)], box)!;
+  expect(debts.ticks.map(t => t.value)).toEqual([-40, -20, 0]);
+  expect(debts.points.map(p => p.y)).toEqual([110, 110]);
+});

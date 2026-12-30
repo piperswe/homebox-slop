@@ -364,7 +364,7 @@ test("fields and file links have names of their own", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Open manual.txt in new tab", exact: true })).toBeVisible();
 
   // Named by a label or aria-label, not only by the placeholder.
-  for (const [path, open] of [["/value"], ["/label-templates/batch"], ["/search", "Saved searches"], ["/insurance"]]) {
+  for (const [path, open] of [["/value"], ["/label-templates/print"], ["/search", "Saved searches"], ["/insurance"]]) {
     await page.goto(path!);
     if (open) await page.getByRole("button", { name: open, exact: true }).click();
     const fields = page.locator("input[placeholder]:visible");

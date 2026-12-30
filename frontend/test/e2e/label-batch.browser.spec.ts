@@ -65,12 +65,12 @@ test("batch print pages through matching assets and keeps selected copies across
     route.fulfill({ contentType: "image/png", body: image })
   );
 
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   await expect(page.getByText("101 results, 0 selected")).toBeVisible();
   await page.getByRole("checkbox", { name: "Fixture cable 1", exact: true }).click();
   const copies = page.getByRole("listitem").filter({ hasText: "Fixture cable 1" }).first().getByRole("spinbutton");
   await copies.fill("1.5");
-  await expect(page.getByText(/1 labels from 1 selected/)).toBeVisible();
+  await expect(page.getByText(/1 label from 1 selected/)).toBeVisible();
   await expect(page.getByRole("radio", { name: /Download PDF/ })).toBeVisible();
   await expect(page.getByText(/First sheet · 6 per sheet/)).toBeVisible();
 
@@ -78,7 +78,7 @@ test("batch print pages through matching assets and keeps selected copies across
     request =>
       request.url().endsWith(`/label-templates/${templateId}/render`) && request.postDataJSON()?.skipLabels === 2
   );
-  await page.getByText("Skip first", { exact: true }).locator("input").fill("2");
+  await page.getByLabel("Start at label position").fill("3");
   await skipRender;
 
   await page.getByRole("button", { name: "Next page" }).click();
@@ -112,10 +112,10 @@ test("a blocked browser-print popup is not reported as success", async ({ page }
   await page.route(`**/api/v1/label-templates/${templateId}/render`, route =>
     route.fulfill({ contentType: "image/png", body: image })
   );
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   await page.getByRole("checkbox", { name: "Fixture cable 1" }).click();
   await page.getByRole("radio", { name: /Print in this browser/ }).click();
-  await page.getByRole("button", { name: "Print 1 labels" }).click();
+  await page.getByRole("button", { name: "Print 1 label" }).click();
   await expect(page.getByText("Failed to print label", { exact: true })).toBeVisible();
   await expect(page.getByText("Label sent to print", { exact: true })).toHaveCount(0);
 });
@@ -163,7 +163,7 @@ test("batch labels preserve hidden copies, follow late preferences, and enforce 
     }
   });
 
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   const template = page.getByRole("combobox", { name: "Choose a template" });
   await expect(template).toContainText("First flat template");
   const setPreference = (id: string) =>

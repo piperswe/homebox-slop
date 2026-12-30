@@ -505,7 +505,12 @@
         </Badge>
 
         <div class="ml-auto flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" class="h-9 gap-2" @click="activeTab = 'label'">
+          <Button
+            variant="outline"
+            size="sm"
+            class="h-auto min-h-9 max-w-full flex-wrap justify-start gap-x-2 gap-y-0 whitespace-normal py-1 text-left"
+            @click="activeTab = 'label'"
+          >
             <span class="font-semibold">
               {{ presetName }}
             </span>
