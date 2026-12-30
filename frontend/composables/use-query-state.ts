@@ -39,8 +39,15 @@ export function useQueryState<F extends QueryFields>(fields: F): QueryValues<F> 
     clearTimeout(timer);
     timer = undefined;
     if (leaving || router.currentRoute.value.path !== path) return;
-    written = target();
-    if (written !== router.currentRoute.value.fullPath) await router.replace(written);
+    const address = target();
+    if (address === router.currentRoute.value.fullPath) return;
+    written = address;
+    try {
+      await router.replace(address);
+    } finally {
+      // It counts for this one change of the address: Back to it later has to be read.
+      if (written === address) written = "";
+    }
   }
 
   watch(
@@ -95,8 +102,13 @@ export function useQueryState<F extends QueryFields>(fields: F): QueryValues<F> 
     const { history } = router.options;
     if (history.location === from.fullPath) history.replace(target());
   });
-  const stop = router.afterEach((_to, _from, failure) => {
+  const stop = router.afterEach((to, _from, failure) => {
     if (failure) leaving = false;
+    else if (leaving && to.path === path) {
+      // Two steps back can lead to this page again before another one took its place.
+      leaving = false;
+      read();
+    }
   });
   onBeforeUnmount(() => {
     stop();

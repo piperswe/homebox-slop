@@ -161,6 +161,41 @@ test.describe("maintenance", () => {
       await expect(dialog).toHaveCount(0);
     }
     expect(await stored()).toEqual(before);
+
+    // An amount that is typed and taken away again is no answer either.
+    const card = page.getByTestId(`maintenance-entry-${before.find(row => row.name === "New valve")!.id}`);
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit entry" });
+    const old = dialog.getByRole("textbox", { name: "Cost", exact: true });
+    const save = async () => {
+      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    };
+    for (const label of ["Actual cost", "Estimated cost"]) {
+      await dialog.getByLabel(label).fill("80");
+      await dialog.getByLabel(label).fill("");
+    }
+    await expect(old).toHaveAccessibleDescription(/It counts as spent once/);
+    await save();
+    expect(await stored()).toEqual(before);
+
+    // The server judges a changed amount anew, by the completed date.
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await old.fill("76.50");
+    await expect(old).toHaveAccessibleDescription(/Once changed, it counts as spent if the completed date/);
+    await save();
+    await expect(card).toContainText("Cost · $76.50");
+
+    // An actual cost takes its place, and stays the answer when it is taken away.
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await dialog.getByLabel("Actual cost").fill("80");
+    await save();
+    await expect(card).toContainText("Actual cost · $80.00");
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await dialog.getByLabel("Actual cost").fill("");
+    await expect(old).toHaveAccessibleDescription(/totals leave it out/);
+    await save();
+    await expect(card).toContainText("Cost, not counted · $76.50");
   });
 
   test("lines up the buttons of an entry on a phone", async ({ page }) => {
@@ -208,7 +243,7 @@ test.describe("warranties", () => {
   async function serve(
     page: Page,
     items: CoverageItem[],
-    garage: () => GarageWarrantyOverview | undefined = () => ({ today: "2026-06-15", warranties: [] })
+    garage: () => GarageWarrantyOverview | undefined = () => ({ today: "2026-06-15", timeZone: "UTC", warranties: [] })
   ) {
     await page.route("**/api/v1/coverage", route => route.fulfill({ json: report(items) }));
     await page.route("**/api/v1/garage/warranties", route => {
@@ -233,6 +268,7 @@ test.describe("warranties", () => {
       ],
       () => ({
         today: "2026-06-15",
+        timeZone: "UTC",
         warranties: [
           term("Powertrain", { expiresOn: "2026-07-01" }),
           term("Extension", { expiresOn: "2028-01-01", state: "future" }),
@@ -263,7 +299,9 @@ test.describe("warranties", () => {
     await at(page, "2026-06-15");
     let answers = false;
     await serve(page, [covered("Drill", { warrantyExpires: "2026-06-27" })], () =>
-      answers ? { today: "2026-06-15", warranties: [term("Powertrain", { expiresOn: "2026-07-01" })] } : undefined
+      answers
+        ? { today: "2026-06-15", timeZone: "UTC", warranties: [term("Powertrain", { expiresOn: "2026-07-01" })] }
+        : undefined
     );
     await page.goto("/warranties");
     const alert = page.getByRole("alert").filter({ hasText: "Could not load the Garage warranties" });
@@ -275,6 +313,32 @@ test.describe("warranties", () => {
     await expect(row(page, "Powertrain")).toBeVisible();
     await expect(page.getByTestId("warranty-tab-expiring")).toContainText("2");
     await expect(alert).toHaveCount(0);
+  });
+
+  test.describe("on a page that stays open", () => {
+    test.use({ timezoneId: "America/New_York" });
+
+    test("count down at midnight here, and the Garage ones at that of the collection", async ({ page }) => {
+      await demo(page);
+      // In the time zone of the collection it is 23:58, and here 14:28.
+      await page.clock.install({ time: new Date("2026-06-15T18:28:00Z") });
+      let today = "2026-06-15";
+      await serve(page, [covered("Drill", { warrantyExpires: "2026-06-17" })], () => ({
+        today,
+        timeZone: "Asia/Kolkata",
+        warranties: [term("Powertrain", { expiresOn: "2026-06-20" })],
+      }));
+      await page.goto("/warranties");
+      await expect(row(page, "Drill")).toContainText("2 days left");
+      await expect(row(page, "Powertrain")).toContainText("5 days left");
+      today = "2026-06-16";
+      await page.clock.fastForward("03:00");
+      await expect(row(page, "Powertrain")).toContainText("4 days left");
+      await expect(row(page, "Drill")).toContainText("2 days left");
+      await page.clock.fastForward("09:30:00");
+      await expect(row(page, "Drill")).toContainText("1 day left");
+      await expect(row(page, "Powertrain")).toContainText("4 days left");
+    });
   });
 
   test("come back with their filter, window and page", async ({ page }) => {
@@ -396,9 +460,12 @@ test.describe("value", () => {
     ],
   } as ValueReport;
 
-  async function open(page: Page, path = "/value") {
+  async function open(page: Page, path = "/value", before?: () => Promise<void> | undefined) {
     await demo(page);
-    await page.route("**/api/v1/value", route => route.fulfill({ json: data }));
+    await page.route("**/api/v1/value", async route => {
+      await before?.();
+      await route.fulfill({ json: data }).catch(() => undefined);
+    });
     await page.goto(path);
     await expect(page.getByText(/Filtered value:/)).toBeVisible();
   }
@@ -457,7 +524,8 @@ test.describe("value", () => {
   });
 
   test("lines up its amounts, and comes back with its filters", async ({ page }) => {
-    await open(page);
+    let hold = undefined as Promise<void> | undefined;
+    await open(page, "/value", () => hold);
     const right = async (name: string) => {
       const box = await page
         .getByRole("row", { name })
@@ -467,19 +535,78 @@ test.describe("value", () => {
       return Math.round(box!.x + box!.width);
     };
     expect(await right("Sofa")).toBe(await right("Cup 03"));
+    // Also in the history, under the end of its heading.
+    const history = page.getByRole("table").filter({ has: page.getByRole("cell", { name: /Mar 1, 2026/ }) });
+    const heading = history.getByRole("columnheader", { name: "Total value" });
+    const end = await heading.evaluate(cell => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return Math.round(range.getBoundingClientRect().right);
+    });
+    for (const amount of ["$100.00", "$300.00", "$450.00"]) {
+      const box = (await history.getByText(amount, { exact: true }).first().boundingBox())!;
+      expect(Math.abs(box.x + box.width - end)).toBeLessThanOrEqual(1);
+    }
 
     await page.getByRole("combobox", { name: "Sort" }).click();
     await page.getByRole("option", { name: "Name: A to Z" }).click();
     await page.getByRole("button", { name: "Page 2", exact: true }).click();
     await expect(page).toHaveURL(/\/value\?(?=.*sort=name)(?=.*page=2)/);
-    await page.getByRole("link", { name: "Cup 27" }).click();
+    const cup = page.getByRole("link", { name: "Cup 27" });
+    await cup.scrollIntoViewIfNeeded();
+    const place = Math.round((await cup.boundingBox())!.y);
+    await cup.click();
+    await expect(page).toHaveURL(/\/item\//);
+    // The report comes long after the page has opened, and its rows are still where they were.
+    const late = Promise.withResolvers<void>();
+    hold = late.promise;
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Value");
+    await expect(page.getByText("Loading…")).toBeVisible();
+    // By now the page has been at its top for a while.
+    await page.waitForTimeout(500);
+    late.resolve();
+    const moved = async () => Math.abs((await cup.boundingBox())!.y - place);
+    await expect.poll(moved).toBeLessThanOrEqual(2);
+    // So they are when the report is there at once.
+    hold = undefined;
+    await cup.click();
     await expect(page).toHaveURL(/\/item\//);
     await page.goBack();
-    await expect(page.getByRole("row", { name: /Cup 27/ })).toBeVisible();
+    await expect(cup).toBeVisible();
+    await expect.poll(moved).toBeLessThanOrEqual(2);
+    // A link opens the page anew, at its top.
+    await cup.click();
+    await expect(page).toHaveURL(/\/item\//);
+    await page.getByRole("link", { name: "Value", exact: true }).click();
+    await expect(page.getByRole("row", { name: /Sofa/ })).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goBack();
+    // Without a wait for the item, whose page may not have opened yet.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/value\?/);
+    await expect.poll(moved).toBeLessThanOrEqual(2);
     await expect(page.getByRole("combobox", { name: "Sort" })).toContainText("Name: A to Z");
     await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(page).toHaveURL(/\/value$/);
     await expect(page.getByRole("row", { name: /Sofa/ })).toBeVisible();
+  });
+
+  test("reads its address again when Back comes to one that it wrote", async ({ page }) => {
+    await open(page);
+    const sort = page.getByRole("combobox", { name: "Sort" });
+    await sort.click();
+    await page.getByRole("option", { name: "Name: A to Z" }).click();
+    await expect(page).toHaveURL(/\/value\?sort=name$/);
+    await page.getByRole("link", { name: "Value", exact: true }).click();
+    await expect(page).toHaveURL(/\/value$/);
+    await expect(sort).toContainText("Value: high to low");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/value\?sort=name$/);
+    await expect(sort).toContainText("Name: A to Z");
+    await page.goForward();
+    await expect(sort).toContainText("Value: high to low");
   });
 
   test("ignores an address that names nothing", async ({ page }) => {

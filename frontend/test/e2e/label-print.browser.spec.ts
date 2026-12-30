@@ -150,6 +150,125 @@ test("nothing is downloaded or printed after the page was left", async ({ page }
   await expect(page.getByText(/Label sent to print|Failed to print/)).toHaveCount(0);
 });
 
+test("a sheet label waits for its preset, and a position that does not exist is not printed", async ({
+  page,
+  request,
+}) => {
+  const account = await signIn(page, request);
+  const shelf = await account.location("Shelf");
+  await account.item("Bucket", shelf);
+  await label(account, "Sheet label", { preset: "avery_5160" });
+  let fail = true;
+  await page.route("**/api/v1/label-templates/presets", route =>
+    fail ? route.fulfill({ status: 500, json: { error: "made up" } }) : route.continue()
+  );
+  const renders: unknown[] = [];
+  page.on("request", r => {
+    if (r.url().endsWith("/render")) renders.push(r.postDataJSON());
+  });
+  await page.goto("/label-templates/print");
+  await page.getByRole("checkbox", { name: "Bucket", exact: true }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load the selected template’s preset." });
+  await expect(alert).toBeVisible();
+  const go = page.getByRole("button", { name: /^Download (PNG|PDF)/ });
+  await expect(go).toBeDisabled();
+  fail = false;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(go).toHaveText(/Download PDF/);
+  await expect(go).toBeEnabled();
+  await expect(page.locator("aside img")).toBeVisible();
+  // It was never asked for as a single label.
+  expect(renders).toEqual([expect.objectContaining({ skipLabels: 0 })]);
+
+  const position = page.getByLabel("Start at label position").filter({ visible: true });
+  for (const wrong of ["300", "", "0", "1.5"]) {
+    await position.fill(wrong);
+    await expect(page.getByText("must be a whole number between 1 and 30")).toBeVisible();
+    await expect(position).toHaveAccessibleDescription(/between 1 and 30/);
+    await expect(go).toBeDisabled();
+  }
+  await position.fill("30");
+  await expect(go).toBeEnabled();
+  const asked = page.waitForRequest(
+    r => r.url().endsWith("/render") && r.postDataJSON()?.format === "pdf" && r.postDataJSON().skipLabels === 29
+  );
+  const downloaded = page.waitForEvent("download");
+  await go.click();
+  await asked;
+  await downloaded;
+
+  // The copies that are printed are the ones that are shown.
+  const copies = page.getByRole("spinbutton", { name: "Copies" });
+  for (const typed of ["300", "400"]) {
+    await copies.fill(typed);
+    await copies.blur();
+    await expect(copies).toHaveValue("100");
+  }
+  await expect(page.getByText("100 labels from 1 selected")).toBeVisible();
+});
+
+test("a range uses its template as it is now, and says when that cannot be loaded", async ({ page, request }) => {
+  const account = await signIn(page, request);
+  const { id } = await label(account, "Sheet label", { preset: "avery_5160" });
+  await label(account, "Other label");
+  // The list is from before the template got the preset of a sheet.
+  await page.route("**/api/v1/label-templates", async route => {
+    const response = await route.fetch();
+    const list = (await response.json()) as LabelTemplateOut[];
+    await route.fulfill({ response, json: list.map(entry => ({ ...entry, preset: "", sheetLayout: null })) });
+  });
+  let fail = true;
+  await page.route(`**/api/v1/label-templates/${id}`, route =>
+    fail ? route.fulfill({ status: 500, json: { error: "made up" } }) : route.continue()
+  );
+  await page.goto("/label-templates/print?tab=assets");
+  await page.locator("#template").click();
+  await page.getByRole("option", { name: /Sheet label/ }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load the selected template." });
+  await expect(alert).toBeVisible();
+  const download = page.getByRole("button", { name: "Download PDF" }).filter({ visible: true });
+  await expect(download).toBeDisabled();
+  fail = false;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("This template's sheet holds 30 labels.")).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await expect(download).toBeEnabled();
+});
+
+test("a range is not printed when the page was left before its window showed it", async ({ page, request }) => {
+  const account = await signIn(page, request);
+  await label(account, "Bin label");
+  // A window whose viewer takes its time to load the labels.
+  await page.addInitScript(() => {
+    const popup = {
+      closed: false,
+      printed: 0,
+      location: { href: "about:blank", replace: (url: string) => void (popup.location.href = url) },
+      close: () => void (popup.closed = true),
+      print: () => void popup.printed++,
+      addEventListener: () => undefined,
+    };
+    Object.assign(window, { popup });
+    window.open = () => popup as unknown as Window;
+  });
+  const popup = () =>
+    page.evaluate(() => {
+      const { closed, printed, location } = (window as unknown as { popup: Window & { printed: number } }).popup;
+      return { closed, printed, shows: location.href.split(":")[0] };
+    });
+  await page.goto("/label-templates/print?tab=assets");
+  await page.locator("#template").click();
+  await page.getByRole("option", { name: /Bin label/ }).click();
+  await page.getByRole("button", { name: "Print", exact: true }).click();
+  await expect.poll(popup).toEqual({ closed: false, printed: 0, shows: "blob" });
+  await expect(page.getByRole("button", { name: "Print", exact: true })).toBeEnabled();
+  await page.getByRole("link", { name: "Back to Label templates" }).click();
+  await expect(page).toHaveURL(/\/label-templates$/);
+  await page.evaluate(() => (window as unknown as { popup: Window }).popup.onload?.(new Event("load")));
+  expect(await popup()).toEqual({ closed: true, printed: 0, shows: "blob" });
+});
+
 test.describe("a new label", () => {
   const size = (page: Page) => page.getByRole("dialog").getByRole("combobox", { name: "Label size" });
   async function open(page: Page) {
@@ -159,9 +278,10 @@ test.describe("a new label", () => {
 
   test("starts as the most common sheet label, and as nothing else once something is chosen", async ({ page }) => {
     await demo(page);
-    let release: (() => void) | undefined;
+    // The page asks for them too, apart from the dialog.
+    const hold = Promise.withResolvers<void>();
     await page.route("**/api/v1/label-templates/presets", async route => {
-      await new Promise<void>(resolve => (release = resolve));
+      await hold.promise;
       await route.continue();
     });
     await page.goto("/label-templates");
@@ -169,8 +289,7 @@ test.describe("a new label", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Template name").fill("Typed first");
     await expect(size(page)).toContainText("Custom dimensions");
-    await expect.poll(() => !!release).toBe(true);
-    release!();
+    hold.resolve();
     // Late presets still count, as long as the size is untouched.
     await expect(size(page)).toContainText("Avery 5160/8160");
     await expect(dialog.getByLabel("Template name")).toHaveValue("Typed first");
@@ -244,24 +363,45 @@ test.describe("the label editor", () => {
     await page.goto(`/label-templates/${id}/edit`);
     const header = page.getByRole("button", { name: /300 dpi/ });
     await expect(header).toContainText("Custom · same size as Avery 5160/8160");
-    // The first save writes the design the way the editor writes every design. After that, saving changes nothing.
-    await save();
+    // The object is brought back for editing, but nothing was edited: what is stored stays as it is.
+    await expect(page.getByRole("tab", { name: "Layers 2" })).toBeVisible();
+    await expect(page.getByText("Unsaved changes")).toHaveCount(0);
     const { updatedAt: _first, ...before } = await get();
     expect(before.preset || "").toBe("");
-    expect((before.canvasData as { objects: unknown[] }).objects).toHaveLength(2);
-    await page.reload();
-    await expect(header).toContainText("Custom · same size as Avery 5160/8160");
+    expect(before.canvasData).toEqual({ version: "6.0.0", objects: [text, { ...text, left: 4000, top: 3000 }] });
     await save();
     const { updatedAt: _second, ...after } = await get();
     expect(after).toEqual(before);
 
+    // An edit takes the object along to where it is shown.
+    await page.getByRole("tab", { name: /^Layers/ }).click();
+    await page.getByText("{{item_name}}", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Toggle bold" }).click();
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await save();
+    const edited = (await get()).canvasData as { objects: { left: number; top: number }[] };
+    expect(edited.objects).toHaveLength(2);
+    expect(Math.max(...edited.objects.map(object => object.left))).toBeLessThan(300);
+
     await header.click();
+    await expect(page.getByText("The preset also prints the labels where they are on that sheet.")).toBeVisible();
     await page.getByRole("button", { name: "Use Avery 5160/8160" }).click();
     await expect(header).toContainText(/^\s*Avery 5160\/8160/);
     await expect(page.getByRole("button", { name: "Use Avery 5160/8160" })).toHaveCount(0);
     expect((await get()).preset || "").toBe("");
     await save();
     expect((await get()).preset).toBe("avery_5160");
+  });
+
+  test("does not speak of a sheet for a label that comes on a roll", async ({ page, request }) => {
+    const account = await signIn(page, request);
+    const { id } = await label(account, "Address label", { width: 28.6, height: 89 });
+    await page.goto(`/label-templates/${id}/edit`);
+    const header = page.getByRole("button", { name: /300 dpi/ });
+    await expect(header).toContainText("Custom · same size as Dymo 30252");
+    await header.click();
+    await expect(page.getByText("The preset keeps the dimensions fixed to that label.")).toBeVisible();
+    await expect(page.getByText(/on that sheet/)).toHaveCount(0);
   });
 
   test("offers no preset to a label that is laid out by itself", async ({ page, request }) => {
@@ -286,20 +426,28 @@ test.describe("the label editor", () => {
     await expect(page.getByRole("button", { name: /^Use / })).toHaveCount(0);
   });
 
-  test("keeps the design in place when the text tools appear", async ({ page, request }) => {
-    const account = await signIn(page, request);
-    const { id } = await label(account, "Bin label", { canvasData: { version: "6.0.0", objects: [text] } });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/label-templates/${id}/edit`);
-    const canvas = page.locator("canvas").first();
-    await expect(canvas).toBeVisible();
-    await page.getByRole("tab", { name: /^Layers/ }).click();
-    const before = await canvas.boundingBox();
-    await expect(page.getByText("Select a text element")).toHaveCount(0);
-    await page.getByText("{{item_name}}", { exact: true }).click();
-    await expect(page.getByRole("button", { name: "Bold" })).toBeVisible();
-    expect(await canvas.boundingBox()).toEqual(before);
-  });
+  for (const width of [1440, 820, 390])
+    test(`keeps the design in place when the text tools appear, ${width} px wide`, async ({ page, request }) => {
+      const account = await signIn(page, request);
+      const { id } = await label(account, "Bin label", { canvasData: { version: "6.0.0", objects: [text] } });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/label-templates/${id}/edit`);
+      const canvas = page.locator("canvas").first();
+      await expect(canvas).toBeVisible();
+      await page.getByRole("tab", { name: /^Layers/ }).click();
+      // In the page, not in the window: a click can scroll.
+      const top = () => canvas.evaluate(element => Math.round(element.getBoundingClientRect().top + window.scrollY));
+      const before = await top();
+      await expect(page.getByText("Select a text element")).toHaveCount(0);
+      await page.getByText("{{item_name}}", { exact: true }).click();
+      await expect(page.getByRole("button", { name: "Toggle bold" })).toBeVisible();
+      expect(await top()).toBe(before);
+      // Every tool has a name, and the last one can be reached.
+      for (const name of ["Font size", "Text color", "Text width"])
+        await expect(page.getByLabel(name, { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Auto-fit text" }).click();
+      await expect(page.getByRole("checkbox", { name: "Auto-fit text" })).toBeInViewport();
+    });
 
   test("fits its header on a phone, also with the name of a preset", async ({ page, request }) => {
     const account = await signIn(page, request);

@@ -30,6 +30,7 @@
     sort: oneOf(["desc", "asc", "name"]),
     page: pageNumber,
   });
+  useScrollReturn(() => items.value);
   const places = computed(() => indexLocations(locations.value));
   const shown = computed(() => filterInsurance(items.value ?? [], filters, places.value.locationPath));
   const photo = (item: CoverageItem) =>

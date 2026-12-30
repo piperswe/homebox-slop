@@ -123,6 +123,8 @@
     page: pageNumber,
   });
 
+  useScrollReturn(() => report.value);
+
   const index = computed(() => (report.value ? buildIndex(report.value) : null));
   const shown = computed(() => (index.value ? filterItems(index.value, filters) : []));
   const all = computed(() => (index.value ? summarize(index.value.items) : null));

@@ -50,3 +50,12 @@ test("a total that never changes, also below 0, stays inside", () => {
   expect(debts.ticks.map(t => t.value)).toEqual([-40, -20, 0]);
   expect(debts.points.map(p => p.y)).toEqual([110, 110]);
 });
+
+test("no line runs over a day whose total is not known", () => {
+  const unknown = { ...at("2026-02-01", 0), total: null as unknown as number };
+  const chart = valueChart([at("2026-01-01", 5), unknown, at("2026-03-01", 7), at("2026-04-01", 9)], box)!;
+  expect(chart.points).toHaveLength(3);
+  expect(chart.segments.map(({ from, to }) => [from.snapshot.date, to.snapshot.date])).toEqual([
+    ["2026-03-01", "2026-04-01"],
+  ]);
+});

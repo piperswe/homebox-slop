@@ -32,6 +32,7 @@
     window: oneOf([90, 30]),
     page: pageNumber,
   });
+  useScrollReturn(() => items.value);
 
   const groups = computed(() => groupOverviewWarranties(items.value ?? [], garage.value, today.value, view.window));
   const rows = computed(() => groups.value[view.tab]);

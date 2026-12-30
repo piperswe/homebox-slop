@@ -3,6 +3,7 @@ import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { fmtMoney, fmtPlainMoney } from "./use-formatters";
 import { loadCurrencyDecimals } from "./utils";
 import type { MoneyAmount } from "~~/lib/money";
+import { midnightTimer } from "~~/lib/overview/midnight";
 
 /** The owned items behind the insurance and warranty overviews. */
 export function useCoverage(includeGarage = false) {
@@ -99,10 +100,13 @@ export function useCoverage(includeGarage = false) {
     },
     { flush: "sync" }
   );
-  // The Garage warranties were judged by the day on which they were loaded.
-  watch(today, (_day, before) => {
-    if (before && mounted && !readOnly.value) reload();
+  // The server judges the Garage warranties by the day in the time zone of the collection, which can begin at another
+  // time than the one here.
+  const collectionDay = midnightTimer(() => {
+    if (mounted && !readOnly.value) reload();
   });
+  watch(garage, report => report && collectionDay.schedule(report.timeZone));
+  onUnmounted(collectionDay.dispose);
   watch(
     readOnly,
     offline => {

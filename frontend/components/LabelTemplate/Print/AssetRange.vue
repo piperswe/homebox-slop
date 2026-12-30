@@ -36,20 +36,22 @@
   const selectedTemplateId = ref<string>("");
   const selectedTemplate = computed(() => templates.value?.find(tpl => tpl.id === selectedTemplateId.value) ?? null);
 
+  // What is printed is the template as it is now. The list can be older than that, and it does not say where a design
+  // starts on the page, nor whether its labels are as long as their text.
+  const { template: details, error: detailsError, refresh: refreshDetails } = useLabelTemplate(selectedTemplateId);
+  const waitingForDetails = computed(() => !!selectedTemplate.value && !details.value);
+
   // Labels per sheet for templates printed on sheets: their own layout, else their preset's (e.g. Avery 5160)
   const sheetCapacity = computed(() => {
-    const tpl = selectedTemplate.value;
+    const tpl = details.value;
     const layout =
       tpl?.sheetLayout ?? (tpl?.preset ? presets.value?.find(p => p.key === tpl.preset)?.sheetLayout : undefined);
     return layout ? layout.columns * layout.rows : null;
   });
 
-  const needsPreset = computed(() => Boolean(selectedTemplate.value?.preset && !selectedTemplate.value.sheetLayout));
+  const needsPreset = computed(() => Boolean(details.value?.preset && !details.value.sheetLayout));
   const waitingForPreset = computed(() => needsPreset.value && (presetsPending.value || !!presetsError.value));
 
-  // The list does not say where a design starts on the page, nor whether its labels are as long as their text.
-  const { template: details, error: detailsError, refresh: refreshDetails } = useLabelTemplate(selectedTemplateId);
-  const waitingForDetails = computed(() => !!selectedTemplate.value && !details.value);
   /** Continuous tape: a page per label, as long as the label. There are no positions and nothing to cut out. */
   const autoLength = computed(() => !sheetCapacity.value && readAutoLength(details.value?.canvasData));
 
@@ -103,11 +105,13 @@
       !isRendering.value
   );
 
-  let activeRequest: AbortController | undefined;
+  // Kept until the page is left or the collection changes: a print window has its labels before it shows them, and
+  // nothing may be printed after that.
+  let lifetime = new AbortController();
 
   function cancelRender() {
-    activeRequest?.abort();
-    activeRequest = undefined;
+    lifetime.abort();
+    lifetime = new AbortController();
     isRendering.value = false;
   }
 
@@ -126,32 +130,28 @@
       pageSize: pageSize.value,
       showCutGuides: showCutGuides.value,
     };
-    const request = new AbortController();
-    activeRequest = request;
+    const { signal } = lifetime;
     isRendering.value = true;
     async function render() {
       const api = await app.runWithContext(() => useUserApi(collection));
-      request.signal.throwIfAborted();
-      const blob = await api.labelTemplates.renderAssets(id, body, request.signal);
-      request.signal.throwIfAborted();
+      signal.throwIfAborted();
+      const blob = await api.labelTemplates.renderAssets(id, body, signal);
+      signal.throwIfAborted();
       return blob;
     }
     try {
       if (action === "download") {
         const blob = await render();
-        if (request.signal.aborted) return;
+        if (signal.aborted) return;
         downloadBlob(blob, `asset-labels-${body.startAssetId}-${body.endAssetId}.pdf`);
         toast.success(t("components.label_template.toast.downloaded"));
-      } else if (!(await printLabelInBrowser(render, request.signal)) && !request.signal.aborted) {
+      } else if (!(await printLabelInBrowser(render, signal)) && !signal.aborted) {
         toast.error(t("components.label_template.toast.render_failed"));
       }
     } catch {
-      if (!request.signal.aborted) toast.error(t("components.label_template.toast.render_failed"));
+      if (!signal.aborted) toast.error(t("components.label_template.toast.render_failed"));
     } finally {
-      if (activeRequest === request) {
-        activeRequest = undefined;
-        isRendering.value = false;
-      }
+      if (!signal.aborted) isRendering.value = false;
     }
   }
 </script>
@@ -188,7 +188,13 @@
               </SelectItem>
             </SelectContent>
           </Select>
-          <p v-if="needsPreset && presetsPending" class="text-sm">{{ $t("global.loading") }}</p>
+          <div v-if="waitingForDetails && detailsError" class="space-y-2" role="alert">
+            <p>{{ $t("reports.label_generator.errors.template_load_failed") }}</p>
+            <Button variant="outline" @click="refreshDetails()">{{ $t("global.retry") }}</Button>
+          </div>
+          <p v-else-if="waitingForDetails || (needsPreset && presetsPending)" class="text-sm">
+            {{ $t("global.loading") }}
+          </p>
           <div v-else-if="needsPreset && presetsError" class="space-y-2" role="alert">
             <p>{{ $t("reports.label_generator.errors.presets_load_failed") }}</p>
             <Button variant="outline" @click="refreshPresets()">{{ $t("global.retry") }}</Button>
@@ -196,10 +202,6 @@
           <p v-else-if="sheetCapacity" class="text-sm text-muted-foreground">
             {{ $t("reports.label_generator.sheet_capacity", { count: sheetCapacity }) }}
           </p>
-          <div v-else-if="waitingForDetails && detailsError" class="space-y-2" role="alert">
-            <p>{{ $t("reports.label_generator.errors.templates_load_failed") }}</p>
-            <Button variant="outline" @click="refreshDetails()">{{ $t("global.retry") }}</Button>
-          </div>
           <p v-else-if="pageCapacity && !autoLength" class="text-sm text-muted-foreground">
             {{ $t("reports.label_generator.page_capacity", { count: pageCapacity, page: pageSize }) }}
           </p>

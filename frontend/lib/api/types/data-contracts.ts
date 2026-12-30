@@ -4707,6 +4707,8 @@ export interface GarageSettingsUpdate {
 }
 
 export interface GarageWarrantyOverview {
+  /** TimeZone is where Today is, so that a page left open knows when the next day begins there. */
+  timeZone: string;
   today: string;
   warranties: GarageWarrantyOverviewRow[];
 }

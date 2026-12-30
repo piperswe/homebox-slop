@@ -218,7 +218,11 @@
 </script>
 
 <template>
-  <div v-if="objectProps" class="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2">
+  <!-- One row at any width, that scrolls sideways: another row would push the design down. -->
+  <div
+    v-if="objectProps"
+    class="flex h-[50px] items-center gap-2 overflow-x-auto overflow-y-hidden rounded-lg border bg-card p-2 [scrollbar-width:none] *:shrink-0"
+  >
     <!-- Insert Data Field - Prominently first -->
     <div class="flex items-center">
       <Select model-value="" @update:model-value="handleInsertField">
@@ -259,6 +263,7 @@
       <Input
         type="number"
         :model-value="objectProps.fontSize"
+        :aria-label="$t('components.label_template.editor.properties.font_size')"
         class="h-8 w-16"
         min="6"
         max="72"
@@ -328,6 +333,7 @@
       <input
         type="color"
         :value="objectProps.fill"
+        :aria-label="$t('components.label_template.editor.properties.text_color')"
         class="size-8 cursor-pointer rounded border"
         @input="handleColorChange"
       />
@@ -335,10 +341,11 @@
 
     <!-- Text Width -->
     <div class="flex items-center gap-1">
-      <Label class="text-xs text-muted-foreground">W</Label>
+      <span class="text-xs text-muted-foreground" aria-hidden="true">W</span>
       <Input
         type="number"
         :model-value="textboxWidthInUnit"
+        :aria-label="$t('components.label_template.editor.properties.text_width')"
         :step="widthStep"
         class="h-8 w-[4.5rem]"
         min="0"

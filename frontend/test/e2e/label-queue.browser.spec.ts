@@ -396,6 +396,18 @@ const switchCollectionElsewhere = (page: Page) =>
   });
 
 /** The stored queues, as collection to number of copies. */
+const queuedLabels = (page: Page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      Object.keys(localStorage)
+        .filter(key => key.startsWith("homebox/label-queue/"))
+        .map(key => [
+          key.split("/").pop()!,
+          (JSON.parse(localStorage.getItem(key)!) as { id: string; copies: number }[]).map(e => [e.id, e.copies]),
+        ])
+    )
+  );
+
 const queued = (page: Page) =>
   page.evaluate(() =>
     Object.fromEntries(
@@ -575,6 +587,36 @@ test("prints what was in the queue at the click, and keeps what is added meanwhi
   expect((await printer(page)).ends).toEqual([0x0c, 0x1a]);
 });
 
+test("leaves a label for the next run that can be printed only after the click", async ({ page }) => {
+  const { entries } = await seed(page, [1]);
+  const plain = { name: `plain ${entries[0]!.id}`, description: "", width: 25, height: 10.8, dpi: 180 };
+  const more = { isShared: false, outputFormat: "png", canvasData: { version: "6.0.0", objects: [] } };
+  const templateId = await create(page, "/api/v1/label-templates", { ...plain, ...more, preset: "" });
+  await page.evaluate(id => {
+    const key = Object.keys(localStorage).find(k => k.startsWith("homebox/label-queue/"))!;
+    const [first] = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify([first, { ...first, id: "plain", templateId: id, name: "Plain label" }]));
+  }, templateId);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Can't print" })).toBeVisible();
+  await page.evaluate(() => (window.holdLookup = true));
+  await page.getByRole("button", { name: "Print 1 label", exact: true }).click();
+  await page.waitForFunction(() => !!window.releaseLookup);
+  // Its template gets the tape of the printer meanwhile.
+  const changed = await page.request.put(`/api/v1/label-templates/${templateId}`, {
+    data: { ...plain, ...more, id: templateId, preset: "brother_tze_12mm" },
+  });
+  expect(changed.ok()).toBe(true);
+  await page.evaluate(() => {
+    window.holdLookup = false;
+    window.releaseLookup!();
+  });
+  await expect(page.getByText(entries[0]!.name)).toHaveCount(0);
+  await expect(page.getByText("Plain label")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print 1 label", exact: true })).toBeEnabled();
+  expect((await printer(page)).ends).toEqual([0x0c, 0x1a]);
+});
+
 test("brings its tab back when the next cassette is needed", async ({ page }) => {
   await queueBothWidths(page);
   await page.evaluate(() => (window.holdPage = 3));
@@ -604,9 +646,17 @@ test("lets the collection be switched only when the printer has answered", async
     expect((await page.request.post("/api/v1/users/register", { data })).status()).toBe(204);
   }).toPass({ intervals: [5_000], timeout: 60_000 });
   await login(page, email, password);
-  expect((await page.request.post("/api/v1/groups", { data: { name: "Second collection" } })).ok()).toBe(true);
+  const second = await create(page, "/api/v1/groups", { name: "Second collection" });
   const { entries } = await seed(page, [1, 1], 10.8, false);
-  const before = await queued(page);
+  // The other collection has a queue of its own, with other labels.
+  await page.evaluate(id => {
+    const key = Object.keys(localStorage).find(k => k.startsWith("homebox/label-queue/"))!;
+    const [first] = JSON.parse(localStorage.getItem(key)!);
+    const other = [{ ...first, id: "second", name: "Label of the second collection", copies: 4 }];
+    localStorage.setItem(key.replace(/[^/]+$/, id), JSON.stringify(other));
+  }, second);
+  const before = await queuedLabels(page);
+  expect(Object.values(before)).toHaveLength(2);
   await page.evaluate(() => (window.holdPage = 2));
   await printButton(page).click();
   await page.waitForFunction(() => !!window.releasePage);
@@ -619,7 +669,7 @@ test("lets the collection be switched only when the printer has answered", async
   await switchTo();
   await expect(page.getByText(/Labels are being printed\. Cancel that first/)).toBeVisible();
   await expect(page.getByText(entries[0]!.name)).toBeVisible();
-  expect(await queued(page)).toEqual(before);
+  expect(await queuedLabels(page)).toEqual(before);
   // Cancelling does not end the label that the printer is in the middle of.
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await switchTo();
@@ -628,12 +678,15 @@ test("lets the collection be switched only when the printer has answered", async
 
   await page.evaluate(() => window.releasePage!());
   await expect(printButton(page)).toBeEnabled();
-  const left = await queued(page);
-  expect(Object.values(left)).toEqual([1]);
+  const left = await queuedLabels(page);
+  // The label that was printed is gone, from its own queue alone.
+  const [own] = Object.keys(before).filter(key => key !== second);
+  expect(left).toEqual({ [own!]: [[entries[1]!.id, 1]], [second]: [["second", 4]] });
   const reloaded = page.waitForEvent("load");
   await switchTo();
   await reloaded;
   await expect(collections).toContainText("Second collection");
-  await expect(page.getByText("The queue is empty.")).toBeVisible();
-  expect(await queued(page)).toMatchObject(left);
+  await expect(page.getByText("Label of the second collection")).toBeVisible();
+  await expect(page.getByText(entries[1]!.name)).toHaveCount(0);
+  expect(await queuedLabels(page)).toEqual(left);
 });

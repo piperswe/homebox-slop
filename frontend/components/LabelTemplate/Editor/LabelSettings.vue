@@ -179,7 +179,12 @@
         }}</template>
         <template v-else-if="selectedPreset">{{ $t("components.label_template.form.die_cut_hint") }}</template>
         <template v-else-if="sameSizePreset">{{
-          $t("components.label_template.form.preset_same_size_hint", { preset: sameSizeName })
+          $t(
+            sameSizePreset.sheetLayout
+              ? "components.label_template.form.preset_same_size_hint"
+              : "components.label_template.form.preset_same_size_hint_label",
+            { preset: sameSizeName }
+          )
         }}</template>
         <template v-else>{{ $t("components.label_template.form.preset_hint") }}</template>
       </p>

@@ -38,6 +38,17 @@ export function labelSkipCount(quantity: number, capacity: number): number {
   return Math.max(0, Math.min(Math.max(capacity - 1, 0), Number.isFinite(quantity) ? Math.trunc(quantity) : 0));
 }
 
+/**
+ * Writes the number that counts into the field where another one was typed. A number that is limited to what is
+ * stored already changes nothing, so the field does not hear of it by itself.
+ */
+export function showCount(event: Event, count: number) {
+  const input = event.target as HTMLInputElement;
+  if (input.value === String(count)) return;
+  input.value = String(count);
+  input.dispatchEvent(new Event("input"));
+}
+
 /** A generation is invalidated as soon as input changes, not only after a debounce. */
 export function latestLabelRequest() {
   let sequence = 0;

@@ -313,17 +313,12 @@
   }
 
   // Bring back objects saved outside the label (e.g. dragged off before
-  // clamping existed) so they can be selected and edited again.
+  // clamping existed) so they can be selected and edited again. Only the view
+  // changes: the stored design stays as it is until something is edited.
   function recoverOffCanvasObjects() {
     if (!fabricCanvas) return;
-
-    let moved = false;
-    for (const obj of fabricCanvas.getObjects()) {
-      if (clampToCanvas(obj)) moved = true;
-    }
-
+    fabricCanvas.getObjects().forEach(clampToCanvas);
     fabricCanvas.renderAll();
-    if (moved) saveCanvas();
   }
 
   // Text frames need their handles and measurements set up after every load.

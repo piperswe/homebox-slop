@@ -27,6 +27,7 @@
     labelSkipCount,
     latestLabelRequest,
     printLabelInBrowser,
+    showCount,
   } from "~/lib/label-printing";
 
   const MAX_LABELS_PER_REQUEST = 500;
@@ -164,6 +165,8 @@
     quantities.value[id] = labelCopyCount(qty);
   };
 
+  const positionErrorId = useId();
+
   const isSelected = (id: string) => selectedIds.value.includes(id);
   function toggle(id: string, on?: boolean) {
     const has = isSelected(id);
@@ -208,7 +211,13 @@
   // Template, sheet options, destination
   // ---------------------------------------------------------------------------
   const { templates, pending: templatesPending } = useLabelTemplates();
-  const { find: findPreset, title: presetTitle } = useLabelPresetLookup();
+  const {
+    presets,
+    find: findPreset,
+    title: presetTitle,
+    error: presetsError,
+    refresh: refreshPresets,
+  } = useLabelPresetLookup();
   const explicitTemplateId = ref("");
   const selectedTemplate = computed(() => {
     const list = templates.value;
@@ -227,19 +236,32 @@
     if (list && !list.some(template => template.id === explicitTemplateId.value)) explicitTemplateId.value = "";
   });
   const preset = computed(() => findPreset(selectedTemplate.value?.preset));
+  // Until the presets are here, the template of a sheet looks like one for a single label.
+  const waitingForPreset = computed(
+    () => !!selectedTemplate.value?.preset && !selectedTemplate.value.sheetLayout && !presets.value
+  );
   const sheetInfo = computed(() => labelSheetInfo(selectedTemplate.value, preset.value));
   const isSheet = computed(() => sheetInfo.value.isSheet);
   const perSheet = computed(() => sheetInfo.value.perSheet);
 
-  const skipLabels = ref(0);
-  const safeSkipLabels = computed(() => labelSkipCount(skipLabels.value, perSheet.value));
-  watch(perSheet, () => {
-    skipLabels.value = safeSkipLabels.value;
+  /** Counted from 1, as people count labels on a sheet. As it was typed, so it can also be empty or too high. */
+  const startPosition = ref<number | string>(1);
+  const validPosition = computed(() => {
+    const position = startPosition.value;
+    return (
+      !isSheet.value || (Number.isInteger(position) && Number(position) >= 1 && Number(position) <= perSheet.value)
+    );
+  });
+  const skipLabels = computed(() =>
+    isSheet.value && validPosition.value ? labelSkipCount(Number(startPosition.value) - 1, perSheet.value) : 0
+  );
+  watch(perSheet, count => {
+    if (!validPosition.value || !count) startPosition.value = 1;
   });
   const showCutGuides = ref(false);
   const pageSize = ref<"Letter" | "A4">("Letter");
   const sheetCount = computed(() =>
-    perSheet.value ? Math.ceil((totalLabels.value + safeSkipLabels.value) / perSheet.value) : 0
+    perSheet.value ? Math.ceil((totalLabels.value + skipLabels.value) / perSheet.value) : 0
   );
 
   const { printLabels, printLocationLabels } = useDirectPrint();
@@ -294,9 +316,9 @@
     destination.value = id;
   }
   watch(
-    [labelPrinting, isSheet],
-    ([enabled, sheet]) => {
-      if (enabled && !sheet && !destinationTouched) {
+    [labelPrinting, isSheet, waitingForPreset],
+    ([enabled, sheet, waiting]) => {
+      if (enabled && !sheet && !waiting && !destinationTouched) {
         destination.value = SERVER;
       }
     },
@@ -312,7 +334,7 @@
       format,
       pageSize: pageSize.value,
       showCutGuides: showCutGuides.value,
-      skipLabels: isSheet.value ? safeSkipLabels.value : 0,
+      skipLabels: skipLabels.value,
       canvasData: "",
     };
     return kind.value === "locations"
@@ -321,11 +343,11 @@
   }
 
   async function updatePreview() {
-    if (!selectedTemplateId.value) {
+    if (!selectedTemplateId.value || waitingForPreset.value || !validPosition.value) {
       preview.clear();
       return;
     }
-    const slots = Math.min(MAX_LABELS_PER_REQUEST, Math.max(1, perSheet.value - safeSkipLabels.value));
+    const slots = Math.min(MAX_LABELS_PER_REQUEST, Math.max(1, perSheet.value - skipLabels.value));
     const ids = isSheet.value ? expandedIds.value.slice(0, slots) : selectedIds.value.slice(0, 1);
     if (ids.length === 0) {
       preview.clear();
@@ -337,7 +359,9 @@
     selectedTemplateId,
     expandedIds,
     isSheet,
-    safeSkipLabels,
+    skipLabels,
+    validPosition,
+    waitingForPreset,
     showCutGuides,
     pageSize,
     kind,
@@ -352,7 +376,9 @@
   const isBusy = computed(() => isWorking.value);
   const ready = computed(() => !!selectedTemplateId.value && selectedIds.value.length > 0 && !isBusy.value);
   const overRequestLimit = computed(() => totalLabels.value > MAX_LABELS_PER_REQUEST);
-  const canGo = computed(() => ready.value && !overRequestLimit.value);
+  const canGo = computed(
+    () => ready.value && !overRequestLimit.value && !waitingForPreset.value && validPosition.value
+  );
 
   const queueLabels = useQueueLabels();
   const canQueue = computed(() => !isSheet.value && !!preset.value?.tapeMm && usbSupported());
@@ -584,6 +610,7 @@
               :disabled="!isSelected(row.id)"
               :aria-label="$t('components.label_template.print_dialog.copies')"
               @update:model-value="setQuantity(row.id, Number($event))"
+              @change="showCount($event, getQuantity(row.id))"
             />
           </li>
         </ul>
@@ -616,7 +643,12 @@
               </SelectItem>
             </SelectContent>
           </Select>
-          <p v-if="selectedTemplate?.preset" class="text-xs text-muted-foreground">
+          <div v-if="waitingForPreset && presetsError" class="space-y-2 text-sm" role="alert">
+            <p>{{ $t("reports.label_generator.errors.presets_load_failed") }}</p>
+            <Button variant="outline" size="sm" @click="refreshPresets()">{{ $t("global.retry") }}</Button>
+          </div>
+          <p v-else-if="waitingForPreset" class="text-xs text-muted-foreground">{{ $t("global.loading") }}</p>
+          <p v-else-if="selectedTemplate?.preset" class="text-xs text-muted-foreground">
             {{ presetTitle(selectedTemplate.preset) }}
           </p>
 
@@ -642,12 +674,14 @@
             <label class="flex items-center gap-2">
               {{ $t("pages.label_templates.batch.start_position") }}
               <Input
-                :model-value="safeSkipLabels + 1"
+                v-model.number="startPosition"
                 type="number"
                 min="1"
                 :max="Math.max(perSheet, 1)"
+                step="1"
                 class="h-8 w-16 px-1 text-center"
-                @update:model-value="skipLabels = labelSkipCount(Number($event) - 1, perSheet)"
+                :aria-invalid="!validPosition"
+                :aria-describedby="validPosition ? undefined : positionErrorId"
               />
             </label>
             <label class="flex items-center gap-2">
@@ -666,6 +700,9 @@
                 </SelectContent>
               </Select>
             </label>
+            <p v-if="!validPosition" :id="positionErrorId" class="basis-full text-sm text-destructive" role="status">
+              {{ $t("reports.label_generator.errors.skip_invalid", { max: perSheet }) }}
+            </p>
             <p class="basis-full text-xs text-muted-foreground">
               {{ $t("pages.label_templates.batch.start_position_hint", { count: perSheet }) }}
               {{ $t("pages.label_templates.batch.cut_guides_hint") }}

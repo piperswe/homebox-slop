@@ -91,7 +91,12 @@ test("a term from the Garage is judged by the server, whatever its date is", () 
   });
   // The mileage ran out a year before the date.
   const warranties = [term("expired", "2027-12-25"), term("future", "2028-01-01"), term("active", "2026-12-30")];
-  const groups = groupOverviewWarranties([item("tv", { lifetimeWarranty: true })], { today, warranties }, today, 90);
+  const groups = groupOverviewWarranties(
+    [item("tv", { lifetimeWarranty: true })],
+    { today, timeZone: "UTC", warranties },
+    today,
+    90
+  );
   expect(groups.expired).toMatchObject([{ name: "Car", term: true, expires: "2027-12-25" }]);
   expect(groups.future).toHaveLength(1);
   expect(groups.expiring).toHaveLength(1);

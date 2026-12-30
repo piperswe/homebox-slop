@@ -7,6 +7,7 @@
   import { Button } from "@/components/ui/button";
   import { Input } from "~/components/ui/input";
   import { clampCopies, groupByWidth, limitTo, tapeDots, type QueueEntry, type WidthGroup } from "~/lib/label-queue";
+  import { showCount } from "~/lib/label-printing";
   import { PtouchError } from "~/lib/ptouch/driver";
   import { runQueue } from "~/lib/ptouch/queue";
   import { labelQueueRuns } from "~/composables/use-label-queue";
@@ -38,14 +39,8 @@
   const retry = () => Promise.all([refreshTemplates(), refreshPresets()]);
 
   function setCopies(entry: QueueEntry, event: Event) {
-    const input = event.target as HTMLInputElement;
-    const copies = clampCopies(Number(input.value));
-    // A value that clamps to what is stored changes nothing, so write it back here,
-    // with the event that tells Input about it.
-    if (input.value !== String(copies)) {
-      input.value = String(copies);
-      input.dispatchEvent(new Event("input"));
-    }
+    const copies = clampCopies(Number((event.target as HTMLInputElement).value));
+    showCount(event, copies);
     queue.setCopies(entry.id, copies);
   }
 
@@ -153,8 +148,8 @@
     const { signal } = controller;
     failed.value = undefined;
     const bound = queue.bind();
-    // What the button promised. Labels added from now on wait for the next run.
-    const asked = bound.read();
+    // What the button promised. Labels that are added, or can be printed only from now on, wait for the next run.
+    const asked = grouped.value.groups.flatMap(group => group.entries.map(entry => ({ ...entry })));
     // Loading the page anew would lose track of a job the printer is in the middle of. That holds until it has
     // answered, also when this page is left before.
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

@@ -29616,6 +29616,10 @@ const docTemplate = `{
         "repo.GarageWarrantyOverview": {
             "type": "object",
             "properties": {
+                "timeZone": {
+                    "description": "TimeZone is where Today is, so that a page left open knows when the next day begins there.",
+                    "type": "string"
+                },
                 "today": {
                     "type": "string"
                 },

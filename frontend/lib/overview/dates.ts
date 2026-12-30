@@ -20,6 +20,20 @@ export function daysBetween(from: string, to: string): number | null {
   return Math.round((utc(b) - utc(a)) / 86_400_000);
 }
 
+/** Milliseconds from now to the next day in a time zone, whose days can also have 23 or 25 hours. */
+export function msUntilTomorrowIn(timeZone: string, now: Date): number {
+  const format = new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" });
+  const day = (later: number) => format.format(now.getTime() + later);
+  const today = day(0);
+  let [same, next] = [0, 26 * 3_600_000];
+  while (next - same > 1) {
+    const middle = Math.floor((same + next) / 2);
+    if (day(middle) === today) same = middle;
+    else next = middle;
+  }
+  return next;
+}
+
 /** Milliseconds from now to the next local midnight. */
 export function msUntilTomorrow(now: Date): number {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();

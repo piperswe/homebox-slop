@@ -1321,6 +1321,7 @@
         "preset_custom_same_size": "Custom · same size as {preset}",
         "preset_hint": "Select a preset for automatic dimensions, or use custom to set your own",
         "preset_same_size_hint": "This label has the size of {preset}. The preset also prints the labels where they are on that sheet. A custom label is packed on a plain page.",
+        "preset_same_size_hint_label": "This label has the size of {preset}. The preset keeps the dimensions fixed to that label.",
         "preset_use": "Use {preset}",
         "sheet_preset_hint": "Sheet labels: {cols} columns × {rows} rows per page",
         "custom_size": "Custom size",
@@ -4258,6 +4259,7 @@
       "cost_hints": {
         "counted": "An older amount. It counts as spent once the entry is completed, until you enter an actual cost.",
         "uncounted": "An older amount that may be an estimate, so totals leave it out. Enter it as the actual cost to count it.",
+          "judged": "An older amount. Once changed, it counts as spent if the completed date is not in the future and no actual cost was ever entered.",
         "replaced": "An older amount. Totals use the actual cost instead."
       },
       "later_cost": "Cost, not counted yet"
@@ -4714,6 +4716,7 @@
         "end_before_start": "The last asset ID must be a whole number no lower than the first",
         "skip_invalid": "The position of the first label must be a whole number between 1 and {max}.",
         "templates_load_failed": "Could not load label templates.",
+        "template_load_failed": "Could not load the selected template.",
         "presets_load_failed": "Could not load the selected template’s preset.",
         "start_invalid": "The first asset ID must be a whole number of 1 or more",
         "too_many": "At most {max} labels can be generated at once"

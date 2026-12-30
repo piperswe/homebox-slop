@@ -33,8 +33,11 @@ export function niceTicks(low: number, high: number, wanted = 3): number[] {
 export function valueChart(history: ValueSnapshot[], box: Box): ValueChart | null {
   const days = history
     .map(snapshot => ({ snapshot, day: Date.parse(dateOrEmpty(snapshot.date)) }))
-    .filter(({ snapshot, day }) => Number.isFinite(day) && Number.isFinite(snapshot.total))
-    .sort((a, b) => a.day - b.day);
+    .filter(({ day }) => Number.isFinite(day))
+    .sort((a, b) => a.day - b.day)
+    // A day without a total has no point, and no line runs over it.
+    .map((entry, order) => ({ ...entry, order }))
+    .filter(({ snapshot }) => Number.isFinite(snapshot.total));
   const [first, last] = [days[0], days.at(-1)];
   if (!first || !last || first.day === last.day) return null;
 
@@ -51,11 +54,11 @@ export function valueChart(history: ValueSnapshot[], box: Box): ValueChart | nul
   }));
   return {
     points,
-    segments: points.slice(1).map((to, i) => ({
-      from: points[i]!,
-      to,
-      comparable: points[i]!.snapshot.basis === "value" && to.snapshot.basis === "value",
-    })),
+    segments: points.slice(1).flatMap((to, i) => {
+      const from = points[i]!;
+      if (days[i + 1]!.order - days[i]!.order > 1) return [];
+      return [{ from, to, comparable: from.snapshot.basis === "value" && to.snapshot.basis === "value" }];
+    }),
     ticks: ticks.map(value => ({ value, y: y(value) })),
   };
 }

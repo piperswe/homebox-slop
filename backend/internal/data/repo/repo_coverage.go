@@ -110,7 +110,9 @@ type GarageWarrantyOverviewRow struct {
 }
 
 type GarageWarrantyOverview struct {
-	Today      string                      `json:"today"`
+	Today string `json:"today"`
+	// TimeZone is where Today is, so that a page left open knows when the next day begins there.
+	TimeZone   string                      `json:"timeZone"`
 	Warranties []GarageWarrantyOverviewRow `json:"warranties"`
 }
 
@@ -130,7 +132,7 @@ func (r *GarageRepository) GarageWarrantyOverview(ctx context.Context, gid uuid.
 	if err != nil {
 		return GarageWarrantyOverview{}, err
 	}
-	out := GarageWarrantyOverview{Today: now.In(local).Format(time.DateOnly), Warranties: []GarageWarrantyOverviewRow{}}
+	out := GarageWarrantyOverview{Today: now.In(local).Format(time.DateOnly), TimeZone: g.GarageTimeZone, Warranties: []GarageWarrantyOverviewRow{}}
 	rows, err := tx.GarageCoverageTerm.Query().Where(garagecoverageterm.HasEntityWith(
 		entity.HasGroupWith(group.ID(gid)), entity.Archived(false)),
 	).WithEntity().Order(ent.Desc(garagecoverageterm.FieldCreatedAt), ent.Asc(garagecoverageterm.FieldID)).All(ctx)
