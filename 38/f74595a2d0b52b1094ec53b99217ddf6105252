@@ -1,0 +1,34 @@
+frontend/components/QuickAdd/Setup.vue
+  s_1672d6d2f39feb::t_214453d8c98082 49
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_214453d8c98082 217-223,391-392,610-625,627,1148-1149,1357-1358
+frontend/components/Location/Selector.vue
+  s_1672d6d2f39feb::t_214453d8c98082 97,133-135
+frontend/test/e2e/item-dialogs.browser.spec.ts
+  s_1672d6d2f39feb::t_214453d8c98082 277-350,481,483,486-489,494-495,503
+  s_1672d6d2f39feb::t_c82d4b013c9804 504,797-799
+  s_1672d6d2f39feb::t_d506aefbf65b2c 800-803
+frontend/components/Form/PasteImageButton.vue
+  s_1672d6d2f39feb::t_214453d8c98082 23-24,39,46,54
+frontend/components/Form/PhotoUploader.vue
+  s_1672d6d2f39feb::t_f0ecace5a5f8bb 89-91
+  s_1672d6d2f39feb::t_c82d4b013c9804 31
+  s_1672d6d2f39feb::t_214453d8c98082 49-50,57,76-79,86-87,93,96,101,104
+  s_1672d6d2f39feb::t_67feb7771cb69a 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38f74595a2d0b52b1094ec53b99217ddf6105252",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
