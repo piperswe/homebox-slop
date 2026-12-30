@@ -27,6 +27,25 @@ test("owners can set up, review and correct AI settings without outbound calls",
   page.on("request", r => {
     if (/\/(probe|compare)$/.test(new URL(r.url()).pathname)) outbound.push(r.url());
   });
+  // A full local queue must not suggest changing a provider spending limit.
+  await page.route("**/api/v1/groups/ai", async route => {
+    const response = await route.fetch();
+    const view = await response.json();
+    view.state.pendingRevision = 3;
+    await route.fulfill({ response, json: view });
+  });
+  await page.route("**/api/v1/groups/ai/index/jobs", route =>
+    route.fulfill({ json: { revision: 3, status: "retrying", failure: "capacity", processed: 4, remaining: 2 } })
+  );
+  await page.goto("/collection/ai");
+  await button("Search index").click();
+  const jobs = page.locator("[data-ai-jobs]");
+  await expect(jobs).toContainText("The local AI request queue is full");
+  await jobs.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await jobs.screenshot({ path: info.outputPath("local-capacity.png") });
+  await page.unroute("**/api/v1/groups/ai");
+  await page.unroute("**/api/v1/groups/ai/index/jobs");
+
   await page.goto("/collection/tools");
   // AI has its own entry, apart from the search index.
   await page.locator("[data-ai-entry]").getByText("Open AI settings", { exact: true }).click();

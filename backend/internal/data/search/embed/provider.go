@@ -46,7 +46,9 @@ type Provider interface {
 // IndexDocuments keeps an attempt bound for non-HTTP providers. HTTP clients
 // start their own timeout after admission so backoff does not spend it.
 func IndexDocuments(ctx context.Context, provider Provider, timeout time.Duration, texts []string) ([][]float32, error) {
-	if _, managed := provider.(*openAICompatProvider); !managed {
+	switch provider.(type) {
+	case *openAICompatProvider, interface{ ManagesIndexTimeout() }:
+	default:
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
