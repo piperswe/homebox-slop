@@ -104,6 +104,20 @@ test("the letters are large enough to tap, close again, and do not undo the jump
   await expect(buttons).toHaveCount(27);
   for (const button of await buttons.all()) await size(button);
 
+  // With text at twice the size there are fewer in a row, and all can still be reached.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "32px"));
+  for (const button of await buttons.all()) {
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 0.95 });
+    const inside = await button.evaluate(element => {
+      const panel = element.closest('[role="dialog"]')!.getBoundingClientRect();
+      const { left, right } = element.getBoundingClientRect();
+      return left >= panel.left && right <= panel.right;
+    });
+    expect(inside).toBe(true);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+
   await letters.getByRole("button", { name: "Close", exact: true }).tap();
   await expect(letters).toBeHidden();
   await expect(open).toBeFocused();

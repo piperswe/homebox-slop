@@ -1530,6 +1530,7 @@
       <!-- The bar floats over the foot of the page, so the room it keeps has to come last. -->
       <ActionBar
         class="order-last"
+        :reviewing="!!(impact && draft)"
         :state="state"
         :busy="busy"
         :error="error"

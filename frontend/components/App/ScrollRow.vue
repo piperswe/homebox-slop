@@ -34,9 +34,16 @@
 
   let current: Element | null | undefined;
   function revealCurrent() {
-    // Also when it is the same one: an entry that arrives later can push it out of view.
-    current = row.value?.querySelector('[aria-selected="true"], [aria-current]');
-    reveal(current);
+    const found = row.value?.querySelector('[aria-selected="true"], [aria-current]');
+    if (found === current) return settle();
+    current = found;
+    reveal(found);
+  }
+
+  // An entry that arrives later, or a new width, can push the entry in use out of view.
+  function settle() {
+    const focused = document.activeElement;
+    reveal(row.value?.contains(focused) ? focused : current);
   }
 
   onMounted(revealCurrent);
@@ -47,7 +54,7 @@
     attributes: true,
     attributeFilter: ["aria-selected", "aria-current"],
   });
-  useResizeObserver(row, () => reveal(current));
+  useResizeObserver(row, settle);
 
   function page(direction: 1 | -1) {
     row.value?.scrollBy({ left: direction * row.value.clientWidth * 0.7, behavior: "smooth" });

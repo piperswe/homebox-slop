@@ -169,8 +169,13 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await expect(status).toHaveText(/Draft saved/);
 
   // The review lists what changes and words what blocks it, with a way to the fix.
+  const solid = (name: string) => button(name).evaluate(element => element.classList.contains("bg-primary"));
+  expect(await solid("Save draft")).toBe(true);
   await button("Review changes").click();
   const review = page.locator("[data-ai-review]");
+  // Publish is the next step now.
+  await expect.poll(() => solid("Save draft")).toBe(false);
+  expect(await solid("Publish")).toBe(true);
   await expect(review).toContainText("This is the first publication for this collection");
   await expect(review).toContainText("New connection: OpenRouter");
   await expect(review).toContainText("New profile: Tag check");

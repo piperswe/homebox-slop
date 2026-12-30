@@ -196,12 +196,14 @@ test("delete looks the same everywhere: red text, then solid red in the confirma
   ]) {
     await page.goto(path);
     const main = page.getByRole("main");
+    await expect(main.getByRole("button", { name: "More actions", exact: true })).toBeVisible();
+    // Only in the menu. While that is open, the page behind it has no roles to find.
+    await expect(main.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
     await main.getByRole("button", { name: "More actions", exact: true }).click();
     const entries = page.getByRole("menuitem");
     const remove = entries.last();
     await expect(remove).toHaveText("Delete");
     await page.mouse.move(0, 0);
-    await expect(main.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
     await remove.evaluate(element => element.blur());
     await expect.poll(() => colours(remove), path).toEqual({ text: "red", fill: "other" });
     await remove.focus();
@@ -222,6 +224,29 @@ test("delete looks the same everywhere: red text, then solid red in the confirma
   expect(await entry.evaluate(element => element.nextElementSibling)).toBeNull();
   await entry.click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
+
+  await page.route("**/api/v1/group/exports", route =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            createdAt: "2026-01-05T10:00:00Z",
+            status: "completed",
+            kind: "export",
+            progress: 100,
+            sizeBytes: 2048,
+            artifactPath: "backup.zip",
+            error: "",
+          },
+        ],
+      },
+    })
+  );
+  await page.goto("/collection/tools");
+  const backup = page.locator("#main-content").getByRole("button", { name: "Delete", exact: true });
+  await expect(backup).toHaveCount(1);
+  expect(await colours(backup)).toEqual({ text: "red", fill: "other" });
 });
 
 test("a red error message does not colour the button inside it", async ({ page }) => {
@@ -449,6 +474,62 @@ test.describe("on a phone", () => {
     expect(y + height).toBeLessThanOrEqual(320);
     await dialog.getByRole("button", { name: "Cancel", exact: true }).tap();
     await expect(dialog).toBeHidden();
+  });
+
+  test("the last entry of a menu or panel can be reached on a low screen", async ({ page, browserName }) => {
+    await registerAndLogin(page);
+    await fixture(page);
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto("/search?q=Test&orderBy=name");
+    const reach = async (area: Locator, last: Locator) => {
+      await expect(area).toBeVisible();
+      await expect.poll(async () => (await area.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+      const { y, height } = (await area.boundingBox())!;
+      expect(y + height).toBeLessThanOrEqual(320);
+      // By scrolling the panel itself, as a finger does.
+      await area.evaluate(element => element.scrollTo(0, element.scrollHeight));
+      await expect(last).toBeInViewport({ ratio: 0.95 });
+    };
+
+    await page.getByRole("button", { name: "Options", exact: true }).tap();
+    const options = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Reset search" }) });
+    await reach(options, options.getByRole("button", { name: "Reset search" }));
+    // A switch inside its label leaves the tap to the label, which is as high as a finger needs.
+    const labels = options.locator("label", { has: page.getByRole("switch") });
+    for (const label of browserName === "firefox" ? [] : await labels.all()) {
+      await expect.poll(async () => (await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const area = label.getByRole("switch");
+      expect(await area.evaluate(element => getComputedStyle(element, "::after").content)).toBe("none");
+    }
+    await page.keyboard.press("Escape");
+    await expect(options).toBeHidden();
+
+    await page.getByRole("button", { name: "Table", exact: true }).tap();
+    const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Test drill", exact: true }) });
+    await row.getByRole("button", { name: "Open menu" }).tap();
+    const remove = page.getByRole("menuitem", { name: /^Delete/ });
+    await reach(page.getByRole("menu"), remove);
+    await remove.tap();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+  });
+
+  test("a tab added later does not push the focused one out of view", async ({ page }) => {
+    await registerAndLogin(page);
+    await page.goto("/collection/tools");
+    const nav = page.locator("nav").filter({ has: page.getByRole("link", { name: "Members", exact: true }) });
+    const members = nav.getByRole("link", { name: "Members", exact: true });
+    await expect(nav.getByRole("link", { name: "Tools", exact: true })).toBeInViewport({ ratio: 0.95 });
+    await members.focus();
+    await expect(members).toBeInViewport({ ratio: 0.95 });
+    await members.evaluate(element => {
+      const added = document.createElement("span");
+      added.textContent = "A tab that arrives late";
+      element.parentElement!.append(added);
+    });
+    await page.setViewportSize({ width: 380, height: 844 });
+    await page.waitForTimeout(300);
+    await expect(members).toBeInViewport({ ratio: 0.95 });
+    await expect(members).toBeFocused();
   });
 
   test("tabs stay on one line, and the current one is in view", async ({ page }) => {

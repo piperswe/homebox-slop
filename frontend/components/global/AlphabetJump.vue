@@ -73,7 +73,7 @@
       side="left"
       :side-offset="4"
       :collision-padding="8"
-      class="max-h-[--reka-popover-content-available-height] w-auto overflow-y-auto p-2 md:hidden"
+      class="w-auto max-w-[--reka-popover-content-available-width] p-2 md:hidden"
       :aria-label="$t('components.global.alphabet_rail.label')"
       @interact-outside="leftOutside = true"
       @close-auto-focus="closed"
@@ -84,7 +84,8 @@
           <MdiClose aria-hidden="true" />
         </Button>
       </div>
-      <div class="grid grid-cols-[repeat(6,2.75rem)]">
+      <!-- Six in a row, and fewer where larger text leaves no room. -->
+      <div class="grid w-[16.5rem] max-w-full grid-cols-[repeat(auto-fill,2.75rem)] justify-center">
         <Button
           v-for="letter in ALPHABET"
           :key="letter"

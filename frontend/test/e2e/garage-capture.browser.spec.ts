@@ -92,6 +92,9 @@ test("reviews an out-of-order Garage CSV and changes record kinds on a narrow sc
 
   const confirm = review.getByRole("button", { name: "Confirm selected records" });
   await expect(confirm).toBeDisabled();
+  // One next step: the draft, no longer the file.
+  await expect(confirm).toHaveClass(/(^| )bg-primary( |$)/);
+  await expect(panel.getByRole("button", { name: "Check the file" })).not.toHaveClass(/(^| )bg-primary( |$)/);
   await review.getByRole("checkbox", { name: "Import CSV line 2" }).check();
   await review.getByRole("checkbox", { name: "Import CSV line 3" }).check();
   await choose(review.getByRole("combobox", { name: "Unit", exact: true }).last(), "mi");

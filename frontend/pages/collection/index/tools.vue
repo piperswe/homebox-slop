@@ -122,9 +122,9 @@
                     >
                       {{ $t("tools.backups_set.download") }}
                     </a>
-                    <button v-write-guard class="text-destructive underline" @click="deleteBackup(b.id)">
+                    <Button v-write-guard variant="destructive-outline" size="sm" @click="deleteBackup(b.id)">
                       {{ $t("global.delete") }}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               </tbody>
@@ -238,8 +238,14 @@
               </Button>
             </template>
           </DetailAction>
-          <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped. -->
-          <DetailAction v-write-guard destructive :disabled="statusState === 'pending'" @action="wipeInventory">
+          <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped,
+               and until the collection arrives, there is nothing to name in the question. -->
+          <DetailAction
+            v-write-guard
+            destructive
+            :disabled="statusState === 'pending' || !selectedCollection"
+            @action="wipeInventory"
+          >
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.wipe_inventory_sub'))" />

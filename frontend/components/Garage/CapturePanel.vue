@@ -453,7 +453,7 @@
           <Button type="button" variant="outline" :disabled="!file" @click="upload">{{ t("capture.upload") }}</Button>
           <Button
             type="button"
-            :variant="preview?.token ? 'outline' : 'default'"
+            :variant="preview?.token || active ? 'outline' : 'default'"
             :disabled="!attachmentId"
             @click="prepare"
             >{{ t(task === "csv" ? "capture.dry_run" : "capture.preview") }}</Button
@@ -498,7 +498,9 @@
             {{ t("capture.image_pages", { pages: preview.imagePages.join(", ") }) }}
           </p>
           <label class="flex gap-2"><Checkbox v-model="consent" class="mt-1" />{{ t("capture.consent") }}</label>
-          <Button type="button" :disabled="!consent" @click="run">{{ t("capture.extract") }}</Button>
+          <Button type="button" :variant="active ? 'outline' : 'default'" :disabled="!consent" @click="run">{{
+            t("capture.extract")
+          }}</Button>
         </div>
         <p v-else-if="pageCount" role="status">
           {{ t("capture.choose_pages", { count: pageCount }) }}

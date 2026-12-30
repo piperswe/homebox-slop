@@ -1034,6 +1034,7 @@
 }
 
 /* With a finger, a checkbox, switch or radio is 44 px high, together with its label.
+   One inside a label needs no area of its own: the whole label takes the tap.
    The space is kept by the label beside or around it, or, for one that stands alone,
    by a margin (coarse:m-*), so that no two targets overlap. */
 @layer base {
@@ -1041,7 +1042,7 @@
     position: relative;
   }
   @media (pointer: coarse) {
-    :where([role="checkbox"], [role="switch"])::after {
+    :where([role="checkbox"], [role="switch"]):not(:where(label *))::after {
       content: "";
       position: absolute;
       left: 50%;
