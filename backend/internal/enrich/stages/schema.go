@@ -10,6 +10,7 @@ import (
 // RegisterAll installs the implemented stages after enrich.RegisterTools.
 func RegisterAll() {
 	enrich.Register(identify())
+	enrich.Register(record())
 }
 
 const fieldKey = "field"
