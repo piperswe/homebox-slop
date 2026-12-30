@@ -1,0 +1,19 @@
+frontend/test/e2e/inbox.browser.spec.ts
+  s_df526b61d32707::t_ff395577319bef 20,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c41e6e46e295f734b31117ce18541c6dd90bfedb",
+  "prompts": {},
+  "sessions": {
+    "s_df526b61d32707": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c879-a9ad-7772-8511-9fe7be499656",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
