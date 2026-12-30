@@ -37,6 +37,7 @@ func fileDefinition(stage spec.Stage, feature, instructions string, cats []strin
 		d.Owns = append(d.Owns, "attachment:"+c, "link:"+c)
 	}
 	if stage == spec.StageDrivers {
+		d.Tools = append(d.Tools, "hardware_id")
 		d.Owns = append(d.Owns, "manifest:drivers")
 	}
 	d.Files = func(items []repo.EnrichAttachment, s repo.EnrichSettings) json.RawMessage {

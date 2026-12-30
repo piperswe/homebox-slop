@@ -12,6 +12,8 @@ export const fileSources = ["download", "wayback"];
 export const sizeCeilings = { maxFileBytes: 2 ** 30, maxItemBytes: 8 * 2 ** 30 };
 
 export function sourceStages(name: string) {
+  if (name === "ifixit") return ["documents"];
+  if (name === "lvfs") return ["drivers"];
   if (listingSources.includes(name)) return ["value"];
   if (search.includes(name) || reader.includes(name))
     return ["identify", "record", "documents", "drivers", "warranty", "value"];

@@ -33,6 +33,7 @@ func toolSpec(name, description, field string) ai.ToolSpec {
 // RegisterTools installs the built-ins once at startup, before registering stages.
 func RegisterTools() {
 	for _, tool := range []Tool{
+		{Spec: hardwareSpec(), Run: hardwareID},
 		{Spec: toolSpec(receiptSearchTool, "Search the private directory using only the server-provided identity. No query arguments.", ""), Private: true, Run: receiptSearch},
 		{Spec: ai.ToolSpec{Name: receiptGetTool, Description: "Read more lines of a previously returned receipt. Pass nextOffset as offset.", Parameters: json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"receiptId":{"type":"string","format":"uuid"},"offset":{"type":"integer","minimum":0,"maximum":200}},"required":["receiptId"]}`)}, Private: true, Run: receiptGet},
 		{Spec: toolSpec(itemTool, "Read the projected item.", ""), Run: itemRead},
@@ -104,6 +105,8 @@ func available(t Tool, def Definition, rc *RunContext) bool {
 	}
 	p := Projection{Stage: stage, Model: rc.Model, Caller: rc.Caller}
 	switch t.Spec.Name {
+	case hardwareTool:
+		return !rc.PhaseOne && (stage == StageIdentify || stage == StageDrivers)
 	case receiptSearchTool, receiptGetTool:
 		return stage == StagePurchase && p.Allows(receiptClass) && rc.Repos != nil && rc.Repos.Receipts != nil
 	case "tags_tree":

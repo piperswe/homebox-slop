@@ -27,7 +27,7 @@ var identifyInstructions string
 
 func identify() enrich.Definition {
 	return enrich.Definition{Stage: spec.StageIdentify, Feature: ai.FeatureEnrichIdentify, Owns: []string{manufacturerKey, "modelNumber", serialNumberKey, "productBarcode"},
-		Tools:  []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "web_search", "page_read"},
+		Tools:  []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "hardware_id", "web_search", "page_read"},
 		Limits: enrich.Limits{MaxTurns: 16}, Schema: resultSchema(true), Instructions: identifyInstructions, Inputs: identifyInputs, Converse: runIdentify, Restore: RestoreObservations, Skip: SkipIdentify}
 }
 

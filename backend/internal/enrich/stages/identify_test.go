@@ -60,7 +60,7 @@ func TestIdentify_DefinitionRegisters(t *testing.T) {
 	require.Equal(t, ai.FeatureEnrichIdentify, d.Feature)
 	require.Equal(t, 16, d.Limits.MaxTurns)
 	require.ElementsMatch(t, []string{"manufacturer", "modelNumber", "serialNumber", "productBarcode"}, d.Owns)
-	require.ElementsMatch(t, []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "web_search", "page_read"}, d.Tools)
+	require.ElementsMatch(t, []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "hardware_id", "web_search", "page_read"}, d.Tools)
 }
 
 // A conversation that can search or read pages is not also given a tool that
