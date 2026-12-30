@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
 )
 
@@ -37,6 +38,9 @@ const (
 
 // Definition binds a stage implementation to its fixed graph position.
 type Definition struct {
+	// Identify owns the private observation format and its memory skip rule.
+	Restore func(*RunContext, []byte) error
+	Skip    func(repo.EnrichMemory, Inputs, string, bool) bool
 	// Converse coordinates stages that require more than one isolated conversation.
 	Converse     func(context.Context, Model, Definition, *RunContext, Inputs) (Result, Transcript, Usage, error)
 	Stage        Stage

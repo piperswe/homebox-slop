@@ -1,0 +1,436 @@
+package enrich
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+)
+
+const lease = 2 * time.Minute
+
+// Deps supplies the shared repositories and published AI runtime.
+type Deps struct {
+	Repos   *repo.AllRepos
+	Runtime *ai.Runtime
+	Models  Models
+	Writer  *Writer
+	Barcode config.BarcodeAPIConf
+	Now     func() time.Time
+}
+
+// Runner schedules claims, with collection parallelism enforced at claim time.
+type Runner struct{ d Deps }
+
+// NewRunner constructs a worker pool without starting any goroutines.
+func NewRunner(d Deps) *Runner {
+	if d.Models == nil {
+		d.Models = NewModels(d.Runtime)
+	}
+	if d.Writer == nil {
+		d.Writer = NewWriter(d.Repos)
+	}
+	if d.Now == nil {
+		d.Now = time.Now
+	}
+	return &Runner{d}
+}
+
+// Run polls once per pool, then fills free slots until no batch is eligible.
+func (r *Runner) Run(ctx context.Context) {
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	slots := make(chan struct{}, repo.EnrichMaxParallelism)
+	for ctx.Err() == nil {
+		select {
+		case <-ctx.Done():
+			return
+		case slots <- struct{}{}:
+		}
+		c, ok, err := r.d.Repos.Enrich.ClaimRun(ctx, r.d.Now(), lease)
+		if err != nil || !ok {
+			<-slots
+			if err != nil && ctx.Err() == nil {
+				log.Error().Err(err).Msg("claim enrichment run")
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Second):
+			}
+			continue
+		}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			if err := r.Execute(ctx, c); err != nil && ctx.Err() == nil && !errors.Is(err, repo.ErrLeaseLost) && !errors.Is(err, repo.ErrEnrichAccessRevoked) {
+				log.Error().Err(err).Str("run", c.Run.ID.String()).Msg("execute enrichment run")
+			}
+		})
+	}
+}
+
+// Execute renews a claim until its last fenced write. Expired claims are
+// recovered by the reaper, including interruptions during server shutdown.
+func (r *Runner) Execute(parent context.Context, c repo.EnrichClaim) error {
+	ctx, cancel := context.WithCancelCause(parent)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tick := time.NewTicker(lease / 4)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				if err := r.d.Repos.Enrich.RenewRun(ctx, c.Run.GroupID, c.Run.ID, c.Token, r.d.Now().Add(lease)); err != nil {
+					cancel(err)
+					return
+				}
+			}
+		}
+	}()
+	scope := repo.CableNone
+	if c.Batch.Initiator.CableAccess {
+		scope = repo.CableWrite
+	}
+	err := r.execute(repo.WithCableActor(ctx, c.Batch.CreatedBy, scope), c)
+	cancel(nil)
+	<-done
+	if errors.Is(err, context.Canceled) {
+		return context.Cause(ctx)
+	}
+	if err != nil && parent.Err() == nil {
+		if run, e := r.d.Repos.Enrich.Run(parent, c.Run.GroupID, c.Run.ID); e == nil && run.State == "removed" {
+			return nil
+		}
+	}
+	return err
+}
+
+func stageList(names []string) []Stage {
+	out := make([]Stage, len(names))
+	for i, name := range names {
+		out[i] = Stage(name)
+	}
+	return out
+}
+
+func (r *Runner) execute(ctx context.Context, c repo.EnrichClaim) error {
+	store := r.d.Repos.Enrich
+	gid, id := c.Run.GroupID, c.Run.ID
+	for {
+		run, err := store.Run(ctx, gid, id)
+		if err != nil {
+			return err
+		}
+		if run.EntityID == nil {
+			return nil
+		}
+		if run.State != "running" {
+			return repo.ErrLeaseLost
+		}
+		states := map[Stage]State{}
+		end := "done"
+		for _, s := range run.Stages {
+			states[Stage(s.Stage)] = State(s.State)
+			if State(s.State) == StateRetry {
+				end = "failed"
+			}
+		}
+		if spec.Settled(states) || run.RequeuePending {
+			return store.ReleaseRun(ctx, gid, id, c.Token, end)
+		}
+		settings, err := store.Settings(ctx, gid)
+		if err != nil {
+			return err
+		}
+		var identity *Identity
+		if len(run.Identity) > 0 {
+			if err := json.Unmarshal(run.Identity, &identity); err != nil {
+				return err
+			}
+		}
+		disabled := stageList(settings.DisabledStages)
+		for _, s := range spec.Stages() {
+			if _, ok := Lookup(s); !ok {
+				disabled = append(disabled, s)
+			}
+		}
+		ready, blocked := Next(states, identity, disabled, stageList(c.Batch.Stages))
+		if len(blocked) > 0 {
+			err = store.Apply(ctx, gid, id, c.Token, func(w *repo.EnrichWrite) error {
+				for stage, why := range blocked {
+					state := StateBlocked
+					if why == "stage_off" || why == "not_selected" {
+						state = StateNotApplicable
+					}
+					if err := w.SaveStage(string(stage), repo.EnrichStageUpdate{State: string(state), Reason: why}); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				return err
+			}
+		}
+		if len(ready) == 0 {
+			if len(blocked) > 0 {
+				continue
+			}
+			return errors.New("enrichment graph has no runnable stage")
+		}
+		c.Run = run
+		err = r.dispatch(ctx, c, ready, settings, identity)
+		if reason := PauseReason(err); reason != "" {
+			return store.PauseClaim(ctx, c, reason)
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+type evaluation struct {
+	model  Model
+	def    Definition
+	rc     *RunContext
+	in     Inputs
+	result Result
+	memory *repo.EnrichMemory
+	err    error
+}
+
+// Only this loop applies results to the item. Drain all workers on a failed
+// fence before returning the slot to the pool.
+func (r *Runner) dispatch(ctx context.Context, c repo.EnrichClaim, ready []Stage, settings repo.EnrichSettings, id *Identity) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan evaluation, len(ready))
+	for _, s := range ready {
+		go func() {
+			d, _ := Lookup(s)
+			e := evaluation{def: d}
+			e.err = r.evaluate(ctx, c, &e, settings, id)
+			results <- e
+		}()
+	}
+	var first error
+	for range ready {
+		e := <-results
+		if first != nil {
+			continue
+		}
+		err := e.err
+		if err == nil {
+			switch {
+			case e.memory != nil:
+				err = r.restore(ctx, e)
+			case e.rc.AttemptID == uuid.Nil:
+				err = r.d.Repos.Enrich.SaveStage(ctx, c.Run.GroupID, c.Run.ID, c.Token, string(e.def.Stage), repo.EnrichStageUpdate{State: string(e.result.State), Reason: e.result.Reason})
+			default:
+				_, err = r.d.Writer.Apply(ctx, e.rc, e.def, e.in, e.result)
+			}
+		}
+		if err != nil && !errors.Is(err, ErrStaleInput) {
+			first = err
+			cancel()
+		}
+	}
+	return first
+}
+
+func (r *Runner) restore(ctx context.Context, e evaluation) error {
+	rc, m := e.rc, e.memory
+	return rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(w *repo.EnrichWrite) error {
+		if e.def.Stage == StageIdentify && e.result.Identity != nil {
+			if err := w.SaveIdentity(writerJSON(e.result.Identity)); err != nil {
+				return err
+			}
+		}
+		return w.SaveStage(m.Stage, repo.EnrichStageUpdate{State: m.State, Reason: m.Reason + " (Skipped: unchanged since the last run)", Result: m.Output, Fingerprint: m.Fingerprint, Applied: true})
+	})
+}
+
+func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) (repo.EnrichMemory, error) {
+	rc := &RunContext{Runtime: r.d.Runtime, Caller: c.Batch.Initiator, GroupID: c.Run.GroupID, BatchID: c.Batch.ID, RunID: c.Run.ID, EntityID: *c.Run.EntityID, Token: c.Token, Identity: id, Settings: settings, Repos: r.d.Repos, Retrieved: &Retrieved{}, DryRun: c.Batch.DryRun}
+	rc.Actor = repo.Actor{Kind: repo.ActorEnrichment, Origin: repo.OriginEnrichment, UserID: rc.Caller.UserID, Label: "Enrichment", RunID: rc.RunID}
+	e.rc = rc
+	var empty repo.EnrichMemory
+	// Apply checks both membership and the durable credential under lock.
+	err := rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(*repo.EnrichWrite) error { return nil })
+	if err != nil {
+		return empty, err
+	}
+	item, err := rc.Repos.Entities.GetOneByGroup(ctx, rc.GroupID, rc.EntityID)
+	if err != nil {
+		return empty, err
+	}
+	vehicle, err := rc.Repos.Garage.GetVehicle(ctx, rc.GroupID, rc.EntityID, item, garage.Definitions(), true)
+	if err != nil {
+		return empty, err
+	}
+	var vin, frame string
+	if vehicle.Profile != nil && vehicle.Profile.Identifiers != nil {
+		vin, frame = vehicle.Profile.Identifiers.VIN, vehicle.Profile.Identifiers.FrameNumber
+	}
+	rc.Guard = runGuard(item, vin, frame)
+	mem, err := rc.Repos.Enrich.Memory(ctx, rc.GroupID, rc.EntityID)
+	if err != nil {
+		return empty, err
+	}
+	identify, _ := Lookup(StageIdentify)
+	if identify.Restore != nil {
+		latest, err := rc.Repos.Enrich.Run(ctx, rc.GroupID, rc.RunID)
+		if err != nil {
+			return empty, err
+		}
+		for _, data := range [][]byte{mem[string(StageIdentify)].Secrets, latest.Observations} {
+			if err := identify.Restore(rc, data); err != nil {
+				return empty, err
+			}
+		}
+	}
+	if e.def.Run == nil {
+		rc.Model = e.model
+		rc.Item, err = Project(item, Projection{Stage: e.def.Stage, Model: rc.Model, Caller: rc.Caller, Vehicle: vehicle.Profile != nil, VehicleGuard: NewGuard("", "", vin, frame, nil, nil), Guard: rc.Guard})
+		if err != nil {
+			return empty, err
+		}
+		rc.Research = r.research(rc, e.def.Stage, vin)
+	}
+	e.in, err = e.def.Inputs(ctx, rc)
+	return mem[string(e.def.Stage)], err
+}
+
+func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) error {
+	d := e.def
+	var override string
+	if c.Batch.DryRun {
+		override = c.Batch.Profiles[string(d.Stage)]
+	}
+	escalated, changed := false, false
+	resolve := func(ctx context.Context) (Model, string, error) {
+		return r.d.Models.For(ctx, c.Run.GroupID, c.Batch.CreatedBy, d.Feature, override, escalated)
+	}
+	var last Result
+	for {
+		var profile string
+		var lookupErr error
+		if d.Run == nil {
+			e.model, profile, lookupErr = resolve(ctx)
+		}
+		if escalated && errors.Is(lookupErr, ErrNoModel) {
+			e.result = last
+			return nil
+		}
+		mem, err := r.prepare(ctx, c, e, settings, id)
+		if err != nil {
+			return e.failure(ctx, err)
+		}
+		rc := e.rc
+		if lookupErr != nil {
+			switch {
+			case errors.Is(lookupErr, errStageOff):
+				e.result = Result{State: StateNotApplicable, Reason: "stage_off"}
+			case errors.Is(lookupErr, ErrNoModel):
+				e.result = Result{State: StateNotApplicable, Reason: "No model is assigned to this stage"}
+			default:
+				return e.failure(ctx, lookupErr)
+			}
+			return nil
+		}
+		if !escalated && !changed && !c.Batch.Force {
+			skip, err := e.recall(mem, id, settings)
+			if err != nil || skip {
+				return err
+			}
+		}
+		rc.BindingChanged = changed
+		rc.ResolveModel = func(ctx context.Context) (Model, error) { m, _, err := resolve(ctx); return m, err }
+		rc.AttemptID, err = rc.Repos.Enrich.StartAttempt(ctx, rc.GroupID, rc.RunID, rc.Token, string(d.Stage), profile, escalated, r.d.Now())
+		if err != nil {
+			return err
+		}
+		rc.Actor.AttemptID = rc.AttemptID
+		attemptCtx := repo.WithActor(ctx, rc.Actor)
+		usage := Usage{CostKnown: true}
+		if d.Run != nil {
+			e.result, err = d.Run(attemptCtx, rc)
+		} else {
+			e.result, _, usage, err = RunStage(attemptCtx, rc.Model, d, rc, e.in)
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		conflict := errors.Is(err, ai.ErrConflict)
+		if err != nil {
+			if conflict {
+				e.result = retry("The model assignment changed")
+			} else if failure := e.failure(ctx, err); failure != nil {
+				return failure
+			}
+		}
+		f := repo.EnrichAttemptFinish{State: string(e.result.State), Reason: e.result.Reason, Turns: usage.Turns, Input: usage.Input, Output: usage.Output, CostMicros: usage.CostMicros, CostKnown: usage.CostKnown}
+		if err := rc.Repos.Enrich.FinishAttempt(ctx, rc.GroupID, rc.RunID, rc.Token, rc.AttemptID, f, r.d.Now()); err != nil {
+			return err
+		}
+		if conflict && !changed {
+			changed = true
+			continue
+		}
+		if e.result.State != StateUnresolved || escalated || d.Run != nil {
+			return nil
+		}
+		last = e.result
+		changed = rc.BindingChanged
+		escalated = true
+	}
+}
+
+func (e *evaluation) failure(ctx context.Context, err error) error {
+	if PauseReason(err) != "" || errors.Is(err, repo.ErrLeaseLost) || errors.Is(err, repo.ErrEnrichAccessRevoked) || ctx.Err() != nil {
+		return err
+	}
+	result, other := stageFailure(ctx, err)
+	if other != nil || e.rc.Guard.Check(result.Reason) != nil {
+		result = retry("The stage could not be completed")
+	}
+	e.result = result
+	return nil
+}
+
+func (e *evaluation) recall(mem repo.EnrichMemory, id *Identity, settings repo.EnrichSettings) (bool, error) {
+	d := e.def
+	if d.Run == nil && len(mem.Output) > 0 {
+		var previous Result
+		if err := json.Unmarshal(mem.Output, &previous); err != nil {
+			return false, err
+		}
+		key := id
+		if d.Stage == StageIdentify {
+			key = previous.Identity
+		}
+		fp := Fingerprint(d.Stage, e.in, key, settings.Conventions)
+		skip := SkipByMemory(mem, fp, false)
+		if d.Skip != nil {
+			skip = d.Skip(mem, e.in, fp, false)
+		}
+		if skip {
+			e.memory = &mem
+			e.result = previous
+			return true, nil
+		}
+	}
+	return false, nil
+}

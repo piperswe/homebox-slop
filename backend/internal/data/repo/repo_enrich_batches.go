@@ -437,7 +437,10 @@ func finishBatchTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID) error {
 
 // SetBatchState pauses or resumes an active batch.
 func (r *EnrichRepository) SetBatchState(ctx context.Context, gid, id uuid.UUID, to, reason string) error {
-	if to != batchPaused && to != batchRunning {
+	if to == batchPaused {
+		return r.pause(ctx, gid, id, nil, reason)
+	}
+	if to != batchRunning {
 		return enrichInvalid("invalid batch transition")
 	}
 	n, err := r.db.EnrichBatch.Update().

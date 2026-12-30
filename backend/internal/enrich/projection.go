@@ -93,14 +93,16 @@ func Project(item repo.EntityOut, p Projection) (Inputs, error) {
 	return in, err
 }
 
-func itemGuard(item repo.EntityOut) Guard {
+func itemGuard(item repo.EntityOut) Guard { return runGuard(item, "", "") }
+
+func runGuard(item repo.EntityOut, vin, frame string) Guard {
 	var secrets []string
 	for _, f := range item.Fields {
 		if privateField.MatchString(f.Name) || vehicleField.MatchString(f.Name) {
 			secrets = append(secrets, f.PrintableValue())
 		}
 	}
-	return NewGuard(item.SerialNumber, item.AssetID.String(), "", "", secrets, nil)
+	return NewGuard(item.SerialNumber, item.AssetID.String(), vin, frame, secrets, nil)
 }
 
 func (p Projection) addCollections(fields map[string]any, item repo.EntityOut, safe func(string) bool) {

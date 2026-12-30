@@ -413,3 +413,45 @@ func (r *EnrichRepository) reapRun(ctx context.Context, tx *ent.Tx, row *ent.Enr
 	}
 	return tx.EnrichRun.UpdateOne(row).SetState(runQueued).ClearLeaseUntil().ClearClaimToken().Exec(ctx)
 }
+
+// PauseClaim atomically fences a worker-initiated pause and interrupts all
+// active claims. A resume can never revive one of the interrupted tokens.
+func (r *EnrichRepository) PauseClaim(ctx context.Context, c EnrichClaim, reason string) error {
+	return r.pause(ctx, c.Batch.GroupID, c.Batch.ID, &c, reason)
+}
+
+func (r *EnrichRepository) pause(ctx context.Context, gid, id uuid.UUID, c *EnrichClaim, reason string) error {
+	return r.transact(ctx, func(tx *ent.Tx) error {
+		if tx.Client().Dialect() == dialect.Postgres {
+			if err := tx.Exec(ctx, "SELECT id FROM enrich_runs WHERE group_id=$1 AND batch_id=$2 ORDER BY id FOR UPDATE", gid, id); err != nil {
+				return err
+			}
+		}
+		if c != nil {
+			row, err := checkLease(ctx, tx, gid, c.Run.ID, c.Token)
+			if err != nil {
+				return err
+			}
+			if row.BatchID != id {
+				return ErrLeaseLost
+			}
+		}
+		n, err := tx.EnrichBatch.Update().Where(enrichbatch.GroupID(gid), enrichbatch.ID(id), enrichbatch.StateIn(batchRunning, batchPaused)).SetState(batchPaused).SetPauseReason(reason).Save(ctx)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return enrichInvalid("batch is not active")
+		}
+		runs, err := tx.EnrichRun.Query().Where(enrichrun.BatchID(id), enrichrun.State(batchRunning)).All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, row := range runs {
+			if err := r.reapRun(ctx, tx, row, time.Now()); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

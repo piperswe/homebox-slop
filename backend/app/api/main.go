@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/stages"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
@@ -302,6 +304,11 @@ func run(cfg *config.Config) error {
 	app.mountRoutes(router, chain, app.repos)
 
 	runner := graceful.NewRunner(graceful.WithTimeout(shutdownBudget))
+
+	enrich.RegisterTools()
+	stages.RegisterAll()
+	worker := enrich.NewRunner(enrich.Deps{Repos: app.repos, Runtime: managed, Barcode: cfg.Barcode})
+	runner.AddFunc("enrichment", func(ctx context.Context) error { worker.Run(ctx); return nil })
 
 	// Add OpenTelemetry shutdown
 	if otelProvider.IsEnabled() {
