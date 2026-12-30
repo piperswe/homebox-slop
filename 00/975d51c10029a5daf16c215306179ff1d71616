@@ -1,0 +1,19 @@
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_1672d6d2f39feb::t_931e5d90d61d29 251-252,285-286,326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00975d51c10029a5daf16c215306179ff1d71616",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
