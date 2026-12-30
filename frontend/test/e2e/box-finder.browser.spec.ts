@@ -363,7 +363,7 @@ test("shows an error instead of hanging when the local WASM binary cannot load",
   const { locationId } = await inventory(page, headers);
 
   await page.goto(`/box-finder?location=${locationId}`);
-  await expect(page.getByRole("alert")).toContainText("An error occurred while scanning", { timeout: 15_000 });
+  await expect(page.getByRole("alert")).toContainText("The barcode reader stopped working", { timeout: 15_000 });
 });
 
 test("an item's actual location wins over legacy Box Code fields", async ({ page }) => {

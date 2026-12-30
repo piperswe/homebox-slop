@@ -2,6 +2,7 @@ import { onScopeDispose, ref, shallowRef, watch, type Ref } from "vue";
 import { useDocumentVisibility } from "@vueuse/core";
 import { setTorch as applyTorch, torchSupported } from "../lib/camera/torch";
 import { acquireBarcodeDecoder, BarcodeDecoderFatalError, type BarcodeDecoder } from "../lib/scan/decoder";
+import { cameraProblem } from "../lib/camera/problem";
 import { acquireStream } from "../lib/camera/stream";
 import type { ScanFrame } from "../lib/scan/result";
 
@@ -83,7 +84,7 @@ export function useBoxCamera(
         if (e instanceof BarcodeDecoderFatalError) {
           console.error("[box-finder] barcode decoder failed", e);
           release();
-          error.value = "scanner.error";
+          error.value = cameraProblem(e, false);
           return;
         }
         console.debug("[box-finder] frame skipped", e);
@@ -97,11 +98,7 @@ export function useBoxCamera(
     console.error("[box-finder] camera failed", errorValue);
     release();
     deviceId = null;
-    const name = (errorValue as { name?: string })?.name;
-    error.value =
-      permissionStage && (name === "NotAllowedError" || name === "SecurityError")
-        ? "scanner.permission_denied"
-        : "scanner.error";
+    error.value = cameraProblem(errorValue, permissionStage);
   }
 
   async function open(video: HTMLVideoElement, mine: number) {

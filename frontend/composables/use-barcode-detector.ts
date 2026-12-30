@@ -11,6 +11,7 @@ import {
 } from "~~/lib/scan/decoder";
 import type { ScanFrame } from "~~/lib/scan/result";
 import { setTorch, torchSupported } from "~~/lib/camera/torch";
+import { cameraProblem } from "~~/lib/camera/problem";
 import { acquireStream } from "~~/lib/camera/stream";
 
 export interface EntityData {
@@ -517,12 +518,9 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
     } catch (err: unknown) {
       if (sessionId !== mySession) return;
       console.error("[AR] startCamera error:", err);
+      const asking = !stream;
       teardown();
-      if (err instanceof Error && err.name === "NotAllowedError") {
-        error.value = "scanner.permission_denied";
-      } else {
-        error.value = "scanner.error";
-      }
+      error.value = cameraProblem(err, asking);
     }
   }
 
@@ -573,12 +571,13 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
       await decoder?.ready();
       if (sessionId !== mySession) return;
       startDetection(mySession);
-    } catch {
+    } catch (err: unknown) {
       if (sessionId !== mySession) return;
+      const asking = !stream;
       // A failed play() occurs after acquisition; release that camera and
       // its decoder before offering Retry, just as on initial startup.
       teardown();
-      error.value = "scanner.error";
+      error.value = cameraProblem(err, asking);
     }
   }
 
@@ -642,7 +641,7 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
           if (err instanceof BarcodeDecoderFatalError) {
             console.error("[AR] Fatal barcode decoder error:", err);
             teardown();
-            error.value = "scanner.error";
+            error.value = cameraProblem(err, false);
           } else {
             console.debug("[AR] Frame skipped:", err);
           }

@@ -14,7 +14,10 @@
           role="alert"
         >
           <MdiAlertCircleOutline class="shrink-0 text-destructive" aria-hidden="true" />
-          <span class="text-sm font-medium">{{ errorMessage }}</span>
+          <span class="min-w-0 grow text-sm font-medium">{{ errorMessage }}</span>
+          <Button v-if="cameraFailed" variant="outline" size="sm" class="shrink-0" @click="retryCamera">
+            {{ t("scanner.retry") }}
+          </Button>
         </div>
         <div v-if="bulkActive" class="mb-4 space-y-3">
           <template v-if="bulkMoving && bulkDestination">
@@ -164,6 +167,7 @@
   import { isProductFormat, scanDestination, parseAssetId } from "@/lib/scan/classify";
   import { parseScanResult } from "@/composables/utils";
   import type { ScanFrame } from "@/lib/scan/result";
+  import { cameraProblem, CameraPlaybackError } from "@/lib/camera/problem";
   import { setTorch, torchSupported, videoTrack } from "@/lib/camera/torch";
   import { scannerCamera } from "@/lib/camera/handoff";
   import { createScanSession } from "@/lib/camera/scan-session";
@@ -254,9 +258,14 @@
   let permissionGeneration = 0;
   const LAST_USED_DEVICE_ID_KEY = "homebox:lastUsedDeviceId";
 
-  const handleError = (error: unknown) => {
+  // Whether opening the camera again can help, so there is a button for it.
+  const cameraFailed = ref(false);
+
+  /** `asking` is true while the browser is asked whether the page may use a camera. */
+  const handleError = (error: unknown, asking = false) => {
     console.error("Scanner error:", error);
-    errorMessage.value = t("scanner.error");
+    errorMessage.value = t(cameraProblem(error, asking));
+    cameraFailed.value = true;
   };
 
   onMounted(() => {
@@ -368,6 +377,7 @@
     const generation = ++permissionGeneration;
     const isCurrent = () => open.value && permissionGeneration === generation;
     errorMessage.value = null;
+    cameraFailed.value = false;
     await scannerCamera.enter();
     if (!isCurrent()) return;
     if (!(navigator && navigator.mediaDevices && "enumerateDevices" in navigator.mediaDevices)) {
@@ -390,11 +400,8 @@
         if (!isCurrent()) return;
       } catch (err: unknown) {
         if (!isCurrent()) return;
-        if (err instanceof Error && err.name === "NotAllowedError") {
-          errorMessage.value = t("scanner.permission_denied");
-          return;
-        }
-        throw err;
+        handleError(err, true);
+        return;
       }
 
       const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
@@ -421,11 +428,24 @@
         }
       } else {
         errorMessage.value = t("scanner.no_sources");
+        cameraFailed.value = true;
       }
     } catch (err) {
       if (isCurrent()) handleError(err);
     }
   };
+
+  /** Asks for the camera again, and looks again which ones there are. */
+  async function retryCamera() {
+    dropLookup();
+    await scan.stop();
+    scanFrame.value = null;
+    resetTorch();
+    selectedSource.value = null;
+    // The next choice must be seen as a change, also when it is the same camera.
+    await nextTick();
+    if (open.value) await startScanner();
+  }
 
   const stopScanner = () => {
     permissionGeneration++;
@@ -462,6 +482,10 @@
     scan.stop();
     scanFrame.value = null;
     resetTorch();
+    if (cameraFailed.value) {
+      errorMessage.value = null;
+      cameraFailed.value = false;
+    }
 
     try {
       localStorage.setItem(LAST_USED_DEVICE_ID_KEY, newSource);
@@ -495,7 +519,9 @@
           if (!next) return;
           loading.value = true;
           handleScan(next.rawValue, next.format).catch(error => {
-            handleError(error);
+            // The camera is fine: it was the way to what the code stands for.
+            console.error("Scanner error:", error);
+            errorMessage.value = t("scanner.lookup_failed");
             loading.value = false;
           });
         },
@@ -508,7 +534,8 @@
       // The stream is attached and playing now, unless the camera changed meanwhile.
       if (started) torchAvailable.value = torchSupported(videoTrack(video.value));
     } catch (err) {
-      handleError(err);
+      // Some browsers ask again for the camera that was chosen.
+      handleError(err, !(err instanceof CameraPlaybackError));
     }
   });
 

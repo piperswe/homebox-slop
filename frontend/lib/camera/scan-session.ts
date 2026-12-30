@@ -6,6 +6,7 @@
  */
 import { acquireBarcodeDecoder, BarcodeDecoderFatalError, type BarcodeDecoder } from "../scan/decoder";
 import type { ScanFrame } from "../scan/result";
+import { CameraPlaybackError } from "./problem";
 import { acquireStream } from "./stream";
 
 const DEFAULT_INTERVAL = 100;
@@ -130,7 +131,11 @@ export function createScanSession(
       video.playsInline = true;
       video.setAttribute?.("playsinline", "true");
       video.srcObject = acquired;
-      await video.play();
+      try {
+        await video.play();
+      } catch (error) {
+        throw new CameraPlaybackError(error);
+      }
 
       if (!isCurrent()) {
         acquired.getTracks().forEach(t => t.stop());
