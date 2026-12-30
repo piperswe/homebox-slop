@@ -59,6 +59,7 @@ import { maintenanceQuery, type MaintenanceFilters } from "./maintenance.ts";
 import type { Requests } from "~~/lib/requests";
 
 export type ItemsQuery = {
+  allPagesValue?: boolean;
   orderBy?: string;
   orderDirection?: string;
   includeArchived?: boolean;

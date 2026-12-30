@@ -79,7 +79,8 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Param		nameBefore				query		string		false	"only entities whose lower-cased name sorts before this value"
 //	@Param		onlyArchived			query		bool		false	"only archived entities"
 //	@Param		productBarcode			query		[]string	false	"exact product barcodes; matches entities holding any of them"	collectionFormat(multi)
-//	@Param		orderBy					query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
+//	@Param		allPagesValue			query		bool		false	"Compute totalPrice and totalPriceKnown over all matching pages"
+//	@Param		orderBy					query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, knownPurchasePrice, estimatedMarketValue, location, quantity, insured, archived"
 //	@Param		orderDirection			query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
 //
 //	@Param		attachmentQuery			query		string		false	"Search attachment title, filename or description"
@@ -266,6 +267,13 @@ func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc 
 		_, totalSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesGetAll.totalPrice",
 			attribute.Int("items.count", len(items.Items)))
 		totalPrice, known := repo.OwnedValue(items.Items)
+		if r.URL.Query().Get("allPagesValue") == "true" && items.Total > len(items.Items) {
+			totalPrice, known, err = ctrl.repo.Entities.MatchingValue(ctx, ctx.GID, query)
+			if err != nil {
+				totalSpan.End()
+				return validate.NewRequestError(err, http.StatusInternalServerError)
+			}
+		}
 		totalSpan.SetAttributes(attribute.Float64("total_price", totalPrice))
 		totalSpan.End()
 

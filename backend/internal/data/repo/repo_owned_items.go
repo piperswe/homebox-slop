@@ -128,6 +128,24 @@ func OwnedValue(items []EntitySummary) (total float64, known bool) {
 	return sum.Float(), sum.known() != nil
 }
 
+// MatchingValue applies OwnedValue to the entire filtered listing without
+// hydrating summaries, edges or attachments. Archived rows follow the filter.
+func (r *EntityRepository) MatchingValue(ctx context.Context, gid uuid.UUID, q EntityQuery) (float64, bool, error) {
+	matches, err := r.matchingEntities(ctx, gid, q)
+	if err != nil {
+		return 0, false, err
+	}
+	rows, err := matches.query.Where(
+		entity.Not(vehicleDispositionPredicate()),
+		entity.Not(entity.HasEntityTypeWith(entitytype.IsLocation(true))),
+	).Select(entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue, entity.FieldGaragePurchasePriceKnown).All(ctx)
+	if err != nil {
+		return 0, false, err
+	}
+	sum := sumValues(rows)
+	return sum.Float(), sum.known() != nil, nil
+}
+
 // ownedItemValues loads the columns entityValue needs, and the name.
 func ownedItemValues(ctx context.Context, db *ent.EntityClient, gid uuid.UUID, where ...predicate.Entity) ([]*ent.Entity, error) {
 	return db.Query().

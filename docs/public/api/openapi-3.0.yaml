@@ -722,9 +722,14 @@ paths:
             type: array
             items:
               type: string
+        - description: Compute totalPrice and totalPriceKnown over all matching pages
+          name: allPagesValue
+          in: query
+          schema:
+            type: boolean
         - description: "field to order by; valid values: relevance, name, createdAt,
-            updatedAt, assetId, purchasePrice, estimatedMarketValue, location,
-            quantity, insured, archived"
+            updatedAt, assetId, purchasePrice, knownPurchasePrice,
+            estimatedMarketValue, location, quantity, insured, archived"
           name: orderBy
           in: query
           schema:
