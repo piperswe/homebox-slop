@@ -1,0 +1,109 @@
+frontend/composables/use-query-state.ts
+  s_1672d6d2f39feb::t_6e0623698c82f5 42-50
+  s_1672d6d2f39feb::t_ac337befbead6f 105,107-111
+docs/public/api/openapi-3.0.json
+  s_1672d6d2f39feb::t_deac6b4a7e916a 31554-31557
+backend/app/api/static/docs/swagger.yaml
+  s_1672d6d2f39feb::t_deac6b4a7e916a 8729-8732
+frontend/lib/overview/warranty.test.ts
+  s_1672d6d2f39feb::t_a4920bf0600c64 94-99
+frontend/components/LabelTemplate/Editor/Canvas.vue
+  s_1672d6d2f39feb::t_6e0623698c82f5 316-317,320
+docs/public/api/swagger-2.0.yaml
+  s_1672d6d2f39feb::t_deac6b4a7e916a 8729-8732
+frontend/components/LabelTemplate/Print/Queue.vue
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 10,42-43
+  s_1672d6d2f39feb::t_6e0623698c82f5 151-152
+frontend/components/LabelTemplate/Print/Items.vue
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 30,168-169,214-220,239-242,247-250,254-259,264,319-321,337,346,350,362-364,379-381,613,646-651,677,681,683-684,703-705
+  s_1672d6d2f39feb::t_deac6b4a7e916a 251-253
+backend/app/api/static/docs/docs.go
+  s_1672d6d2f39feb::t_deac6b4a7e916a 29619-29622
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_1672d6d2f39feb::t_deac6b4a7e916a 399-410,590-616,649,651-659,672,681-684,689-691
+  s_1672d6d2f39feb::t_1da0dc4cf4a0ef 617
+  s_1672d6d2f39feb::t_058415401903c7 618-619
+frontend/pages/value.vue
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 126-127
+backend/app/api/static/docs/swagger.json
+  s_1672d6d2f39feb::t_deac6b4a7e916a 29616-29619
+frontend/components/LabelTemplate/Editor/LabelSettings.vue
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 182-187
+frontend/lib/overview/dates.ts
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 23-36
+backend/app/api/static/docs/openapi-3.json
+  s_1672d6d2f39feb::t_deac6b4a7e916a 31554-31557
+backend/internal/core/services/service_garage_ownership_test.go
+  s_1672d6d2f39feb::t_deac6b4a7e916a 371-373
+frontend/lib/overview/midnight.test.ts
+  s_1672d6d2f39feb::t_deac6b4a7e916a 31-44
+frontend/lib/value/chart.test.ts
+  s_1672d6d2f39feb::t_deac6b4a7e916a 53-61
+frontend/composables/use-scroll-return.ts
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 19,22-25,29,80
+  s_1672d6d2f39feb::t_a739c16676f0d2 67-69,71-74
+  s_1672d6d2f39feb::t_1ca70cad892963 2-10,12-15,20-21,26,28,63
+  s_1672d6d2f39feb::t_ac337befbead6f 16-18,27,30-62,64-66,70,75-79
+  s_1672d6d2f39feb::t_b9263f134b860a 1,11
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 221-225
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 266,336,344,348
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_3a3db9a43ee2aa 1324
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 4262,4719
+frontend/lib/overview/dates.test.ts
+  s_1672d6d2f39feb::t_deac6b4a7e916a 2,8-18
+  s_1672d6d2f39feb::t_b12ef6cf52bc81 19
+frontend/pages/warranties.vue
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 35
+frontend/components/Maintenance/EditModal.vue
+  s_1672d6d2f39feb::t_6e0623698c82f5 33-34,93-99,152-154,191-192
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 84-88,239,275-279
+frontend/test/e2e/overviews.browser.spec.ts
+  s_1672d6d2f39feb::t_deac6b4a7e916a 164-198,246,271,302-304,318-343,463,465-468,528,538-549,555-558,560-562,564-565,568,596-609
+  s_1672d6d2f39feb::t_a4920bf0600c64 527
+  s_1672d6d2f39feb::t_b9263f134b860a 566-567,569-585,587,589
+  s_1672d6d2f39feb::t_ac337befbead6f 586,588
+  s_1672d6d2f39feb::t_948054304582c5 610-611
+backend/app/api/static/docs/openapi-3.yaml
+  s_1672d6d2f39feb::t_deac6b4a7e916a 20277-20280
+frontend/test/e2e/label-print.browser.spec.ts
+  s_1672d6d2f39feb::t_deac6b4a7e916a 153-243,250,252-271,281-282,284,292,366,368,371,376-385,387,396-406,429-450
+  s_1672d6d2f39feb::t_a4920bf0600c64 244-249,251
+  s_1672d6d2f39feb::t_1da0dc4cf4a0ef 367
+backend/internal/data/repo/repo_coverage.go
+  s_1672d6d2f39feb::t_6e0623698c82f5 113-115,135
+frontend/composables/use-coverage.ts
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 6,103-106,108-109
+frontend/pages/insurance.vue
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 33
+docs/public/api/openapi-3.0.yaml
+  s_1672d6d2f39feb::t_deac6b4a7e916a 20277-20280
+frontend/lib/value/chart.ts
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 36-40,57-61
+docs/public/api/swagger-2.0.json
+  s_1672d6d2f39feb::t_deac6b4a7e916a 29616-29619
+frontend/lib/overview/midnight.ts
+  s_1672d6d2f39feb::t_f8e6ee8f32fbd8 1,3,8,11-17,19
+frontend/components/LabelTemplate/Print/AssetRange.vue
+  s_1672d6d2f39feb::t_deac6b4a7e916a 195-197
+  s_1672d6d2f39feb::t_6e0623698c82f5 39-43,46,52,108-110,113-114,133,137-139,145,148,152,154,191-194
+frontend/lib/label-printing.ts
+  s_1672d6d2f39feb::t_e4f0f2dd59a659 41-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e005a09946ef1641ffa4308e8a9668b6b5d6cd59",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
