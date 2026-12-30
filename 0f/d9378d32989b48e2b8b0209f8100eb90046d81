@@ -1,0 +1,21 @@
+frontend/components/Item/ImageDialog.vue
+  s_bc6b427b837670::t_e84823d4daacbc 91-97,105,153
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_bc6b427b837670::t_2375a5da1f4e81 535
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0fd9378d32989b48e2b8b0209f8100eb90046d81",
+  "prompts": {},
+  "sessions": {
+    "s_bc6b427b837670": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4f3-58cf-77c3-b3be-5770adf6b75f",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
