@@ -187,6 +187,7 @@ func (r *ItemHistoryRepository) ListVisible(ctx context.Context, gid, entityID u
 		change := mapItemChange(row)
 		if maskSerial && change.Kind == HistoryFieldKind && change.Field == HistoryFieldSerialNumber {
 			change.Old, change.New, change.Masked = json.RawMessage("null"), json.RawMessage("null"), true
+			change.Source = nil
 		}
 		page.Changes = append(page.Changes, change)
 	}

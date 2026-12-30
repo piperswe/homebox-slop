@@ -1,0 +1,104 @@
+package enrich
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+)
+
+// UndoSkip identifies a field that is no longer owned by the run.
+type UndoSkip struct{ Field, Reason string }
+
+// UndoReport lists the effects of undoing one run.
+type UndoReport struct {
+	Restored []string   `json:"restored"`
+	Removed  int        `json:"removedAttachments"`
+	Skipped  []UndoSkip `json:"skipped"`
+}
+
+type undoKey struct {
+	kind, field string
+	ref         uuid.UUID
+}
+type undoGroup struct{ first, last repo.ItemChange }
+
+func undoGroups(rows []repo.ItemChange) []undoGroup {
+	var groups []undoGroup
+	indices := map[undoKey]int{}
+	for _, row := range rows {
+		if row.Actor.Kind != repo.ActorEnrichment || row.Imported {
+			continue
+		}
+		k := undoKey{kind: row.Kind, field: row.Field}
+		if row.RefID != nil {
+			k.ref = *row.RefID
+		}
+		if i, ok := indices[k]; ok {
+			groups[i].last = row
+			continue
+		}
+		indices[k] = len(groups)
+		groups = append(groups, undoGroup{row, row})
+	}
+	return groups
+}
+
+// Undo restores each unchanged field to its earliest pre-run value. Member
+// answers and later edits remain authoritative even after a round trip.
+func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoReport, error) {
+	var report UndoReport
+	err := w.store.ApplyUser(memberContext(ctx, uid), gid, runID, func(tx *repo.EnrichWrite) error {
+		item, err := tx.Item()
+		if err != nil {
+			return err
+		}
+		rows, err := tx.History()
+		if err != nil {
+			return err
+		}
+		groups := undoGroups(rows)
+		for i := len(groups) - 1; i >= 0; i-- {
+			g := groups[i]
+			h := g.last
+			c := Change{Field: repo.ChangeField(h.Kind, h.Field), Value: writerJSON(historyText(g.first, g.first.Old))}
+			if h.RefID != nil {
+				c.Ref = *h.RefID
+			}
+			latest, ok, err := tx.NewestChange(c.Field, c.Ref)
+			if err != nil {
+				return err
+			}
+			current := currentText(item, c)
+			if !ok || latest.ID != h.ID || current != historyText(h, h.New) {
+				report.Skipped = append(report.Skipped, UndoSkip{c.Field, "Edited since the run"})
+				continue
+			}
+			if current == asText(c.Value) {
+				continue
+			}
+			tx.HistoryBasis("enrich_undo", h.Source)
+			if err := setValue(tx, item, c, true); err != nil {
+				return err
+			}
+			report.Restored = append(report.Restored, c.Field)
+			stage := StageRecord
+			switch c.Field {
+			case repo.HistoryFieldMarketValue:
+				stage = StageValue
+			case repo.HistoryFieldPurchasePrice:
+				stage = StagePurchase
+			case brandField, modelField, serial, barcode:
+				stage = StageIdentify
+			}
+			if err := tx.Forget(string(stage)); err != nil {
+				return err
+			}
+		}
+		return tx.ForgetRun()
+	})
+	if err != nil {
+		return UndoReport{}, err
+	}
+	return report, nil
+}

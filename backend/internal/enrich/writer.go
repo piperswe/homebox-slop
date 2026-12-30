@@ -1,0 +1,275 @@
+package enrich
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
+)
+
+// ErrStaleInput means the transaction queued a fresh evaluation. The worker
+// should reload inputs, without recording this discarded attempt as a failure.
+var ErrStaleInput = errors.New("stage inputs changed, stage queued again")
+
+// Writer commits a classified result, questions and history atomically.
+type Writer struct{ store *repo.EnrichRepository }
+
+// NewWriter binds the writer to the collection repositories.
+func NewWriter(repos *repo.AllRepos) *Writer { return &Writer{store: repos.Enrich} }
+
+type stageWrite struct {
+	tx       *repo.EnrichWrite
+	rc       *RunContext
+	def      Definition
+	in       Inputs
+	item     repo.EntityOut
+	decision Decision
+	retired  []string
+	stale    bool
+	seen     map[string]bool
+	move     *sectionMove
+}
+
+func classified(c Change, why string) spec.DecisionChange {
+	return spec.DecisionChange{Change: c, Reason: why}
+}
+
+// Apply commits one attempt. The transaction rechecks authorization and lease
+// after all writes and publishes inventory events only on a successful commit.
+func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in Inputs, res Result) (Decision, error) {
+	actor := rc.Actor
+	actor.AttemptID = rc.AttemptID
+	s := stageWrite{rc: rc, def: def, in: in, decision: Decision{Simulated: rc.DryRun}, seen: map[string]bool{}}
+	queued := false
+	err := w.store.Apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+		s.tx = tx
+		run, err := tx.Run()
+		if err != nil {
+			return err
+		}
+		if run.EntityID == nil || *run.EntityID != rc.EntityID {
+			return repo.ErrLeaseLost
+		}
+		settings, err := tx.Settings()
+		if err != nil {
+			return err
+		}
+		s.retired = slices.Concat(settings.RetiredFields, rc.Settings.RetiredFields)
+		s.item, err = tx.Item()
+		if err != nil {
+			return err
+		}
+		if res.State == "" {
+			res.State = StateVerified
+		}
+		if res.State == StateRetry || res.State == StateNotApplicable {
+			return s.finish(run, res)
+		}
+		if s.inputChanged(res) {
+			if !retried(run, def.Stage) {
+				queued = true
+				return tx.SaveStage(string(def.Stage), repo.EnrichStageUpdate{State: string(StateQueued), Reason: "inputs_changed", Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision)})
+			}
+			s.stale = true
+		}
+		if err := s.process(res); err != nil {
+			return err
+		}
+		return s.finish(run, res)
+	})
+	if err != nil {
+		return Decision{}, err
+	}
+	if queued {
+		return Decision{}, ErrStaleInput
+	}
+	return s.decision, nil
+}
+
+func retried(run repo.EnrichRun, stage Stage) bool {
+	for _, row := range run.Stages {
+		if row.Stage == string(stage) {
+			var marker struct{ InputRetry bool }
+			return json.Unmarshal(row.Result, &marker) == nil && marker.InputRetry
+		}
+	}
+	return false
+}
+
+func (s *stageWrite) inputChanged(res Result) bool {
+	if s.item.UpdatedAt.Equal(s.in.Revision) {
+		return false
+	}
+	written := map[string]bool{}
+	for _, c := range res.Changes {
+		written[fieldKey(c)] = true
+	}
+	for _, a := range res.Asks {
+		if a.Change != nil {
+			written[fieldKey(*a.Change)] = true
+		}
+	}
+	for k, v := range s.in.Values {
+		if written[k] {
+			continue
+		}
+		if now := snapshotValue(s.item, k); now != nil && !bytes.Equal(v, now) || now == nil && strings.HasPrefix(k, customPrefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *stageWrite) process(r Result) error {
+	for range r.Files {
+		s.decision.Files = append(s.decision.Files, FileProposal{Blocker: "File proposals are not handled yet."})
+	}
+	if s.def.Stage == StageRecord && r.State == StateVerified && slices.Contains(s.def.Owns, aiText) && !slices.Contains(s.retired, aiText) {
+		s.move = planMove(asText(s.in.Values[descriptionField]), s.item.AIDescription)
+	}
+	for _, c := range r.Changes {
+		if c.Field == tagField && c.Ref == uuid.Nil {
+			var ids []uuid.UUID
+			if json.Unmarshal(c.Value, &ids) == nil && len(ids) > 0 {
+				for _, id := range ids {
+					v := c
+					v.Value = writerJSON(id)
+					v.Ref = id
+					if err := s.classify(v, nil, false); err != nil {
+						return err
+					}
+				}
+				continue
+			}
+		}
+		if err := s.classify(c, nil, false); err != nil {
+			return err
+		}
+	}
+	for _, a := range r.Asks {
+		if err := s.suggestion(a); err != nil {
+			return err
+		}
+	}
+	if s.move != nil && !s.seen[aiText] {
+		return s.moveSection(proposal{Change: Change{Field: aiText, Source: Evidence{Kind: heldItem, Field: descriptionField}}}, false)
+	}
+	return nil
+}
+
+func (s *stageWrite) classify(c Change, extra []Evidence, ask bool) error {
+	p := proposal{Change: c}
+	evidence, why, err := s.validate(&p, extra)
+	if err != nil {
+		return err
+	}
+	if why != "" {
+		s.reject(c, why)
+		return nil
+	}
+	c = p.Change
+	key := subject(c)
+	if s.seen[key] {
+		s.reject(c, "duplicate proposal")
+		return nil
+	}
+	s.seen[key] = true
+	old := currentText(s.item, c)
+	if c.Field == aiText && s.move != nil {
+		return s.moveSection(p, ask)
+	}
+	if c.Field == tagField && old != "" || c.Field != tagField && strings.TrimSpace(old) == strings.TrimSpace(changeText(c)) {
+		s.decision.Agreed = append(s.decision.Agreed, classified(c, "unchanged"))
+		return nil
+	}
+	key = fieldKey(c)
+	stale := s.stale || p.staleEvidence(s.item)
+	if before, ok := s.in.Values[key]; ok {
+		stale = stale || !bytes.Equal(before, snapshotValue(s.item, key))
+	} else if !s.in.Revision.Equal(s.item.UpdatedAt) {
+		stale = true
+	}
+	kind := spec.QuestionOverwrite
+	switch {
+	case c.Field == "name":
+		kind = spec.QuestionRename
+		ask = true
+	case stale || c.Field == serial && !p.Image:
+		ask = true
+	case old != "" && !ask:
+		own, err := ownsCurrent(s.tx, c, old)
+		if err != nil {
+			return err
+		}
+		ask = !own
+	}
+	if ask {
+		return s.ask(kind, subject(c), writerJSON(old), p, evidence)
+	}
+	s.decision.Applied = append(s.decision.Applied, classified(c, ""))
+	if s.rc.DryRun {
+		return nil
+	}
+	s.tx.HistoryBasis(string(c.Basis), writerJSON(c.Source))
+	return setValue(s.tx, s.item, c, false)
+}
+
+func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
+	out := safeResult(s.rc.Guard, res)
+	if len(s.decision.Asked) > 0 {
+		out.State = StateWaiting
+	}
+	stage := string(s.def.Stage)
+	in := s.in
+	in.Values = maps.Clone(in.Values)
+	if in.Values == nil {
+		in.Values = map[string]json.RawMessage{}
+	}
+	if !s.rc.DryRun && len(s.decision.Applied) > 0 {
+		item, err := s.tx.Item()
+		if err != nil {
+			return err
+		}
+		for _, v := range s.decision.Applied {
+			key := fieldKey(v.Change)
+			if _, ok := in.Values[key]; ok {
+				in.Values[key] = snapshotValue(item, key)
+			}
+		}
+		if in.Text == string(writerJSON(s.in.Values)) {
+			in.Text = string(writerJSON(in.Values))
+		}
+	}
+	id := s.rc.Identity
+	if s.def.Stage == StageIdentify && out.Identity != nil {
+		id = out.Identity
+		if err := s.tx.SaveIdentity(writerJSON(id)); err != nil {
+			return err
+		}
+	}
+	update := repo.EnrichStageUpdate{State: string(out.State), Reason: out.Reason, Applied: true, Decision: writerJSON(s.decision), Result: writerJSON(out), Fingerprint: Fingerprint(s.def.Stage, in, id, s.rc.Settings.Conventions)}
+	if id != nil {
+		update.Level = id.Level
+	}
+	if update.Result == nil || update.Decision == nil {
+		return errors.New("invalid stage output")
+	}
+	if err := s.tx.SaveStage(stage, update); err != nil {
+		return err
+	}
+	if s.rc.DryRun || !SkipByMemory(repo.EnrichMemory{State: update.State, Fingerprint: update.Fingerprint}, update.Fingerprint, false) {
+		return nil
+	}
+	m := repo.EnrichMemory{Stage: stage, AttemptID: &s.rc.AttemptID, State: update.State, Reason: update.Reason, Output: update.Result, Fingerprint: update.Fingerprint}
+	if s.def.Stage == StageIdentify {
+		m.Secrets = run.Observations
+	}
+	return s.tx.Remember(m)
+}
