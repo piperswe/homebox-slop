@@ -46,6 +46,7 @@
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
+  import MdiAutoFix from "~icons/mdi/auto-fix";
   import MdiArchive from "~icons/mdi/archive";
   import MdiArchiveArrowUp from "~icons/mdi/archive-arrow-up";
   import MdiDelete from "~icons/mdi/delete";
@@ -1581,12 +1582,15 @@
             }}</NuxtLink>
           </Button>
           <Button
-            v-if="!isEditing"
             v-write-guard
             variant="outline"
+            class="w-9 md:w-auto"
+            :aria-label="$t('enrich.action')"
             @click="openDialog(DialogID.Enrich, { params: { itemIds: [itemId], explicit: true } })"
-            >{{ $t("enrich.action") }}</Button
           >
+            <MdiAutoFix />
+            <span class="hidden md:inline">{{ $t("enrich.action") }}</span>
+          </Button>
           <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
           <Button as-child variant="outline" class="w-9 md:w-auto">
             <NuxtLink :to="{ path: '/box-finder', query: { item: item.id } }" :aria-label="$t('box_finder.action')">

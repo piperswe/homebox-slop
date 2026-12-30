@@ -388,6 +388,11 @@ test("the item header names the item once and shows its controls", async ({ page
   await expect(header).not.toContainText(" - ");
   const more = page.getByRole("button", { name: "Increase quantity" });
   expect(await more.evaluate(button => getComputedStyle(button.parentElement!).opacity)).toBe("1");
+  // On a phone the actions fit one row.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const top = async (name: string) =>
+    Math.round((await header.getByRole("button", { name, exact: true }).boundingBox())!.y);
+  await expect.poll(async () => (await top("More actions")) - (await top("Enrich"))).toBe(0);
 });
 
 test.describe("the edit form", () => {
