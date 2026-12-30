@@ -1,0 +1,22 @@
+backend/internal/core/receipts/parse_test.go
+  s_31dce819d1ff65::t_b8316f560d126e 70-77
+  s_31dce819d1ff65::t_546de9759c1d0d 6,11
+backend/internal/core/receipts/service.go
+  s_31dce819d1ff65::t_b8316f560d126e 102,113-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3103947e91b59227d6cbfe6bb9e9c518dc3ddfc5",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
