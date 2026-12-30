@@ -26,7 +26,7 @@ var (
 	ErrBudget   = errors.New("AI spending limit reached or price unknown")
 	// errUnpriced is the ErrBudget of a request that has no price to reserve
 	// against a monthly limit. Nothing was sent and no limit was reached.
-	errUnpriced = fmt.Errorf("%w: no price entered", ErrBudget)
+	errUnpriced = fmt.Errorf("%w: no price entered", missingPrice)
 )
 
 const (
