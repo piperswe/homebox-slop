@@ -142,11 +142,18 @@ func (r route) credential(ctx context.Context) (string, error) {
 	}
 }
 
+type wireResult struct {
+	status int
+	body   []byte
+	err    error
+	// detail says why the provider refused, in the words of diagnose.
+	detail string
+}
+
 type outbound struct {
 	operation string
 	endpoint  string
 	payload   []byte
-	sdk       bool
 	limit     int64
 }
 
@@ -218,12 +225,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 				return nil, err
 			}
 		}
-		send := func(c context.Context) wireResult { return r.send(c, req, key, reserved, i > 0) }
-		if req.sdk {
-			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, send)
-		} else {
-			result = send(ctx)
-		}
+		result = r.send(ctx, req, key, reserved, i > 0)
 		if result.err == nil {
 			if err := r.check(ctx); err != nil {
 				return nil, err
