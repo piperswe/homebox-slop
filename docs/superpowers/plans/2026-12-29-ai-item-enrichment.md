@@ -42,7 +42,7 @@ The spec implies these and a person would hit them early. Each is pinned by a na
 
 ## Review amendments (binding)
 
-Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 to 16 (groups N, P, Q and R, at the end of this section) for milestone 2. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
+Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 to 17 (groups N, P, Q, R and S, at the end of this section) for milestone 2. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
 
 **General**
 - G1. Stage new files explicitly with `git add <paths>`; never rely on `git commit -am`. Run the four pre-commit commands from `.github/AGENTS.md` first.
@@ -732,6 +732,15 @@ Milestone 1a shipped in two parts: Tasks 1–6, 12a and 16 on `t3/ai-item-enrich
 - R9 (smaller items).
   - `item_read` never returns a `Values` key beginning `files:`, and a file stage's `Inputs` copies the map before adding to it. Test: `item_read` in Documents shows no attachment ID, link hash or policy string.
   - Only the fixtures of tests that mean to reach Documents or Drivers get an exact identity with a model. Shared fixtures (`runner_test.go`'s Identify answer, the budget acceptance test that counts two paid turns) keep an identity that blocks both file stages, so their call counts hold. `aitest`'s stage matcher is exported and used by tests that select requests by stage; a fixture that runs stages in parallel records requests under a mutex and scripts a reply for each stage.
+
+
+**Revision 17, after the fourth review round on milestone 2.** Binding. An S amendment wins over everything earlier.
+
+- S1 (Tasks 36, 38; **replaces R2's host test**). Privately managed suffixes are real public hosts (`d123.cloudfront.net`, `downloads.s3.amazonaws.com`, `vendor.github.io`), so "no ICANN suffix" was the wrong test. A host is refused as a destination, before the trusted-host check and for every stored link, when it is an IP literal, is `localhost`, has no dot, or its last label is not a top-level domain the public suffix list knows (`publicsuffix.PublicSuffix` on that label alone reports it unmanaged, as for `lan`, `local`, `internal`, `invalid`, `test`). Tests add `https://d123.cloudfront.net/a.pdf` and `https://vendor.github.io/a.pdf`: neither is a destination refusal, and once trusted each downloads.
+- S2 (Task 43; corrects N13 and Q12). The browser spec's refused download is `https://files.example.org/manual.pdf`, a reserved example name under a real top-level domain, and the panel shows "files.example.org is not one of the collection's trusted download sites". Nothing is requested, because the host is not trusted.
+- S3 (Tasks 36, 38; completes R2 and Q5). The denial set outlives an attempt: `evaluate` hands the next attempt's `Retrieved` the addresses denied so far (`Retrieved.CarryDenied(prev *Retrieved)`) at the same moment it hands the stager the refusals, and a denied address overrides carried refusals, fallback links and new proposals alike. Test: `download` refuses an address for its host, `page_read` is then denied the same address as a destination, the stage escalates with no successful retrieval, and no link appears.
+- S4 (Task 36; completes R1). `sources.Link` is `{URL, Context string; HasAncestor bool}`. The title-or-heading rule applies only when `HasAncestor` is false. Test: a heading names the model, and below it a table row for another model holds the link; the link proves nothing.
+- S5 (tests added to R3, R4, R5, R7). A second settlement mismatch in the same run ends the stage `retry`; switching between two search backends that are both enabled makes the next identical item research again; a manifest over 64 KiB inside the count limits is not written and ends the stage `retry`; R4's test asserts that the earlier memory row is gone, not only that the stage ran.
 
 ---
 
