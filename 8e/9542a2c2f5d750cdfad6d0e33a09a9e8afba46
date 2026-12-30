@@ -1,0 +1,60 @@
+frontend/composables/use-service-due.ts
+  s_1672d6d2f39feb::t_86f470235e0d00 12-14
+backend/app/api/static/docs/openapi-3.json
+  s_1672d6d2f39feb::t_3207bb19625754 26256-26261,26270-26275,26283-26285,26287-26293,26296-26302
+frontend/components/Garage/IssuePanel.vue
+  s_1672d6d2f39feb::t_a4abce8186a430 120-132,438,479
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_a4abce8186a430 2915
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_1672d6d2f39feb::t_3207bb19625754 134,137-138,140
+  s_1672d6d2f39feb::t_e2ccf24fdf8a28 135,139
+backend/app/api/static/docs/swagger.json
+  s_1672d6d2f39feb::t_3207bb19625754 24819-24824,24833-24838,24846-24848,24850-24856,24859-24865
+backend/app/api/static/docs/docs.go
+  s_1672d6d2f39feb::t_3207bb19625754 24822-24827,24836-24841,24849-24851,24853-24859,24862-24868
+frontend/components/Garage/UpcomingServicePanel.vue
+  s_1672d6d2f39feb::t_a4abce8186a430 97
+backend/internal/data/repo/repo_item_detail_test.go
+  s_1672d6d2f39feb::t_a4abce8186a430 40-41
+backend/app/api/static/docs/swagger.yaml
+  s_1672d6d2f39feb::t_3207bb19625754 6427-6430,6437-6440,6445-6446,6448-6451,6453-6456
+frontend/components/Maintenance/ShortText.vue
+  s_1672d6d2f39feb::t_a4abce8186a430 9
+frontend/test/e2e/garage-service-overview.browser.spec.ts
+  s_1672d6d2f39feb::t_3207bb19625754 99-100
+  s_1672d6d2f39feb::t_c3a9338814ffde 231
+docs/public/api/swagger-2.0.json
+  s_1672d6d2f39feb::t_3207bb19625754 24819-24824,24833-24838,24846-24848,24850-24856,24859-24865
+docs/public/api/swagger-2.0.yaml
+  s_1672d6d2f39feb::t_3207bb19625754 6427-6430,6437-6440,6445-6446,6448-6451,6453-6456
+frontend/test/e2e/garage-pages.browser.spec.ts
+  s_1672d6d2f39feb::t_3207bb19625754 244-265,267-273
+  s_1672d6d2f39feb::t_e2ccf24fdf8a28 266
+docs/public/api/openapi-3.0.yaml
+  s_1672d6d2f39feb::t_3207bb19625754 16730-16733,16740-16743,16748-16749,16751-16754,16756-16759
+backend/app/api/static/docs/openapi-3.yaml
+  s_1672d6d2f39feb::t_3207bb19625754 16730-16733,16740-16743,16748-16749,16751-16754,16756-16759
+docs/public/api/openapi-3.0.json
+  s_1672d6d2f39feb::t_3207bb19625754 26256-26261,26270-26275,26283-26285,26287-26293,26296-26302
+backend/internal/data/repo/repo_item_detail.go
+  s_1672d6d2f39feb::t_c4e0d287697e1e 191-193
+  s_1672d6d2f39feb::t_a4abce8186a430 183-188,190,235,240-241
+  s_1672d6d2f39feb::t_b167cce7cdad16 242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e9542a2c2f5d750cdfad6d0e33a09a9e8afba46",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
