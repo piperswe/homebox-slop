@@ -1,4 +1,4 @@
-import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
+import type { CoverageItem, GarageWarrantyOverview, ValueLocation } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { fmtMoney, fmtPlainMoney } from "./use-formatters";
 import { loadCurrencyDecimals } from "./utils";
@@ -9,7 +9,11 @@ export function useCoverage(includeGarage = false) {
   const nuxt = useNuxtApp();
   const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<CoverageItem[] | null>(null);
+  /** Every location of the collection, for the paths of the items. */
+  const locations = shallowRef<ValueLocation[]>([]);
   const failed = ref(false);
+  /** Only the Garage warranties are missing. */
+  const garageFailed = ref(false);
   const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
   const { today, refresh: refreshToday } = useToday();
   const garage = shallowRef<GarageWarrantyOverview | null>(null);
@@ -55,10 +59,17 @@ export function useCoverage(includeGarage = false) {
       structured.status === "fulfilled" && structured.value && !structured.value.error && !structured.value.fromCache
         ? structured.value.data
         : null;
-    if (reportData) items.value = reportData.items;
-    if (garageData) garage.value = garageData;
-    failed.value = !reportData || (includeGarage && !garageData);
-    return failed.value ? "failed" : "ok";
+    // The two belong together: an item can be in both, and is then counted from the Garage. So an earlier
+    // answer of one never stands next to a new one of the other.
+    failed.value = !reportData;
+    garageFailed.value = !!reportData && includeGarage && !garageData;
+    if (reportData) {
+      items.value = reportData.items;
+      // A server of an older version does not send them.
+      locations.value = reportData.locations ?? [];
+      garage.value = garageData;
+    }
+    return failed.value || garageFailed.value ? "failed" : "ok";
   }
 
   function cancelReload() {
@@ -79,13 +90,19 @@ export function useCoverage(includeGarage = false) {
     () => {
       cancelReload();
       items.value = null;
+      locations.value = [];
       garage.value = null;
       failed.value = false;
+      garageFailed.value = false;
       money.value = fmtPlainMoney;
       reload();
     },
     { flush: "sync" }
   );
+  // The Garage warranties were judged by the day on which they were loaded.
+  watch(today, (_day, before) => {
+    if (before && mounted && !readOnly.value) reload();
+  });
   watch(
     readOnly,
     offline => {
@@ -108,5 +125,5 @@ export function useCoverage(includeGarage = false) {
     cancelReload();
   });
 
-  return { items, failed, money, today, load, garage };
+  return { items, locations, failed, garageFailed, money, today, load, garage };
 }

@@ -6,11 +6,12 @@
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Badge } from "@/components/ui/badge";
   import DateTime from "~/components/global/DateTime.vue";
-  import { hasUncountedCost } from "~~/lib/overview/maintenance";
+  import { OLD_COST_LABELS, oldCost } from "~~/lib/overview/maintenance";
   import Currency from "~/components/global/Currency.vue";
 
   /** The date, provider and cost of a maintenance entry. */
-  defineProps<{ entry: MaintenanceEntryWithDetails; overdue?: boolean; completed?: boolean }>();
+  const props = defineProps<{ entry: MaintenanceEntryWithDetails; overdue?: boolean; completed?: boolean }>();
+  const old = computed(() => oldCost(props.entry));
   const { t } = useI18n();
 </script>
 
@@ -39,8 +40,8 @@
     <Badge v-if="!entry.serviceCost && entry.estimatedCost != null" variant="outline">
       {{ t("maintenance.modal.estimated_cost") }} · <Currency :amount="entry.estimatedCost" />
     </Badge>
-    <Badge v-if="hasUncountedCost(entry)" variant="outline">
-      {{ t("maintenance.modal.uncounted_cost") }} · <Currency :amount="entry.cost" />
+    <Badge v-if="old && old !== 'counted'" variant="outline">
+      {{ t(OLD_COST_LABELS[old]) }} · <Currency :amount="entry.cost" />
     </Badge>
     <TooltipProvider v-if="entry.countsAsSpend" :delay-duration="0">
       <Tooltip>

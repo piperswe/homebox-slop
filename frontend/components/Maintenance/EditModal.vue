@@ -93,9 +93,9 @@
   const actualTouched = ref(false);
   const showLegacyCost = ref(false);
   /** The old amount is known to be money that was spent, not maybe an estimate. */
-  const costCounted = ref(false);
+  const costKnown = ref(false);
   const costHintId = useId();
-  const costHint = computed(() => (entry.actualCost.trim() ? "replaced" : costCounted.value ? "counted" : "uncounted"));
+  const costHint = computed(() => (entry.actualCost.trim() ? "replaced" : costKnown.value ? "counted" : "uncounted"));
   /** The collection to choose an item from; null where the caller has chosen. */
   const itemCollection = ref<string | null>(null);
   let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
@@ -266,7 +266,7 @@
           entry.description = params.maintenanceEntry.description;
           entry.cost = params.maintenanceEntry.cost;
           showLegacyCost.value = Number(entry.cost) !== 0;
-          costCounted.value = params.maintenanceEntry.legacyCostEligible;
+          costKnown.value = params.maintenanceEntry.legacyCostEligible;
           entry.estimatedCost = params.maintenanceEntry.estimatedCost?.toString() ?? "";
           entry.actualCost = params.maintenanceEntry.actualCost?.toString() ?? "";
           entry.itemIds = null;

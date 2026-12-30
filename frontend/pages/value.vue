@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
+  import AppPager from "~/components/App/Pager.vue";
   import { useTimeoutFn } from "@vueuse/core";
   import StatCard from "~/components/global/StatCard/StatCard.vue";
   import BaseContainer from "@/components/Base/Container.vue";
@@ -26,6 +27,8 @@
     treeOptions,
     valueParent,
   } from "~~/lib/value/model";
+  import { scrollBelowHeader } from "~~/lib/alphabet";
+  import { oneOf, pageNumber, recordId, searchText } from "~~/lib/query-state";
 
   const { t } = useI18n();
 
@@ -38,7 +41,8 @@
   // Reka's SelectItem refuses an empty value, so "all" needs a stand-in.
   const ALL = "all";
 
-  const api = useUserApi();
+  const nuxt = useNuxtApp();
+  const { tenant, session } = useGarageContext();
   const report = shallowRef<ValueReport | null>(null);
   const failed = ref(false);
   const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
@@ -53,15 +57,17 @@
     request?.abort();
     const controller = new AbortController();
     request = controller;
+    const group = tenant.value;
     // Not awaited: a failure to format must not stop the report. It is asked for
     // on every load so that a retry picks up the currency too.
-    useFormatCurrency().then(
+    nuxt.runWithContext(useFormatCurrency).then(
       format => {
         if (attempt === latest) money.value = format;
       },
       () => {}
     );
     try {
+      const api = await nuxt.runWithContext(() => useUserApi(group));
       const { data, error } = await api.value.get(controller.signal);
       // A slow earlier load must not overwrite a newer one.
       if (attempt !== latest) return "superseded";
@@ -80,6 +86,19 @@
   }
 
   onMounted(load);
+  // Nothing of one collection may stand under the name of another.
+  watch(
+    [tenant, session],
+    () => {
+      latest++;
+      request?.abort();
+      report.value = null;
+      failed.value = false;
+      money.value = fmtPlainMoney;
+      if (tenant.value && session.value) void load();
+    },
+    { flush: "sync" }
+  );
   onPageRefresh(async () => {
     if ((await load()) === "failed") throw new Error("failed to reload the value report");
   });
@@ -95,8 +114,14 @@
   });
 
   const defaults: Filters = { q: "", scope: "all", locationId: "", tagId: "", sort: "desc" };
-  const filters = reactive<Filters>({ ...defaults });
-  const page = ref(1);
+  const filters = useQueryState({
+    q: searchText,
+    scope: oneOf(["all", "household", "vehicles"]),
+    locationId: recordId,
+    tagId: recordId,
+    sort: oneOf(["desc", "asc", "name", "date"]),
+    page: pageNumber,
+  });
 
   const index = computed(() => (report.value ? buildIndex(report.value) : null));
   const shown = computed(() => (index.value ? filterItems(index.value, filters) : []));
@@ -106,10 +131,14 @@
   const rankedRows = computed(() => inventoryRows(shown.value, filters.sort));
   const hasSubItemRows = computed(() => rankedRows.value.some(row => row.kind === "with-sub-items"));
   const pages = computed(() => Math.max(1, Math.ceil(rankedRows.value.length / PAGE_SIZE)));
-  const current = computed(() => Math.min(page.value, pages.value));
+  const current = computed(() => Math.min(filters.page, pages.value));
   const rows = computed(() => rankedRows.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE));
-  watch(filters, () => (page.value = 1));
-  watch(pages, limit => (page.value = Math.min(page.value, limit)));
+  const table = ref<HTMLElement>();
+  async function turnTo(page: number) {
+    filters.page = page;
+    await nextTick();
+    if (table.value && table.value.getBoundingClientRect().top < 0) scrollBelowHeader(table.value);
+  }
 
   // Drop a filter whose location or tag has since been deleted.
   watch(index, value => {
@@ -287,18 +316,19 @@
               <p v-if="hasSubItemRows" class="mb-2 text-sm text-muted-foreground">
                 {{ $t("value.table.sub_items_hint") }}
               </p>
-              <ValueItemTable :index="index" :rows="rows" :money="money" @tag="filters.tagId = $event" />
+              <div ref="table">
+                <ValueItemTable :index="index" :rows="rows" :money="money" @tag="filters.tagId = $event" />
+              </div>
             </template>
 
-            <div v-if="pages > 1" class="mt-3 flex items-center justify-end gap-2 text-sm">
-              <span class="mr-auto">{{ $t("value.page_of", { page: current, pages }) }}</span>
-              <Button size="sm" variant="outline" :disabled="current === 1" @click="page = current - 1">
-                {{ $t("value.previous") }}
-              </Button>
-              <Button size="sm" variant="outline" :disabled="current === pages" @click="page = current + 1">
-                {{ $t("value.next") }}
-              </Button>
-            </div>
+            <AppPager
+              v-if="pages > 1"
+              class="mx-auto mt-3 w-fit sm:mr-0"
+              :page="current"
+              :total="rankedRows.length"
+              :page-size="PAGE_SIZE"
+              @update:page="turnTo"
+            />
           </template>
         </section>
 

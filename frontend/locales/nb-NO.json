@@ -989,8 +989,7 @@
       }
     },
     "overview": {
-      "retry": "Prøv igjen",
-      "show_more": "Vis flere ({count})"
+      "retry": "Prøv igjen"
     }
   },
   "diagnostics": {
@@ -2657,7 +2656,6 @@
       "insured": "Forsikret verdi",
       "items": "{count, plural, =1 {1 objekt} other {# objekter}}",
       "percent": "Forsikrede objekter",
-      "percent_hint": "Andel av objektene",
       "total": "Samlet verdi",
       "total_hint": "Anslått markedsverdi, ellers kjøpspris",
       "uninsured": "Uforsikret verdi"
@@ -3560,14 +3558,11 @@
     "inventory": "Beholdningsdetaljer",
     "load_failed": "Kunne ikke laste inn verdirapporten.",
     "location_hint": "Summene omfatter alle underlokasjoner. Velg en rad for å se detaljene.",
-    "next": "Neste",
     "no_estimates": "Ingen objekter har en anslått markedsverdi eller kjøpspris ennå.",
     "no_location": "Ingen lokasjon",
     "no_match": "Ingen objekter samsvarer med søket.",
-    "page_of": "Side {page} av {pages}",
     "parent_location": "Overordnet lokasjon",
     "parent_tag": "Overordnet merkelapp",
-    "previous": "Forrige",
     "retry": "Prøv igjen",
     "search": "Søk etter objekter",
     "table": {

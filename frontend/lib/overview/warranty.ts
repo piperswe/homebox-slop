@@ -2,6 +2,9 @@ import type { CoverageItem, GarageWarrantyOverview } from "../api/types/data-con
 import { dateOrEmpty, daysBetween } from "./dates";
 import { compareNames } from "../list-controls";
 
+/** From this many days before it on, the end of a warranty is worth a warning. */
+export const WARRANTY_WARNING_DAYS = 30;
+
 export const WARRANTY_KINDS = ["expiring", "active", "lifetime", "expired"] as const;
 export type WarrantyKind = (typeof WARRANTY_KINDS)[number];
 
@@ -46,7 +49,13 @@ export type OverviewWarrantyRow = {
   kind: OverviewWarrantyKind;
   days: number | null;
   expires: string;
+  /** A term from the Garage, which can also end by mileage or hours, on a day that nobody knows. */
+  term?: boolean;
 };
+
+/** Whether a warranty that is in force ends within the days that are worth a warning. */
+export const endsSoon = ({ kind, days }: Pick<OverviewWarrantyRow, "kind" | "days">) =>
+  (kind === "expiring" || kind === "active") && days !== null && days >= 0 && days <= WARRANTY_WARNING_DAYS;
 
 export function groupOverviewWarranties(
   items: CoverageItem[],
@@ -72,6 +81,7 @@ export function groupOverviewWarranties(
     groups[kind] = legacy[kind].map(({ item, expires, days }) => ({
       id: item.id,
       name: item.name,
+      href: `/item/${item.id}?tab=ownership&section=warranty`,
       kind,
       expires,
       days,
@@ -101,6 +111,7 @@ export function groupOverviewWarranties(
       kind,
       days,
       expires: row.expiresOn,
+      term: true,
     });
   }
   const compareName = (a: OverviewWarrantyRow, b: OverviewWarrantyRow) => compareNames(a.name, b.name);

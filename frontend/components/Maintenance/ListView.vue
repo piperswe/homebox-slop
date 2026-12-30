@@ -12,7 +12,7 @@
   import { Button, ButtonGroup } from "@/components/ui/button";
   import StatCard from "~/components/global/StatCard/StatCard.vue";
   import { dateOrEmpty } from "~~/lib/overview/dates";
-  import { hasUncountedCost, maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
+  import { maintenanceUrgency, oldCost, urgencyCounts } from "~~/lib/overview/maintenance";
 
   const nuxt = useNuxtApp();
   const { t } = useI18n();
@@ -33,6 +33,13 @@
   const applied = ref<MaintenanceFilters>({});
   const maintenanceDataList = ref<MaintenanceEntryWithDetails[]>([]);
   const allEntries = shallowRef<MaintenanceEntryWithDetails[] | null>(null);
+  /** The filter that the listed entries belong to. After a failed load that is an earlier one. */
+  const listedFor = shallowRef<{ status: string; filters: MaintenanceFilters }>();
+  const outdated = computed(
+    () =>
+      !!listedFor.value &&
+      (listedFor.value.status !== maintenanceFilterStatus.value || listedFor.value.filters !== applied.value)
+  );
   const loadError = ref(false);
   const loading = ref(false);
   const { today, refresh: refreshToday } = useToday();
@@ -46,6 +53,7 @@
     const user = session.value;
     const item = props.currentItemId;
     const day = today.value;
+    const asked = { status: maintenanceFilterStatus.value, filters: applied.value };
     requestedDay = day;
     if (!groupId || !user || readOnly.value) {
       loading.value = false;
@@ -73,7 +81,7 @@
     loading.value = true;
     allEntries.value = null;
     try {
-      const entries = get({ ...applied.value, status: maintenanceFilterStatus.value });
+      const entries = get({ ...asked.filters, status: asked.status });
       const unfiltered =
         maintenanceFilterStatus.value === MaintenanceFilterStatus.MaintenanceFilterStatusBoth &&
         !Object.values(applied.value).some(value => value != null && value !== "");
@@ -86,6 +94,7 @@
       const summaryFresh = !summary.error && !summary.fromCache;
       if (listFresh && summaryFresh) {
         maintenanceDataList.value = list.data;
+        listedFor.value = asked;
         allEntries.value = summary.data;
       }
       loadError.value = !listFresh || !summaryFresh;
@@ -112,6 +121,7 @@
     [tenant, session, () => props.currentItemId],
     () => {
       maintenanceDataList.value = [];
+      listedFor.value = undefined;
       allEntries.value = null;
       applied.value = {};
       loadError.value = false;
@@ -136,16 +146,16 @@
   const urgencyCards = computed(() => {
     if (!allEntries.value || loading.value || loadError.value || readOnly.value) return [];
     const counts = urgencyCounts(allEntries.value, today.value);
-    return (["overdue", "upcoming", "completed"] as const).map(id => ({ id, count: counts[id] }));
+    return (["overdue", "upcoming", "completed", "unscheduled"] as const)
+      .filter(id => id !== "unscheduled" || counts[id])
+      .map(id => ({ id, count: counts[id] }));
   });
 
   const isCompleted = (entry: MaintenanceEntryWithDetails) => maintenanceUrgency(entry, today.value) === "completed";
   const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
-  /** Old amounts that the total leaves out; an entry with an actual cost has nothing to add. */
-  const uncounted = computed(
-    () => maintenanceDataList.value.filter(row => row.actualCost == null && hasUncountedCost(row)).length
-  );
+  /** Entries whose old amount counts only after someone enters it as the actual cost. */
+  const uncounted = computed(() => maintenanceDataList.value.filter(row => oldCost(row) === "unsure").length);
   const allLabelId = useId();
   const listLabelId = useId();
 
@@ -162,27 +172,32 @@
     const completedSpend = spend(completed);
     const average = completedSpend && completedSpend / months.size;
 
+    // What is listed is not what was asked for, or nothing was loaded yet.
+    const known = (value: number | null) => (outdated.value || !listedFor.value ? null : value);
+
     return [
       {
         id: "count",
         title: t("maintenance.entries"),
-        value: count,
+        value: known(count),
         type: "number" as StatsFormat,
       },
       {
         id: "total",
         title: t("maintenance.total_cost"),
-        value: total,
+        value: known(total),
         type: "currency" as StatsFormat,
       },
       {
         id: "average",
         title: t("maintenance.monthly_average"),
-        value: average,
+        value: known(average),
         type: "currency" as StatsFormat,
       },
     ];
   });
+
+  const showsAverage = computed(() => !!stats.value.find(stat => stat.id === "average")?.value);
 
   const { createEntry, editEntry, duplicateEntry, completeEntry, deleteEntry } = useMaintenanceWrites({
     itemId: () => props.currentItemId,
@@ -196,7 +211,7 @@
   <section class="space-y-6">
     <div v-if="urgencyCards.length" role="group" :aria-labelledby="allLabelId" class="space-y-2">
       <p :id="allLabelId" class="text-sm font-medium text-muted-foreground">{{ $t("maintenance.all_entries") }}</p>
-      <div class="grid grid-cols-3 gap-2 md:gap-4">
+      <div class="grid gap-2 md:gap-4" :class="urgencyCards.length > 3 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'">
         <StatCard
           v-for="card in urgencyCards"
           :key="card.id"
@@ -258,7 +273,10 @@
   />
   <section>
     <p v-if="readOnly" class="text-sm text-muted-foreground">{{ t("service_log.offline") }}</p>
-    <p v-else-if="loadError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
+    <p v-else-if="loadError" role="alert" class="text-sm text-destructive">
+      {{ t("service_log.load_error") }}
+      <template v-if="outdated && maintenanceDataList.length">{{ t("maintenance.previous_filter") }}</template>
+    </p>
     <Filters
       v-if="garageNavigation.enabled.value"
       v-show="!readOnly"
@@ -271,11 +289,14 @@
       <div class="grid grid-cols-3 gap-2 md:gap-4">
         <StatCard v-for="stat in stats" :key="stat.id" :title="stat.title" :value="stat.value" :type="stat.type" />
       </div>
-      <p v-if="uncounted" class="text-sm text-muted-foreground">
-        {{ $t("maintenance.uncounted_costs", { count: uncounted }) }}
-      </p>
+      <template v-if="!outdated">
+        <p v-if="showsAverage" class="text-sm text-muted-foreground">{{ $t("maintenance.average_hint") }}</p>
+        <p v-if="uncounted" class="text-sm text-muted-foreground">
+          {{ $t("maintenance.uncounted_costs", { count: uncounted }) }}
+        </p>
+      </template>
     </div>
-    <div class="space-y-6">
+    <div class="space-y-6" :class="{ 'opacity-60': outdated }" :aria-busy="outdated && loading">
       <EntryCard
         v-for="e in maintenanceDataList"
         :key="e.id"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+  import ValueHistoryChart from "~/components/Value/HistoryChart.vue";
   import type { MoneyAmount } from "~~/lib/money";
   import type { ValueSnapshot } from "~~/lib/api/types/data-contracts";
 
@@ -13,6 +14,11 @@
   const has = (basis: ValueSnapshot["basis"]) => props.history.some(point => point.basis === basis);
   const hasEstimates = computed(() => has("estimates"));
   const hasImported = computed(() => has("imported"));
+
+  // A column in which no point has anything says nothing.
+  const known = (key: "estimated" | "household") => props.history.some(point => point[key] != null);
+  const hasEstimated = computed(() => known("estimated"));
+  const hasHousehold = computed(() => known("household"));
 </script>
 
 <template>
@@ -28,15 +34,16 @@
       <p v-if="hasEstimates">{{ $t("value.history.note_estimates") }}</p>
       <p v-if="hasImported">{{ $t("value.history.note_imported") }}</p>
     </div>
+    <ValueHistoryChart :history="history" :money="money" />
     <div v-if="history.length > 0" class="overflow-x-auto">
-      <Table class="min-w-[36rem]">
+      <Table :class="{ 'min-w-[36rem]': hasEstimated && hasHousehold }">
         <TableHeader>
           <TableRow>
             <TableHead>{{ $t("value.history.date") }}</TableHead>
             <TableHead class="text-right">{{ $t("value.cards.total") }}</TableHead>
-            <TableHead class="text-right">{{ $t("value.history.estimated") }}</TableHead>
+            <TableHead v-if="hasEstimated" class="text-right">{{ $t("value.history.estimated") }}</TableHead>
             <TableHead class="text-right">{{ $t("value.cards.count") }}</TableHead>
-            <TableHead class="text-right">{{ $t("value.cards.household") }}</TableHead>
+            <TableHead v-if="hasHousehold" class="text-right">{{ $t("value.cards.household") }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -49,13 +56,18 @@
                 </span>
               </div>
             </TableCell>
-            <TableCell class="whitespace-nowrap text-right tabular-nums">{{ money(point.total) }}</TableCell>
-            <TableCell class="whitespace-nowrap text-right tabular-nums">
-              {{ money(point.estimated) }}
+            <!-- A cell is a flex row, so its text moves to the right with a margin. -->
+            <TableCell class="whitespace-nowrap tabular-nums">
+              <span class="ml-auto">{{ money(point.total) }}</span>
             </TableCell>
-            <TableCell class="whitespace-nowrap text-right tabular-nums">{{ point.itemCount }}</TableCell>
-            <TableCell class="whitespace-nowrap text-right tabular-nums">
-              {{ money(point.household) }}
+            <TableCell v-if="hasEstimated" class="whitespace-nowrap tabular-nums">
+              <span class="ml-auto">{{ money(point.estimated) }}</span>
+            </TableCell>
+            <TableCell class="whitespace-nowrap tabular-nums">
+              <span class="ml-auto">{{ point.itemCount }}</span>
+            </TableCell>
+            <TableCell v-if="hasHousehold" class="whitespace-nowrap tabular-nums">
+              <span class="ml-auto">{{ money(point.household) }}</span>
             </TableCell>
           </TableRow>
         </TableBody>

@@ -1680,8 +1680,7 @@
       }
     },
     "overview": {
-      "retry": "Retry",
-      "show_more": "Show more ({count})"
+      "retry": "Retry"
     }
   },
   "confirm": {
@@ -3730,15 +3729,15 @@
       "insured": "Insured value",
       "items": "{count, plural, =1 {1 item} other {# items}}",
       "percent": "Items insured",
-      "percent_hint": "Share of items",
       "total": "Total value",
       "total_hint": "Market estimate, or purchase price",
-      "uninsured": "Uninsured value"
+      "uninsured": "Uninsured value",
+      "share": "{insured} of {count}"
     },
     "intro": "Items you own, excluding archived, sold and disposed ones. Value is the market estimate, or else the purchase price.",
     "load_failed": "Could not load the insurance overview.",
     "not_insured": "Not insured",
-    "search": "Search items",
+    "search": "Search items and locations",
     "sort": {
       "asc": "Value: low to high",
       "desc": "Value: high to low",
@@ -4258,7 +4257,8 @@
         "counted": "An older amount. It counts as spent once the entry is completed, until you enter an actual cost.",
         "uncounted": "An older amount that may be an estimate, so totals leave it out. Enter it as the actual cost to count it.",
         "replaced": "An older amount. Totals use the actual cost instead."
-      }
+      },
+      "later_cost": "Cost, not counted yet"
     },
     "monthly_average": "Monthly average",
     "toast": {
@@ -4270,12 +4270,15 @@
     "urgency": {
       "completed": "Completed",
       "overdue": "Overdue",
-      "upcoming": "Upcoming"
+      "upcoming": "Upcoming",
+      "unscheduled": "No scheduled date"
     },
     "all_entries": "All entries",
     "in_this_list": "In this list",
     "entries": "Entries",
-    "uncounted_costs": "{count, plural, =1 {1 entry has an older cost that may be an estimate. It is} other {{count} entries have an older cost that may be an estimate. They are}} not counted here until you enter an actual cost."
+    "uncounted_costs": "{count, plural, =1 {1 entry has an older cost that may be an estimate. It is} other {{count} entries have an older cost that may be an estimate. They are}} not counted here until you enter an actual cost.",
+    "previous_filter": "The entries below are the ones of the filter before.",
+    "average_hint": "The monthly average is the cost of completed work, divided by the months that have such a cost."
   },
   "menu": {
     "collection": "Collection",
@@ -4986,21 +4989,20 @@
       "note": "Points without a label count items without a market estimate at their purchase price, and every vehicle in Garage as a vehicle.",
       "note_estimates": "“Estimates only” points were recorded before that: items without an estimate added nothing, and Garage vehicles without a vehicle tag counted as household. They are kept as recorded, so the total can jump where the two meet. Compare “From estimates” across them instead.",
       "note_imported": "“Imported” points came from another source and may count differently.",
-      "title": "Valuation history"
+      "title": "Valuation history",
+      "chart": "Total value over time, from {first} on {from} to {last} on {to}. The table below has every point.",
+      "dashed": "Dashed: counted in another or an unknown way, so the difference may not be a change in value."
     },
     "intro": "Each item counts at its market value estimate, or at its purchase price when it has no estimate. Estimates are for a private sale, before selling fees. Vehicle values are gross, before loans. These are not insurance or replacement values. Archived, sold and disposed items are left out.",
     "inventory": "Inventory detail",
     "load_failed": "Could not load the value report.",
     "location_hint": "Totals include every sublocation. Select a row to drill down.",
-    "next": "Next",
     "no_estimates": "No items have a market value estimate or a purchase price yet.",
     "no_location": "No location",
     "no_match": "No matching items.",
     "purchase_prices": "{amount} of this is purchase prices, for {count, plural, =1 {1 item} other {# items}} without a market estimate.",
-    "page_of": "Page {page} of {pages}",
     "parent_location": "Parent location",
     "parent_tag": "Parent tag",
-    "previous": "Previous",
     "records": "{count, plural, =1 {1 item} other {# items}}",
     "retry": "Retry",
     "search": "Search items",
@@ -5018,7 +5020,10 @@
       "with_sub_items": "Including sub-items"
     },
     "tag_hint": "Parent tags include child tags. An item with several tags appears under each, so rows can add up to more than the total.",
-    "untagged": "Untagged"
+    "untagged": "Untagged",
+    "show_worthless": "Show {count} at zero or without a value",
+    "hide_worthless": "Hide those at zero or without a value",
+    "show_tags": "Show {count, plural, =1 {1 more tag} other {# more tags}}"
   },
   "warranty_overview": {
     "days_left": "{days, plural, =1 {1 day left} other {# days left}}",
@@ -5036,7 +5041,11 @@
     },
     "today": "Expires today",
     "window": "Expiring soon means within",
-    "window_days": "{days} days"
+    "window_days": "{days} days",
+    "expires_on": "Expires {date}",
+    "expired_on": "Expired {date}",
+    "date_limit": "Date limit: {date}",
+    "garage_failed": "Could not load the Garage warranties, so these counts may be incomplete."
   },
   "garage_wheels": {
     "marking_length": "Keep wheel markings within 80 bytes.",

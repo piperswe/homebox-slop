@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hasUncountedCost, maintenanceUrgency, urgencyCounts } from "./maintenance";
+import { oldCost, maintenanceUrgency, urgencyCounts } from "./maintenance";
 
 const today = "2026-12-24";
 const entry = (completedDate: string, scheduledDate: string) => ({ completedDate, scheduledDate });
@@ -46,9 +46,15 @@ test("uses the browser date east of UTC when the collection calendar is disabled
   expect(urgencyCounts([entry], "2026-12-26")).toEqual({ completed: 1, overdue: 0, upcoming: 0, unscheduled: 0 });
 });
 
-test("names only the old amounts that no total counts", () => {
-  expect(hasUncountedCost({ cost: "60", legacyCostEligible: false })).toBe(true);
-  expect(hasUncountedCost({ cost: "60", legacyCostEligible: true })).toBe(false);
-  expect(hasUncountedCost({ cost: "0", legacyCostEligible: false })).toBe(false);
-  expect(hasUncountedCost({ cost: "60", legacyCostEligible: false, serviceCost: {} })).toBe(false);
+test("tells what becomes of an old amount", () => {
+  const unsure = { cost: "60", legacyCostEligible: false, countsAsSpend: false };
+  const known = { cost: "60", legacyCostEligible: true, countsAsSpend: true };
+  expect(oldCost(unsure)).toBe("unsure");
+  expect(oldCost(known)).toBe("counted");
+  // Its completion date was cleared, so the server does not count it any more.
+  expect(oldCost({ ...known, countsAsSpend: false })).toBe("later");
+  expect(oldCost({ ...unsure, actualCost: 0, countsAsSpend: true })).toBe("replaced");
+  expect(oldCost({ ...unsure, appointmentId: "a" })).toBe("replaced");
+  expect(oldCost({ ...known, serviceVisitId: "v" })).toBeNull();
+  expect(oldCost({ ...unsure, cost: "0" })).toBeNull();
 });

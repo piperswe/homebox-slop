@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import type { CoverageItem } from "../api/types/data-contracts";
+import type { CoverageItem, GarageWarrantyOverviewRow } from "../api/types/data-contracts";
 import { daysBetween } from "./dates";
-import { groupWarranties, warrantyStatus } from "./warranty";
+import { endsSoon, groupOverviewWarranties, groupWarranties, warrantyStatus } from "./warranty";
 
 const item = (name: string, more: Partial<CoverageItem> = {}): CoverageItem => ({
   id: name,
@@ -69,4 +69,32 @@ test("groupWarranties sorts each group", () => {
   expect(names("active")).toEqual(["near", "far"]);
   expect(names("lifetime")).toEqual(["a", "b"]);
   expect(names("expired")).toEqual(["recent", "old"]);
+});
+
+test("a warning is for a warranty in force that ends within 30 days", () => {
+  expect([0, 29, 30, 31].map(days => endsSoon({ kind: "expiring", days }))).toEqual([true, true, true, false]);
+  expect(endsSoon({ kind: "active", days: null })).toBe(false);
+  for (const kind of ["expired", "lifetime", "future", "uncertain"] as const)
+    expect(endsSoon({ kind, days: 5 })).toBe(false);
+});
+
+test("a term from the Garage is judged by the server, whatever its date is", () => {
+  const term = (state: string, expiresOn: string): GarageWarrantyOverviewRow => ({
+    id: state,
+    itemId: "car",
+    itemName: "Car",
+    name: state,
+    kind: "warranty",
+    state,
+    expiresOn,
+    legacyLinked: false,
+  });
+  // The mileage ran out a year before the date.
+  const warranties = [term("expired", "2027-12-25"), term("future", "2028-01-01"), term("active", "2026-12-30")];
+  const groups = groupOverviewWarranties([item("tv", { lifetimeWarranty: true })], { today, warranties }, today, 90);
+  expect(groups.expired).toMatchObject([{ name: "Car", term: true, expires: "2027-12-25" }]);
+  expect(groups.future).toHaveLength(1);
+  expect(groups.expiring).toHaveLength(1);
+  expect(groups.lifetime).toMatchObject([{ href: "/item/tv?tab=ownership&section=warranty" }]);
+  expect(groups.lifetime[0]!.term).toBeUndefined();
 });

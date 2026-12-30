@@ -1103,7 +1103,7 @@
   const missingSections = computed<string[]>(() => {
     if (context.value?.profile === "vehicle") return [];
     const missing: string[] = [];
-    if (!financialShown.value) missing.push("financial", "purchase", "valuation");
+    if (!financialShown.value) missing.push("financial", "purchase", "valuation", "warranty");
     if (!recordsShown.value) missing.push("warranties");
     if (!context.value) return missing;
     if (!plansShown.value || !garageEnabled.value) missing.push("plans");

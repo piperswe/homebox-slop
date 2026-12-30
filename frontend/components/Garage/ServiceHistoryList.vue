@@ -13,7 +13,7 @@
   import type { HistoricalService, MaintenanceEntryWithDetails } from "~/lib/api/types/data-contracts";
   import type { ServiceHistoryRecord } from "~/lib/garage-service-history";
   import { usageDecimal } from "~/lib/garage-usage";
-  import { hasUncountedCost } from "~~/lib/overview/maintenance";
+  import { OLD_COST_LABELS, oldCost } from "~~/lib/overview/maintenance";
 
   defineProps<{
     records: ServiceHistoryRecord[];
@@ -122,9 +122,8 @@
               >{{ t("maintenance.modal.actual_cost") }}:
               <CollectionAmount :amount="record.entry.actualCost" :currency="currency" :exponent="exponent"
             /></span>
-            <span
-              v-if="Number(record.entry.cost) && (record.entry.actualCost == null || !record.entry.legacyCostEligible)"
-              >{{ t(hasUncountedCost(record.entry) ? "maintenance.modal.uncounted_cost" : "maintenance.modal.cost") }}:
+            <span v-if="oldCost(record.entry)"
+              >{{ t(OLD_COST_LABELS[oldCost(record.entry)!]) }}:
               <CollectionAmount :amount="record.entry.cost" :currency="currency" :exponent="exponent"
             /></span>
           </p>

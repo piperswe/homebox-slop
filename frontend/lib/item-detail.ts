@@ -39,7 +39,7 @@ export function itemTabs(features: DetailFeatures): ItemTab[] {
 
 const sections: Partial<Record<ItemTab, readonly string[]>> = {
   more: ["activity", "contents", "imports", "connections"],
-  ownership: ["financial", "purchase", "valuation", "warranties", "costs", "transfer"],
+  ownership: ["financial", "purchase", "valuation", "warranty", "warranties", "costs", "transfer"],
   equipment: ["parts", "wheels", "components", "stored", "ports", "cable"],
   usage: ["readings", "energy"],
   issues: ["issues", "inspections", "projects"],
@@ -53,6 +53,7 @@ type RecordHint = { kind: "visit" | "appointment"; id: string };
 const anchors: Record<string, Destination> = {
   "#purchase-details": { tab: "ownership", section: "purchase" },
   "#market-value-details": { tab: "ownership", section: "valuation" },
+  "#warranty-details": { tab: "ownership", section: "warranty" },
   "#garage-ownership": { tab: "ownership", section: "warranties" },
   "#cable-profile": { tab: "specifications" },
 };
@@ -60,6 +61,7 @@ const anchors: Record<string, Destination> = {
 const sectionAnchors: Record<string, string> = {
   purchase: "#purchase-details",
   valuation: "#market-value-details",
+  warranty: "#warranty-details",
   warranties: "#garage-ownership",
   stock: "#cable-stock",
   profile: "#cable-profile",
@@ -158,7 +160,7 @@ export function requestedSections(fullPath: string): OptionalSection[] {
   const asked: OptionalSection[] = [];
   if (tabs.length === 1 && (tab === "financial" || tab === "equipment" || tab === "issues")) asked.push(tab);
   if (tabs.length === 1 && tab === "ownership") {
-    if (section === "financial" || section === "purchase" || section === "valuation") asked.push("financial");
+    if (["financial", "purchase", "valuation", "warranty"].includes(section!)) asked.push("financial");
     // The app names the section when it means the money details alone.
     else asked.push("ownership");
   }
@@ -168,7 +170,7 @@ export function requestedSections(fullPath: string): OptionalSection[] {
   if (tab === "equipment" && section === "cable") asked.push("cable");
   if (hash === "#cable-profile") asked.push("equipment", "cable");
   if (hash === "#garage-ownership") asked.push("ownership");
-  if (hash === "#purchase-details" || hash === "#market-value-details") asked.push("financial");
+  if (["#purchase-details", "#market-value-details", "#warranty-details"].includes(hash)) asked.push("financial");
   return asked;
 }
 
