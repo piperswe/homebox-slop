@@ -309,6 +309,7 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 
 func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) (repo.EnrichMemory, error) {
 	rc := &RunContext{Runtime: r.d.Runtime, Caller: c.Batch.Initiator, GroupID: c.Run.GroupID, BatchID: c.Batch.ID, RunID: c.Run.ID, EntityID: *c.Run.EntityID, Token: c.Token, Identity: id, Settings: settings, Repos: r.d.Repos, Retrieved: &Retrieved{}, DryRun: c.Batch.DryRun}
+	rc.filePolicy = settings.ProductPolicy(string(e.def.Stage))
 	rc.Actor = repo.Actor{Kind: repo.ActorEnrichment, Origin: repo.OriginEnrichment, UserID: rc.Caller.UserID, Label: "Enrichment", RunID: rc.RunID}
 	e.rc = rc
 	var empty repo.EnrichMemory

@@ -183,3 +183,28 @@ func TestWriterFiles_ModelChangesDuringResearch(t *testing.T) {
 		})
 	}
 }
+
+func TestWriterFiles_PolicyChangesDuringResearch(t *testing.T) {
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		// The attempt researched while the host was trusted; the owner has
+		// since removed it.
+		f.filePolicy = f.Settings.ProductPolicy(string(StageDrivers))
+		stored, err := f.Repos.Enrich.Settings(f.Context, f.GroupID)
+		require.NoError(f.T, err)
+		stored.TrustedDomains = []string{"other.example.com"}
+		_, err = f.Repos.Enrich.SaveSettings(f.Context, f.GroupID, stored.Version, stored)
+		require.NoError(f.T, err)
+		d := f.result(r)
+		require.Empty(f.T, d.Files)
+		require.Empty(f.T, f.item().Attachments)
+		run, err := f.Repos.Enrich.Run(f.Context, f.GroupID, f.RunID)
+		require.NoError(f.T, err)
+		for _, row := range run.Stages {
+			if row.Stage == string(StageDrivers) {
+				require.Equal(f.T, "retry", row.State)
+				require.Equal(f.T, "The download settings changed while files were researched", row.Reason)
+			}
+		}
+		require.Zero(f.T, f.db.EnrichProductCache.Query().CountX(f.Context))
+	})
+}

@@ -213,6 +213,17 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		if err != nil {
 			return err
 		}
+		// An owner may have removed a trusted site or lowered a limit since
+		// the files were researched. Both plans would agree under the old policy.
+		if rc.filePolicy != "" {
+			settings, err := tx.Settings()
+			if err != nil {
+				return err
+			}
+			if settings.ProductPolicy(string(d.Stage)) != rc.filePolicy {
+				return s.finish(run, retry("The download settings changed while files were researched"))
+			}
+		}
 		if s.inputChanged(res) {
 			// Replanning attachments cannot refresh the evaluated identity.
 			if retried(run, d.Stage) {

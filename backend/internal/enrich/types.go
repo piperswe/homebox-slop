@@ -130,6 +130,9 @@ type Research struct {
 type RunContext struct {
 	FromCache  *ProductFindings
 	settlement *fileSettlement
+	// filePolicy is the download policy the attempt researched under. The
+	// writer publishes no file once the stored policy differs.
+	filePolicy string
 	Runtime    *ai.Runtime // seals and restores private photo observations
 	Caller     repo.EnrichInitiator
 	PhaseOne   bool
