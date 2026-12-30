@@ -1,0 +1,24 @@
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_e13969511f2467::t_05c041b1627d2d 34,52
+  s_e13969511f2467::t_f42281c2d217cd 24-25,32-33,35-43,45-47,58-76,92-94
+  s_e13969511f2467::t_dd4d88b08c29a0 44
+docs/superpowers/plans/2026-12-29-ai-item-enrichment.md
+  s_e13969511f2467::t_bee4769d444e46 3092
+  s_e13969511f2467::t_dd4d88b08c29a0 2804,2826,2852-2853,2891,2907,2954,2965,2994-2995,3018,3028,3064,3076,3090-3091,3103,3115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "95fa55b06d2b3b47868cef3b5aa44635ad69ac0c",
+  "prompts": {},
+  "sessions": {
+    "s_e13969511f2467": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7fe-a467-7972-a2f3-27d55dc4e8c3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
