@@ -1,0 +1,30 @@
+frontend/components/Garage/MeterPanel.vue
+  s_1672d6d2f39feb::t_1d812c8ec55988 359
+frontend/components/Garage/SchedulePanel.vue
+  s_1672d6d2f39feb::t_1d812c8ec55988 1085
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_1672d6d2f39feb::t_ba7fea7ad31c3b 346
+frontend/components/Garage/IssuePanel.vue
+  s_1672d6d2f39feb::t_1d812c8ec55988 133-138,179,232
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_1d812c8ec55988 3217,5089
+frontend/test/e2e/garage-pages.browser.spec.ts
+  s_1672d6d2f39feb::t_ba7fea7ad31c3b 67,79,274-285,287
+  s_1672d6d2f39feb::t_24a4c0236a1d10 286,288-289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da76c379925e572ca0de8c95ad2bc546d6b04ca3",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
