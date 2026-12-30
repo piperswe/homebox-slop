@@ -5,7 +5,6 @@
   import MdiArrowLeft from "~icons/mdi/arrow-left";
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
-  import AppLogo from "~/components/App/Logo.vue";
   import FormTextField from "~/components/Form/TextField.vue";
 
   const { t } = useI18n();
@@ -13,7 +12,7 @@
   usePageTitle(() => t("index.forgot_password_title"));
 
   definePageMeta({
-    layout: "empty",
+    layout: "signed-out",
   });
 
   const api = usePublicApi();
@@ -41,58 +40,44 @@
 </script>
 
 <template>
-  <div class="flex min-h-[var(--safe-screen-height)] flex-col items-center justify-center p-6">
-    <div class="mb-6 flex items-center gap-2 text-3xl font-bold tracking-tight">
-      HomeB
-      <AppLogo class="-mb-2 w-10" />
-      x
-    </div>
+  <Card class="sm:w-[500px]">
+    <CardHeader>
+      <CardTitle as="h1" class="flex items-center gap-2">
+        <MdiEmailOutline class="size-6" />
+        {{ $t("index.forgot_password_title") }}
+      </CardTitle>
+    </CardHeader>
 
-    <Card class="md:w-[460px]">
-      <CardHeader>
-        <CardTitle as="h1" class="flex items-center gap-2">
-          <MdiEmailOutline class="size-6" />
-          {{ $t("index.forgot_password_title") }}
-        </CardTitle>
-      </CardHeader>
+    <CardContent>
+      <template v-if="submitted">
+        <p class="text-sm">{{ $t("index.forgot_password_check_email") }}</p>
+      </template>
+      <template v-else>
+        <p class="mb-4 text-sm text-muted-foreground">{{ $t("index.forgot_password_subtitle") }}</p>
+        <form id="forgot-password-form" @submit.prevent="submit">
+          <FormTextField
+            id="forgot-email"
+            v-model="email"
+            :label="$t('global.email')"
+            type="email"
+            name="email"
+            autocomplete="username"
+            :required="true"
+          />
+        </form>
+      </template>
+    </CardContent>
 
-      <CardContent>
-        <template v-if="submitted">
-          <p class="text-sm">{{ $t("index.forgot_password_check_email") }}</p>
-        </template>
-        <template v-else>
-          <p class="mb-4 text-sm text-muted-foreground">{{ $t("index.forgot_password_subtitle") }}</p>
-          <form id="forgot-password-form" @submit.prevent="submit">
-            <FormTextField
-              id="forgot-email"
-              v-model="email"
-              :label="$t('global.email')"
-              type="email"
-              name="email"
-              autocomplete="username"
-              :required="true"
-            />
-          </form>
-        </template>
-      </CardContent>
-
-      <CardFooter class="flex flex-col gap-2">
-        <Button
-          v-if="!submitted"
-          form="forgot-password-form"
-          type="submit"
-          class="w-full"
-          :disabled="loading || !email"
-        >
-          {{ $t("index.forgot_password_send") }}
-        </Button>
-        <NuxtLink to="/" class="text-sm text-muted-foreground hover:underline">
-          <span class="inline-flex items-center gap-1">
-            <MdiArrowLeft class="size-4" />
-            {{ $t("index.back_to_login") }}
-          </span>
-        </NuxtLink>
-      </CardFooter>
-    </Card>
-  </div>
+    <CardFooter class="flex flex-col gap-2">
+      <Button v-if="!submitted" form="forgot-password-form" type="submit" class="w-full" :disabled="loading || !email">
+        {{ $t("index.forgot_password_send") }}
+      </Button>
+      <NuxtLink to="/" class="text-sm text-muted-foreground hover:underline">
+        <span class="inline-flex items-center gap-1">
+          <MdiArrowLeft class="size-4" aria-hidden="true" />
+          {{ $t("index.back_to_login") }}
+        </span>
+      </NuxtLink>
+    </CardFooter>
+  </Card>
 </template>
