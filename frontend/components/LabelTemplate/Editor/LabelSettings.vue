@@ -36,6 +36,8 @@
 
   const props = defineProps<{
     presets: LabelmakerLabelPreset[];
+    /** The preset with the size of this label, when the label has none. */
+    sameSizePreset?: LabelmakerLabelPreset | null;
   }>();
 
   const { t } = useI18n();
@@ -88,6 +90,9 @@
 
   const selectedPreset = computed(
     () => props.presets.find(p => p.key !== "custom" && p.key === settings.value.preset) ?? null
+  );
+  const sameSizeName = computed(() =>
+    [props.sameSizePreset?.brand, props.sameSizePreset?.name].filter(Boolean).join(" ")
   );
   // Tape presets fix the height (the printable width of the tape) and leave the length free.
   const isTape = computed(() => !!selectedPreset.value?.tapeMm);
@@ -173,8 +178,14 @@
           $t("components.label_template.form.continuous_hint")
         }}</template>
         <template v-else-if="selectedPreset">{{ $t("components.label_template.form.die_cut_hint") }}</template>
+        <template v-else-if="sameSizePreset">{{
+          $t("components.label_template.form.preset_same_size_hint", { preset: sameSizeName })
+        }}</template>
         <template v-else>{{ $t("components.label_template.form.preset_hint") }}</template>
       </p>
+      <Button v-if="sameSizePreset" variant="outline" size="sm" @click="handlePresetChange(sameSizePreset.key)">
+        {{ $t("components.label_template.form.preset_use", { preset: sameSizeName }) }}
+      </Button>
     </div>
 
     <div class="grid grid-cols-2 gap-3">

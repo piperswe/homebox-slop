@@ -490,7 +490,6 @@
                     "label": "Štítek",
                     "layers": "Vrstvy"
                 },
-                "text_toolbar_hint": "Vyberte textový prvek, abyste mohli upravit jeho formátování",
                 "title": "Upravit šablonu štítku",
                 "toast": {
                     "test_print_failed": "Zkušební tisk se nezdařil",

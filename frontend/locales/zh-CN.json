@@ -490,7 +490,6 @@
                     "label": "标签",
                     "layers": "图层"
                 },
-                "text_toolbar_hint": "选择一个文本元素以编辑其格式",
                 "title": "编辑标签模板",
                 "toast": {
                     "test_print_failed": "测试打印失败",

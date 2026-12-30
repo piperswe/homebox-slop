@@ -7,7 +7,6 @@
   import MdiFormatAlignCenter from "~icons/mdi/format-align-center";
   import MdiFormatAlignRight from "~icons/mdi/format-align-right";
   import MdiFormatSize from "~icons/mdi/format-size";
-  import MdiTextBoxPlus from "~icons/mdi/text-box-plus";
   import { Input } from "@/components/ui/input";
   import { Button } from "@/components/ui/button";
   import { Label } from "@/components/ui/label";
@@ -219,10 +218,9 @@
 </script>
 
 <template>
-  <div v-if="objectProps" class="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-2">
+  <div v-if="objectProps" class="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2">
     <!-- Insert Data Field - Prominently first -->
-    <div class="flex items-center gap-2">
-      <MdiTextBoxPlus class="size-4 text-muted-foreground" />
+    <div class="flex items-center">
       <Select model-value="" @update:model-value="handleInsertField">
         <SelectTrigger :aria-label="$t('components.label_template.editor.properties.insert_field')" class="h-8 w-40">
           <SelectValue :placeholder="$t('components.label_template.editor.properties.insert_field')" />
@@ -254,8 +252,6 @@
         </SelectContent>
       </Select>
     </div>
-
-    <div class="h-6 w-px bg-border" />
 
     <!-- Font Size -->
     <div class="flex items-center gap-1">
@@ -293,8 +289,6 @@
       <MdiWrap class="size-4" />
     </Button>
 
-    <div class="h-6 w-px bg-border" />
-
     <!-- Text Alignment -->
     <div class="flex items-center">
       <Button
@@ -329,8 +323,6 @@
       </Button>
     </div>
 
-    <div class="h-6 w-px bg-border" />
-
     <!-- Text Color -->
     <div class="flex items-center gap-1">
       <input
@@ -341,8 +333,6 @@
       />
     </div>
 
-    <div class="h-6 w-px bg-border" />
-
     <!-- Text Width -->
     <div class="flex items-center gap-1">
       <Label class="text-xs text-muted-foreground">W</Label>
@@ -350,7 +340,7 @@
         type="number"
         :model-value="textboxWidthInUnit"
         :step="widthStep"
-        class="h-8 w-20"
+        class="h-8 w-[4.5rem]"
         min="0"
         @change="handleTextboxWidthChange(($event.target as HTMLInputElement).value)"
       />

@@ -494,7 +494,6 @@
           "label": "Etiket",
           "layers": "Lag"
         },
-        "text_toolbar_hint": "Vælg et tekstelement for at redigere dets formatering",
         "title": "Redigér skabelon",
         "toast": {
           "test_print_failed": "Testudskrivning mislykkedes",

@@ -256,7 +256,7 @@
             </p>
           </div>
           <div class="flex items-start gap-2 sm:mt-8">
-            <Checkbox id="cutGuides" v-model="showCutGuides" aria-describedby="cutGuidesHint" />
+            <Checkbox id="cutGuides" v-model="showCutGuides" class="mt-1" aria-describedby="cutGuidesHint" />
             <div class="space-y-1">
               <Label for="cutGuides" class="cursor-pointer text-sm font-normal">
                 {{ $t("pages.label_templates.batch.show_cut_guides") }}

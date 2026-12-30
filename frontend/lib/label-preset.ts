@@ -32,6 +32,20 @@ export function changePreset(key: string, saved: Saved, presets: Preset[]) {
   return { settings: tape ?? { dpi: savedIsTape ? 300 : saved.dpi }, autoLength: !!tape, dropSheetLayout: true };
 }
 
+/**
+ * The sheet or die-cut preset that has exactly this size. Tape and continuous
+ * paper have no size of their own to compare with.
+ */
+export function presetOfSize<
+  P extends { key: string; width: number; height: number; tapeMm?: number; continuous?: boolean },
+>(size: { width: number; height: number }, presets: P[]): P | undefined {
+  // Sizes go through inches and back, so they are rarely equal to the last digit.
+  const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
+  return presets.find(
+    p => p.key !== "custom" && !p.tapeMm && !p.continuous && same(p.width, size.width) && same(p.height, size.height)
+  );
+}
+
 // A newly picked preset starts at its own default size. Continuous paper
 // tape may be resized afterwards; P-touch tape has a fixed printable height
 // and printer resolution.

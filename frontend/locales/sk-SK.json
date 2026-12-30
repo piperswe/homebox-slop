@@ -490,7 +490,6 @@
                     "label": "Etiketa",
                     "layers": "Vrstvy"
                 },
-                "text_toolbar_hint": "Vyberte textový prvok, ak chcete upraviť jeho formátovanie",
                 "title": "Upraviť šablónu etikety",
                 "toast": {
                     "test_print_failed": "Testovacia tlač zlyhala",

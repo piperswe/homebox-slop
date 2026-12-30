@@ -38,7 +38,7 @@
     type LabelBorder,
   } from "~/components/LabelTemplate/Editor/label-border";
   import { validLabelTemplate, validSheetGeometry } from "~/lib/label-template-validation";
-  import { changePreset } from "~/lib/label-preset";
+  import { changePreset, presetOfSize } from "~/lib/label-preset";
   import { readAutoLength, withAutoLength } from "~/components/LabelTemplate/auto-length";
   import type { EntitySummary, LabelmakerSheetLayout, LabelTemplateOut } from "~/lib/api/types/data-contracts";
 
@@ -104,6 +104,20 @@
   const offsetX = ref(0);
   const offsetY = ref(0);
   const selectedPreset = computed(() => presets.value?.find(p => p.key === settings.preset) ?? null);
+  // A label with its own size may still be a common one. It is only said: a preset also
+  // decides how a sheet is printed, so taking it over is up to the user.
+  const sameSizePreset = computed(() =>
+    !settings.preset && !sheetLayout.value && !autoLength.value
+      ? (presetOfSize(settings, presets.value ?? []) ?? null)
+      : null
+  );
+  const presetName = computed(() => {
+    if (settings.preset) return presetTitle(settings.preset);
+    if (!sameSizePreset.value) return t("components.label_template.form.preset_custom");
+    return t("components.label_template.form.preset_custom_same_size", {
+      preset: presetTitle(sameSizePreset.value.key),
+    });
+  });
 
   function loadFromTemplate(tpl: LabelTemplateOut) {
     savedTemplate.value = tpl;
@@ -493,7 +507,7 @@
         <div class="ml-auto flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" class="h-9 gap-2" @click="activeTab = 'label'">
             <span class="font-semibold">
-              {{ settings.preset ? presetTitle(settings.preset) : $t("components.label_template.form.preset_custom") }}
+              {{ presetName }}
             </span>
             <span class="text-muted-foreground">{{ sizeLabel }} · {{ settings.dpi }} dpi</span>
           </Button>
@@ -560,113 +574,109 @@
 
         <!-- Workspace -->
         <div class="flex min-w-0 flex-1 flex-col gap-3">
-          <!--
-            The slot keeps its height when nothing is selected; otherwise the canvas
-            jumps down when the toolbar appears mid-drag and the text lands off the label.
-          -->
-          <div class="min-h-[50px]">
-            <LabelTemplateEditorTextToolbar
-              v-if="isTextSelected"
-              :selected-object="selectedObject"
-              :revision="selectionRevision"
-              :unit="unit"
-              @update-object="handleUpdateObject"
-              @insert-field="handleInsertField"
-            />
-            <div
-              v-else
-              class="flex h-[50px] items-center rounded-lg border border-dashed px-3 text-sm text-muted-foreground"
-            >
-              {{ $t("components.label_template.editor.text_toolbar_hint") }}
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-6 rounded-lg border bg-muted/40 p-4 2xl:flex-row 2xl:items-start">
-            <!-- Design -->
-            <section
-              class="flex min-w-0 shrink-0 flex-col gap-2"
-              :aria-label="$t('components.label_template.editor.design')"
-            >
-              <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div class="rounded-lg border bg-muted/40 p-4 pt-2">
+            <!--
+              The row keeps its height when nothing is selected; otherwise the canvas
+              jumps down when the toolbar appears mid-drag and the text lands off the label.
+            -->
+            <div class="mb-2 flex min-h-[50px] items-center">
+              <LabelTemplateEditorTextToolbar
+                v-if="isTextSelected"
+                class="min-w-0 flex-1"
+                :selected-object="selectedObject"
+                :revision="selectionRevision"
+                :unit="unit"
+                @update-object="handleUpdateObject"
+                @insert-field="handleInsertField"
+              />
+              <span v-else class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {{ $t("components.label_template.editor.design") }}
               </span>
-              <!-- Keep the canvas for this design, but never reuse its objects/history for another template. -->
-              <LabelTemplateEditorCanvas
+            </div>
+            <div class="flex flex-col gap-6 2xl:flex-row 2xl:items-start">
+              <!-- Design -->
+              <section
+                class="flex min-w-0 shrink-0 flex-col gap-2"
+                :aria-label="$t('components.label_template.editor.design')"
+              >
+                <!-- Keep the canvas for this design, but never reuse its objects/history for another template. -->
+                <LabelTemplateEditorCanvas
+                  :key="scopeKey"
+                  ref="canvasRef"
+                  :width="settings.width"
+                  :height="settings.height"
+                  :dpi="settings.dpi"
+                  :canvas-data="localCanvasData"
+                  :snap-to-grid="display.snapToGrid"
+                  :show-grid="display.showGrid"
+                  :grid-size="display.gridSize"
+                  :label-border="border"
+                  :show-ruler="display.showRuler"
+                  :ruler-unit="unit === 'mm' ? 'metric' : 'imperial'"
+                  @update:canvas-data="handleCanvasUpdate"
+                  @selection-changed="handleSelectionChanged"
+                  @loaded="onCanvasReady"
+                  @load-error="toast.error(t('components.template.toast.load_failed'))"
+                />
+
+                <!-- Zoom + canvas toggles -->
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    class="size-7"
+                    :disabled="zoomLevel <= 0.25"
+                    :aria-label="$t('components.label_template.editor.zoom.out')"
+                    @click="canvasRef?.zoomOut()"
+                  >
+                    <MdiMinus class="size-4" />
+                  </Button>
+                  <span class="w-12 text-center font-medium">{{ Math.round(zoomLevel * 100) }}%</span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    class="size-7"
+                    :disabled="zoomLevel >= 4"
+                    :aria-label="$t('components.label_template.editor.zoom.in')"
+                    @click="canvasRef?.zoomIn()"
+                  >
+                    <MdiPlus class="size-4" />
+                  </Button>
+                  <Button variant="outline" size="sm" class="h-7 px-2 text-xs" @click="canvasRef?.zoomToFit()">
+                    <MdiFitToScreen class="mr-1 size-3" />
+                    {{ $t("components.label_template.editor.zoom.fit") }}
+                  </Button>
+                  <Button variant="outline" size="sm" class="h-7 px-2 text-xs" @click="canvasRef?.zoomTo100()">
+                    100%
+                  </Button>
+                  <span class="mx-1 h-4 w-px bg-border" />
+                  <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Checkbox v-model="display.showGrid" />
+                    {{ $t("components.label_template.editor.display.grid") }}
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Checkbox v-model="display.snapToGrid" />
+                    {{ $t("components.label_template.editor.display.snap") }}
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Checkbox v-model="display.showRuler" />
+                    {{ $t("components.label_template.editor.display.rulers") }}
+                  </label>
+                </div>
+              </section>
+
+              <!-- Live print preview -->
+              <LabelTemplateEditorPreviewPanel
                 :key="scopeKey"
-                ref="canvasRef"
+                :template-id="templateId"
+                :canvas-data="localCanvasData"
+                :canvas-data-json="canvasDataJson"
                 :width="settings.width"
                 :height="settings.height"
                 :dpi="settings.dpi"
-                :canvas-data="localCanvasData"
-                :snap-to-grid="display.snapToGrid"
-                :show-grid="display.showGrid"
-                :grid-size="display.gridSize"
-                :label-border="border"
-                :show-ruler="display.showRuler"
-                :ruler-unit="unit === 'mm' ? 'metric' : 'imperial'"
-                @update:canvas-data="handleCanvasUpdate"
-                @selection-changed="handleSelectionChanged"
-                @loaded="onCanvasReady"
-                @load-error="toast.error(t('components.template.toast.load_failed'))"
+                @update:item="previewItem = $event"
               />
-
-              <!-- Zoom + canvas toggles -->
-              <div class="flex flex-wrap items-center gap-2 text-sm">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  class="size-7"
-                  :disabled="zoomLevel <= 0.25"
-                  :aria-label="$t('components.label_template.editor.zoom.out')"
-                  @click="canvasRef?.zoomOut()"
-                >
-                  <MdiMinus class="size-4" />
-                </Button>
-                <span class="w-12 text-center font-medium">{{ Math.round(zoomLevel * 100) }}%</span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  class="size-7"
-                  :disabled="zoomLevel >= 4"
-                  :aria-label="$t('components.label_template.editor.zoom.in')"
-                  @click="canvasRef?.zoomIn()"
-                >
-                  <MdiPlus class="size-4" />
-                </Button>
-                <Button variant="outline" size="sm" class="h-7 px-2 text-xs" @click="canvasRef?.zoomToFit()">
-                  <MdiFitToScreen class="mr-1 size-3" />
-                  {{ $t("components.label_template.editor.zoom.fit") }}
-                </Button>
-                <Button variant="outline" size="sm" class="h-7 px-2 text-xs" @click="canvasRef?.zoomTo100()">
-                  100%
-                </Button>
-                <span class="mx-1 h-4 w-px bg-border" />
-                <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Checkbox v-model="display.showGrid" />
-                  {{ $t("components.label_template.editor.display.grid") }}
-                </label>
-                <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Checkbox v-model="display.snapToGrid" />
-                  {{ $t("components.label_template.editor.display.snap") }}
-                </label>
-                <label class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Checkbox v-model="display.showRuler" />
-                  {{ $t("components.label_template.editor.display.rulers") }}
-                </label>
-              </div>
-            </section>
-
-            <!-- Live print preview -->
-            <LabelTemplateEditorPreviewPanel
-              :key="scopeKey"
-              :template-id="templateId"
-              :canvas-data="localCanvasData"
-              :canvas-data-json="canvasDataJson"
-              :width="settings.width"
-              :height="settings.height"
-              :dpi="settings.dpi"
-              @update:item="previewItem = $event"
-            />
+            </div>
           </div>
         </div>
 
@@ -770,6 +780,7 @@
                 v-model:border="border"
                 v-model:auto-length="autoLength"
                 :presets="presets ?? []"
+                :same-size-preset="sameSizePreset"
               />
               <div class="border-t pt-4">
                 <LabelTemplateEditorSheetLayoutPanel

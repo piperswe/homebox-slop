@@ -454,7 +454,6 @@
                     "label": "Étiquette",
                     "layers": "Couches"
                 },
-                "text_toolbar_hint": "Sélectionner un élément de texte pour modifier son formatage",
                 "title": "Modifier le modèle d'étiquette",
                 "toast": {
                     "test_print_failed": "Essai d'impression échoué",

@@ -1318,7 +1318,10 @@
         "preset": "Label size preset",
         "preset_placeholder": "Select a preset or use custom",
         "preset_custom": "Custom dimensions",
+        "preset_custom_same_size": "Custom · same size as {preset}",
         "preset_hint": "Select a preset for automatic dimensions, or use custom to set your own",
+        "preset_same_size_hint": "This label has the size of {preset}. The preset also prints the labels where they are on that sheet. A custom label is packed on a plain page.",
+        "preset_use": "Use {preset}",
         "sheet_preset_hint": "Sheet labels: {cols} columns × {rows} rows per page",
         "custom_size": "Custom size",
         "width": "Width",
@@ -1544,7 +1547,6 @@
           "rows": "Rows",
           "title": "Sheet layout"
         },
-        "text_toolbar_hint": "Select a text element to edit its formatting",
         "tools": {
           "title": "Tools",
           "select": "Select",

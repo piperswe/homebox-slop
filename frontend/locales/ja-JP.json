@@ -494,7 +494,6 @@
           "label": "ラベル",
           "layers": "レイヤー"
         },
-        "text_toolbar_hint": "テキストエレメントを選択すると書式を編集できます",
         "title": "ラベルテンプレートを編集",
         "toast": {
           "test_print_failed": "テスト印刷できませんでした",
