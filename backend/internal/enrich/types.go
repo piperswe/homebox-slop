@@ -140,6 +140,7 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
+	native     nativeInputs
 	Mode       ConversationMode
 	publicData map[string]json.RawMessage
 	vinKey     string

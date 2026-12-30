@@ -51,7 +51,7 @@ func enrichRequirements() []Requirement {
 		FeatureEnrichPurchase:  with("receipts", "purchaseDate", "purchaseSeller", "purchasePrice"),
 		FeatureEnrichWarranty:  identity,
 		FeatureEnrichValue:     with("condition", "quantity", "relatedItems"),
-		FeatureEnrichCable:     with("customFields"),
+		FeatureEnrichCable:     with("customFields", "profile"),
 		FeatureEnrichGarage:    identity,
 	}
 	operations, required := []string{opChat, opResponses}, []string{"tools"}

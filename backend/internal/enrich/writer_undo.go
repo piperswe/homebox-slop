@@ -73,10 +73,16 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 		if err != nil {
 			return err
 		}
+		if err := undoCable(tx, rows, &report); err != nil {
+			return err
+		}
 		groups := undoGroups(rows)
 		for i := len(groups) - 1; i >= 0; i-- {
 			g := groups[i]
 			h := g.last
+			if h.Kind == repo.HistoryCableProfile {
+				continue
+			}
 			c := Change{Field: repo.ChangeField(h.Kind, h.Field), Value: writerJSON(historyText(g.first, g.first.Old))}
 			if h.RefID != nil {
 				c.Ref = *h.RefID

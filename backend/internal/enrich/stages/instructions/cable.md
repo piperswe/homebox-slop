@@ -1,0 +1,2 @@
+Stage: cable
+Use only manufacturer pages you read for this exact product. Cite the page for each change. In each note describe the scope and manufacturer claim. Use a positive integer for length in millimetres. Never infer a length from photos or stock. For creation propose a kind and an array of built-in connector keys in cable:endpoints. Do not edit existing endpoints or suggest tests, connections, stock, reservations, configurations or paths. If a single profile cannot describe the item, return unresolved.

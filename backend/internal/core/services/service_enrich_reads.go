@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 
@@ -317,6 +318,9 @@ func (s *EnrichService) Answer(ctx context.Context, c EnrichCaller, id uuid.UUID
 	if !canAnswerQuestion(c, q) {
 		return repo.EnrichQuestion{}, ErrEnrichForbidden
 	}
+	if c.Initiator.CableAccess {
+		ctx = repo.WithCableActor(ctx, c.Initiator.UserID, repo.CableWrite)
+	}
 	q, err = s.writer.Answer(ctx, c.GroupID, c.Initiator.UserID, id, in)
 	if err != nil {
 		return repo.EnrichQuestion{}, err
@@ -361,7 +365,14 @@ func (s *EnrichService) Undo(ctx context.Context, c EnrichCaller, id uuid.UUID) 
 	if err := s.member(ctx, c); err != nil {
 		return enrich.UndoReport{}, err
 	}
-	return s.writer.Undo(ctx, c.GroupID, c.Initiator.UserID, id)
+	if c.Initiator.CableAccess {
+		ctx = repo.WithCableActor(ctx, c.Initiator.UserID, repo.CableWrite)
+	}
+	report, err := s.writer.Undo(ctx, c.GroupID, c.Initiator.UserID, id)
+	if errors.Is(err, repo.ErrCableAccess) {
+		return enrich.UndoReport{}, ErrEnrichForbidden
+	}
+	return report, err
 }
 
 func canAnswerQuestion(c EnrichCaller, q repo.EnrichQuestion) bool {

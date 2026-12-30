@@ -98,6 +98,14 @@ func (cs *changeSet) isCreating(id uuid.UUID) bool {
 	return ok
 }
 
+type profileHistoryKey struct{}
+
+// ProfileHistory binds evidence and the native revision to one profile save.
+func (w *EnrichWrite) ProfileHistory(id uuid.UUID, sources map[string]string) {
+	w.ctx = context.WithValue(w.ctx, profileHistoryKey{}, sources)
+	w.ctx = context.WithValue(w.ctx, changeSetCtxKey{}, &changeSet{id: id, creating: map[uuid.UUID]struct{}{}})
+}
+
 type historyNote struct{ basis, source string }
 
 // WithHistoryBasis records why the changes made with ctx were allowed, and
@@ -165,13 +173,20 @@ func writeHistoryRows(ctx context.Context, db *ent.ItemHistoryClient, rows []his
 	for chunk := range slices.Chunk(kept, historyChunk) {
 		builders := make([]*ent.ItemHistoryCreate, 0, len(chunk))
 		for _, row := range chunk {
+			source := note.source
+			if row.kind == HistoryCableProfile || row.kind == HistoryVehicleProfile {
+				fields, _ := ctx.Value(profileHistoryKey{}).(map[string]string)
+				if v := fields[row.field]; v != "" {
+					source = v
+				}
+			}
 			b := db.Create().
 				SetGroupID(row.groupID).SetEntityID(row.entityID).SetChangeSet(cs.id).
 				SetCreatedAt(at).SetUpdatedAt(at).
 				SetActorKind(actor.Kind).SetActorOrigin(actor.Origin).SetActorLabel(truncateRunes(actor.Label, 255)).
 				SetKind(row.kind).SetField(row.field).
 				SetOldValue(orNull(row.old)).SetNewValue(orNull(row.new)).
-				SetRefLabel(row.refLabel).SetBasis(note.basis).SetSource(note.source)
+				SetRefLabel(row.refLabel).SetBasis(note.basis).SetSource(source)
 			if actor.UserID != uuid.Nil {
 				b.SetActorUserID(actor.UserID)
 			}

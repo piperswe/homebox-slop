@@ -7143,6 +7143,7 @@
       "purchasePrice": "Purchase price",
       "condition": "Condition",
       "quantity": "Number of units in this item",
+      "profile": "Profile type, capabilities, year, cable length, standard connectors and which fields are empty",
       "relatedItems": "Parent and child item names"
     },
     "compatible": "OpenAI or compatible server",

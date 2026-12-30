@@ -23,13 +23,14 @@ const (
 	QuestionDuplicate        QuestionKind = "duplicate"
 	QuestionPackaging        QuestionKind = "packaging"
 	QuestionReceiptChoice    QuestionKind = "receipt_choice"
+	QuestionProfile          QuestionKind = "profile"
 	QuestionValueNote        QuestionKind = "value_note"
 )
 
 // Valid reports whether the kind has server-defined semantics.
 func (k QuestionKind) Valid() bool {
 	switch k {
-	case QuestionOverwrite, QuestionRename, QuestionMoveAIResearched, QuestionNewTag, QuestionDuplicate, QuestionPackaging, QuestionReceiptChoice, QuestionValueNote:
+	case QuestionOverwrite, QuestionRename, QuestionMoveAIResearched, QuestionNewTag, QuestionDuplicate, QuestionPackaging, QuestionReceiptChoice, QuestionValueNote, QuestionProfile:
 		return true
 	}
 	return false

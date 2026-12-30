@@ -14,6 +14,7 @@ import (
 // A question outlives the attempt-local ledger. Persist only the subset
 // actually validated for this proposal, never the whole projected input.
 type proposal struct {
+	Profile *profileProposal `json:"profile,omitempty"`
 	Change
 	Revision time.Time         `json:"revision"`
 	Latest   uuid.UUID         `json:"latest,omitzero"`

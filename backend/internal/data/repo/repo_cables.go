@@ -265,23 +265,7 @@ func (r *EntityRepository) SaveCable(ctx context.Context, gid, id uuid.UUID, in 
 		return CableDetail{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	db := tx.Client()
-	if err := cableEnabled(ctx, db, gid, true); err != nil {
-		return CableDetail{}, err
-	}
-	replay, err := claimCableRequest(ctx, db, gid, id, "save", in.RequestKey, in)
-	if err != nil {
-		return CableDetail{}, err
-	}
-	if !replay {
-		if err := r.writeCable(ctx, tx, gid, id, in, autoAsset); err != nil {
-			if ent.IsConstraintError(err) {
-				return CableDetail{}, ErrCableConflict
-			}
-			return CableDetail{}, err
-		}
-	}
-	d, err := readCable(ctx, db, gid, id)
+	d, replay, err := r.SaveCableTx(ctx, tx, gid, id, in, autoAsset)
 	if err != nil {
 		return CableDetail{}, err
 	}
@@ -295,6 +279,57 @@ func (r *EntityRepository) SaveCable(ctx context.Context, gid, id uuid.UUID, in 
 		r.publishMutationEvent(gid)
 	}
 	return d, nil
+}
+
+// SaveCableTx validates and saves inside an existing storage mutation.
+// The caller publishes one mutation event after commit unless this was a replay.
+func (r *EntityRepository) SaveCableTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, in CableSave, autoAsset bool) (CableDetail, bool, error) {
+	db := tx.Client()
+	if err := cableEnabled(ctx, db, gid, true); err != nil {
+		return CableDetail{}, false, err
+	}
+	replay, err := claimCableRequest(ctx, db, gid, id, "save", in.RequestKey, in)
+	if err != nil {
+		return CableDetail{}, false, err
+	}
+	if !replay {
+		if err := r.writeCable(ctx, tx, gid, id, in, autoAsset); err != nil {
+			if ent.IsConstraintError(err) {
+				return CableDetail{}, false, ErrCableConflict
+			}
+			return CableDetail{}, false, err
+		}
+	}
+	d, err := readCable(ctx, db, gid, id)
+	if err != nil {
+		return CableDetail{}, false, err
+	}
+	return d, replay, nil
+}
+
+// CableSnapshot rechecks write authorization inside the storage lock.
+func (w *EnrichWrite) CableSnapshot() (CableDetail, error) {
+	if err := cableEnabled(w.ctx, w.tx.Client(), w.run.GroupID, true); err != nil {
+		return CableDetail{}, err
+	}
+	d, err := readCable(w.ctx, w.tx.Client(), w.run.GroupID, *w.run.EntityID)
+	if ent.IsNotFound(err) {
+		return CableDetail{}, nil
+	}
+	return d, err
+}
+
+// SaveCable never assigns an asset number or commits separately from the run.
+func (w *EnrichWrite) SaveCable(in CableSave) (CableDetail, error) {
+	if err := w.checkWrite(); err != nil {
+		return CableDetail{}, err
+	}
+	r := &EntityRepository{db: w.tx.Client()}
+	d, replay, err := r.SaveCableTx(w.ctx, w.tx, w.run.GroupID, *w.run.EntityID, in, false)
+	if err == nil && !replay {
+		w.dirty = true
+	}
+	return d, err
 }
 
 func claimCableRequest(ctx context.Context, db *ent.Client, gid, id uuid.UUID, command, key string, payload any) (bool, error) {
@@ -526,4 +561,9 @@ func finishCableWrite(ctx context.Context, tx *ent.Tx) error {
 		return nil
 	}
 	return tx.Commit()
+}
+
+// CableChangedSince includes test results that do not edit the profile itself.
+func (w *EnrichWrite) CableChangedSince(id uuid.UUID, at time.Time) (bool, error) {
+	return w.tx.CableAssertion.Query().Where(cableassertion.GroupID(w.run.GroupID), cableassertion.ProfileID(id), cableassertion.CreatedAtGTE(at)).Exist(w.ctx)
 }

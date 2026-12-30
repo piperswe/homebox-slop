@@ -602,6 +602,10 @@ func cableProfileHistoryHook(next ent.Mutator) ent.Mutator {
 		}
 		var rows []historyRow
 		for _, row := range after {
+			if before[row.ID] == nil && ctx.Value(profileHistoryKey{}) != nil {
+				rows = append(rows, historyRow{entityID: row.EntityID, groupID: row.GroupID, kind: HistoryCableProfile, field: "created", old: historyNull, new: historyJSON("created")})
+				continue
+			}
 			rows = append(rows, profileRows(HistoryCableProfile, row.EntityID, row.GroupID,
 				cableValues(before[row.ID]), cableValues(row), nil)...)
 		}

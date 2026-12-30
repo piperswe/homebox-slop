@@ -27,6 +27,8 @@ func subject(c Change) string {
 func wording(kind QuestionKind) (string, []Choice) {
 	replace := []Choice{{applyChoice, "Apply"}, {"keep", "Keep current value"}}
 	switch kind {
+	case spec.QuestionProfile:
+		return "Apply these profile changes?", replace
 	case spec.QuestionValueNote:
 		return "Explain your decision.", []Choice{{applyChoice, "Apply"}, {"skip", "Skip"}}
 	case spec.QuestionOverwrite:
@@ -161,6 +163,12 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 			return err
 		}
 		switch {
+		case q.Kind == spec.QuestionProfile:
+			if in.Choice == applyChoice {
+				if err := approveProfile(tx, item, q); err != nil {
+					return err
+				}
+			}
 		case q.Stage == string(StageValue):
 			if in.Choice == applyChoice {
 				if err = w.approveValue(tx, item, q, in.Note); err != nil {
@@ -194,6 +202,8 @@ func answerDefinition(stage Stage) Definition {
 	}
 	// A persisted question may outlive the worker that registered its stage.
 	switch stage {
+	case StageCable:
+		return Definition{Stage: stage, Owns: []string{cableKind, cableLength, cableEnds, "cable:colors", "cable:construction", "cable:shielding", "cable:jacket", "cable:environmentRating"}}
 	case StageValue:
 		return Definition{Stage: stage, Owns: []string{marketKey}}
 	case StageWarranty:

@@ -95,6 +95,9 @@ func (r *Runner) Run(ctx context.Context) {
 // Execute renews a claim until its last fenced write. Expired claims are
 // recovered by the reaper, including interruptions during server shutdown.
 func (r *Runner) Execute(parent context.Context, c repo.EnrichClaim) error {
+	if c.Batch.Initiator.CableAccess {
+		parent = repo.WithCableActor(parent, c.Batch.Initiator.UserID, repo.CableWrite)
+	}
 	// Queue behind the shared AI rate and concurrency limits. Interactive
 	// admission would fail a stage as soon as a fast batch exhausted the burst.
 	if r.d.Runtime != nil {
@@ -280,6 +283,9 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 	rc, m := e.rc, e.memory
 	stale := false
 	apply := rc.Repos.Enrich.Apply
+	if e.def.Stage == StageCable {
+		apply = rc.Repos.Enrich.ApplyFiles
+	}
 	if e.def.Stage == StageValue {
 		apply = rc.Repos.Enrich.ApplyValue
 	}
@@ -290,18 +296,9 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 		if err != nil {
 			return err
 		}
-		if e.def.Stage == StageValue {
-			snap, err := r.d.Writer.lockedSnapshot(w, item, rc.DryRun)
-			if err != nil {
-				return err
-			}
-			current, err := w.Settings()
-			if err != nil {
-				return err
-			}
-			rc.value = snap
-			rc.Settings = current
-			stale = snap.digest(current) != e.in.PrivateDigest || !SkipValue(rc, *m, e.in, m.Fingerprint, false, r.d.Now())
+		stale, err = r.nativeStale(w, e, item)
+		if err != nil {
+			return err
 		}
 		if e.def.Stage == StagePurchase && rc.Model != nil && rc.Model.Allows(receiptClass) {
 			rev, currency, err := w.ReceiptContext()
@@ -630,4 +627,30 @@ func (r *Runner) attempt(ctx context.Context, e *evaluation) (bool, State, error
 
 func purchaseUnavailable(stage Stage, m Model) bool {
 	return stage == StagePurchase && (m == nil || !m.Allows(receiptClass))
+}
+
+func (r *Runner) nativeStale(w *repo.EnrichWrite, e evaluation, item repo.EntityOut) (bool, error) {
+	rc, m := e.rc, e.memory
+	stale := false
+	if e.def.Stage == StageCable {
+		d, err := w.CableSnapshot()
+		if err != nil {
+			return false, err
+		}
+		stale = d.Revision != rc.native.revision
+	}
+	if e.def.Stage == StageValue {
+		snap, err := r.d.Writer.lockedSnapshot(w, item, rc.DryRun)
+		if err != nil {
+			return false, err
+		}
+		current, err := w.Settings()
+		if err != nil {
+			return false, err
+		}
+		rc.value = snap
+		rc.Settings = current
+		stale = snap.digest(current) != e.in.PrivateDigest || !SkipValue(rc, *m, e.in, m.Fingerprint, false, r.d.Now())
+	}
+	return stale, nil
 }

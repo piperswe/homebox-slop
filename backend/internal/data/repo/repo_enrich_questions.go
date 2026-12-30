@@ -127,6 +127,12 @@ func (w *EnrichWrite) AskQuestion(q EnrichQuestion) (EnrichQuestion, error) {
 		return EnrichQuestion{}, err
 	}
 	key := questionKey(q.Kind, q.Subject)
+	if q.Kind == spec.QuestionProfile {
+		key = questionKey(q.Kind, q.Subject+":"+string(q.Change))
+		if _, err := w.tx.EnrichQuestion.Update().Where(enrichquestion.RunID(w.run.ID), enrichquestion.Subject(q.Subject), enrichquestion.State("open"), enrichquestion.KeyNEQ(key)).SetState("superseded").Save(w.ctx); err != nil {
+			return EnrichQuestion{}, err
+		}
+	}
 	existing, err := w.tx.EnrichQuestion.Query().Where(enrichquestion.RunID(w.run.ID), enrichquestion.Key(key)).Only(w.ctx)
 	if err == nil {
 		return questionView(existing), nil

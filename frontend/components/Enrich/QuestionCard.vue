@@ -72,6 +72,20 @@
   const needsNote = computed(() => q.value.Kind === "value_note");
   const invalidNote = computed(() => (needsNote.value && !note.value.trim()) || Array.from(note.value).length > 500);
   function shown(value: unknown) {
+    if (q.value.Kind === "profile" && value && typeof value === "object") {
+      return Object.entries(value)
+        .map(([key, v]) =>
+          [
+            key
+              .split(":")
+              .pop()
+              ?.replace(/([A-Z])/g, " $1")
+              .toLowerCase(),
+            Array.isArray(v) ? v.join(" + ") : v || "—",
+          ].join(" · ")
+        )
+        .join(" / ");
+    }
     return value == null ? t("enrich.withheld") : typeof value === "string" ? value : JSON.stringify(value);
   }
   async function reveal() {

@@ -72,7 +72,7 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 	if def.Stage == StageValue {
 		apply = w.store.ApplyValue
 	}
-	if def.Stage == StagePurchase {
+	if def.Stage == StagePurchase || def.Stage == StageCable {
 		apply = w.store.ApplyFiles
 	}
 	err := apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
@@ -109,7 +109,13 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 			}
 			s.stale = true
 		}
-		if def.Stage == StagePurchase {
+		if def.Stage == StagePurchase || def.Stage == StageCable {
+			if def.Stage == StageCable {
+				if err := s.writeCable(&res); err != nil {
+					return err
+				}
+				return s.finish(run, res)
+			}
 			return w.purchase(&s, run, res)
 		}
 		if err := s.process(res); err != nil {

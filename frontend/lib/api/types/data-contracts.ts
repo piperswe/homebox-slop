@@ -45,6 +45,7 @@ export enum SpecQuestionKind {
   QuestionDuplicate = "duplicate",
   QuestionPackaging = "packaging",
   QuestionReceiptChoice = "receipt_choice",
+  QuestionProfile = "profile",
   QuestionValueNote = "value_note",
 }
 

@@ -161,7 +161,7 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 		}
 		out.Value = map[string]string{"error": reason}
 	}
-	if a.rc.Mode == ModePublic {
+	if a.rc.Mode == ModePublic && guardedJSON(a.rc.Guard, writerJSON(out.Value)) {
 		var decoded any
 		if err := json.Unmarshal(writerJSON(out.Value), &decoded); err != nil {
 			return nil, err

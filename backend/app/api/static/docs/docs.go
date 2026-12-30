@@ -38546,6 +38546,7 @@ const docTemplate = `{
                 "duplicate",
                 "packaging",
                 "receipt_choice",
+                "profile",
                 "value_note"
             ],
             "x-enum-varnames": [
@@ -38556,6 +38557,7 @@ const docTemplate = `{
                 "QuestionDuplicate",
                 "QuestionPackaging",
                 "QuestionReceiptChoice",
+                "QuestionProfile",
                 "QuestionValueNote"
             ]
         },
