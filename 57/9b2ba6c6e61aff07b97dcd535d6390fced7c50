@@ -1,0 +1,26 @@
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_1a95c118333e5c::t_899b248868b59b 69-72
+frontend/locales/en.json
+  s_1a95c118333e5c::t_1c9225056d0b93 7206-7217,7224-7225,7489-7511
+frontend/lib/ai-settings.test.ts
+  s_1a95c118333e5c::t_73a8da9f6f5d92 405-418,422-423,427-451
+  s_1a95c118333e5c::t_2261ab5fa6c44c 452-453
+frontend/lib/ai-settings.ts
+  s_1a95c118333e5c::t_1c9225056d0b93 324-327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "579b2ba6c6e61aff07b97dcd535d6390fced7c50",
+  "prompts": {},
+  "sessions": {
+    "s_1a95c118333e5c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f17e778-23a6-415e-856e-f6332196e63c",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
