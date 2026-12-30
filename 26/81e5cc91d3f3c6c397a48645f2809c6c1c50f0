@@ -1,0 +1,91 @@
+frontend/locales/nb-NO.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 543
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 659,677
+frontend/locales/es.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 328,346
+frontend/locales/fi-FI.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 248,264
+frontend/locales/th-TH.json
+  s_1672d6d2f39feb::t_95543a09469aa7 89
+frontend/locales/ca.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 383,401
+frontend/locales/ar-AA.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 241,259
+frontend/locales/hr-HR.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 308
+frontend/locales/el-GR.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 301,319
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 692
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 688
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 591,609
+frontend/locales/cy-GB.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 297,315
+frontend/locales/nl.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 411,429
+frontend/locales/lt-LT.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 301,319
+frontend/locales/sl.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 110
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 688
+frontend/locales/ko-KR.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 289,307
+frontend/locales/pt-BR.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 302,320
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 688
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 581,599
+frontend/locales/uk-UA.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 301,319
+frontend/locales/tr.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 301,319
+frontend/locales/zh-TW.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 293,311
+frontend/locales/lb-LU.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 154
+frontend/locales/pt-PT.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 319
+frontend/locales/bg-BG.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 301,319
+frontend/locales/id-ID.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 181
+frontend/locales/it.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 346,364
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 692
+frontend/locales/hu.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 339,357
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 586-588,639,648-670,714-715,1018-1019,1057,1503,1505,3717-3718,4432-4433,4438,4466-4472
+  s_1672d6d2f39feb::t_2fce906c522ec7 1108
+  s_1672d6d2f39feb::t_f4c7d9513c2531 581-582,640
+  s_1672d6d2f39feb::t_ec793afae91f25 589
+  s_1672d6d2f39feb::t_9d361e8f329c8b 4429
+frontend/locales/ru.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 323,341
+frontend/locales/sv.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 301,319
+frontend/locales/kmr.json
+  s_1672d6d2f39feb::t_6c94fdf75bb029 241,259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2681e5cc91d3f3c6c397a48645f2809c6c1c50f0",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
