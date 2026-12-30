@@ -228,6 +228,7 @@
             <template #action>
               <Button
                 v-write-guard
+                variant="outline"
                 class="min-w-52 grow"
                 size="lg"
                 :disabled="!barcodeField || copyingBarcodes"
