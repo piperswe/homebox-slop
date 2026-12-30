@@ -1373,6 +1373,6 @@
       />
     </section>
 
-    <AlphabetJump v-if="showRail" @jump="jumpToLetter" />
+    <AlphabetJump v-if="showRail" :list="results" @jump="jumpToLetter" />
   </BaseContainer>
 </template>

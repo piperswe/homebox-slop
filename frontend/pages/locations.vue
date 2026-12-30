@@ -241,6 +241,6 @@
         />
       </div>
     </BaseCard>
-    <AlphabetJump v-if="showRail" :available="available" @jump="jumpTo" />
+    <AlphabetJump v-if="showRail" :list="list" :available="available" @jump="jumpTo" />
   </BaseContainer>
 </template>

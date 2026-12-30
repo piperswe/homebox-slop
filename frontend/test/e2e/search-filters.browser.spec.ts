@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "../playwright";
+import { expect, test, type Locator, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({
@@ -121,6 +121,25 @@ test.describe("search filters and jumping to a letter", () => {
     release();
     await expect(page).not.toHaveURL(/[?&]page=/);
     await expect(names(page).first()).toHaveText("a-thing 10");
+  });
+
+  test("the A–Z button does not cover the controls above the results", async ({ page }) => {
+    for (const height of [844, 600]) {
+      await page.setViewportSize({ width: 390, height });
+      await page.goto("/search?orderBy=name");
+      await expect(names(page).first()).toHaveText("a-thing 10");
+      const button = page.getByRole("button", { name: "Jump by letter, A–Z" });
+      const top = async (target: Locator) => (await target.boundingBox())!.y;
+      const first = page.locator("[data-list-row]").first();
+      const tabBar = page.getByRole("navigation", { name: "Quick navigation" });
+      // At the first result, or above the tab bar where that is further down.
+      await expect
+        .poll(async () => (await top(button)) - Math.min(await top(first), (await top(tabBar)) - 92))
+        .toBeGreaterThanOrEqual(0);
+      // Half way up once the results fill the screen.
+      await first.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().bottom + scrollY));
+      await expect.poll(async () => Math.round((await top(button)) + 22 - height / 2)).toBe(0);
+    }
   });
 
   test("a letter wins over a page just chosen", async ({ page }) => {
