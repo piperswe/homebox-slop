@@ -1,0 +1,53 @@
+backend/app/api/main.go
+  s_31dce819d1ff65::t_e236d55a432a61 311
+backend/internal/data/repo/repo_enrich_files.go
+  s_040edbf53f3bdd::t_87a743d4c5dddd 5,11,15,377-432
+backend/internal/enrich/sources/download.go
+  s_31dce819d1ff65::t_86dcdaa4eb6bf8 77
+backend/internal/enrich/types.go
+  s_31dce819d1ff65::t_a437dd350a8c77 133-135
+backend/internal/enrich/writer_files.go
+  s_040edbf53f3bdd::t_a229f1af54714d 169-170,194-197,199,201-203,205,208
+backend/internal/enrich/writer_files_test.go
+  s_64d966a63d0b2e::t_324efce55631c6 408-445
+backend/internal/enrich/writer_publish.go
+  s_040edbf53f3bdd::t_c44da4838e905f 52-62,64-68,251
+backend/internal/sys/config/conf.go
+  s_31dce819d1ff65::t_bb3e0d3d58049f 103-109
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_31dce819d1ff65::t_7176a5ed06bbd6 104
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_31dce819d1ff65::t_184d72cac8e79c 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee54f45cea6abb1dd4fb58d0ef28f58863681316",
+  "prompts": {},
+  "sessions": {
+    "s_040edbf53f3bdd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c859-f0f4-7bd2-89e2-16b58e59bd80",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_64d966a63d0b2e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c85a-3b24-73f2-9b01-5152aa9250dc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
