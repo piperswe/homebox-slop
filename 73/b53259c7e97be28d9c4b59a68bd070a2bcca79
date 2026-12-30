@@ -1,0 +1,111 @@
+frontend/components/Value/History.vue
+  s_1672d6d2f39feb::t_02accbcc94092e 3,17-21,37,39,44,46,59-67,69-70
+frontend/lib/query-state.ts
+  s_1672d6d2f39feb::t_a8f2de5f5f0628 1-56
+frontend/composables/use-collections.ts
+  s_1672d6d2f39feb::t_ba8e6b17474099 26-27,29,31-36
+frontend/composables/use-formatters.ts
+  s_1672d6d2f39feb::t_ba8e6b17474099 129-133
+  s_1672d6d2f39feb::t_14eb69f24d711a 1,96-103,134
+frontend/composables/use-formatters.test.ts
+  s_1672d6d2f39feb::t_ba8e6b17474099 127,129-133
+  s_1672d6d2f39feb::t_6d0b35e53e9aef 115-126,128
+frontend/components/Value/Breakdown.vue
+  s_1672d6d2f39feb::t_02accbcc94092e 23-26,29-31,46-49,51,76-86
+  s_1672d6d2f39feb::t_c5fd89cb5c9b2f 27-28
+frontend/lib/overview/maintenance.ts
+  s_1672d6d2f39feb::t_159f545d23688e 29-31,33-34,37-53,56-57
+  s_1672d6d2f39feb::t_cf1c64097497fe 32,35,54-55
+frontend/pages/insurance.vue
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 7,12-15,24-25,27-36,67-68,132,134-150
+frontend/components/App/Pager.vue
+  s_1672d6d2f39feb::t_a8f2de5f5f0628 1-46
+frontend/components/ui/badge/index.ts
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 14
+  s_619a3a2ca0aa5d::t_34a9614179744b 1,3,6,10-13,15,19,21-22,24
+frontend/lib/item-detail.ts
+  s_1672d6d2f39feb::t_fc426f8a3a18d0 173
+  s_1672d6d2f39feb::t_4364543817549f 42,56,64,163
+frontend/lib/value/model.ts
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 37,44-48,71-72,75-79,83
+frontend/components/Value/ItemTags.vue
+  s_1672d6d2f39feb::t_02accbcc94092e 15-27,31,33,41-49
+frontend/locales/nb-NO.json
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 992
+frontend/pages/warranties.vue
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 9-10,15,26,29-34,36-37,40,49,57-59,61-64,66-68,80-83,94-95,105-107,114,119,124,126,128-129
+  s_1672d6d2f39feb::t_f5322a10440e8a 60,65,127
+frontend/lib/overview/insurance.ts
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 31-35,40
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_159f545d23688e 4260-4261,4273-4274,4279-4281
+  s_1672d6d2f39feb::t_02accbcc94092e 4992-4994,5023-5026
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 1683,3734-3735,3740,5044-5046,5048
+  s_1672d6d2f39feb::t_05da8c98208e87 5047
+frontend/components/Maintenance/EditModal.vue
+  s_1672d6d2f39feb::t_159f545d23688e 96,98,269
+frontend/components/Maintenance/ListView.vue
+  s_1672d6d2f39feb::t_159f545d23688e 15,36-42,56,84,97,124,149-151,157-158,175-177,182,188,194,200-201,214,276-279,292-297,299
+frontend/pages/value.vue
+  s_1672d6d2f39feb::t_02accbcc94092e 4,30-31,44-45,60,63,70,89-101,117-124,134,136-141,319-321,324-331
+frontend/lib/overview/warranty.ts
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 6-7
+  s_1672d6d2f39feb::t_b0dc9aa099e263 5,52-53,56-59,84,114
+frontend/components/Item/View/table/data-table-controls.vue
+  s_1672d6d2f39feb::t_a8f2de5f5f0628 5,51,59,62-63
+frontend/composables/use-query-state.ts
+  s_1672d6d2f39feb::t_a8f2de5f5f0628 2-3,5-20,23-24,30-31,33-37,39-40,44-54,56-59,61,67-68,80-82,84-87,89,91-92,97-107
+  s_1672d6d2f39feb::t_ba8e6b17474099 93-96
+  s_1672d6d2f39feb::t_fc426f8a3a18d0 1,4,21-22,25-29,32,38,41-43,55,60,62-66,69-79,83,88,90
+frontend/composables/use-coverage.ts
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 1,12-13,15-16,62-72,93,96,102-105,128
+frontend/components/Overview/ItemList.vue
+  s_1672d6d2f39feb::t_5d2f06214ab7a8 3,13-20,25,37,41
+  s_1672d6d2f39feb::t_77790b3129c342 2,5-6,9-12,35-36,38-40,42
+frontend/components/Detail/ItemShell.vue
+  s_1672d6d2f39feb::t_b5b66e3d336ae3 1106
+frontend/components/Garage/ServiceHistoryList.vue
+  s_1672d6d2f39feb::t_b9fe8ba7c8907d 16,125-126
+frontend/components/Maintenance/EntryBadges.vue
+  s_1672d6d2f39feb::t_f840d2aa868863 9,13-14,43-44
+frontend/components/Value/HistoryChart.vue
+  s_1672d6d2f39feb::t_1dadf7a48d9e19 1-128
+frontend/lib/item-detail.test.ts
+  s_1672d6d2f39feb::t_58db4c4d34334c 80,93
+frontend/lib/overview/insurance.test.ts
+  s_1672d6d2f39feb::t_b56685fc4e1006 54,60-61
+frontend/lib/overview/maintenance.test.ts
+  s_1672d6d2f39feb::t_2c69acc42090e8 2,49-59
+frontend/lib/overview/warranty.test.ts
+  s_1672d6d2f39feb::t_2ba82c592a646b 2,4,73-100
+frontend/lib/query-state.test.ts
+  s_1672d6d2f39feb::t_789951a1e09926 1-40
+frontend/lib/value/chart.test.ts
+  s_1672d6d2f39feb::t_797d464ecfd238 1-46
+frontend/lib/value/chart.ts
+  s_1672d6d2f39feb::t_9bb92e087dfb7f 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73b53259c7e97be28d9c4b59a68bd070a2bcca79",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_619a3a2ca0aa5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8361908-d299-4ff4-8ff9-d9cdae41bdab",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
