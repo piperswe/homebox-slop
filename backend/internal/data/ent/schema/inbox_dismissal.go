@@ -16,7 +16,8 @@ func (InboxDismissal) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{
 func (InboxDismissal) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
-		field.UUID("dismissed_by", uuid.UUID{}).Immutable(),
+		field.UUID("dismissed_by", uuid.UUID{}),
+		field.Time("until").Optional().Nillable(),
 		field.String("entry_id").NotEmpty().MaxLen(96).Immutable(),
 	}
 }

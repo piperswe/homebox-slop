@@ -105,3 +105,19 @@ func Failure(run repo.EnrichRun, cables bool) (Entry, bool) {
 		},
 	}, true
 }
+
+// Duplicate offers comparison without exposing either serial number.
+func Duplicate(r repo.SerialTwin) Entry {
+	low, high := open("/item/"+r.LowID.String()), open("/item/"+r.HighID.String())
+	low.ID, high.ID = "open_low", "open_high"
+	low.Label, high.Label = "inbox.actions.open_first", "inbox.actions.open_second"
+	dismiss := button("dismiss")
+	dismiss.Label = "inbox.actions.distinct"
+	return Entry{
+		ID: "duplicate:" + strings.ReplaceAll(r.LowID.String(), "-", "") + ":" + strings.ReplaceAll(r.HighID.String(), "-", "") + ":" + r.Key, Source: "enrichment",
+		ItemID: &r.LowID, ItemName: r.LowName,
+		Statement: "Possible duplicate", Detail: r.LowName + " · " + r.HighName,
+		Evidence: []Evidence{},
+		Actions:  []Action{low, high, dismiss},
+	}
+}

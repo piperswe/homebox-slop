@@ -57,7 +57,7 @@ func resultSchema(identifyStage bool) json.RawMessage {
 	if identifyStage {
 		field = enum(manufacturerKey, "modelNumber", serialNumberKey, "productBarcode")
 		value = nonblank
-		kinds = enum("duplicate", "packaging", "overwrite")
+		kinds = enum("packaging", "overwrite")
 	}
 	change := object(schema{fieldKey: field, "ref": text, "value": value, "basis": enum("observed", manufacturerKey, "inferred"), "source": evidence, "note": text}, fieldKey, "value", "basis", "source")
 	ask := object(schema{"kind": kinds, "subject": text, "evidence": array(evidence), "change": change}, "kind")

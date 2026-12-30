@@ -62,6 +62,20 @@ func (_c *InboxDismissalCreate) SetDismissedBy(v uuid.UUID) *InboxDismissalCreat
 	return _c
 }
 
+// SetUntil sets the "until" field.
+func (_c *InboxDismissalCreate) SetUntil(v time.Time) *InboxDismissalCreate {
+	_c.mutation.SetUntil(v)
+	return _c
+}
+
+// SetNillableUntil sets the "until" field if the given value is not nil.
+func (_c *InboxDismissalCreate) SetNillableUntil(v *time.Time) *InboxDismissalCreate {
+	if v != nil {
+		_c.SetUntil(*v)
+	}
+	return _c
+}
+
 // SetEntryID sets the "entry_id" field.
 func (_c *InboxDismissalCreate) SetEntryID(v string) *InboxDismissalCreate {
 	_c.mutation.SetEntryID(v)
@@ -207,6 +221,10 @@ func (_c *InboxDismissalCreate) createSpec() (*InboxDismissal, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DismissedBy(); ok {
 		_spec.SetField(inboxdismissal.FieldDismissedBy, field.TypeUUID, value)
 		_node.DismissedBy = value
+	}
+	if value, ok := _c.mutation.Until(); ok {
+		_spec.SetField(inboxdismissal.FieldUntil, field.TypeTime, value)
+		_node.Until = &value
 	}
 	if value, ok := _c.mutation.EntryID(); ok {
 		_spec.SetField(inboxdismissal.FieldEntryID, field.TypeString, value)

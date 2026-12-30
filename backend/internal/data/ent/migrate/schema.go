@@ -4960,6 +4960,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "dismissed_by", Type: field.TypeUUID},
+		{Name: "until", Type: field.TypeTime, Nullable: true},
 		{Name: "entry_id", Type: field.TypeString, Size: 96},
 		{Name: "group_id", Type: field.TypeUUID},
 	}
@@ -4971,7 +4972,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "inbox_dismissals_groups_group",
-				Columns:    []*schema.Column{InboxDismissalsColumns[5]},
+				Columns:    []*schema.Column{InboxDismissalsColumns[6]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -4980,7 +4981,7 @@ var (
 			{
 				Name:    "inbox_dismissals_group_entry",
 				Unique:  true,
-				Columns: []*schema.Column{InboxDismissalsColumns[5], InboxDismissalsColumns[4]},
+				Columns: []*schema.Column{InboxDismissalsColumns[6], InboxDismissalsColumns[5]},
 			},
 		},
 	}

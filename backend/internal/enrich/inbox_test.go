@@ -17,7 +17,7 @@ func inboxRename(t *testing.T) (*fixture, *services.InboxService) {
 	f := setup(t)
 	f.record = rename
 	f.execute(f.start())
-	return f, services.NewInboxService(f.r, f.service())
+	return f, services.NewInboxService(f.r, f.service(), nil)
 }
 
 func TestInbox_QuestionBecomesEntryWithChoices(t *testing.T) {
@@ -37,10 +37,10 @@ func TestInbox_QuestionBecomesEntryWithChoices(t *testing.T) {
 	require.Equal(t, "answer", e.Actions[0].Kind)
 	require.Equal(t, "apply", e.Actions[0].ID)
 	require.Equal(t, "keep", e.Actions[1].ID)
-	require.NoError(t, s.Dismiss(f.ctx, f.caller(), e.ID))
+	require.ErrorIs(t, s.Dismiss(f.ctx, f.caller(), e.ID, time.Now()), services.ErrInboxStale)
 	n, err := s.Count(f.ctx, f.caller(), time.Now())
 	require.NoError(t, err)
-	require.Zero(t, n)
+	require.Equal(t, 1, n)
 }
 
 func TestInbox_AnsweredQuestionDisappears(t *testing.T) {
@@ -85,7 +85,7 @@ func TestInbox_GuardedTextAndNewestFirst(t *testing.T) {
 	c := f.start()
 	require.NoError(t, f.r.Enrich.SaveStage(f.ctx, f.gid, c.Run.ID, c.Token, "identify", repo.EnrichStageUpdate{State: "retry", Reason: "Model unavailable"}))
 	require.NoError(t, f.r.Enrich.ReleaseRun(f.ctx, f.gid, c.Run.ID, c.Token, "failed"))
-	s := services.NewInboxService(f.r, f.service())
+	s := services.NewInboxService(f.r, f.service(), nil)
 	rows, err := s.List(f.ctx, f.caller(), time.Now())
 	require.NoError(t, err)
 	require.Len(t, rows, 2)

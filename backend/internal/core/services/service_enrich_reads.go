@@ -303,7 +303,7 @@ func (s *EnrichService) Answer(ctx context.Context, c EnrichCaller, id uuid.UUID
 	if err := s.projectQuestion(ctx, c, &q); err != nil {
 		return repo.EnrichQuestion{}, err
 	}
-	if q.Stage == string(spec.StageCable) && !c.Initiator.CableAccess || q.Subject == repo.HistoryFieldSerialNumber && q.Change == nil {
+	if !canAnswerQuestion(c, q) {
 		return repo.EnrichQuestion{}, ErrEnrichForbidden
 	}
 	q, err = s.writer.Answer(ctx, c.GroupID, c.Initiator.UserID, id, in)
@@ -351,4 +351,16 @@ func (s *EnrichService) Undo(ctx context.Context, c EnrichCaller, id uuid.UUID) 
 		return enrich.UndoReport{}, err
 	}
 	return s.writer.Undo(ctx, c.GroupID, c.Initiator.UserID, id)
+}
+
+func canAnswerQuestion(c EnrichCaller, q repo.EnrichQuestion) bool {
+	if q.Subject == repo.HistoryFieldSerialNumber && q.Change == nil {
+		return false
+	}
+	switch q.Stage {
+	case string(spec.StageCable):
+		return c.Initiator.CableAccess
+	default:
+		return true
+	}
 }

@@ -76,6 +76,11 @@ func DismissedBy(v uuid.UUID) predicate.InboxDismissal {
 	return predicate.InboxDismissal(sql.FieldEQ(FieldDismissedBy, v))
 }
 
+// Until applies equality check predicate on the "until" field. It's identical to UntilEQ.
+func Until(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldEQ(FieldUntil, v))
+}
+
 // EntryID applies equality check predicate on the "entry_id" field. It's identical to EntryIDEQ.
 func EntryID(v string) predicate.InboxDismissal {
 	return predicate.InboxDismissal(sql.FieldEQ(FieldEntryID, v))
@@ -219,6 +224,56 @@ func DismissedByLT(v uuid.UUID) predicate.InboxDismissal {
 // DismissedByLTE applies the LTE predicate on the "dismissed_by" field.
 func DismissedByLTE(v uuid.UUID) predicate.InboxDismissal {
 	return predicate.InboxDismissal(sql.FieldLTE(FieldDismissedBy, v))
+}
+
+// UntilEQ applies the EQ predicate on the "until" field.
+func UntilEQ(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldEQ(FieldUntil, v))
+}
+
+// UntilNEQ applies the NEQ predicate on the "until" field.
+func UntilNEQ(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldNEQ(FieldUntil, v))
+}
+
+// UntilIn applies the In predicate on the "until" field.
+func UntilIn(vs ...time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldIn(FieldUntil, vs...))
+}
+
+// UntilNotIn applies the NotIn predicate on the "until" field.
+func UntilNotIn(vs ...time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldNotIn(FieldUntil, vs...))
+}
+
+// UntilGT applies the GT predicate on the "until" field.
+func UntilGT(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldGT(FieldUntil, v))
+}
+
+// UntilGTE applies the GTE predicate on the "until" field.
+func UntilGTE(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldGTE(FieldUntil, v))
+}
+
+// UntilLT applies the LT predicate on the "until" field.
+func UntilLT(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldLT(FieldUntil, v))
+}
+
+// UntilLTE applies the LTE predicate on the "until" field.
+func UntilLTE(v time.Time) predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldLTE(FieldUntil, v))
+}
+
+// UntilIsNil applies the IsNil predicate on the "until" field.
+func UntilIsNil() predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldIsNull(FieldUntil))
+}
+
+// UntilNotNil applies the NotNil predicate on the "until" field.
+func UntilNotNil() predicate.InboxDismissal {
+	return predicate.InboxDismissal(sql.FieldNotNull(FieldUntil))
 }
 
 // EntryIDEQ applies the EQ predicate on the "entry_id" field.

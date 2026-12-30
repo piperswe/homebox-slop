@@ -890,3 +890,11 @@ func TestWriter_AnswerDuringRecordRequeuesOnce(t *testing.T) {
 		require.Equal(f.T, "Old", f.item().Manufacturer)
 	})
 }
+
+func TestWriter_RejectsDuplicateAsk(t *testing.T) {
+	writerTest(t, StageIdentify, false, func(f *writerFixture) {
+		decision := f.result(Result{State: StateVerified, Asks: []Ask{{Kind: spec.QuestionDuplicate, Subject: uuid.NewString()}}})
+		require.Len(f.T, decision.Rejected, 1)
+		require.Empty(f.T, decision.Asked)
+	})
+}

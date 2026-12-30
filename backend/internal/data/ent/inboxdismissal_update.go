@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
@@ -31,6 +32,40 @@ func (_u *InboxDismissalUpdate) Where(ps ...predicate.InboxDismissal) *InboxDism
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *InboxDismissalUpdate) SetUpdatedAt(v time.Time) *InboxDismissalUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetDismissedBy sets the "dismissed_by" field.
+func (_u *InboxDismissalUpdate) SetDismissedBy(v uuid.UUID) *InboxDismissalUpdate {
+	_u.mutation.SetDismissedBy(v)
+	return _u
+}
+
+// SetNillableDismissedBy sets the "dismissed_by" field if the given value is not nil.
+func (_u *InboxDismissalUpdate) SetNillableDismissedBy(v *uuid.UUID) *InboxDismissalUpdate {
+	if v != nil {
+		_u.SetDismissedBy(*v)
+	}
+	return _u
+}
+
+// SetUntil sets the "until" field.
+func (_u *InboxDismissalUpdate) SetUntil(v time.Time) *InboxDismissalUpdate {
+	_u.mutation.SetUntil(v)
+	return _u
+}
+
+// SetNillableUntil sets the "until" field if the given value is not nil.
+func (_u *InboxDismissalUpdate) SetNillableUntil(v *time.Time) *InboxDismissalUpdate {
+	if v != nil {
+		_u.SetUntil(*v)
+	}
+	return _u
+}
+
+// ClearUntil clears the value of the "until" field.
+func (_u *InboxDismissalUpdate) ClearUntil() *InboxDismissalUpdate {
+	_u.mutation.ClearUntil()
 	return _u
 }
 
@@ -98,6 +133,15 @@ func (_u *InboxDismissalUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(inboxdismissal.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.DismissedBy(); ok {
+		_spec.SetField(inboxdismissal.FieldDismissedBy, field.TypeUUID, value)
+	}
+	if value, ok := _u.mutation.Until(); ok {
+		_spec.SetField(inboxdismissal.FieldUntil, field.TypeTime, value)
+	}
+	if _u.mutation.UntilCleared() {
+		_spec.ClearField(inboxdismissal.FieldUntil, field.TypeTime)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{inboxdismissal.Label}
@@ -121,6 +165,40 @@ type InboxDismissalUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *InboxDismissalUpdateOne) SetUpdatedAt(v time.Time) *InboxDismissalUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetDismissedBy sets the "dismissed_by" field.
+func (_u *InboxDismissalUpdateOne) SetDismissedBy(v uuid.UUID) *InboxDismissalUpdateOne {
+	_u.mutation.SetDismissedBy(v)
+	return _u
+}
+
+// SetNillableDismissedBy sets the "dismissed_by" field if the given value is not nil.
+func (_u *InboxDismissalUpdateOne) SetNillableDismissedBy(v *uuid.UUID) *InboxDismissalUpdateOne {
+	if v != nil {
+		_u.SetDismissedBy(*v)
+	}
+	return _u
+}
+
+// SetUntil sets the "until" field.
+func (_u *InboxDismissalUpdateOne) SetUntil(v time.Time) *InboxDismissalUpdateOne {
+	_u.mutation.SetUntil(v)
+	return _u
+}
+
+// SetNillableUntil sets the "until" field if the given value is not nil.
+func (_u *InboxDismissalUpdateOne) SetNillableUntil(v *time.Time) *InboxDismissalUpdateOne {
+	if v != nil {
+		_u.SetUntil(*v)
+	}
+	return _u
+}
+
+// ClearUntil clears the value of the "until" field.
+func (_u *InboxDismissalUpdateOne) ClearUntil() *InboxDismissalUpdateOne {
+	_u.mutation.ClearUntil()
 	return _u
 }
 
@@ -217,6 +295,15 @@ func (_u *InboxDismissalUpdateOne) sqlSave(ctx context.Context) (_node *InboxDis
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(inboxdismissal.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DismissedBy(); ok {
+		_spec.SetField(inboxdismissal.FieldDismissedBy, field.TypeUUID, value)
+	}
+	if value, ok := _u.mutation.Until(); ok {
+		_spec.SetField(inboxdismissal.FieldUntil, field.TypeTime, value)
+	}
+	if _u.mutation.UntilCleared() {
+		_spec.ClearField(inboxdismissal.FieldUntil, field.TypeTime)
 	}
 	_node = &InboxDismissal{config: _u.config}
 	_spec.Assign = _node.assignValues

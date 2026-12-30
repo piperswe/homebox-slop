@@ -27,6 +27,8 @@ type InboxDismissal struct {
 	GroupID uuid.UUID `json:"group_id,omitempty"`
 	// DismissedBy holds the value of the "dismissed_by" field.
 	DismissedBy uuid.UUID `json:"dismissed_by,omitempty"`
+	// Until holds the value of the "until" field.
+	Until *time.Time `json:"until,omitempty"`
 	// EntryID holds the value of the "entry_id" field.
 	EntryID string `json:"entry_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -62,7 +64,7 @@ func (*InboxDismissal) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case inboxdismissal.FieldEntryID:
 			values[i] = new(sql.NullString)
-		case inboxdismissal.FieldCreatedAt, inboxdismissal.FieldUpdatedAt:
+		case inboxdismissal.FieldCreatedAt, inboxdismissal.FieldUpdatedAt, inboxdismissal.FieldUntil:
 			values[i] = new(sql.NullTime)
 		case inboxdismissal.FieldID, inboxdismissal.FieldGroupID, inboxdismissal.FieldDismissedBy:
 			values[i] = new(uuid.UUID)
@@ -110,6 +112,13 @@ func (_m *InboxDismissal) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field dismissed_by", values[i])
 			} else if value != nil {
 				_m.DismissedBy = *value
+			}
+		case inboxdismissal.FieldUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field until", values[i])
+			} else if value.Valid {
+				_m.Until = new(time.Time)
+				*_m.Until = value.Time
 			}
 		case inboxdismissal.FieldEntryID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -169,6 +178,11 @@ func (_m *InboxDismissal) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("dismissed_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DismissedBy))
+	builder.WriteString(", ")
+	if v := _m.Until; v != nil {
+		builder.WriteString("until=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("entry_id=")
 	builder.WriteString(_m.EntryID)

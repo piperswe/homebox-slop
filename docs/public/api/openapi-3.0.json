@@ -15674,6 +15674,14 @@
                 "summary": "List the member's Inbox, newest first",
                 "parameters": [
                     {
+                        "description": "Only include possible duplicate notices",
+                        "name": "duplicatesOnly",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
                         "description": "Include vehicle identifiers when permitted",
                         "name": "identifiers",
                         "in": "query",
@@ -15700,6 +15708,75 @@
                         "description": "Forbidden",
                         "content": {
                             "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inbox/act": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Inbox"
+                ],
+                "summary": "Complete maintenance or discard a draft",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.InboxAct"
+                            }
+                        }
+                    },
+                    "description": "Source-qualified entry ID",
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/validate.ErrorResponse"
                                 }
@@ -15754,7 +15831,7 @@
                 "tags": [
                     "Inbox"
                 ],
-                "summary": "Dismiss an Inbox entry for this member",
+                "summary": "Dismiss an Inbox entry for the collection",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -15790,8 +15867,87 @@
                             }
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inbox/snooze": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Inbox"
+                ],
+                "summary": "Snooze a collection entry for 1 to 30 days",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/v1.InboxSnooze"
+                            }
+                        }
+                    },
+                    "description": "Source-qualified entry ID",
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/validate.ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -25623,7 +25779,7 @@
                         "type": "string"
                     },
                     "kind": {
-                        "description": "\"answer\" | \"open\" | \"rerun\" | \"dismiss\"",
+                        "description": "\"answer\" | \"open\" | \"rerun\" | \"dismiss\" | \"complete\" | \"snooze\" | \"discard\"",
                         "type": "string"
                     },
                     "label": {
@@ -25655,7 +25811,7 @@
                         }
                     },
                     "id": {
-                        "description": "\"<source>:<uuid>\"",
+                        "description": "opaque source-qualified ID",
                         "type": "string"
                     },
                     "itemId": {
@@ -40824,6 +40980,23 @@
                     }
                 }
             },
+            "v1.InboxAct": {
+                "type": "object",
+                "required": [
+                    "action",
+                    "id"
+                ],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "maxLength": 96
+                    },
+                    "id": {
+                        "type": "string",
+                        "maxLength": 96
+                    }
+                }
+            },
             "v1.InboxCount": {
                 "type": "object",
                 "properties": {
@@ -40838,6 +41011,23 @@
                     "id"
                 ],
                 "properties": {
+                    "id": {
+                        "type": "string",
+                        "maxLength": 96
+                    }
+                }
+            },
+            "v1.InboxSnooze": {
+                "type": "object",
+                "required": [
+                    "id"
+                ],
+                "properties": {
+                    "days": {
+                        "type": "integer",
+                        "maximum": 30,
+                        "minimum": 1
+                    },
                     "id": {
                         "type": "string",
                         "maxLength": 96

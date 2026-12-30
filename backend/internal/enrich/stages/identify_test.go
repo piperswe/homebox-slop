@@ -59,7 +59,7 @@ func TestIdentify_DefinitionRegisters(t *testing.T) {
 	require.Equal(t, ai.FeatureEnrichIdentify, d.Feature)
 	require.Equal(t, 16, d.Limits.MaxTurns)
 	require.ElementsMatch(t, []string{"manufacturer", "modelNumber", "serialNumber", "productBarcode"}, d.Owns)
-	require.ElementsMatch(t, []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "vin_decode", "duplicates_search", "web_search", "page_read"}, d.Tools)
+	require.ElementsMatch(t, []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "vin_decode", "web_search", "page_read"}, d.Tools)
 }
 
 // A conversation that can search or read pages is not also given a tool that
@@ -73,7 +73,7 @@ func TestIdentify_NoCollectionLookupBesideWebTools(t *testing.T) {
 		return out
 	}
 	rc := &enrich.RunContext{Model: &script{t: t}, Repos: &repo.AllRepos{Entities: &repo.EntityRepository{}}}
-	require.Contains(t, names(rc), "duplicates_search")
+	require.NotContains(t, names(rc), "duplicates_search")
 	rc.Research.Search = blockedSearch{t}
 	rc.Settings.Sources = map[string]repo.EnrichSourceConfig{"fake": {Enabled: true, Stages: []string{"identify"}}}
 	require.Contains(t, names(rc), "web_search")

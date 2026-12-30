@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 )
 
 func itemRead(_ context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
@@ -78,46 +77,4 @@ func photoFull(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolO
 		return ToolOutput{}, errors.New("photo unavailable")
 	}
 	return ToolOutput{Value: map[string]uuid.UUID{"id": a.ID}, ImageIDs: []uuid.UUID{a.ID}, Images: [][]byte{photo.Data}}, nil
-}
-
-func duplicatesSearch(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error) {
-	var a struct{ Query string }
-	if err := json.Unmarshal(args, &a); err != nil {
-		return ToolOutput{}, err
-	}
-	query := strings.ToLower(strings.TrimSpace(a.Query))
-	if query == "" || rc.Guard.Check(query) != nil {
-		return ToolOutput{}, ErrPrivateOutbound
-	}
-	var out []map[string]string
-	// Avoid semantic search: even a local inventory query must not send the
-	// model's text to an embedding provider or match on private notes.
-	for page := 1; ; page++ {
-		rows, err := rc.Repos.Entities.QueryByGroup(ctx, rc.GroupID, repo.EntityQuery{Page: page, PageSize: 100})
-		if err != nil {
-			return ToolOutput{}, err
-		}
-		for _, row := range rows.Items {
-			if row.ID == rc.EntityID {
-				continue
-			}
-			match := map[string]string{}
-			for key, value := range map[string]string{"name": row.Name, brandField: row.Manufacturer, modelField: row.ModelNumber} {
-				if rc.Model.Allows(key) && rc.Guard.Check(value) == nil && strings.Contains(strings.ToLower(value), query) {
-					match[key] = value
-				}
-			}
-			if len(match) > 0 {
-				match["id"] = row.ID.String()
-				out = append(out, match)
-			}
-			if len(out) == 10 {
-				break
-			}
-		}
-		if len(out) == 10 || len(rows.Items) == 0 || page*100 >= rows.Total {
-			break
-		}
-	}
-	return ToolOutput{Value: out}, nil
 }

@@ -99,7 +99,10 @@ func (r *GarageRepository) GarageWarrantyOverview(ctx context.Context, gid uuid.
 		return GarageWarrantyOverview{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	g, err := tx.Group.Get(ctx, gid)
+	return garageWarrantyOverview(ctx, tx.Client(), gid, now)
+}
+func garageWarrantyOverview(ctx context.Context, db *ent.Client, gid uuid.UUID, now time.Time) (GarageWarrantyOverview, error) {
+	g, err := db.Group.Get(ctx, gid)
 	if err != nil {
 		return GarageWarrantyOverview{}, err
 	}
@@ -108,7 +111,7 @@ func (r *GarageRepository) GarageWarrantyOverview(ctx context.Context, gid uuid.
 		return GarageWarrantyOverview{}, err
 	}
 	out := GarageWarrantyOverview{Today: now.In(local).Format(time.DateOnly), Warranties: []GarageWarrantyOverviewRow{}}
-	rows, err := tx.GarageCoverageTerm.Query().Where(garagecoverageterm.HasEntityWith(
+	rows, err := db.GarageCoverageTerm.Query().Where(garagecoverageterm.HasEntityWith(
 		entity.HasGroupWith(group.ID(gid)), entity.Archived(false)),
 	).WithEntity().Order(ent.Desc(garagecoverageterm.FieldCreatedAt), ent.Asc(garagecoverageterm.FieldID)).All(ctx)
 	if err != nil {
@@ -122,7 +125,7 @@ func (r *GarageRepository) GarageWarrantyOverview(ctx context.Context, gid uuid.
 			continue
 		}
 		fields := garageCoverageFields(row, item)
-		status, err := garageWarrantyStatus(ctx, tx.Client(), gid, item.ID, out.Today, fields, histories)
+		status, err := garageWarrantyStatus(ctx, db, gid, item.ID, out.Today, fields, histories)
 		if err != nil {
 			return out, err
 		}

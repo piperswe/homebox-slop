@@ -389,7 +389,7 @@ func TestAcceptance_SilentBatch(t *testing.T) {
 	sent, err := g.svc.DeliverOne(g.ctx, time.Now())
 	require.NoError(t, err)
 	require.False(t, sent)
-	entries, err := services.NewInboxService(g.r, g.svc).List(g.ctx, g.caller(), time.Now())
+	entries, err := services.NewInboxService(g.r, g.svc, nil).List(g.ctx, g.caller(), time.Now())
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
 	require.Equal(t, &g.id, entries[0].ItemID)

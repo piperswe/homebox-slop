@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -14,8 +16,8 @@ import (
 type InboxRepository struct{ db *ent.Client }
 
 // Dismissed returns the source IDs hidden for every member of this collection.
-func (r *InboxRepository) Dismissed(ctx context.Context, gid uuid.UUID) (map[string]bool, error) {
-	ids, err := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid)).Select(inboxdismissal.FieldEntryID).Strings(ctx)
+func (r *InboxRepository) Dismissed(ctx context.Context, gid uuid.UUID, now time.Time) (map[string]bool, error) {
+	ids, err := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid), inboxdismissal.Or(inboxdismissal.UntilIsNil(), inboxdismissal.UntilGT(now.UTC()))).Select(inboxdismissal.FieldEntryID).Strings(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -26,17 +28,41 @@ func (r *InboxRepository) Dismissed(ctx context.Context, gid uuid.UUID) (map[str
 	return out, nil
 }
 
-// Dismiss hides the entry for the whole collection and records who did it.
-func (r *InboxRepository) Dismiss(ctx context.Context, gid, uid uuid.UUID, id string) error {
-	err := r.db.InboxDismissal.Create().SetGroupID(gid).SetDismissedBy(uid).SetEntryID(id).Exec(ctx)
-	if ent.IsConstraintError(err) {
-		// Another member already dismissed it.
-		exists, checkErr := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid), inboxdismissal.EntryID(id)).Exist(ctx)
-		if checkErr == nil && exists {
-			return nil
+// ErrInboxStale indicates that a conditional Inbox write lost its precondition.
+var ErrInboxStale = errors.New("inbox entry no longer available")
+
+// Hide rechecks the source under the storage lock. Both dialects accept numbered
+// parameters and the same conditional conflict clause. A concurrent hide wins.
+func (r *InboxRepository) Hide(ctx context.Context, gid, uid uuid.UUID, id string, until *time.Time, now time.Time, check func(*InboxRepository) error) error {
+	tx, err := beginStorageMutation(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if check != nil {
+		if err := check(&InboxRepository{db: tx.Client()}); err != nil {
+			return err
 		}
 	}
-	return err
+	var expiry any
+	if until != nil {
+		expiry = until.UTC()
+	}
+	result, err := tx.ExecResult(ctx, `INSERT INTO inbox_dismissals (id,created_at,updated_at,group_id,dismissed_by,entry_id,until)
+ VALUES ($1,$2,$3,$4,$5,$6,$7)
+ ON CONFLICT(group_id,entry_id) DO UPDATE SET dismissed_by=excluded.dismissed_by,until=excluded.until,updated_at=excluded.updated_at
+ WHERE inbox_dismissals.until <= excluded.updated_at`, uuid.New(), now.UTC(), now.UTC(), gid, uid, id, expiry)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrInboxStale
+	}
+	return tx.Commit()
 }
 
 // FailedRuns reads only the fields needed for failure notices. Decisions,
