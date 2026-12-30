@@ -308,10 +308,20 @@ func (w *EnrichWrite) SetTag(id uuid.UUID, add bool) error {
 	return u.Exec(w.ctx)
 }
 
-// CreateTag creates a member-approved tag.
+// CreateTag returns the collection's tag of this name, creating it once a
+// member has approved that.
 func (w *EnrichWrite) CreateTag(name string) (uuid.UUID, error) {
 	if !w.user {
 		return uuid.Nil, enrichInvalid("tag creation requires approval")
+	}
+	// The tag was missing when the question was asked. An earlier approval,
+	// or a member, may have created it since: join that one.
+	existing, err := w.tx.Tag.Query().Where(tag.HasGroupWith(group.ID(w.run.GroupID)), tag.NameEqualFold(name)).Order(tag.ByCreatedAt(), tag.ByID()).FirstID(w.ctx)
+	if err == nil {
+		return existing, nil
+	}
+	if !ent.IsNotFound(err) {
+		return uuid.Nil, err
 	}
 	row, err := w.tx.Tag.Create().SetGroupID(w.run.GroupID).SetName(name).Save(w.ctx)
 	if err != nil {

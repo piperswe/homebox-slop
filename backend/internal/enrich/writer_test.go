@@ -266,6 +266,22 @@ func TestWriter_ExistingTagsApplyNewTagAsks(t *testing.T) {
 	})
 }
 
+// Two items can each ask to create the same missing tag before either is
+// answered. The second approval joins the tag the first one created.
+func TestWriter_ApprovedTagSuggestionReusesExistingTag(t *testing.T) {
+	writerTest(t, StageRecord, false, func(f *writerFixture) {
+		ask := Ask{Kind: spec.QuestionNewTag, Subject: "Travel", Evidence: []Evidence{f.change("tags", "x").Source}}
+		require.Len(f.T, f.result(Result{State: StateVerified, Asks: []Ask{ask}}).Asked, 1)
+		other := f.db.Tag.Create().SetName("travel").SetGroupID(f.GroupID).SaveX(f.Context).ID
+		_, err := f.Answer(f.Context, f.GroupID, f.uid, f.questions()[0].ID, repo.AnswerInput{Choice: "create"})
+		require.NoError(f.T, err)
+		tags := f.item().Tags
+		require.Len(f.T, tags, 1)
+		require.Equal(f.T, other, tags[0].ID)
+		require.Equal(f.T, 1, f.db.Tag.Query().CountX(f.Context))
+	})
+}
+
 func TestWriter_RejectsUnownedRetiredAndUnsourced(t *testing.T) {
 	writerTest(t, StageIdentify, false, func(f *writerFixture) {
 		f.Settings.RetiredFields = []string{modelField}
