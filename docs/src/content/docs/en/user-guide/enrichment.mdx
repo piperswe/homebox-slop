@@ -21,23 +21,59 @@ Open an item and look under **Enrichment**. Expand a stage and choose **Transcri
 
 - **Identify** uses the allowed item fields and optional label photos to establish the product. If only the family is clear, **Record** can still describe shared features at family level.
 - **Record** can write an AI description, add existing tags and fill existing custom fields. A final **AI Researched** section can move from the description into the AI description. HomeBox keeps the earlier text intact and asks before an ambiguous move.
+- **Documents** looks for manuals, data sheets, installation instructions, drawings and other technical references. It needs an exact identification with a brand and model.
+- **Drivers** looks for drivers, firmware, companion software and release notes. It also works for a known brand and model family when the family shares drivers. Otherwise, look for the marking named in the blocked stage.
 - **Verify** checks results against the item. It needs no model. A **Verified** stage doesn't guarantee that every product claim is correct. Check the evidence before relying on it.
 
 **Waiting on you** means a decision is open. A dependent stage can be **Blocked** until you answer. Compare **Current value**, **Proposed value** and **Evidence** on the item or in the Inbox. **Accept all renames** on the batch page applies the proposed names together after confirmation. A **Finished** batch may still have questions. Answering one can restart the affected work. Starting another real run on the item can supersede earlier questions when processing begins. Previews and skipped items leave them alone.
 
 **Not applicable** can mean a stage is off. **Unresolved** means the model couldn't settle the question. For **Retry needed** or **Failed**, inspect the reason and transcript, correct the problem and choose **Run again**.
 
+## Review files and links
+
+Expand **Documents** or **Drivers** to see how many files HomeBox archived and why it saved any links. Open **Attachments** to find each file or link under its category. The description shows the source and retrieval date for a fresh download or indicates reuse from earlier research. HomeBox labels copies from approved archives.
+
+HomeBox checks the file type and looks for the model in the PDF preview, a filename supplied by the server, or the context of a link on a trusted page. A model number in the URL alone is insufficient. HomeBox detects duplicate files by SHA-256 hash only. Two versions with the same title can both appear if their contents differ.
+
+For a public address that couldn't be archived, HomeBox can save a link and writes the reason itself. Common reasons include an untrusted site, a sign-in requirement, a site's robots rules, a size limit, a failed download, a web page in place of a file, an unexpected file type, a damaged ZIP or insufficient evidence for the model. **Not downloaded** means the stage found an address without downloading the file. HomeBox blocks private destinations and requests containing known private identifiers without saving a link.
+
+### Read the driver manifest
+
+Expand **Drivers** to check each platform's status and version. A package may be archived, built into the operating system or unavailable. The stage can also report that it needs a hardware revision or another search. **Check the hardware revision yourself** before using a package. HomeBox doesn't verify it in code.
+
+When a completed search reports platforms, look under **Technical references** for a dated Markdown manifest. It lists platforms, architectures, findings, files and links, including source addresses and hashes for archived packages. One package can cover multiple platforms. HomeBox keeps earlier manifests and adds a new one when the findings change. The newest is current.
+
+Enrichment never runs or unpacks a downloaded file, installs software or flashes firmware. It lists a ZIP's directory and can read the first pages of a PDF as text. For download previews it uses Poppler to extract up to 2,000 characters from the first three pages of PDFs up to 8 MiB. The assigned model can receive this text.
+
 ## Pause, cancel or undo
 
 **Pause** holds unfinished work. **Resume** continues it. **Cancel batch** stops remaining work and closes open questions. Completed changes stay in place. Revoking the starting member's access or deleting the credential used to start the job can cancel a batch.
 
-To reverse an item's changes, select the run under **Enrichment**, choose **Undo run** and confirm. Check **Restored fields** and **Skipped fields**. HomeBox preserves later edits and changes made by answering questions. **View changes** opens history, where a run badge links back to the run. Undo doesn't refund provider charges.
+To reverse an item's changes, select the run under **Enrichment**, choose **Undo run** and confirm. Check **Restored fields** and **Skipped fields**. HomeBox preserves later edits to item fields and changes made by answering questions. **View changes** opens history, where a run badge links back to the run. Undo removes files, links and manifests added by that run, even if you edited their details afterward. An attachment used elsewhere can be skipped. Undo doesn't refund provider charges.
 
 ## Set up a collection
 
 Owners can open **Collection → Tools → Open enrichment settings**. Use **Model settings** to [assign and price models](/en/quick-start/configure/ai/#prepare-enrichment-profiles). Without an active **Identify** assignment, members can't start a batch.
 
-Under **Stages**, Identify and Verify stay on. Record needs both an enabled stage and an active assignment. The current worker implements these three stages. Other switches reserve settings for additional stages. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
+Under **Stages**, Identify and Verify stay on. Record, Documents and Drivers each need an enabled stage and an active model assignment. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
+
+### Choose download sites and limits
+
+1. Enable **Download files**. Under **Used by**, select **Documents**, **Drivers** or both. Check the same choices for existing search and page sources. Enabling a new stage doesn't expand their saved permissions.
+2. Add the manufacturer's download host under **Trusted download sites**. Enter one lowercase host per line, up to 50, without a protocol or path. A host includes its subdomains, so choose the narrowest host you trust. This list starts empty. **Approved archives** starts with `web.archive.org` and `archive.org`.
+3. Set **Bytes per file** and **Bytes per item** and choose **Save settings**. Defaults are 200 MiB per file and 2 GiB per item. Zero removes that byte limit. The item total counts files added by enrichment, excluding generated manifests.
+
+HomeBox checks the download host and each redirect against those lists. Reading a website or identifying a manufacturer never grants download permission. There's no Inbox question to trust a new site. If a link names an untrusted host, check the site independently before adding it and running the stage again.
+
+Each attempt allows up to 12 downloads. Each stage can add up to 12 files and 24 links, giving refused downloads priority for links. More than 32 platform entries or a manifest over 64 KiB makes Drivers request a retry.
+
+### Reuse or clear product research
+
+For up to 180 days, Documents and Drivers can reuse research on the same exact brand, model, variant and part number within this collection. This can include a search that found nothing. A cache hit avoids model and web requests for that stage. Identify and Record still evaluate each item separately. Two identical items running at the same time may both research the product. Set **Parallelism** to **1** to process them in sequence.
+
+The cache keeps file references and platform findings. It omits links, titles and versions. Changed sources, search provider, trusted sites, archives, byte limits or conventions can trigger fresh research, as can a missing original. Previews don't populate the cache.
+
+In enrichment settings, choose **Clear product research cache** and confirm. Items, attachments and individual run histories stay in place. To repeat work even on an unchanged item, choose **Run every stage again** when starting the batch.
 
 ### Spending limits
 
@@ -53,6 +89,9 @@ All research sources start off. Enable only the ones you want. Under **Web searc
 | --- | --- |
 | Exa or Kagi | The selected provider receives its API key, the model's search query and a result limit. Exa also receives a request for highlights. |
 | Read web pages | HomeBox requests robots.txt and the page address from the website. Redirects can contact other sites. No source key is needed. |
+| Download files | The site receives the file request. HomeBox also checks the site's robots.txt. |
+| Wayback Machine | The Internet Archive receives the page address to look for a snapshot. Downloading the snapshot requires separate download permission. |
+| Open Icecat | Identify sends the product barcode, English language selection and configured Open Icecat username. |
 | Cloudflare Browser Run | With web reading enabled, Cloudflare can receive a short page's final URL for rendering, the Browser Run account ID and token. |
 | NHTSA | The US vehicle decoder receives the VIN only with identifier access and permission to share serials. Workload credentials cannot initiate this lookup. No key is needed. |
 | UPCitemdb | The trial lookup receives the product barcode without a key. |

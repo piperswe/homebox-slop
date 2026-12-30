@@ -2801,7 +2801,7 @@ func Sniff(head []byte, filename, contentType string) (mime, kind string)
 - The runner creates the staging directory when a run starts and removes it when the run is released. Staging does not survive a restart: a stage whose stored result has file proposals and `applied` false is run again when its run resumes.
 - Tool `download` takes `{url, expect}` and returns `{handle, filename, kind, size, sha256}` or `{error, tooLarge, size}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestHostAllowed(t *testing.T) {
@@ -2823,7 +2823,7 @@ func TestDownload_GuardBlocksSerialInURL(t *testing.T)         {}
 func TestEnrich_NoExecImports(t *testing.T) {}
 ```
 
-- [ ] **Step 2: Run, implement, commit**
+- [x] **Step 2: Run, implement, commit**
 
 Run: `cd backend && go test ./internal/enrich/... -count=1`
 
@@ -2849,8 +2849,8 @@ func FindSnapshot(ctx context.Context, client *http.Client, rawURL string) (Snap
 `RawURL` is the address of the unmodified archived bytes. Tool `archive_find` takes `{url}`, runs `Guard.Check`, and returns the snapshot or `{found: false}`. Source `wayback` is off by default and its settings line says "Sends the address you are looking for to the Internet Archive."
 
 - [ ] **Step 1: Confirm the API.** The author recalls the availability endpoint as `GET https://archive.org/wayback/available?url=<url>` and the raw form as `https://web.archive.org/web/<timestamp>id_/<original>`. Read the Internet Archive's Wayback API page, correct either if needed, and save a real-shaped sample response.
-- [ ] **Step 2: Write the failing tests:** sample decodes to a snapshot; no snapshot returns `ok` false; a URL holding the serial is blocked before any request.
-- [ ] **Step 3: Implement, run, commit**
+- [x] **Step 2: Write the failing tests:** sample decodes to a snapshot; no snapshot returns `ok` false; a URL holding the serial is blocked before any request.
+- [x] **Step 3: Implement, run, commit**
 
 ```bash
 git commit -am "feat: web archive lookup for discontinued products"
@@ -2888,7 +2888,7 @@ func (r *ItemHistoryRepository) EnrichmentAttachmentBytes(ctx context.Context, g
 
 Files and links are additions, so they apply without a question. In a dry run they go to `Planned`. `EnrichmentAttachmentBytes` sums the sizes of the item's current attachments whose `attachment_added` history row has actor kind `enrichment`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestWriterFiles_UploadsIntoOwnedCategory(t *testing.T)           { /* history row attachment_added, actor enrichment */ }
@@ -2904,7 +2904,7 @@ func TestWriterFiles_OfficialOnlyFromManufacturerDomain(t *testing.T) {}
 func TestUndo_RemovesAttachmentsAndLinksOfRun(t *testing.T)           {}
 ```
 
-- [ ] **Step 2: Run, implement, commit**
+- [x] **Step 2: Run, implement, commit**
 
 ```bash
 git commit -am "feat: writer applies staged files and labeled links"
@@ -2951,7 +2951,7 @@ func (s *Stager) FromAttachment(ctx context.Context, repos *repo.AllRepos, gid u
 - Tool `cached_file` takes `{sha256}`. It stages a copy of an attachment in the same collection with that hash, and only for hashes listed in the stage's cache entry. Its source URL is the cached one and counts as retrieved.
 - Two identical items that run at the same moment may both research. Whichever finishes first fills the cache.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestIdentityKey_ExactOnlyAndCaseInsensitive(t *testing.T)      {}
@@ -2962,7 +2962,7 @@ func TestProductCache_IgnoredAfter180Days(t *testing.T)             {}
 func TestProductCache_ScopedToGroup(t *testing.T)                   {}
 ```
 
-- [ ] **Step 2: Run, implement, `task generate`, commit**
+- [x] **Step 2: Run, implement, `task generate`, commit**
 
 ```bash
 git commit -am "feat: per-collection product research cache"
@@ -2991,8 +2991,8 @@ func LookupIcecat(ctx context.Context, client *http.Client, user, gtin string) (
 It runs before Identify when the barcode passes `gtin.Valid` and the source is enabled. Its result is added to "Lookup results" and saved in `Notes["icecat"]` so Record reads it. A product outside the free catalog is `ok` false with no error.
 
 - [ ] **Step 1: Read the Icecat JSON request manual** linked in spec section 7, confirm the endpoint, parameters and response shape, and save a sample with fictional content.
-- [ ] **Step 2: Write the failing tests:** the sample decodes; a not-found reply is `ok` false; the request carries only the GTIN, the language and the user name.
-- [ ] **Step 3: Implement, run, commit**
+- [x] **Step 2: Write the failing tests:** the sample decodes; a not-found reply is `ok` false; the request carries only the GTIN, the language and the user name.
+- [x] **Step 3: Implement, run, commit**
 
 ```bash
 git commit -am "feat: Icecat specification lookup by GTIN"
@@ -3015,7 +3015,7 @@ git commit -am "feat: Icecat specification lookup by GTIN"
 
 **Instructions.** Write `documents.md` fresh: exact-model documents only; the manufacturer's own site first, then an approved archive; no sign-in walls; say which revision a document covers; propose a link with the blocker when a file cannot be archived; end `search_exhausted` with what was searched when the manufacturer publishes nothing.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestDocuments_OwnsTechnicalCategoriesOnly(t *testing.T)        { /* no driver, firmware, receipt or warranty */ }
@@ -3025,7 +3025,7 @@ func TestDocuments_SettleNeedsAFileForVerified(t *testing.T)        {}
 func TestDocuments_NoSerialInInputs(t *testing.T)                   {}
 ```
 
-- [ ] **Step 2: Run, implement, commit**
+- [x] **Step 2: Run, implement, commit**
 
 ```bash
 git commit -am "feat: Documents stage"
@@ -3061,7 +3061,7 @@ func BuildManifest(id Identity, platforms []PlatformStatus, files []FileOutcome,
 
 **Instructions.** Write `drivers.md` fresh: the latest compatible package per platform, version and architecture; firmware in Firmware, drivers in Driver, companion applications in Software; `built_in` when the operating system supplies the driver; never an installer from a third-party driver site.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestDrivers_OwnsSoftwareCategoriesAndManifest(t *testing.T)   {}
@@ -3073,7 +3073,7 @@ func TestDrivers_SettleRules(t *testing.T)                         { /* retry, r
 func TestDrivers_ManifestRefusesLicenseKey(t *testing.T)           {}
 ```
 
-- [ ] **Step 2: Run, implement, commit**
+- [x] **Step 2: Run, implement, commit**
 
 ```bash
 git commit -am "feat: Drivers stage with a per-platform manifest"
@@ -3087,9 +3087,9 @@ git commit -am "feat: Drivers stage with a per-platform manifest"
 
 **Behavior.** The Documents and Drivers lines read "N files archived, M links". Drivers expands to a table of platform, status and version. A link shows its blocker. The batch page shows a files count per item. The settings page gains the approved archives list, switches for `wayback` and `icecat`, and "Clear product research cache" with a confirmation. The undo report says how many attachments were removed.
 
-- [ ] **Step 1: Extend the test model.** Its Documents turn calls `download` on `https://files.other.invalid/manual.pdf`, which is refused as off-domain before any request, then proposes that address as a labeled link in `manual` with the refusal as its blocker.
-- [ ] **Step 2: Write the Vitest and Playwright specs.** After a run the item panel shows "0 files archived, 1 link" and the blocker text, and the item's Attachments tab lists the link under Manuals.
-- [ ] **Step 3: Build, run, screenshot, commit**
+- [x] **Step 1: Extend the test model.** Its Documents turn calls `download` on `https://files.other.invalid/manual.pdf`, which is refused as off-domain before any request, then proposes that address as a labeled link in `manual` with the refusal as its blocker.
+- [x] **Step 2: Write the Vitest and Playwright specs.** After a run the item panel shows "0 files archived, 1 link" and the blocker text, and the item's Attachments tab lists the link under Manuals.
+- [x] **Step 3: Build, run, screenshot, commit**
 
 ```bash
 git commit -am "feat: show archived files and links from enrichment"
@@ -3100,7 +3100,7 @@ git commit -am "feat: show archived files and links from enrichment"
 **Files:**
 - Modify: `backend/internal/enrich/acceptance_test.go`, `docs/src/content/docs/en/user-guide/enrichment.mdx`
 
-- [ ] **Step 1: Write the acceptance tests.** Each uses an `httptest` server as the manufacturer's site.
+- [x] **Step 1: Write the acceptance tests.** Each uses an `httptest` server as the manufacturer's site.
 
 | Test | Shows |
 | --- | --- |
@@ -3112,7 +3112,7 @@ git commit -am "feat: show archived files and links from enrichment"
 | `TestAcceptance_TenIdenticalCables` | The search fake receives requests for the first cable only. |
 
 - [ ] **Step 2: Run the full checks:** `task generate && task go:all && task ui:check && task ui:fix && task test:ci`
-- [ ] **Step 3: Document** what gets downloaded, from where, the caps, labeled links, the manifest, and the product cache.
+- [x] **Step 3: Document** what gets downloaded, from where, the caps, labeled links, the manifest, and the product cache.
 - [ ] **Step 4: Open the pull request** with the screenshots from Task 43.
 
 ---
