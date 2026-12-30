@@ -3,13 +3,12 @@
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { useShowItems, useTreeState } from "~~/components/Location/Tree/tree-state";
-  import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
+  import MdiUnfoldLess from "~icons/mdi/unfold-less-horizontal";
   import MdiPlus from "~icons/mdi/plus";
-  import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
+  import MdiUnfoldMore from "~icons/mdi/unfold-more-horizontal";
   import MdiPackageVariant from "~icons/mdi/package-variant";
 
   import { Button, ButtonGroup } from "@/components/ui/button";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import type { TreeItem } from "~/lib/api/types/data-contracts";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
@@ -18,7 +17,7 @@
   import BaseCard from "@/components/Base/Card.vue";
   import { createLiveTree } from "~/components/Location/Tree/live-tree";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
-  import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
+  import AlphabetJump from "@/components/global/AlphabetJump.vue";
   import ListControls from "@/components/global/ListControls.vue";
   import { countNodes, countTreeItems, treeStateKey, prepareTree, type ListSort } from "~/lib/list-controls";
   import { showAlphabetRail } from "~/lib/list-settings";
@@ -173,7 +172,7 @@
 </script>
 
 <template>
-  <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
+  <BaseContainer>
     <AppPageHeader :title="$t('menu.locations')">
       <template #actions>
         <Button v-write-guard @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'location' } })">
@@ -189,61 +188,39 @@
       :search-label="$t('locations.search')"
       :hide-empty-label="$t('locations.hide_empty')"
     >
-      <TooltipProvider :delay-duration="0">
-        <ButtonGroup>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                size="icon"
-                variant="outline"
-                data-pos="start"
-                :aria-label="$t('locations.expand_tree')"
-                @click="openAll"
-              >
-                <MdiExpandAllOutline />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{{ $t("locations.expand_tree") }}</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                size="icon"
-                variant="outline"
-                data-pos="middle"
-                :aria-label="$t('locations.collapse_tree')"
-                @click="closeAll"
-              >
-                <MdiCollapseAllOutline />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{{ $t("locations.collapse_tree") }}</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                size="icon"
-                :variant="showItems ? 'default' : 'outline'"
-                data-pos="end"
-                :aria-label="$t('locations.show_items')"
-                :aria-pressed="showItems"
-                @click="showItems = !showItems"
-              >
-                <MdiPackageVariant />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>
-                {{ showItems ? $t("locations.hide_items") : $t("locations.show_items") }}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        </ButtonGroup>
-      </TooltipProvider>
+      <ButtonGroup>
+        <Button
+          class="w-9 px-0 lg:w-auto lg:px-4"
+          variant="outline"
+          data-pos="start"
+          :aria-label="$t('locations.expand_tree')"
+          @click="openAll"
+        >
+          <MdiUnfoldMore aria-hidden="true" />
+          <span class="hidden lg:inline">{{ $t("locations.expand_tree") }}</span>
+        </Button>
+        <Button
+          class="w-9 px-0 lg:w-auto lg:px-4"
+          variant="outline"
+          data-pos="middle"
+          :aria-label="$t('locations.collapse_tree')"
+          @click="closeAll"
+        >
+          <MdiUnfoldLess aria-hidden="true" />
+          <span class="hidden lg:inline">{{ $t("locations.collapse_tree") }}</span>
+        </Button>
+        <Button
+          class="w-9 px-0 lg:w-auto lg:px-4"
+          :variant="showItems ? 'default' : 'outline'"
+          :aria-pressed="showItems"
+          data-pos="end"
+          :aria-label="$t('locations.show_items')"
+          @click="showItems = !showItems"
+        >
+          <MdiPackageVariant aria-hidden="true" />
+          <span class="hidden lg:inline">{{ $t("locations.show_items") }}</span>
+        </Button>
+      </ButtonGroup>
     </ListControls>
     <p v-if="shownTree?.length" class="mb-2 text-sm text-muted-foreground">{{ $t("locations.count_hint") }}</p>
     <BaseCard>
@@ -264,6 +241,6 @@
         />
       </div>
     </BaseCard>
-    <AlphabetJumpRail v-if="showRail" :available="available" @jump="jumpTo" />
+    <AlphabetJump v-if="showRail" :available="available" @jump="jumpTo" />
   </BaseContainer>
 </template>

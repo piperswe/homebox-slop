@@ -12,7 +12,7 @@
       </div>
     </template>
     <template #header-actions>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <TooltipProvider :delay-duration="0">
           <!-- Template selector button (brings its own tooltip) -->
           <TemplateSelector
@@ -26,15 +26,9 @@
           <ButtonGroup v-if="!selectedEntityType?.isLocation">
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button
-                  variant="outline"
-                  :disabled="loading"
-                  size="icon"
-                  data-pos="start"
-                  :aria-label="$t('components.entity.create_modal.product_tooltip_scan_barcode')"
-                  @click="openQrScannerPage()"
-                >
-                  <MdiBarcodeScan class="size-5" aria-hidden="true" />
+                <Button variant="outline" :disabled="loading" size="sm" data-pos="start" @click="openQrScannerPage()">
+                  <MdiBarcodeScan aria-hidden="true" />
+                  {{ $t("components.entity.create_modal.scan_barcode") }}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -45,15 +39,9 @@
             </Tooltip>
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button
-                  variant="outline"
-                  :disabled="loading"
-                  size="icon"
-                  data-pos="end"
-                  :aria-label="$t('components.entity.create_modal.product_tooltip_input_barcode')"
-                  @click="openBarcodeDialog()"
-                >
-                  <MdiBarcode class="size-5" aria-hidden="true" />
+                <Button variant="outline" :disabled="loading" size="sm" data-pos="end" @click="openBarcodeDialog()">
+                  <MdiBarcode aria-hidden="true" />
+                  {{ $t("components.entity.create_modal.enter_barcode") }}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>

@@ -9,6 +9,7 @@
 
   <ClientOnly>
     <Toaster class="pointer-events-auto" />
+    <AppIconTooltip />
   </ClientOnly>
 
   <!-- The outer boundary covers the layout and its global dialogs. It is outside
@@ -30,6 +31,7 @@
 <script lang="ts" setup>
   import { useI18n } from "vue-i18n";
   import AppErrorBoundary from "~/components/App/ErrorBoundary.vue";
+  import AppIconTooltip from "~/components/App/IconTooltip.vue";
   import AppPageErrorBoundary from "~/components/App/PageErrorBoundary.vue";
   import { DialogProvider } from "@/components/ui/dialog-provider";
   import { Toaster } from "@/components/ui/sonner";

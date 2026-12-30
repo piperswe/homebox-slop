@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { NuxtLink } from "#components";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import MdiDotsHorizontal from "~icons/mdi/dots-horizontal";
@@ -131,7 +132,8 @@
 <template>
   <Card class="flex flex-col overflow-hidden">
     <!-- Rendered sample of the label -->
-    <NuxtLink
+    <component
+      :is="template.isOwner ? NuxtLink : 'div'"
       :to="template.isOwner ? `/label-templates/${template.id}/edit` : undefined"
       class="flex h-36 items-center justify-center border-b bg-muted/60 p-4"
     >
@@ -142,7 +144,7 @@
         :style="thumbStyle"
         loading="lazy"
       />
-    </NuxtLink>
+    </component>
 
     <div class="flex flex-1 flex-col gap-2 px-4 py-3">
       <div class="flex items-start justify-between gap-2">

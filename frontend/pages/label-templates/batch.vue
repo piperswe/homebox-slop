@@ -474,7 +474,13 @@
       <section class="flex min-h-[420px] flex-col rounded-lg border bg-card">
         <div class="flex flex-col gap-3 border-b p-4">
           <div class="flex flex-wrap items-center gap-2">
-            <Input v-model="query" :placeholder="$t('global.search')" class="min-w-[min(12rem,100%)] flex-1" />
+            <Input
+              v-model="query"
+              type="search"
+              :placeholder="$t('global.search')"
+              :aria-label="$t('global.search')"
+              class="min-w-[min(12rem,100%)] flex-1"
+            />
             <template v-if="kind === 'items'">
               <SearchFilter v-model="selectedLocations" :label="$t('global.locations')" :options="locationFlatTree" />
               <SearchFilter v-model="selectedTags" :label="$t('global.tags')" :options="tags" />
