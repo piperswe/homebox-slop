@@ -7,6 +7,7 @@ import { createScopedLatestGuard } from "~~/lib/latest";
 const parentsRequest = createScopedLatestGuard();
 const childrenRequest = createScopedLatestGuard();
 const treeRequest = createScopedLatestGuard();
+const activeTree = new WeakMap<object, ReturnType<ItemsApi["getTree"]>>();
 const activeChildren = new WeakMap<object, ReturnType<ItemsApi["getLocations"]>>();
 
 export const useLocationStore = defineStore("locations", {
@@ -15,6 +16,7 @@ export const useLocationStore = defineStore("locations", {
     Locations: null as EntitySummary[] | null,
     client: useUserApi(),
     tree: null as TreeItem[] | null,
+    treeFailed: false,
     generation: 0,
   }),
   getters: {
@@ -53,6 +55,8 @@ export const useLocationStore = defineStore("locations", {
       this.parents = null;
       this.Locations = null;
       this.tree = null;
+      this.treeFailed = false;
+      activeTree.delete(this);
       activeChildren.delete(this);
       this.client = useUserApi();
     },
@@ -102,18 +106,32 @@ export const useLocationStore = defineStore("locations", {
       }
     },
 
+    // Navigation may share a read. Edits and manual refreshes must start a fresh one.
+    loadTree() {
+      return activeTree.get(this) ?? this.refreshTree();
+    },
     async refreshTree(): ReturnType<ItemsApi["getTree"]> {
       const isLatest = treeRequest(this);
       const generation = this.generation;
-      const result = await this.client.items.getTree();
-      if (result.error) {
+      const pending = this.client.items.getTree();
+      activeTree.set(this, pending);
+      try {
+        const result = await pending;
+        if (result.error || !Array.isArray(result.data)) {
+          if (activeTree.get(this) === pending) this.treeFailed = true;
+          return { ...result, error: true };
+        }
+        if (generation === this.generation && isLatest()) {
+          this.tree = result.data;
+          this.treeFailed = false;
+        }
         return result;
+      } catch (error) {
+        if (activeTree.get(this) === pending) this.treeFailed = true;
+        throw error;
+      } finally {
+        if (activeTree.get(this) === pending) activeTree.delete(this);
       }
-
-      if (generation === this.generation && isLatest()) {
-        this.tree = result.data;
-      }
-      return result;
     },
   },
 });

@@ -268,6 +268,19 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 	require.NoError(t, tClient.Entity.UpdateOneID(d).SetParentID(c).SetLocationID(f.attic).Exec(FixtureCtx(ctx)))
 	f.create("in ring c", f.itemType, c, f.attic)
 
+	empty := f.location("empty", f.attic)
+	history := f.location("history", f.attic)
+	for _, name := range []string{"archived only", "sold only"} {
+		id := f.create(name+" item", f.itemType, f.location(name, history), uuid.Nil)
+		update := tClient.Entity.UpdateOneID(id)
+		if name == "archived only" {
+			update.SetArchived(true)
+		} else {
+			update.SetSoldDate(time.Now())
+		}
+		require.NoError(t, update.Exec(FixtureCtx(ctx)))
+	}
+
 	tree, err := tRepos.Entities.Tree(ctx, f.gid, TreeQuery{WithItems: true})
 	require.NoError(t, err)
 	parents := map[string]string{}
@@ -282,7 +295,7 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 		}
 		if node.Type == "item" {
 			assert.Nil(t, node.ContainedItemCount, node.Name)
-			if !gone[node.Name] {
+			if !gone[node.Name] && node.Name != "archived only item" && node.Name != "sold only item" {
 				owned++
 			}
 			return owned
@@ -310,6 +323,38 @@ func TestOwnedItems_TreeShowsWhatItCounts(t *testing.T) {
 
 	without, err := tRepos.Entities.Tree(ctx, f.gid, TreeQuery{})
 	require.NoError(t, err)
+	listed := map[uuid.UUID]bool{}
+	var check func(*TreeItem, bool) bool
+	check = func(node *TreeItem, summary bool) bool {
+		if node.Type == "item" {
+			assert.False(t, summary)
+			assert.Nil(t, node.HasListedItems)
+			return true
+		}
+		has := false
+		for _, child := range node.Children {
+			has = check(child, summary) || has
+		}
+		if summary {
+			require.Contains(t, listed, node.ID)
+			has = listed[node.ID]
+			delete(listed, node.ID)
+		} else {
+			listed[node.ID] = has
+		}
+		require.NotNil(t, node.HasListedItems)
+		assert.Equal(t, has, *node.HasListedItems, node.Name)
+		return has
+	}
+	for i := range tree {
+		check(&tree[i], false)
+	}
+	assert.True(t, listed[history])
+	assert.False(t, listed[empty])
+	for i := range without {
+		check(&without[i], true)
+	}
+	assert.Empty(t, listed)
 	require.Len(t, without, 2)
 	assert.Equal(t, "house", without[1].Name)
 	assert.Equal(t, 8+1+12+1, *without[1].ContainedItemCount)

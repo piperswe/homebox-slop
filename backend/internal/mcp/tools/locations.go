@@ -29,7 +29,7 @@ func locationTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool re
 		},
 		{
 			Name:        "locations_tree",
-			Description: "Get the hierarchical location tree (optionally including items or enriched metadata: parentId, assetId, canonical path, direct and subtree counts). containedItemCount is the number of owned item records (not archived, sold or disposed of) in a location and every location inside it. directCount and subtreeCount count item records whether sold or not.",
+			Description: "Get the hierarchical location tree (optionally including items or enriched metadata: parentId, assetId, canonical path, direct and subtree counts). containedItemCount is the number of owned item records (not archived, sold or disposed of) in a location and every location inside it. Without includeMetadata, hasListedItems includes archived, sold and disposed items anywhere below a location. directCount and subtreeCount count item records whether sold or not.",
 			Write:       false,
 			Annotations: &ToolAnnotations{ReadOnly: true, Idempotent: true},
 			InputSchema: schemaObj(map[string]any{

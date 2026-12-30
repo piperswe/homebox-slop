@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { RouterLink } from "vue-router";
   import { useTreeState } from "./tree-state";
   import type { TreeItem } from "~~/lib/api/types/data-contracts";
   import type { PreparedNode } from "~/lib/list-controls";
@@ -90,7 +91,8 @@
         <component :is="getIconComponent(item.icon, MdiMapMarker)" v-if="item.type === 'location'" class="size-3" />
         <component :is="getIconComponent(item.icon, MdiPackageVariant)" v-else class="size-3" />
       </div>
-      <NuxtLink class="text-lg hover:underline" :to="link" @click.stop>{{ item.name }} </NuxtLink>
+      <!-- These links are internal. Avoid registering thousands of prefetch observers on Expand All. -->
+      <RouterLink class="text-lg hover:underline" :to="link" @click.stop>{{ item.name }} </RouterLink>
       <span
         v-if="item.type === 'location' && item.containedItemCount != null"
         class="ml-1 text-sm text-muted-foreground"
@@ -99,7 +101,7 @@
         {{ item.containedItemCount }}
       </span>
     </div>
-    <div v-if="openRef" class="ml-4">
+    <div v-if="hasChildren && openRef" class="ml-4">
       <LocationTreeNode
         v-for="child in filteredChildren"
         :key="child.id"

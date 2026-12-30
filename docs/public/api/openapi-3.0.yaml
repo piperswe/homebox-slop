@@ -24072,6 +24072,15 @@ components:
           type: integer
           x-omitempty: true
           nullable: true
+        hasListedItems:
+          description: >-
+            HasListedItems includes archived, sold and disposed items at any
+            depth,
+
+            even when item nodes are omitted. Locations only.
+          type: boolean
+          x-omitempty: true
+          nullable: true
         icon:
           type: string
           x-omitempty: true

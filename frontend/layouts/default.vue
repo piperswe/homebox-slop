@@ -628,7 +628,7 @@
   onMounted(() => {
     void loadCollections();
     locationStore.refreshParents();
-    locationStore.refreshTree();
+    locationStore.loadTree();
 
     // Auto-open JoinModal when invitation token is in URL
     const token = route.query.token;
@@ -670,6 +670,7 @@
   });
 
   onServerEvent(ServerEvent.ImportMutation, () => {
+    locationStore.refreshTree();
     // Restore may remap IDs; stale types cannot remain usable in create forms.
     void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
   });

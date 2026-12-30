@@ -35195,6 +35195,12 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "hasListedItems": {
+                    "description": "HasListedItems includes archived, sold and disposed items at any depth,\neven when item nodes are omitted. Locations only.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "icon": {
                     "type": "string",
                     "x-nullable": true,
