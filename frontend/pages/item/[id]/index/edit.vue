@@ -555,7 +555,7 @@
   }
 
   function saveItem() {
-    if (saving.value || readOnly.value || uploader.busy.value || creatingTag.value) return;
+    if (saving.value || readOnly.value || uploader.busy.value || creatingTag.value || cableForm.value?.loading) return;
     const id = item.value?.id;
     if (!id) return;
     const target = pageContext.capture(id);
@@ -1083,7 +1083,7 @@
         <Button
           v-write-guard
           size="sm"
-          :disabled="saving || readOnly || uploader.busy.value || creatingTag"
+          :disabled="saving || readOnly || uploader.busy.value || creatingTag || cableForm?.loading"
           @click="saveItem()"
         >
           <MdiLoading v-if="saving" class="animate-spin" />

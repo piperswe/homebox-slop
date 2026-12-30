@@ -143,7 +143,7 @@
     }
     return { ok: true, names };
   }
-  defineExpose({ panelVisible, command, changed, added: () => added.value.length > 0, saveConnectors });
+  defineExpose({ panelVisible, loading, command, changed, added: () => added.value.length > 0, saveConnectors });
   function showLoadFailure() {
     panelVisible.value = true;
     ready.value = false;

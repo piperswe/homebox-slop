@@ -4,6 +4,8 @@ import { setSessionCookies } from "./session";
 import { choose, fillLength } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
+// The cable forms are slow to draw in WebKit on a runner without a graphics card.
+test.setTimeout(90_000);
 async function saveCableProfile(page: Page) {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Cable", exact: true })).toHaveAttribute("aria-selected", "true");
@@ -1117,7 +1119,8 @@ test("entity type location conversions discard hidden templates and keep literal
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Convert to location type" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await readType(id)).toMatchObject({ isLocation: true });
+  // The question hides the dialog under it, which says nothing about the save.
+  await expect.poll(() => readType(id)).toMatchObject({ isLocation: true });
   expect((await readType(id)).defaultTemplateId).toBeUndefined();
 
   await card.getByRole("button", { name: "Edit", exact: true }).click();
