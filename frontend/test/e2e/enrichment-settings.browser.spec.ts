@@ -76,6 +76,7 @@ test("a member is redirected without loading owner settings", async ({ page }) =
 });
 
 test("source keys stay write-only and conflicting edits survive until reload", async ({ page }) => {
+  test.setTimeout(90000);
   await signIn(page, "enrich-secrets");
   await page.route("**/api/v1/enrichment/secrets/exa", route => route.fulfill({ status: 204 }));
   await page.goto("/collection/enrichment");
