@@ -122,7 +122,7 @@ export const collectionTabs: CollectionTab[] = [
     id: "tools",
     label: "collection.tabs.tools",
     to: "/collection/tools",
-    covers: ["/collection/ai", "/reports/search-index"],
+    covers: ["/collection/ai", "/collection/enrichment", "/reports/search-index"],
   },
 ];
 

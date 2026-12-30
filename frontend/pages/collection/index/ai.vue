@@ -59,6 +59,7 @@
   type Client = ReturnType<AISettingsAPI["forGroup"]>;
   const tabs = aiTabs;
   const section = ref<AiTab>("overview");
+  const currentRoute = useRoute();
   const view = ref<AiAdministration>();
   const setup = ref<AiSetup>();
   const draft = ref<AiSettings>();
@@ -277,7 +278,16 @@
       }
       controller = new AbortController();
       client = api.ai.forGroup(gid, controller.signal);
-      void perform(load);
+      void perform(load).then(ok => {
+        const stage = currentRoute.query.stage;
+        if (
+          ok &&
+          client &&
+          typeof stage === "string" &&
+          setup.value?.requirements.some(r => r.feature === "enrich." + stage)
+        )
+          void go({ section: "assignments", anchor: "ai-assignment-enrich." + stage });
+      });
     },
     { immediate: true, flush: "sync" }
   );

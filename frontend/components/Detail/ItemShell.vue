@@ -165,6 +165,14 @@
   const api = useUserApi();
 
   const itemId = computed<string>(() => route.params.id as string);
+
+  // The Inbox's "Run again" lands here asking for the start dialog.
+  onMounted(() => {
+    if (route.query.enrich !== "1") return;
+    const { enrich: _, ...query } = route.query;
+    void router.replace({ query });
+    openDialog(DialogID.Enrich, { params: { itemIds: [itemId.value], explicit: true } });
+  });
   const pageContext = useItemDetailContext(itemId);
   const { scopeCurrent } = pageContext;
   const meterRevision = ref(0);
