@@ -71,7 +71,7 @@ export type ProductEditRequest = {
  * - Keys not present       => no params allowed
  */
 export type DialogParamsMap = {
-  [DialogID.Enrich]: { itemIds: string[]; explicit: boolean };
+  [DialogID.Enrich]: { revalue?: boolean; itemIds: string[]; explicit: boolean };
   [DialogID.WipeInventory]: { name: string };
   [DialogID.ItemImage]: (
     | {

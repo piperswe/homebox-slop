@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
+  import { read } from "~/components/Enrich/shared";
+  import type { RevaluePreview, SourcesSourceInfo } from "~/lib/api/types/data-contracts";
   import MoneyInput from "~/components/AI/MoneyInput.vue";
   import { fromMicros } from "~/lib/ai-settings";
   import { formatBytes } from "~/lib/format-bytes";
@@ -23,7 +26,6 @@
     sourceStages,
     sizeCeilings,
   } from "~/lib/enrich-settings";
-  import type { SourcesSourceInfo } from "~/lib/api/types/data-contracts";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, te, locale } = useI18n();
@@ -41,6 +43,22 @@
   const draft = computed(() => state.value?.draft);
   const spending = ref(false);
   const dirty = computed(() => editor.value?.dirty.value);
+  const { openDialog } = useDialog();
+  const stale = shallowRef<RevaluePreview>();
+  const staleFailed = ref(false);
+  watch([tenant, session, () => state.value?.baseline, dirty], async ([id], _, cleanup) => {
+    stale.value = undefined;
+    staleFailed.value = false;
+    if (!id || !draft.value || dirty.value || !owner.value) return;
+    const request = new AbortController();
+    cleanup(() => request.abort());
+    try {
+      const result = read(await api.enrich.revaluePreview(id, request.signal));
+      if (!request.signal.aborted) stale.value = result;
+    } catch {
+      if (!request.signal.aborted) staleFailed.value = true;
+    }
+  });
   function general() {
     if (!spending.value) return;
     spending.value = false;
@@ -386,6 +404,19 @@
               <label>{{ label(field) }}<input v-model.number="draft[field]" type="number" min="0" /></label>
               <p v-if="issue(field)" role="alert">{{ issue(field) }}</p>
             </div>
+          </div>
+          <div class="grid justify-items-start gap-2" data-testid="revalue">
+            <Button
+              variant="outline"
+              :disabled="dirty || !stale?.count || !!stale.blocked || state.busy || readOnly"
+              @click="openDialog(DialogID.Enrich, { params: { itemIds: [], explicit: false, revalue: true } })"
+            >
+              {{ t("enrich.revalue_count", stale?.count ?? 0) }}
+            </Button>
+            <p v-if="staleFailed" role="alert">{{ t("enrich.revalue_unavailable") }}</p>
+            <p v-else-if="dirty">{{ t("enrich.revalue_save") }}</p>
+            <p v-else-if="stale?.blocked">{{ t("enrich.revalue_unavailable") }}</p>
+            <p v-else-if="stale?.capped">{{ t("enrich.revalue_cap") }}</p>
           </div>
           <p>
             {{ label("notify_help") }}

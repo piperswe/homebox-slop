@@ -14263,6 +14263,8 @@ definitions:
         allOf:
         - $ref: '#/definitions/repo.EnrichRun'
         x-nullable: true
+      value:
+        $ref: '#/definitions/services.SavedValue'
     type: object
   services.Latest:
     properties:
@@ -14270,6 +14272,43 @@ definitions:
         type: string
       version:
         type: string
+    type: object
+  services.RevalueInput:
+    properties:
+      dryRun:
+        type: boolean
+      silent:
+        type: boolean
+    type: object
+  services.RevaluePreview:
+    properties:
+      blocked:
+        type: string
+      capped:
+        type: boolean
+      count:
+        type: integer
+      estimate:
+        $ref: '#/definitions/services.Estimate'
+    type: object
+  services.SavedValue:
+    properties:
+      amount:
+        type: number
+      basis:
+        type: string
+      currency:
+        type: string
+      date:
+        type: string
+      lines:
+        items:
+          type: string
+        type: array
+      links:
+        items:
+          type: string
+        type: array
     type: object
   services.ScheduleWriteResult:
     properties:
@@ -16366,6 +16405,62 @@ paths:
       security:
       - Bearer: []
       summary: Answer one question
+      tags:
+      - Enrichment
+  /v1/enrichment/revalue:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.RevaluePreview'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Preview stale market estimates
+      tags:
+      - Enrichment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Options
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/services.RevalueInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.EnrichBatch'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Revalue stale market estimates
       tags:
       - Enrichment
   /v1/enrichment/runs/{id}:

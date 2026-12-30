@@ -678,3 +678,39 @@ func (ctrl *V1Controller) HandleEnrichSecretsDelete() errchain.HandlerFunc {
 		return struct{}{}, ctrl.svc.Enrich.DeleteSourceSecrets(r.Context(), c, sources.Credentials(chi.URLParam(r, "name")))
 	})
 }
+
+// HandleRevaluePreview godoc
+//
+//	@Summary	Preview stale market estimates
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Success	200		{object}	services.RevaluePreview
+//	@Failure	403,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/revalue [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleRevaluePreview() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusOK, func(r *http.Request, c services.EnrichCaller) (services.RevaluePreview, error) {
+		return ctrl.svc.Enrich.PreviewRevaluation(r.Context(), c)
+	})
+}
+
+// HandleStartRevaluation godoc
+//
+//	@Summary	Revalue stale market estimates
+//	@Tags		Enrichment
+//	@Accept		json
+//	@Produce	json
+//	@Param		payload		body		services.RevalueInput	true	"Options"
+//	@Success	201			{object}	repo.EnrichBatch
+//	@Failure	400,403,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/revalue [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleStartRevaluation() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusCreated, func(r *http.Request, c services.EnrichCaller) (repo.EnrichBatch, error) {
+		var in services.RevalueInput
+		if err := enrichBody(r, &in); err != nil {
+			return repo.EnrichBatch{}, err
+		}
+		return ctrl.svc.Enrich.StartRevaluation(r.Context(), c, in)
+	})
+}

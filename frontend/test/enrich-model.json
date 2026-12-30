@@ -45,6 +45,32 @@
         "Input": 50,
         "Output": 32
       }
+    ],
+    "value": [
+      {
+        "Tool": "web_search",
+        "Arguments": "{\"query\": \"Fictum X10 lamp offers\"}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Checked current offers\", \"value\": {\"amount\": \"38.50\", \"currency\": \"USD\", \"basis\": \"limited\", \"listings\": [], \"limitation\": \"No matching offers were available.\", \"adjustments\": \"Assumes the lamp works and has its original shade.\", \"scope\": \"standalone\", \"ownership\": \"personal\"}}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "web_search",
+        "Arguments": "{\"query\": \"Fictum X10 lamp offers\"}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Checked current offers\", \"value\": {\"amount\": \"38.50\", \"currency\": \"USD\", \"basis\": \"limited\", \"listings\": [], \"limitation\": \"No matching offers were available.\", \"adjustments\": \"Assumes the lamp works and has its original shade.\", \"scope\": \"standalone\", \"ownership\": \"personal\"}}",
+        "Input": 50,
+        "Output": 32
+      }
     ]
   }
 }

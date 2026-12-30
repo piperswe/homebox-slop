@@ -60,6 +60,15 @@
     }
   },
   "enrich": {
+    "saved_value": "Saved estimate",
+    "required_note": "Reason for your decision (required)",
+    "long_note": "Use 500 characters or fewer.",
+    "revalue_count": "Revalue {count} stale estimate | Revalue {count} stale estimates",
+    "revalue_title": "Revalue stale estimates",
+    "revalue_help": "HomeBox checks the oldest estimates again when you start. The batch will show which items were selected.",
+    "revalue_unavailable": "Enable a model and a search source for valuation, then refresh the selection.",
+    "revalue_save": "Save your settings to refresh the count.",
+    "revalue_cap": "Only the oldest 5,000 estimates will be checked.",
     "title": "Enrichment",
     "action": "Enrich",
     "start": "Start",

@@ -17,6 +17,8 @@ import type {
   PaginationResultEnrichRun,
   SourcesSourceInfo,
   StartInput,
+  RevalueInput,
+  RevaluePreview,
 } from "../types/data-contracts";
 
 type Page = { page?: number; pageSize?: number };
@@ -28,6 +30,17 @@ function request(tenant: string, url: string, signal?: AbortSignal) {
 }
 
 export class EnrichAPI extends BaseAPI {
+  revaluePreview(tenant: string, signal?: AbortSignal) {
+    return this.http.get<RevaluePreview>(request(tenant, route("/enrichment/revalue"), signal));
+  }
+
+  revalue(tenant: string, body: RevalueInput, signal?: AbortSignal) {
+    return this.http.post<RevalueInput, EnrichBatch>({
+      ...request(tenant, route("/enrichment/revalue"), signal),
+      body,
+    });
+  }
+
   estimate(tenant: string, body: StartInput, signal?: AbortSignal) {
     return this.http.post<StartInput, Estimate>({ ...request(tenant, route("/enrichment/estimate"), signal), body });
   }

@@ -19,6 +19,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const auth = useAuthContext();
   const api = useUserApi(null);
+  const revalue = ref(false);
   const selection = ref<Pick<StartInput, "itemIds" | "explicit">>();
   const dry = ref(false),
     silent = ref(false),
@@ -62,11 +63,13 @@
     dry.value = silent.value = force.value = busy.value = false;
     stage.value = profile.value = error.value = "";
     settings.value = undefined;
-    selection.value = params;
+    revalue.value = !!params.revalue;
+    selection.value = { itemIds: params.itemIds, explicit: params.explicit };
     const id = tenant.value;
     if (!id) return;
     controller = new AbortController();
     const { signal } = controller;
+    if (revalue.value) return;
     if ((await isOwner(api, id, auth.user?.id)) && !signal.aborted) {
       const response = await api.ai
         .forGroup(id, signal)
@@ -93,6 +96,16 @@
     const request = new AbortController();
     cleanup(() => request.abort());
     try {
+      if (revalue.value) {
+        const preview = read(await api.enrich.revaluePreview(tenant.value, request.signal));
+        if (request.signal.aborted) return;
+        if (!preview.count || preview.blocked) {
+          error.value = "enrich.revalue_unavailable";
+          return;
+        }
+        estimate.value = preview.estimate;
+        return;
+      }
       const data = read(await api.enrich.estimate(tenant.value, body, request.signal));
       if (!request.signal.aborted) estimate.value = data;
     } catch (e) {
@@ -104,7 +117,9 @@
     const current = controller;
     busy.value = true;
     try {
-      const batch = read(await api.enrich.start(tenant.value, input.value));
+      const batch = revalue.value
+        ? read(await api.enrich.revalue(tenant.value, { dryRun: dry.value, silent: silent.value }, current?.signal))
+        : read(await api.enrich.start(tenant.value, input.value));
       if (current?.signal.aborted) return;
       closeDialog(DialogID.Enrich);
       await navigateTo("/enrichment/" + batch.ID);
@@ -119,9 +134,9 @@
   <Dialog :dialog-id="DialogID.Enrich">
     <DialogContent class="max-h-[92dvh] overflow-y-auto">
       <DialogHeader
-        ><DialogTitle>{{ t("enrich.action") }}</DialogTitle>
+        ><DialogTitle>{{ t(revalue ? "enrich.revalue_title" : "enrich.action") }}</DialogTitle>
         <DialogDescription>{{
-          t(selection?.explicit ? "enrich.picked" : "enrich.matching")
+          t(revalue ? "enrich.revalue_help" : selection?.explicit ? "enrich.picked" : "enrich.matching")
         }}</DialogDescription></DialogHeader
       >
       <div v-if="estimate" class="space-y-2 rounded-lg bg-muted p-4 text-sm" aria-live="polite">
@@ -171,12 +186,12 @@
         <label class="flex min-h-9 items-center gap-2 border-t pt-2"
           ><Checkbox v-model="silent" :aria-label="t('enrich.silent')" />{{ t("enrich.silent") }}</label
         >
-        <label class="flex min-h-9 items-center gap-2"
+        <label v-if="!revalue" class="flex min-h-9 items-center gap-2"
           ><Checkbox v-model="force" :aria-label="t('enrich.force')" />{{ t("enrich.force") }}</label
         >
       </fieldset>
       <p v-if="error" role="alert">{{ t(error) }}</p>
-      <DialogFooter
+      <DialogFooter class="max-sm:gap-2"
         ><Button variant="outline" @click="closeDialog(DialogID.Enrich)">{{ t("global.cancel") }}</Button
         ><Button :disabled="busy || readOnly || !estimate || !!estimate.blocked" @click="start">{{
           t("enrich.start")

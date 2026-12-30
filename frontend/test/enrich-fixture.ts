@@ -2,7 +2,7 @@ import type { APIRequestContext } from "@playwright/test";
 import type { AiImpact } from "../lib/api/types/data-contracts";
 
 // Use page.request so the fresh login cookies also authenticate the browser.
-export async function configureEnrichment(api: APIRequestContext, { files = false } = {}) {
+export async function configureEnrichment(api: APIRequestContext, { files = false, value = false } = {}) {
   const endpoint = process.env.E2E_ENRICH_URL;
   if (!process.env.E2E_ENRICH || !endpoint) throw Error("Run task test:e2e:enrich");
   const headers: Record<string, string> = { Origin: process.env.E2E_BASE_URL! };
@@ -68,7 +68,8 @@ export async function configureEnrichment(api: APIRequestContext, { files = fals
     ...settings,
     // The provider consumes the two Documents turns once per server. Reserve them for the files spec.
     disabledStages: files ? [] : ["documents", "drivers"],
-    sources: {},
+    searchBackend: value ? "testsearch" : "exa",
+    sources: value ? { testsearch: { enabled: true, stages: ["value"], options: {} } } : {},
     perItemMicros: 500000,
     perBatchMicros: 10000000,
     dailyMicros: 10000000,

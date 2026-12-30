@@ -801,7 +801,7 @@
       {
         name: "items.estimated_market_value_justification",
         field: "estimatedMarketValueJustification",
-        type: "markdown",
+        type: "text",
         text: item.value?.estimatedMarketValueJustification || "",
       },
     ];

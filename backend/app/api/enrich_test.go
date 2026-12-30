@@ -209,3 +209,30 @@ func TestEnrichProjectionAndTenantIsolation(t *testing.T) {
 		require.Equal(t, 404, res.Code, p+" "+res.Body.String())
 	}
 }
+
+func TestStartRevaluation_RunsOnlyValue(t *testing.T) {
+	o := newContactOwner(t)
+	f := connectorFixture{owner: o}
+	uid, token := o.member("member-value@example.test")
+	ctx := t.Context()
+	item := o.item("Desk lamp", o.location("Office", uuid.Nil))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(item).SetEstimatedMarketValue(0).SetEstimatedMarketValueDate(time.Now().UTC().AddDate(-2, 0, 0)).Exec(repo.FixtureCtx(ctx)))
+	call := func(method string, body any, code int) []byte {
+		r := f.request(method, enrichmentPath+"revalue", token, o.gid.String(), body)
+		require.Equal(t, code, r.Code, r.Body.String())
+		return r.Body.Bytes()
+	}
+	require.Contains(t, string(call("GET", nil, 200)), `"count":1`)
+	call("POST", map[string]bool{}, 422)
+	publishEnrichModel(t, o)
+	s := repo.DefaultEnrichSettings()
+	s.Sources["exa"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{string(spec.StageValue)}}
+	_, err := o.a.repos.Enrich.SaveSettings(ctx, o.gid, 0, s)
+	require.NoError(t, err)
+	var batch repo.EnrichBatch
+	require.NoError(t, json.Unmarshal(call("POST", map[string]bool{"dryRun": true, "silent": true}, 201), &batch))
+	require.Equal(t, uid, batch.CreatedBy)
+	require.Equal(t, []string{string(spec.StageValue)}, batch.Stages)
+	require.True(t, batch.DryRun)
+	require.True(t, batch.Silent)
+}

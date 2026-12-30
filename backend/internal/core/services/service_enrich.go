@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 
@@ -61,6 +62,7 @@ type Estimate struct {
 
 // EnrichService mediates collection access and projects all worker data.
 type EnrichService struct {
+	now     func() time.Time
 	repos   *repo.AllRepos
 	rt      *ai.Runtime
 	writer  *enrich.Writer
@@ -70,7 +72,7 @@ type EnrichService struct {
 
 // NewEnrichService uses the same runtime and repository ledger as the runner.
 func NewEnrichService(repos *repo.AllRepos, rt *ai.Runtime, barcode config.BarcodeAPIConf, send EnrichSender, registries ...*currencies.CurrencyRegistry) *EnrichService {
-	return &EnrichService{repos: repos, rt: rt, writer: enrich.NewWriter(repos, registries...), barcode: barcode, send: send}
+	return &EnrichService{now: time.Now, repos: repos, rt: rt, writer: enrich.NewWriter(repos, registries...), barcode: barcode, send: send}
 }
 
 func (s *EnrichService) member(ctx context.Context, c EnrichCaller) error {
@@ -157,6 +159,9 @@ func (s *EnrichService) Estimate(ctx context.Context, c EnrichCaller, in StartIn
 		return e, err
 	}
 	for _, d := range enrich.Definitions() {
+		if d.Stage == spec.StageValue && !enrich.ValueSourceAvailable(settings) {
+			continue
+		}
 		if d.Run != nil || slices.Contains(settings.DisabledStages, string(d.Stage)) || d.Stage != spec.StageIdentify && len(in.Stages) > 0 && !slices.Contains(in.Stages, d.Stage) {
 			continue
 		}

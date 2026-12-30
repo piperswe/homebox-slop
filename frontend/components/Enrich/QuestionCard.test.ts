@@ -7,7 +7,7 @@ import en from "../../locales/en.json";
 
 // Render the card's actual template, as ItemPanel.test.ts does: the Vitest
 // configuration runs in Node, without Nuxt auto-imports or a DOM.
-async function render(hidden: boolean) {
+async function render(hidden: boolean, valuation = false) {
   const source = readFileSync(new URL("./QuestionCard.vue", import.meta.url), "utf8");
   const template = parse(source).descriptor.template!.content;
   const t = (key: string) =>
@@ -17,6 +17,10 @@ async function render(hidden: boolean) {
     setup: () => ({
       q: { ID: "q", EntityID: "item", Prompt: "Replace the value?", Current: "OLD1", Proposed: "NEW2" },
       hidden,
+      valuation: valuation ? { amount: 0, currency: "USD", justification: "<img src=x>" } : null,
+      fmtMoney: () => "USD 0",
+      needsNote: valuation,
+      invalidNote: valuation,
       choices: [
         { ID: "apply", Label: "Apply" },
         { ID: "keep", Label: "Keep current value" },
@@ -54,4 +58,11 @@ it("asks for identifiers on the reveal and carries the choice into the answer", 
   const source = readFileSync(new URL("./QuestionCard.vue", import.meta.url), "utf8");
   expect(source).toMatch(/enrich\.questions\([^)]*identifiers: true/s);
   expect(source).toMatch(/identifiers: !!revealed\.value/);
+});
+
+it("shows zero and escapes the value explanation", async () => {
+  const html = await render(false, true);
+  expect(html).toContain("USD 0");
+  expect(html).toContain("&lt;img src=x&gt;");
+  expect(html).not.toContain("<img");
 });
