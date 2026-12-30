@@ -13,11 +13,12 @@ import (
 // Observations is Identify's private phase-one answer. The stage extends the
 // guard and persists secrets separately before starting research.
 type Observations struct {
-	Brand   string   `json:"brand"`
-	Model   string   `json:"model"`
-	Serial  string   `json:"serial"`
-	Barcode string   `json:"barcode"`
-	Labels  []string `json:"labels"`
+	SerialPhotoID uuid.UUID `json:"serialPhotoId,omitzero"`
+	Brand         string    `json:"brand"`
+	Model         string    `json:"model"`
+	Serial        string    `json:"serial"`
+	Barcode       string    `json:"barcode"`
+	Labels        []string  `json:"labels"`
 }
 
 // AttemptMeter shares one lease and reservation ledger across model and source requests.

@@ -74,6 +74,11 @@ func RunStage(ctx context.Context, m Model, def Definition, rc *RunContext, in I
 		def.Limits.Timeout = 10 * time.Minute
 	}
 	rc.Model = m
+	if def.Converse != nil {
+		run := def.Converse
+		def.Converse = nil
+		return run(ctx, m, def, rc, in)
+	}
 	if rc.Retrieved == nil {
 		rc.Retrieved = &Retrieved{}
 	}

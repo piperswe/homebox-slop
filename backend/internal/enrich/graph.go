@@ -37,6 +37,8 @@ const (
 
 // Definition binds a stage implementation to its fixed graph position.
 type Definition struct {
+	// Converse coordinates stages that require more than one isolated conversation.
+	Converse     func(context.Context, Model, Definition, *RunContext, Inputs) (Result, Transcript, Usage, error)
 	Stage        Stage
 	Feature      string
 	DependsOn    []Stage

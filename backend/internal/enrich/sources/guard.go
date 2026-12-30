@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"strings"
+	"sync"
 )
 
 // ErrPrivateOutbound deliberately omits the offending value.
@@ -12,6 +13,7 @@ var ErrPrivateOutbound = errors.New("outbound text contains a private identifier
 
 // Guard holds the private identifiers for one item.
 type Guard struct {
+	observed    *observations
 	vin         string
 	short, long []string
 	invalid     bool
@@ -19,7 +21,7 @@ type Guard struct {
 
 // NewGuard snapshots the identifiers before a run uses research tools.
 func NewGuard(serial, assetID, vin, frame string, keys, observed []string) Guard {
-	g := Guard{vin: vin}
+	g := Guard{vin: vin, observed: &observations{}}
 	for _, list := range [][]string{{serial, assetID, frame}, keys, observed} {
 		for _, s := range list {
 			parts, ok := tokens(s)
@@ -64,6 +66,15 @@ func tokens(s string) ([]string, bool) {
 
 // Check refuses normalized identifiers and excessively nested URL escapes.
 func (g Guard) Check(text string) error {
+	if g.observed != nil {
+		g.observed.RLock()
+		defer g.observed.RUnlock()
+		for _, extra := range g.observed.guards {
+			if err := extra.Check(text); err != nil {
+				return err
+			}
+		}
+	}
 	parts, ok := tokens(text)
 	if !ok || g.invalid {
 		return ErrPrivateOutbound
@@ -95,4 +106,25 @@ func (g Guard) Check(text string) error {
 		}
 	}
 	return nil
+}
+
+type observations struct {
+	sync.RWMutex
+	guards []Guard
+}
+
+// Observe protects newly discovered identifiers in every copy of this run's
+// guard, including clients constructed before the photo conversation.
+func (g *Guard) Observe(secrets []string) {
+	if len(secrets) == 0 {
+		return
+	}
+	if g.observed == nil {
+		g.observed = &observations{}
+	}
+	extra := NewGuard("", "", "", "", nil, secrets)
+	extra.observed = nil
+	g.observed.Lock()
+	defer g.observed.Unlock()
+	g.observed.guards = append(g.observed.guards, extra)
 }
