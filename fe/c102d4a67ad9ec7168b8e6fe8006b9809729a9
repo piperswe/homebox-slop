@@ -1,0 +1,45 @@
+backend/internal/enrich/stages/schema.go
+  s_8d21f384afd743::t_8f749bc0d9137b 15-19,49,54,58,63,68
+  s_8d21f384afd743::t_86564b4c46527d 20-22,29,65-67
+  s_8d21f384afd743::t_7c5cecc179943e 6,35-37,39,47
+  s_8d21f384afd743::t_9b4a401a2054ab 1-5,7-14,23-28,30-34,38,40-46,48,50-53,55-57,59-62,64,69-72
+backend/internal/enrich/context.go
+  s_8d21f384afd743::t_8f87103160e225 16-21
+backend/internal/enrich/stages/identify_test.go
+  s_8d21f384afd743::t_7c5cecc179943e 36-99,110-181
+  s_8d21f384afd743::t_8f87103160e225 102-106,193-196,203
+  s_8d21f384afd743::t_e2607784c242d6 1-35,100-101,107-109,182-192,197-202,204
+backend/internal/enrich/stages/identify.go
+  s_8d21f384afd743::t_8f87103160e225 16,30,46,55,62,66,70,78,82,98,109,113,122,126,130,145,156,160-174,178,185,188,190-194,242-245,248,250
+  s_8d21f384afd743::t_8f749bc0d9137b 27,127,182-183,205-241,247
+  s_8d21f384afd743::t_7c5cecc179943e 83-95
+  s_8d21f384afd743::t_a7346c17852cdd 1-15,17-26,28-29,31-45,47-54,56-61,63-65,67-69,71-77,79-81,96-97,99-108,110-112,114-121,123-125,128-129,131-144,146-155,157-159,175-177,179-181,184,186-187,189,195-204,246,249
+backend/internal/enrich/stages/instructions/identify.md
+  s_8d21f384afd743::t_9b4a401a2054ab 1-3
+backend/internal/enrich/graph.go
+  s_8d21f384afd743::t_9b4a401a2054ab 40-41
+backend/internal/enrich/types.go
+  s_8d21f384afd743::t_9b4a401a2054ab 126
+backend/internal/data/repo/repo_item_attachments.go
+  s_8d21f384afd743::t_9b4a401a2054ab 1270-1289
+backend/internal/enrich/agent.go
+  s_8d21f384afd743::t_9b4a401a2054ab 77-81
+backend/internal/enrich/sources/guard.go
+  s_8d21f384afd743::t_9b4a401a2054ab 8,16,24,69-77,110-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fec102d4a67ad9ec7168b8e6fe8006b9809729a9",
+  "prompts": {},
+  "sessions": {
+    "s_8d21f384afd743": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4d9-3643-7753-a263-351de8afac73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
