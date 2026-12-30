@@ -26,3 +26,14 @@ export async function isOwner(api: ReturnType<typeof useUserApi>, id: string, us
 export function cost(row: { CostMicros: number; UnknownCosts: number }) {
   return fmtMoney(row.CostMicros / 1000000, "USD", row.CostMicros % 10000 ? 6 : 2);
 }
+
+type Progress = { ID?: string; State?: string; Stages?: { State?: string }[] } | null | undefined;
+
+// progressed says whether a polled status shows the same run further along
+// than before: a stage or the run itself changed state. Stages write to the
+// item as they finish, so the page showing the item needs to read it again.
+export function progressed(before: Progress, after: Progress) {
+  if (!before || !after || before.ID !== after.ID) return false;
+  const shape = (run: NonNullable<Progress>) => [run.State, ...(run.Stages ?? []).map(row => row.State)].join();
+  return shape(before) !== shape(after);
+}

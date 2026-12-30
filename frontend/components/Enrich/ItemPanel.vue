@@ -4,7 +4,7 @@
   import { Badge } from "~/components/ui/badge";
   import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
   import type { EnrichRun, EnrichUndoReport, ItemStatus } from "~/lib/api/types/data-contracts";
-  import { read, problem, cost } from "./shared";
+  import { read, problem, cost, progressed } from "./shared";
   import QuestionCard from "./QuestionCard.vue";
   import TranscriptViewer from "./TranscriptViewer.vue";
   const props = defineProps<{ itemId: string }>();
@@ -60,7 +60,9 @@
         }
       }
       if (signal.aborted) return;
+      const moved = progressed(status.value?.run, data.run);
       status.value = data;
+      if (moved) emit("changed");
       if (focus) {
         await nextTick();
         root.value?.focus();
