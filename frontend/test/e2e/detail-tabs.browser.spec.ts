@@ -139,7 +139,7 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   const bar = tabs.locator("..");
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/profile");
+  await page.goto("/profile?tab=display");
   await page.getByTestId("theme-system").click();
   await page.goto(path);
   await expect(tabs.getByRole("tab")).toHaveText([

@@ -1988,7 +1988,7 @@ for (const [width, height] of [
 
 test("Diagnostics opened from the app stays in it, and opened directly depends on nothing", async ({ page }) => {
   await signIn(page);
-  await page.goto("/profile");
+  await page.goto("/profile?tab=device");
   await page.getByRole("main").getByRole("link", { name: "Open diagnostics" }).click();
   await expect(page).toHaveURL(/\/diagnostics$/);
   await expect(sidebar(page)).toBeVisible();

@@ -89,13 +89,13 @@ test("invite registration has an escape even while status is loading or open reg
     await page.goto("/?token=fixture-invite");
     await expect(page.locator("#register-form")).toBeVisible();
     await expect(page.getByTestId("confirm-register-button")).toBeDisabled();
-    await page.getByTestId("register-button").click();
+    await page.getByTestId("login-button").click();
     await expect(page.locator("#login-form")).toBeVisible();
     release.resolve();
     await expect(page.getByTestId("register-button")).toBeVisible();
     await page.getByTestId("register-button").click();
     await expect(page.locator("#register-form")).toBeVisible();
-    await page.getByTestId("register-button").click();
+    await page.getByTestId("login-button").click();
     await expect(page.locator("#login-form")).toBeVisible();
   } finally {
     release.resolve();

@@ -238,13 +238,14 @@ test("collection member errors and successful removal update the header and tabl
   await expect(page.getByRole("button", { name: "Leave collection" })).toBeEnabled();
 
   const otherRow = page.getByRole("row", { name: /Another owner/ });
-  await otherRow.getByRole("button", { name: "Delete" }).click();
+  await otherRow.getByRole("button", { name: "Remove Another owner" }).click();
   await page.getByRole("button", { name: "Remove member" }).click();
   await expect(otherRow).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
-  await expect(
-    page.getByRole("row").filter({ hasText: user.email }).getByRole("button", { name: "Delete" })
-  ).toBeDisabled();
+  // The last owner cannot leave.
+  const ownRow = page.getByRole("row").filter({ hasText: user.email });
+  await expect(ownRow).toContainText("Owner");
+  await expect(ownRow.getByRole("button")).toHaveCount(0);
 });
 
 test("the mounted member list ignores an earlier collection's response", async ({ page }) => {
@@ -500,9 +501,8 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   });
   expect(created.ok(), await created.text()).toBeTruthy();
   const { id } = await created.json();
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Duplicate settings", exact: true }).click();
-  const profile = page.getByRole("dialog");
+  await page.goto("/profile?tab=adding");
+  const profile = page.getByRole("tabpanel", { name: "Adding items" });
   const profileSwitch = profile.getByRole("switch", {
     name: "Enable custom prefix",
   });
@@ -512,7 +512,6 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toBeDisabled();
   await profileSwitch.click();
   await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toHaveValue("PROFILE ");
-  await page.keyboard.press("Escape");
 
   await page.route(`**/api/v1/entities/${id}/duplicate`, route =>
     route.fulfill({ status: 400, json: { error: "test stop" } })
@@ -1022,7 +1021,7 @@ test("federated credential form keeps a literal claim key and rejects trimmed du
     submissions.push(data);
     return route.fulfill({ status: 400, json: { error: "Do not persist fixture" } });
   });
-  await page.goto("/profile");
+  await page.goto("/profile?tab=api");
   await page.getByRole("button", { name: "Add federated credential" }).click();
   const dialog = page.getByRole("dialog", { name: "Add federated credential" });
   await dialog.getByRole("textbox", { name: /^Name\b/ }).fill("Claim fixture");

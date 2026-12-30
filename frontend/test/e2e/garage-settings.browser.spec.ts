@@ -66,6 +66,13 @@ test("group reads and writes omit the retired presentation switch", async ({ pag
   expect(await saved.json()).not.toHaveProperty("adaptiveItemDetail");
 });
 
+async function chooseZone(zone: Locator, name: string) {
+  const page = zone.page();
+  await zone.click();
+  await page.getByPlaceholder("Search for a city or region").fill(name);
+  await page.getByRole("option", { name }).click();
+}
+
 test("Cable Library clears a cancelled search when switching to a disabled collection", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
@@ -122,14 +129,13 @@ test("collection owners can opt into Garage and preserve settings across reloads
 
   const enabled = page.getByRole("checkbox", { name: "Turn on Garage for this collection" });
   const reminders = page.getByRole("checkbox", { name: "Send Garage reminders" });
-  const zone = page.getByRole("textbox", { name: "Garage time zone" });
+  const zone = page.getByRole("combobox", { name: "Garage time zone" });
   await expect(enabled).not.toBeChecked();
   // Turning Garage on does not start notifications without being asked.
   await expect(reminders).not.toBeChecked();
-  await expect(zone).toHaveValue("");
-  await expect(zone).toHaveAttribute("placeholder", "Server time zone");
+  await expect(zone).toHaveText("Server time zone");
   await enabled.check();
-  await zone.fill("America/Chicago");
+  await chooseZone(zone, "America/Chicago");
 
   const saved = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -137,7 +143,7 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await page.reload();
   await expect(enabled).toBeChecked();
   await expect(reminders).not.toBeChecked();
-  await expect(zone).toHaveValue("America/Chicago");
+  await expect(zone).toHaveText("America/Chicago");
 
   // The notice leads to the choice.
   // No one is sent to a setting before it is known that they can change it.
@@ -299,10 +305,20 @@ test("wipe stays bound to the named collection in its tab", async ({ page, conte
   await wipe.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText(name);
-  await dialog.getByRole("button", { name: "Wipe inventory" }).click();
+  // Only the name of this collection lets anything go.
+  const typed = dialog.getByRole("textbox", { name: /^To confirm, type the name/ });
+  const confirm = dialog.getByRole("button", { name: "Wipe inventory" });
+  await expect(confirm).toBeDisabled();
+  await typed.fill("Other collection");
+  await typed.press("Enter");
+  await expect(confirm).toBeDisabled();
+  await typed.fill(name);
+  await confirm.click();
   await expect.poll(() => requests).toEqual([active]);
   await wipe.click();
   await expect(dialog).toBeVisible();
+  await expect(typed).toHaveValue("");
+  await expect(confirm).toBeDisabled();
   await switchPreferredCollection(page, other.id);
   await expect(dialog).toBeHidden();
   expect(requests).toEqual([active]);
@@ -1016,7 +1032,7 @@ test("Cable Library keeps control boundaries on desktop and mobile in light and 
 test("collection settings reset the zone, use saved contact values and keep pending drafts", async ({ page }) => {
   await registerOwner(page);
   await page.goto("/collection/settings");
-  const zone = page.getByRole("textbox", { name: "Garage time zone" });
+  const zone = page.getByRole("combobox", { name: "Garage time zone" });
   const message = page.getByPlaceholder(/Thanks for scanning!/);
   const details = page.getByPlaceholder("Email address, phone number…");
   const button = page.getByRole("button", { name: "Save", exact: true });
@@ -1026,22 +1042,22 @@ test("collection settings reset the zone, use saved contact values and keep pend
     await button.click();
     return await response;
   };
-  await expect(zone).toHaveValue("");
+  await expect(zone).toHaveText("Server time zone");
   const initial = await save();
   expect(initial.ok()).toBeTruthy();
   expect(initial.request().postDataJSON().garage).not.toHaveProperty("timeZone");
-  await expect(zone).toHaveValue("");
+  await expect(zone).toHaveText("Server time zone");
 
-  await zone.fill("Pacific/Chatham");
+  await chooseZone(zone, "Pacific/Chatham");
   expect((await save()).ok()).toBeTruthy();
-  await expect(zone).toHaveValue("Pacific/Chatham");
-  await zone.clear();
+  await expect(zone).toHaveText("Pacific/Chatham");
+  await chooseZone(zone, "Server time zone");
   const reset = await save();
   expect(reset.ok()).toBeTruthy();
   expect(reset.request().postDataJSON().garage.timeZone).toBe("");
   const serverZone = (await reset.json()).garage.timeZone;
-  const visibleZone = serverZone === "UTC" ? "" : serverZone;
-  await expect(zone).toHaveValue(visibleZone);
+  const visibleZone = serverZone === "UTC" ? "Server time zone" : serverZone.replaceAll("_", " ");
+  await expect(zone).toHaveText(visibleZone);
 
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
@@ -1068,7 +1084,7 @@ test("collection settings reset the zone, use saved contact values and keep pend
   expect((await save()).ok()).toBeTruthy();
   await expect(message).toHaveValue("Draft while waiting");
   await page.reload();
-  await expect(zone).toHaveValue(visibleZone);
+  await expect(zone).toHaveText(visibleZone);
   await expect(message).toHaveValue("Draft while waiting");
   await expect(details).toHaveValue("Saved details");
 

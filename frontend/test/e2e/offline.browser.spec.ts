@@ -127,7 +127,7 @@ test("offline data follows the worker controller and recovers from a failed refr
       if (event.isTrusted) event.stopImmediatePropagation();
     });
   });
-  await page.goto("/profile");
+  await page.goto("/profile?tab=device");
   const panel = page.getByTestId("offline-data");
   const refresh = panel.getByRole("button", { name: "Refresh cached data" });
   await expect(panel.getByText("Starts after the next reload")).toBeVisible();
