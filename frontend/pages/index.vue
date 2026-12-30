@@ -499,14 +499,15 @@
     if (st && (st.oidc?.allowLocal === false || (!st.allowRegistration && !token))) registerForm.value = false;
   });
 
-  /** Changes between the two forms. An email typed in one of them comes along. */
+  /** Changes between the two forms. An email that was typed in one of them comes along. */
+  let carriedEmail = "";
   function showRegisterForm(show: boolean) {
-    if (show) {
-      if (!newEmail.value && email.value !== DEMO_EMAIL) newEmail.value = email.value;
-    } else if (newEmail.value && (!email.value || email.value === DEMO_EMAIL)) {
-      email.value = newEmail.value;
-      loginPassword.value = "";
+    const [from, to] = show ? [email, newEmail] : [newEmail, email];
+    if (from.value && from.value !== DEMO_EMAIL && from.value !== carriedEmail && from.value !== to.value) {
+      to.value = from.value;
+      if (!show) loginPassword.value = "";
     }
+    carriedEmail = to.value;
     registerForm.value = show;
   }
 
@@ -521,9 +522,10 @@
       return;
     }
 
+    const address = newEmail.value;
     const { error, networkError } = await api.register({
       name: username.value,
-      email: newEmail.value,
+      email: address,
       password: password.value,
       token: groupToken.value,
     });
@@ -538,9 +540,14 @@
 
     toast.success(t("index.toast.user_registered"));
     loading.value = false;
-    email.value = newEmail.value;
-    loginPassword.value = "";
     password.value = "";
+    // Somebody who went back in the meantime may be typing there.
+    if (!registerForm.value) return;
+    newEmail.value = "";
+    username.value = "";
+    email.value = address;
+    carriedEmail = address;
+    loginPassword.value = "";
     registerForm.value = false;
   }
 
