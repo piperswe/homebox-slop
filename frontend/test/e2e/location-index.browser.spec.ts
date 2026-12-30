@@ -176,7 +176,7 @@ test("hidden items stay off the wire and global search waits for one full tree",
   release.resolve();
   await expect(page.getByRole("link", { name: "Object 2063", exact: true })).toBeVisible();
   await search.clear();
-  await page.getByRole("button", { name: "Expand tree" }).click();
+  await page.getByRole("button", { name: "Expand all" }).click();
   await expect(rows).toHaveCount(2195);
   await toggle.click();
   await expect(rows).toHaveCount(130);
@@ -201,11 +201,11 @@ test("failed item load keeps the summary and retry respects a collapse", async (
   await page.getByRole("button", { name: "Show items" }).click();
   const rows = page.locator("[data-rail-item]");
   await expect(rows).toHaveCount(10);
-  await page.getByRole("button", { name: "Expand tree" }).click();
+  await page.getByRole("button", { name: "Expand all" }).click();
   await expect(rows).toHaveCount(130);
   release.resolve();
   await expect(page.getByRole("alert").filter({ hasText: "Could not load items" })).toBeVisible();
-  await page.getByRole("button", { name: "Collapse tree" }).click();
+  await page.getByRole("button", { name: "Collapse all" }).click();
   if (process.env.TREE_SHOTS) await page.screenshot({ path: process.env.TREE_SHOTS + "/error.png" });
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect.poll(() => full).toBe(2);
@@ -252,7 +252,7 @@ test("hiding during a full request leaves the expanded summary intact", async ({
   const toggle = page.getByRole("button", { name: "Show items" });
   await toggle.click();
   await expect.poll(() => requests).toBe(1);
-  await page.getByRole("button", { name: "Expand tree" }).click();
+  await page.getByRole("button", { name: "Expand all" }).click();
   await toggle.click();
   release.resolve();
   await finished.promise;
