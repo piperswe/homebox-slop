@@ -84,6 +84,7 @@
   onMounted(() => void load());
   onBeforeUnmount(() => {
     disposed = true;
+    closeDialog(DialogID.CreateFederatedCredential);
   });
   watch(
     activeDialog,

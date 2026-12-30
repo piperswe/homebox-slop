@@ -1238,7 +1238,6 @@
         },
         "url": "URL adresa",
         "user_profile": "Profil používateľa",
-        "user_profile_sub": "Pozvite používateľov a spravujte svoj účet.",
         "workload_identity": {
             "add_condition": "Pridať podmienku",
             "audience": "Audience (publikum)",

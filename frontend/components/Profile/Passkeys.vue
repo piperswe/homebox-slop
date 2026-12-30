@@ -77,6 +77,7 @@
   onBeforeUnmount(() => {
     disposed = true;
     registration?.abort();
+    closeDialog(DialogID.CreatePasskey);
   });
   watch(
     () => auth.sessionVersion,

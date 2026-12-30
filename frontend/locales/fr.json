@@ -1079,7 +1079,6 @@
         },
         "url": "URL",
         "user_profile": "Profil utilisateur",
-        "user_profile_sub": "Gérez votre compte et invitez des utilisateurs.",
         "workload_identity": {
             "condition_value": "Valeur",
             "name": "Nom"

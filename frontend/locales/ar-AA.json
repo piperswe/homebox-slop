@@ -678,8 +678,7 @@
             "password_changed": "تم تغيير كلمة المرور بنجاح."
         },
         "url": "الرابط",
-        "user_profile": "الملف الشخصي للمستخدم",
-        "user_profile_sub": "ادعُ المستخدمين وأدر حسابك."
+        "user_profile": "الملف الشخصي للمستخدم"
     },
     "scanner": {
         "barcode_detected_message": "تم اكتشاف باركود المنتج",

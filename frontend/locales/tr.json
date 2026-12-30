@@ -750,8 +750,7 @@
       "password_changed": "Şifre başarıyla değiştirildi."
     },
     "url": "URL",
-    "user_profile": "Kullanıcı Profili",
-    "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
+    "user_profile": "Kullanıcı Profili"
   },
   "scanner": {
     "barcode_detected_message": "ürün barkodu algılandı",

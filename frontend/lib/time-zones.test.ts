@@ -26,6 +26,14 @@ describe("time zones", () => {
     }
   });
 
+  test("offers a zone that the browser knows but does not list, by its full name", () => {
+    expect(zones).not.toContain("Etc/GMT+5");
+    expect(searchZones("Etc/GMT+5", zones)).toEqual(["Etc/GMT+5"]);
+    expect(searchZones("etc/gmt-8", zones)).toEqual(["Etc/GMT-8"]);
+    // Its sign is the other way round from what people mean by it.
+    expect(searchZones("GMT+5", zones)).toEqual([]);
+  });
+
   test("finds nothing for what is no zone", () => {
     for (const text of ["Atlantis", "+05:00", "??"]) expect(searchZones(text, zones)).toEqual([]);
   });

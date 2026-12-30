@@ -743,8 +743,7 @@
             "password_changed": "Lösenordsbytet genomfört."
         },
         "url": "URL",
-        "user_profile": "Användarprofil",
-        "user_profile_sub": "Bjud in användare och hantera ditt konto."
+        "user_profile": "Användarprofil"
     },
     "scanner": {
         "barcode_detected_message": "produktstreckkod upptäckt",

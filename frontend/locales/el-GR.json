@@ -746,8 +746,7 @@
             "password_changed": "Ο κωδικός πρόσβασης άλλαξε με επιτυχία."
         },
         "url": "URL",
-        "user_profile": "Προφίλ χρήστη",
-        "user_profile_sub": "Προσκαλέστε χρήστες και διαχειριστείτε τον λογαριασμό σας."
+        "user_profile": "Προφίλ χρήστη"
     },
     "scanner": {
         "barcode_detected_message": "ανιχνεύθηκε barcode προϊόντος",

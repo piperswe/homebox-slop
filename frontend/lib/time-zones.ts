@@ -41,7 +41,8 @@ const words = (text: string) =>
 
 /**
  * The zones whose name has every word that was typed. A browser lists each zone under one name only, so
- * another name for it (US/Central, Kolkata) is looked up as well.
+ * another name for it (US/Central, Kolkata) is looked up as well. A full name that the browser knows and
+ * does not list at all (Etc/GMT+5) is offered as it is.
  */
 export function searchZones(query: string, zones: readonly string[]): string[] {
   const typed = words(query);
@@ -55,5 +56,7 @@ export function searchZones(query: string, zones: readonly string[]): string[] {
     const zone = resolved(region + name);
     if (zone && zones.includes(zone) && !found.includes(zone)) found.push(zone);
   }
+  const unlisted = found.length ? undefined : resolved(name);
+  if (unlisted) found.push(unlisted);
   return found;
 }

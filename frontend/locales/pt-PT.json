@@ -609,8 +609,7 @@
             "password_changed": "Palavra-passe alterada com sucesso."
         },
         "url": "URL",
-        "user_profile": "Perfil de Utilizador",
-        "user_profile_sub": "Convide utilizadores e faça a gestão da sua conta."
+        "user_profile": "Perfil de Utilizador"
     },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",

@@ -708,8 +708,7 @@
             "password_changed": "Senha alterada com sucesso."
         },
         "url": "URL",
-        "user_profile": "Perfil do usuário",
-        "user_profile_sub": "Convide usuários e gerencie sua conta."
+        "user_profile": "Perfil do usuário"
     },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",

@@ -678,8 +678,7 @@
             "password_changed": "Şîfre bi serkeftî hate guhertin."
         },
         "url": "URL",
-        "user_profile": "Profîla bikarhêner",
-        "user_profile_sub": "Bikarhêneran vexwîne û hesabê xwe bi rê ve bibe."
+        "user_profile": "Profîla bikarhêner"
     },
     "scanner": {
         "barcode_detected_message": "barkoda hilberê hate dîtin",

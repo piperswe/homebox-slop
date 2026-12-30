@@ -1073,8 +1073,7 @@
             "password_changed": "Passwort erfolgreich geändert."
         },
         "url": "URL",
-        "user_profile": "Benutzerprofil",
-        "user_profile_sub": "Lade Benutzer ein und verwalte dein Konto."
+        "user_profile": "Benutzerprofil"
     },
     "reports": {
         "label_generator": {

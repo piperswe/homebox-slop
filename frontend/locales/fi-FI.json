@@ -644,8 +644,7 @@
             "password_changed": "Salasana vaihdettu onnistuneesti."
         },
         "url": "Verkko-osoite",
-        "user_profile": "Profiili",
-        "user_profile_sub": "Kutsu käyttäjiä ja hallitse tiliäsi."
+        "user_profile": "Profiili"
     },
     "scanner": {
         "barcode_detected_message": "Tuotteen viivakoodi tunnistettu",

@@ -715,8 +715,7 @@
             "password_changed": "A jelszóváltoztatás sikeres volt."
         },
         "url": "URL",
-        "user_profile": "Felhasználói profil",
-        "user_profile_sub": "Hívj meg felhasználókat, és kezeld a fiókodat."
+        "user_profile": "Felhasználói profil"
     },
     "scanner": {
         "barcode_detected_message": "termék vonalkód észlelve",

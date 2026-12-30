@@ -798,8 +798,7 @@
       "password_changed": "Contraseña cambiada correctamente."
     },
     "url": "URL",
-    "user_profile": "Perfil de Usuario",
-    "user_profile_sub": "Invita a usuarios y gestiona tu cuenta."
+    "user_profile": "Perfil de Usuario"
   },
   "scanner": {
     "barcode_detected_message": "código de barras del producto detectado",

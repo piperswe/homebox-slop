@@ -388,8 +388,7 @@
             "password_changed": "Geslo je bilo uspešno spremenjeno."
         },
         "url": "URL",
-        "user_profile": "Profil uporabnika",
-        "user_profile_sub": "Povabite uporabnike in upravljajte svoj račun."
+        "user_profile": "Profil uporabnika"
     },
     "scanner": {
         "invalid_url": "Neveljaven URL naslov v črtni kodi",

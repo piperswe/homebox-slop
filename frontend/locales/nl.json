@@ -868,8 +868,7 @@
             "password_changed": "Wachtwoord wijzigen gelukt."
         },
         "url": "URL",
-        "user_profile": "Gebruikersprofiel",
-        "user_profile_sub": "Nodig gebruikers uit, en beheer je account."
+        "user_profile": "Gebruikersprofiel"
     },
     "scanner": {
         "barcode_detected_message": "productbarcode gedetecteerd",

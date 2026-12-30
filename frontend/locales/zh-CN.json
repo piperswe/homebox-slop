@@ -1239,7 +1239,6 @@
         },
         "url": "网址",
         "user_profile": "用户资料",
-        "user_profile_sub": "邀请用户共同管理您的资产。",
         "workload_identity": {
             "add_condition": "添加条件",
             "audience": "受众",

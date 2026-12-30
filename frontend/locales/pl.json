@@ -1182,8 +1182,7 @@
             "password_changed": "Hasło zostało pomyślnie zmienione."
         },
         "url": "Adres URL",
-        "user_profile": "Profil użytkownika",
-        "user_profile_sub": "Zaproś użytkowników i zarządzaj swoim kontem."
+        "user_profile": "Profil użytkownika"
     },
     "reports": {
         "label_generator": {

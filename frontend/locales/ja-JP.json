@@ -1239,7 +1239,6 @@
     },
     "url": "URL",
     "user_profile": "ユーザープロファイル",
-    "user_profile_sub": "アカウントを管理します。",
     "workload_identity": {
       "add_condition": "条件を追加",
       "audience": "オーディエンス",

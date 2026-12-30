@@ -693,8 +693,7 @@
             "password_changed": "密碼修改成功。"
         },
         "url": "網址",
-        "user_profile": "使用者資料",
-        "user_profile_sub": "邀請使用者並管理您的帳戶。"
+        "user_profile": "使用者資料"
     },
     "scanner": {
         "barcode_detected_message": "條碼掃描成功",

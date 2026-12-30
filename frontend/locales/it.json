@@ -803,8 +803,7 @@
             "password_changed": "Password cambiata con successo."
         },
         "url": "URL",
-        "user_profile": "Profilo Utente",
-        "user_profile_sub": "Invita utenti e gestisci il tuo account."
+        "user_profile": "Profilo Utente"
     },
     "scanner": {
         "barcode_detected_message": "Codice a barre del prodotto rilevato",
