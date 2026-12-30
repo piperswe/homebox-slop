@@ -1,0 +1,21 @@
+backend/internal/enrich/rules_warranty.go
+  s_31dce819d1ff65::t_308f767bdf5693 44-46,113,148,174
+backend/internal/enrich/rules_warranty_test.go
+  s_31dce819d1ff65::t_ec89501e7a9d64 130-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a2c76324d21c7fb0f292effbeb66ccf52ead213",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
