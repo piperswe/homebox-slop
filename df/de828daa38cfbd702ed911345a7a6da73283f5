@@ -1,0 +1,41 @@
+backend/internal/ai/adapters.go
+  s_7790b701f1fc35::t_070c7fad44b9f0 8,13,85-95,332-338
+  s_7790b701f1fc35::t_e40bb8c31ad321 84,96,151-153,206-207,218-222,295-297,330-331,339-344
+backend/internal/ai/sdk.go
+  s_7790b701f1fc35::t_070c7fad44b9f0 43,59-61
+  s_7790b701f1fc35::t_e40bb8c31ad321 21-22,25-33,36-39,41-42,44-46,48-51,53-58,62-68,70,73-76,78-89,91-98,104-105,107-113,115-133,135-138,140-143,145-154,158
+  s_7790b701f1fc35::t_48819a299256d9 99-101,103
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_7790b701f1fc35::t_cb44c5db4bb30d 19-22
+backend/internal/ai/catalog.go
+  s_7790b701f1fc35::t_e40bb8c31ad321 275
+backend/internal/ai/transport.go
+  s_7790b701f1fc35::t_e40bb8c31ad321 145-152,228
+backend/internal/ai/providers_test.go
+  s_7790b701f1fc35::t_e40bb8c31ad321 6,45-57
+backend/internal/ai/native_test.go
+  s_7790b701f1fc35::t_e40bb8c31ad321 223
+backend/internal/ai/sdk_test.go
+  s_7790b701f1fc35::t_070c7fad44b9f0 5-6,115-126,128-149
+  s_7790b701f1fc35::t_ee3bf67250e961 4,7,13-25,27,36,41-47,54-73,75,77-95,97-98,100-114,150
+  s_7790b701f1fc35::t_bf21c80e3e8bcd 31,151-158,160,162
+  s_7790b701f1fc35::t_a08220f06a14f7 26,28,35,37-40,48-53,74,76,96,99,159,161
+backend/internal/ai/providers.go
+  s_7790b701f1fc35::t_e40bb8c31ad321 84-86,162,169,176-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dfde828daa38cfbd702ed911345a7a6da73283f5",
+  "prompts": {},
+  "sessions": {
+    "s_7790b701f1fc35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4bd-47f0-76a1-9cb0-566001b20fb1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
