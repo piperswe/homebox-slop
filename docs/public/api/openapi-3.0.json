@@ -30332,8 +30332,8 @@
                     "openCount": {
                         "type": "integer"
                     },
-                    "total": {
-                        "description": "Total counts what all pages together have. An issue that changes while they are\nread can move to a page that was read before, and then fewer were listed.",
+                    "version": {
+                        "description": "Version is another number after any issue of the item is added or changed. Issues\ncan move to another page then, so pages of two versions do not make one list.",
                         "type": "integer"
                     }
                 }

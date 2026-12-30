@@ -24,10 +24,10 @@ it("does not return a partially refreshed snapshot if a continuation fails", asy
 });
 
 const issue = (id: string, severity: string) => ({ id, severity }) as IssueSummary;
-const issuePage = (issues: IssueSummary[], total: number, nextCursor?: string) =>
-  ({ issues, total, nextCursor }) as IssuePage;
+const issuePage = (issues: IssueSummary[], version: number, nextCursor?: string) =>
+  ({ issues, version, nextCursor }) as IssuePage;
 
-it("reads issues from the first page, and one that moved between pages once", async () => {
+it("reads issues from the first page, and one that is on two pages once", async () => {
   const read = vi.fn<(cursor?: string) => Promise<IssuePage | undefined>>(async after =>
     after ? issuePage([issue("a", "low")], 2) : issuePage([issue("b", "critical"), issue("a", "high")], 2, "a-cursor")
   );
@@ -40,26 +40,23 @@ it("reads issues from the first page, and one that moved between pages once", as
   ]);
 });
 
-it("reads the issues again when one moved to a page that was read", async () => {
+it("reads the issues again when one of them changed on the way, also if more follow", async () => {
   const answers = [
-    issuePage([issue("a", "high"), issue("b", "high")], 4, "b-cursor"),
-    issuePage([issue("d", "low")], 4), // Issue c is critical by now, so it is before the cursor.
-    issuePage([issue("c", "critical"), issue("a", "high")], 4, "a-cursor"),
-    issuePage([issue("b", "high"), issue("d", "low")], 4),
+    issuePage([issue("a", "high"), issue("b", "high")], 5, "b-cursor"),
+    issuePage([issue("d", "low"), issue("e", "low")], 6, "e-cursor"), // Issue c is critical by now.
+    issuePage([issue("c", "critical"), issue("a", "high")], 6, "a-cursor"),
+    issuePage([issue("b", "high"), issue("d", "low")], 6, "d-cursor"),
   ];
   const read = vi.fn(async () => answers.shift());
   expect((await readIssuePages(read, 3))?.issues.map(row => row.id)).toEqual(["c", "a", "b", "d"]);
   expect(read).toHaveBeenCalledTimes(4);
 });
 
-it("reads the issues again when their number changed on the way", async () => {
-  const answers = [
-    issuePage([issue("a", "high"), issue("b", "moderate")], 3, "b-cursor"),
-    issuePage([], 2), // Issue b is resolved and c is critical by now.
-    issuePage([issue("c", "critical"), issue("a", "high")], 2),
-  ];
-  const read = vi.fn(async () => answers.shift());
-  expect((await readIssuePages(read, 3))?.issues.map(row => row.id)).toEqual(["c", "a"]);
+it("gives up on issues that change all the time", async () => {
+  let version = 0;
+  const read = vi.fn(async () => issuePage([issue(`${++version}`, "high")], version, version % 2 ? "next" : undefined));
+  expect((await readIssuePages(read, 2))?.issues.map(row => row.id)).toEqual(["5", "6"]);
+  expect(read).toHaveBeenCalledTimes(6);
 });
 
 it("asks for all issues at once as long as the server allows it", async () => {
@@ -76,12 +73,6 @@ it("asks for all issues at once as long as the server allows it", async () => {
     await readIssuePages(read, depth);
     expect(read).toHaveBeenLastCalledWith(undefined, limit);
   }
-});
-
-it("does not go on for a count that never agrees", async () => {
-  const read = vi.fn(async () => issuePage([issue("a", "high"), issue("b", "low")], 3));
-  expect((await readIssuePages(read))?.issues).toHaveLength(2);
-  expect(read).toHaveBeenCalledTimes(3);
 });
 
 it("keeps the chosen issue among the choices", () => {

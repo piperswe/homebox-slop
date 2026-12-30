@@ -35,6 +35,11 @@ export function useServiceDue() {
     return t("garage.schedules.due_on", { date: fmtDateRange(due.earliest, due.latest) });
   }
 
+  /** Between which days a service is due, if one of them can have passed already. */
+  function possibleDates(status: ServiceDue) {
+    return status.reasons?.includes("within_due_date_range") ? calendarText(status) : "";
+  }
+
   function usageText({ usage }: ServiceDue) {
     if (!usage) return "";
     // After a gap in the readings, only the least possible use is known.
@@ -58,7 +63,8 @@ export function useServiceDue() {
   function dueText(status: ServiceDue) {
     const reasons = reasonText(status.reasons ?? []);
     // One limit is not known, so the date of the other is not when it is due.
-    if (status.state === GarageScheduleState.ScheduleReview && reasons) return reasons;
+    if (status.state === GarageScheduleState.ScheduleReview && reasons)
+      return [possibleDates(status), reasons].filter(Boolean).join(" · ");
     const parts = [
       { state: status.calendar?.due ? status.calendar.state : status.state, text: calendarText(status) },
       { state: status.usage?.state, text: usageText(status) },
@@ -69,5 +75,5 @@ export function useServiceDue() {
     return join(deciding) || reasons || join(parts);
   }
 
-  return { dueText, reasonText };
+  return { dueText, possibleDates, reasonText };
 }

@@ -646,14 +646,23 @@ func TestGarageIssuesListTheMostSevereFirst(t *testing.T) {
 					IssueRequest: repo.IssueRequest{RequestKey: "resolve-" + title}, ExpectedRevision: revision, State: garage.IssueResolved, Notes: "Fixed"}, usageTestNow)
 				require.NoError(t, err)
 			}
+			// Each change gives another version, so that a reader notices that pages do not fit.
+			version := func(open bool) int {
+				t.Helper()
+				page, err := g.Issues(sc, item, "", 1, open)
+				require.NoError(t, err)
+				return page.Version
+			}
+			before := version(true)
+			require.Equal(t, before, version(false))
 			resolve("critical, fixed", 1)
+			require.Greater(t, version(true), before)
 			severities := func(open bool, afterFirst func()) (out []string) {
 				t.Helper()
 				cursor := ""
 				for range 10 {
 					page, err := g.Issues(sc, item, cursor, 2, open)
 					require.NoError(t, err)
-					require.Equal(t, map[bool]int{true: 6, false: 7}[open], page.Total)
 					for _, issue := range page.Issues {
 						out = append(out, issue.Severity+"/"+string(issue.State))
 					}

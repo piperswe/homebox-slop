@@ -37,9 +37,9 @@ type IssueSummary struct {
 type IssuePage struct {
 	GroupID   uuid.UUID `json:"groupId"`
 	OpenCount int       `json:"openCount"`
-	// Total counts what all pages together have. An issue that changes while they are
-	// read can move to a page that was read before, and then fewer were listed.
-	Total      int            `json:"total"`
+	// Version is another number after any issue of the item is added or changed. Issues
+	// can move to another page then, so pages of two versions do not make one list.
+	Version    int            `json:"version"`
 	Issues     []IssueSummary `json:"issues"`
 	NextCursor string         `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
@@ -162,16 +162,18 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID uuid.UUID, cu
 		return IssuePage{}, err
 	}
 	query := issuesForItem(tx.Client(), gid, itemID)
+	version, err := query.Clone().Aggregate(func(s *entsql.Selector) string {
+		return "COALESCE(SUM(" + s.C(garageissue.FieldRevision) + "), 0)"
+	}).Int(ctx)
+	if err != nil {
+		return IssuePage{}, err
+	}
 	count, err := query.Clone().Where(garageissue.StateNEQ(string(garage.IssueResolved))).Count(ctx)
 	if err != nil {
 		return IssuePage{}, err
 	}
 	if open {
 		query.Where(garageissue.StateNEQ(string(garage.IssueResolved)))
-	}
-	total, err := query.Clone().Count(ctx)
-	if err != nil {
-		return IssuePage{}, err
 	}
 	if cursor != "" {
 		rank, last, err := parseIssueCursor(cursor)
@@ -194,7 +196,7 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID uuid.UUID, cu
 	if err != nil {
 		return IssuePage{}, err
 	}
-	page := IssuePage{GroupID: gid, OpenCount: count, Total: total, Issues: []IssueSummary{}}
+	page := IssuePage{GroupID: gid, OpenCount: count, Version: version, Issues: []IssueSummary{}}
 	if len(rows) > limit {
 		last := rows[limit-1]
 		page.NextCursor = issueCursor(issueRank(garage.IssueState(last.State), last.Severity), last.ID)

@@ -34,7 +34,7 @@
   }>();
   defineSlots<{ editor?: () => unknown }>();
   const { t, te } = useI18n();
-  const { dueText, reasonText } = useServiceDue();
+  const { dueText, possibleDates, reasonText } = useServiceDue();
 
   const route = useRoute();
   const { operationLabel } = useServiceOperationLabels();
@@ -80,7 +80,7 @@
   function line(status: GarageServicePlanProgress) {
     if (status.suppression) return label("suppression", status.suppression);
     if (status.decision) return decisionText(status);
-    if (props.reasonSaid) return "";
+    if (props.reasonSaid) return possibleDates(status);
     return [GarageScheduleState.ScheduleCompleted, GarageScheduleState.ScheduleCancelled].includes(status.state)
       ? ""
       : dueText(status);
@@ -256,7 +256,7 @@
             </template>
           </dl>
           <p
-            v-if="status.reasons?.length && line(status) !== reasonText(status.reasons)"
+            v-if="status.reasons?.length && !line(status).endsWith(reasonText(status.reasons))"
             class="text-sm text-muted-foreground"
           >
             {{ reasonText(status.reasons) }}

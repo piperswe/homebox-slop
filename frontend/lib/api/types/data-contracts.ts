@@ -4921,10 +4921,10 @@ export interface IssuePage {
   nextCursor?: string | null;
   openCount: number;
   /**
-   * Total counts what all pages together have. An issue that changes while they are
-   * read can move to a page that was read before, and then fewer were listed.
+   * Version is another number after any issue of the item is added or changed. Issues
+   * can move to another page then, so pages of two versions do not make one list.
    */
-  total: number;
+  version: number;
 }
 
 export interface IssueRequest {

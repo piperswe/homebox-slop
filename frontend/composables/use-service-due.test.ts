@@ -43,6 +43,14 @@ describe("dueText", () => {
     expect(dueText(review)).toBe("Due 2027-02-01");
   });
 
+  it("says between which days a service of an unclear date is due", () => {
+    const calendar = { due: { earliest: "2026-12-01", latest: "2026-12-31" }, state: "review" };
+    const reasons = ["within_due_date_range"];
+    expect(dueText({ state: "review", calendar, reasons })).toBe(
+      `Due 2026-12-01–2026-12-31 · ${en.garage.schedules.reason.within_due_date_range}`
+    );
+  });
+
   it("names both limits while neither is reached", () => {
     const usage = { state: "upcoming", threshold: "5000", unit: "mi", remaining: "1200" };
     expect(dueText({ state: "upcoming", calendar: later, usage })).toBe("Due 2027-02-01 · 1,200 mi left");
