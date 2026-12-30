@@ -10,7 +10,8 @@ export const fileSources = ["download", "wayback"];
 export const sizeCeilings = { maxFileBytes: 2 ** 30, maxItemBytes: 8 * 2 ** 30 };
 
 export function sourceStages(name: string) {
-  if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers"];
+  if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers", "warranty"];
+  if (name === "download") return ["documents", "drivers", "warranty"];
   if (fileSources.includes(name)) return ["documents", "drivers"];
   return ["identify"];
 }

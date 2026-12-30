@@ -19,6 +19,11 @@ func Question(q repo.EnrichQuestion) (Entry, error) {
 		Statement: q.Prompt, At: q.CreatedAt, Evidence: []Evidence{},
 		RequiresNote: q.Kind == spec.QuestionValueNote,
 	}
+	// These decisions need the complete side-by-side comparison.
+	if q.Kind == spec.QuestionReceiptChoice || q.Stage == string(spec.StageWarranty) && q.Subject == "warranty" {
+		e.Actions = []Action{{ID: "open", Label: "inbox.actions.open", Kind: "open", Href: "/item/" + q.EntityID.String() + "#enrichment"}}
+		return e, nil
+	}
 	if len(q.Current) > 0 || len(q.Proposed) > 0 {
 		e.Detail = value(q.Current) + " → " + value(q.Proposed)
 	}

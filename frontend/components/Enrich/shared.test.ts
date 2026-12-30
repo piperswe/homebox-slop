@@ -39,3 +39,7 @@ it.each([
 ] as const)("pluralizes %i files and %i links independently", (files, links, expected) => {
   expect(new IntlMessageFormat(en.enrich.file_counts, "en").format({ files, links })).toBe(expected);
 });
+
+it.each(["purchase", "warranty"])("shows archived evidence for %s", Stage => {
+  expect(stageFiles({ Stage, Decision: { files: [{ link: false }] } })?.counts.files).toBe(1);
+});

@@ -16,7 +16,34 @@
   const hidden = computed(
     () => String(q.value.Subject ?? "").split(":")[0] === "serialNumber" && q.value.Change == null
   );
+  type Candidate = {
+    id: string;
+    merchant: string;
+    date: string;
+    receiptId: string;
+    description: string;
+    sku: string;
+    quantity: number;
+    amount: number | null;
+    currency: string;
+    eligible: boolean;
+    reason: string;
+  };
+  type Coverage = { warrantyDetails: string; warrantyExpires: string; lifetimeWarranty: boolean };
+  type Offer = { current: Coverage; terms: string; termMonths?: number; lifetime: boolean; purchaseDate: string };
+  const money = useMoney();
+  const receipt = computed(() =>
+    q.value.Kind === "receipt_choice" ? (q.value.Proposed as { candidates: Candidate[] }) : undefined
+  );
+  const purchase = computed(
+    () => q.value.Current as { purchaseFrom: string; purchaseDate: string; purchasePrice: number; known: boolean }
+  );
+  const warranty = computed(() =>
+    q.value.Stage === "warranty" && q.value.Subject === "warranty" ? (q.value.Proposed as Offer) : undefined
+  );
   const choices = computed(() => (q.value.Choices ?? []) as { ID: string; Label: string }[]);
+  const available = computed(() => new Set(choices.value.map(c => c.ID)));
+  const actions = computed(() => (receipt.value ? choices.value.filter(c => c.ID === "none") : choices.value));
   const evidence = computed(
     () =>
       (q.value.Evidence ?? []) as {
@@ -28,6 +55,11 @@
         attachmentId?: string;
       }[]
   );
+  watch(tenant, () => {
+    revealed.value = undefined;
+    note.value = "";
+    error.value = "";
+  });
   const note = ref(""),
     busy = ref(false),
     error = ref("");
@@ -81,6 +113,68 @@
         t("garage.show_identifiers")
       }}</Button>
     </div>
+    <template v-else-if="receipt">
+      <p
+        v-if="purchase.purchaseFrom || purchase.purchaseDate || purchase.known || purchase.purchasePrice"
+        class="text-sm"
+      >
+        {{ t("enrich.current") }} ·
+        {{
+          [
+            purchase.purchaseFrom,
+            purchase.purchaseDate && fmtDate(purchase.purchaseDate),
+            (purchase.known || purchase.purchasePrice) && money(purchase.purchasePrice),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        }}
+      </p>
+      <div class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+        <article
+          v-for="line in receipt.candidates"
+          :key="line.id"
+          class="flex min-w-0 flex-col gap-2 rounded-md border bg-background p-3 text-sm"
+        >
+          <h4 class="font-semibold">{{ line.description }}</h4>
+          <span>{{ line.merchant }} · {{ fmtDate(line.date) }}</span>
+          <span class="text-muted-foreground">{{
+            [line.sku, t("receipts.quantity", { quantity: line.quantity })].filter(Boolean).join(" · ")
+          }}</span>
+          <strong v-if="line.amount != null" class="text-base tabular-nums"
+            >{{ fmtMoney(line.amount, line.currency) }} {{ line.currency }}</strong
+          >
+          <NuxtLink :to="{ path: '/receipts', query: { id: line.receiptId } }" class="mt-auto underline">{{
+            t("receipts.view")
+          }}</NuxtLink>
+          <Button
+            v-if="line.eligible && available.has(line.id)"
+            :disabled="busy || readOnly"
+            @click="answer(line.id)"
+            >{{ t("receipts.use_line") }}</Button
+          >
+          <p v-else class="font-medium">{{ line.reason || t("enrich.problem.proposal_changed") }}</p>
+        </article>
+      </div>
+    </template>
+    <dl v-else-if="warranty" class="grid gap-3 sm:grid-cols-2">
+      <div class="space-y-1">
+        <dt class="text-sm text-muted-foreground">{{ t("enrich.current") }}</dt>
+        <dd v-if="warranty.current.lifetimeWarranty">{{ t("receipts.lifetime") }}</dd>
+        <dd v-if="warranty.current.warrantyExpires">{{ fmtDate(warranty.current.warrantyExpires) }}</dd>
+        <dd class="whitespace-pre-line">{{ warranty.current.warrantyDetails }}</dd>
+      </div>
+      <div class="space-y-1">
+        <dt class="text-sm text-muted-foreground">{{ t("enrich.proposed") }}</dt>
+        <dd class="font-semibold">
+          {{
+            warranty.lifetime
+              ? t("receipts.lifetime")
+              : t("receipts.term", { count: warranty.termMonths, date: fmtDate(warranty.purchaseDate) })
+          }}
+        </dd>
+        <dd>{{ warranty.terms }}</dd>
+      </div>
+    </dl>
     <dl v-else class="grid gap-3 sm:grid-cols-2">
       <div>
         <dt class="text-sm text-muted-foreground">{{ t("enrich.current") }}</dt>
@@ -91,7 +185,7 @@
         <dd class="font-medium">{{ shown(q.Proposed) }}</dd>
       </div>
     </dl>
-    <div v-if="evidence.length" class="text-sm">
+    <div v-if="!receipt && evidence.length" class="text-sm">
       <strong>{{ t("enrich.evidence") }}</strong>
       <ul>
         <li v-for="(source, i) in evidence" :key="i">
@@ -118,15 +212,21 @@
         </li>
       </ul>
     </div>
-    <Input v-if="!hidden" v-model="note" :aria-label="t('enrich.note')" :placeholder="t('enrich.note')" />
+    <Input
+      v-if="!hidden"
+      v-model="note"
+      maxlength="500"
+      :aria-label="t('enrich.note')"
+      :placeholder="t('enrich.note')"
+    />
     <div v-if="!hidden" class="flex flex-wrap gap-2">
       <Button
-        v-for="(choice, i) in choices"
+        v-for="(choice, i) in actions"
         :key="choice.ID"
-        :variant="i ? 'outline' : 'default'"
+        :variant="i || receipt ? 'outline' : 'default'"
         :disabled="busy || readOnly"
         @click="answer(choice.ID)"
-        >{{ choice.Label }}</Button
+        >{{ receipt ? t("receipts.none") : choice.Label }}</Button
       >
     </div>
     <p v-if="error" role="alert">{{ t(error) }}</p>
