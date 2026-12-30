@@ -1,0 +1,21 @@
+frontend/test/e2e/item-dialogs.browser.spec.ts
+  s_1672d6d2f39feb::t_88b2231803d6a4 518,712
+frontend/components/App/PageHeader.vue
+  s_1672d6d2f39feb::t_88b2231803d6a4 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f2ff06c4629ef72f4429a0bb1b9949463420f59b",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
