@@ -1,0 +1,58 @@
+backend/internal/enrich/writer_publish_test.go
+  s_1c10855ae5d7e4::t_3d2924fd9556c6 29-68
+  s_1c10855ae5d7e4::t_ccdda63bfc09c6 1-28,69-110
+backend/internal/enrich/writer_publish.go
+  s_1c10855ae5d7e4::t_996d027b4448d8 313
+  s_1c10855ae5d7e4::t_6787e02efa0082 1-312,314-346
+backend/internal/enrich/runner.go
+  s_1c10855ae5d7e4::t_996d027b4448d8 242,277,288,298-302,414,511,518
+  s_1c10855ae5d7e4::t_256e829cd5472c 4,226,228-229,234,238-241,243,278-287,289,409-413,415-416,425,433,486-510,512-517,519-528
+backend/internal/ai/aitest/provider.go
+  s_1c10855ae5d7e4::t_996d027b4448d8 136,198-230
+backend/internal/enrich/runner_files_test.go
+  s_1c10855ae5d7e4::t_dd4a6030810ba2 1,3-14,16-22,24,26-35,37-40,42-43,45-60,62-65,67,69,71-72,74-84,86-92,94,96-99,101-102,104-108,110-128,130-132,134-140,142-150,152-161,163-171,173-176,178-180,182-187,190-191,193,195-205,207-216,218-234,236-239,242,244-248,250-252,276
+  s_1c10855ae5d7e4::t_424ec00616626a 2,15,23,25,36,41,44,61,66,68,70,73,85,93,95,100,103,109,129,133,141,151,162,172,177,181,188-189,192,194,206,217,235,240-241,243,249,253-275
+backend/internal/enrich/acceptance_test.go
+  s_1c10855ae5d7e4::t_996d027b4448d8 135,218,227,398-406
+  s_1c10855ae5d7e4::t_b9f33623163d3a 407
+backend/internal/enrich/writer_files_test.go
+  s_1c10855ae5d7e4::t_ebe91b7996ba78 18,139,210,228,371-381
+  s_1c10855ae5d7e4::t_3d2924fd9556c6 16-17,35,211,225,239,241,347,397
+  s_1c10855ae5d7e4::t_dd4a6030810ba2 235-238,240,242-296,299,306-307,320,326-327,329-330,350,352,365,388-390,395-396,399,403,405-406
+  s_1c10855ae5d7e4::t_0882e764f7e54e 1-14,21-34,36-138,140-209,212-224,226-227,229-233,313,364,368-369,384-385,394
+  s_1c10855ae5d7e4::t_db8c63b3892d56 15,19-20,234,297-298,300-305,308-312,314-319,321-325,328,331-346,348-349,351,353-363,366-367,370,382-383,386-387,391-393,398,400-402,404
+backend/internal/data/repo/repo_enrich_files.go
+  s_1c10855ae5d7e4::t_d04c4703d80ef8 348-362
+backend/internal/enrich/cache.go
+  s_1c10855ae5d7e4::t_7cde6dbed98043 3-11,21-92
+backend/internal/enrich/runner_wire_test.go
+  s_1c10855ae5d7e4::t_3797617720c7d1 57-62,66-67
+backend/internal/enrich/service_test.go
+  s_1c10855ae5d7e4::t_514a7cd794469b 73
+backend/internal/enrich/stages/schema.go
+  s_1c10855ae5d7e4::t_d7b3e44c0cd1c9 14-15
+backend/internal/enrich/stages/verify.go
+  s_1c10855ae5d7e4::t_aceb0d010ab2f9 42-65,134-177
+backend/internal/enrich/writer.go
+  s_1c10855ae5d7e4::t_50b95f6517b48c 50-52,141,259-268,286-292
+backend/internal/enrich/writer_evidence.go
+  s_1c10855ae5d7e4::t_c846d375afaab0 179-184
+backend/internal/enrich/writer_undo.go
+  s_1c10855ae5d7e4::t_2203e2a3ae6cc7 5,55,64-71,80-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b670f2a1843c1171f8bc2d3865810b6ac649fc7e",
+  "prompts": {},
+  "sessions": {
+    "s_1c10855ae5d7e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7f0-be39-7793-b39f-5fd3eb7bfbee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
