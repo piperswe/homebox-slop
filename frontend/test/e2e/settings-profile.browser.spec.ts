@@ -576,8 +576,21 @@ test.describe("collection", () => {
       route.fulfill({ status: 401, json: { error: "authorization header or query is required" } })
     );
     await reloadCollections(page);
-    await expect(page.locator("#login-form")).toBeVisible();
-    await expect(confirm).toHaveCount(0);
+    const login = page.locator("#login-form");
+    await expect(login).toBeVisible();
+    // The page to log in has no room for questions. The next page would show it again, to whoever is there.
+    await page.unroute("**/api/v1/groups/all");
+    const next = { email: `next-${randomUUID()}@example.test`, password: "correct horse battery staple" };
+    // The server may count sign-ups.
+    await expect(async () => {
+      const added = await request.post("/api/v1/users/register", { data: { name: "Next", ...next } });
+      expect(added.ok()).toBe(true);
+    }).toPass({ intervals: [5_000], timeout: 60_000 });
+    await login.getByLabel("Email", { exact: true }).fill(next.email);
+    await login.getByLabel("Password", { exact: true }).fill(next.password);
+    await login.getByRole("button", { name: "Login", exact: true }).click();
+    await expect(page.getByText("Welcome, Next")).toBeVisible();
+    await expect(page.locator('[role="alertdialog"]')).toHaveCount(0);
     expect(actions).toBe(0);
   });
 
