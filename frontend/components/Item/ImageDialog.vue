@@ -88,6 +88,13 @@
       });
     });
   });
+
+  // Always in view. The buttons under a large picture can lie below the edge of a low screen.
+  const closeButton = useTemplateRef<InstanceType<typeof Button>>("closeButton");
+  function startOnClose(event: Event) {
+    event.preventDefault();
+    (closeButton.value?.$el as HTMLElement | undefined)?.focus();
+  }
 </script>
 
 <template>
@@ -95,6 +102,7 @@
     <DialogContent
       class="max-h-[90svh] w-auto min-w-[min(calc(100vw_-_1rem),16rem)] max-w-[min(calc(100vw_-_1rem),32rem)] grid-cols-[minmax(0,1fr)] overflow-auto border-transparent bg-transparent p-0"
       disable-close
+      @open-auto-focus="startOnClose"
     >
       <DialogTitle class="sr-only">{{ image.title || $t("items.photo") }}</DialogTitle>
       <DialogDescription class="sr-only">{{ $t("components.item.attachment_preview.description") }}</DialogDescription>
@@ -142,6 +150,7 @@
           <MdiDelete aria-hidden="true" />
         </Button>
         <Button
+          ref="closeButton"
           variant="outline"
           size="icon"
           :aria-label="$t('global.close')"

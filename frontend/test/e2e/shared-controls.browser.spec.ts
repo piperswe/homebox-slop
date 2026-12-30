@@ -532,6 +532,7 @@ test.describe("on a phone", () => {
     await page.getByTestId("item-photo").getByRole("button").first().tap();
     const photo = page.getByRole("dialog");
     await expect(photo).toBeVisible();
+    await expect(photo.getByRole("button", { name: "Close", exact: true })).toBeFocused();
     await enlarge();
     const controls = [
       photo.getByRole("link", { name: "Download", exact: true }).last(),
