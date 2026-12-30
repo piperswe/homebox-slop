@@ -247,6 +247,7 @@ test("delete looks the same everywhere: red text, then solid red in the confirma
   const backup = page.locator("#main-content").getByRole("button", { name: "Delete", exact: true });
   await expect(backup).toHaveCount(1);
   expect(await colours(backup)).toEqual({ text: "red", fill: "other" });
+  await expect(backup).toHaveCSS("border-top-width", "1px");
 });
 
 test("a red error message does not colour the button inside it", async ({ page }) => {
