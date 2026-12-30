@@ -1,0 +1,51 @@
+docs/src/content/docs/en/advanced/garage-operations.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 10
+docs/src/content/docs/en/api/authentication/getting-started/kubernetes.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 39
+docs/src/content/docs/en/user-guide/index.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 13-15,21
+docs/src/content/docs/en/api/authentication/getting-started/github-actions.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 19
+docs/src/content/docs/en/api/authentication/index.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 59
+docs/src/content/docs/en/quick-start/index.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 24,29
+docs/src/content/docs/en/user-guide/tips-tricks.mdx
+  s_a0cda5135fb091::t_1de57dbae30bae 86
+docs/src/content/docs/en/api/authentication/getting-started/authentik.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 103
+docs/src/content/docs/en/api/authentication/getting-started/keycloak.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 69
+docs/src/content/docs/en/quick-start/configure/oidc.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 46
+docs/src/content/docs/en/user-guide/label-templates.mdx
+  s_a0cda5135fb091::t_1de57dbae30bae 49
+docs/src/content/docs/en/user-guide/items.mdx
+  s_a0cda5135fb091::t_1de57dbae30bae 78-79
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 6
+docs/src/content/docs/en/user-guide/finder-contact.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 11
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 8
+docs/src/content/docs/en/api/authentication/getting-started/gitlab-ci.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 20
+docs/src/content/docs/en/api/authentication/workload-identity.mdx
+  s_a0cda5135fb091::t_bca58f330f46b7 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad8c6c4e966336f233bc959d08a8832804989618",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
