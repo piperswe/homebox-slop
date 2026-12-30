@@ -970,6 +970,14 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 			// the entities without a location are placed explicitly.
 			b.WriteString(" NULLS LAST")
 		})
+		// "Shelf 2" and "Shelf 02" are two places, whose entities stay apart.
+		s.OrderExprFunc(func(b *sql.Builder) {
+			b.WriteString("LOWER(").Ident(location.C(entity.FieldName)).WriteString(")")
+			if desc {
+				b.WriteString(" DESC")
+			}
+			b.WriteString(" NULLS LAST")
+		})
 		// Tie-break so entities sharing a location paginate consistently.
 		orderNaturally(s, false)
 	}

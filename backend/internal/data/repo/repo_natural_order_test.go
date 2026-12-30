@@ -36,6 +36,8 @@ func (env testEnv) names(t *testing.T, q EntityQuery, pageSize int) []string {
 	}
 }
 
+const byLocation = "location"
+
 func TestEntityQuery_NaturalNameOrder(t *testing.T) {
 	sorted := []string{
 		"natural 5 x 9", "natural 5 x 10", "natural 12 x 2",
@@ -73,6 +75,54 @@ func TestEntityQuery_NaturalNameOrder(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, slices.Index(want, name), res.Total, "names before %q", name)
 		}
+	})
+}
+
+// How a database sorts an accent is its own affair, but the jump has to agree with it.
+func TestEntityQuery_JumpAgreesWithOrderOfAccents(t *testing.T) {
+	names := []string{"accent zoo", "accent Äpfel 10", "accent äpfel 2", "accent Apfel 3", "accent ÉTAGE", "accent étage", "accent Œuvre 1"}
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		for _, name := range names {
+			item := env.item(t, name)
+			t.Cleanup(func() { _ = env.client.Entity.DeleteOneID(item.ID).Exec(context.Background()) })
+		}
+		q := EntityQuery{Search: "accent", OrderBy: "name"}
+		listed := env.names(t, q, 3)
+		require.ElementsMatch(t, names, listed)
+		assert.Less(t, slices.Index(listed, "accent äpfel 2"), slices.Index(listed, "accent Äpfel 10"))
+		for at, name := range listed {
+			before := q
+			before.NameBefore, before.Page, before.PageSize = name, 1, 1
+			res, err := env.repos.Entities.QueryByGroup(context.Background(), env.group.ID, before)
+			require.NoError(t, err)
+			// Those that differ in case only have one place.
+			assert.LessOrEqual(t, res.Total, at, "names before %q", name)
+			assert.GreaterOrEqual(t, res.Total, at-1, "names before %q", name)
+		}
+	})
+}
+
+func TestEntityQuery_LocationOrderKeepsPlacesApart(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, env testEnv) {
+		ctx := context.Background()
+		for place, inside := range map[string][]string{"Zzapart 02": {"apart A", "apart C"}, "Zzapart 2": {"apart B", "apart D"}} {
+			location := env.location(t, place)
+			t.Cleanup(func() { _ = env.client.Entity.DeleteOneID(location.ID).Exec(ctx) })
+			for _, name := range inside {
+				child, err := env.repos.Entities.Create(ctx, env.group.ID, EntityCreate{
+					Name: name, ParentID: location.ID,
+					EntityTypeID: lo.Must(env.repos.EntityTypes.GetDefault(ctx, env.group.ID, false)).ID,
+				})
+				require.NoError(t, err)
+				t.Cleanup(func() { _ = env.client.Entity.DeleteOneID(child.ID).Exec(ctx) })
+			}
+		}
+		q := EntityQuery{Search: "apart", OrderBy: byLocation}
+		items := lo.Must(env.repos.EntityTypes.GetDefault(ctx, env.group.ID, false)).ID
+		q.EntityTypeIDs = []uuid.UUID{items}
+		assert.Equal(t, []string{"apart A", "apart C", "apart B", "apart D"}, env.names(t, q, 3))
+		q.OrderDirection = "desc"
+		assert.Equal(t, []string{"apart B", "apart D", "apart A", "apart C"}, env.names(t, q, 3))
 	})
 }
 
@@ -130,7 +180,7 @@ func TestNaturalOrderOfPlacesAndTags(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, want, lo.Filter(lo.Map(tags, func(n TagSummary, _ int) string { return n.Name }), ours))
 
-		q := EntityQuery{Search: "zznat inside", OrderBy: "location"}
+		q := EntityQuery{Search: "zznat inside", OrderBy: byLocation}
 		assert.Equal(t, []string{"zznat inside Zznat shelf 1", "zznat inside zznat shelf 2", "zznat inside Zznat shelf 10"}, env.names(t, q, 2))
 		q.OrderDirection = "desc"
 		assert.Equal(t, []string{"zznat inside Zznat shelf 10", "zznat inside zznat shelf 2", "zznat inside Zznat shelf 1"}, env.names(t, q, 2))
