@@ -87,14 +87,19 @@ func TestDecisionCandidates(t *testing.T) {
 }
 
 type draftFixture struct {
-	t     *testing.T
-	calls int
+	withheld bool
+	t        *testing.T
+	calls    int
 }
 
 func (f *draftFixture) Score(_ context.Context, state string, paths []string, photos [][]byte) ([]float64, error) {
 	f.calls++
 	require.Equal(f.t, []string{`["Photography"]`}, paths)
 	require.Contains(f.t, state, "Mirrorless")
+	if f.withheld {
+		require.Empty(f.t, photos)
+		return []float64{.95}, nil
+	}
 	require.Len(f.t, photos, 1)
 	require.True(f.t, bytes.HasPrefix(photos[0], []byte{0xff, 0xd8}))
 	return []float64{0.95}, nil
@@ -125,13 +130,18 @@ func TestDecisionDraftIsolation(t *testing.T) {
 	ids, err := svc.Suggest(auth, draft, files)
 	require.NoError(t, err)
 	require.Equal(t, []uuid.UUID{tag.ID}, ids)
+	_, _, err = f.repos.Receipts.Upload(ctx, group.ID, auth.UID, "receipt.png", buf.Bytes())
+	require.NoError(t, err)
+	client.withheld = true
+	_, err = svc.Suggest(auth, draft, files)
+	require.NoError(t, err)
 	svc.model.Vision = false
 	_, err = svc.Suggest(auth, draft, files)
 	require.ErrorIs(t, err, docextract.ErrFile)
 	draft.ItemID = uuid.New()
 	_, err = svc.Suggest(auth, draft, nil)
 	require.ErrorIs(t, err, repo.ErrTagNotFound)
-	require.Equal(t, 1, client.calls)
+	require.Equal(t, 2, client.calls)
 }
 
 type selectedFixture struct{}

@@ -15736,6 +15736,30 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/receipts/status": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Get receipt parser availability",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.ReceiptStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/receipts/{id}": {
             "get": {
                 "security": [
@@ -39334,6 +39358,14 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "contains": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "v1.ReceiptStatus": {
+            "type": "object",
+            "properties": {
+                "parserAssigned": {
                     "type": "boolean"
                 }
             }

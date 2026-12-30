@@ -16,6 +16,7 @@ type Retrieved struct {
 	turn                       int
 	listings                   map[string]listingRecord
 	searches                   []searchRecord
+	receiptLines               map[uuid.UUID]uuid.UUID
 	mu                         sync.RWMutex
 	attempted, fetched         map[string]bool
 	denied, linkable, mentions map[string]bool

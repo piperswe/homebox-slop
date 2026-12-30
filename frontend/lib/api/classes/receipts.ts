@@ -1,5 +1,11 @@
 import { BaseAPI, route } from "../base";
-import type { PaginationResultReceiptOut, ReceiptContains, ReceiptOut, ReceiptUpload } from "../types/data-contracts";
+import type {
+  PaginationResultReceiptOut,
+  ReceiptContains,
+  ReceiptOut,
+  ReceiptStatus,
+  ReceiptUpload,
+} from "../types/data-contracts";
 
 function request(tenant: string, url: string, signal?: AbortSignal) {
   return { url, headers: { "X-Tenant": tenant }, signal, cache: "no-store" as const };
@@ -14,6 +20,10 @@ export class ReceiptsAPI extends BaseAPI {
 
   list(tenant: string, query: { q?: string; page?: number; pageSize?: number } = {}, signal?: AbortSignal) {
     return this.http.get<PaginationResultReceiptOut>(request(tenant, route("/receipts", query), signal));
+  }
+
+  status(tenant: string, signal?: AbortSignal) {
+    return this.http.get<ReceiptStatus>(request(tenant, route("/receipts/status"), signal));
   }
 
   contains(tenant: string, sha256: string, signal?: AbortSignal) {

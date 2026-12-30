@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
@@ -19,10 +21,23 @@ import (
 var ErrStaleInput = errors.New("stage inputs changed, stage queued again")
 
 // Writer commits a classified result, questions and history atomically.
-type Writer struct{ store *repo.EnrichRepository }
+type Writer struct {
+	store    *repo.EnrichRepository
+	registry *currencies.CurrencyRegistry
+}
 
 // NewWriter binds the writer to the collection repositories.
-func NewWriter(repos *repo.AllRepos) *Writer { return &Writer{store: repos.Enrich} }
+func NewWriter(repos *repo.AllRepos, registries ...*currencies.CurrencyRegistry) *Writer {
+	var registry *currencies.CurrencyRegistry
+	if len(registries) > 0 {
+		registry = registries[0]
+	}
+	if registry == nil {
+		defaults, _ := currencies.CollectDefaults()()
+		registry = currencies.NewCurrencyService(defaults)
+	}
+	return &Writer{store: repos.Enrich, registry: registry}
+}
 
 type stageWrite struct {
 	tx       *repo.EnrichWrite
@@ -51,7 +66,11 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 		return w.applyFiles(repo.WithActor(ctx, actor), &s, res)
 	}
 	queued := false
-	err := w.store.Apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+	apply := w.store.Apply
+	if def.Stage == StagePurchase {
+		apply = w.store.ApplyFiles
+	}
+	err := apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
 		s.tx = tx
 		run, err := tx.Run()
 		if err != nil {
@@ -81,6 +100,9 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 				return s.queueInputRetry()
 			}
 			s.stale = true
+		}
+		if def.Stage == StagePurchase {
+			return w.purchase(&s, run, res)
 		}
 		if err := s.process(res); err != nil {
 			return err
@@ -252,6 +274,9 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 		item, err := s.tx.Item()
 		if err != nil {
 			return err
+		}
+		if s.def.Stage == StageWarranty {
+			in.Values[warrantyKey] = writerJSON(inputDigest(writerJSON(warrantySnapshot(item))))
 		}
 		for _, v := range s.decision.Applied {
 			key := fieldKey(v.Change)

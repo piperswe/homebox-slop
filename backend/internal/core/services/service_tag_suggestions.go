@@ -3,6 +3,8 @@ package services
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -181,6 +183,11 @@ func (s TagSuggestions) Decide(auth Context, in TagDraft, files [][]byte, review
 		}
 	}
 	for _, file := range files {
+		digest := sha256.Sum256(file)
+		found, err := s.repos.Receipts.IsReceiptDigest(ctx, auth.GID, hex.EncodeToString(digest[:]))
+		if err != nil || found {
+			continue
+		}
 		photo, err := embed.DecisionPhoto(file)
 		if err != nil {
 			return nil, docextract.ErrFile

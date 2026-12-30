@@ -17,10 +17,10 @@ import (
 
 // Service processes private originals independently of enrichment runs.
 type Service struct {
-	repo     *repo.ReceiptRepository
-	runtime  *ai.Runtime
-	registry *currencies.CurrencyRegistry
-	cursor   atomic.Uint64
+	repo                *repo.ReceiptRepository
+	runtime             *ai.Runtime
+	registry            *currencies.CurrencyRegistry
+	cursor, indexCursor atomic.Uint64
 }
 
 // NewService uses the same currency registry as item editing.
@@ -32,7 +32,8 @@ func NewService(r *repo.AllRepos, rt *ai.Runtime, registry *currencies.CurrencyR
 func (s *Service) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
 		worked, err := s.ParseNext(ctx)
-		if worked && err == nil {
+		indexed, indexErr := s.IndexNext(ctx)
+		if (worked || indexed) && err == nil && indexErr == nil {
 			continue
 		}
 		select {

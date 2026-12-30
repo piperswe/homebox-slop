@@ -24,7 +24,7 @@ func (s *stageWrite) itemCap() bool {
 }
 
 func (s *stageWrite) saveFindings(state State) error {
-	if s.rc.Identity == nil {
+	if s.def.Stage != StageDocuments && s.def.Stage != StageDrivers || s.rc.Identity == nil {
 		return nil
 	}
 	key, ok := IdentityKey(*s.rc.Identity)
@@ -61,7 +61,7 @@ func (s *stageWrite) saveFindings(state State) error {
 
 func (e *evaluation) reuseFiles(ctx context.Context) error {
 	rc := e.rc
-	if !fileStage(e.def) || rc.Identity == nil {
+	if e.def.Stage != StageDocuments && e.def.Stage != StageDrivers || rc.Identity == nil {
 		return nil
 	}
 	key, ok := IdentityKey(*rc.Identity)

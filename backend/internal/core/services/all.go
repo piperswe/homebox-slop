@@ -187,7 +187,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	garage.runtime = options.ai
 	enrichment := NewEnrichService(repos, options.ai, options.barcode, func(ctx context.Context, rawURL, message string) error {
 		return validate.SendNotifierMessageContext(ctx, rawURL, message, options.notifierConfig)
-	})
+	}, currencyRegistry)
 	return &AllServices{Receipts: receipts.NewService(repos, options.ai, currencyRegistry), Inbox: NewInboxService(repos, enrichment), Enrich: enrichment, AI: options.ai, TagSuggestions: tags,
 		User:  userSvc,
 		Group: &GroupService{repos},

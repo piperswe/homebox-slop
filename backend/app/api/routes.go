@@ -222,6 +222,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		receiptWriteMW := append(slices.Clone(userMW), a.mwCSRFOriginCheck(false))
 		r.Post("/receipts", chain.ToHandlerFunc(v1Ctrl.HandleReceiptUpload(), receiptWriteMW...))
 		r.Get("/receipts", chain.ToHandlerFunc(v1Ctrl.HandleReceiptList(), userMW...))
+		r.Get("/receipts/status", chain.ToHandlerFunc(v1Ctrl.HandleReceiptStatus(), userMW...))
 		r.Get("/receipts/contains", chain.ToHandlerFunc(v1Ctrl.HandleReceiptContains(), userMW...))
 		r.Get("/receipts/{id}", chain.ToHandlerFunc(v1Ctrl.HandleReceiptGet(), userMW...))
 		r.Get("/receipts/{id}/original", chain.ToHandlerFunc(v1Ctrl.HandleReceiptOriginal(), userMW...))

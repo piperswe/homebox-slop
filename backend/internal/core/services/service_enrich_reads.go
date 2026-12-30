@@ -255,6 +255,9 @@ func (s *EnrichService) Transcript(ctx context.Context, c EnrichCaller, id uuid.
 }
 
 func (s *EnrichService) projectQuestion(ctx context.Context, c EnrichCaller, q *repo.EnrichQuestion) error {
+	if q.Kind == spec.QuestionReceiptChoice && q.State == "open" {
+		return s.writer.RefreshReceiptChoices(ctx, s.repos, c.GroupID, q)
+	}
 	if q.Stage == string(spec.StageCable) && !c.cables() {
 		return ErrEnrichForbidden
 	}

@@ -810,28 +810,27 @@ func TestWriter_UndoMarketValue(t *testing.T) {
 }
 
 func TestWriter_KnownZeroPrice(t *testing.T) {
-	for _, known := range []bool{false, true} {
-		writerTest(t, StagePurchase, false, func(f *writerFixture) {
-			f.def.Owns = []string{repo.HistoryFieldPurchasePrice}
-			if known {
-				f.edit(func(x *repo.EntityUpdate) { x.SetPurchasePriceKnown = new(true) })
-			}
-			f.snapshot()
-			f.in.Values[repo.HistoryFieldPurchasePrice] = wj(map[string]any{"amount": 0, "known": known})
-			receipt := uuid.New()
-			f.Retrieved.AddID(receipt)
-			c := Change{Field: repo.HistoryFieldPurchasePrice, Basis: "receipt", Value: wj(12.25), Source: Evidence{Kind: heldItem, ReceiptID: &receipt}}
-			d := f.apply(c)
-			if known {
-				require.Len(f.T, d.Asked, 1)
+	for name, known := range map[string]bool{"unknown": false, "known": true} {
+		t.Run(name, func(t *testing.T) {
+			writerTest(t, StagePurchase, false, func(f *writerFixture) {
+				id := seedReceipt(f, "paid_receipt")
+				if known {
+					f.edit(func(x *repo.EntityUpdate) { x.SetPurchasePriceKnown = new(true) })
+				}
+				f.snapshot()
+				f.in.Values[repo.HistoryFieldPurchasePrice] = wj(map[string]any{"amount": 0, "known": known})
+				d := f.result(selection(id))
+				if known {
+					require.Len(f.T, d.Asked, 1)
+					require.Zero(f.T, f.item().PurchasePrice)
+					return
+				}
+				require.Len(f.T, d.Applied, 3)
+				require.InDelta(f.T, 13.50, f.item().PurchasePrice, 0.001)
+				require.Len(f.T, f.undo().Restored, 3)
+				require.False(f.T, f.item().PurchasePriceKnown)
 				require.Zero(f.T, f.item().PurchasePrice)
-				return
-			}
-			require.Len(f.T, d.Applied, 1)
-			require.InDelta(f.T, 12.25, f.item().PurchasePrice, 0.001)
-			require.Len(f.T, f.undo().Restored, 1)
-			require.False(f.T, f.item().PurchasePriceKnown)
-			require.Zero(f.T, f.item().PurchasePrice)
+			})
 		})
 	}
 }
