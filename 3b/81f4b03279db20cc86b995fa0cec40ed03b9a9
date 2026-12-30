@@ -1,0 +1,51 @@
+backend/pkgs/httputil/localnet.go
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 61-74,77-80
+  s_d50ce8e3492f4a::t_902be475251ba4 58-60,75-76,81
+backend/internal/enrich/guard.go
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 5-6,19,24-25,27-38,40-41,44-59
+  s_d50ce8e3492f4a::t_bfd4323e129c1e 7-8
+  s_d50ce8e3492f4a::t_902be475251ba4 1-4,9-18,21-22,26,39,42,60
+  s_d50ce8e3492f4a::t_70bba323fc1870 20,23,43
+backend/internal/enrich/guard_test.go
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 4,8-14,17-20,23-28
+  s_d50ce8e3492f4a::t_bfd4323e129c1e 5-6,16,22
+  s_d50ce8e3492f4a::t_962c91cc5e9ef8 1-3,7,15,21,29
+backend/internal/enrich/sources/httpclient.go
+  s_d50ce8e3492f4a::t_bfd4323e129c1e 32,55,118,156
+  s_d50ce8e3492f4a::t_ba0726832a397f 20,22-27,77,93,117,119-140,142,190-193
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 1-19,21,29-31,34-54,57-67,69-76,78-92,94-116,141,143-155,157-189,194
+  s_d50ce8e3492f4a::t_b6f3bdf266de52 28,33,56,68
+backend/internal/enrich/sources/catalog.go
+  s_d50ce8e3492f4a::t_bfd4323e129c1e 7-8,20,51,74
+  s_d50ce8e3492f4a::t_902be475251ba4 1,3,9,14,16,19,32,35,50,63,65,73,80
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 2,4-6,10-13,15,17-18,22-30,33-34,36-49,53-62,64,66-72,75-79,81-85
+  s_d50ce8e3492f4a::t_db3be542e184cc 21,31,52
+backend/internal/enrich/sources/httpclient_test.go
+  s_d50ce8e3492f4a::t_93e76b1ed60b82 65-68,178
+  s_d50ce8e3492f4a::t_962c91cc5e9ef8 1,3,16,23,36,46,61,76,86,108
+  s_d50ce8e3492f4a::t_3fcf0fef32d9ad 109-128,130-133,135-143,147-151,155-161,163,165-169,171-177,179
+  s_d50ce8e3492f4a::t_bfd4323e129c1e 13-15,24,37,47,62,77,87,129,162
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 2,4-12,17-22,25-32,34-35,38-45,48,50-60,63-64,69-75,78-85,88,90-100,104-107
+  s_d50ce8e3492f4a::t_9686520685c856 33,49,89,101-103,134,144-146,152-154,164,170
+backend/internal/enrich/sources/guard.go
+  s_d50ce8e3492f4a::t_9cf6f0e05a82cc 5-7,11-17,19-40,43-57,59-62,66-97
+  s_d50ce8e3492f4a::t_902be475251ba4 1-4,8-9,18,41,63,98
+  s_d50ce8e3492f4a::t_bfd4323e129c1e 42,64
+  s_d50ce8e3492f4a::t_0d1e0d2ea39e5a 10,58,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b81f4b03279db20cc86b995fa0cec40ed03b9a9",
+  "prompts": {},
+  "sessions": {
+    "s_d50ce8e3492f4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-82cc-7512-9c9f-f20a7661060f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
