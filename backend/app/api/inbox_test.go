@@ -17,7 +17,7 @@ import (
 
 const inboxPath = "/api/v1/inbox"
 
-func TestInbox_FailedRunEntryAndDismissIsPersonal(t *testing.T) {
+func TestInbox_FailedRunEntryAndDismissIsShared(t *testing.T) {
 	o := newContactOwner(t)
 	f := connectorFixture{owner: o}
 	_, member := o.member("inbox-member@example.test")
@@ -54,7 +54,8 @@ func TestInbox_FailedRunEntryAndDismissIsPersonal(t *testing.T) {
 	require.Equal(t, 204, f.request("POST", inboxPath+"/dismiss", member, gid, body).Code)
 	require.JSONEq(t, "[]", f.request("GET", inboxPath, member, gid, nil).Body.String())
 	require.JSONEq(t, `{"count":0}`, f.request("GET", inboxPath+"/count", member, gid, nil).Body.String())
-	require.JSONEq(t, `{"count":1}`, f.request("GET", inboxPath+"/count", o.token, gid, nil).Body.String())
+	// One collection has one Inbox: the owner no longer sees it either.
+	require.JSONEq(t, `{"count":0}`, f.request("GET", inboxPath+"/count", o.token, gid, nil).Body.String())
 	require.NoError(t, o.a.repos.Entities.DeleteByGroup(ctx, o.gid, item))
 	require.JSONEq(t, "[]", f.request("GET", inboxPath, o.token, gid, nil).Body.String())
 }

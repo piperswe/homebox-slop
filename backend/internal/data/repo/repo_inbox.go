@@ -10,12 +10,12 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 )
 
-// InboxRepository stores a member's dismissed source IDs.
+// InboxRepository stores a collection's dismissed source IDs.
 type InboxRepository struct{ db *ent.Client }
 
-// Dismissed returns the source IDs hidden by one member of this collection.
-func (r *InboxRepository) Dismissed(ctx context.Context, gid, uid uuid.UUID) (map[string]bool, error) {
-	ids, err := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid), inboxdismissal.DismissedBy(uid)).Select(inboxdismissal.FieldEntryID).Strings(ctx)
+// Dismissed returns the source IDs hidden for every member of this collection.
+func (r *InboxRepository) Dismissed(ctx context.Context, gid uuid.UUID) (map[string]bool, error) {
+	ids, err := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid)).Select(inboxdismissal.FieldEntryID).Strings(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -26,12 +26,12 @@ func (r *InboxRepository) Dismissed(ctx context.Context, gid, uid uuid.UUID) (ma
 	return out, nil
 }
 
-// Dismiss records the member’s choice once, including across concurrent requests.
+// Dismiss hides the entry for the whole collection and records who did it.
 func (r *InboxRepository) Dismiss(ctx context.Context, gid, uid uuid.UUID, id string) error {
 	err := r.db.InboxDismissal.Create().SetGroupID(gid).SetDismissedBy(uid).SetEntryID(id).Exec(ctx)
 	if ent.IsConstraintError(err) {
-		// A simultaneous dismissal by the same member is already effective.
-		exists, checkErr := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid), inboxdismissal.DismissedBy(uid), inboxdismissal.EntryID(id)).Exist(ctx)
+		// Another member already dismissed it.
+		exists, checkErr := r.db.InboxDismissal.Query().Where(inboxdismissal.GroupID(gid), inboxdismissal.EntryID(id)).Exist(ctx)
 		if checkErr == nil && exists {
 			return nil
 		}

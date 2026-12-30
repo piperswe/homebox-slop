@@ -15,14 +15,14 @@ func TestInboxDismissalsScoped(t *testing.T) {
 		for range 2 {
 			require.NoError(t, r.Dismiss(ctx, e.group.ID, e.user.ID, id))
 		}
-		hidden, err := r.Dismissed(ctx, e.group.ID, e.user.ID)
+		// A second member's dismissal of the same entry is not an error.
+		require.NoError(t, r.Dismiss(ctx, e.group.ID, uuid.New(), id))
+		hidden, err := r.Dismissed(ctx, e.group.ID)
 		require.NoError(t, err)
 		require.Contains(t, hidden, id)
-		for _, pair := range [][2]uuid.UUID{{e.group.ID, uuid.New()}, {uuid.New(), e.user.ID}} {
-			hidden, err = r.Dismissed(ctx, pair[0], pair[1])
-			require.NoError(t, err)
-			require.NotContains(t, hidden, id)
-		}
+		hidden, err = r.Dismissed(ctx, uuid.New())
+		require.NoError(t, err)
+		require.NotContains(t, hidden, id)
 	})
 }
 

@@ -14,7 +14,7 @@ import (
 // InboxSource builds entries for one caller, including their access restrictions.
 type InboxSource func(context.Context, EnrichCaller, time.Time) ([]inbox.Entry, error)
 
-// InboxService combines caller-projected sources with personal dismissals.
+// InboxService combines caller-projected sources with the collection's dismissals.
 type InboxService struct {
 	repo    *repo.InboxRepository
 	enrich  *EnrichService
@@ -63,7 +63,7 @@ func (s *InboxService) List(ctx context.Context, c EnrichCaller, now time.Time) 
 	if err := s.enrich.member(ctx, c); err != nil {
 		return nil, err
 	}
-	hidden, err := s.repo.Dismissed(ctx, c.GroupID, c.Initiator.UserID)
+	hidden, err := s.repo.Dismissed(ctx, c.GroupID)
 	if err != nil {
 		return nil, err
 	}

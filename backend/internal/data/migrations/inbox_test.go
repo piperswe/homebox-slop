@@ -39,7 +39,8 @@ func testInboxMigration(t *testing.T, upgrade bool) {
 			uid := uuid.New()
 			require.NoError(t, insert(gid, uid))
 			require.Error(t, insert(gid, uid))
-			require.NoError(t, insert(gid, uuid.New()))
+			// A dismissal covers the collection, so a second member's is a duplicate.
+			require.Error(t, insert(gid, uuid.New()))
 			require.Error(t, insert(uuid.New(), uid))
 			other := insertEnrichGroup(t, db)
 			require.NoError(t, insert(other, uid))

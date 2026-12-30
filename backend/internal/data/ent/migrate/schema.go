@@ -4942,9 +4942,9 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "inbox_dismissals_member_entry",
+				Name:    "inbox_dismissals_group_entry",
 				Unique:  true,
-				Columns: []*schema.Column{InboxDismissalsColumns[5], InboxDismissalsColumns[3], InboxDismissalsColumns[4]},
+				Columns: []*schema.Column{InboxDismissalsColumns[5], InboxDismissalsColumns[4]},
 			},
 		},
 	}

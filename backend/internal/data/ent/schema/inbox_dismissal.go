@@ -24,5 +24,5 @@ func (InboxDismissal) Edges() []ent.Edge {
 	return []ent.Edge{enrichGroupEdge("inbox_dismissals_groups_group")}
 }
 func (InboxDismissal) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("group_id", "dismissed_by", "entry_id").Unique().StorageKey("inbox_dismissals_member_entry")}
+	return []ent.Index{index.Fields("group_id", "entry_id").Unique().StorageKey("inbox_dismissals_group_entry")}
 }
