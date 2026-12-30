@@ -255,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Akcije",
-                        "change_location": "Promjena lokacije",
                         "change_location_success": "Lokacija promijenjena",
                         "change_tags": "Promijeni Oznake",
                         "change_tags_success": "Oznake promijenjene",
@@ -277,18 +276,14 @@
                         "print_labels_selected": "Ispiši etikete za odabrane",
                         "quick_print_failed": "Ispis etiketa nije uspio",
                         "quick_print_item": "Brzi ispis",
-                        "quick_print_selected": "Brzi ispis odabranog",
                         "quick_print_success": "Etikete su poslane na pisač",
                         "toggle_expand": "Proširi / sažmi",
-                        "view_item": "Prikaži stavku",
-                        "view_items": "Prikaži stavke"
+                        "view_item": "Prikaži stavku"
                     },
                     "headers": "Zaglavlja",
                     "page": "Stranica",
                     "quick_actions": "Omogući brze radnje i odabir",
                     "rows_per_page": "Broj redaka po stranici",
-                    "selected_rows": "Odabrano je {selected} od ukupno {total} redaka",
-                    "table_settings": "Postavke tablice",
                     "view_item": "Prikaži stavku"
                 }
             }

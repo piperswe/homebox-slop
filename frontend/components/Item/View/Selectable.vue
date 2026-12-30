@@ -3,9 +3,12 @@
   import type { EntitySummary } from "~~/lib/api/types/data-contracts";
   import MdiCardTextOutline from "~icons/mdi/card-text-outline";
   import MdiTable from "~icons/mdi/table";
+  import MdiTableCog from "~icons/mdi/table-cog";
   import { Badge } from "@/components/ui/badge";
   import { Button, ButtonGroup } from "@/components/ui/button";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
+  import { CardTitle } from "@/components/ui/card";
+  import DotList from "~/components/App/DotList.vue";
+  import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
   import DataTable from "./table/data-table.vue";
   import { makeColumns } from "./table/columns";
   import { useI18n } from "vue-i18n";
@@ -23,6 +26,8 @@
     loading?: boolean;
     browse?: ItemBrowseView;
     hideCount?: boolean;
+    /** The list holds locations too, so "items" would be the wrong word for its count. */
+    mixed?: boolean;
   }>();
 
   const emit = defineEmits<{
@@ -58,68 +63,72 @@
     preferences.value.itemDisplayView = view;
   }
 
+  const views = [
+    { view: "card", label: "components.item.view.selectable.card", icon: MdiCardTextOutline },
+    { view: "table", label: "components.item.view.selectable.table", icon: MdiTable },
+  ] as const;
+
   const externalPagination = computed(() => !!props.pagination);
+
+  const facts = computed(() => {
+    const total = props.pagination?.totalSize ?? 0;
+    if (!total) return [];
+    const { page, pageSize } = props.pagination!;
+    const pages = Math.ceil(total / pageSize);
+    return [
+      props.mixed ? t("items.results", { total }, total) : t("items.count", { count: total }, total),
+      pages > 1 && t("items.pages", { page, totalPages: pages }),
+    ];
+  });
+
+  // A list that is only looked at has columns to choose, and nothing else.
+  const { openDialog } = useDialog();
+  const hasSettings = computed(() => !props.browse || itemView.value === "table");
 </script>
 
 <template>
   <section>
     <ItemChangeDetails v-if="!browse" />
 
-    <BaseSectionHeader class="flex items-center justify-between" :class="{ 'mb-2 mt-4': !externalPagination }">
-      <div class="flex gap-2 text-nowrap">
-        {{ title ? title : $t("components.item.view.selectable.items") }}
-        <Badge v-if="!externalPagination && !hideCount">
-          {{ items.length }}
-        </Badge>
+    <!-- What is listed on the left, how it is listed on the right. -->
+    <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2" :class="{ 'mt-4': !externalPagination }">
+      <div class="flex min-w-0 grow flex-wrap items-baseline gap-x-3">
+        <CardTitle as="h2" class="flex items-center gap-2">
+          {{ title ?? $t("components.item.view.selectable.items") }}
+          <Badge v-if="!externalPagination && !hideCount">
+            {{ items.length }}
+          </Badge>
+        </CardTitle>
+        <p v-if="!loading && facts.length" class="text-sm text-muted-foreground" data-list-count>
+          <DotList :parts="facts" />
+        </p>
       </div>
-      <template #subtitle>
-        <div
-          v-if="!browse"
-          id="selectable-subtitle"
-          class="flex grow items-center px-2"
-          :class="{ hidden: !preferences.quickActions.enabled }"
-        />
-      </template>
-      <template #description>
-        <div v-if="!viewSet">
-          <ButtonGroup>
-            <Button
-              size="sm"
-              :variant="itemView === 'card' ? 'default' : 'outline'"
-              :aria-pressed="itemView === 'card'"
-              @click="setViewPreference('card')"
-            >
-              <MdiCardTextOutline class="size-5" />
-              {{ $t("components.item.view.selectable.card") }}
-            </Button>
-            <Button
-              size="sm"
-              :variant="itemView === 'table' ? 'default' : 'outline'"
-              :aria-pressed="itemView === 'table'"
-              @click="setViewPreference('table')"
-            >
-              <MdiTable class="size-5" />
-              {{ $t("components.item.view.selectable.table") }}
-            </Button>
-          </ButtonGroup>
-        </div>
-      </template>
-    </BaseSectionHeader>
-
-    <p
-      v-if="!loading && externalPagination && pagination!.totalSize > 0"
-      class="mb-4 flex items-center text-base font-medium"
-    >
-      {{ $t("items.results", { total: pagination!.totalSize }) }}
-      <span class="ml-auto text-base">
-        {{
-          $t("items.pages", {
-            page: pagination!.page,
-            totalPages: Math.ceil(pagination!.totalSize / pagination!.pageSize),
-          })
-        }}
-      </span>
-    </p>
+      <div v-if="$slots.order || !viewSet || hasSettings" class="flex min-w-0 items-center gap-2">
+        <slot name="order" />
+        <ButtonGroup v-if="!viewSet">
+          <Button
+            v-for="choice in views"
+            :key="choice.view"
+            size="sm"
+            :variant="itemView === choice.view ? 'default' : 'outline'"
+            :aria-pressed="itemView === choice.view"
+            @click="setViewPreference(choice.view)"
+          >
+            <component :is="choice.icon" class="size-5" aria-hidden="true" />
+            <span :class="{ 'sr-only sm:not-sr-only': !!$slots.order }">{{ $t(choice.label) }}</span>
+          </Button>
+        </ButtonGroup>
+        <Button
+          v-if="hasSettings"
+          size="icon"
+          variant="outline"
+          :aria-label="$t('components.item.view.list_settings')"
+          @click="openDialog(DialogID.ItemTableSettings)"
+        >
+          <MdiTableCog />
+        </Button>
+      </div>
+    </div>
 
     <DataTable
       :view="itemView"

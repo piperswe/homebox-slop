@@ -273,7 +273,6 @@
             "title": "Duplikasi Pengaturan"
         },
         "edit_details": "Edit Detail",
-        "field_selector": "Selektor",
         "field_value": "Nilai",
         "first": "Pertama",
         "include_archive": "Sertakan Item yang Diarsipkan",
@@ -289,9 +288,6 @@
         "next_page": "Halaman Berikutnya",
         "no_results": "Item tidak ditemukan",
         "notes": "Catatan",
-        "only_with_photo": "Hanya item dengan foto",
-        "only_without_photo": "Hanya item tanpa foto",
-        "options": "Opsi",
         "order_by": "Urutan",
         "pages": "Halaman { page } dari { totalPages }",
         "parent_item": "Item Induk",

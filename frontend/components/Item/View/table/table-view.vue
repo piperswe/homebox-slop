@@ -40,7 +40,9 @@
           :key="header.id"
           :class="[
             'text-no-transform cursor-pointer bg-secondary text-sm text-secondary-foreground hover:bg-secondary/90',
-            header.column.id === 'select' || header.column.id === 'actions' ? 'w-10 px-3 text-center' : '',
+            header.column.id === 'select' || header.column.id === 'actions'
+              ? 'w-10 px-3 text-center [&:has([role=checkbox])]:pr-3'
+              : '',
           ]"
           :aria-sort="ariaSort(header.column)"
         >

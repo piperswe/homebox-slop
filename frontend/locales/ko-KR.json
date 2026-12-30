@@ -244,7 +244,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "작업",
-                        "change_location": "위치 변경",
                         "change_location_success": "위치 정보가 변경되었습니다",
                         "change_tags": "태그 변경",
                         "change_tags_success": "태그가 변경되었습니다",
@@ -263,15 +262,12 @@
                         "open_menu": "메뉴 열기",
                         "open_multi_tab_warning": "보안을 위해 브라우저는 기본적으로 여러 개의 탭을 동시에 여는 것을 허용하지 않습니다. 이 설정을 변경하려면 다음 문서를 참조해 주세요.",
                         "toggle_expand": "펼치기/접기",
-                        "view_item": "품목 보기",
-                        "view_items": "품목 목록 보기"
+                        "view_item": "품목 보기"
                     },
                     "headers": "표 머리글",
                     "page": "페이지",
                     "quick_actions": "퀵 액션 및 선택 기능 활성화",
                     "rows_per_page": "페이지당 행 개수",
-                    "selected_rows": "{selected}을 {total} 중에 선택.",
-                    "table_settings": "표 설정",
                     "view_item": "품목 상세 보기"
                 }
             }
@@ -496,7 +492,6 @@
         },
         "edit_details": "상세 정보 수정",
         "field": "필드",
-        "field_selector": "필드 선택기",
         "field_value": "필드 값",
         "first": "처음",
         "include_archive": "보관된 항목 포함",
@@ -509,14 +504,10 @@
         "manufacturer": "제조사",
         "model_number": "모델 번호",
         "name": "제품명",
-        "negate_tags": "선택된 태그 제외",
         "next_page": "다음",
         "no_attachments": "첨부 파일이 없습니다",
         "no_results": "표시할 품목이 없습니다",
         "notes": "메모",
-        "only_with_photo": "사진이 있는 것만 표시",
-        "only_without_photo": "사진 없는 것만 표시",
-        "options": "옵션",
         "order_by": "정렬 기준",
         "pages": "{ totalPages } 중 { page }페이지",
         "parent_item": "상위 품목",

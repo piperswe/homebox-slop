@@ -76,7 +76,7 @@
     >
       <Badge
         v-if="item.parent"
-        class="pointer-events-auto text-wrap bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline"
+        class="pointer-events-auto text-wrap rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline"
       >
         <NuxtLink class="inline-flex min-h-6 items-center" :to="parentLink">
           {{ locationString }}
@@ -84,7 +84,7 @@
       </Badge>
       <Badge
         v-if="ownLocation"
-        class="pointer-events-auto gap-1 text-wrap bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline"
+        class="pointer-events-auto gap-1 text-wrap rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/70 hover:underline"
         :title="$t('items.own_location')"
       >
         <MdiMapMarkerOutline class="size-3 shrink-0" aria-hidden="true" />

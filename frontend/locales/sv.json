@@ -255,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Funktioner",
-                        "change_location": "Ändra plats",
                         "change_location_success": "Plats ändrad",
                         "change_tags": "Ändra taggar",
                         "change_tags_success": "Taggar ändrade",
@@ -274,15 +273,12 @@
                         "open_menu": "Öppna meny",
                         "open_multi_tab_warning": "Av säkerhetsskäl tillåter webbläsare inte att flera flikar öppnas samtidigt som standard, följ dokumentationen för att ändra detta:",
                         "toggle_expand": "Växla Expandera",
-                        "view_item": "Visa objekt",
-                        "view_items": "Visa objekt"
+                        "view_item": "Visa objekt"
                     },
                     "headers": "Rubriker",
                     "page": "Sida",
                     "quick_actions": "Aktivera snabbåtgärder och val",
                     "rows_per_page": "Rader per sida",
-                    "selected_rows": "{selected} av {total} rader valda.",
-                    "table_settings": "Bordsinställningar",
                     "view_item": "Visa objekt"
                 }
             }
@@ -522,7 +518,6 @@
         },
         "edit_details": "Ändra detaljer",
         "field": "Fält",
-        "field_selector": "Fält alternativ",
         "field_value": "Fält värde",
         "first": "Första",
         "include_archive": "Inkludera arkiverade föremål",
@@ -535,14 +530,10 @@
         "manufacturer": "Tillverkare",
         "model_number": "Modellnummer",
         "name": "Namn",
-        "negate_tags": "Negera valda taggar",
         "next_page": "Nästa sida",
         "no_attachments": "Inga bilagor hittades",
         "no_results": "Inga föremål hittades",
         "notes": "Anteckningar",
-        "only_with_photo": "Endast artiklar med foto",
-        "only_without_photo": "Endast artiklar utan foto",
-        "options": "Alternativ",
         "order_by": "Ordning via",
         "pages": "Sida { page } av { totalPages }",
         "parent_item": "Överordnat objekt",

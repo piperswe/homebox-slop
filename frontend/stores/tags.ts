@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import type { TagOut, TagSummary } from "~~/lib/api/types/data-contracts";
 import { createLatestGuard } from "~~/lib/latest";
+import { compareNames } from "~~/lib/list-controls";
 
 // a pull-to-refresh and the reload after an edit can overlap
 const tagsRequest = createLatestGuard();
@@ -90,7 +91,7 @@ export const useTagStore = defineStore("tags", {
       const ancestors = this.getAncestors(tags.map(t => t.id)).map(t => ({ ...t, ancestors: true }));
 
       return [...tags.map(t => ({ ...t, ancestors: false })), ...ancestors].sort((a, b) =>
-        a.name.localeCompare(b.name)
+        compareNames(a.name, b.name)
       );
     },
   },

@@ -438,8 +438,8 @@ test.describe("on a phone", () => {
 
     // A label beside its checkbox, in rows that follow each other.
     await page.getByRole("button", { name: "Clear selection", exact: true }).tap();
-    await page.getByRole("button", { name: "Table settings", exact: true }).first().tap();
-    const dialog = page.getByRole("dialog", { name: "Table settings" });
+    await page.getByRole("button", { name: "List settings", exact: true }).first().tap();
+    const dialog = page.getByRole("dialog", { name: "List settings" });
     const archived = dialog.getByRole("checkbox", { name: "Archived", exact: true });
     const above = dialog.getByRole("checkbox", { name: "Location", exact: true });
     const before = await above.isChecked();
@@ -496,7 +496,7 @@ test.describe("on a phone", () => {
       await expect(last).toBeInViewport({ ratio: 0.95 });
     };
 
-    await page.getByRole("button", { name: "Options", exact: true }).tap();
+    await page.getByRole("button", { name: "More filters", exact: true }).tap();
     const options = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Reset search" }) });
     await reach(options, options.getByRole("button", { name: "Reset search" }));
     // A switch inside its label leaves the tap to the label, which is as high as a finger needs.

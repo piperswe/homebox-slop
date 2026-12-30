@@ -263,7 +263,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Aktionen",
-                        "change_location": "Lagerort ändern",
                         "change_location_success": "Lagerort geändert",
                         "change_tags": "Label ändern",
                         "change_tags_success": "Label geändert",
@@ -285,11 +284,9 @@
                         "print_labels_selected": "Etiketten für ausgewählte Artikel drucken",
                         "quick_print_failed": "Etikettendruck fehlgeschlagen",
                         "quick_print_item": "Expressdruck",
-                        "quick_print_selected": "Schnelldruck",
                         "quick_print_success": "Etiketten wurden zum Drucker gesendet",
                         "toggle_expand": "Ausklappen",
-                        "view_item": "Artikel anzeigen",
-                        "view_items": "Artikel anzeigen"
+                        "view_item": "Artikel anzeigen"
                     },
                     "headers": "Kopfzeilen",
                     "page": "Seite",
@@ -297,8 +294,6 @@
                     "pagination_top": "Seitennavigation (oben)",
                     "quick_actions": "Schnellaktionen und Auswahl aktivieren",
                     "rows_per_page": "Zeilen pro Seite",
-                    "selected_rows": "{selected} von {total} Zeilen ausgewählt.",
-                    "table_settings": "Tabellen Einstellungen",
                     "view_item": "Artikel anzeigen"
                 }
             }
@@ -817,7 +812,6 @@
         },
         "edit_details": "Details bearbeiten",
         "field": "Bereich",
-        "field_selector": "Feldauswahl",
         "field_value": "Feldwert",
         "first": "Erste",
         "include_archive": "Archivierte Artikel einschließen",
@@ -832,18 +826,13 @@
         "match_all_tags": "Alle ausgewählten Tags erforderlich",
         "model_number": "Modellnummer",
         "name": "Name",
-        "negate_tags": "Tag-Auswahl umkehren",
         "next_page": "Nächste Seite",
         "no_attachments": "Kein Anhang gefunden",
         "no_results": "Keine Artikel gefunden",
         "no_saved_searches": "Keine gespeicherten Suchen",
         "notes": "Anmerkungen",
         "notify_warranty_expiration": "30 Tage vor Ablauf benachrichtigen",
-        "only_with_photo": "Nur Artikel mit Foto",
-        "only_without_photo": "Nur Artikel ohne Foto",
-        "options": "Optionen",
         "order_by": "Sortieren nach",
-        "order_direction": "Sortierrichtung",
         "pages": "Seite { page } von { totalPages }",
         "parent_item": "Übergeordneter Artikel",
         "photo": "Foto",

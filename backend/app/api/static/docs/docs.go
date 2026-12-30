@@ -2386,7 +2386,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "only entities whose lower-cased name sorts before this value",
+                        "description": "only entities whose name sorts before this value, in natural order and ignoring case",
                         "name": "nameBefore",
                         "in": "query"
                     },

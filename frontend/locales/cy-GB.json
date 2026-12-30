@@ -252,7 +252,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Gweithredoedd",
-                        "change_location": "Newid Lleoliad",
                         "change_location_success": "Newidwyd Lleoliad",
                         "change_tags": "Newid Tagiau",
                         "change_tags_success": "Newidwyd y Tagiau",
@@ -271,14 +270,11 @@
                         "open_menu": "Agor dewislen",
                         "open_multi_tab_warning": "Am resymau diogelwch nid yw porwyr yn caniatáu agor sawl tab yr ru'n pryd, i newid hyn darllenwch y dogfennau:",
                         "toggle_expand": "Togglo Ehangu",
-                        "view_item": "Gweld eitem",
-                        "view_items": "Gweld eitemau"
+                        "view_item": "Gweld eitem"
                     },
                     "page": "Tudalen",
                     "quick_actions": "Galluogi Gweithredodd Cyflym a Dewisiadau",
                     "rows_per_page": "Rhesi ar bob tudalen",
-                    "selected_rows": "{selected} allan o {total} rhes wedi'w ddewis.",
-                    "table_settings": "Gosodiadau'r Tabl",
                     "view_item": "Gweld Eitem"
                 }
             }

@@ -258,7 +258,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Interventions",
-                        "change_location": "Changer de lieu",
                         "change_location_success": "Lieu changé",
                         "change_tags": "Modifier les étiquettes",
                         "change_tags_success": "Étiquettes modifiées",
@@ -280,18 +279,14 @@
                         "print_labels_selected": "Imprimer l'étiquette pour les articles sélectionnés",
                         "quick_print_failed": "Echec de l'impression des étiquettes",
                         "quick_print_item": "Impression rapide",
-                        "quick_print_selected": "Impression rapide de l'étiquette",
                         "quick_print_success": "Etiquettes envoyées à l'imprimante",
                         "toggle_expand": "Voir plus",
-                        "view_item": "Afficher article",
-                        "view_items": "Afficher les articles"
+                        "view_item": "Afficher article"
                     },
                     "headers": "En-têtes",
                     "page": "Page",
                     "quick_actions": "Activer les sélections et actions rapides",
                     "rows_per_page": "Lignes par page",
-                    "selected_rows": "{selected} sur {total} lignes sélectionnées.",
-                    "table_settings": "Paramètres du Tableau",
                     "view_item": "Afficher l'élément"
                 }
             }
@@ -816,7 +811,6 @@
         },
         "edit_details": "Éditez les détails",
         "field": "champ",
-        "field_selector": "Sélecteur de champ",
         "field_value": "Valeur du champ",
         "first": "Premier",
         "include_archive": "Inclure les éléments archivés",
@@ -830,15 +824,11 @@
         "match_all_tags": "Nécessite toutes les balises sélectionnées",
         "model_number": "Numéro de modèle",
         "name": "Nom",
-        "negate_tags": "Ignorer les balises sélectionnées",
         "next_page": "Page suivante",
         "no_attachments": "Aucune pièce jointe trouvée",
         "no_results": "Aucun élément trouvé",
         "no_saved_searches": "Pas de recherche sauvegardée",
         "notes": "Notes",
-        "only_with_photo": "Uniquement les articles avec photo",
-        "only_without_photo": "Uniquement les articles sans photo",
-        "options": "Options",
         "order_by": "Trier par",
         "pages": "Page { page } sur { totalPages }",
         "parent_item": "Article parent",

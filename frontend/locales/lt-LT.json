@@ -255,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Veiksmai",
-                        "change_location": "Pakeisti vietą",
                         "change_location_success": "Vieta pakeista",
                         "change_tags": "Pakeisti žymes",
                         "change_tags_success": "Žymės pakeistos",
@@ -274,15 +273,12 @@
                         "open_menu": "Atidaryti meniu",
                         "open_multi_tab_warning": "Saugumo sumetimais naršyklės iš karto neleidžia vienu metu atidaryti kelių kortelių. Norėdami tai pakeisti, vadovaukitės dokumentacija:",
                         "toggle_expand": "Perjungti išskleidimą",
-                        "view_item": "Peržiūrėti daiktą",
-                        "view_items": "Peržiūrėti daiktus"
+                        "view_item": "Peržiūrėti daiktą"
                     },
                     "headers": "Antraštės",
                     "page": "Puslapis",
                     "quick_actions": "Įgalinti greituosius veiksmus ir žymėjimą",
                     "rows_per_page": "Eilučių skaičius puslapyje",
-                    "selected_rows": "Pažymėta eilučių: {selected} iš {total}.",
-                    "table_settings": "Lentelės nustatymai",
                     "view_item": "Žiūrėti daiktą"
                 }
             }
@@ -522,7 +518,6 @@
         },
         "edit_details": "Redaguoti išsamią informaciją",
         "field": "Laukas",
-        "field_selector": "Lauko pasirinkimas",
         "field_value": "Lauko reikšmė",
         "first": "Pirmas",
         "include_archive": "Įtraukti archyvuotus daiktus",
@@ -535,14 +530,10 @@
         "manufacturer": "Gamintojas",
         "model_number": "Modelio numeris",
         "name": "Pavadinimas",
-        "negate_tags": "Nerodyti objektų su pasirinktomis žymomis",
         "next_page": "Kitas puslapis",
         "no_attachments": "Jokių priedų nerasta",
         "no_results": "Jokių daiktų nerasta",
         "notes": "Pastabos",
-        "only_with_photo": "Tik daiktai su nuotraukomis",
-        "only_without_photo": "Tik daiktai be nuotraukų",
-        "options": "Parinktys",
         "order_by": "Rūšiuoti pagal",
         "pages": "{ page } puslapis iš { totalPages }",
         "parent_item": "Pirminis daiktas",

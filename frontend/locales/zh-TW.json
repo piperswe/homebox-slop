@@ -248,7 +248,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "功能",
-                        "change_location": "修改位置",
                         "change_location_success": "位置已修改",
                         "change_tags": "修改標籤",
                         "change_tags_success": "標籤已修改",
@@ -267,15 +266,12 @@
                         "open_menu": "開啟選單",
                         "open_multi_tab_warning": "為了安全，預設禁止瀏覽器同時開啟多個分頁，若要修改此設定請參考官方文件：",
                         "toggle_expand": "開啟/關閉展開",
-                        "view_item": "檢視物品",
-                        "view_items": "檢視物品"
+                        "view_item": "檢視物品"
                     },
                     "headers": "標頭",
                     "page": "頁",
                     "quick_actions": "啟用快速功能和選取",
                     "rows_per_page": "列/頁",
-                    "selected_rows": "{total}中{selected}已選擇。",
-                    "table_settings": "表單選項",
                     "view_item": "檢視物品"
                 }
             }
@@ -495,7 +491,6 @@
         },
         "edit_details": "編輯詳細資料",
         "field": "欄位",
-        "field_selector": "欄位選擇",
         "field_value": "欄位值",
         "first": "第一項",
         "include_archive": "包含已封存物品",
@@ -508,14 +503,10 @@
         "manufacturer": "製造商",
         "model_number": "型號",
         "name": "名稱",
-        "negate_tags": "移除選取標籤",
         "next_page": "下一頁",
         "no_attachments": "未找到附件",
         "no_results": "未找到物品",
         "notes": "備註",
-        "only_with_photo": "僅包含圖片物品",
-        "only_without_photo": "僅未包含圖片物品",
-        "options": "選項",
         "order_by": "排序",
         "pages": "第{ page } 頁(共{ totalPages })",
         "parent_item": "母物品",

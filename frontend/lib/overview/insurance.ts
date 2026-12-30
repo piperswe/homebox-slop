@@ -1,6 +1,7 @@
 import type { CoverageItem } from "../api/types/data-contracts";
 import { knownAmount } from "../money";
 import { knownSum } from "../value/sum";
+import { compareNames } from "../list-controls";
 
 export type InsuranceFilters = {
   tab: "all" | "insured" | "uninsured";
@@ -29,7 +30,7 @@ export function insuranceSummary(items: CoverageItem[]) {
 
 export function filterInsurance(items: CoverageItem[], { tab, q, sort }: InsuranceFilters): CoverageItem[] {
   const query = q.trim().toLocaleLowerCase();
-  const byName = (a: CoverageItem, b: CoverageItem) => a.name.localeCompare(b.name);
+  const byName = (a: CoverageItem, b: CoverageItem) => compareNames(a.name, b.name);
   return items
     .filter(item => tab === "all" || item.insured === (tab === "insured"))
     .filter(item => item.name.toLocaleLowerCase().includes(query))

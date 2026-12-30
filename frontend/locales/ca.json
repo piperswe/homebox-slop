@@ -255,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Accions",
-                        "change_location": "Canviar la ubicació",
                         "change_location_success": "Ubicació modificada",
                         "change_tags": "Modificar etiquetes",
                         "change_tags_success": "Etiquetes modificades",
@@ -277,18 +276,14 @@
                         "print_labels_selected": "Imprimir etiqueta per elements seleccionats",
                         "quick_print_failed": "Error en imprimir etiquetes",
                         "quick_print_item": "Impressió ràpida",
-                        "quick_print_selected": "Impressió ràpida de seleccionats",
                         "quick_print_success": "Etiquetes enviades a l'impressora",
                         "toggle_expand": "Alternar Expandir",
-                        "view_item": "Veure element",
-                        "view_items": "Veure elements"
+                        "view_item": "Veure element"
                     },
                     "headers": "Capçaleres",
                     "page": "Pàgina",
                     "quick_actions": "Habilitar Accions Ràpides i Selecció",
                     "rows_per_page": "Files per pàgina",
-                    "selected_rows": "{selected} de {total} files seleccionades.",
-                    "table_settings": "Configuració de la Taula",
                     "view_item": "Veure Article"
                 }
             }
@@ -552,7 +547,6 @@
         "details": "Detalls",
         "drag_and_drop": "Arrossegueu i deixeu anar fitxers aquí o feu clic per seleccionar fitxers",
         "edit_details": "Edita els detalls",
-        "field_selector": "Selector del camp",
         "field_value": "Valor del camp",
         "first": "Primer",
         "include_archive": "Inclou els articles arxivats",
@@ -568,7 +562,6 @@
         "next_page": "Pàgina següent",
         "no_results": "No s'ha trobat cap element",
         "notes": "Notes",
-        "options": "Opcions",
         "order_by": "Ordena per",
         "pages": "Pàgina { page } de { totalPages }",
         "parent_item": "Article pare",

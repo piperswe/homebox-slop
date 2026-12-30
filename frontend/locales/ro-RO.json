@@ -256,7 +256,6 @@
             "view_image": "Vizualizează Imagine"
         },
         "edit_details": "Editare detalii",
-        "field_selector": "Selector Câmp",
         "field_value": "Valoare Câmp",
         "first": "Primul",
         "include_archive": "Include Articole Arhivate",
@@ -272,7 +271,6 @@
         "next_page": "Următoarea Pagină",
         "no_results": "Nu s-au găsit articole",
         "notes": "Notițe",
-        "options": "Opțiuni",
         "order_by": "Ordonează După",
         "pages": "Pagina { page } din { totalPages }",
         "parent_item": "Articol Părinte",

@@ -728,13 +728,17 @@ test("maintenance creation retries only the definitively rejected target", async
     return route.fulfill({ status: 201, json: { id: crypto.randomUUID() } });
   });
   await page.goto("/search?q=" + encodeURIComponent(search));
-  await page.getByRole("button", { name: "Table", exact: true }).click();
   const table = page.getByRole("table");
   const selections = table.getByRole("checkbox", { name: "Select row" });
-  await expect(selections).toHaveCount(3);
+  // The first settings that arrive for an account reset the view of a new browser.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Table", exact: true }).click();
+    await page.waitForFunction(() => !!localStorage.getItem("homebox/preferences/owner"), null, { timeout: 2000 });
+    await expect(selections).toHaveCount(3, { timeout: 1000 });
+  }).toPass();
   for (const checkbox of await selections.all()) await checkbox.click();
-  await table.getByRole("row").first().getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("menuitem", { name: "Add maintenance entry to selected items" }).click();
+  await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Add maintenance entry" }).click();
   const dialog = page.getByRole("dialog", { name: "Add entry" });
   await dialog.getByLabel("Entry name").fill("Maintenance retry test");
   await dialog.getByLabel("Estimated cost", { exact: true }).fill("2 invalid");

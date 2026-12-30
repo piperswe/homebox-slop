@@ -255,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Acties",
-                        "change_location": "Locatie wijzigen",
                         "change_location_success": "Locatie gewijzigd",
                         "change_tags": "Tags wijzigen",
                         "change_tags_success": "Tags aangepast",
@@ -277,18 +276,14 @@
                         "print_labels_selected": "Print Labels voor Geselecteerde Voorwerpen",
                         "quick_print_failed": "Label afdrukken mislukt",
                         "quick_print_item": "Snel afdrukken",
-                        "quick_print_selected": "Geselecteerde snel afdrukken",
                         "quick_print_success": "Labels verstuurd naar printer",
                         "toggle_expand": "Uitvouwen in-/uitschakelen",
-                        "view_item": "Bekijk item",
-                        "view_items": "Bekijk items"
+                        "view_item": "Bekijk item"
                     },
                     "headers": "Kopteksten",
                     "page": "Pagina",
                     "quick_actions": "Snelle acties en selectie inschakelen",
                     "rows_per_page": "Rijen per pagina",
-                    "selected_rows": "{selected} van {total} rijen geselecteerd.",
-                    "table_settings": "Tabel instellingen",
                     "view_item": "Toon Item"
                 }
             }
@@ -635,7 +630,6 @@
         },
         "edit_details": "Details bewerken",
         "field": "Veld",
-        "field_selector": "Veld selectie",
         "field_value": "Veldwaarde",
         "first": "Eerst",
         "include_archive": "Inclusief gearchiveerde items",
@@ -649,15 +643,11 @@
         "match_all_tags": "Alle geselecteerde tags vereist",
         "model_number": "Modelnummer",
         "name": "Naam",
-        "negate_tags": "Geselecteerde tags negeren",
         "next_page": "Volgende pagina",
         "no_attachments": "Geen bijlagen gevonden",
         "no_results": "Geen Items Gevonden",
         "no_saved_searches": "Geen opgeslagen zoekopdrachten",
         "notes": "Opmerkingen",
-        "only_with_photo": "Alleen items met afbeelding",
-        "only_without_photo": "Alleen items zonder afbeelding",
-        "options": "Opties",
         "order_by": "Sorteren op",
         "pages": "Pagina { page } van { totalPages }",
         "parent_item": "Hoofd Item",

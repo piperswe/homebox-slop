@@ -681,7 +681,7 @@ test.describe("collection recovery on a mounted Garage page", () => {
       `/item/${extra.entityId}`
     );
     await expect(page.getByRole("main").getByRole("checkbox")).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("button", { name: "Table settings" })).toHaveCount(1);
+    await expect(page.getByRole("main").getByRole("button", { name: "List settings" })).toHaveCount(1);
   });
 });
 

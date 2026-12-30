@@ -107,7 +107,9 @@
 
 <template>
   <details class="rounded border bg-card p-3" @toggle="loadCatalog">
-    <summary class="cursor-pointer text-sm font-medium">{{ $t("attachment_catalog.search_attachments") }}</summary>
+    <summary class="cursor-pointer text-sm font-medium">
+      {{ $t(entitySearch ? "attachment_catalog.filter_items" : "attachment_catalog.search_attachments") }}
+    </summary>
     <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <Label class="grid gap-1"
         >{{ $t("components.item.upload_controls.category") }}
@@ -161,10 +163,15 @@
         />
       </Label>
       <Button variant="outline" type="button" :disabled="pending" @click="apply">{{
-        $t("attachment_catalog.search_attachments")
+        $t(entitySearch ? "attachment_catalog.apply_filter" : "attachment_catalog.search_attachments")
       }}</Button>
-      <Button type="button" variant="outline" @click="clear">{{ $t("attachment_catalog.show_all") }}</Button>
+      <Button type="button" variant="outline" @click="clear">{{
+        $t(entitySearch ? "attachment_catalog.clear_filter" : "attachment_catalog.show_all")
+      }}</Button>
       <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="entitySearch" class="text-sm sm:col-span-2">
+        <NuxtLink class="underline" to="/attachment-search">{{ $t("attachment_catalog.browse_attachments") }}</NuxtLink>
+      </p>
     </div>
   </details>
 </template>

@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="readOnly"
+    ref="banner"
     class="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center justify-center gap-2 border-t bg-secondary px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 text-center text-secondary-foreground shadow-md sm:flex-row sm:text-left"
     role="status"
     data-offline-banner
@@ -19,11 +20,18 @@
 </template>
 
 <script setup lang="ts">
+  import { useElementSize } from "@vueuse/core";
   import { Button } from "~/components/ui/button";
   import { useConnectivity } from "~~/composables/use-connectivity";
 
   const { status, readOnly, retry } = useConnectivity();
   const checking = ref(false);
+
+  // Other bars at the bottom of the screen stand above this one.
+  const { height } = useElementSize(useTemplateRef<HTMLElement>("banner"), undefined, { box: "border-box" });
+  watchEffect(() =>
+    document.documentElement.style.setProperty("--offline-banner-height", `${readOnly.value ? height.value : 0}px`)
+  );
 
   // Keeps the end of the page scrollable above the fixed bar.
   useHead({ bodyAttrs: { class: computed(() => (readOnly.value ? "pb-28 sm:pb-20" : "")) } });

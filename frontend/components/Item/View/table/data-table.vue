@@ -278,6 +278,18 @@
     persistHeaders();
   };
 
+  // One page has no other to go to.
+  const paged = computed(() => {
+    if (props.disableControls || props.loading || (props.browse && !props.externalPagination)) return false;
+    const external = props.externalPagination;
+    return external ? external.totalSize > external.pageSize : table.getPageCount() > 1;
+  });
+  const controls = computed(() => ({
+    table,
+    dataLength: props.data.length,
+    externalPagination: props.externalPagination,
+  }));
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -291,7 +303,7 @@
     <Dialog :dialog-id="DialogID.ItemTableSettings">
       <DialogContent class="max-h-dvh overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{{ $t("components.item.view.table.table_settings") }}</DialogTitle>
+          <DialogTitle>{{ $t("components.item.view.list_settings") }}</DialogTitle>
         </DialogHeader>
 
         <div class="flex flex-col gap-4">
@@ -358,59 +370,31 @@
       </DialogContent>
     </Dialog>
     <BaseCard v-if="props.view === 'table'">
-      <div v-if="!props.disableControls && !props.loading" class="border-b p-3">
-        <DataTableControls
-          position="top"
-          :settings-only="!!browse && !externalPagination"
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
+      <div v-if="paged" class="border-b p-3">
+        <DataTableControls position="top" paged v-bind="controls" />
       </div>
       <div>
         <TableView :table="table" :columns="columns" :loading="props.loading" :item-href="browse?.href" />
       </div>
-      <div v-if="(!browse || externalPagination) && !props.disableControls && !props.loading" class="border-t p-3">
-        <DataTableControls
-          position="bottom"
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
+      <div v-if="paged" class="border-t p-3">
+        <DataTableControls position="bottom" paged v-bind="controls" />
       </div>
     </BaseCard>
-    <div v-else>
-      <div v-if="(!browse || externalPagination) && !props.disableControls && !props.loading" class="pb-2">
-        <DataTableControls
-          position="top"
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
-      </div>
-      <CardView
-        :browse="browse"
-        :table="table"
-        :location-flat-tree="locationFlatTree"
-        :loading="props.loading"
-        @refresh="$emit('refresh')"
+    <div v-else class="flex flex-col gap-2">
+      <DataTableControls
+        v-if="!props.disableControls"
+        position="top"
+        :paged="paged"
+        :select-page="!browse && preferences.quickActions.enabled && (props.loading || data.length > 0)"
+        v-bind="controls"
       />
-      <div v-if="(!browse || externalPagination) && !props.disableControls && !props.loading" class="pt-2">
-        <DataTableControls
-          position="bottom"
-          :table="table"
-          :pagination="pagination"
-          :data-length="data.length"
-          :external-pagination="externalPagination"
-        />
-      </div>
+      <CardView :browse="browse" :table="table" :location-flat-tree="locationFlatTree" :loading="props.loading" />
+      <DataTableControls v-if="paged" position="bottom" paged v-bind="controls" />
     </div>
     <BulkActionBar
       v-if="!browse && !props.disableControls"
       :table="table"
+      :view="view"
       :hidden="props.loading"
       :total="externalPagination ? externalPagination.totalSize : data.length"
       :can-select-all="!externalPagination || !!externalPagination.fetchAllMatching"

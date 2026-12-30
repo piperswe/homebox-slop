@@ -58,16 +58,26 @@ func init() { //nolint:gochecknoinits
 	// built-in lower()/LIKE only handle ASCII, which breaks search for
 	// Cyrillic, Greek, and other non-ASCII scripts. The search engine compares
 	// hb_fold(column) against patterns folded the same way in Go.
-	sqlite.MustRegisterDeterministicScalarFunction("hb_fold", 1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+	registerTextFunction("hb_fold", textutils.Fold)
+
+	// hb_natural(text) is the key that puts names in natural order, "Box 2"
+	// before "Box 10". Only queries use it, never the schema: a database whose
+	// indexes need the function could not be read by other tools.
+	registerTextFunction("hb_natural", textutils.NaturalKey)
+}
+
+// registerTextFunction makes fn available to SQL. NULL stays NULL.
+func registerTextFunction(name string, fn func(string) string) {
+	sqlite.MustRegisterDeterministicScalarFunction(name, 1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 		switch v := args[0].(type) {
 		case nil:
 			return nil, nil
 		case string:
-			return textutils.Fold(v), nil
+			return fn(v), nil
 		case []byte:
-			return textutils.Fold(string(v)), nil
+			return fn(string(v)), nil
 		default:
-			return nil, fmt.Errorf("hb_fold: unsupported argument type %T", v)
+			return nil, fmt.Errorf("%s: unsupported argument type %T", name, v)
 		}
 	})
 }

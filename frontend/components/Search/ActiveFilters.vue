@@ -14,9 +14,7 @@
 
   const toggleLabels: Record<ToggleFilter, string> = {
     includeArchived: "items.include_archive",
-    onlyWithPhoto: "items.only_with_photo",
-    onlyWithoutPhoto: "items.only_without_photo",
-    negateTags: "items.negate_tags",
+    negateTags: "items.exclude_tags",
     matchAllTags: "items.match_all_tags",
   };
 
@@ -34,6 +32,8 @@
         return `${t("global.entity_type")}: ${chip.text}`;
       case "insured":
         return t(chip.insured === "yes" ? "items.filters.insured_only" : "items.filters.uninsured_only");
+      case "photo":
+        return t(chip.photo === "with" ? "items.with_photo" : "items.without_photo");
       case "toggle":
         return t(toggleLabels[chip.toggle]);
       case "field":
@@ -55,7 +55,7 @@
         :aria-label="$t('items.filters.remove', { name: label(chip) })"
         @click="$emit('remove', chip)"
       >
-        <span class="truncate">{{ label(chip) }}</span>
+        <span class="truncate" :title="label(chip)">{{ label(chip) }}</span>
         <MdiClose class="size-4 shrink-0" aria-hidden="true" />
       </button>
     </li>

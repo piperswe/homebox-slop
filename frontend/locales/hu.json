@@ -220,7 +220,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Műveletek",
-                        "change_location": "Lokáció megváltoztatása",
                         "change_location_success": "Lokáció módosítva",
                         "delete_item": "Tétel törlése",
                         "delete_selected": "Kiválasztott tételek törlése",
@@ -230,18 +229,14 @@
                         "print_label_item": "Címke nyomtatása",
                         "quick_print_failed": "Nem sikerült kinyomtatni a címkéket",
                         "quick_print_item": "Gyors nyomtatás",
-                        "quick_print_selected": "Kijelöltek gyors nyomtatása",
                         "quick_print_success": "Címkék elküldve a nyomtatónak",
                         "toggle_expand": "Kibontás",
-                        "view_item": "Tétel megtekintése",
-                        "view_items": "Tételek megtekintése"
+                        "view_item": "Tétel megtekintése"
                     },
                     "headers": "Fejlécek",
                     "page": "Oldal",
                     "quick_actions": "Gyorsműveletek és kijelölés engedélyezése",
                     "rows_per_page": "Sorok oldalanként",
-                    "selected_rows": "Az összes {total} sorból {selected} kiválasztva.",
-                    "table_settings": "Táblázatbeállítások",
                     "view_item": "Elem megtekintése"
                 }
             }
@@ -526,7 +521,6 @@
             "view_image": "Kép megtekintése"
         },
         "edit_details": "Részletek szerkesztése",
-        "field_selector": "Mezőválasztó",
         "field_value": "Mező értéke",
         "first": "Első",
         "include_archive": "Archivált elemek belefoglalása",
@@ -543,9 +537,6 @@
         "no_attachments": "Nem található melléklet",
         "no_results": "Egy elem sem található",
         "notes": "Megjegyzések",
-        "only_with_photo": "Csak fényképes tételek",
-        "only_without_photo": "Csak fénykép nélküli tételek",
-        "options": "Opciók",
         "order_by": "Rendezés",
         "pages": "{page}/{totalPages} oldal",
         "parent_item": "Szülő tétel",

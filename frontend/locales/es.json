@@ -255,7 +255,6 @@
         "table": {
           "dropdown": {
             "actions": "Acciones",
-            "change_location": "Cambiar ubicación",
             "change_location_success": "Ubicación cambiada",
             "change_tags": "Cambiar Etiquetas",
             "change_tags_success": "Etiquetas Cambiadas",
@@ -276,17 +275,13 @@
             "print_label_item": "Imprimir Etiquetas",
             "quick_print_failed": "Error al imprimir etiquetas",
             "quick_print_item": "Impresión Rápida",
-            "quick_print_selected": "Impresión Rápida Seleccionada",
             "toggle_expand": "Alternar Expandir",
-            "view_item": "Ver elemento",
-            "view_items": "Ver elementos"
+            "view_item": "Ver elemento"
           },
           "headers": "Encabezados",
           "page": "Página",
           "quick_actions": "Habilitar \"Acciones Rápidas y Selección\"",
           "rows_per_page": "Filas por página",
-          "selected_rows": "{selected} de {total} filas seleccionadas.",
-          "table_settings": "Configuración de Tabla",
           "view_item": "Ver Elemento"
         }
       }
@@ -553,7 +548,6 @@
     },
     "edit_details": "Editar detalles",
     "field": "Campo",
-    "field_selector": "Selector de Campo",
     "field_value": "Valor del Campo",
     "first": "Primer",
     "include_archive": "Incluir Elementos Archivados",
@@ -567,15 +561,11 @@
     "match_all_tags": "Coincidir con todas las etiquetas",
     "model_number": "Número de Modelo",
     "name": "Nombre",
-    "negate_tags": "Excluir etiquetas seleccionadas",
     "next_page": "Siguiente Página",
     "no_attachments": "No se encontraron adjuntos",
     "no_results": "No se Encontraron Elementos",
     "no_saved_searches": "No hay búsquedas guardadas",
     "notes": "Notas",
-    "only_with_photo": "Solo elementos con foto",
-    "only_without_photo": "Solo elementos sin foto",
-    "options": "Opciones",
     "order_by": "Ordenar Por",
     "pages": "Página { page } de { totalPages }",
     "parent_item": "Elemento Principial",
