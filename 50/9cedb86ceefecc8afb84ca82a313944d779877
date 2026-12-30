@@ -1,0 +1,23 @@
+docs/src/content/docs/en/user-guide/inbox.mdx
+  s_620b23eebf94aa::t_5ed05c4e9fc309 1-20
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_620b23eebf94aa::t_04c9f7f3f1f0fa 5,11,43,52-55,57-61
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_620b23eebf94aa::t_cf0119cb7409f4 1-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "509cedb86ceefecc8afb84ca82a313944d779877",
+  "prompts": {},
+  "sessions": {
+    "s_620b23eebf94aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c521-13d1-7a63-97fe-53fd690164be",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
