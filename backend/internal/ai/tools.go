@@ -180,6 +180,7 @@ func imageURL(jpeg []byte) string {
 }
 
 // Converse sends one model turn. require names a tool the model must call, or "".
+// With an error the turn holds no reply, only what the attempts cost.
 // The caller owns the loop, the tools and what the messages contain.
 func (b Binding) Converse(ctx context.Context, msgs []Message, tools []ToolSpec, require string) (Turn, error) {
 	op := b.profile.Operation
@@ -219,16 +220,20 @@ func (b Binding) Converse(ctx context.Context, msgs []Message, tools []ToolSpec,
 	var paid tally
 	reply, err := b.request(ctx, outbound{operation: op, endpoint: endpoint, sdk: b.viaSDK(), payload: raw, paid: &paid, limit: 16 << 20,
 		timeout: ToolTurnTimeout, converse: true, textBytes: int64(len(raw)) - inline, images: images}, nil)
+	// What was charged is reported with a failure too, so a caller keeping
+	// its own ceiling can count a turn it cannot use.
+	spent := Turn{CostMicros: paid.cost, CostKnown: paid.known}
 	if err != nil {
-		return Turn{}, err
-	}
-	turn, err := codec.reply(reply)
-	if err != nil {
-		return Turn{}, err
+		return spent, err
 	}
 	m := measure(reply, false)
-	turn.CostMicros, turn.CostKnown = paid.cost, paid.known
-	turn.Input, turn.Output = max(0, m.input), max(0, m.output)
+	spent.Input, spent.Output = max(0, m.input), max(0, m.output)
+	turn, err := codec.reply(reply)
+	if err != nil {
+		return spent, err
+	}
+	turn.CostMicros, turn.CostKnown = spent.CostMicros, spent.CostKnown
+	turn.Input, turn.Output = spent.Input, spent.Output
 	return turn, nil
 }
 

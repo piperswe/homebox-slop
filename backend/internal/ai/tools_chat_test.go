@@ -457,7 +457,7 @@ func TestConverse_CostCoversEveryAttempt(t *testing.T) {
 		twice(g, d)
 		g.Prices = map[string]Price{"m": {Request: testRate(100)}}
 	})
-	turn, err := b.Converse(t.Context(), []Message{{Role: roleUser, Text: "hello"}}, nil, "")
+	turn, err := b.Converse(t.Context(), conversation(), nil, "")
 	require.NoError(t, err)
 	require.Equal(t, 2, s.count())
 	require.True(t, turn.CostKnown)
@@ -470,9 +470,32 @@ func TestConverse_CostCoversEveryAttempt(t *testing.T) {
 	s = &scripted{fail: 1, replies: []string{strings.Replace(chatText("done", 10, 2), `"usage":{`, `"usage":{"cost":0.000027,`, 1)}}
 	_, b = converseFixture(t, opChat, FeatureEnrichRecord, s, twice)
 	b.target.Provider = providerRouter
-	turn, err = b.Converse(t.Context(), []Message{{Role: roleUser, Text: "hello"}}, nil, "")
+	turn, err = b.Converse(t.Context(), conversation(), nil, "")
 	require.NoError(t, err)
 	require.Equal(t, 2, s.count())
 	require.False(t, turn.CostKnown)
 	require.EqualValues(t, 27, turn.CostMicros)
+}
+
+// A reply the provider charged for is counted even when it cannot be used.
+func TestConverse_FailedTurnReportsItsCost(t *testing.T) {
+	priced := func(g *Target, d *Settings) {
+		g.Attempts, d.Connections[0].Attempts = 2, 2
+		g.Prices = map[string]Price{"m": {Request: testRate(100)}}
+	}
+	cut := strings.Replace(chatText("done", 10, 2), `"finish_reason":"stop"`, `"finish_reason":"length"`, 1)
+	require.Contains(t, cut, `"finish_reason":"length"`)
+	_, b := converseFixture(t, opChat, FeatureEnrichRecord, &scripted{replies: []string{cut}}, priced)
+	turn, err := b.Converse(t.Context(), conversation(), nil, "")
+	require.Error(t, err)
+	require.Empty(t, turn.Text)
+	require.True(t, turn.CostKnown)
+	require.EqualValues(t, 100, turn.CostMicros)
+	require.EqualValues(t, 10, turn.Input)
+
+	_, b = converseFixture(t, opChat, FeatureEnrichRecord, &scripted{fail: 2}, priced)
+	turn, err = b.Converse(t.Context(), conversation(), nil, "")
+	require.ErrorIs(t, err, ErrProvider)
+	require.True(t, turn.CostKnown)
+	require.EqualValues(t, 200, turn.CostMicros)
 }
