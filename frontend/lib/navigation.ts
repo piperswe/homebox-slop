@@ -9,6 +9,7 @@ export type SectionId =
   | "locations"
   | "tags"
   | "templates"
+  | "receipts"
   | "garage"
   | "cables"
   | "maintenance"
@@ -59,6 +60,7 @@ export const navigationGroups: SectionGroup[] = [
       { id: "locations", label: "menu.locations", to: "/locations", covers: ["/location"] },
       { id: "tags", label: "global.tags", to: "/tags", covers: ["/tag"] },
       { id: "templates", label: "menu.templates", to: "/templates", covers: ["/template"] },
+      { id: "receipts", label: "receipts.title", to: "/receipts" },
       { id: "garage", label: "garage.title", to: "/garage" },
       { id: "cables", label: "cables.settings.title", to: "/cables" },
     ],

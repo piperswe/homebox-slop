@@ -7752,6 +7752,10 @@ export interface ReceiptContains {
   contains: boolean;
 }
 
+export interface ReceiptStatus {
+  parserAssigned: boolean;
+}
+
 export interface ReceiptUpload {
   duplicate: boolean;
   id: string;
