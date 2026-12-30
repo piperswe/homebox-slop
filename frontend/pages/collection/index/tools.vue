@@ -20,7 +20,7 @@
             <div v-html="DOMPurify.sanitize($t('tools.import_export_set.import_sub'))" />
             <template #button> {{ $t("tools.import_export_set.import_button") }} </template>
           </DetailAction>
-          <DetailAction @action="getExportCSV()">
+          <DetailAction :disabled="!collection" @action="getExportCSV()">
             <template #title>{{ $t("tools.import_export_set.export") }}</template>
             {{ $t("tools.import_export_set.export_sub") }}
             <template #button> {{ $t("tools.import_export_set.export_button") }} </template>
@@ -36,7 +36,7 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction v-write-guard :disabled="!prefs.collectionId" @action="startBackup">
+          <DetailAction v-write-guard :disabled="!collection" @action="startBackup">
             <template #title>{{ $t("tools.backups_set.create") }}</template>
             {{ $t("tools.backups_set.create_sub") }}
             <template #button> {{ $t("tools.backups_set.create_button") }} </template>
@@ -130,7 +130,7 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction @action="getBillOfMaterials()">
+          <DetailAction :disabled="!collection" @action="getBillOfMaterials()">
             <template #title>{{ $t("tools.reports_set.bill_of_materials") }}</template>
             {{ $t("tools.reports_set.bill_of_materials_sub") }}
             <template #button> {{ $t("tools.reports_set.bill_of_materials_button") }} </template>
@@ -306,8 +306,9 @@
   });
   usePageTitle(() => t("collection.tabs.tools"));
 
-  const { openDialog } = useDialog();
+  const { openDialog, closeDialog } = useDialog();
 
+  const session = auth.sessionVersion;
   const api = useUserApi();
   const confirm = useConfirm();
   const pubApi = usePublicApi();
@@ -317,14 +318,34 @@
   });
 
   const getBillOfMaterials = () => {
-    const url = api.reports.billOfMaterialsURL(prefs.value.collectionId ?? undefined);
+    if (!collection.value) return;
+    const url = api.reports.billOfMaterialsURL(collection.value.id);
     window.open(url, "_blank");
   };
 
   const getExportCSV = () => {
-    const url = api.items.exportURL(prefs.value.collectionId ?? undefined);
+    if (!collection.value) return;
+    const url = api.items.exportURL(collection.value.id);
     window.open(url, "_blank");
   };
+
+  // What was asked, chosen or requested for a collection ends with it: when another one is on screen, somebody
+  // else signs in, or the page is left.
+  let scope = new AbortController();
+  const collectionId = computed(() => collection.value?.id);
+  onScopeDispose(() => scope.abort());
+
+  /** Asks before something is done, and takes the question back when the answer is no longer of use. */
+  async function agreed(question: Parameters<typeof confirm.open>[0], signal: AbortSignal) {
+    const withdraw = () => confirm.cancel(false);
+    signal.addEventListener("abort", withdraw);
+    try {
+      const { isCanceled } = await confirm.open(question);
+      return !isCanceled && !signal.aborted;
+    } finally {
+      signal.removeEventListener("abort", withdraw);
+    }
+  }
 
   // Of the collection on screen, and empty while another one is asked for.
   const nuxt = useNuxtApp();
@@ -343,7 +364,7 @@
     if (progress && !progress.error && !progress.fromCache) searchIndex.value = progress.data;
   }
   watch(
-    () => collection.value?.id,
+    collectionId,
     (id, _, onCleanup) => {
       fieldNames.value = [];
       searchIndex.value = undefined;
@@ -380,19 +401,18 @@
     done?: string;
     busy?: Ref<boolean>;
   }) {
-    const id = collection.value?.id;
+    const id = collectionId.value;
     if (!id) return;
-    const { isCanceled } = await confirm.open({
-      title: action.title,
-      message: action.message,
-      tone: action.tone ?? "default",
-    });
-    if (isCanceled || collection.value?.id !== id) return;
+    const { signal } = scope;
+    // It belongs to whoever pressed the button, and refuses to work for anybody else.
+    const own = useUserApi(id);
+    const question = { title: action.title, message: action.message, tone: action.tone ?? "default" };
+    if (!(await agreed(question, signal))) return;
 
     if (action.busy) action.busy.value = true;
     try {
-      const own = await nuxt.runWithContext(() => useUserApi(id));
       const result = await action.send(own.actions).catch(() => null);
+      if (session !== auth.sessionVersion || prefs.value.collectionId !== id) return;
       if (!result || result.error) {
         toast.error(t(action.failed));
         return;
@@ -466,20 +486,18 @@
   const restoreCurrency = ref("");
   const restoreInput = ref<HTMLInputElement | null>(null);
 
-  let backupScope = new AbortController();
   const backupRefreshGate = createRefreshGate();
   const entityTypeStore = useEntityTypeStore();
   let restorePickerSignal: AbortSignal | undefined;
-  onScopeDispose(() => backupScope.abort());
 
   async function refreshBackups(polling = false) {
-    const collectionId = prefs.value.collectionId;
-    const { signal } = backupScope;
-    if (!collectionId) return;
+    const id = collectionId.value;
+    const { signal } = scope;
+    if (!id) return;
 
     await backupRefreshGate.run(async isCurrent => {
       try {
-        const { data, error } = await api.backups.list(collectionId, signal);
+        const { data, error } = await api.backups.list(id, signal);
         if (signal.aborted || !isCurrent()) return;
         if (error || !data) {
           toast.error(t("tools.toast.backup_load_failed"), { id: "backup-load-failed" });
@@ -493,7 +511,7 @@
           // Also refresh types when completion was discovered by polling rather
           // than the WebSocket event; the restored archive remaps IDs.
           void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
-          const group = await api.group.get(collectionId, true, signal);
+          const group = await api.group.get(id, true, signal);
           if (group.data && !signal.aborted) setCurrency(group.data.currency);
         }
       } catch {
@@ -513,14 +531,15 @@
   onScopeDispose(() => clearInterval(backupPoll));
 
   watch(
-    () => prefs.value.collectionId,
+    [collectionId, () => auth.sessionVersion],
     () => {
-      backupScope.abort();
+      scope.abort();
+      scope = new AbortController();
       backupRefreshGate.invalidate();
-      backupScope = new AbortController();
       backups.value = [];
       restoreCurrency.value = "";
-      void refreshBackups();
+      // `api` belongs to the session that opened this page.
+      if (auth.sessionVersion === session) void refreshBackups();
     },
     { immediate: true, flush: "sync" }
   );
@@ -528,7 +547,7 @@
   onServerEvent(ServerEvent.ImportMutation, refreshBackups);
 
   function downloadUrl(id: string): string {
-    return api.backups.downloadURL(id, prefs.value.collectionId ?? undefined);
+    return api.backups.downloadURL(id, collectionId.value);
   }
 
   function formatBytes(n: number): string {
@@ -548,12 +567,12 @@
   }
 
   async function startBackup() {
-    const collectionId = prefs.value.collectionId;
-    const { signal } = backupScope;
-    if (!collectionId) return;
+    const id = collectionId.value;
+    const { signal } = scope;
+    if (!id) return;
 
     try {
-      const { error } = await api.backups.startExport(collectionId, signal);
+      const { error } = await api.backups.startExport(id, signal);
       if (signal.aborted) return;
       if (error) {
         toast.error(t("tools.toast.backup_start_failed"));
@@ -566,19 +585,19 @@
     }
   }
 
-  async function deleteBackup(id: string) {
-    const collectionId = prefs.value.collectionId;
-    const { signal } = backupScope;
-    if (!collectionId) return;
-    const { isCanceled } = await confirm.open({
+  async function deleteBackup(backup: string) {
+    const id = collectionId.value;
+    const { signal } = scope;
+    if (!id) return;
+    const question = {
       title: t("confirm.delete_backup"),
       message: t("tools.backups_set.delete_confirm"),
-      tone: "destructive",
-    });
-    if (isCanceled || signal.aborted) return;
+      tone: "destructive" as const,
+    };
+    if (!(await agreed(question, signal))) return;
 
     try {
-      const { error } = await api.backups.delete(id, collectionId, signal);
+      const { error } = await api.backups.delete(backup, id, signal);
       if (signal.aborted) return;
       if (error) {
         toast.error(t("tools.toast.backup_delete_failed"));
@@ -591,7 +610,7 @@
   }
 
   function pickRestoreFile() {
-    restorePickerSignal = backupScope.signal;
+    restorePickerSignal = scope.signal;
     restoreInput.value?.click();
   }
 
@@ -600,23 +619,23 @@
     const file = input.files?.[0];
     // Reset so the user can re-pick the same file later if needed.
     input.value = "";
-    const collectionId = prefs.value.collectionId;
+    const id = collectionId.value;
     const signal = restorePickerSignal;
     restorePickerSignal = undefined;
-    if (!file || !collectionId || !signal || signal.aborted) return;
+    if (!file || !id || !signal || signal.aborted) return;
 
     const currency = restoreCurrency.value.trim().toUpperCase();
     if (currency) {
-      const { isCanceled } = await confirm.open({
+      const question = {
         title: t("tools.backups_set.restore"),
         message: t("garage.restore.confirm_currency", { currency }),
-        tone: "default",
-      });
-      if (isCanceled || signal.aborted) return;
+        tone: "default" as const,
+      };
+      if (!(await agreed(question, signal))) return;
     }
 
     try {
-      const { error, status } = await api.backups.importZip(file, currency, collectionId, signal);
+      const { error, status } = await api.backups.importZip(file, currency, id, signal);
       if (signal.aborted) return;
       if (error) {
         // 409 = empty-group precondition failed.
@@ -647,16 +666,21 @@
     const target = collection.value;
     if (!target) return;
     const wipeApi = useUserApi(target.id);
+    const { signal } = scope;
+    const withdraw = () => closeDialog(DialogID.WipeInventory);
+    signal.addEventListener("abort", withdraw);
     openDialog(DialogID.WipeInventory, {
       params: { name: target.name },
       onClose: async result => {
-        if (!result || collection.value?.id !== target.id) return;
+        signal.removeEventListener("abort", withdraw);
+        if (!result || signal.aborted) return;
 
         const apiResult = await wipeApi.actions.wipeInventory({
           wipeTags: result.wipeTags,
           wipeLocations: result.wipeLocations,
           wipeMaintenance: result.wipeMaintenance,
         });
+        if (session !== auth.sessionVersion) return;
 
         if (apiResult.error) {
           toast.error(t("tools.toast.failed_wipe_inventory"));
