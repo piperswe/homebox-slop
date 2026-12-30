@@ -6,31 +6,8 @@
   const props = defineProps<{ feature: string; collection: string }>();
 
   const { t } = useI18n();
-  const auth = useAuthContext();
-  const nuxt = useNuxtApp();
-
-  // Only owners can change collection settings. Until a live answer says which this
-  // is, both facts are shown and no role is claimed.
-  const role = ref<"owner" | "member" | null>(null);
-  watch(
-    [() => props.collection, () => auth.sessionVersion],
-    async ([id], _, onCleanup) => {
-      role.value = null;
-      const request = new AbortController();
-      onCleanup(() => request.abort());
-      try {
-        const api = await nuxt.runWithContext(() => useUserApi(id));
-        const response = await api.group.getMembers(id, request.signal);
-        if (request.signal.aborted || response.error || response.fromCache || !Array.isArray(response.data)) return;
-        const self = response.data.find(member => member.id === auth.user?.id);
-        if (self?.role === "owner") role.value = "owner";
-        else if (self?.role === "user") role.value = "member";
-      } catch (error) {
-        if (!request.signal.aborted) console.error("Role lookup failed", error);
-      }
-    },
-    { immediate: true }
-  );
+  // Until it is known, both facts are shown and no role is claimed.
+  const role = useCollectionRole(() => props.collection);
 
   const help = computed(() =>
     t(`components.app.feature_off.${role.value === "owner" ? "owner" : role.value === "member" ? "member" : "unknown"}`)

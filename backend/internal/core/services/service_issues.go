@@ -20,7 +20,9 @@ type issueResourceWrite[T any] struct {
 	Input    T
 }
 
-func (s *GarageService) Issues(ctx Context, itemID, cursor uuid.UUID, limit int, open bool) (repo.IssuePage, error) {
+// Issues lists a page of an item's issues, the most severe first. The cursor is the
+// NextCursor of the page before, or empty.
+func (s *GarageService) Issues(ctx Context, itemID uuid.UUID, cursor string, limit int, open bool) (repo.IssuePage, error) {
 	size, err := usagePageSize(limit)
 	if err != nil {
 		return repo.IssuePage{}, err

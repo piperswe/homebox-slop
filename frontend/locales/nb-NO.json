@@ -1667,7 +1667,6 @@
       "reminder_quiet": "Den gjeldende påminnelsen ble bekreftet ved tilkobling eller gjenoppretting.",
       "reminder_delivered": "Påminnelsen ble levert til en eksisterende mottaker.",
       "legacy_edit": "Rediger objektgarantien",
-      "pause_linked_warranties": "Hvis du deaktiverer Garasje eller setter påminnelser på pause, settes også påminnelser for tilknyttede objektgarantier på pause.",
       "document_title": "Dokumenttittel",
       "preview": "Forhåndsvisning",
       "more": "Last inn flere",
@@ -1813,7 +1812,6 @@
       "spending": "Registrerte utgifter",
       "spent": "{cost} registrert",
       "missing_prices": "Ukjente priser: {count}",
-      "no_intervals": "Ingen sammenlignbare intervaller i denne perioden.",
       "observations": "Observasjoner",
       "empty": "Ingen fyllinger eller ladeøkter i denne perioden.",
       "full": "Full",
@@ -1894,7 +1892,6 @@
       }
     },
     "reminders": {
-      "paused": "Garasjepåminnelser er satt på pause.",
       "server_time_zone": "Serverens tidssone",
       "review_after_restore": "Gjennomgå det kommende arbeidet nedenfor før du gjenopptar påminnelsene i samlingsinnstillingene.",
       "last_evaluation": "Siste vellykkede kontroll",
@@ -2303,15 +2300,12 @@
     "activity": "Nylig aktivitet",
     "add": "Legg til kjøretøy",
     "all_kinds": "Alle typer",
-    "back": "Garasje",
-    "choose_item": "Velg et objekt i samlingen",
     "configuration": "Kjøretøyoppsett",
     "confirm_save": "Lagre med disse advarslene",
     "conflict": "Profilen kan ikke lagres. Last den inn på nytt for å se etter endringer eller advarsler om identifikatorer.",
     "copy_serial": "Kopier objektets serienummer {serial}",
     "create_continue": "Opprett objekt og fortsett",
     "create_error": "Kunne ikke opprette objektet i samlingen.",
-    "create_item": "Opprett et objekt",
     "delete": {
       "bulk_preview": "Objekter med garasjehistorikk i utvalget: {count}. Arkiver dem for å beholde historikken."
     },
@@ -2359,10 +2353,7 @@
       "review": "Gjennomgå endring",
       "latest": "Siste bekreftede avlesning",
       "lifetime": "Bekreftet total bruk siden ny",
-      "known": "Kjent samlet bruk",
       "coverage_unknown": "Noe tidligere eller uregistrert bruk kan være ukjent.",
-      "forecast": "Anslått samlet bruk",
-      "unknown": "Ukjent",
       "basis": {
         "annual_override": "{value} {unit} per år basert på anslaget ditt",
         "confirmed_history": "{value} {unit} per år basert på avlesninger siden {date}"
@@ -2404,12 +2395,10 @@
       "new_start": "Første avlesning på ny måler (valgfritt)",
       "gap_help": "La feltet stå tomt hvis avlesningen er ukjent, slik at hullet i historikken bevares.",
       "reason": "Årsak til korrigeringen",
-      "trip_start": "Startet {date}{time}, rekkefølgenummer {order}",
       "preview_total": "Kjent samlet bruk ved denne avlesningen ville vært {value} {unit}."
     },
     "disabled": "Garasje er deaktivert for denne samlingen. Aktiver funksjonen i samlingsinnstillingene for å legge til eller redigere profiler.",
     "edit": "Rediger profil",
-    "eligible": "Alle objekter som kan legges til",
     "enable_vehicle": "Konfigurer kjøretøy",
     "events": {
       "disposition": "Avhending registrert",
@@ -2459,8 +2448,6 @@
     "load_error": "Kunne ikke laste inn Garasje for denne samlingen.",
     "load_more": "Last inn flere",
     "missing": "Ikke registrert",
-    "no_eligible": "Ingen objekter som kan legges til, samsvarer med søket. Du kan opprette et objekt for å fortsette.",
-    "no_suggestions": "Ingen kjøretøy med merkelapp samsvarer med søket. Søk blant alle objekter som kan legges til for å velge et objekt uten kjøretøymerkelapp.",
     "no_vehicles": "Ingen kjøretøy samsvarer med denne visningen.",
     "offline": "Garasje krever internett- eller lokalnettforbindelse til Homebox-serveren.",
     "open_item": "Åpne objektet i samlingen",
@@ -2502,9 +2489,7 @@
       "currency": "Bekreft valuta for gjenoppretting (valgfritt)",
       "currency_help": "Oppgi målsamlingens valuta for et arkiv i versjon 1. Oppgi arkivets valuta hvis du gjenoppretter et nyere arkiv til en tom samling med en annen valuta."
     },
-    "resume_confirm": "Vil du sette kjøretøyet tilbake til Aktiv? Det har {count} utestående vedlikeholdsoppføringer. Gå gjennom dem før du bekrefter.",
     "resume_limited_confirm": "Vil du sette kjøretøyet tilbake til Aktiv? Det overskrider grensen for serviceplaner, så antallet utestående serviceoppføringer er utilgjengelig. Åpne vedlikeholdssiden for å gjenopprette planen.",
-    "retired_pending": "Oppfølgingen er satt på pause. Utestående vedlikeholdsoppføringer: {count}.",
     "retry": "Prøv igjen",
     "review_work": "Gjennomgå vedlikehold",
     "save": "Lagre profil",
@@ -2512,13 +2497,11 @@
     "search": "Søk etter navn, merke eller modell",
     "settings": {
       "enable": "Aktiver Garasje for denne samlingen",
-      "pause_reminders": "Sett garasjepåminnelser på pause",
       "title": "Garasje",
       "visibility": "Du kan aktivere Garasje her når som helst. Garasjehistorikken og sikkerhetskopiene beholdes når du deaktiverer funksjonen."
     },
     "setup_description": "Opprett en garasjeprofil for dette objektet for å registrere kjøretøyoppsettet.",
     "show_identifiers": "Vis identifikatorer",
-    "suggested": "Foreslåtte objekter",
     "title": "Garasje",
     "vehicle_profile": "Kjøretøyprofil i Garasje",
     "vehicles": "Kjøretøy",
@@ -3908,7 +3891,6 @@
     "load_error": "Kunne ikke laste inn eieropplysningene.",
     "save_error": "Kunne ikke lagre. Kontroller dato, beløp og tilknyttede oppføringer.",
     "reload": "Oppføringen er endret. Last den inn på nytt og prøv igjen.",
-    "period_net": "Nettoutgifter i perioden",
     "maintenance_ytd": "Vedlikehold hittil i år",
     "estimated_cost": "Anslått eierkostnad for hele eierperioden",
     "realized_cost": "Faktisk eierkostnad for hele eierperioden",
@@ -3929,8 +3911,6 @@
       "notes": "Kildenotater",
       "proceeds_input": "Vederlag ({currency})",
       "period_proceeds": "Vederlag i valgt periode",
-      "missing_count": "Avhendinger med ukjent vederlag: {count}",
-      "date_gap": "Avhendinger utelatt på grunn av usikker dato: {count}",
       "edit": "Rediger avhending",
       "clear": "Fjern avhending",
       "confirm_clear": "Jeg har gjennomgått gjenstående arbeid og vil fjerne denne avhendingen.",
@@ -3981,9 +3961,6 @@
     "current_link": "Tilknyttet oppføring",
     "stock_purchase": "Innkjøpt lagerobjekt",
     "delete_expense": "Vil du slette denne utgiften eller krediteringen permanent?",
-    "pending_maintenance": "{count} utestående vedlikeholdsoppføringer",
-    "open_issues": "{count} uløste problemer",
-    "retained_parts": "{count} deler som beholdes",
     "categories": {
       "maintenance": "Vedlikehold",
       "repair": "Reparasjon",
@@ -4008,9 +3985,6 @@
       "ownership_period_gap": "Den valgte perioden går utenfor de kjente eierdatoene.",
       "usage_gap": "Sammenlignbar, bekreftet bruk ved begge ender av perioden er ikke tilgjengelig.",
       "partial_lifecycle": "Totalen for hele eierperioden er ufullstendig.",
-      "missing_amounts": "{count} hendelser har ukjente beløp.",
-      "date_gaps": "{count} hendelser har usikre datoer.",
-      "legacy_omissions": "{count} verkstedbesøk med beløp i utenlandsk valuta utelates fra summene for eldre vedlikehold til beløpene er omregnet.",
       "stale_valuation": "Den anslåtte markedsverdien er over ett år gammel.",
       "unsupported_currency_precision": "Denne valutaen har flere desimaler enn Garasje støtter."
     },
@@ -4039,11 +4013,7 @@
       "unpriced": "Uferdige oppgaver uten en brukbar pris: {count}."
     },
     "portfolio": {
-      "title": "Totaler for samlingens eierperioder",
-      "values": "Markedsverdien omfatter {valued} kjøretøy med daterte verdivurderinger.",
-      "stale": "Verdivurderinger som er over ett år gamle: {count}.",
-      "incomplete": "Kjøretøy med ufullstendige data for eierperioden: {count}.",
-      "measured": "Kjøretøy med bruks- og kostnadsdata for samme periode: {count}."
+      "title": "Totaler for samlingens eierperioder"
     },
     "buyer": {
       "title": "Servicehistorikk for kjøper",
@@ -5225,10 +5195,6 @@
     "details": "Servicedetaljer",
     "open_item": "Åpne vedlikehold for objektet",
     "more": "Last inn flere",
-    "reconcile": "Knytt til et datert besøk",
-    "reconciled_notice": "Dette besøket er knyttet til en historisk kilde. Angre koblingen for å flytte linjene tilbake før du gjør rettelser.",
-    "undo_reconciliation": "Angre kobling",
-    "undo_confirm": "Vil du flytte linjene tilbake til den opprinnelige historiske dokumentasjonen og fjerne det daterte besøket?",
     "delete_record": "Slett serviceoppføring",
     "delete_confirm": "Vil du slette denne serviceoppføringen og endringene den førte til? Målerstander og filer som er lagret separat, beholdes.",
     "directory": "Leverandører, roller og arbeidsoppgaver",

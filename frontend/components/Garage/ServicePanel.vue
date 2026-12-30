@@ -735,8 +735,8 @@
     busy.value = true;
     try {
       const answer = await confirm.open({
-        title: t("service_log.undo_reconciliation"),
-        message: t("service_log.undo_confirm"),
+        title: t("service_log.undo_visit"),
+        message: t("service_log.undo_visit_confirm"),
         tone: "destructive",
       });
       if (answer.isCanceled || !sameContext()) return;
@@ -950,7 +950,7 @@
             />
             <div v-if="readVisit?.sourceHistoryId || readParent" class="mt-4 space-y-2 border-t pt-4">
               <p v-if="readVisit?.sourceHistoryId" class="text-sm">
-                {{ t("service_log.reconciled_notice") }}
+                {{ t("service_log.made_visit_notice") }}
               </p>
               <div class="flex flex-wrap gap-2">
                 <Button
@@ -970,7 +970,7 @@
                   :disabled="busy"
                   @click="undoReconciliation"
                 >
-                  {{ t("service_log.undo_reconciliation") }}
+                  {{ t("service_log.undo_visit") }}
                 </Button>
                 <Button v-if="readParent" size="sm" variant="outline" @click="backToVisit">
                   {{ t("service_log.back_to_visit") }}
@@ -998,7 +998,7 @@
           class="rounded border bg-background p-2"
         />
       </label>
-      <Button v-write-guard type="submit" :disabled="busy">{{ t("service_log.reconcile") }}</Button>
+      <Button v-write-guard type="submit" :disabled="busy">{{ t("service_log.make_visit") }}</Button>
       <Button type="button" variant="ghost" @click="dismissEditor">{{ t("service_log.cancel") }}</Button>
     </form>
     <slot />
@@ -1033,7 +1033,7 @@
               variant="outline"
               @click="openReconciliation(record.id)"
             >
-              {{ t("service_log.reconcile") }}
+              {{ t("service_log.make_visit") }}
             </Button>
           </div>
           <NuxtLink

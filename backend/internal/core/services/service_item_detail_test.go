@@ -53,6 +53,15 @@ func TestItemDetailContext(t *testing.T) {
 			require.True(t, eligible.CanSetupCable)
 			require.True(t, eligible.CanCreateIssue)
 			require.True(t, eligible.Garage.CanEnable)
+			require.False(t, eligible.SuppliedParts)
+			supply, err := f.repos.Entities.Create(auth, g.ID, repo.EntityCreate{Name: "Oil", Quantity: 1})
+			require.NoError(t, err)
+			require.NoError(t, f.client.GarageStockMovement.Create().SetGroupID(g.ID).SetItemID(supply.ID).
+				SetPurchaseItemID(supply.ID).SetSourceLineID(uuid.New()).SetDelta(-1).Exec(ctx))
+			used, err := f.svc.Garage.ItemDetail(auth, supply.ID)
+			require.NoError(t, err)
+			require.True(t, used.SuppliedParts)
+			require.False(t, used.CanSetupCable || used.CanCreateIssue || used.Garage.CanEnable)
 			_, err = f.svc.Garage.SaveVehicle(auth, item.ID, repo.VehicleUpdate{Kind: catalogAutomobile, VIN: fixtureVIN, RequestKey: "car", ReviewIdentifiers: true}, time.Now())
 			require.NoError(t, err)
 			meter, err := f.svc.Garage.SaveMeter(auth, item.ID, uuid.Nil, repo.MeterUpdate{
@@ -111,6 +120,15 @@ func TestItemDetailContext(t *testing.T) {
 			require.Empty(t, cursor)
 			require.Len(t, seen, 45)
 			require.Equal(t, all.Events, paged)
+			readings := 0
+			for _, event := range all.Events {
+				if event.Kind == "reading" {
+					readings++
+					require.Equal(t, "41820", event.Quantity)
+					require.Equal(t, "mi", event.Unit)
+				}
+			}
+			require.Equal(t, 1, readings)
 			_, err = f.repos.Garage.DetailActivity(auth, other.ID, item.ID, "", 5)
 			require.True(t, ent.IsNotFound(err))
 			// Overview says how exact a sale's date is, as the list under More does.

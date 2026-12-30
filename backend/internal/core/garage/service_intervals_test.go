@@ -512,3 +512,27 @@ func TestUpcomingServiceKeepsIndependentPlanDecisionsAndTargets(t *testing.T) {
 	require.False(t, snoozed[0].Actionable)
 	require.Equal(t, ScheduleOverdue, snoozed[0].State)
 }
+
+// Two inspections are the same work, so they share a group.
+func TestUpcomingServiceListsTheEarliestDeadlineFirst(t *testing.T) {
+	service := func(name string, state ScheduleState, due string) ServicePlanProgress {
+		progress := ServicePlanProgress{RuleName: name}
+		progress.State = state
+		if due != "" {
+			progress.Calendar = &ServiceCalendarProgress{Due: &ServiceDateRange{Earliest: due, Latest: due}}
+		}
+		return progress
+	}
+	groups := UpcomingService([]ServicePlanProgress{
+		service("soon", ScheduleDueSoon, "2027-01-09"),
+		service("by usage", ScheduleOverdue, ""),
+		service("late", ScheduleOverdue, "2026-12-20"),
+		service("latest", ScheduleOverdue, "2026-10-21"),
+	})
+	require.Len(t, groups, 1)
+	var names []string
+	for _, reason := range groups[0].Reasons {
+		names = append(names, reason.RuleName)
+	}
+	require.Equal(t, []string{"latest", "late", "by usage", "soon"}, names)
+}

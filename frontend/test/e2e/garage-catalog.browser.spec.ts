@@ -312,7 +312,7 @@ test("uses an explicit lifetime reading for a recurring catalog interval", async
   const preview = catalog.getByTestId("catalog-preview");
   const previewButton = catalog.getByRole("button", { name: "Preview selected rules" });
   await previewButton.click();
-  await expect(preview.getByText("No confirmed usage reading for this service")).toBeVisible();
+  await expect(preview.getByText(/No meter reading for the last service\./)).toBeVisible();
   await expect(preview.getByText("Usage remaining", { exact: true })).toHaveCount(0);
 
   await catalog.getByRole("checkbox", { name: "Edit this interval" }).check();
@@ -441,7 +441,7 @@ test("uses a later meter page for catalog and schedule intervals", async ({ page
   const preview = catalog.getByTestId("catalog-preview");
   const previewButton = catalog.getByRole("button", { name: "Preview selected rules" });
   await previewButton.click();
-  await expect(preview.getByText("No confirmed usage reading for this service")).toBeVisible();
+  await expect(preview.getByText(/No meter reading for the last service\./)).toBeVisible();
   await expect(preview.getByText("Usage remaining", { exact: true })).toHaveCount(0);
 
   await lifetime.fill("10000");

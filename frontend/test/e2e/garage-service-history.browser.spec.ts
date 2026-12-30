@@ -233,17 +233,20 @@ test("lists completed visits and evidence in one history, newest first, without 
   await expect(titlesOf(page)).toHaveCount(8);
 
   // Unreconciled evidence can be reconciled; a reconciled one is only its visit, and leads to its source.
-  await expect(gearbox.getByRole("button", { name: "Reconcile to a dated visit" })).toBeVisible();
-  await expect(major.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
+  await expect(gearbox.getByRole("button", { name: "Turn into a dated visit" })).toBeVisible();
+  await expect(major.getByRole("button", { name: "Turn into a dated visit" })).toHaveCount(0);
   const flush = rowOf(page, "Coolant flush");
   await expect(flush).toHaveCount(1);
   await expect(flush).toContainText("Confirmed visit");
-  await flush.getByRole("button", { name: "Reconciled from historical evidence" }).click();
+  await flush.getByRole("button", { name: "From a historical record" }).click();
   const dialog = page.getByRole("dialog", { name: "Coolant flush" });
   await expect(dialog.getByText("Historical service evidence")).toBeVisible();
   await dialog.getByRole("button", { name: "Back to service visit" }).click();
-  await dialog.getByRole("button", { name: "Undo reconciliation" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Undo reconciliation", exact: true }).click();
+  await dialog.getByRole("button", { name: "Turn back into a historical record" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Turn back into a historical record", exact: true })
+    .click();
   await expect(flush).toContainText("Verified evidence");
   await expect(flush).toContainText("Feb 2024");
   await expect(titlesOf(page)).toHaveCount(8);
@@ -257,10 +260,10 @@ test("lists completed visits and evidence in one history, newest first, without 
     baselineSource: { recordId: coolant.id, title: "Coolant flush" },
   });
 
-  await flush.getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await flush.getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(page.getByLabel("Exact completed date")).toBeFocused();
   await page.getByLabel("Exact completed date").fill("2024-02-18");
-  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(flush).toContainText("Confirmed visit");
   await expect(titlesOf(page)).toHaveCount(8);
 
@@ -320,9 +323,9 @@ test("follows a reconciliation that is answered after the user went on to anothe
       await route.fulfill({ response });
     }
   );
-  await rowOf(page, "Belt").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await rowOf(page, "Belt").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(page.getByLabel("Exact completed date")).toHaveValue("2024-02-01");
-  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Turn into a dated visit" }).click();
 
   // The menu waits for the answer.
   await page.getByRole("button", { name: "Add to service", exact: true }).click();
@@ -332,7 +335,7 @@ test("follows a reconciliation that is answered after the user went on to anothe
   await page.keyboard.press("Escape");
   await expect(visit).toHaveCount(0);
 
-  await rowOf(page, "Clutch").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await rowOf(page, "Clutch").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(page.getByLabel("Exact completed date")).toHaveValue("2024-03-01");
   release.resolve();
   await expect(rowOf(page, "Belt")).toContainText("Confirmed visit");
@@ -454,16 +457,16 @@ test("does not move a button away while the work to link is read again", async (
   await car.post("/schedules/events", { name: "Track weekend", kind: "track", date: today, timeZone: "UTC" });
   await open(page, car);
   const upcoming = upcomingOf(page);
-  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
-  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  await upcoming.getByRole("button", { name: "Snooze, skip or link completed work" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "What to do" }), "complete");
   await expect(upcoming.getByRole("button", { name: "Load older service records" })).toBeEnabled();
   await expectHeldButton(page, car, "service-history");
 
   // Before the first answer the list says that it is loading.
   const held = await holdAnswers(page, car, "service-history");
   await page.reload();
-  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
-  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  await upcoming.getByRole("button", { name: "Snooze, skip or link completed work" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "What to do" }), "complete");
   const work = upcoming.getByRole("combobox", { name: "Qualifying service line" });
   await expect(work).toHaveText(/^Loading/);
   held.release();
@@ -544,7 +547,8 @@ test("filters only the history, and tasks can still be completed and deleted", a
       .filter({ hasText: name });
   await task("Finish me").getByRole("button", { name: "Complete", exact: true }).click();
   await expect(task("Finish me")).toHaveCount(0);
-  await task("Delete me").getByRole("button", { name: "Delete", exact: true }).click();
+  await task("Delete me").getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete maintenance entry", exact: true }).click();
   await expect(task("Delete me")).toHaveCount(0);
   await expect(upcomingOf(page).getByText("No tasks planned.")).toBeVisible();
@@ -693,7 +697,7 @@ test("shows the history with Garage off, and reloads it after a lost connection"
   });
   await open(page, car);
   await expect(titlesOf(page)).toHaveText(["Kept visit", "Kept evidence"]);
-  await expect(page.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Turn into a dated visit" })).toHaveCount(0);
   await expect(page.getByTestId("service-setup")).toHaveCount(0);
 
   // Before the page goes offline: Firefox can take it back online at any moment.
@@ -930,8 +934,8 @@ test("reconciles evidence of today although the tab was opened yesterday", async
   await car.evidence({ title: "Wipers", precision: "day", dateFrom: date, dateTo: date });
   await page.unrouteAll({ behavior: "wait" });
   await returnToPage(page);
-  await rowOf(page, "Wipers").getByRole("button", { name: "Reconcile to a dated visit" }).click();
-  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await rowOf(page, "Wipers").getByRole("button", { name: "Turn into a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(rowOf(page, "Wipers")).toContainText("Confirmed visit");
 });
 
@@ -1223,7 +1227,7 @@ test.describe("bookings", () => {
     await book("Oil booked elsewhere", "Engine oil");
     await returnToPage(page);
     // While it is read again, a loading line moves the buttons.
-    await expect(upcoming.getByText("Second plan", { exact: true })).toBeVisible();
+    await expect(upcoming.getByText(/Second plan$/)).toBeVisible();
     await expect(upcoming.getByRole("status")).toHaveCount(0);
     await upcoming
       .getByRole("listitem")
@@ -1255,8 +1259,10 @@ test.describe("bookings", () => {
     await expect.poll(() => requests).toBe(1);
     await book("Also booked elsewhere", "Coolant");
     await returnToPage(page);
+    await upcoming.getByRole("button", { name: "Show 1 more task" }).click();
     await expect(upcoming.getByText("Also booked elsewhere", { exact: true })).toBeVisible();
     release.resolve();
+    await upcoming.getByRole("button", { name: "Show 2 more appointments" }).click();
     await expect(upcoming.getByRole("button", { name: "Reschedule" })).toHaveCount(3);
     await expect(upcoming.getByRole("button", { name: "Cancel appointment" })).toHaveCount(3);
     await expect(upcoming.getByText("Also booked elsewhere", { exact: true })).toHaveCount(1);

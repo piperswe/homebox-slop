@@ -139,12 +139,6 @@
       class="inline-flex min-h-10 items-center font-medium underline underline-offset-4"
       >{{ $t("detail_tabs.open_meters") }}</NuxtLink
     >
-    <CablePanel
-      v-if="context.cableAccess === 'write' || context.cableAccess === 'read'"
-      :item="context.item as EntityOut"
-      :readonly="context.cableAccess !== 'write'"
-      ports-only
-    />
     <WheelsPanel
       v-if="detail.profile.capabilities.wheelLayout !== 'none'"
       ref="wheels"
@@ -160,6 +154,12 @@
       :item-id="id"
       :show-empty="detail.enabled || detail.profile.capabilities.wheelLayout === 'none'"
       @changed="item => item === id && refreshVehicleService('parts')"
+    />
+    <CablePanel
+      v-if="context.cableAccess === 'write' || context.cableAccess === 'read'"
+      :item="context.item as EntityOut"
+      :readonly="context.cableAccess !== 'write'"
+      ports-only
     />
   </TabsContent>
   <TabsContent v-if="detail.profile && opened.has('usage')" value="usage" class="space-y-4">

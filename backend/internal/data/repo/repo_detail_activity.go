@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecorrection"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagedocument"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageenergyevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageexpense"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garageissue"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
@@ -43,6 +44,12 @@ type DetailEvent struct {
 	DateTo    string     `json:"dateTo,omitempty"   extensions:"x-nullable,x-omitempty"`
 	VisitID   *uuid.UUID `json:"visitId,omitempty"  extensions:"x-nullable,x-omitempty"`
 	Name      string     `json:"name,omitempty"     extensions:"x-nullable,x-omitempty"`
+	// Stream, Quantity and Unit describe a fuel stop, a charge session or a meter reading.
+	Stream   string `json:"stream,omitempty"   extensions:"x-nullable,x-omitempty"`
+	Quantity string `json:"quantity,omitempty" extensions:"x-nullable,x-omitempty"`
+	Unit     string `json:"unit,omitempty"     extensions:"x-nullable,x-omitempty"`
+	// Expense is missing its amount when the price is not known.
+	Expense *EnergyExpenseView `json:"expense,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 // DetailActivity contains a page of timeline entries and its continuation.
@@ -219,12 +226,18 @@ func (r *GarageRepository) appendActivityRows(ctx context.Context, gid, id uuid.
 	for _, row := range documentRows {
 		add(DetailEvent{Kind: "document", At: row.CreatedAt, RecordID: row.ID, Name: row.Title})
 	}
-	energyRows, err := r.db.GarageEnergyEvent.Query().Where(garageenergyevent.EntityID(id), garageenergyevent.Removed(false), c.before("energy", garageenergyevent.FieldOccurredAt)).Order(activityOrder(garageenergyevent.FieldOccurredAt)).Limit(limit + 1).Select(garageenergyevent.FieldOccurredAt).All(ctx)
+	energyRows, err := r.db.GarageEnergyEvent.Query().Where(garageenergyevent.EntityID(id), garageenergyevent.Removed(false), c.before("energy", garageenergyevent.FieldOccurredAt)).Order(activityOrder(garageenergyevent.FieldOccurredAt)).Limit(limit + 1).
+		WithExpense(func(q *ent.GarageExpenseQuery) { q.Where(garageexpense.GroupID(gid), garageexpense.EntityID(id)) }).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range energyRows {
-		add(DetailEvent{Kind: "energy", At: row.OccurredAt, RecordID: row.ID})
+		event := DetailEvent{Kind: "energy", At: row.OccurredAt, RecordID: row.ID, Stream: row.Stream.String(), Quantity: row.Quantity, Unit: row.Unit}
+		if row.Edges.Expense != nil {
+			expense := energyExpenseView(row.Edges.Expense)
+			event.Expense = &expense
+		}
+		add(event)
 	}
 	issueRows, err := r.db.GarageIssue.Query().Where(garageissue.EntityID(id), c.before("issue", garageissue.FieldCreatedAt)).Order(activityOrder(garageissue.FieldCreatedAt)).Limit(limit+1).Select(garageissue.FieldCreatedAt, garageissue.FieldTitle).All(ctx)
 	if err != nil {
@@ -236,12 +249,12 @@ func (r *GarageRepository) appendActivityRows(ctx context.Context, gid, id uuid.
 	readingRows, err := r.db.UsageReading.Query().Where(usagereading.HasMeterWith(usagemeter.EntityID(id)), func(s *sql.Selector) {
 		t := sql.Table(garageenergyevent.Table)
 		s.Where(sql.NotIn(s.C(usagereading.FieldID), sql.Select(t.C(garageenergyevent.FieldReadingID)).From(t).Where(sql.And(sql.EQ(t.C(garageenergyevent.FieldEntityID), id), sql.EQ(t.C(garageenergyevent.FieldRemoved), false), sql.NotNull(t.C(garageenergyevent.FieldReadingID))))))
-	}, c.before("reading", usagereading.FieldCreatedAt)).Order(activityOrder(usagereading.FieldCreatedAt)).Limit(limit+1).Select(usagereading.FieldCreatedAt, usagereading.FieldObservedDate).All(ctx)
+	}, c.before("reading", usagereading.FieldCreatedAt)).Order(activityOrder(usagereading.FieldCreatedAt)).Limit(limit+1).Select(usagereading.FieldCreatedAt, usagereading.FieldObservedDate, usagereading.FieldRawValue, usagereading.FieldRawUnit).All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range readingRows {
-		add(DetailEvent{Kind: "reading", At: row.CreatedAt, RecordID: row.ID, DateFrom: row.ObservedDate, Precision: "day"})
+		add(DetailEvent{Kind: "reading", At: row.CreatedAt, RecordID: row.ID, DateFrom: row.ObservedDate, Precision: "day", Quantity: row.RawValue, Unit: row.RawUnit})
 	}
 	historicalRows, err := r.db.HistoricalEvent.Query().Where(historicalevent.GroupID(gid), historicalevent.EntityID(id), historicalevent.ReconciledVisitIDIsNil(), c.before("historical", historicalevent.FieldCreatedAt)).Order(activityOrder(historicalevent.FieldCreatedAt)).Limit(limit+1).Select(historicalevent.FieldCreatedAt, historicalevent.FieldTitle, historicalevent.FieldDateFrom, historicalevent.FieldDateTo, historicalevent.FieldPrecision).All(ctx)
 	if err != nil {

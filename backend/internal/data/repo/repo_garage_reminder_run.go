@@ -26,8 +26,11 @@ type GarageReminderItem struct {
 }
 
 type GarageReminderStatus struct {
-	GroupID         uuid.UUID  `json:"groupId"`
-	Paused          bool       `json:"paused"`
+	GroupID uuid.UUID `json:"groupId"`
+	Paused  bool      `json:"paused"`
+	// ServerPaused is true while the operator has stopped Garage for the whole
+	// server. No setting of the collection changes that.
+	ServerPaused    bool       `json:"serverPaused"`
 	RestoreReview   bool       `json:"restoreReview"`
 	LastEvaluatedAt *time.Time `json:"lastEvaluatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
 	LastFailureAt   *time.Time `json:"lastFailureAt,omitempty"   extensions:"x-nullable,x-omitempty"`
@@ -35,7 +38,7 @@ type GarageReminderStatus struct {
 }
 
 func (s GarageReminderStore) Status(ctx context.Context, gid uuid.UUID) (GarageReminderStatus, error) {
-	out := GarageReminderStatus{GroupID: gid}
+	out := GarageReminderStatus{GroupID: gid, ServerPaused: s.emergencyStop}
 	collection, err := s.db.Group.Get(ctx, gid)
 	if err != nil {
 		return out, err

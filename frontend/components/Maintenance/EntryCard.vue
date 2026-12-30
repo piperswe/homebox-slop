@@ -4,16 +4,12 @@
   import MdiCheck from "~icons/mdi/check";
   import MdiDelete from "~icons/mdi/delete";
   import MdiEdit from "~icons/mdi/edit";
-  import MdiCalendar from "~icons/mdi/calendar";
   import MdiContentDuplicate from "~icons/mdi/content-duplicate";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-  import { Badge } from "@/components/ui/badge";
   import { Button, ButtonGroup } from "@/components/ui/button";
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
-  import DateTime from "~/components/global/DateTime.vue";
-  import Currency from "~/components/global/Currency.vue";
   import Markdown from "~/components/global/Markdown.vue";
+  import EntryBadges from "~/components/Maintenance/EntryBadges.vue";
   defineProps<{
     entry: MaintenanceEntryWithDetails;
     /** Shown on the item's own page, so the item is not named again. */
@@ -50,56 +46,7 @@
         {{ entry.name }}
       </span>
       <template #description>
-        <div class="flex flex-wrap gap-2">
-          <Badge v-if="overdue" variant="destructive">{{ $t("maintenance.urgency.overdue") }}</Badge>
-          <Badge v-if="completed" variant="outline">
-            <MdiCheck class="mr-2" />
-            <DateTime :date="entry.completedDate" format="human" datetime-type="date" />
-          </Badge>
-          <Badge v-else-if="validDate(entry.scheduledDate)" variant="outline">
-            <MdiCalendar class="mr-2" />
-            <DateTime :date="entry.scheduledDate" format="human" datetime-type="date" />
-          </Badge>
-          <Badge v-if="entry.providerName" variant="outline">{{ entry.providerName }}</Badge>
-          <Badge v-if="entry.legacyCostOmitted" variant="outline">{{ t("ownership.foreign_omitted") }}</Badge>
-          <Badge v-if="entry.serviceCost && !entry.countsAsSpend" variant="outline">
-            {{ t(`service_log.payers.${entry.serviceCost.payer}`) }} ·
-            {{ t(`service_log.costs.${entry.serviceCost.costKind}`) }}
-            <span v-if="entry.serviceCost.totalMinor != null">
-              &nbsp;{{
-                fmtMinorMoney(
-                  entry.serviceCost.totalMinor,
-                  entry.currencyExponent ?? 0,
-                  entry.serviceCost.currency || "USD"
-                )
-              }}
-            </span>
-          </Badge>
-          <Badge v-if="!entry.serviceCost && entry.estimatedCost != null" variant="outline">
-            {{ t("maintenance.modal.estimated_cost") }} · <Currency :amount="entry.estimatedCost" />
-          </Badge>
-          <Badge v-if="!entry.serviceCost && Number(entry.cost) && !entry.legacyCostEligible" variant="outline">
-            {{ t("maintenance.modal.legacy_cost") }} · <Currency :amount="entry.cost" />
-          </Badge>
-          <TooltipProvider v-if="entry.countsAsSpend" :delay-duration="0">
-            <Tooltip>
-              <TooltipTrigger>
-                <Badge>
-                  <span v-if="entry.serviceCost?.totalMinor != null && entry.serviceCost.currency">{{
-                    fmtMinorMoney(entry.serviceCost.totalMinor, entry.currencyExponent ?? 0, entry.serviceCost.currency)
-                  }}</span>
-                  <span v-else>
-                    {{
-                      t(entry.actualCost != null ? "maintenance.modal.actual_cost" : "maintenance.modal.legacy_cost")
-                    }}
-                    · <Currency :amount="entry.spendAmount ?? entry.cost" />
-                  </span>
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent> {{ $t("maintenance.modal.cost") }} </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
+        <EntryBadges :entry="entry" :overdue="overdue" :completed="completed" />
       </template>
     </BaseSectionHeader>
     <div :class="{ 'p-6': entry.description }">

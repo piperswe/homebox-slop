@@ -32,17 +32,14 @@ func issueTools(env *Env) []ToolDef {
 		{
 			Name: "vehicles_open_issues", Description: "List unresolved issues for an item, with their total count and nearest open follow-up dates.",
 			InputSchema: schemaObj(map[string]any{
-				"id": propSafeID("Item UUID"), serviceCursor: propSafeID("Issue cursor"), usageLimit: propInt("Page size", intPtr(1), intPtr(100)),
+				"id": propSafeID("Item UUID"), serviceCursor: propSafeID("The nextCursor of the page before"), usageLimit: propInt("Page size", intPtr(1), intPtr(100)),
 			}, "id"),
 			Handler: func(ctx context.Context, args map[string]any) (any, error) {
 				auth, item, _, err := serviceArgs(ctx, args)
 				if err != nil {
 					return nil, err
 				}
-				cursor, err := optionalUsageID(args, serviceCursor)
-				if err != nil {
-					return nil, err
-				}
+				cursor, _ := getString(args, serviceCursor)
 				limit, _ := getInt(args, usageLimit)
 				return env.Services.Garage.Issues(auth, item, cursor, limit, true)
 			},

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { vehicleKindName } from "./garage";
+import { drivetrainName, vehicleKindName } from "./garage";
 import { isGarageRequest } from "./offline/garage";
 
 it.each([
@@ -16,6 +16,11 @@ it.each([
 });
 
 describe("Garage presentation", () => {
+  it("writes only the common short forms of a drivetrain in capitals", () => {
+    expect(["awd", "Rwd", "4wd", "4X4"].map(drivetrainName)).toEqual(["AWD", "RWD", "4WD", "4x4"]);
+    expect(drivetrainName("quattro ultra")).toBe("quattro ultra");
+  });
+
   it("uses stable kind keys for translation and future kind display", () => {
     expect(
       vehicleKindName(

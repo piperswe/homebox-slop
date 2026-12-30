@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import EntryCard from "~/components/Maintenance/EntryCard.vue";
+  import TaskRow from "~/components/Maintenance/TaskRow.vue";
   import Filters, { type ServiceFilterDraft } from "~/components/Maintenance/Filters.vue";
   import CollectionAmount from "~/components/Garage/CollectionAmount.vue";
   import SchedulePanel from "~/components/Garage/SchedulePanel.vue";
@@ -50,6 +50,9 @@
       entry => !entry.appointmentId || !schedule.value?.shownAppointments?.has(entry.appointmentId)
     )
   );
+
+  const shownTasks = 2;
+  const allTasks = ref(false);
 
   const filters = ref<MaintenanceFilters>({});
   const filterError = ref(false);
@@ -171,12 +174,9 @@
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-end gap-3">
-      <div v-if="problem" class="mr-auto flex flex-wrap items-center gap-2">
-        <p role="alert" class="text-sm text-destructive">{{ problem }}</p>
-        <Button size="sm" variant="outline" :disabled="loading" @click="load">{{ t("global.retry") }}</Button>
-      </div>
-      <ServiceAddMenu :groups="choices" @select="commands[$event]?.()" />
+    <div v-if="problem" class="flex flex-wrap items-center gap-2">
+      <p role="alert" class="text-sm text-destructive">{{ problem }}</p>
+      <Button size="sm" variant="outline" :disabled="loading" @click="load">{{ t("global.retry") }}</Button>
     </div>
     <SchedulePanel
       ref="schedule"
@@ -186,24 +186,37 @@
       @changed="emit('scheduleChanged')"
       @log-outdated="load"
     >
+      <template #add>
+        <ServiceAddMenu :groups="choices" @select="commands[$event]?.()" />
+      </template>
       <template #tasks>
-        <EntryCard
-          v-for="entry in tasks"
-          :key="entry.id"
-          :entry="entry"
-          on-item
-          class="border shadow-none"
-          :overdue="maintenanceUrgency(entry, today) === 'overdue'"
-          :can-enrich="garageNavigation.enabled.value"
-          :service-ready="service?.ready"
-          :hide-complete="!!entry.appointmentId && schedule?.limited"
-          @complete="completeEntry(entry)"
-          @details="service?.openVisit(entry.serviceVisitId!, $event)"
-          @enrich="service?.enrich(entry)"
-          @edit="editEntry(entry)"
-          @duplicate="duplicateEntry(entry)"
-          @delete="deleteEntry(entry)"
-        />
+        <div v-if="tasks.length" class="space-y-2">
+          <TaskRow
+            v-for="entry in allTasks ? tasks : tasks.slice(0, shownTasks)"
+            :key="entry.id"
+            :entry="entry"
+            :overdue="maintenanceUrgency(entry, today) === 'overdue'"
+            :can-enrich="garageNavigation.enabled.value"
+            :service-ready="service?.ready"
+            :hide-complete="!!entry.appointmentId && schedule?.limited"
+            @complete="completeEntry(entry)"
+            @details="service?.openVisit(entry.serviceVisitId!, $event)"
+            @enrich="service?.enrich(entry)"
+            @edit="editEntry(entry)"
+            @duplicate="duplicateEntry(entry)"
+            @delete="deleteEntry(entry)"
+          />
+          <Button
+            v-if="tasks.length > shownTasks"
+            size="sm"
+            variant="ghost"
+            :aria-expanded="allTasks"
+            @click="allTasks = !allTasks"
+            >{{
+              allTasks ? t("service_log.fewer_tasks") : t("service_log.more_tasks", tasks.length - shownTasks)
+            }}</Button
+          >
+        </div>
         <p v-if="records && !tasks.length" class="text-sm text-muted-foreground">{{ t("service_log.no_tasks") }}</p>
       </template>
       <template #history>

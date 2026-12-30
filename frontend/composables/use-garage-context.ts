@@ -68,7 +68,7 @@ export function useConfirmGarageResume() {
       tone: "default",
       message: vehicle.data.scheduleProjectionLimited
         ? t("garage.resume_limited_confirm")
-        : t("garage.resume_confirm", { count: vehicle.data.pendingMaintenance + (vehicle.data.pendingSchedules ?? 0) }),
+        : t("garage.resume_ask", vehicle.data.pendingMaintenance + (vehicle.data.pendingSchedules ?? 0)),
       href: baseRoute(`/item/${id}/maintenance`),
     });
     return !isCanceled && tenant.value === groupId && session.value === user;

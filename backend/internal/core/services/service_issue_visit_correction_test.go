@@ -116,7 +116,7 @@ func TestGarageIssueVisitCorrections(t *testing.T) {
 			restoredItem, err := f.client.Entity.Query().
 				Where(entity.Name(item.Name), entity.HasGroupWith(group.ID(dest.ID))).Only(scRestored)
 			require.NoError(t, err)
-			list, err := g.Issues(scRestored, restoredItem.ID, uuid.Nil, 10, false)
+			list, err := g.Issues(scRestored, restoredItem.ID, "", 10, false)
 			require.NoError(t, err)
 			require.Len(t, list.Issues, 2)
 			visits, err := g.ServiceHistory(scRestored, restoredItem.ID, uuid.Nil, uuid.Nil, 10, usageTestNow)

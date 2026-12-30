@@ -302,21 +302,13 @@
           </h4>
           <ul class="list-disc ps-5 text-sm">
             <li>
-              {{
-                t("ownership.pending_maintenance", {
-                  count: checklist.pendingMaintenance,
-                })
-              }}
+              {{ t("ownership.tasks_open", checklist.pendingMaintenance) }}
             </li>
             <li>
-              {{ t("ownership.open_issues", { count: checklist.openIssues }) }}
+              {{ t("ownership.issues_open", checklist.openIssues) }}
             </li>
             <li>
-              {{
-                t("ownership.retained_parts", {
-                  count: checklist.retainedParts,
-                })
-              }}
+              {{ t("ownership.parts_kept", checklist.retainedParts) }}
             </li>
           </ul>
           <p class="text-sm text-muted-foreground">

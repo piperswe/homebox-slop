@@ -1,3 +1,4 @@
+import DotList from "~/components/App/DotList.vue";
 import type { Column, ColumnDef } from "@tanstack/vue-table";
 import { h } from "vue";
 import DropdownAction from "./data-table-dropdown.vue";
@@ -26,7 +27,7 @@ export function makeColumns({
   t: (key: string) => string;
   refresh?: () => void;
   disableSort?: boolean;
-  details?: (item: EntitySummary) => string | undefined;
+  details?: (item: EntitySummary) => string[] | undefined;
 }): ColumnDef<EntitySummary>[] {
   const sortable = (column: Column<EntitySummary, unknown>, key: string) => {
     const sortState = column.getIsSorted(); // 'asc' | 'desc' | false
@@ -101,10 +102,10 @@ export function makeColumns({
       cell: ({ row }) => {
         const name = h("span", { class: "text-sm font-medium" }, row.original.name);
         const detail = details?.(row.original);
-        return detail
+        return detail?.length
           ? h("span", { class: "flex flex-col gap-1" }, [
               name,
-              h("span", { class: "text-xs text-muted-foreground" }, detail),
+              h(DotList, { class: "text-xs text-muted-foreground", parts: detail }),
             ])
           : name;
       },

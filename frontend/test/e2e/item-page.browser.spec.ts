@@ -511,6 +511,30 @@ test("setup that an item cannot take is neither offered nor opened by a link", a
     await expect(unavailable).toBeVisible();
     expect(await offers()).toEqual([]);
   }
+
+  // Services used a part of these, and refer to them.
+  const last = await data.create("Last lead");
+  await page.route(`**/api/v1/entities/${last}/detail-context`, async route => {
+    const response = await route.fetch();
+    const context = { ...(await response.json()), suppliedParts: true, canSetupCable: false };
+    await route.fulfill({ response, json: context });
+  });
+  await page.goto(`/item/${last}?tab=equipment&section=cable`);
+  await expect(unavailable).toBeVisible();
+  await expect(page.getByRole("button", { name: /cable/i }).locator("visible=true")).toHaveCount(0);
+
+  const used = await data.create("Leads in use", { quantity: 3 });
+  let supplied = false;
+  await page.route(`**/api/v1/entities/${used}/detail-context`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), suppliedParts: supplied } });
+  });
+  await page.goto(`/item/${used}`);
+  expect((await offers()).map(text => text.trim().split("\n")[0])).toEqual(["Cable or wire"]);
+  supplied = true;
+  await page.goto(`/item/${used}?tab=equipment&section=cable`);
+  await expect(unavailable).toBeVisible();
+  expect(await offers()).toEqual([]);
 });
 
 test("service plans are offered only where they can be kept", async ({ page, request }) => {

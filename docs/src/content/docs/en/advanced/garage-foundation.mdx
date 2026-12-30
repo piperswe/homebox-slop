@@ -32,11 +32,11 @@ When offline, use the cached inventory information. Reconnect before editing or 
 
 ## Set up a vehicle
 
-Open **Garage → Add vehicle** to use a suggested item, choose any eligible item, or create an inventory item. Suggestions include single-unit items tagged under a vehicle classification. Open **Garage vehicle profile** from an existing item’s actions to set it up directly. The profile stays with that item if you rename or retag it. Garage uses the item’s make, model, photo, location, purchase price and market value.
+Open **Garage → Add vehicle**. **New vehicle** adds an item to the inventory. **Existing item** lists the single-unit items tagged under a vehicle classification, or every eligible item when none has such a tag. Open **Garage vehicle profile** from an existing item’s actions to set it up directly. The profile stays with that item if you rename or retag it. Garage uses the item’s make, model, photo, location, purchase price and market value.
 
 Choose a type to start with its configuration, then adjust the identifier format, wheel layout, propulsion, final drive, suspension, battery, registration or display units. Leave an unknown year or identifier blank. A bicycle can use a frame number and riding hours without a distance unit. You can save a nonstandard VIN after reviewing the warning. If you copy the inventory serial into the profile, the item keeps its original serial. Duplicate VINs are checked within the collection.
 
-Garage lists **Active**, **Former vehicles** and **Archived** separately. Record or correct a sale on the inventory item. A dated sale puts the vehicle in **Former vehicles**, including when the item is also archived. Sale and archive pause its scheduled maintenance notifications. Review pending maintenance before clearing a sale or restoring a vehicle to Active. The vehicle opens on **Overview**. Open **Activity** for recent events from the item and its Garage history.
+Garage lists **Active**, **No longer owned** and **Archived** separately. Record or correct a sale on the inventory item. A dated sale puts the vehicle in **No longer owned**, including when the item is also archived. Sale and archive pause its scheduled maintenance notifications. Review pending maintenance before clearing a sale or restoring a vehicle to Active. The vehicle opens on **Overview**. Open **Activity** for recent events from the item and its Garage history.
 
 A tracked vehicle must stay a single non-location item. Merging and splitting are blocked. Duplicating a tracked item creates an ordinary item without its identifiers or Garage history. Review the deletion preview before permanently deleting a vehicle. Archive to keep its history.
 
@@ -62,7 +62,7 @@ Collection owners can opt in to local, read-only [Garage adapters](../garage-ada
 
 ## Record a service visit
 
-A vehicle’s **Maintenance** tab has three sections. **Upcoming** holds tasks, appointments and the status of the service plans. **Service history** lists all completed work in one list, newest first. **Setup** is closed until you open it, and holds plans, rules, events, condition reports, providers and operations. **Add** starts any of these records, with a line that says what each one is for.
+A vehicle’s **Maintenance** tab has three sections. **Upcoming** holds tasks, appointments and the status of the service plans. It starts with the few services that need attention first, one line each: overdue, then due, due soon and waiting for your input. One more line counts the rest, and **Show all** opens the full list. Beside them are the next two tasks and the next appointment; the others, and long notes, open on request. **Service history** lists all completed work in one list, newest first. **Setup** is closed until you open it, and holds plans, rules, events, condition reports, providers and operations. **Add** starts any of these records, with a line that says what each one is for.
 
 A label on each record in the history says how it is known: a **Confirmed visit**, **Verified**, **Reported** or **Uncertain evidence**, or a **Completed task** without service details. Approximate dates are shown as they were recorded, and records with an unknown date come last. The totals cover the records listed. The total cost adds only known costs that the current owner paid, and the monthly average appears when there are such costs in at least three months.
 
@@ -94,7 +94,7 @@ For a shared invoice, enter one paid total and one allocation per item. The allo
 
 Use **Invoice details** for shared receipt notes and printed reference amounts. Include each billed charge or adjustment in the appropriate vehicle allocation. The paid total remains the amount used to reconcile the allocations.
 
-Use **Add historical evidence** for a service book, receipt or recollection with an incomplete date. Record the reported precision, source, confidence and payer. Leave unreported readings and costs empty. A reported reading is kept with the evidence, separately from the confirmed meter series. When you establish the exact date, reconcile the event to a visit. It appears once in the history, as a visit that links to the evidence it came from, and preserves its source and payer. Undo reconciliation to return the original lines to the historical event.
+Use **Add historical evidence** for a service book, receipt or recollection with an incomplete date. Record the reported precision, source, confidence and payer. Leave unreported readings and costs empty. A reported reading is kept with the evidence, separately from the confirmed meter series. When you establish the exact date, choose **Turn into a dated visit**. It appears once in the history, as a visit that links to the evidence it came from, and preserves its source and payer. **Turn back into a historical record** returns the original lines to the historical event.
 
 Changes to the configured decimal places for a currency apply when you first price a record. Existing priced visits, historical records, and invoices retain their original precision for display and editing.
 
@@ -126,7 +126,7 @@ Record the purchase in the item editor and any dated market estimates here. Gara
 
 Restoration reports show budgets, task estimates, commitments and actual payments separately. Link a visit or expense to a project to attribute its actual cost. An active unfinished task contributes its known commitment or estimate to projected spend. Once the vehicle is retired, its projects retain their actuals and leave active projections.
 
-Use **Record sale or other disposal** to review open work and retained parts and enter the sale date and known proceeds. The buyer and sale notes belong to the item and are edited in the item editor. A dated sale moves the vehicle to **Former vehicles** and stops its reminders. Its private cost records and service history remain available.
+Use **Record sale or other disposal** to review open work and retained parts and enter the sale date and known proceeds. The buyer and sale notes belong to the item and are edited in the item editor. A dated sale moves the vehicle to **No longer owned** and stops its reminders. Its private cost records and service history remain available.
 
 If parts are still fitted or registered to this vehicle, confirm which parts transfer with the vehicle and which stay with you. The sale requires current part revisions. Record a removal or transfer before saving the sale if a fitted part will stay with you.
 
@@ -160,7 +160,7 @@ Go to **Collection → Tools → Backups** in an empty destination collection. R
 - Version 13 adds confirmed capture provenance and attachment links. Capture drafts, provider credentials and local retry receipts stay outside the archive.
 - Version 12 adds issues, inspections, restoration projects and document links. Version 11 adds the document index, ownership evidence, dated renewals, plate history and warranties. Version 10 adds physical wheel records and their measurements. Version 9 adds installations, component provenance, physical service targets and stock movements. Version 8 adds appointments, version 7 adds catalog observations and adopted sources, and version 6 adds service plans and their history. HomeBox can restore versions 1–21. Versions 2 and later include source currency, Garage preference and time zone. If the currency differs, use an empty destination without valuation history, enter the archive’s currency in the restore form, and confirm the change.
 - Version 1 archives lack currency metadata. Enter and confirm the destination currency before restoring. The restored Garage preference defaults to off and the time zone to UTC.
-- Restored Garage reminders start paused. Review the collection’s settings before resuming them.
+- Garage reminders are off until an owner turns on **Send Garage reminders** in the collection’s settings. A restored collection also starts with them off. Review its settings and upcoming work first.
 - Valuation snapshots with dates already in the destination retain the destination’s values. Other archive snapshots are added.
 
 Collection archive version 20 requires the catalog observation confirmation-link table. Versions 7–19 may legitimately omit this table; restores preserve any legacy single confirmation link and all additional confirmation-link rows when present.
@@ -208,7 +208,7 @@ Operators can set `HBOX_GARAGE_CATALOG_PATH` to a local JSON file with catalog s
 
 ## Track issues and inspections
 
-Open **Issues and restoration** from the vehicle’s **Issues** tab. Add an issue with the symptoms, severity and first known occurrence. Attach observations as the problem recurs. An observation can include a technician’s finding, diagnostic codes, an existing meter reading and evidence files. Use the issue timeline to review the sequence of findings and attempts.
+Open **Issues and restoration** from the vehicle’s **Issues** tab. Add an issue with the symptoms, severity and first known occurrence. The list starts with the most severe open issue. Attach observations as the problem recurs. An observation can include a technician’s finding, diagnostic codes, an existing meter reading and evidence files. Use the issue timeline to review the sequence of findings and attempts.
 
 Use **Link repair visit** to associate work already recorded in Maintenance. If one visit addressed two problems, link the same visit to both issues. The invoice and its existing allocations provide the cost. After verifying the repair, explicitly change the issue to **Resolved** and record the reason. If the problem recurs, reopen it. Previous attempts remain in the timeline even if the original service visit is later removed.
 
@@ -257,7 +257,7 @@ The MCP tools `vehicles_preview_capture`, `vehicles_prepare_capture` and `vehicl
 
 Open **Ownership costs** on the vehicle and choose **Record sale or other disposal**. Select sale, gift, other disposal, or unknown type. Use the precision your source provides. A known month or year needs only that period, and an unknown date can stay empty. Leave proceeds empty when they are unknown, or enter zero if no money changed hands. Save any source notes and review pending work and retained parts before confirming.
 
-Garage lists the item in **Former vehicles** and pauses active tracking and reminders. Service history and private exports remain available. Edit the disposition to document a correction. If it was recorded in error, review pending work before clearing it. The buyer and sale notes stay on the item, and undoing a sale also keeps its price. Clearing an imported disposition keeps the original document and lets you review that source again in a new CSV dry run.
+Garage lists the item in **No longer owned** and pauses active tracking and reminders. Service history and private exports remain available. Edit the disposition to document a correction. If it was recorded in error, review pending work before clearing it. The buyer and sale notes stay on the item, and undoing a sale also keeps its price. Clearing an imported disposition keeps the original document and lets you review that source again in a new CSV dry run.
 
 For a history import, open **Imports → Capture documents and mileage**, select **CSV**, and add a `disposition` row with `disposition_type`, `date_precision`, and the original `date` if known. The precision values are `day`, `month`, `year`, and `unknown`. Optional `proceeds_minor` uses the collection currency with no decimal separator. For example, enter `1250` for 12.50 in a two-decimal currency. Use a stable `source_id` when the source supplies one. Review and confirm the dry run. For an exact date with retained-part choices, complete the disposition in the vehicle editor.
 

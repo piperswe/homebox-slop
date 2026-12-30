@@ -1,9 +1,10 @@
 <script setup lang="ts">
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
-  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
+  import { readIssuePages, refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
+  import SeverityBadge from "~/components/Garage/SeverityBadge.vue";
   import IssueEvidencePicker from "~/components/Garage/IssueEvidencePicker.vue";
   import WorkDocumentLinks from "~/components/Garage/WorkDocumentLinks.vue";
   import {
@@ -88,27 +89,40 @@
     metersScope.error.value = "";
   }
 
-  async function load(cursor?: string | null, preserve = false) {
+  async function load(depth = 0) {
     const revision = ++listRead;
     const open = openOnly.value;
-    const readPage = async (next?: string | null) => {
+    const page = await readIssuePages(async (cursor, limit) => {
       if (listRead !== revision || openOnly.value !== open) return;
-      return listScope.run(signal => api.garage.issues(group, item, { cursor: next ?? undefined, open }, signal));
-    };
-    const page =
-      preserve && !cursor
-        ? await refreshGaragePages(
-            readPage,
-            result => result.nextCursor,
-            result => result.issues.length,
-            (previous, next) => ({ ...next, issues: [...previous.issues, ...next.issues] }),
-            data.value?.issues.length ?? 0
-          )
-        : await readPage(cursor);
+      return listScope.run(signal => api.garage.issues(group, item, { cursor, limit, open }, signal));
+    }, depth);
     if (!page || listRead !== revision || openOnly.value !== open) return;
-    const previous = cursor ? (data.value?.issues ?? []) : [];
-    data.value = { ...page, issues: [...previous, ...page.issues] };
+    data.value = page;
     emit("count", page.openCount);
+  }
+
+  /** Reads the list, and the open issue again when the list now says something else about it. */
+  async function loadList(depth?: number) {
+    const id = selection.value;
+    const listed = data.value?.issues.some(issue => issue.id === id);
+    await load(depth);
+    if (!id || selection.value !== id || !detail.value) return;
+    const row = data.value?.issues.find(issue => issue.id === id);
+    if (row ? row.revision === detail.value.revision : !listed) return;
+    // An edit was started from what is shown now, so that stays until the edit is closed.
+    if (action.value) deferredRefresh = true;
+    else await refreshIssue();
+  }
+
+  /**
+   * Shows what was read of the open issue. The list is read again when that is newer than
+   * its line there, or than what was shown before if it has no line: it can have one now.
+   */
+  async function showIssue(next: IssueDetail) {
+    const before = detail.value?.id === next.id ? detail.value : undefined;
+    const known = data.value?.issues.find(issue => issue.id === next.id) ?? before;
+    detail.value = next;
+    if (data.value && known && known.revision < next.revision) await load(data.value.issues.length);
   }
 
   async function readIssue(id: string, timeline?: IssueTimelineCursor | null, nextFollowup?: string | null) {
@@ -136,7 +150,7 @@
       customerRead++;
       customer.value = undefined;
     }
-    detail.value = {
+    await showIssue({
       ...result,
       timeline: timeline
         ? [...(detail.value?.timeline ?? []), ...result.timeline]
@@ -150,7 +164,7 @@
           ? (detail.value?.followups ?? [])
           : result.followups,
       nextFollowupId: timeline ? detail.value?.nextFollowupId : result.nextFollowupId,
-    };
+    });
   }
 
   async function refreshIssue() {
@@ -202,7 +216,7 @@
     );
     if (!followups || !current()) return;
     timelineLoadFailed.value = false;
-    detail.value = { ...timeline, followups: followups.followups, nextFollowupId: followups.nextFollowupId };
+    await showIssue({ ...timeline, followups: followups.followups, nextFollowupId: followups.nextFollowupId });
   }
 
   async function refreshSnapshots() {
@@ -211,7 +225,7 @@
       return;
     }
     deferredRefresh = false;
-    await Promise.all([load(undefined, true), refreshIssue()]);
+    await Promise.all([load(data.value?.issues.length), refreshIssue()]);
   }
   watch(action, () => {
     if (deferredRefresh && !action.value) void refreshSnapshots();
@@ -416,7 +430,7 @@
           :disabled="busy"
           @update:model-value="
             openOnly = $event === true;
-            load();
+            loadList();
           "
         />
         {{ $t("garage.issues.open_only") }}
@@ -429,30 +443,43 @@
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <p v-if="data && !data.issues.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.empty") }}</p>
     <ul v-if="data?.issues.length" class="space-y-2">
-      <li v-for="issue in data.issues" :key="issue.id" class="flex flex-wrap items-center gap-2 rounded-md border p-2">
-        <Button
-          type="button"
-          variant="ghost"
-          :aria-pressed="selection === issue.id"
-          :disabled="busy"
-          @click="select(issue.id)"
-        >
-          <span class="whitespace-normal text-left">{{ issue.title }}</span>
-        </Button>
-        <span class="text-sm"
-          >{{ $t(`garage.issues.state.${issue.state}`) }} · {{ $t(`garage.issues.severity.${issue.severity}`) }}</span
-        >
-        <span v-if="issue.nextFollowup" class="text-sm">{{
-          $t("garage.issues.due_on", { date: fmtDate(issue.nextFollowup) })
-        }}</span>
+      <li v-for="issue in data.issues" :key="issue.id" class="flex items-center gap-2 rounded-md border p-2">
+        <!-- As wide as the longest word, so that the titles start in one line. -->
+        <span class="w-24 shrink-0"
+          ><SeverityBadge :severity="issue.severity" :resolved="issue.state === 'resolved'"
+        /></span>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <Button
+            type="button"
+            variant="ghost"
+            class="h-auto min-h-9 px-2"
+            :aria-pressed="selection === issue.id"
+            :disabled="busy"
+            @click="select(issue.id)"
+          >
+            <span class="whitespace-normal text-left">{{ issue.title }}</span>
+          </Button>
+          <span class="px-2 text-sm">{{ $t(`garage.issues.state.${issue.state}`) }}</span>
+          <span v-if="issue.nextFollowup" class="px-2 text-sm">{{
+            $t("garage.issues.due_on", { date: fmtDate(issue.nextFollowup) })
+          }}</span>
+        </div>
       </li>
     </ul>
-    <Button v-if="data?.nextCursor" type="button" variant="outline" :disabled="busy" @click="load(data.nextCursor)">{{
-      $t("garage.load_more")
-    }}</Button>
+    <Button
+      v-if="data?.nextCursor"
+      type="button"
+      variant="outline"
+      :disabled="busy"
+      @click="loadList(data.issues.length + 1)"
+      >{{ $t("garage.load_more") }}</Button
+    >
 
     <article v-if="detail" class="space-y-3 rounded-md border p-3">
-      <h3 class="break-words font-semibold">{{ detail.title }}</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 class="min-w-0 break-words font-semibold">{{ detail.title }}</h3>
+        <SeverityBadge :severity="detail.severity" :resolved="detail.state === 'resolved'" />
+      </div>
       <p v-if="detail.firstDate" class="text-sm">
         {{ $t("garage.issues.first_seen", { date: fmtDate(detail.firstDate) }) }}
       </p>

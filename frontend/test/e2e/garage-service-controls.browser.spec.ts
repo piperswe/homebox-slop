@@ -537,13 +537,11 @@ test("a plan saves its type and both switches, and work is snoozed until a readi
     limits: [{ variant: "subsequent", months: 12 }],
   });
   await page.reload();
-  const filter = field(page, "Filter plans");
-  expect(await offered(filter)).toEqual(["", "manufacturer", "preventive", "track"]);
-  await choose(filter, "manufacturer");
-  await expect(button(page, "Manage occurrence")).toHaveCount(0);
-  await choose(filter, "");
-  await button(page, "Manage occurrence").click();
-  const action = field(page, "Occurrence action");
+  // There is nothing to choose between with one plan.
+  await expect(page.getByRole("group", { name: "Services" }).getByText("Annual inspection")).toBeVisible();
+  await expect(field(page, "Filter plans")).toHaveCount(0);
+  await button(page, "Snooze or skip").click();
+  const action = field(page, "What to do");
   await expect(action).toHaveText("Snooze");
   expect(await offered(action)).toEqual(["snooze", "skip", "clear"]);
   await choose(field(page, "Snooze until"), "reading");
@@ -574,7 +572,7 @@ test("a plan saves its type and both switches, and work is snoozed until a readi
     untilUsage: { meterId: meter.id, quantity: "100584/25" },
   });
   await page.reload();
-  await expect(page.getByTestId("service-upcoming").getByText(/ · Snooze$/)).toBeVisible();
+  await expect(page.getByTestId("service-upcoming").getByText("Snoozed", { exact: true })).toBeVisible();
 });
 
 test("the catalog looks for the chosen operating conditions", async ({ page, request }) => {
