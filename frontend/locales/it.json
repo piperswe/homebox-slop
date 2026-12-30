@@ -812,12 +812,6 @@
         "user_profile": "Profilo Utente",
         "user_profile_sub": "Invita utenti e gestisci il tuo account."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Salta le Prime Etichette",
-            "title": "Generatore di etichette"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "Codice a barre del prodotto rilevato",
         "barcode_fetch_data": "Recupera dati del prodotto",

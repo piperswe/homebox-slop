@@ -1106,13 +1106,10 @@
   "pages": {
     "label_templates": {
       "batch": {
-        "action_download_pdf_many": "Download PDF, {count} ark",
-        "action_download_pdf_one": "Download PDF, 1 ark",
         "action_download_png": "Download PNG",
         "action_print_browser": "Udskriv {count} etiketter",
         "clear_selection": "Ryd markering",
         "create_template": "Opret først en skabelon",
-        "description": "Vælg en skabelon og flere elementer for at batch-udskrive etiketter.",
         "deselect_all": "Fravælg alle",
         "direct_print_failed": "Udskrivning af etiketter mislykkedes",
         "direct_print_success": "{count} etiketter er sendt til printer",
@@ -1142,19 +1139,14 @@
         "select_all": "Vælg alle",
         "select_items": "2. Vælg elementer",
         "select_items_description": "Søg efter og vælg de elementer, hvortil der skal udskrives etiketter.",
-        "select_template": "1. Vælg skabelon",
         "select_template_description": "Vælg den skabelon, der skal bruges til udskrivning.",
         "selected_count": "{count} valgt",
         "send_to_printer": "Send {count} til printer",
-        "sheet_count_many": "{count} ark",
-        "sheet_count_one": "1 ark",
         "sheet_preview": "Første ark · {per} pr. ark · {sheets} ark",
         "sheets_need_pdf": "ark har brug for PDF",
         "show_cut_guides": "Vis skærevejledning (deaktivér for allerede skårne ark)",
         "single_image": "Enkelt billede",
-        "skip_first": "Skip første",
-        "summary": "{labels} etiketter fra {count} valgt · {template}",
-        "title": "Batch-udskriv etiketter"
+        "summary": "{labels} etiketter fra {count} valgt · {template}"
       },
       "empty_hint": "En skabelon er et etiketdesign: tekst, datafelter og stregkoder placeret på en etiket. Elementer og placeringer udskrives på den.",
       "import_json": "JSON import",
@@ -1304,9 +1296,7 @@
       "print_tip": "Når du udskriver skal du indstille skalaen til 100% og margener til Ingen, og så udskrive en testside først.",
       "range_hint": "\"Spring over \" efterlader et vist etiketpositioner tomme i starten, til genbrug af et delvist brugt ark.",
       "range_title": "Aktiv-ID'er",
-      "sheet_capacity": "Denne skabelons ark indeholder {count} etiketter.",
-      "skip_first_labels": "Spring de første Labels over",
-      "title": "Etiketgenerator"
+      "sheet_capacity": "Denne skabelons ark indeholder {count} etiketter."
     }
   },
   "scanner": {

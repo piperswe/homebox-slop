@@ -877,12 +877,6 @@
         "user_profile": "Gebruikersprofiel",
         "user_profile_sub": "Nodig gebruikers uit, en beheer je account."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Eerste labels overslaan",
-            "title": "Label Generator"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "productbarcode gedetecteerd",
         "barcode_fetch_data": "Productgegevens ophalen",

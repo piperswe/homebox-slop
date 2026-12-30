@@ -755,12 +755,6 @@
         "user_profile": "Προφίλ χρήστη",
         "user_profile_sub": "Προσκαλέστε χρήστες και διαχειριστείτε τον λογαριασμό σας."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Παράλειψη πρώτων ετικετών",
-            "title": "Γεννήτρια ετικετών"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "ανιχνεύθηκε barcode προϊόντος",
         "barcode_fetch_data": "Ανάκτηση δεδομένων προϊόντος",

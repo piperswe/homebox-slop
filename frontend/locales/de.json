@@ -1088,9 +1088,7 @@
             "errors": {
                 "too_many": "Es können maximal {max} Etiketten auf einmal generiert werden"
             },
-            "print_pdf": "Drucken",
-            "skip_first_labels": "Erste Labels überspringen",
-            "title": "Etikettengenerator"
+            "print_pdf": "Drucken"
         }
     },
     "scanner": {

@@ -768,12 +768,6 @@
         "user_profile": "Потребителски профил",
         "user_profile_sub": "Канете потребители и управлявайте акаунта си."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Пропускане на първите етикети",
-            "title": "Генератор на етикети"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "Разпознат е продуктов баркод",
         "barcode_fetch_data": "Извличане на данни за продукта",

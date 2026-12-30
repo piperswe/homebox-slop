@@ -759,12 +759,6 @@
     "user_profile": "Kullanıcı Profili",
     "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
   },
-  "reports": {
-    "label_generator": {
-      "skip_first_labels": "İlk Etiketleri Atla",
-      "title": "Etiket Oluşturucu"
-    }
-  },
   "scanner": {
     "barcode_detected_message": "ürün barkodu algılandı",
     "barcode_fetch_data": "Ürün verilerini getir",

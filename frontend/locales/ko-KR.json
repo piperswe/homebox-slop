@@ -723,12 +723,6 @@
         "user_profile": "사용자 프로필",
         "user_profile_sub": "사용자를 초대하고 계정을 관리하세요."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "첫 라벨 건너뛰기",
-            "title": "라벨 생성기"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "제품 바코드가 감지되었습니다",
         "barcode_fetch_data": "제품 정보 가져오기",

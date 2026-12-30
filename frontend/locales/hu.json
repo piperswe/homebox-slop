@@ -722,11 +722,6 @@
         "user_profile": "Felhasználói profil",
         "user_profile_sub": "Hívj meg felhasználókat, és kezeld a fiókodat."
     },
-    "reports": {
-        "label_generator": {
-            "title": "Címkegenerátor"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "termék vonalkód észlelve",
         "barcode_fetch_data": "Termékadatok lekérése",

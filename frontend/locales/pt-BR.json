@@ -717,12 +717,6 @@
         "user_profile": "Perfil do usuário",
         "user_profile_sub": "Convide usuários e gerencie sua conta."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Ignorar os primeiros rótulos",
-            "title": "Gerador de Etiquetas"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",
         "barcode_fetch_data": "Buscar dados do produto",

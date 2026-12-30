@@ -612,11 +612,6 @@
         "user_profile": "Perfil de Utilizador",
         "user_profile_sub": "Convide utilizadores e faça a gestão da sua conta."
     },
-    "reports": {
-        "label_generator": {
-            "title": "Gerador de Etiquetas"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",
         "barcode_fetch_data": "Buscar dados do produto",

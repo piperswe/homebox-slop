@@ -702,12 +702,6 @@
         "user_profile": "使用者資料",
         "user_profile_sub": "邀請使用者並管理您的帳戶。"
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "略過起始標籤數",
-            "title": "標籤產生器"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "條碼掃描成功",
         "barcode_fetch_data": "取得物品資訊",

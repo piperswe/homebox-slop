@@ -10,10 +10,23 @@
   const { t } = useI18n();
 
   const HEIGHT = 200;
+  const EMPTY_BOX = { width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0 };
   const frame = ref<HTMLElement>();
   const { width } = useElementSize(frame);
+  // The amounts stand beside the plot, so that the line never crosses them. A digit is about 7 px wide.
+  const left = computed(() => {
+    const labels = valueChart(props.history, EMPTY_BOX)?.ticks.map(tick => props.money(tick.value).length) ?? [];
+    return 12 + 7 * Math.max(0, ...labels);
+  });
   const chart = computed(() =>
-    valueChart(props.history, { width: width.value || 600, height: HEIGHT, top: 20, right: 8, bottom: 8, left: 8 })
+    valueChart(props.history, {
+      width: width.value || 600,
+      height: HEIGHT,
+      top: 12,
+      right: 8,
+      bottom: 8,
+      left: left.value,
+    })
   );
   const ends = computed(() => {
     const points = chart.value?.points;
@@ -68,8 +81,8 @@
     >
       <svg class="block w-full overflow-visible" :height="HEIGHT" aria-hidden="true">
         <g v-for="tick in chart.ticks" :key="tick.value">
-          <line x1="0" x2="100%" :y1="tick.y" :y2="tick.y" class="stroke-border" stroke-width="1" />
-          <text x="0" :y="tick.y - 4" class="fill-muted-foreground text-xs tabular-nums">{{ money(tick.value) }}</text>
+          <line :x1="left" x2="100%" :y1="tick.y" :y2="tick.y" class="stroke-border" stroke-width="1" />
+          <text x="0" :y="tick.y + 4" class="fill-muted-foreground text-xs tabular-nums">{{ money(tick.value) }}</text>
         </g>
         <line
           v-for="(segment, index) in chart.segments"
@@ -80,8 +93,7 @@
           :y2="segment.to.y"
           class="stroke-foreground"
           stroke-width="2"
-          stroke-linecap="round"
-          :stroke-dasharray="segment.comparable ? undefined : '2 6'"
+          :stroke-dasharray="segment.comparable ? undefined : '6 6'"
           :data-comparable="segment.comparable"
         />
         <line
@@ -115,12 +127,16 @@
         <span v-if="basis(active.snapshot)" class="block text-muted-foreground">{{ basis(active.snapshot) }}</span>
       </div>
     </div>
-    <div class="mt-1 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
+    <div
+      class="mt-1 flex justify-between text-xs text-muted-foreground"
+      :style="{ paddingLeft: `${left - 8}px` }"
+      aria-hidden="true"
+    >
       <span v-for="(end, index) in ends" :key="index">{{ fmtDate(end.snapshot.date) }}</span>
     </div>
     <figcaption v-if="mixed" class="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
       <svg width="28" height="4" class="shrink-0" aria-hidden="true">
-        <line x1="2" x2="26" y1="2" y2="2" class="stroke-foreground" stroke-width="2" stroke-dasharray="2 6" />
+        <line x1="2" x2="26" y1="2" y2="2" class="stroke-foreground" stroke-width="2" stroke-dasharray="6 6" />
       </svg>
       {{ $t("value.history.dashed") }}
     </figcaption>

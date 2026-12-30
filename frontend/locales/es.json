@@ -807,12 +807,6 @@
     "user_profile": "Perfil de Usuario",
     "user_profile_sub": "Invita a usuarios y gestiona tu cuenta."
   },
-  "reports": {
-    "label_generator": {
-      "skip_first_labels": "Omitir Etiquetas Iniciales",
-      "title": "Generador de Etiquetas"
-    }
-  },
   "scanner": {
     "barcode_detected_message": "código de barras del producto detectado",
     "barcode_fetch_data": "Obtener datos del producto",

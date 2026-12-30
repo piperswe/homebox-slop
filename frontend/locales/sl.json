@@ -391,11 +391,6 @@
         "user_profile": "Profil uporabnika",
         "user_profile_sub": "Povabite uporabnike in upravljajte svoj račun."
     },
-    "reports": {
-        "label_generator": {
-            "title": "Generator Nalepk"
-        }
-    },
     "scanner": {
         "invalid_url": "Neveljaven URL naslov v črtni kodi",
         "permission_denied": "Dovoljenje za kamero je zavrnjeno. Dovolite dostop do kamere v nastavitvah brskalnika",

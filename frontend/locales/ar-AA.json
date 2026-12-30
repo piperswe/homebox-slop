@@ -687,12 +687,6 @@
         "user_profile": "الملف الشخصي للمستخدم",
         "user_profile_sub": "ادعُ المستخدمين وأدر حسابك."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "تخطي التسميات الأولى",
-            "title": "مولّد التسميات"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "تم اكتشاف باركود المنتج",
         "barcode_fetch_data": "جلب بيانات المنتج",

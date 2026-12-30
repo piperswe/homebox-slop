@@ -653,12 +653,6 @@
         "user_profile": "Profiili",
         "user_profile_sub": "Kutsu käyttäjiä ja hallitse tiliäsi."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Ohita ensimmäiset tarrat",
-            "title": "Tarrojen luonti"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "Tuotteen viivakoodi tunnistettu",
         "barcode_fetch_data": "Hae tuotteen tiedot",

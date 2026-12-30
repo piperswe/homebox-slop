@@ -687,12 +687,6 @@
         "user_profile": "Profîla bikarhêner",
         "user_profile_sub": "Bikarhêneran vexwîne û hesabê xwe bi rê ve bibe."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Etîketên destpêkê derbas bike",
-            "title": "Çêkerê etîketan"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "barkoda hilberê hate dîtin",
         "barcode_fetch_data": "Daneyên hilberê bîne",

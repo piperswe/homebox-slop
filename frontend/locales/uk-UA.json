@@ -756,12 +756,6 @@
         "user_profile": "Профіль користувача",
         "user_profile_sub": "Запросіть користувачів і керуйте своїм обліковим записом."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Пропустити перші мітки",
-            "title": "Генератор міток"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "розпізнано штрих-код товару",
         "barcode_fetch_data": "Отримати дані про товар",

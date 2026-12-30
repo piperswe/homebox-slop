@@ -994,7 +994,6 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_one": "Télécharger le PDF, 1 page",
                 "action_download_png": "Télécharger le PNG",
                 "clear_selection": "Effacer la sélection",
                 "create_template": "Créer un modèle",
@@ -1008,8 +1007,7 @@
                 "output_format": "Format de sortie",
                 "output_options": "3. Options de sortie",
                 "page_size": "Taille de la page",
-                "select_all": "Tout sélectionner",
-                "sheet_count_one": "1 page"
+                "select_all": "Tout sélectionner"
             },
             "title": "Modèles d'étiquette"
         },
@@ -1097,9 +1095,7 @@
     "reports": {
         "label_generator": {
             "download_pdf": "Télécharger le PDF",
-            "print_pdf": "Imprimer",
-            "skip_first_labels": "Passer les premières étiquettes",
-            "title": "Générateur d'étiquettes"
+            "print_pdf": "Imprimer"
         }
     },
     "scanner": {

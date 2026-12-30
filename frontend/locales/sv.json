@@ -752,12 +752,6 @@
         "user_profile": "Användarprofil",
         "user_profile_sub": "Bjud in användare och hantera ditt konto."
     },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Hoppa över första etiketterna",
-            "title": "Etikett Generator"
-        }
-    },
     "scanner": {
         "barcode_detected_message": "produktstreckkod upptäckt",
         "barcode_fetch_data": "Hämta produktdata",

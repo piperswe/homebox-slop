@@ -1102,13 +1102,10 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_many": "Stiahnuť PDF, hárky: {count}",
-                "action_download_pdf_one": "Stiahnuť PDF, 1 hárok",
                 "action_download_png": "Stiahnuť PNG",
                 "action_print_browser": "Vytlačiť etikety ({count})",
                 "clear_selection": "Zrušiť výber",
                 "create_template": "Najprv vytvorte šablónu",
-                "description": "Vyberte šablónu a viacero položiek na hromadnú tlač etikiet.",
                 "deselect_all": "Zrušiť výber všetkého",
                 "direct_print_failed": "Etikety sa nepodarilo vytlačiť",
                 "direct_print_success": "Počet etikiet odoslaných do tlačiarne: {count}",
@@ -1138,19 +1135,14 @@
                 "select_all": "Vybrať všetko",
                 "select_items": "2. Vyberte položky",
                 "select_items_description": "Vyhľadajte a vyberte položky, pre ktoré chcete vytlačiť etikety.",
-                "select_template": "1. Vyberte šablónu",
                 "select_template_description": "Zvoľte šablónu etikety, ktorá sa použije na tlač.",
                 "selected_count": "Vybrané: {count}",
                 "send_to_printer": "Odoslať do tlačiarne ({count})",
-                "sheet_count_many": "Hárky: {count}",
-                "sheet_count_one": "1 hárok",
                 "sheet_preview": "Prvý hárok · {per} na hárok · hárky: {sheets}",
                 "sheets_need_pdf": "hárky vyžadujú PDF",
                 "show_cut_guides": "Zobraziť pomocné čiary na strihanie (pri predrezaných hárkoch vypnite)",
                 "single_image": "Jeden obrázok",
-                "skip_first": "Preskočiť prvé",
-                "summary": "Etikety: {labels} z vybraných {count} · {template}",
-                "title": "Hromadná tlač etikiet"
+                "summary": "Etikety: {labels} z vybraných {count} · {template}"
             },
             "empty_hint": "Šablóna je návrh etikety: text, dátové polia a čiarové kódy rozložené na etikete danej veľkosti. Položky a miesta sa tlačia podľa nej.",
             "import_json": "Importovať JSON",
@@ -1300,9 +1292,7 @@
             "print_tip": "Pri tlači nastavte mierku na 100 % a okraje na žiadne a najprv vytlačte testovaciu stranu.",
             "range_hint": "Preskočenie ponechá na začiatku daný počet pozícií etikiet prázdnych – na opätovné použitie čiastočne použitého hárku.",
             "range_title": "ID aktív",
-            "sheet_capacity": "Hárok tejto šablóny pojme etikety: {count}.",
-            "skip_first_labels": "Preskočiť prvé etikety",
-            "title": "Generátor štítkov"
+            "sheet_capacity": "Hárok tejto šablóny pojme etikety: {count}."
         }
     },
     "scanner": {
