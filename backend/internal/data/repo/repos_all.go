@@ -63,7 +63,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		LabelTemplates:      &LabelTemplatesRepository{db, bus},
 		Value:               &ValueRepository{db},
 		Garage:              &GarageRepository{db},
-		Enrich:              NewEnrichRepository(db),
+		Enrich:              NewEnrichRepository(db, bus),
 		ItemHistory:         &ItemHistoryRepository{db},
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichreservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichstagerow"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
@@ -20,6 +21,7 @@ import (
 // EnrichBatchMaxItems limits a distinct selection. Batch and run states are stored as strings.
 const (
 	EnrichBatchMaxItems = 5000
+	enrichWorkload      = "workload"
 	batchRunning        = "running"
 	batchCancelled      = "cancelled"
 	batchFinished       = "finished"
@@ -132,11 +134,11 @@ func (r *EnrichRepository) CreateBatch(ctx context.Context, gid uuid.UUID, who E
 			who.CredentialKind = "session"
 		}
 		who.CredentialID = nil
-	case "api_key", "workload":
+	case "api_key", enrichWorkload:
 		if who.CredentialID == nil || *who.CredentialID == uuid.Nil {
 			return EnrichBatch{}, enrichInvalid("credential ID required")
 		}
-		if who.CredentialKind == "workload" {
+		if who.CredentialKind == enrichWorkload {
 			who.IdentifierAccess = false
 		}
 	default:
@@ -215,7 +217,7 @@ func (r *EnrichRepository) createRun(ctx context.Context, tx *ent.Tx, b *ent.Enr
 	return nil
 }
 
-// Batch counts are derived from the frozen rows, including removed items.
+// Batch reports counts derived from the frozen rows, including removed items.
 func (r *EnrichRepository) Batch(ctx context.Context, gid, id uuid.UUID) (EnrichBatch, error) {
 	b, err := r.db.EnrichBatch.Query().Where(enrichbatch.GroupID(gid), enrichbatch.ID(id)).Only(ctx)
 	if err != nil {
@@ -223,8 +225,25 @@ func (r *EnrichRepository) Batch(ctx context.Context, gid, id uuid.UUID) (Enrich
 	}
 	return r.batchView(ctx, b)
 }
+
 func (r *EnrichRepository) batchView(ctx context.Context, b *ent.EnrichBatch) (EnrichBatch, error) {
-	out := EnrichBatch{ID: b.ID, GroupID: b.GroupID, CreatedBy: b.InitiatorUserID, Initiator: EnrichInitiator{UserID: b.InitiatorUserID, CredentialKind: b.CredentialKind, CredentialID: b.CredentialID, CableAccess: b.CableAccess, IdentifierAccess: b.IdentifierAccess}, State: b.State, PauseReason: b.PauseReason, Explicit: b.Explicit, DryRun: b.DryRun, Silent: b.Silent, Force: b.Force, Total: b.Total, Counts: map[string]int{}, CreatedAt: b.CreatedAt, FinishedAt: b.FinishedAt, NotifiedAt: b.NotifiedAt}
+	out := EnrichBatch{
+		ID:          b.ID,
+		GroupID:     b.GroupID,
+		CreatedBy:   b.InitiatorUserID,
+		Initiator:   EnrichInitiator{UserID: b.InitiatorUserID, CredentialKind: b.CredentialKind, CredentialID: b.CredentialID, CableAccess: b.CableAccess, IdentifierAccess: b.IdentifierAccess},
+		State:       b.State,
+		PauseReason: b.PauseReason,
+		Explicit:    b.Explicit,
+		DryRun:      b.DryRun,
+		Silent:      b.Silent,
+		Force:       b.Force,
+		Total:       b.Total,
+		Counts:      map[string]int{},
+		CreatedAt:   b.CreatedAt,
+		FinishedAt:  b.FinishedAt,
+		NotifiedAt:  b.NotifiedAt,
+	}
 	if err := json.Unmarshal([]byte(b.Stages), &out.Stages); err != nil {
 		return out, err
 	}
@@ -244,7 +263,8 @@ func (r *EnrichRepository) batchView(ctx context.Context, b *ent.EnrichBatch) (E
 		}
 		out.Counts[row.State]++
 	}
-	return out, nil
+	out.CostMicros, out.UnknownCosts, err = r.settledCost(ctx, out.GroupID, enrichreservation.BatchID(b.ID))
+	return out, err
 }
 
 // Batches lists a collection's batches newest first.
@@ -269,8 +289,25 @@ func (r *EnrichRepository) Batches(ctx context.Context, gid uuid.UUID, page, siz
 	}
 	return out, nil
 }
+
 func (r *EnrichRepository) runView(ctx context.Context, row *ent.EnrichRun) (EnrichRun, error) {
-	out := EnrichRun{ID: row.ID, BatchID: row.BatchID, GroupID: row.GroupID, EntityID: row.EntityID, EntityName: row.EntityName, State: row.State, SkipReason: row.SkipReason, Identity: json.RawMessage(row.Identity), Outcome: json.RawMessage(row.Outcome), Observations: row.Observations, RequeuePending: row.RequeuePending, Position: row.Position, CreatedAt: row.CreatedAt, StartedAt: row.StartedAt, FinishedAt: row.FinishedAt}
+	out := EnrichRun{
+		ID:             row.ID,
+		BatchID:        row.BatchID,
+		GroupID:        row.GroupID,
+		EntityID:       row.EntityID,
+		EntityName:     row.EntityName,
+		State:          row.State,
+		SkipReason:     row.SkipReason,
+		Identity:       json.RawMessage(row.Identity),
+		Outcome:        json.RawMessage(row.Outcome),
+		Observations:   row.Observations,
+		RequeuePending: row.RequeuePending,
+		Position:       row.Position,
+		CreatedAt:      row.CreatedAt,
+		StartedAt:      row.StartedAt,
+		FinishedAt:     row.FinishedAt,
+	}
 	if row.EntityID == nil {
 		out.State = runRemoved
 	}
@@ -279,10 +316,22 @@ func (r *EnrichRepository) runView(ctx context.Context, row *ent.EnrichRun) (Enr
 		return out, err
 	}
 	for _, s := range stages {
-		out.Stages = append(out.Stages, EnrichStageRow{Stage: s.Stage, State: s.State, Reason: s.Reason, Level: s.Level, Fingerprint: s.Fingerprint, Attempts: s.Attempts, Applied: s.Applied, Decision: json.RawMessage(s.Decision), Result: json.RawMessage(s.Result)})
+		out.Stages = append(out.Stages, EnrichStageRow{
+			Stage:       s.Stage,
+			State:       s.State,
+			Reason:      s.Reason,
+			Level:       s.Level,
+			Fingerprint: s.Fingerprint,
+			Attempts:    s.Attempts,
+			Applied:     s.Applied,
+			Decision:    json.RawMessage(s.Decision),
+			Result:      json.RawMessage(s.Result),
+		})
 	}
-	return out, nil
+	out.CostMicros, out.UnknownCosts, err = r.settledCost(ctx, out.GroupID, enrichreservation.RunID(row.ID))
+	return out, err
 }
+
 func stageRows(ctx context.Context, db *ent.Client, gid, id uuid.UUID) ([]*ent.EnrichStageRow, error) {
 	rows, err := db.EnrichStageRow.Query().Where(enrichstagerow.GroupID(gid), enrichstagerow.RunID(id)).All(ctx)
 	if err != nil {
@@ -317,6 +366,7 @@ func (r *EnrichRepository) Runs(ctx context.Context, gid, batchID uuid.UUID, pag
 func (r *EnrichRepository) ItemRuns(ctx context.Context, gid, id uuid.UUID, page, size int) (PaginationResult[EnrichRun], error) {
 	return r.runPage(ctx, r.db.EnrichRun.Query().Where(enrichrun.GroupID(gid), enrichrun.EntityID(id)).Order(ent.Desc(enrichrun.FieldCreatedAt, enrichrun.FieldID)), page, size)
 }
+
 func (r *EnrichRepository) runPage(ctx context.Context, q *ent.EnrichRunQuery, page, size int) (PaginationResult[EnrichRun], error) {
 	out := PaginationResult[EnrichRun]{Page: page, PageSize: size}
 	total, err := q.Clone().Count(ctx)
@@ -390,7 +440,11 @@ func (r *EnrichRepository) SetBatchState(ctx context.Context, gid, id uuid.UUID,
 	if to != batchPaused && to != batchRunning {
 		return enrichInvalid("invalid batch transition")
 	}
-	n, err := r.db.EnrichBatch.Update().Where(enrichbatch.GroupID(gid), enrichbatch.ID(id), enrichbatch.StateIn(batchPaused, batchRunning)).SetState(to).SetPauseReason(reason).Save(ctx)
+	n, err := r.db.EnrichBatch.Update().
+		Where(enrichbatch.GroupID(gid), enrichbatch.ID(id), enrichbatch.StateIn(batchPaused, batchRunning)).
+		SetState(to).
+		SetPauseReason(reason).
+		Save(ctx)
 	if err == nil && n == 0 {
 		return enrichInvalid("batch is not active")
 	}

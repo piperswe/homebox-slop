@@ -2185,6 +2185,14 @@ func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id u
 
 func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollectionParts bool, filters ...predicate.Entity) (int, error) {
 	filters = append(filters, entity.HasGroupWith(group.ID(gid)))
+	ids, err := tx.Entity.Query().Where(filters...).IDs(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if err := (&EnrichRepository{db: tx.Client()}).scrubDeletedTx(ctx, tx, gid, ids); err != nil {
+		return 0, err
+	}
+
 	if _, err := tx.GarageEnergyEvent.Delete().Where(garageenergyevent.HasEntityWith(filters...)).Exec(ctx); err != nil {
 		return 0, err
 	}
