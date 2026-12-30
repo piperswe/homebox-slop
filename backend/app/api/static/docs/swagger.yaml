@@ -7050,6 +7050,10 @@ definitions:
         additionalProperties:
           $ref: '#/definitions/repo.EnrichSourceConfig'
         type: object
+      trustedDomains:
+        items:
+          type: string
+        type: array
       version:
         description: Version is the token a save must send back. 0 means never saved.
         type: integer
@@ -16088,6 +16092,20 @@ paths:
       security:
       - Bearer: []
       summary: List batch runs
+      tags:
+      - Enrichment
+  /v1/enrichment/cache:
+    delete:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Number of entries removed
+          schema:
+            type: integer
+      security:
+      - Bearer: []
+      summary: Clear the collection's product research cache (owners only)
       tags:
       - Enrichment
   /v1/enrichment/estimate:

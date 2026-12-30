@@ -298,7 +298,8 @@ func (s *EnrichService) SaveSettings(ctx context.Context, c EnrichCaller, expect
 	return s.repos.Enrich.SaveSettings(ctx, c.GroupID, expected, in)
 }
 
-// SetSourceSecret seals a source token for this collection and source only.
+// SetSourceSecret stores a source token for this collection and source only,
+// sealed when the instance has a sealing key.
 func (s *EnrichService) SetSourceSecret(ctx context.Context, c EnrichCaller, name, value string) error {
 	if err := s.owner(ctx, c); err != nil {
 		return err
@@ -306,10 +307,7 @@ func (s *EnrichService) SetSourceSecret(ctx context.Context, c EnrichCaller, nam
 	if !sourceCatalog()[name] || strings.TrimSpace(value) == "" {
 		return repo.ErrEnrichInvalid
 	}
-	if s.rt == nil {
-		return ai.ErrKey
-	}
-	data, err := s.rt.Seal([]byte(c.GroupID.String()+"/"+name), []byte(value))
+	data, err := s.rt.Protect([]byte(c.GroupID.String()+"/"+name), []byte(value))
 	if err != nil {
 		return err
 	}
@@ -325,4 +323,12 @@ func (s *EnrichService) DeleteSourceSecret(ctx context.Context, c EnrichCaller, 
 		return repo.ErrEnrichInvalid
 	}
 	return s.repos.Enrich.DeleteSecret(ctx, c.GroupID, name)
+}
+
+// ClearProductCache removes reusable research for the owner's collection.
+func (s *EnrichService) ClearProductCache(ctx context.Context, c EnrichCaller) (int, error) {
+	if err := s.owner(ctx, c); err != nil {
+		return 0, err
+	}
+	return s.repos.Enrich.ClearProductCache(ctx, c.GroupID)
 }

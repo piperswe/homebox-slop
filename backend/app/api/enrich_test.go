@@ -122,7 +122,9 @@ func TestEnrichSecrets(t *testing.T) {
 	call(member, "GET", "sources", nil, 403)
 	call(o.token, "PUT", path, map[string]string{"unexpectedSecret": marker}, 400)
 	call(member, "PUT", "settings", repo.DefaultEnrichSettings(), 403)
-	require.Contains(t, call(o.token, "PUT", path, body, 422), "HBOX_AI_SEAL_KEY")
+	// No sealing key is needed, as for connection credentials.
+	call(o.token, "PUT", path, body, 204)
+	require.Contains(t, call(o.token, "GET", "settings", nil, 200), `"secretsSet":["exa"]`)
 	cfg := &config.Config{}
 	cfg.AI.SealKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
 	o.a.services.Enrich = services.NewEnrichService(o.a.repos, ai.Open(nil, cfg, nil, nil), cfg.Barcode, nil)

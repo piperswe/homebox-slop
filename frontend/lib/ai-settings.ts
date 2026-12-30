@@ -17,6 +17,10 @@ export type Exists = (key: string) => boolean;
 // Dotted feature IDs share a prefix with the enrichment default.
 export const featureKey = (id: string) => id.replaceAll(".", "_");
 
+// Stage assignments stay separate, but all use the same profile test.
+export const evidenceFeature = (id: string) => (id.startsWith("enrich.") ? "enrich" : id);
+export const testFeatureKey = (id: string) => (evidenceFeature(id) === "enrich" ? "enrich_test" : featureKey(id));
+
 export const aiTabs = ["overview", "connections", "profiles", "assignments", "usage", "jobs"] as const;
 export type AiTab = (typeof aiTabs)[number];
 

@@ -164,3 +164,25 @@ func TestEnrichSettings_SecretsAreNamesOnly(t *testing.T) {
 	assert.NotContains(t, res.Body.String(), "sealed")
 	assert.NotContains(t, res.Body.String(), "operator-discogs-token")
 }
+
+func TestEnrichCache_OwnerOnly(t *testing.T) {
+	const path = "/api/v1/enrichment/cache"
+	o := newContactOwner(t)
+	f := connectorFixture{owner: o}
+	_, member := o.member("cache-member@example.test")
+	key, err := o.a.services.User.CreateAPIKey(t.Context(), o.uid, repo.APIKeyCreate{Name: "Cache access"})
+	require.NoError(t, err)
+	for _, token := range []string{member, key.Token} {
+		require.Equal(t, http.StatusForbidden, f.request(http.MethodDelete, path, token, o.gid.String(), nil).Code)
+	}
+	req := httptest.NewRequest(http.MethodDelete, path, nil)
+	req.Header.Set("Authorization", "Bearer "+o.token)
+	req.Header.Set("X-Tenant", o.gid.String())
+	req.Header.Set("Origin", "https://unrelated.invalid")
+	denied := httptest.NewRecorder()
+	o.r.ServeHTTP(denied, req)
+	require.Equal(t, http.StatusForbidden, denied.Code)
+	res := f.request(http.MethodDelete, path, o.token, o.gid.String(), nil)
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+	require.JSONEq(t, "0", res.Body.String())
+}

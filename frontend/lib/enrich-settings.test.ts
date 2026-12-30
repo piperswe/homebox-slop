@@ -20,6 +20,7 @@ async function fixture() {
     maxFileBytes: 200,
     maxItemBytes: 500,
     approvedArchives: [],
+    trustedDomains: [],
     revaluationDays: 365,
     warrantyLeadDays: 30,
   };
@@ -31,12 +32,14 @@ async function fixture() {
       return { data: { ...data } };
     }),
     setSecret: vi.fn().mockResolvedValue({ status: 204 }),
+    clearCache: vi.fn().mockResolvedValue({ data: 0 }),
     deleteSecret: vi.fn().mockResolvedValue({ status: 204 }),
   };
   const controller = new AbortController();
-  const editor = settingsEditor(api, "tenant", controller.signal, vi.fn());
+  const forbidden = vi.fn();
+  const editor = settingsEditor(api, "tenant", controller.signal, forbidden);
   await editor.load();
-  return { ...editor, api, data, controller };
+  return { ...editor, api, data, controller, forbidden };
 }
 
 describe("enrichment settings", () => {
@@ -91,6 +94,7 @@ describe("enrichment settings", () => {
     ['source "exa" is enabled without its key', "exa", "missing_key"],
     ["parallelism must be between 1 and 8", "parallelism", "invalid_parallelism"],
     ["an approved archive must be a lower-case host name", "approvedArchives", "invalid_approvedArchives"],
+    ["trusted domain must be a lower-case host name", "trustedDomains", "invalid_trustedDomains"],
     ["at most 100 retired fields", "retiredFields", "invalid_retiredFields"],
   ])("places %s beside its field", async (error, field, reason) => {
     const { state, api, save } = await fixture();
@@ -108,10 +112,87 @@ describe("enrichment settings", () => {
     toggle("kagi", true);
     expect(state.draft?.searchBackend).toBe("kagi");
     expect(state.draft?.sources.nhtsa?.stages).toEqual(["identify"]);
-    expect(state.draft?.sources.kagi?.stages).toEqual(["identify", "record"]);
+    expect(state.draft?.sources.kagi?.stages).toEqual(["identify", "record", "documents", "drivers"]);
     state.draft!.sources.kagi!.stages = ["record"];
     toggle("kagi", false);
     toggle("kagi", true);
     expect(state.draft?.sources.kagi?.stages).toEqual(["record"]);
+  });
+  it.each([
+    ...["exa", "kagi", "fetch", "browser_run"].map(name => ({
+      name,
+      expected: ["identify", "record", "documents", "drivers"],
+    })),
+    ...["download", "wayback"].map(name => ({ name, expected: ["documents", "drivers"] })),
+    ...["icecat", "nhtsa", "upcitemdb", "barcodespider", "openfacts", "discogs"].map(name => ({
+      name,
+      expected: ["identify"],
+    })),
+  ])("enables every supported stage for $name", async ({ name, expected }) => {
+    const { state, toggle } = await fixture();
+    toggle(name, true);
+    expect(state.draft!.sources[name]!.stages).toEqual(expected);
+  });
+  it("keeps existing page permissions until the owner changes them", async () => {
+    const { data, load, state, setStage, save } = await fixture();
+    data.sources.fetch = { enabled: true, options: {}, stages: ["identify", "record"] };
+    await load();
+    expect(state.draft!.sources.fetch!.stages).toEqual(["identify", "record"]);
+    setStage("fetch", "documents", true);
+    setStage("fetch", "record", false);
+    await save();
+    expect(data.sources.fetch!.stages).toEqual(["identify", "documents"]);
+  });
+  it("trims trusted sites and ignores blank lines", async () => {
+    const { state, save, data } = await fixture();
+    state.draft!.trustedDomains = [" example.com ", "", "files.example.org"];
+    await save();
+    expect(data.trustedDomains).toEqual(["example.com", "files.example.org"]);
+  });
+  it.each([
+    "https://example.com",
+    "example.com/path",
+    "example.com:80",
+    "EXAMPLE.com",
+    "127.0.0.1",
+    "a..com",
+    "*.example.com",
+    "-bad.com",
+    "a".repeat(64) + ".com",
+  ])("rejects %s as a trusted site", async site => {
+    const { state, save, api } = await fixture();
+    state.draft!.trustedDomains = [site];
+    await save();
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ field: "trustedDomains", reason: "invalid_trustedDomains" });
+  });
+  it("accepts up to 50 trusted sites", async () => {
+    const { state, save, api } = await fixture();
+    state.draft!.trustedDomains = Array.from({ length: 50 }, (_, i) => i + ".example.org");
+    await save();
+    state.draft!.trustedDomains.push("extra.example.org");
+    await save();
+    expect(api.saveSettings).toHaveBeenCalledTimes(1);
+    expect(state.field).toBe("trustedDomains");
+  });
+  it.each([0, 3])("reports %i removed cache entries without saving edits", async count => {
+    const { state, clearCache, api, controller, dirty } = await fixture();
+    state.draft!.conventions = "pending";
+    api.clearCache.mockResolvedValueOnce({ data: count });
+    await clearCache();
+    expect(api.clearCache).toHaveBeenCalledWith("tenant", controller.signal);
+    expect(state.removed).toBe(count);
+    expect(dirty.value).toBe(true);
+    expect(api.saveSettings).not.toHaveBeenCalled();
+  });
+  it("clears stale counts on failure and leaves on lost ownership", async () => {
+    const { state, clearCache, api, forbidden } = await fixture();
+    await clearCache();
+    api.clearCache.mockResolvedValueOnce({ error: true, status: 500 });
+    await clearCache();
+    expect(state).toMatchObject({ field: "cache", reason: "failed", removed: undefined });
+    api.clearCache.mockResolvedValueOnce({ error: true, status: 403 });
+    await clearCache();
+    expect(forbidden).toHaveBeenCalledOnce();
   });
 });

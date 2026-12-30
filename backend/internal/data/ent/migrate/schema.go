@@ -1892,6 +1892,42 @@ var (
 			},
 		},
 	}
+	// EnrichProductCacheColumns holds the columns for the "enrich_product_cache" table.
+	EnrichProductCacheColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "identity_key", Type: field.TypeString, Size: 64},
+		{Name: "stage", Type: field.TypeString, Size: 16},
+		{Name: "body", Type: field.TypeString, Size: 2147483647},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// EnrichProductCacheTable holds the schema information for the "enrich_product_cache" table.
+	EnrichProductCacheTable = &schema.Table{
+		Name:       "enrich_product_cache",
+		Columns:    EnrichProductCacheColumns,
+		PrimaryKey: []*schema.Column{EnrichProductCacheColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_product_cache_group",
+				Columns:    []*schema.Column{EnrichProductCacheColumns[6]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_product_cache_identity_stage",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichProductCacheColumns[6], EnrichProductCacheColumns[3], EnrichProductCacheColumns[4]},
+			},
+			{
+				Name:    "enrich_product_cache_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichProductCacheColumns[2]},
+			},
+		},
+	}
 	// EnrichQuestionsColumns holds the columns for the "enrich_questions" table.
 	EnrichQuestionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6744,6 +6780,7 @@ var (
 		EnrichBatchesTable,
 		EnrichMemoryTable,
 		EnrichNotificationsTable,
+		EnrichProductCacheTable,
 		EnrichQuestionsTable,
 		EnrichReservationsTable,
 		EnrichRunsTable,
@@ -6953,6 +6990,10 @@ func init() {
 	EnrichNotificationsTable.ForeignKeys[1].RefTable = EnrichBatchesTable
 	EnrichNotificationsTable.Annotation = &entsql.Annotation{
 		Table: "enrich_notifications",
+	}
+	EnrichProductCacheTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichProductCacheTable.Annotation = &entsql.Annotation{
+		Table: "enrich_product_cache",
 	}
 	EnrichQuestionsTable.ForeignKeys[0].RefTable = GroupsTable
 	EnrichQuestionsTable.ForeignKeys[1].RefTable = EnrichRunsTable

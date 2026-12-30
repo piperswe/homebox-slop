@@ -3838,6 +3838,7 @@ export interface EnrichSettings {
    */
   secretsSet: string[];
   sources: Record<string, EnrichSourceConfig>;
+  trustedDomains: string[];
   /** Version is the token a save must send back. 0 means never saved. */
   version: number;
   warrantyLeadDays: number;

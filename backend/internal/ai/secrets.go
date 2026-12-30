@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"bytes"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -94,4 +95,32 @@ func (rt *Runtime) Unseal(aad, sealed []byte) ([]byte, error) {
 		return nil, ErrKey
 	}
 	return plaintext, nil
+}
+
+// plainPrefix marks a value stored without the sealing key, as connection
+// credentials are.
+const plainPrefix = "plain:v1:"
+
+// Protect seals with the instance key when one is configured. Without a key it
+// stores the value as it is, so a source credential needs no more setup than a
+// connection credential does.
+func (rt *Runtime) Protect(aad, plaintext []byte) ([]byte, error) {
+	if rt != nil {
+		sealed, err := rt.Seal(aad, plaintext)
+		if !errors.Is(err, ErrKey) {
+			return sealed, err
+		}
+	}
+	return append([]byte(plainPrefix), plaintext...), nil
+}
+
+// Reveal opens a value Protect stored, whichever form it took.
+func (rt *Runtime) Reveal(aad, stored []byte) ([]byte, error) {
+	if plain, ok := bytes.CutPrefix(stored, []byte(plainPrefix)); ok {
+		return bytes.Clone(plain), nil
+	}
+	if rt == nil {
+		return nil, ErrKey
+	}
+	return rt.Unseal(aad, stored)
 }

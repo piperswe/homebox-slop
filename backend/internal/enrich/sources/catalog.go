@@ -30,22 +30,26 @@ type SourceInfo struct {
 
 // Free and PerCall are the supported source pricing models.
 const (
-	Free    = "free"
-	PerCall = "per_call"
+	barcodeData = "Product barcode"
+	Free        = "free"
+	PerCall     = "per_call"
 )
 
 // Catalog returns independently editable metadata without credentials.
 func Catalog() []SourceInfo {
 	return []SourceInfo{
+		{"download", []string{"File URL"}, false, Free, 0, 1},
+		{"wayback", []string{"Page URL"}, false, Free, 0, 1},
+		{"icecat", []string{barcodeData}, true, Free, 0, 1},
 		{"fetch", []string{"Page URL"}, false, Free, 0, 1},
 		{"exa", []string{"Search query"}, true, PerCall, 7000, 1},
 		{"kagi", []string{"Search query"}, true, PerCall, 12000, 1},
 		{"browser_run", []string{"Page URL"}, true, PerCall, 0, 1},
 		{"nhtsa", []string{"Vehicle identification number"}, false, Free, 0, 1},
-		{"upcitemdb", []string{"Product barcode"}, false, Free, 0, 1},
-		{"openfacts", []string{"Product barcode"}, false, Free, 0, 1},
-		{"barcodespider", []string{"Product barcode"}, true, PerCall, 0, 1},
-		{"discogs", []string{"Product barcode", "Release ID"}, true, PerCall, 0, 1},
+		{"upcitemdb", []string{barcodeData}, false, Free, 0, 1},
+		{"openfacts", []string{barcodeData}, false, Free, 0, 1},
+		{"barcodespider", []string{barcodeData}, true, PerCall, 0, 1},
+		{"discogs", []string{barcodeData, "Release ID"}, true, PerCall, 0, 1},
 	}
 }
 

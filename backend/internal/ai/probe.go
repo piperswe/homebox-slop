@@ -94,17 +94,26 @@ func (m *meter) outcome(r wireResult) {
 	}
 }
 
+// The enrichment default probes the union of stage capabilities. Keep the
+// actual stage on runtime bindings for destination and data policy checks.
+func evidenceFeature(feature string) string {
+	if enrichFeature(feature) {
+		return FeatureEnrichDefault
+	}
+	return feature
+}
+
 func (b Binding) evidenceID() string {
 	p := b.profile
 	p.Name, p.Daily, p.ReviewSelected = p.ID, 0, false
-	return digest([]any{b.scope.Group, b.feature, p, b.connection.CredentialVersion, b.target.destination(), b.target.Version})
+	return digest([]any{b.scope.Group, evidenceFeature(b.feature), p, b.connection.CredentialVersion, b.target.destination(), b.target.Version})
 }
 
 func (b Binding) evidence(ctx context.Context, q reader) (Evidence, error) {
 	var raw string
 	err := q.QueryRowContext(ctx, "SELECT evidence FROM ai_probes WHERE group_id=$1 AND profile_id=$2 AND scope=$3", b.scope.Group, b.profile.ID, b.evidenceID()).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Evidence{Profile: b.profile.ID, Feature: b.feature, Status: "unknown"}, nil
+		return Evidence{Profile: b.profile.ID, Feature: evidenceFeature(b.feature), Status: "unknown"}, nil
 	}
 	if err != nil {
 		return Evidence{}, err
@@ -142,6 +151,7 @@ func (rt *Runtime) binding(scope Scope, s Settings, rev int64, feature, id strin
 
 // Probe tests only fixed synthetic data. No draft fields are used as examples.
 func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, feature, id string, consent bool) (Evidence, error) {
+	feature = evidenceFeature(feature)
 	if scope.Actor == [16]byte{} {
 		return Evidence{}, ErrPolicy
 	}
@@ -203,6 +213,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 
 // Compare performs the same metered probes without changing assignments.
 func (rt *Runtime) Compare(ctx context.Context, scope Scope, version int64, feature string, ids []string, consent bool) ([]Evidence, error) {
+	feature = evidenceFeature(feature)
 	if len(ids) < 2 || len(ids) > 5 {
 		return nil, problem(ErrInvalid, "compare.count", "")
 	}
@@ -381,7 +392,7 @@ func (rt *Runtime) EvidenceFor(ctx context.Context, scope Scope, draft Settings)
 	out := []Evidence{}
 	for _, profile := range draft.Profiles {
 		for _, req := range Requirements() {
-			if !slices.Contains(req.Operations, profile.Operation) {
+			if enrichStage(req.Feature) || !slices.Contains(req.Operations, profile.Operation) {
 				continue
 			}
 			b, err := rt.binding(scope, draft, 0, req.Feature, profile.ID)
@@ -469,6 +480,7 @@ var ErrConnectionTimeout = fmt.Errorf("enrichment needs a connection timeout of 
 // request can run up to the timeout of its connection, including retries.
 // It contacts no provider and refuses a test that cannot fit ProbeLimit.
 func (rt *Runtime) ProbeBudget(ctx context.Context, scope Scope, version int64, feature string, ids []string) (time.Duration, error) {
+	feature = evidenceFeature(feature)
 	st, err := rt.state(ctx, rt.db, scope.Group)
 	if err != nil {
 		return 0, err

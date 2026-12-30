@@ -22,6 +22,7 @@ func TestEnrichArchiveExclusion(t *testing.T) {
 			ctx, _ := usageFixture(t, f)
 			db := f.client.Sql()
 			for _, query := range []string{
+				`INSERT INTO enrich_product_cache(id,created_at,updated_at,group_id,identity_key,stage,body) VALUES($2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,$1,'enrich-private-key','documents','{}')`,
 				`INSERT INTO enrich_settings(id,created_at,updated_at,group_id,body) VALUES($2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,$1,'{"conventions":"enrich-private-conventions"}')`,
 				`INSERT INTO enrich_secrets(id,created_at,updated_at,group_id,name,sealed) VALUES($2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,$1,'enrich-private-name',$3)`,
 			} {
@@ -50,7 +51,7 @@ func TestEnrichArchiveExclusion(t *testing.T) {
 			job := importReminderFixture(t, f, dst, archive)
 			require.Equal(t, "completed", job.Status, job.Error)
 			var count int
-			for _, table := range []string{"enrich_settings", "enrich_secrets"} {
+			for _, table := range []string{"enrich_settings", "enrich_secrets", "enrich_product_cache"} {
 				require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM "+table+" WHERE group_id=$1", dst.GID).Scan(&count))
 				require.Zero(t, count, table)
 				require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM "+table+" WHERE group_id=$1", ctx.GID).Scan(&count))

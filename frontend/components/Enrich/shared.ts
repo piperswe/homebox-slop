@@ -1,5 +1,5 @@
 import type { TResponse } from "~/lib/requests";
-import type { EnrichRun } from "~/lib/api/types/data-contracts";
+import type { EnrichRun, EnrichStageRow } from "~/lib/api/types/data-contracts";
 
 export function read<T>(reply: TResponse<T>): T {
   if (reply.error || reply.fromCache) throw new Error((reply.data as { code?: string } | null)?.code ?? "failed");
@@ -17,7 +17,7 @@ export function problem(e: unknown) {
   );
 }
 export function outcome(run: EnrichRun) {
-  return run.Outcome as { agreed?: number; different?: number; applied: number; files: number } | null;
+  return run.Outcome as { agreed?: number; different?: number; applied: number; files: number; links: number } | null;
 }
 export async function isOwner(api: ReturnType<typeof useUserApi>, id: string, user?: string) {
   const members = await api.group.getMembers(id);
@@ -36,4 +36,31 @@ export function progressed(before: Progress, after: Progress) {
   if (!before || !after || before.ID !== after.ID) return false;
   const shape = (run: NonNullable<Progress>) => [run.State, ...(run.Stages ?? []).map(row => row.State)].join();
   return shape(before) !== shape(after);
+}
+
+type FileDecision = {
+  files?: { link: boolean; skipped?: string; title?: string; url?: string; blocker?: string }[] | null;
+  platforms?: { platform: string; architecture: string; version?: string; status: string }[] | null;
+};
+
+export function stageFiles({
+  Stage,
+  Decision,
+  Reason,
+}: Pick<EnrichStageRow, "Stage" | "Decision"> & { Reason?: string }) {
+  if (
+    !Decision ||
+    Reason === "not_selected" ||
+    Reason === "stage_off" ||
+    (Stage !== "documents" && Stage !== "drivers")
+  )
+    return;
+  const decision = Decision as FileDecision;
+  const additions = (decision.files ?? []).filter(file => !file.skipped);
+  const links = additions.filter(file => file.link);
+  return {
+    counts: { files: additions.length - links.length, links: links.length },
+    links,
+    platforms: Stage === "drivers" ? (decision.platforms ?? []) : [],
+  };
 }

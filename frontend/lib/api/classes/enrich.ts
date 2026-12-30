@@ -127,6 +127,10 @@ export class EnrichAPI extends BaseAPI {
     return this.http.delete<void>(request(tenant, route(`/enrichment/secrets/${encodeURIComponent(name)}`), signal));
   }
 
+  clearCache(tenant: string, signal?: AbortSignal) {
+    return this.http.delete<number>(request(tenant, route("/enrichment/cache"), signal));
+  }
+
   settings(tenant: string, signal?: AbortSignal) {
     return this.http.get<EnrichSettings>(request(tenant, route("/enrichment/settings"), signal));
   }

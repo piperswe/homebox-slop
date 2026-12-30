@@ -144,6 +144,10 @@ func (_m *EnrichNotification) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *EnrichProductCache) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *EnrichQuestion) GetID() uuid.UUID {
 	return _m.ID
 }

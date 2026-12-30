@@ -11,6 +11,8 @@ import (
 func RegisterAll() {
 	enrich.Register(identify())
 	enrich.Register(record())
+	enrich.Register(documents())
+	enrich.Register(drivers())
 	enrich.Register(verify())
 }
 

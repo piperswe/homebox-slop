@@ -47,6 +47,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichmemory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichnotification"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichproductcache"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichquestion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichreservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
@@ -237,6 +238,7 @@ func checkColumn(t, c string) error {
 			enrichbatch.Table:                 enrichbatch.ValidColumn,
 			enrichmemory.Table:                enrichmemory.ValidColumn,
 			enrichnotification.Table:          enrichnotification.ValidColumn,
+			enrichproductcache.Table:          enrichproductcache.ValidColumn,
 			enrichquestion.Table:              enrichquestion.ValidColumn,
 			enrichreservation.Table:           enrichreservation.ValidColumn,
 			enrichrun.Table:                   enrichrun.ValidColumn,

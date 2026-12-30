@@ -38,6 +38,8 @@ const (
 
 // Definition binds a stage implementation to its fixed graph position.
 type Definition struct {
+	Settle func(*RunContext, Result, *FilePlan)
+	Files  func([]repo.EnrichAttachment, repo.EnrichSettings) json.RawMessage
 	// Identify owns the private observation format and its memory skip rule.
 	Restore func(*RunContext, []byte) error
 	Skip    func(repo.EnrichMemory, Inputs, string, bool) bool

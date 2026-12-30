@@ -1046,6 +1046,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/validate.ErrorResponse"
+  /v1/enrichment/cache:
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Enrichment
+      summary: Clear the collection's product research cache (owners only)
+      responses:
+        "200":
+          description: Number of entries removed
+          content:
+            application/json:
+              schema:
+                type: integer
   /v1/enrichment/estimate:
     post:
       security:
@@ -18571,6 +18585,10 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/repo.EnrichSourceConfig"
+        trustedDomains:
+          type: array
+          items:
+            type: string
         version:
           description: Version is the token a save must send back. 0 means never saved.
           type: integer

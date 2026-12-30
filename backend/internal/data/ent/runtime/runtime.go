@@ -40,6 +40,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichmemory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichnotification"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichproductcache"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichquestion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichreservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
@@ -1318,6 +1319,33 @@ func init() {
 	enrichnotificationDescID := enrichnotificationMixinFields0[0].Descriptor()
 	// enrichnotification.DefaultID holds the default value on creation for the id field.
 	enrichnotification.DefaultID = enrichnotificationDescID.Default.(func() uuid.UUID)
+	enrichproductcacheMixin := schema.EnrichProductCache{}.Mixin()
+	enrichproductcacheMixinFields0 := enrichproductcacheMixin[0].Fields()
+	_ = enrichproductcacheMixinFields0
+	enrichproductcacheFields := schema.EnrichProductCache{}.Fields()
+	_ = enrichproductcacheFields
+	// enrichproductcacheDescCreatedAt is the schema descriptor for created_at field.
+	enrichproductcacheDescCreatedAt := enrichproductcacheMixinFields0[1].Descriptor()
+	// enrichproductcache.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichproductcache.DefaultCreatedAt = enrichproductcacheDescCreatedAt.Default.(func() time.Time)
+	// enrichproductcacheDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichproductcacheDescUpdatedAt := enrichproductcacheMixinFields0[2].Descriptor()
+	// enrichproductcache.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichproductcache.DefaultUpdatedAt = enrichproductcacheDescUpdatedAt.Default.(func() time.Time)
+	// enrichproductcache.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichproductcache.UpdateDefaultUpdatedAt = enrichproductcacheDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichproductcacheDescIdentityKey is the schema descriptor for identity_key field.
+	enrichproductcacheDescIdentityKey := enrichproductcacheFields[1].Descriptor()
+	// enrichproductcache.IdentityKeyValidator is a validator for the "identity_key" field. It is called by the builders before save.
+	enrichproductcache.IdentityKeyValidator = enrichproductcacheDescIdentityKey.Validators[0].(func(string) error)
+	// enrichproductcacheDescStage is the schema descriptor for stage field.
+	enrichproductcacheDescStage := enrichproductcacheFields[2].Descriptor()
+	// enrichproductcache.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	enrichproductcache.StageValidator = enrichproductcacheDescStage.Validators[0].(func(string) error)
+	// enrichproductcacheDescID is the schema descriptor for id field.
+	enrichproductcacheDescID := enrichproductcacheMixinFields0[0].Descriptor()
+	// enrichproductcache.DefaultID holds the default value on creation for the id field.
+	enrichproductcache.DefaultID = enrichproductcacheDescID.Default.(func() uuid.UUID)
 	enrichquestionMixin := schema.EnrichQuestion{}.Mixin()
 	enrichquestionMixinFields0 := enrichquestionMixin[0].Fields()
 	_ = enrichquestionMixinFields0

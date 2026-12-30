@@ -39,7 +39,30 @@ func runVerify(ctx context.Context, rc *enrich.RunContext) (enrich.Result, error
 		if err != nil {
 			return err
 		}
-		result, err = readBack(item, rows, tx.NewestChange, count)
+		removed := map[uuid.UUID]bool{}
+		for _, h := range rows {
+			if h.Kind != repo.HistoryAttachmentAdded || h.RefID == nil {
+				continue
+			}
+			v, ok, err := tx.AttachmentRemoval(*h.RefID)
+			if err != nil {
+				return err
+			}
+			if ok && !v.Imported && (v.Actor.Kind == repo.ActorUser || v.Actor.Kind == repo.ActorAPIKey) {
+				removed[*h.RefID] = true
+			}
+		}
+		kept := rows[:0]
+		for _, h := range rows {
+			if h.Kind == repo.HistoryAttachmentAdded && h.RefID != nil && removed[*h.RefID] {
+				continue
+			}
+			kept = append(kept, h)
+		}
+		result, err = readBack(item, kept, tx.NewestChange, count)
+		if err == nil && result.State == spec.StateVerified {
+			err = verifyFiles(tx, removed, &result)
+		}
 		return err
 	})
 	if err != nil {
@@ -107,4 +130,62 @@ func readBack(item repo.EntityOut, rows []repo.ItemChange, newest newestChange, 
 		return result, nil
 	}
 	return result, nil
+}
+
+func verifyFiles(tx *repo.EnrichWrite, removed map[uuid.UUID]bool, result *enrich.Result) error {
+	run, err := tx.Run()
+	if err != nil {
+		return err
+	}
+	var live map[uuid.UUID]repo.EnrichAttachment
+	for _, row := range run.Stages {
+		if len(row.Decision) == 0 {
+			continue
+		}
+		var d spec.Decision
+		if err := json.Unmarshal(row.Decision, &d); err != nil {
+			return err
+		}
+		for _, o := range d.Files {
+			if o.Skipped != "" {
+				continue
+			}
+			if o.AttachmentID != nil && removed[*o.AttachmentID] {
+				continue
+			}
+			if live == nil {
+				items, err := tx.Attachments()
+				if err != nil {
+					return err
+				}
+				live = make(map[uuid.UUID]repo.EnrichAttachment, len(items))
+				for _, a := range items {
+					live[a.ID] = a
+				}
+			}
+			if o.AttachmentID != nil {
+				a, ok := live[*o.AttachmentID]
+				if ok && attachmentIntact(a, o) {
+					continue
+				}
+			}
+			result.State, result.Reason = spec.StateRetry, "Read-back mismatch for attachment"
+			return nil
+		}
+	}
+	return nil
+}
+
+// attachmentIntact reports whether an attachment enrichment published is still
+// what it published: the same bytes or the same link. A category that differs
+// on an attachment edited since (its revision moved past the first) is a
+// person's recategorization, not a failed write.
+func attachmentIntact(a repo.EnrichAttachment, o spec.FileOutcome) bool {
+	if a.Link != o.Link {
+		return false
+	}
+	if o.Link && a.Path != o.URL || !o.Link && (a.SHA256 == "" || a.SHA256 != o.SHA256) {
+		return false
+	}
+	return a.Category == o.Category || a.Revision > 1
 }

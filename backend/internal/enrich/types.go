@@ -73,15 +73,16 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
-	Observations *Observations     `json:"-"`
-	State        State             `json:"state"`
-	Reason       string            `json:"reason"`
-	Changes      []Change          `json:"changes"`
-	Files        []FileProposal    `json:"files"`
-	Asks         []Ask             `json:"asks"`
-	Notes        map[string]string `json:"notes"`
-	Claims       Claims            `json:"claims"`
-	Identity     *Identity         `json:"identity,omitempty"`
+	Observations *Observations         `json:"-"`
+	State        State                 `json:"state"`
+	Reason       string                `json:"reason"`
+	Changes      []Change              `json:"changes"`
+	Files        []FileProposal        `json:"files"`
+	Platforms    []spec.PlatformStatus `json:"platforms"`
+	Asks         []Ask                 `json:"asks"`
+	Notes        map[string]string     `json:"notes"`
+	Claims       Claims                `json:"claims"`
+	Identity     *Identity             `json:"identity,omitempty"`
 }
 
 // Limits bounds a stage conversation.
@@ -114,8 +115,9 @@ var _ Model = ai.Binding{}
 
 // Research holds only the adapters enabled for this attempt.
 type Research struct {
-	Search sources.SearchBackend
-	Reader interface {
+	Archive sources.Requester
+	Search  sources.SearchBackend
+	Reader  interface {
 		Read(context.Context, string) (sources.Page, error)
 	}
 	Barcode productlookup.Config
@@ -126,9 +128,17 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
-	Runtime  *ai.Runtime // seals and restores private photo observations
-	Caller   repo.EnrichInitiator
-	PhaseOne bool
+	FromCache  *ProductFindings
+	settlement *fileSettlement
+	// collectionLeft is how many more bytes enrichment may archive in the
+	// collection, read before each file plan. Nil means it was not read.
+	collectionLeft *int64
+	// filePolicy is the download policy the attempt researched under. The
+	// writer publishes no file once the stored policy differs.
+	filePolicy string
+	Runtime    *ai.Runtime // seals and restores private photo observations
+	Caller     repo.EnrichInitiator
+	PhaseOne   bool
 	// ResolveModel repeats the runner's authorized lookup on a revision conflict.
 	ResolveModel func(context.Context) (Model, error)
 	// Carry BindingChanged across both phases and any reprojected attempt.
@@ -144,6 +154,7 @@ type RunContext struct {
 	Repos                                               *repo.AllRepos
 	Research                                            Research
 	Guard                                               Guard
+	Stager                                              *sources.Stager
 	Retrieved                                           *Retrieved
 	Model                                               Model
 	DryRun                                              bool

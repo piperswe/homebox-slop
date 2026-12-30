@@ -7,6 +7,7 @@ import {
   describeHistory,
   describeProblem,
   draftState,
+  evidenceFeature,
   factKind,
   formatMicros,
   fromMicros,
@@ -465,4 +466,12 @@ test("removing a connection says where it is still used", () => {
   expect(said("published")).toContain("still has a profile in the published settings");
   expect(said("previous")).toContain("kept for “Roll back”");
   expect(said("pending")).toContain("waiting for its search index");
+});
+
+test("enrichment stages share a test while other features keep their own", () => {
+  expect(evidenceFeature("enrich")).toBe("enrich");
+  expect(evidenceFeature("enrich.identify")).toBe("enrich");
+  expect(evidenceFeature("enrich.documents")).toBe("enrich");
+  expect(evidenceFeature("invoice")).toBe("invoice");
+  expect(evidenceFeature("enrichment")).toBe("enrichment");
 });

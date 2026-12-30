@@ -3,6 +3,8 @@ package enrich
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/google/uuid"
@@ -59,11 +61,11 @@ func (k sourceKeys) Secret(ctx context.Context, name string) (string, error) {
 	if err != nil || !ok {
 		return "", err
 	}
-	value, err := rc.Runtime.Unseal([]byte(rc.GroupID.String()+"/"+name), raw)
+	value, err := rc.Runtime.Reveal([]byte(rc.GroupID.String()+"/"+name), raw)
 	return string(value), err
 }
 
-func (r *Runner) research(rc *RunContext, stage Stage, vin string) Research {
+func (r *Runner) research(rc *RunContext, stage Stage, vin string) (Research, error) {
 	opts := map[string]map[string]string{}
 	for name, s := range rc.Settings.Sources {
 		opts[name] = s.Options
@@ -75,7 +77,8 @@ func (r *Runner) research(rc *RunContext, stage Stage, vin string) Research {
 		browser = &sources.BrowserRun{Client: client, Secrets: keys, AccountID: opts["browser_run"]["account_id"]}
 	}
 	cfg := r.d.Barcode
-	research := Research{Reader: sources.NewReader(client, browser), Barcode: productlookup.Config{Client: client, Secrets: keys, Discogs: cfg.TokenDiscogs, Barcodespider: cfg.TokenBarcodespider, OpenFoodFactsContact: cfg.OpenFoodFactsContact}}
+	reader := sources.NewReader(client, browser)
+	research := Research{Archive: client, Reader: reader, Barcode: productlookup.Config{Client: client, Secrets: keys, Discogs: cfg.TokenDiscogs, Barcodespider: cfg.TokenBarcodespider, OpenFoodFactsContact: cfg.OpenFoodFactsContact}}
 	if rc.Settings.SearchBackend == "kagi" {
 		research.Search = sources.NewKagi(client, keys)
 	} else {
@@ -84,5 +87,44 @@ func (r *Runner) research(rc *RunContext, stage Stage, vin string) Research {
 	if stage == StageIdentify && rc.Model != nil && rc.Caller.IdentifierAccess && rc.Caller.CredentialKind != "workload" && rc.Model.Allows("serials") && enabled(rc, stage, "nhtsa") {
 		research.BindVIN(client, vin)
 	}
-	return research
+	if stage == StageDocuments || stage == StageDrivers {
+		parent := filepath.Join(stagingRoot(), rc.RunID.String())
+		if err := os.MkdirAll(parent, 0700); err != nil {
+			return Research{}, err
+		}
+		dir, err := os.MkdirTemp(parent, "attempt-")
+		if err != nil {
+			return Research{}, err
+		}
+		rc.Stager = sources.NewStager(dir, client, reader, rc.Settings.MaxFileBytes, rc.Settings.MaxItemBytes)
+	}
+	return research, nil
+}
+
+func stagingRoot() string { return filepath.Join(os.TempDir(), "homebox-enrich") }
+
+func cleanStaging(root string, now time.Time) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err == nil && info.ModTime().Before(now.Add(-24*time.Hour)) {
+			_ = os.RemoveAll(filepath.Join(root, entry.Name()))
+		}
+	}
+}
+
+func (rc *RunContext) carryDownloads(prev *RunContext) {
+	if prev == nil || rc.Stager == nil {
+		return
+	}
+	rc.Retrieved.CarryDenied(prev.Retrieved)
+	rc.Stager.Carry(prev.Stager)
+	for _, refusal := range rc.Stager.Refusals() {
+		if rc.Guard.Check(refusal.URL) == nil {
+			rc.Retrieved.Linkable(refusal.URL)
+		}
+	}
 }

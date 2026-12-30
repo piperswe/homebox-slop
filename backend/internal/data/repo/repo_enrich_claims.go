@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichattempt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichproductcache"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichquestion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
@@ -362,6 +363,9 @@ func (r *EnrichRepository) cancelRun(ctx context.Context, tx *ent.Tx, row *ent.E
 // ReapRuns recovers expired workers and accounts for abandoned reservations.
 func (r *EnrichRepository) ReapRuns(ctx context.Context, now time.Time) (int, error) {
 	err := r.transact(ctx, func(tx *ent.Tx) error {
+		if _, err := tx.EnrichProductCache.Delete().Where(enrichproductcache.UpdatedAtLT(now.Add(-productCacheLifetime))).Exec(ctx); err != nil {
+			return err
+		}
 		return tx.Exec(ctx, "UPDATE enrich_reservations SET settled_micros=reserved_micros, cost_known=false, reaped=true, updated_at=$1 WHERE settled_micros IS NULL AND created_at<$2", now, now.Add(-15*time.Minute))
 	})
 	if err != nil {

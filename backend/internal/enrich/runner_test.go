@@ -507,6 +507,7 @@ func TestRunner_StageInheritsEnrichmentDefault(t *testing.T) {
 func TestRunner_ParallelStagesOneWriter(t *testing.T) {
 	f := setup(t)
 	f.in.Stages = []string{"documents", "drivers"}
+	f.identify = strings.Replace(identified, `"level":"exact"`, `"level":"exact","model":"X10"`, 1)
 	both := make(chan struct{})
 	ready := make(chan struct{}, 2)
 	enrich.ParallelDefinitions(t, func(ctx context.Context, _ *enrich.RunContext) (enrich.Result, error) {

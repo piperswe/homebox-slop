@@ -36,6 +36,7 @@ it("labels each stage state and shows the question on the waiting stage", async 
     setup: () => ({
       status,
       run,
+      stages: run.Stages,
       readOnly: false,
       questions: status.questions,
       t,

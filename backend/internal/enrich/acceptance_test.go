@@ -132,8 +132,7 @@ func (g *gate) interruptRecord(cancelRun bool) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { done <- enrich.NewRunner(g.deps).Execute(ctx, c) }()
-	require.Eventually(g.t, func() bool { return g.provider.Count() >= before+2 }, 10*time.Second, time.Millisecond)
-	require.Contains(g.t, string(g.provider.Body(before+1)), "Item record")
+	require.Eventually(g.t, func() bool { return strings.Contains(g.recordRequest(before), "Item record") }, 10*time.Second, time.Millisecond)
 	if cancelRun {
 		cancel()
 	} else {
@@ -216,7 +215,7 @@ func TestAcceptance_FamilyOnly(t *testing.T) {
 	require.Empty(t, id.Variant)
 	require.Equal(t, "verified", row(r, "record").State)
 	require.Equal(t, "Family level. A reading lamp", g.item().AIDescription)
-	require.Contains(t, string(g.provider.Body(g.provider.Count()-1)), "suffix")
+	require.Contains(t, g.recordRequest(0), "suffix")
 }
 
 func TestAcceptance_EditedMidRun(t *testing.T) {
@@ -225,7 +224,7 @@ func TestAcceptance_EditedMidRun(t *testing.T) {
 	g.interruptRecord(false)
 	require.Equal(t, "Edited while reading", g.item().Description)
 	require.Equal(t, "Recomputed", g.item().AIDescription)
-	require.Contains(t, string(g.provider.Body(g.provider.Count()-1)), "Edited while reading")
+	require.Contains(t, g.recordRequest(0), "Edited while reading")
 	require.Equal(t, "finished", g.batch(b.ID).State)
 }
 
@@ -395,4 +394,14 @@ func TestAcceptance_SilentBatch(t *testing.T) {
 	require.Len(t, entries, 1)
 	require.Equal(t, &g.id, entries[0].ItemID)
 	require.Contains(t, entries[0].Detail, "New lamp")
+}
+
+func (g *gate) recordRequest(start int) string {
+	for i := g.provider.Count() - 1; i >= start; i-- {
+		b := g.provider.Body(i)
+		if aitest.Stage(b) == string(spec.StageRecord) {
+			return string(b)
+		}
+	}
+	return ""
 }

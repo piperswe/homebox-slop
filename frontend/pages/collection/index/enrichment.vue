@@ -8,10 +8,19 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
+  import { Checkbox } from "~/components/ui/checkbox";
   import { Switch } from "~/components/ui/switch";
   import EnrichLimitsCard from "~/components/Enrich/LimitsCard.vue";
   import { collectionMembersKey } from "~/composables/use-collection-members";
-  import { settingsEditor, stages, search, reader } from "~/lib/enrich-settings";
+  import {
+    settingsEditor,
+    stages,
+    search,
+    reader,
+    fileSources,
+    sourceStages,
+    sizeCeilings,
+  } from "~/lib/enrich-settings";
   import type { SourcesSourceInfo } from "~/lib/api/types/data-contracts";
 
   definePageMeta({ middleware: ["auth"] });
@@ -59,9 +68,12 @@
     return [
       { id: "search", sources: catalog.filter(s => search.includes(s.name)) },
       { id: "reader", sources: catalog.filter(s => reader.includes(s.name)) },
+      { id: "files", sources: catalog.filter(s => fileSources.includes(s.name)) },
       {
         id: "lookups",
-        sources: catalog.filter(s => !search.includes(s.name) && !reader.includes(s.name)),
+        sources: catalog.filter(
+          s => !search.includes(s.name) && !reader.includes(s.name) && !fileSources.includes(s.name)
+        ),
       },
     ];
   });
@@ -101,6 +113,16 @@
     await editor.value?.save();
     await nextTick();
     root.value?.querySelector<HTMLElement>('[role="alert"]')?.scrollIntoView({ block: "center" });
+  }
+  const confirm = useConfirm();
+  async function clearCache() {
+    const current = editor.value;
+    const { isCanceled } = await confirm.open({
+      title: label("clear_cache"),
+      message: label("cache_confirm"),
+      tone: "destructive",
+    });
+    if (!isCanceled && current === editor.value && owner.value && !readOnly.value) await current?.clearCache();
   }
   function lines(e: Event) {
     return (e.target as HTMLTextAreaElement).value.split("\n");
@@ -184,8 +206,8 @@
                 }}<input
                   v-model.number="draft[field]"
                   type="number"
-                  :min="field === 'parallelism' ? 1 : 0"
-                  :max="field === 'parallelism' ? 8 : undefined"
+                  :min="1"
+                  :max="field === 'parallelism' ? 8 : sizeCeilings[field]"
               /></label>
               <small v-if="field === 'parallelism'">{{ label("parallel_help") }}</small>
               <small v-else-if="Number.isSafeInteger(draft[field]) && draft[field] >= 0">{{
@@ -224,6 +246,32 @@
               />{{ name(src.name) }}</label
             >
             <p class="text-sm text-muted-foreground">{{ disclosure(src) }}</p>
+            <fieldset v-if="draft.sources[src.name]?.enabled" class="space-y-2">
+              <legend class="text-sm font-medium">{{ label("used_by") }}</legend>
+              <div class="flex flex-wrap gap-x-5 gap-y-2">
+                <label v-for="id in sourceStages(src.name)" :key="id" class="flex items-center gap-2">
+                  <Checkbox
+                    :model-value="draft.sources[src.name]!.stages.includes(id)"
+                    :disabled="state.busy || readOnly"
+                    @update:model-value="editor.setStage(src.name, id, $event === true)"
+                  />{{ label("stage." + id) }}
+                </label>
+              </div>
+              <p
+                v-if="
+                  (group.id === 'search' || group.id === 'reader') &&
+                  !draft.sources[src.name]!.stages.some(id => id === 'documents' || id === 'drivers')
+                "
+                class="text-sm text-muted-foreground"
+              >
+                {{
+                  t("enrich_settings.unused_files", {
+                    documents: label("stage.documents"),
+                    drivers: label("stage.drivers"),
+                  })
+                }}
+              </p>
+            </fieldset>
             <label v-if="src.pricing === 'per_call'" data-source-price class="max-w-xs">
               {{ label("price") }}
               <MoneyInput
@@ -248,7 +296,11 @@
             >
               <div class="min-w-0 flex-1 basis-60">
                 <label :for="'secret-' + src.name">{{
-                  src.name === "browser_run" ? label("token") : t("enrich_settings.key", { name: name(src.name) })
+                  src.name === "browser_run"
+                    ? label("token")
+                    : src.name === "icecat"
+                      ? label("icecat_user")
+                      : t("enrich_settings.key", { name: name(src.name) })
                 }}</label>
                 <span class="ml-2 text-sm text-muted-foreground" role="status">{{
                   label(draft.secretsSet.includes(src.name) ? "stored" : "unset")
@@ -268,20 +320,17 @@
             </form>
             <p v-if="issue(src.name)" role="alert">{{ issue(src.name) }}</p>
           </div>
-          <div v-if="group.id === 'reader'">
-            <label
-              >{{ label("approvedArchives")
-              }}<textarea
-                :value="draft.approvedArchives.join('\n')"
-                rows="3"
-                @input="draft.approvedArchives = lines($event)"
-              />
-            </label>
-            <small>{{ label("archives_help") }}</small>
-            <p v-if="issue('approvedArchives')" role="alert">
-              {{ issue("approvedArchives") }}
-            </p>
-          </div>
+          <template v-if="group.id === 'files'">
+            <div v-for="field in ['trustedDomains', 'approvedArchives'] as const" :key="field">
+              <label
+                >{{ label(field) }}
+                <textarea :value="draft[field].join('\n')" rows="3" @input="draft[field] = lines($event)" />
+              </label>
+              <p v-if="field === 'trustedDomains'" class="text-sm">{{ label("trusted_help") }}</p>
+              <small>{{ label("archives_help") }}</small>
+              <p v-if="issue(field)" role="alert">{{ issue(field) }}</p>
+            </div>
+          </template>
         </Card>
         <Card class="grid gap-3 p-5">
           <h3>
@@ -318,6 +367,17 @@
             {{ label("notify_help") }}
             <NuxtLink to="/collection/notifiers" class="underline">{{ label("notifiers") }}</NuxtLink>
           </p>
+        </Card>
+        <Card class="grid justify-items-start gap-3 p-5">
+          <h3>{{ label("cache") }}</h3>
+          <p>{{ label("cache_help") }}</p>
+          <Button variant="outline" :disabled="state.busy || readOnly" @click="clearCache">{{
+            label("clear_cache")
+          }}</Button>
+          <p v-if="state.removed !== undefined" role="status">
+            {{ t("enrich_settings.cache_removed", { count: state.removed }) }}
+          </p>
+          <p v-if="issue('cache')" role="alert">{{ issue("cache") }}</p>
         </Card>
         <div
           class="sticky bottom-[var(--bottom-nav-height)] z-10 flex flex-wrap items-center gap-3 border-t bg-background py-3"

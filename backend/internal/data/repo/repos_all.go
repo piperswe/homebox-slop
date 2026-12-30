@@ -45,6 +45,8 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
 		embedding.SetPhotoIndexer(entities.IndexGroupPhotos)
 	}
+	enrich := NewEnrichRepository(db, bus)
+	enrich.attachments = attachments
 	return &AllRepos{
 		Users:               &UserRepository{db},
 		AuthTokens:          &TokenRepository{db},
@@ -64,7 +66,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		LabelTemplates:      &LabelTemplatesRepository{db, bus},
 		Value:               &ValueRepository{db},
 		Garage:              &GarageRepository{db},
-		Enrich:              NewEnrichRepository(db, bus),
+		Enrich:              enrich,
 		Inbox:               &InboxRepository{db: db},
 		ItemHistory:         &ItemHistoryRepository{db},
 	}

@@ -71,6 +71,7 @@ type EnrichSettings struct {
 	Sources          map[string]EnrichSourceConfig `json:"sources"`
 	MaxFileBytes     int64                         `json:"maxFileBytes"`
 	MaxItemBytes     int64                         `json:"maxItemBytes"`
+	TrustedDomains   []string                      `json:"trustedDomains"`
 	ApprovedArchives []string                      `json:"approvedArchives"`
 	RevaluationDays  int                           `json:"revaluationDays"`
 	WarrantyLeadDays int                           `json:"warrantyLeadDays"`
@@ -98,6 +99,7 @@ func DefaultEnrichSettings() EnrichSettings {
 		Sources:          map[string]EnrichSourceConfig{},
 		MaxFileBytes:     200 << 20, // 200 MiB
 		MaxItemBytes:     2 << 30,   // 2 GiB
+		TrustedDomains:   []string{},
 		ApprovedArchives: []string{"web.archive.org", "archive.org"},
 		RevaluationDays:  365,
 		WarrantyLeadDays: 30,
@@ -178,19 +180,29 @@ func (s EnrichSettings) check() error {
 			}
 		}
 	}
-	if s.MaxFileBytes < 0 || s.MaxItemBytes < 0 {
-		return enrichInvalid("size limits cannot be negative")
+	if !sizeAllowed(s.MaxFileBytes, EnrichFileCeiling) || !sizeAllowed(s.MaxItemBytes, EnrichItemCeiling) {
+		return enrichInvalid("size limits must be between 1 byte and %d bytes per file, %d per item", EnrichFileCeiling, EnrichItemCeiling)
 	}
-	if len(s.ApprovedArchives) > enrichMaxArchives {
-		return enrichInvalid("at most %d approved archives", enrichMaxArchives)
+	if err := checkDownloadHosts(s.ApprovedArchives, "approved archive"); err != nil {
+		return err
 	}
-	for _, host := range s.ApprovedArchives {
-		if !enrichArchiveHost.MatchString(host) {
-			return enrichInvalid("an approved archive must be a lower-case host name")
-		}
+	if err := checkDownloadHosts(s.TrustedDomains, "trusted domain"); err != nil {
+		return err
 	}
 	if s.RevaluationDays < 0 || s.WarrantyLeadDays < 0 {
 		return enrichInvalid("day counts cannot be negative")
+	}
+	return nil
+}
+
+func checkDownloadHosts(hosts []string, kind string) error {
+	if len(hosts) > enrichMaxArchives {
+		return enrichInvalid("at most %d %ss", enrichMaxArchives, kind)
+	}
+	for _, host := range hosts {
+		if !enrichArchiveHost.MatchString(host) {
+			return enrichInvalid("%s must be a lower-case host name", kind)
+		}
 	}
 	return nil
 }
@@ -232,14 +244,35 @@ func (s EnrichSettings) stored() EnrichSettings {
 	return s.normalized()
 }
 
+// The most one downloaded file, and all files archived for one item, may
+// take. They bound what a collection's own settings can allow, so a
+// collection cannot fill storage that others share.
+const (
+	EnrichFileCeiling int64 = 1 << 30
+	EnrichItemCeiling int64 = 8 << 30
+)
+
+func sizeAllowed(n, ceiling int64) bool { return n >= 1 && n <= ceiling }
+
 // normalized replaces nil collections so a client always reads arrays and an
 // object, never null.
 func (s EnrichSettings) normalized() EnrichSettings {
+	// A document saved before the ceilings existed may hold zero, which once
+	// meant no limit. No collection may switch the limits off.
+	if !sizeAllowed(s.MaxFileBytes, EnrichFileCeiling) {
+		s.MaxFileBytes = min(DefaultEnrichSettings().MaxFileBytes, EnrichFileCeiling)
+	}
+	if !sizeAllowed(s.MaxItemBytes, EnrichItemCeiling) {
+		s.MaxItemBytes = min(DefaultEnrichSettings().MaxItemBytes, EnrichItemCeiling)
+	}
 	if s.DisabledStages == nil {
 		s.DisabledStages = []string{}
 	}
 	if s.RetiredFields == nil {
 		s.RetiredFields = []string{}
+	}
+	if s.TrustedDomains == nil {
+		s.TrustedDomains = []string{}
 	}
 	if s.ApprovedArchives == nil {
 		s.ApprovedArchives = []string{}

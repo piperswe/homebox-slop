@@ -1,6 +1,7 @@
 package enrich
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -47,6 +48,7 @@ func NewRunner(d Deps) *Runner {
 
 // Run polls once per pool, then fills free slots until no batch is eligible.
 func (r *Runner) Run(ctx context.Context) {
+	cleanStaging(stagingRoot(), r.d.Now())
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	slots := make(chan struct{}, repo.EnrichMaxParallelism)
@@ -221,18 +223,25 @@ type evaluation struct {
 func (r *Runner) dispatch(ctx context.Context, c repo.EnrichClaim, ready []Stage, settings repo.EnrichSettings, id *Identity) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	results := make(chan evaluation, len(ready))
+	results := make(map[Stage]chan evaluation, len(ready))
 	for _, s := range ready {
+		ch := make(chan evaluation, 1)
+		results[s] = ch
 		go func() {
 			d, _ := Lookup(s)
 			e := evaluation{def: d}
 			e.err = r.evaluate(ctx, c, &e, settings, id)
-			results <- e
+			ch <- e
 		}()
 	}
 	var first error
-	for range ready {
-		e := <-results
+	for _, stage := range spec.Stages() {
+		ch, ok := results[stage]
+		if !ok {
+			continue
+		}
+		e := <-ch
+		defer e.rc.closeStager()
 		if first != nil {
 			continue
 		}
@@ -265,7 +274,19 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 		if err != nil {
 			return err
 		}
-		if inputsChanged(item, e.in, nil) {
+		if fileStage(e.def) {
+			items, err := w.Attachments()
+			if err != nil {
+				return err
+			}
+			settings, err := w.Settings()
+			if err != nil {
+				return err
+			}
+			_, private := FileInputs(e.def, items, settings)
+			stale = !bytes.Equal(e.in.Values[fileInputKey(e.def)], private)
+		}
+		if stale || inputsChanged(item, e.in, nil) {
 			stale = true
 			return w.SaveStage(m.Stage, repo.EnrichStageUpdate{State: string(StateQueued), Reason: "inputs_changed"})
 		}
@@ -274,7 +295,11 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 				return err
 			}
 		}
-		return w.SaveStage(m.Stage, repo.EnrichStageUpdate{State: m.State, Reason: m.Reason + " (Skipped: unchanged since the last run)", Result: m.Output, Fingerprint: m.Fingerprint, Applied: true})
+		var decision json.RawMessage
+		if fileStage(e.def) {
+			decision = writerJSON(Decision{Simulated: rc.DryRun, Platforms: e.result.Platforms})
+		}
+		return w.SaveStage(m.Stage, repo.EnrichStageUpdate{Decision: decision, State: m.State, Reason: m.Reason + " (Skipped: unchanged since the last run)", Result: m.Output, Fingerprint: m.Fingerprint, Applied: true})
 	})
 	if err == nil && stale {
 		return ErrStaleInput
@@ -284,6 +309,7 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 
 func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) (repo.EnrichMemory, error) {
 	rc := &RunContext{Runtime: r.d.Runtime, Caller: c.Batch.Initiator, GroupID: c.Run.GroupID, BatchID: c.Batch.ID, RunID: c.Run.ID, EntityID: *c.Run.EntityID, Token: c.Token, Identity: id, Settings: settings, Repos: r.d.Repos, Retrieved: &Retrieved{}, DryRun: c.Batch.DryRun}
+	rc.filePolicy = settings.ProductPolicy(string(e.def.Stage))
 	rc.Actor = repo.Actor{Kind: repo.ActorEnrichment, Origin: repo.OriginEnrichment, UserID: rc.Caller.UserID, Label: "Enrichment", RunID: rc.RunID}
 	e.rc = rc
 	var empty repo.EnrichMemory
@@ -327,7 +353,10 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 		if err != nil {
 			return empty, err
 		}
-		rc.Research = r.research(rc, e.def.Stage, vin)
+		rc.Research, err = r.research(rc, e.def.Stage, vin)
+		if err != nil {
+			return empty, err
+		}
 	}
 	e.in, err = e.def.Inputs(ctx, rc)
 	return mem[string(e.def.Stage)], err
@@ -354,7 +383,10 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			e.result = last
 			return nil
 		}
+		prev := e.rc
+		prev.closeStager()
 		mem, err := r.prepare(ctx, c, e, settings, id)
+		e.rc.carryDownloads(prev)
 		if err != nil {
 			return e.failure(ctx, err)
 		}
@@ -370,13 +402,19 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			}
 			return nil
 		}
-		// A profile picked for comparison is always run: memory records the
-		// assigned profile's result, not this one's.
 		if !escalated && !changed && !c.Batch.Force && override == "" {
 			skip, err := e.recall(mem, id, settings)
 			if err != nil || skip {
 				return err
 			}
+			if len(c.Batch.Profiles) == 0 {
+				if err := e.reuseFiles(ctx); err != nil {
+					return err
+				}
+			}
+		}
+		if rc.FromCache != nil {
+			profile = ""
 		}
 		rc.BindingChanged = changed
 		rc.ResolveModel = func(ctx context.Context) (Model, error) { m, _, err := resolve(ctx); return m, err }
@@ -385,33 +423,15 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			return err
 		}
 		rc.Actor.AttemptID = rc.AttemptID
-		attemptCtx := repo.WithActor(ctx, rc.Actor)
-		usage := Usage{CostKnown: true}
-		if d.Run != nil {
-			e.result, err = d.Run(attemptCtx, rc)
-		} else {
-			e.result, _, usage, err = RunStage(attemptCtx, rc.Model, d, rc, e.in)
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		conflict := errors.Is(err, ai.ErrConflict)
+		conflict, state, err := r.attempt(ctx, e)
 		if err != nil {
-			if conflict {
-				e.result = retry("The model assignment changed")
-			} else if failure := e.failure(ctx, err); failure != nil {
-				return failure
-			}
-		}
-		f := repo.EnrichAttemptFinish{State: string(e.result.State), Reason: e.result.Reason, Turns: usage.Turns, Input: usage.Input, Output: usage.Output, CostMicros: usage.CostMicros, CostKnown: usage.CostKnown}
-		if err := rc.Repos.Enrich.FinishAttempt(ctx, rc.GroupID, rc.RunID, rc.Token, rc.AttemptID, f, r.d.Now()); err != nil {
 			return err
 		}
 		if conflict && !changed {
 			changed = true
 			continue
 		}
-		if e.result.State != StateUnresolved || escalated || d.Run != nil {
+		if state != StateUnresolved || escalated || d.Run != nil || rc.FromCache != nil {
 			return nil
 		}
 		last = e.result
@@ -455,4 +475,55 @@ func (e *evaluation) recall(mem repo.EnrichMemory, id *Identity, settings repo.E
 		}
 	}
 	return false, nil
+}
+
+func (rc *RunContext) closeStager() {
+	if rc != nil && rc.Stager != nil {
+		if err := rc.Stager.Close(); err != nil {
+			log.Warn().Str("run", rc.RunID.String()).Msg("Could not remove enrichment staging directory")
+		}
+	}
+}
+
+// attempt records the settled verdict while preserving the raw proposal
+// for the writer's independent check under the storage lock.
+func (r *Runner) attempt(ctx context.Context, e *evaluation) (bool, State, error) {
+	d, rc := e.def, e.rc
+	var err error
+	attemptCtx := repo.WithActor(ctx, rc.Actor)
+	usage := Usage{CostKnown: true}
+	switch {
+	case rc.FromCache != nil:
+		e.result = Result{State: rc.FromCache.State, Reason: "Reused this collection's earlier research for the same product"}
+	case d.Run != nil:
+		e.result, err = d.Run(attemptCtx, rc)
+	default:
+		e.result, _, usage, err = RunStage(attemptCtx, rc.Model, d, rc, e.in)
+	}
+	if ctx.Err() != nil {
+		return false, StateRetry, ctx.Err()
+	}
+	conflict := errors.Is(err, ai.ErrConflict)
+	if err != nil {
+		if conflict {
+			e.result = retry("The model assignment changed")
+		} else if failure := e.failure(ctx, err); failure != nil {
+			return false, StateRetry, failure
+		}
+	}
+	state, reason := e.result.State, e.result.Reason
+	if fileStage(d) {
+		items, err := readFiles(ctx, rc, d)
+		if err != nil {
+			return false, StateRetry, err
+		}
+		p := PlanFiles(rc, d, e.result, items)
+		state, reason = p.State, p.Reason
+		rc.settlement = &fileSettlement{state, reason}
+	}
+	f := repo.EnrichAttemptFinish{State: string(state), Reason: reason, Turns: usage.Turns, Input: usage.Input, Output: usage.Output, CostMicros: usage.CostMicros, CostKnown: usage.CostKnown}
+	if err := rc.Repos.Enrich.FinishAttempt(ctx, rc.GroupID, rc.RunID, rc.Token, rc.AttemptID, f, r.d.Now()); err != nil {
+		return false, StateRetry, err
+	}
+	return conflict, state, nil
 }

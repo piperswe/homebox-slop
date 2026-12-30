@@ -609,3 +609,17 @@ func (ctrl *V1Controller) HandleEnrichAnswerAll() errchain.HandlerFunc {
 		return ctrl.svc.Enrich.AnswerAll(r.Context(), c, id, in.Key, in.Choice)
 	})
 }
+
+// HandleEnrichCacheDelete godoc
+//
+//	@Summary	Clear the collection's product research cache (owners only)
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Success	200	{integer}	int	"Number of entries removed"
+//	@Security	Bearer
+//	@Router		/v1/enrichment/cache [delete]
+func (ctrl *V1Controller) HandleEnrichCacheDelete() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusOK, func(r *http.Request, c services.EnrichCaller) (int, error) {
+		return ctrl.svc.Enrich.ClearProductCache(r.Context(), c)
+	})
+}

@@ -54,11 +54,17 @@ func (m *revisionModels) For(ctx context.Context, gid, uid uuid.UUID, feature, o
 }
 
 func ParallelDefinitions(t *testing.T, run func(context.Context, *RunContext) (Result, error)) {
+	docs, _ := Lookup(StageDocuments)
+	drivers, _ := Lookup(StageDrivers)
+	registry.Lock()
+	delete(registry.stages, StageDocuments)
+	delete(registry.stages, StageDrivers)
+	registry.Unlock()
 	t.Cleanup(func() {
 		registry.Lock()
 		defer registry.Unlock()
-		delete(registry.stages, StageDocuments)
-		delete(registry.stages, StageDrivers)
+		registry.stages[StageDocuments] = docs
+		registry.stages[StageDrivers] = drivers
 	})
 	for _, stage := range []Stage{StageDocuments, StageDrivers} {
 		Register(Definition{Stage: stage, Run: run})

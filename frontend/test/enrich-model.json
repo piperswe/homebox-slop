@@ -11,7 +11,7 @@
     "identify": [
       {
         "Tool": "submit_result",
-        "Arguments": "{\"state\": \"verified\", \"reason\": \"Product identified\", \"identity\": {\"level\": \"exact\", \"brand\": \"Fictum\", \"manufacturerDomain\": \"example.invalid\"}}",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Product identified\", \"identity\": {\"level\": \"exact\", \"brand\": \"Fictum\", \"model\": \"X10\"}}",
         "Input": 50,
         "Output": 32
       }
@@ -20,6 +20,28 @@
       {
         "Tool": "submit_result",
         "Arguments": "{\"state\": \"verified\", \"reason\": \"Suggested a clearer name\", \"changes\": [{\"field\": \"aiDescription\", \"value\": \"Fictum workshop equipment.\", \"basis\": \"inferred\", \"source\": {\"kind\": \"held_item\", \"field\": \"name\"}}, {\"field\": \"name\", \"value\": \"{{itemName}} (enriched)\", \"basis\": \"inferred\", \"source\": {\"kind\": \"held_item\", \"field\": \"name\"}}]}",
+        "Input": 50,
+        "Output": 32
+      }
+    ],
+    "documents": [
+      {
+        "Tool": "download",
+        "Arguments": "{\"url\": \"https://files.example.org/manual.pdf\", \"expect\": \"pdf\", \"category\": \"manual\", \"title\": \"Workshop printer manual\"}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Saved the manual as a link\", \"files\": [{\"category\": \"manual\", \"title\": \"Workshop printer manual\", \"source\": {\"kind\": \"retrieved\", \"url\": \"https://files.example.org/manual.pdf\"}}]}",
+        "Input": 50,
+        "Output": 32
+      }
+    ],
+    "drivers": [
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Checked desktop operating systems\", \"platforms\": [{\"platform\": \"windows\", \"architecture\": \"x86_64\", \"status\": \"built_in\", \"version\": \"2.1\"}, {\"platform\": \"macos\", \"architecture\": \"universal\", \"status\": \"built_in\"}, {\"platform\": \"linux\", \"architecture\": \"any\", \"status\": \"unavailable\"}]}",
         "Input": 50,
         "Output": 32
       }

@@ -1547,6 +1547,30 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/enrichment/cache": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Enrichment"
+                ],
+                "summary": "Clear the collection's product research cache (owners only)",
+                "responses": {
+                    "200": {
+                        "description": "Number of entries removed",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/enrichment/estimate": {
             "post": {
                 "security": [
@@ -27278,6 +27302,12 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": {
                         "$ref": "#/definitions/repo.EnrichSourceConfig"
+                    }
+                },
+                "trustedDomains": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
                     }
                 },
                 "version": {
