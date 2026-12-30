@@ -92,11 +92,12 @@ func simulatedVerdict(run repo.EnrichRun, result *enrich.Result) error {
 		stages = append(stages, s)
 	}
 	*result = verdict(spec.BuildOutcome(stages).Questions)
+	result.Reason = "Checked the preview without saving changes"
 	return nil
 }
 
 func verdict(count int) enrich.Result {
-	return enrich.Result{State: spec.StateVerified, Notes: map[string]string{"openQuestions": strconv.Itoa(count)}}
+	return enrich.Result{State: spec.StateVerified, Reason: "Checked saved changes against item history", Notes: map[string]string{"openQuestions": strconv.Itoa(count)}}
 }
 
 type newestChange func(string, uuid.UUID) (repo.ItemChange, bool, error)

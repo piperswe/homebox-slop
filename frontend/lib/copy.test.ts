@@ -69,7 +69,9 @@ const names = [
     " "
   ),
   ..."Home Assistant|GitHub Actions|Touch ID|Windows Hello|USB Power Delivery|DisplayPort Alt Mode".split("|"),
-  ..."Browser Run|MusicBrainz|Open Library|Open Facts|Exa|Kagi|JavaScript|Open Icecat|Wayback Machine|Internet Archive".split("|"),
+  ..."Browser Run|MusicBrainz|Open Library|Open Facts|Exa|Kagi|JavaScript|Open Icecat|Wayback Machine|Internet Archive".split(
+    "|"
+  ),
   // A page or a tab that a sentence points to.
   ..."Shift key|BMW Inspection|from Home|Former vehicles|in Ownership|in Usage|Value page|Open Maintenance".split("|"),
   ..."Search index tab|Model profiles tab|Connections tab|Assignments tab|Usage and costs tab|under Assignments|Review changes|Photo search".split(

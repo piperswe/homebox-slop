@@ -16,9 +16,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-base_url=http://127.0.0.1:7745
+port=${HOMEBOX_TEST_PORT:-7745}
+base_url=http://127.0.0.1:$port
 if curl -s -o /dev/null --max-time 1 "$base_url/api/v1/status"; then
-  echo "Port 7745 already has an HTTP server" >&2
+  echo "Port $port already has an HTTP server" >&2
   exit 1
 fi
 
@@ -29,7 +30,7 @@ if [ -z "${E2E_API_BINARY:-}" ]; then
 fi
 
 echo "Starting the Playwright API server with the Garage condition fixture"
-HBOX_WEB_HOST=127.0.0.1 HBOX_WEB_PORT=7745 \
+HBOX_WEB_HOST=127.0.0.1 HBOX_WEB_PORT="$port" \
   HBOX_MODE=development HBOX_DEMO=true HBOX_AUTH_RATE_LIMIT_ENABLED=false UNSAFE_DISABLE_PASSWORD_PROJECTION=yes_i_am_sure \
   HBOX_AUTH_API_KEY_PEPPER="${HBOX_AUTH_API_KEY_PEPPER:-$(openssl rand -base64 48)}" \
   HBOX_DATABASE_DRIVER=sqlite3 \

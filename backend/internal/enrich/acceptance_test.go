@@ -61,6 +61,12 @@ func TestAcceptance_BothFormats(t *testing.T) {
 			g := newGate(t, op, false)
 			r := g.run()
 			require.Equal(t, "done", r.State, "%+v", r.Stages)
+			require.Len(t, r.Stages, 10)
+			for _, def := range enrich.Definitions() {
+				stage := row(r, string(def.Stage))
+				require.NotEmpty(t, stage.State, "missing state for %s", def.Stage)
+				require.NotEmpty(t, stage.Reason, "missing reason for %s (%s)", def.Stage, stage.State)
+			}
 			require.Equal(t, "verified", row(r, "verify").State)
 			require.Equal(t, "Fictum", g.item().Manufacturer)
 			require.Equal(t, "A reading lamp", g.item().AIDescription)
