@@ -515,7 +515,7 @@ test("the item header names the item once and shows its controls", async ({ page
   const more = page.getByRole("button", { name: "Increase quantity" });
   expect(await more.evaluate(button => getComputedStyle(button.parentElement!).opacity)).toBe("1");
   // On a phone the actions fit one row.
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 375, height: 844 });
   const top = async (name: string) =>
     Math.round((await header.getByRole("button", { name, exact: true }).boundingBox())!.y);
   await expect.poll(async () => (await top("More actions")) - (await top("Enrich"))).toBe(0);
@@ -709,7 +709,7 @@ test("Quick add names a problem once its field was left", async ({ page, request
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel("Next number")).not.toHaveAttribute("aria-invalid", "true");
   // Looking into the list of locations is not leaving the field.
-  const place = page.getByRole("combobox", { name: "Parent location" });
+  const place = page.getByRole("combobox", { name: "Parent location", includeHidden: true });
   await place.click();
   await expect(page.locator("input:focus")).toHaveAttribute("placeholder", /./);
   await expect(place).not.toHaveAttribute("aria-invalid", "true");

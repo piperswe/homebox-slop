@@ -44,7 +44,7 @@
           </div>
         </div>
       </div>
-      <div v-if="$slots.actions" class="flex max-w-full flex-wrap items-center gap-2">
+      <div v-if="$slots.actions" class="flex max-w-full flex-wrap items-center gap-1 sm:gap-2">
         <slot name="actions" />
       </div>
     </div>
