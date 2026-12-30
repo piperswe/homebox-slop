@@ -1,0 +1,31 @@
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_23e9b958f72279 455-456
+frontend/components/Item/CableFinder.vue
+  s_1672d6d2f39feb::t_23e9b958f72279 109
+frontend/test/e2e/cables.browser.spec.ts
+  s_1672d6d2f39feb::t_f17ade75716f24 285-303
+frontend/test/e2e/templates.browser.spec.ts
+  s_1672d6d2f39feb::t_f17ade75716f24 175-187
+frontend/test/e2e/first-load.browser.spec.ts
+  s_1672d6d2f39feb::t_f17ade75716f24 241-272
+frontend/components/Item/CablePanel.vue
+  s_1672d6d2f39feb::t_23e9b958f72279 296
+frontend/pages/cables.vue
+  s_1672d6d2f39feb::t_23e9b958f72279 247-248,768
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea1e66db6a542e7be64074d7f461fee039909f64",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
