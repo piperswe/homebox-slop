@@ -439,14 +439,15 @@
           <Button
             type="button"
             variant="ghost"
+            class="h-auto min-h-9 px-2"
             :aria-pressed="selection === issue.id"
             :disabled="busy"
             @click="select(issue.id)"
           >
             <span class="whitespace-normal text-left">{{ issue.title }}</span>
           </Button>
-          <span class="text-sm">{{ $t(`garage.issues.state.${issue.state}`) }}</span>
-          <span v-if="issue.nextFollowup" class="text-sm">{{
+          <span class="px-2 text-sm">{{ $t(`garage.issues.state.${issue.state}`) }}</span>
+          <span v-if="issue.nextFollowup" class="px-2 text-sm">{{
             $t("garage.issues.due_on", { date: fmtDate(issue.nextFollowup) })
           }}</span>
         </div>
