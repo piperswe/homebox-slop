@@ -37,6 +37,8 @@
     "current": "Current value",
     "proposed": "Proposed value",
     "withheld": "Value unavailable",
+    "identifiers_hidden": "This question is about a vehicle identifier, which stays hidden until you choose to see it.",
+    "identifiers_refused": "You do not have access to this item's identifiers, so someone who does needs to answer.",
     "evidence": "Evidence",
     "attachment": "Attachment",
     "field": "Item field · {field}",

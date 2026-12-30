@@ -3,6 +3,7 @@ package inbox
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich"
@@ -43,6 +44,12 @@ func Question(q repo.EnrichQuestion) (Entry, error) {
 	}
 	if len(choices) == 0 || len(choices) > 5 {
 		return Entry{}, errors.New("invalid Inbox choice count")
+	}
+	// A withheld identifier cannot be decided unseen. The item page offers to
+	// show identifiers and takes the answer there.
+	if strings.SplitN(q.Subject, ":", 2)[0] == repo.HistoryFieldSerialNumber && (len(q.Change) == 0 || string(q.Change) == "null") {
+		e.Actions = []Action{{ID: "open", Label: "inbox.actions.open", Kind: "open", Href: "/item/" + q.EntityID.String()}}
+		return e, nil
 	}
 	for _, choice := range choices {
 		e.Actions = append(e.Actions, Action{ID: choice.ID, Label: "inbox.actions." + choice.ID, Kind: "answer"})

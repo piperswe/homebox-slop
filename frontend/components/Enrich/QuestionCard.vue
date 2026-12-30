@@ -9,10 +9,17 @@
   const { t } = useI18n();
   const { tenant, readOnly } = useGarageContext();
   const api = useUserApi(null);
-  const choices = computed(() => (props.question.Choices ?? []) as { ID: string; Label: string }[]);
+  // A vehicle's serial is withheld until the member asks to see identifiers.
+  // The answer is refused while it is hidden, so the choices wait for that.
+  const revealed = ref<EnrichQuestion>();
+  const q = computed(() => revealed.value ?? props.question);
+  const hidden = computed(
+    () => String(q.value.Subject ?? "").split(":")[0] === "serialNumber" && q.value.Change == null
+  );
+  const choices = computed(() => (q.value.Choices ?? []) as { ID: string; Label: string }[]);
   const evidence = computed(
     () =>
-      (props.question.Evidence ?? []) as {
+      (q.value.Evidence ?? []) as {
         url?: string;
         title?: string;
         field?: string;
@@ -27,12 +34,36 @@
   function shown(value: unknown) {
     return value == null ? t("enrich.withheld") : typeof value === "string" ? value : JSON.stringify(value);
   }
+  async function reveal() {
+    if (!tenant.value || busy.value) return;
+    busy.value = true;
+    error.value = "";
+    try {
+      const open = read(
+        await api.enrich.questions(tenant.value, { item: props.question.EntityID, state: "open", identifiers: true })
+      );
+      const found = open?.find(q => q.ID === props.question.ID);
+      if (found && found.Change != null) revealed.value = found;
+      else error.value = "enrich.identifiers_refused";
+    } catch (e) {
+      error.value = problem(e);
+    } finally {
+      busy.value = false;
+    }
+  }
   async function answer(choice: string) {
     if (!tenant.value || busy.value) return;
     busy.value = true;
     error.value = "";
     try {
-      read(await api.enrich.answer(tenant.value, props.question.ID, { choice, note: note.value }));
+      read(
+        await api.enrich.answer(
+          tenant.value,
+          props.question.ID,
+          { choice, note: note.value },
+          { identifiers: !!revealed.value }
+        )
+      );
       emit("answered");
     } catch (e) {
       error.value = problem(e);
@@ -43,15 +74,21 @@
 </script>
 <template>
   <section class="space-y-3 rounded-lg border border-primary/30 bg-muted/50 p-4 [overflow-wrap:anywhere]">
-    <h3 class="font-semibold">{{ question.Prompt }}</h3>
-    <dl class="grid gap-3 sm:grid-cols-2">
+    <h3 class="font-semibold">{{ q.Prompt }}</h3>
+    <div v-if="hidden" class="space-y-2">
+      <p class="text-sm">{{ t("enrich.identifiers_hidden") }}</p>
+      <Button variant="outline" :disabled="busy" data-enrich-reveal @click="reveal">{{
+        t("garage.show_identifiers")
+      }}</Button>
+    </div>
+    <dl v-else class="grid gap-3 sm:grid-cols-2">
       <div>
         <dt class="text-sm text-muted-foreground">{{ t("enrich.current") }}</dt>
-        <dd>{{ shown(question.Current) }}</dd>
+        <dd>{{ shown(q.Current) }}</dd>
       </div>
       <div>
         <dt class="text-sm text-muted-foreground">{{ t("enrich.proposed") }}</dt>
-        <dd class="font-medium">{{ shown(question.Proposed) }}</dd>
+        <dd class="font-medium">{{ shown(q.Proposed) }}</dd>
       </div>
     </dl>
     <div v-if="evidence.length" class="text-sm">
@@ -68,7 +105,7 @@
           >
           <a
             v-else-if="source.attachmentId"
-            :href="api.authURL('/entities/' + question.EntityID + '/attachments/' + source.attachmentId)"
+            :href="api.authURL('/entities/' + q.EntityID + '/attachments/' + source.attachmentId)"
             class="underline"
             target="_blank"
             rel="noreferrer"
@@ -81,8 +118,8 @@
         </li>
       </ul>
     </div>
-    <Input v-model="note" :aria-label="t('enrich.note')" :placeholder="t('enrich.note')" />
-    <div class="flex flex-wrap gap-2">
+    <Input v-if="!hidden" v-model="note" :aria-label="t('enrich.note')" :placeholder="t('enrich.note')" />
+    <div v-if="!hidden" class="flex flex-wrap gap-2">
       <Button
         v-for="(choice, i) in choices"
         :key="choice.ID"
