@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -34,16 +35,39 @@ func (a *agent) register(def Definition) error {
 	return nil
 }
 
+// validate names only parameters from our own schema. Validation errors
+// from the JSON library can include the complete rejected value or key.
+func (t validatedTool) validate(raw json.RawMessage) error {
+	var v any
+	err := json.Unmarshal(raw, &v)
+	if err == nil {
+		err = t.schema.Validate(v)
+	}
+	if err == nil || !t.Web {
+		return err
+	}
+	obj, _ := v.(map[string]any)
+	schema := t.schema.Schema()
+	for _, name := range schema.Required {
+		value, ok := obj[name]
+		if !ok {
+			return fmt.Errorf("invalid parameter %s", name)
+		}
+		if prop := schema.Properties[name]; prop != nil {
+			if check, e := prop.Resolve(nil); e == nil && check.Validate(value) != nil {
+				return fmt.Errorf("invalid parameter %s", name)
+			}
+		}
+	}
+	return errors.New("invalid tool parameters")
+}
+
 func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result, error) {
 	t, ok := a.tools[c.Name]
 	if !ok {
 		return ToolOutput{}, nil, errors.New("unknown tool")
 	}
-	var v any
-	if err := json.Unmarshal(c.Arguments, &v); err != nil {
-		return ToolOutput{}, nil, err
-	}
-	if err := t.schema.Validate(v); err != nil {
+	if err := t.validate(c.Arguments); err != nil {
 		return ToolOutput{}, nil, err
 	}
 	if c.Name == submit {
@@ -84,8 +108,17 @@ func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result,
 	return out, nil, nil
 }
 
-func (a *agent) execute(ctx context.Context, c ai.ToolCall) (*Result, error) {
+func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callIndex int) (*Result, error) {
 	out, result, err := a.invoke(ctx, c)
+	if a.tools[c.Name].Web {
+		refusal, _ := out.Value.(map[string]string)
+		if err != nil || refusal["refused"] != "" {
+			m := &a.messages[replayIndex]
+			m.Calls = slices.Clone(m.Calls)
+			m.Calls[callIndex].Arguments = []byte("{}")
+			m.Opaque = nil
+		}
+	}
 	kind := "tool_result"
 	if err != nil {
 		kind = errorEvent

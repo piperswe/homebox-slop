@@ -3,18 +3,21 @@ package enrich
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 )
 
 const (
-	searchTool  = "web_search"
-	barcodeTool = "barcode_lookup"
-	serialClass = "serials"
-	photoTool   = "photo_full"
-	itemTool    = "item_read"
-	pageTool    = "page_read"
-	vinTool     = "vin_decode"
+	downloadTool = "download"
+	archiveTool  = "archive_find"
+	searchTool   = "web_search"
+	barcodeTool  = "barcode_lookup"
+	serialClass  = "serials"
+	photoTool    = "photo_full"
+	itemTool     = "item_read"
+	pageTool     = "page_read"
+	vinTool      = "vin_decode"
 )
 const emptyArgs = `{"type":"object","properties":{},"additionalProperties":false}`
 
@@ -35,6 +38,8 @@ func RegisterTools() {
 		{Spec: toolSpec("attachments_list", "List item photo IDs.", ""), Run: attachmentsList},
 		{Spec: toolSpec("duplicates_search", "Find items with a matching name or model.", "query"), Run: duplicatesSearch},
 		{Spec: toolSpec(photoTool, "Inspect one original item photo by ID.", "id"), Run: photoFull},
+		{Spec: toolSpec(downloadTool, "Stage a file from a trusted site. Use the returned handle or propose a link on refusal.", ""), Web: true, Run: download},
+		{Spec: toolSpec(archiveTool, "Find an archived snapshot of a public URL.", "url"), Web: true, Run: archiveFind},
 		{Spec: toolSpec(searchTool, "Search for public product information.", "query"), Web: true, Run: webSearch},
 		{Spec: toolSpec(pageTool, "Read a public page.", "url"), Web: true, Run: pageRead},
 		{Spec: toolSpec(barcodeTool, "Look up a product barcode.", "barcode"), Web: true, Run: barcodeLookup},
@@ -56,16 +61,30 @@ func ToolsFor(def Definition, rc *RunContext) []Tool {
 	var result []Tool
 	for _, name := range def.Tools {
 		t, ok := registry.tools[name]
-		if !ok || !available(t, def.Stage, rc) {
+		if !ok || !available(t, def, rc) {
 			continue
 		}
 		t.Spec.Parameters = slices.Clone(t.Spec.Parameters)
+		if name == downloadTool {
+			var categories []string
+			for _, owned := range def.Owns {
+				if category, ok := strings.CutPrefix(owned, "attachment:"); ok {
+					categories = append(categories, category)
+				}
+			}
+			if len(categories) == 0 {
+				continue
+			}
+			values, _ := json.Marshal(categories)
+			t.Spec.Parameters = json.RawMessage(`{"type":"object","properties":{"url":{"type":"string","minLength":1},"expect":{"type":"string","enum":["pdf","archive","installer","firmware","image","text","other"]},"category":{"type":"string","enum":` + string(values) + `},"title":{"type":"string"}},"required":["url","expect","category","title"],"additionalProperties":false}`)
+		}
 		result = append(result, t)
 	}
 	return result
 }
 
-func available(t Tool, stage Stage, rc *RunContext) bool {
+func available(t Tool, def Definition, rc *RunContext) bool {
+	stage := def.Stage
 	if t.Web {
 		return researchAvailable(t.Spec.Name, stage, rc)
 	}
@@ -78,7 +97,12 @@ func available(t Tool, stage Stage, rc *RunContext) bool {
 	case "duplicates_search":
 		// Its results are other items of the collection. Never offer it to
 		// a conversation that can also send text to the web.
-		return rc.Repos != nil && rc.Repos.Entities != nil && !researchAvailable(searchTool, stage, rc) && !researchAvailable(pageTool, stage, rc)
+		for _, name := range def.Tools {
+			if registry.tools[name].Web && researchAvailable(name, stage, rc) {
+				return false
+			}
+		}
+		return rc.Repos != nil && rc.Repos.Entities != nil
 	case "attachments_list":
 		return rc.Repos != nil && rc.Repos.Attachments != nil && stage == StageIdentify && rc.PhaseOne && p.Allows("photos")
 	case photoTool:
@@ -93,6 +117,10 @@ func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 		return false
 	}
 	switch name {
+	case downloadTool:
+		return (stage == StageDocuments || stage == StageDrivers) && rc.Stager != nil && enabled(rc, stage, "download")
+	case archiveTool:
+		return (stage == StageDocuments || stage == StageDrivers) && rc.Research.Archive != nil && enabled(rc, stage, "wayback")
 	case searchTool:
 		s := rc.Research.Search
 		return s != nil && (rc.Settings.SearchBackend == "" || rc.Settings.SearchBackend == s.Name()) && enabled(rc, stage, s.Name())

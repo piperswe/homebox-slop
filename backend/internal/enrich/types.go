@@ -115,8 +115,9 @@ var _ Model = ai.Binding{}
 
 // Research holds only the adapters enabled for this attempt.
 type Research struct {
-	Search sources.SearchBackend
-	Reader interface {
+	Archive sources.Requester
+	Search  sources.SearchBackend
+	Reader  interface {
 		Read(context.Context, string) (sources.Page, error)
 	}
 	Barcode productlookup.Config
@@ -145,6 +146,7 @@ type RunContext struct {
 	Repos                                               *repo.AllRepos
 	Research                                            Research
 	Guard                                               Guard
+	Stager                                              *sources.Stager
 	Retrieved                                           *Retrieved
 	Model                                               Model
 	DryRun                                              bool

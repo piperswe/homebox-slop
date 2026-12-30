@@ -47,6 +47,7 @@ func NewRunner(d Deps) *Runner {
 
 // Run polls once per pool, then fills free slots until no batch is eligible.
 func (r *Runner) Run(ctx context.Context) {
+	cleanStaging(stagingRoot(), r.d.Now())
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	slots := make(chan struct{}, repo.EnrichMaxParallelism)
@@ -233,6 +234,7 @@ func (r *Runner) dispatch(ctx context.Context, c repo.EnrichClaim, ready []Stage
 	var first error
 	for range ready {
 		e := <-results
+		defer e.rc.closeStager()
 		if first != nil {
 			continue
 		}
@@ -327,7 +329,10 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 		if err != nil {
 			return empty, err
 		}
-		rc.Research = r.research(rc, e.def.Stage, vin)
+		rc.Research, err = r.research(rc, e.def.Stage, vin)
+		if err != nil {
+			return empty, err
+		}
 	}
 	e.in, err = e.def.Inputs(ctx, rc)
 	return mem[string(e.def.Stage)], err
@@ -354,7 +359,10 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			e.result = last
 			return nil
 		}
+		prev := e.rc
+		prev.closeStager()
 		mem, err := r.prepare(ctx, c, e, settings, id)
+		e.rc.carryDownloads(prev)
 		if err != nil {
 			return e.failure(ctx, err)
 		}
@@ -455,4 +463,12 @@ func (e *evaluation) recall(mem repo.EnrichMemory, id *Identity, settings repo.E
 		}
 	}
 	return false, nil
+}
+
+func (rc *RunContext) closeStager() {
+	if rc != nil && rc.Stager != nil {
+		if err := rc.Stager.Close(); err != nil {
+			log.Warn().Str("run", rc.RunID.String()).Msg("Could not remove enrichment staging directory")
+		}
+	}
 }

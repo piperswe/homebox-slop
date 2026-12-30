@@ -254,7 +254,8 @@ func (a *agent) prepare(def Definition, in Inputs) error {
 func (a *agent) replay(turn ai.Turn) ai.Message {
 	m := ai.Message{Role: "assistant", Text: turn.Text, Calls: turn.Calls, Opaque: turn.Opaque}
 	for i, call := range turn.Calls {
-		if (call.Name == searchTool || call.Name == pageTool || call.Name == barcodeTool) && guardedJSON(a.rc.Guard, call.Arguments) {
+		tool, ok := a.tools[call.Name]
+		if !ok || tool.Web && (guardedJSON(a.rc.Guard, call.Arguments) || tool.validate(call.Arguments) != nil) {
 			m.Calls = slices.Clone(m.Calls)
 			m.Calls[i].Arguments = []byte("{}")
 			m.Opaque = nil
@@ -267,6 +268,7 @@ func (a *agent) reply(ctx context.Context, turn ai.Turn) (*Result, error) {
 	if err := a.record(Event{Kind: "model", Text: turn.Text, Opaque: turn.Opaque, Input: turn.Input, Output: turn.Output}); err != nil {
 		return nil, err
 	}
+	replayIndex := len(a.messages)
 	a.messages = append(a.messages, a.replay(turn))
 	if len(turn.Calls) == 0 && !a.nudged {
 		a.nudged = true
@@ -277,11 +279,11 @@ func (a *agent) reply(ctx context.Context, turn ai.Turn) (*Result, error) {
 			return nil, err
 		}
 	}
-	for _, call := range turn.Calls {
+	for i, call := range turn.Calls {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		result, err := a.execute(ctx, call)
+		result, err := a.execute(ctx, call, replayIndex, i)
 		if err != nil || result != nil {
 			return result, err
 		}

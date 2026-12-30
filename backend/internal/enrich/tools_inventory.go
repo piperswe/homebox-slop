@@ -16,10 +16,11 @@ func itemRead(_ context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput,
 	// The runner projected the evaluated snapshot. Never read a newer, unprojected item.
 	// Only the photo phase, which has no network tools, may see the serial
 	// and the member's notes.
-	if rc.PhaseOne {
-		return ToolOutput{Value: rc.Item.Values}, nil
-	}
 	public := maps.Clone(rc.Item.Values)
+	maps.DeleteFunc(public, func(key string, _ json.RawMessage) bool { return strings.HasPrefix(key, "files:") })
+	if rc.PhaseOne {
+		return ToolOutput{Value: public}, nil
+	}
 	delete(public, serial)
 	delete(public, "notes")
 	return ToolOutput{Value: public}, nil
@@ -101,7 +102,7 @@ func duplicatesSearch(ctx context.Context, rc *RunContext, args json.RawMessage)
 				continue
 			}
 			match := map[string]string{}
-			for key, value := range map[string]string{"name": row.Name, "manufacturer": row.Manufacturer, "modelNumber": row.ModelNumber} {
+			for key, value := range map[string]string{"name": row.Name, brandField: row.Manufacturer, modelField: row.ModelNumber} {
 				if rc.Model.Allows(key) && rc.Guard.Check(value) == nil && strings.Contains(strings.ToLower(value), query) {
 					match[key] = value
 				}
