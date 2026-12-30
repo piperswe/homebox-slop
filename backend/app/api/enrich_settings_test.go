@@ -119,7 +119,7 @@ func TestEnrichSettings_RejectsInvalid(t *testing.T) {
 	require.Equal(t, http.StatusUnprocessableEntity, put(func(s *repo.EnrichSettings) { s.DailyMicros = -5 }).Code)
 	require.Equal(t, http.StatusUnprocessableEntity, put(func(s *repo.EnrichSettings) { s.Parallelism = 0 }).Code)
 	require.Equal(t, http.StatusUnprocessableEntity, put(func(s *repo.EnrichSettings) { s.DisabledStages = []string{"identify"} }).Code)
-	// No research source exists yet, so none can be configured.
+	// Exa requires a stored secret.
 	require.Equal(t, http.StatusUnprocessableEntity, put(func(s *repo.EnrichSettings) {
 		s.Sources = map[string]repo.EnrichSourceConfig{"exa": {Enabled: true}}
 	}).Code)

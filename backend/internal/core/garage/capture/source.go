@@ -238,3 +238,15 @@ func poppler(ctx context.Context, data []byte, limit int, name string, args ...s
 func ValidText(s string, limit int) bool {
 	return len(s) <= limit && utf8.ValidString(s) && !strings.ContainsAny(s, "\x00\uFFFD")
 }
+
+// PDFText extracts only the first maxPages pages without rendering images.
+func PDFText(ctx context.Context, data []byte, maxPages int) (string, error) {
+	if len(data) > MaxFileBytes || !bytes.HasPrefix(data, []byte("%PDF-")) || maxPages < 1 || maxPages > MaxDocumentPages {
+		return "", ErrFile
+	}
+	text, err := poppler(ctx, data, maxPages*MaxPageTextBytes, "pdftotext", "-f", "1", "-l", strconv.Itoa(maxPages), "-enc", "UTF-8", "-", "-")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(text)), nil
+}

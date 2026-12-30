@@ -1112,7 +1112,7 @@ func TestHistory_SerialMaskedForVehicles(t *testing.T) {
 	env := sqliteEnv()
 	e := env.item(t, "Scooter")
 	dropDetails(t, env, e.ID)
-	ctx := historyActorCtx(env)
+	ctx := WithHistoryBasis(historyActorCtx(env), "observed", `{"note":"SN-OLD-1"}`)
 	_, err := env.repos.Entities.UpdateByGroup(ctx, env.group.ID, updateFrom(t, e, func(u *EntityUpdate) { u.SerialNumber = "SN-OLD-1" }))
 	require.NoError(t, err)
 
@@ -1128,6 +1128,7 @@ func TestHistory_SerialMaskedForVehicles(t *testing.T) {
 	require.NoError(t, err)
 	masked := changeFor(t, passive.Changes, HistoryFieldKind, HistoryFieldSerialNumber)
 	assert.True(t, masked.Masked)
+	assert.Empty(t, masked.Source)
 	assert.JSONEq(t, `null`, string(masked.Old))
 	assert.JSONEq(t, `null`, string(masked.New))
 	assert.Equal(t, historyTestUser, masked.Actor.Label, "who changed it and when stay visible")
@@ -1137,5 +1138,6 @@ func TestHistory_SerialMaskedForVehicles(t *testing.T) {
 	require.NoError(t, err)
 	seen := changeFor(t, allowed.Changes, HistoryFieldKind, HistoryFieldSerialNumber)
 	assert.False(t, seen.Masked)
+	assert.Contains(t, string(seen.Source), "SN-OLD-1")
 	assert.JSONEq(t, `"SN-OLD-1"`, string(seen.New))
 }

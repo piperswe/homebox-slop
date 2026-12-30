@@ -1,0 +1,7 @@
+{
+  "requestId": "example",
+  "results": [
+    {"id": "https://lamp.test", "title": "Lamp", "url": "https://lamp.test", "highlights": ["Example"]},
+    {"id": "https://glow.test", "title": "Glow", "url": "https://glow.test", "highlights": ["Another", "example"]}
+  ]
+}

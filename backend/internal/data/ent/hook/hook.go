@@ -381,6 +381,90 @@ func (f CatalogObservationLineFunc) Mutate(ctx context.Context, m ent.Mutation) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CatalogObservationLineMutation", m)
 }
 
+// The EnrichAttemptFunc type is an adapter to allow the use of ordinary
+// function as EnrichAttempt mutator.
+type EnrichAttemptFunc func(context.Context, *ent.EnrichAttemptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichAttemptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichAttemptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichAttemptMutation", m)
+}
+
+// The EnrichBatchFunc type is an adapter to allow the use of ordinary
+// function as EnrichBatch mutator.
+type EnrichBatchFunc func(context.Context, *ent.EnrichBatchMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichBatchFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichBatchMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichBatchMutation", m)
+}
+
+// The EnrichMemoryFunc type is an adapter to allow the use of ordinary
+// function as EnrichMemory mutator.
+type EnrichMemoryFunc func(context.Context, *ent.EnrichMemoryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichMemoryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichMemoryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichMemoryMutation", m)
+}
+
+// The EnrichNotificationFunc type is an adapter to allow the use of ordinary
+// function as EnrichNotification mutator.
+type EnrichNotificationFunc func(context.Context, *ent.EnrichNotificationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichNotificationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichNotificationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichNotificationMutation", m)
+}
+
+// The EnrichQuestionFunc type is an adapter to allow the use of ordinary
+// function as EnrichQuestion mutator.
+type EnrichQuestionFunc func(context.Context, *ent.EnrichQuestionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichQuestionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichQuestionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichQuestionMutation", m)
+}
+
+// The EnrichReservationFunc type is an adapter to allow the use of ordinary
+// function as EnrichReservation mutator.
+type EnrichReservationFunc func(context.Context, *ent.EnrichReservationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichReservationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichReservationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichReservationMutation", m)
+}
+
+// The EnrichRunFunc type is an adapter to allow the use of ordinary
+// function as EnrichRun mutator.
+type EnrichRunFunc func(context.Context, *ent.EnrichRunMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichRunFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichRunMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichRunMutation", m)
+}
+
 // The EnrichSecretFunc type is an adapter to allow the use of ordinary
 // function as EnrichSecret mutator.
 type EnrichSecretFunc func(context.Context, *ent.EnrichSecretMutation) (ent.Value, error)
@@ -403,6 +487,30 @@ func (f EnrichSettingsFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichSettingsMutation", m)
+}
+
+// The EnrichStageRowFunc type is an adapter to allow the use of ordinary
+// function as EnrichStageRow mutator.
+type EnrichStageRowFunc func(context.Context, *ent.EnrichStageRowMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichStageRowFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichStageRowMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichStageRowMutation", m)
+}
+
+// The EnrichTranscriptEventFunc type is an adapter to allow the use of ordinary
+// function as EnrichTranscriptEvent mutator.
+type EnrichTranscriptEventFunc func(context.Context, *ent.EnrichTranscriptEventMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichTranscriptEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichTranscriptEventMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichTranscriptEventMutation", m)
 }
 
 // The EntityFunc type is an adapter to allow the use of ordinary
@@ -1003,6 +1111,18 @@ func (f HistoricalEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HistoricalEventMutation", m)
+}
+
+// The InboxDismissalFunc type is an adapter to allow the use of ordinary
+// function as InboxDismissal mutator.
+type InboxDismissalFunc func(context.Context, *ent.InboxDismissalMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f InboxDismissalFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.InboxDismissalMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.InboxDismissalMutation", m)
 }
 
 // The InvoiceAllocationFunc type is an adapter to allow the use of ordinary

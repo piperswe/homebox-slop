@@ -45,6 +45,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/swaggo/http-swagger/v2 v2.0.2
 	github.com/swaggo/swag v1.16.6
+	github.com/temoto/robotstxt v1.1.2
 	github.com/yeqown/go-qrcode/v2 v2.3.1
 	github.com/yeqown/go-qrcode/writer/standard v1.4.0
 	github.com/zeebo/blake3 v0.2.4
@@ -75,6 +76,7 @@ require (
 	gocloud.dev/pubsub/rabbitpubsub v0.47.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
+	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/text v0.45.0
 	golang.org/x/time v0.16.0
@@ -248,7 +250,6 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	golang.org/x/arch v0.23.0 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect

@@ -162,7 +162,7 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		return nil, errUnpriced
 	}
 	if r.maximum > math.MaxInt64/int64(n) {
-		return nil, ErrBudget
+		return nil, monthlyCap
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -178,7 +178,7 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 		if c.max == 0 {
 			c.max = math.MaxInt64
 		}
-		if err = charge(ctx, tx, r.day[:7], c, int64(n)*r.maximum, ErrBudget); err != nil {
+		if err = charge(ctx, tx, r.day[:7], c, int64(n)*r.maximum, monthlyCap); err != nil {
 			return nil, err
 		}
 	}

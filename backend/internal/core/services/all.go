@@ -2,6 +2,8 @@
 package services
 
 import (
+	"context"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
@@ -10,10 +12,13 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/mailer"
 )
 
 type AllServices struct {
+	Enrich            *EnrichService
+	Inbox             *InboxService
 	AI                *ai.Runtime
 	TagSuggestions    *TagSuggestions
 	User              *UserService
@@ -30,6 +35,7 @@ type AllServices struct {
 type OptionsFunc func(*options)
 
 type options struct {
+	barcode              config.BarcodeAPIConf
 	ai                   *ai.Runtime
 	decisions            config.DecisionsConf
 	autoIncrementAssetID bool
@@ -176,7 +182,10 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	tags.runtime = options.ai
 	garage := newGarageCapture(options.garage.Capture, options.captureAuth, options.captureLimits)
 	garage.runtime = options.ai
-	return &AllServices{AI: options.ai, TagSuggestions: tags,
+	enrichment := NewEnrichService(repos, options.ai, options.barcode, func(ctx context.Context, rawURL, message string) error {
+		return validate.SendNotifierMessageContext(ctx, rawURL, message, options.notifierConfig)
+	})
+	return &AllServices{Inbox: NewInboxService(repos, enrichment), Enrich: enrichment, AI: options.ai, TagSuggestions: tags,
 		User:  userSvc,
 		Group: &GroupService{repos},
 		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
@@ -209,3 +218,8 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 
 // WithAI shares a group-aware resolver across member features and owner settings.
 func WithAI(rt *ai.Runtime) OptionsFunc { return func(o *options) { o.ai = rt } }
+
+// WithEnrichBarcode makes operator-provided source keys available to enrichment.
+func WithEnrichBarcode(cfg config.BarcodeAPIConf) OptionsFunc {
+	return func(o *options) { o.barcode = cfg }
+}

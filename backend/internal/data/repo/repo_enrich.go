@@ -1,14 +1,22 @@
 package repo
 
-import "github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+import (
+	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+)
 
-// EnrichRepository stores what item enrichment keeps per collection. Every
-// method takes the collection ID and reads or writes that collection only.
+// EnrichRepository stores collection-scoped enrichment data. Global workers
+// discover work by claim, and settlement uses the individual reservation ID.
 type EnrichRepository struct {
-	db *ent.Client
+	db  *ent.Client
+	bus *eventbus.EventBus
 }
 
-// NewEnrichRepository returns the repository for the given client.
-func NewEnrichRepository(db *ent.Client) *EnrichRepository {
-	return &EnrichRepository{db: db}
+// NewEnrichRepository accepts an optional mutation bus for item writes.
+func NewEnrichRepository(db *ent.Client, buses ...*eventbus.EventBus) *EnrichRepository {
+	r := &EnrichRepository{db: db}
+	if len(buses) > 0 {
+		r.bus = buses[0]
+	}
+	return r
 }

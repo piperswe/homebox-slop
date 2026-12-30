@@ -20,6 +20,7 @@
     <OfflineBanner />
     <EntityCreateModal />
     <MaintenanceEditModal />
+    <EnrichStartDialog />
     <WipeInventoryDialog />
     <TagCreateModal />
     <LabelTemplatePrintDialog />
@@ -107,6 +108,9 @@
                     <component :is="icons[entry.id]" />
                     <span>{{ $t(entry.label) }}</span>
                   </SidebarMenuLink>
+                  <SidebarMenuBadge v-if="entry.id === 'inbox' && inboxCount > 0" class="bg-sidebar-accent">{{
+                    inboxCount
+                  }}</SidebarMenuBadge>
                 </SidebarMenuItem>
 
                 <!-- makes scanner accessible easily if using legacy header -->
@@ -263,12 +267,14 @@
 </template>
 
 <script lang="ts" setup>
+  import EnrichStartDialog from "~/components/Enrich/StartDialog.vue";
   import { useI18n } from "vue-i18n";
   import { useMediaQuery } from "@vueuse/core";
   import { useTagStore } from "~/stores/tags";
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
+  import MdiInbox from "~icons/mdi/inbox";
   import MdiHome from "~icons/mdi/home";
   import MdiCameraBurst from "~icons/mdi/camera-burst";
   import QuickAddMenuItem from "~/components/QuickAdd/MenuItem.vue";
@@ -307,6 +313,7 @@
     SidebarMenuItem,
     SidebarMenuLink,
     SidebarProvider,
+    SidebarMenuBadge,
     SidebarRail,
     SidebarSeparator,
     SidebarTrigger,
@@ -479,8 +486,10 @@
     () => (searchOpen.value = false)
   );
 
+  const inboxCount = useInboxCount();
   const icons: Record<SectionId, Component> = {
     home: MdiHome,
+    inbox: MdiInbox,
     search: MdiMagnify,
     locations: MdiFileTree,
     tags: MdiTagMultiple,

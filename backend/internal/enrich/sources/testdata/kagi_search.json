@@ -1,0 +1,9 @@
+{
+  "meta": {"trace": "example", "ms": 42},
+  "data": {
+    "search": [
+      {"title": "Lamp", "url": "https://lamp.test", "snippet": "Example"},
+      {"title": "Glow", "url": "https://glow.test", "snippet": "Another example"}
+    ]
+  }
+}

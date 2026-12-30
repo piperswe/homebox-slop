@@ -36,8 +36,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichattempt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichmemory"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichnotification"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichquestion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichreservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichstagerow"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichtranscriptevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -88,6 +97,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
@@ -1088,6 +1098,397 @@ func init() {
 	catalogobservationlineDescID := catalogobservationlineMixinFields0[0].Descriptor()
 	// catalogobservationline.DefaultID holds the default value on creation for the id field.
 	catalogobservationline.DefaultID = catalogobservationlineDescID.Default.(func() uuid.UUID)
+	enrichattemptMixin := schema.EnrichAttempt{}.Mixin()
+	enrichattemptMixinFields0 := enrichattemptMixin[0].Fields()
+	_ = enrichattemptMixinFields0
+	enrichattemptFields := schema.EnrichAttempt{}.Fields()
+	_ = enrichattemptFields
+	// enrichattemptDescCreatedAt is the schema descriptor for created_at field.
+	enrichattemptDescCreatedAt := enrichattemptMixinFields0[1].Descriptor()
+	// enrichattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichattempt.DefaultCreatedAt = enrichattemptDescCreatedAt.Default.(func() time.Time)
+	// enrichattemptDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichattemptDescUpdatedAt := enrichattemptMixinFields0[2].Descriptor()
+	// enrichattempt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichattempt.DefaultUpdatedAt = enrichattemptDescUpdatedAt.Default.(func() time.Time)
+	// enrichattempt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichattempt.UpdateDefaultUpdatedAt = enrichattemptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichattemptDescStage is the schema descriptor for stage field.
+	enrichattemptDescStage := enrichattemptFields[3].Descriptor()
+	// enrichattempt.DefaultStage holds the default value on creation for the stage field.
+	enrichattempt.DefaultStage = enrichattemptDescStage.Default.(string)
+	// enrichattempt.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	enrichattempt.StageValidator = enrichattemptDescStage.Validators[0].(func(string) error)
+	// enrichattemptDescProfile is the schema descriptor for profile field.
+	enrichattemptDescProfile := enrichattemptFields[4].Descriptor()
+	// enrichattempt.DefaultProfile holds the default value on creation for the profile field.
+	enrichattempt.DefaultProfile = enrichattemptDescProfile.Default.(string)
+	// enrichattempt.ProfileValidator is a validator for the "profile" field. It is called by the builders before save.
+	enrichattempt.ProfileValidator = enrichattemptDescProfile.Validators[0].(func(string) error)
+	// enrichattemptDescEscalated is the schema descriptor for escalated field.
+	enrichattemptDescEscalated := enrichattemptFields[5].Descriptor()
+	// enrichattempt.DefaultEscalated holds the default value on creation for the escalated field.
+	enrichattempt.DefaultEscalated = enrichattemptDescEscalated.Default.(bool)
+	// enrichattemptDescState is the schema descriptor for state field.
+	enrichattemptDescState := enrichattemptFields[6].Descriptor()
+	// enrichattempt.DefaultState holds the default value on creation for the state field.
+	enrichattempt.DefaultState = enrichattemptDescState.Default.(string)
+	// enrichattempt.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichattempt.StateValidator = enrichattemptDescState.Validators[0].(func(string) error)
+	// enrichattemptDescReason is the schema descriptor for reason field.
+	enrichattemptDescReason := enrichattemptFields[7].Descriptor()
+	// enrichattempt.DefaultReason holds the default value on creation for the reason field.
+	enrichattempt.DefaultReason = enrichattemptDescReason.Default.(string)
+	// enrichattemptDescError is the schema descriptor for error field.
+	enrichattemptDescError := enrichattemptFields[8].Descriptor()
+	// enrichattempt.DefaultError holds the default value on creation for the error field.
+	enrichattempt.DefaultError = enrichattemptDescError.Default.(string)
+	// enrichattemptDescTurns is the schema descriptor for turns field.
+	enrichattemptDescTurns := enrichattemptFields[9].Descriptor()
+	// enrichattempt.DefaultTurns holds the default value on creation for the turns field.
+	enrichattempt.DefaultTurns = enrichattemptDescTurns.Default.(int)
+	// enrichattemptDescInputTokens is the schema descriptor for input_tokens field.
+	enrichattemptDescInputTokens := enrichattemptFields[10].Descriptor()
+	// enrichattempt.DefaultInputTokens holds the default value on creation for the input_tokens field.
+	enrichattempt.DefaultInputTokens = enrichattemptDescInputTokens.Default.(int64)
+	// enrichattemptDescOutputTokens is the schema descriptor for output_tokens field.
+	enrichattemptDescOutputTokens := enrichattemptFields[11].Descriptor()
+	// enrichattempt.DefaultOutputTokens holds the default value on creation for the output_tokens field.
+	enrichattempt.DefaultOutputTokens = enrichattemptDescOutputTokens.Default.(int64)
+	// enrichattemptDescCostMicros is the schema descriptor for cost_micros field.
+	enrichattemptDescCostMicros := enrichattemptFields[12].Descriptor()
+	// enrichattempt.DefaultCostMicros holds the default value on creation for the cost_micros field.
+	enrichattempt.DefaultCostMicros = enrichattemptDescCostMicros.Default.(int64)
+	// enrichattemptDescCostKnown is the schema descriptor for cost_known field.
+	enrichattemptDescCostKnown := enrichattemptFields[13].Descriptor()
+	// enrichattempt.DefaultCostKnown holds the default value on creation for the cost_known field.
+	enrichattempt.DefaultCostKnown = enrichattemptDescCostKnown.Default.(bool)
+	// enrichattemptDescID is the schema descriptor for id field.
+	enrichattemptDescID := enrichattemptMixinFields0[0].Descriptor()
+	// enrichattempt.DefaultID holds the default value on creation for the id field.
+	enrichattempt.DefaultID = enrichattemptDescID.Default.(func() uuid.UUID)
+	enrichbatchMixin := schema.EnrichBatch{}.Mixin()
+	enrichbatchMixinFields0 := enrichbatchMixin[0].Fields()
+	_ = enrichbatchMixinFields0
+	enrichbatchFields := schema.EnrichBatch{}.Fields()
+	_ = enrichbatchFields
+	// enrichbatchDescCreatedAt is the schema descriptor for created_at field.
+	enrichbatchDescCreatedAt := enrichbatchMixinFields0[1].Descriptor()
+	// enrichbatch.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichbatch.DefaultCreatedAt = enrichbatchDescCreatedAt.Default.(func() time.Time)
+	// enrichbatchDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichbatchDescUpdatedAt := enrichbatchMixinFields0[2].Descriptor()
+	// enrichbatch.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichbatch.DefaultUpdatedAt = enrichbatchDescUpdatedAt.Default.(func() time.Time)
+	// enrichbatch.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichbatch.UpdateDefaultUpdatedAt = enrichbatchDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichbatchDescCredentialKind is the schema descriptor for credential_kind field.
+	enrichbatchDescCredentialKind := enrichbatchFields[2].Descriptor()
+	// enrichbatch.DefaultCredentialKind holds the default value on creation for the credential_kind field.
+	enrichbatch.DefaultCredentialKind = enrichbatchDescCredentialKind.Default.(string)
+	// enrichbatch.CredentialKindValidator is a validator for the "credential_kind" field. It is called by the builders before save.
+	enrichbatch.CredentialKindValidator = enrichbatchDescCredentialKind.Validators[0].(func(string) error)
+	// enrichbatchDescScopes is the schema descriptor for scopes field.
+	enrichbatchDescScopes := enrichbatchFields[4].Descriptor()
+	// enrichbatch.DefaultScopes holds the default value on creation for the scopes field.
+	enrichbatch.DefaultScopes = enrichbatchDescScopes.Default.(string)
+	// enrichbatchDescCableAccess is the schema descriptor for cable_access field.
+	enrichbatchDescCableAccess := enrichbatchFields[5].Descriptor()
+	// enrichbatch.DefaultCableAccess holds the default value on creation for the cable_access field.
+	enrichbatch.DefaultCableAccess = enrichbatchDescCableAccess.Default.(bool)
+	// enrichbatchDescIdentifierAccess is the schema descriptor for identifier_access field.
+	enrichbatchDescIdentifierAccess := enrichbatchFields[6].Descriptor()
+	// enrichbatch.DefaultIdentifierAccess holds the default value on creation for the identifier_access field.
+	enrichbatch.DefaultIdentifierAccess = enrichbatchDescIdentifierAccess.Default.(bool)
+	// enrichbatchDescState is the schema descriptor for state field.
+	enrichbatchDescState := enrichbatchFields[7].Descriptor()
+	// enrichbatch.DefaultState holds the default value on creation for the state field.
+	enrichbatch.DefaultState = enrichbatchDescState.Default.(string)
+	// enrichbatch.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichbatch.StateValidator = enrichbatchDescState.Validators[0].(func(string) error)
+	// enrichbatchDescPauseReason is the schema descriptor for pause_reason field.
+	enrichbatchDescPauseReason := enrichbatchFields[8].Descriptor()
+	// enrichbatch.DefaultPauseReason holds the default value on creation for the pause_reason field.
+	enrichbatch.DefaultPauseReason = enrichbatchDescPauseReason.Default.(string)
+	// enrichbatch.PauseReasonValidator is a validator for the "pause_reason" field. It is called by the builders before save.
+	enrichbatch.PauseReasonValidator = enrichbatchDescPauseReason.Validators[0].(func(string) error)
+	// enrichbatchDescDryRun is the schema descriptor for dry_run field.
+	enrichbatchDescDryRun := enrichbatchFields[9].Descriptor()
+	// enrichbatch.DefaultDryRun holds the default value on creation for the dry_run field.
+	enrichbatch.DefaultDryRun = enrichbatchDescDryRun.Default.(bool)
+	// enrichbatchDescSilent is the schema descriptor for silent field.
+	enrichbatchDescSilent := enrichbatchFields[10].Descriptor()
+	// enrichbatch.DefaultSilent holds the default value on creation for the silent field.
+	enrichbatch.DefaultSilent = enrichbatchDescSilent.Default.(bool)
+	// enrichbatchDescForce is the schema descriptor for force field.
+	enrichbatchDescForce := enrichbatchFields[11].Descriptor()
+	// enrichbatch.DefaultForce holds the default value on creation for the force field.
+	enrichbatch.DefaultForce = enrichbatchDescForce.Default.(bool)
+	// enrichbatchDescExplicit is the schema descriptor for explicit field.
+	enrichbatchDescExplicit := enrichbatchFields[12].Descriptor()
+	// enrichbatch.DefaultExplicit holds the default value on creation for the explicit field.
+	enrichbatch.DefaultExplicit = enrichbatchDescExplicit.Default.(bool)
+	// enrichbatchDescStages is the schema descriptor for stages field.
+	enrichbatchDescStages := enrichbatchFields[13].Descriptor()
+	// enrichbatch.DefaultStages holds the default value on creation for the stages field.
+	enrichbatch.DefaultStages = enrichbatchDescStages.Default.(string)
+	// enrichbatchDescProfiles is the schema descriptor for profiles field.
+	enrichbatchDescProfiles := enrichbatchFields[14].Descriptor()
+	// enrichbatch.DefaultProfiles holds the default value on creation for the profiles field.
+	enrichbatch.DefaultProfiles = enrichbatchDescProfiles.Default.(string)
+	// enrichbatchDescTotal is the schema descriptor for total field.
+	enrichbatchDescTotal := enrichbatchFields[15].Descriptor()
+	// enrichbatch.DefaultTotal holds the default value on creation for the total field.
+	enrichbatch.DefaultTotal = enrichbatchDescTotal.Default.(int)
+	// enrichbatchDescID is the schema descriptor for id field.
+	enrichbatchDescID := enrichbatchMixinFields0[0].Descriptor()
+	// enrichbatch.DefaultID holds the default value on creation for the id field.
+	enrichbatch.DefaultID = enrichbatchDescID.Default.(func() uuid.UUID)
+	enrichmemoryMixin := schema.EnrichMemory{}.Mixin()
+	enrichmemoryMixinFields0 := enrichmemoryMixin[0].Fields()
+	_ = enrichmemoryMixinFields0
+	enrichmemoryFields := schema.EnrichMemory{}.Fields()
+	_ = enrichmemoryFields
+	// enrichmemoryDescCreatedAt is the schema descriptor for created_at field.
+	enrichmemoryDescCreatedAt := enrichmemoryMixinFields0[1].Descriptor()
+	// enrichmemory.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichmemory.DefaultCreatedAt = enrichmemoryDescCreatedAt.Default.(func() time.Time)
+	// enrichmemoryDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichmemoryDescUpdatedAt := enrichmemoryMixinFields0[2].Descriptor()
+	// enrichmemory.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichmemory.DefaultUpdatedAt = enrichmemoryDescUpdatedAt.Default.(func() time.Time)
+	// enrichmemory.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichmemory.UpdateDefaultUpdatedAt = enrichmemoryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichmemoryDescStage is the schema descriptor for stage field.
+	enrichmemoryDescStage := enrichmemoryFields[2].Descriptor()
+	// enrichmemory.DefaultStage holds the default value on creation for the stage field.
+	enrichmemory.DefaultStage = enrichmemoryDescStage.Default.(string)
+	// enrichmemory.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	enrichmemory.StageValidator = enrichmemoryDescStage.Validators[0].(func(string) error)
+	// enrichmemoryDescState is the schema descriptor for state field.
+	enrichmemoryDescState := enrichmemoryFields[3].Descriptor()
+	// enrichmemory.DefaultState holds the default value on creation for the state field.
+	enrichmemory.DefaultState = enrichmemoryDescState.Default.(string)
+	// enrichmemory.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichmemory.StateValidator = enrichmemoryDescState.Validators[0].(func(string) error)
+	// enrichmemoryDescReason is the schema descriptor for reason field.
+	enrichmemoryDescReason := enrichmemoryFields[4].Descriptor()
+	// enrichmemory.DefaultReason holds the default value on creation for the reason field.
+	enrichmemory.DefaultReason = enrichmemoryDescReason.Default.(string)
+	// enrichmemoryDescFingerprint is the schema descriptor for fingerprint field.
+	enrichmemoryDescFingerprint := enrichmemoryFields[5].Descriptor()
+	// enrichmemory.DefaultFingerprint holds the default value on creation for the fingerprint field.
+	enrichmemory.DefaultFingerprint = enrichmemoryDescFingerprint.Default.(string)
+	// enrichmemory.FingerprintValidator is a validator for the "fingerprint" field. It is called by the builders before save.
+	enrichmemory.FingerprintValidator = enrichmemoryDescFingerprint.Validators[0].(func(string) error)
+	// enrichmemoryDescOutput is the schema descriptor for output field.
+	enrichmemoryDescOutput := enrichmemoryFields[7].Descriptor()
+	// enrichmemory.DefaultOutput holds the default value on creation for the output field.
+	enrichmemory.DefaultOutput = enrichmemoryDescOutput.Default.(string)
+	// enrichmemoryDescID is the schema descriptor for id field.
+	enrichmemoryDescID := enrichmemoryMixinFields0[0].Descriptor()
+	// enrichmemory.DefaultID holds the default value on creation for the id field.
+	enrichmemory.DefaultID = enrichmemoryDescID.Default.(func() uuid.UUID)
+	enrichnotificationMixin := schema.EnrichNotification{}.Mixin()
+	enrichnotificationMixinFields0 := enrichnotificationMixin[0].Fields()
+	_ = enrichnotificationMixinFields0
+	enrichnotificationFields := schema.EnrichNotification{}.Fields()
+	_ = enrichnotificationFields
+	// enrichnotificationDescCreatedAt is the schema descriptor for created_at field.
+	enrichnotificationDescCreatedAt := enrichnotificationMixinFields0[1].Descriptor()
+	// enrichnotification.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichnotification.DefaultCreatedAt = enrichnotificationDescCreatedAt.Default.(func() time.Time)
+	// enrichnotificationDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichnotificationDescUpdatedAt := enrichnotificationMixinFields0[2].Descriptor()
+	// enrichnotification.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichnotification.DefaultUpdatedAt = enrichnotificationDescUpdatedAt.Default.(func() time.Time)
+	// enrichnotification.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichnotification.UpdateDefaultUpdatedAt = enrichnotificationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichnotificationDescState is the schema descriptor for state field.
+	enrichnotificationDescState := enrichnotificationFields[3].Descriptor()
+	// enrichnotification.DefaultState holds the default value on creation for the state field.
+	enrichnotification.DefaultState = enrichnotificationDescState.Default.(string)
+	// enrichnotification.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichnotification.StateValidator = enrichnotificationDescState.Validators[0].(func(string) error)
+	// enrichnotificationDescAttempts is the schema descriptor for attempts field.
+	enrichnotificationDescAttempts := enrichnotificationFields[6].Descriptor()
+	// enrichnotification.DefaultAttempts holds the default value on creation for the attempts field.
+	enrichnotification.DefaultAttempts = enrichnotificationDescAttempts.Default.(int)
+	// enrichnotificationDescID is the schema descriptor for id field.
+	enrichnotificationDescID := enrichnotificationMixinFields0[0].Descriptor()
+	// enrichnotification.DefaultID holds the default value on creation for the id field.
+	enrichnotification.DefaultID = enrichnotificationDescID.Default.(func() uuid.UUID)
+	enrichquestionMixin := schema.EnrichQuestion{}.Mixin()
+	enrichquestionMixinFields0 := enrichquestionMixin[0].Fields()
+	_ = enrichquestionMixinFields0
+	enrichquestionFields := schema.EnrichQuestion{}.Fields()
+	_ = enrichquestionFields
+	// enrichquestionDescCreatedAt is the schema descriptor for created_at field.
+	enrichquestionDescCreatedAt := enrichquestionMixinFields0[1].Descriptor()
+	// enrichquestion.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichquestion.DefaultCreatedAt = enrichquestionDescCreatedAt.Default.(func() time.Time)
+	// enrichquestionDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichquestionDescUpdatedAt := enrichquestionMixinFields0[2].Descriptor()
+	// enrichquestion.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichquestion.DefaultUpdatedAt = enrichquestionDescUpdatedAt.Default.(func() time.Time)
+	// enrichquestion.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichquestion.UpdateDefaultUpdatedAt = enrichquestionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichquestionDescStage is the schema descriptor for stage field.
+	enrichquestionDescStage := enrichquestionFields[4].Descriptor()
+	// enrichquestion.DefaultStage holds the default value on creation for the stage field.
+	enrichquestion.DefaultStage = enrichquestionDescStage.Default.(string)
+	// enrichquestion.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	enrichquestion.StageValidator = enrichquestionDescStage.Validators[0].(func(string) error)
+	// enrichquestionDescKey is the schema descriptor for key field.
+	enrichquestionDescKey := enrichquestionFields[5].Descriptor()
+	// enrichquestion.DefaultKey holds the default value on creation for the key field.
+	enrichquestion.DefaultKey = enrichquestionDescKey.Default.(string)
+	// enrichquestion.KeyValidator is a validator for the "key" field. It is called by the builders before save.
+	enrichquestion.KeyValidator = enrichquestionDescKey.Validators[0].(func(string) error)
+	// enrichquestionDescKind is the schema descriptor for kind field.
+	enrichquestionDescKind := enrichquestionFields[6].Descriptor()
+	// enrichquestion.DefaultKind holds the default value on creation for the kind field.
+	enrichquestion.DefaultKind = enrichquestionDescKind.Default.(string)
+	// enrichquestion.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	enrichquestion.KindValidator = enrichquestionDescKind.Validators[0].(func(string) error)
+	// enrichquestionDescSubject is the schema descriptor for subject field.
+	enrichquestionDescSubject := enrichquestionFields[7].Descriptor()
+	// enrichquestion.DefaultSubject holds the default value on creation for the subject field.
+	enrichquestion.DefaultSubject = enrichquestionDescSubject.Default.(string)
+	// enrichquestionDescPrompt is the schema descriptor for prompt field.
+	enrichquestionDescPrompt := enrichquestionFields[8].Descriptor()
+	// enrichquestion.DefaultPrompt holds the default value on creation for the prompt field.
+	enrichquestion.DefaultPrompt = enrichquestionDescPrompt.Default.(string)
+	// enrichquestionDescCurrentValue is the schema descriptor for current_value field.
+	enrichquestionDescCurrentValue := enrichquestionFields[9].Descriptor()
+	// enrichquestion.DefaultCurrentValue holds the default value on creation for the current_value field.
+	enrichquestion.DefaultCurrentValue = enrichquestionDescCurrentValue.Default.(string)
+	// enrichquestionDescProposedValue is the schema descriptor for proposed_value field.
+	enrichquestionDescProposedValue := enrichquestionFields[10].Descriptor()
+	// enrichquestion.DefaultProposedValue holds the default value on creation for the proposed_value field.
+	enrichquestion.DefaultProposedValue = enrichquestionDescProposedValue.Default.(string)
+	// enrichquestionDescChange is the schema descriptor for change field.
+	enrichquestionDescChange := enrichquestionFields[11].Descriptor()
+	// enrichquestion.DefaultChange holds the default value on creation for the change field.
+	enrichquestion.DefaultChange = enrichquestionDescChange.Default.(string)
+	// enrichquestionDescEvidence is the schema descriptor for evidence field.
+	enrichquestionDescEvidence := enrichquestionFields[12].Descriptor()
+	// enrichquestion.DefaultEvidence holds the default value on creation for the evidence field.
+	enrichquestion.DefaultEvidence = enrichquestionDescEvidence.Default.(string)
+	// enrichquestionDescChoices is the schema descriptor for choices field.
+	enrichquestionDescChoices := enrichquestionFields[13].Descriptor()
+	// enrichquestion.DefaultChoices holds the default value on creation for the choices field.
+	enrichquestion.DefaultChoices = enrichquestionDescChoices.Default.(string)
+	// enrichquestionDescState is the schema descriptor for state field.
+	enrichquestionDescState := enrichquestionFields[14].Descriptor()
+	// enrichquestion.DefaultState holds the default value on creation for the state field.
+	enrichquestion.DefaultState = enrichquestionDescState.Default.(string)
+	// enrichquestion.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichquestion.StateValidator = enrichquestionDescState.Validators[0].(func(string) error)
+	// enrichquestionDescAnswer is the schema descriptor for answer field.
+	enrichquestionDescAnswer := enrichquestionFields[15].Descriptor()
+	// enrichquestion.DefaultAnswer holds the default value on creation for the answer field.
+	enrichquestion.DefaultAnswer = enrichquestionDescAnswer.Default.(string)
+	// enrichquestion.AnswerValidator is a validator for the "answer" field. It is called by the builders before save.
+	enrichquestion.AnswerValidator = enrichquestionDescAnswer.Validators[0].(func(string) error)
+	// enrichquestionDescNote is the schema descriptor for note field.
+	enrichquestionDescNote := enrichquestionFields[16].Descriptor()
+	// enrichquestion.DefaultNote holds the default value on creation for the note field.
+	enrichquestion.DefaultNote = enrichquestionDescNote.Default.(string)
+	// enrichquestionDescID is the schema descriptor for id field.
+	enrichquestionDescID := enrichquestionMixinFields0[0].Descriptor()
+	// enrichquestion.DefaultID holds the default value on creation for the id field.
+	enrichquestion.DefaultID = enrichquestionDescID.Default.(func() uuid.UUID)
+	enrichreservationMixin := schema.EnrichReservation{}.Mixin()
+	enrichreservationMixinFields0 := enrichreservationMixin[0].Fields()
+	_ = enrichreservationMixinFields0
+	enrichreservationFields := schema.EnrichReservation{}.Fields()
+	_ = enrichreservationFields
+	// enrichreservationDescCreatedAt is the schema descriptor for created_at field.
+	enrichreservationDescCreatedAt := enrichreservationMixinFields0[1].Descriptor()
+	// enrichreservation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichreservation.DefaultCreatedAt = enrichreservationDescCreatedAt.Default.(func() time.Time)
+	// enrichreservationDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichreservationDescUpdatedAt := enrichreservationMixinFields0[2].Descriptor()
+	// enrichreservation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichreservation.DefaultUpdatedAt = enrichreservationDescUpdatedAt.Default.(func() time.Time)
+	// enrichreservation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichreservation.UpdateDefaultUpdatedAt = enrichreservationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichreservationDescKind is the schema descriptor for kind field.
+	enrichreservationDescKind := enrichreservationFields[4].Descriptor()
+	// enrichreservation.DefaultKind holds the default value on creation for the kind field.
+	enrichreservation.DefaultKind = enrichreservationDescKind.Default.(string)
+	// enrichreservation.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	enrichreservation.KindValidator = enrichreservationDescKind.Validators[0].(func(string) error)
+	// enrichreservationDescReservedMicros is the schema descriptor for reserved_micros field.
+	enrichreservationDescReservedMicros := enrichreservationFields[5].Descriptor()
+	// enrichreservation.DefaultReservedMicros holds the default value on creation for the reserved_micros field.
+	enrichreservation.DefaultReservedMicros = enrichreservationDescReservedMicros.Default.(int64)
+	// enrichreservationDescCostKnown is the schema descriptor for cost_known field.
+	enrichreservationDescCostKnown := enrichreservationFields[7].Descriptor()
+	// enrichreservation.DefaultCostKnown holds the default value on creation for the cost_known field.
+	enrichreservation.DefaultCostKnown = enrichreservationDescCostKnown.Default.(bool)
+	// enrichreservationDescReaped is the schema descriptor for reaped field.
+	enrichreservationDescReaped := enrichreservationFields[8].Descriptor()
+	// enrichreservation.DefaultReaped holds the default value on creation for the reaped field.
+	enrichreservation.DefaultReaped = enrichreservationDescReaped.Default.(bool)
+	// enrichreservationDescID is the schema descriptor for id field.
+	enrichreservationDescID := enrichreservationMixinFields0[0].Descriptor()
+	// enrichreservation.DefaultID holds the default value on creation for the id field.
+	enrichreservation.DefaultID = enrichreservationDescID.Default.(func() uuid.UUID)
+	enrichrunMixin := schema.EnrichRun{}.Mixin()
+	enrichrunMixinFields0 := enrichrunMixin[0].Fields()
+	_ = enrichrunMixinFields0
+	enrichrunFields := schema.EnrichRun{}.Fields()
+	_ = enrichrunFields
+	// enrichrunDescCreatedAt is the schema descriptor for created_at field.
+	enrichrunDescCreatedAt := enrichrunMixinFields0[1].Descriptor()
+	// enrichrun.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichrun.DefaultCreatedAt = enrichrunDescCreatedAt.Default.(func() time.Time)
+	// enrichrunDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichrunDescUpdatedAt := enrichrunMixinFields0[2].Descriptor()
+	// enrichrun.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichrun.DefaultUpdatedAt = enrichrunDescUpdatedAt.Default.(func() time.Time)
+	// enrichrun.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichrun.UpdateDefaultUpdatedAt = enrichrunDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichrunDescEntityName is the schema descriptor for entity_name field.
+	enrichrunDescEntityName := enrichrunFields[3].Descriptor()
+	// enrichrun.DefaultEntityName holds the default value on creation for the entity_name field.
+	enrichrun.DefaultEntityName = enrichrunDescEntityName.Default.(string)
+	// enrichrun.EntityNameValidator is a validator for the "entity_name" field. It is called by the builders before save.
+	enrichrun.EntityNameValidator = enrichrunDescEntityName.Validators[0].(func(string) error)
+	// enrichrunDescPosition is the schema descriptor for position field.
+	enrichrunDescPosition := enrichrunFields[4].Descriptor()
+	// enrichrun.DefaultPosition holds the default value on creation for the position field.
+	enrichrun.DefaultPosition = enrichrunDescPosition.Default.(int)
+	// enrichrunDescState is the schema descriptor for state field.
+	enrichrunDescState := enrichrunFields[5].Descriptor()
+	// enrichrun.DefaultState holds the default value on creation for the state field.
+	enrichrun.DefaultState = enrichrunDescState.Default.(string)
+	// enrichrun.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichrun.StateValidator = enrichrunDescState.Validators[0].(func(string) error)
+	// enrichrunDescSkipReason is the schema descriptor for skip_reason field.
+	enrichrunDescSkipReason := enrichrunFields[6].Descriptor()
+	// enrichrun.DefaultSkipReason holds the default value on creation for the skip_reason field.
+	enrichrun.DefaultSkipReason = enrichrunDescSkipReason.Default.(string)
+	// enrichrun.SkipReasonValidator is a validator for the "skip_reason" field. It is called by the builders before save.
+	enrichrun.SkipReasonValidator = enrichrunDescSkipReason.Validators[0].(func(string) error)
+	// enrichrunDescIdentity is the schema descriptor for identity field.
+	enrichrunDescIdentity := enrichrunFields[7].Descriptor()
+	// enrichrun.DefaultIdentity holds the default value on creation for the identity field.
+	enrichrun.DefaultIdentity = enrichrunDescIdentity.Default.(string)
+	// enrichrunDescOutcome is the schema descriptor for outcome field.
+	enrichrunDescOutcome := enrichrunFields[9].Descriptor()
+	// enrichrun.DefaultOutcome holds the default value on creation for the outcome field.
+	enrichrun.DefaultOutcome = enrichrunDescOutcome.Default.(string)
+	// enrichrunDescRequeuePending is the schema descriptor for requeue_pending field.
+	enrichrunDescRequeuePending := enrichrunFields[14].Descriptor()
+	// enrichrun.DefaultRequeuePending holds the default value on creation for the requeue_pending field.
+	enrichrun.DefaultRequeuePending = enrichrunDescRequeuePending.Default.(bool)
+	// enrichrunDescID is the schema descriptor for id field.
+	enrichrunDescID := enrichrunMixinFields0[0].Descriptor()
+	// enrichrun.DefaultID holds the default value on creation for the id field.
+	enrichrun.DefaultID = enrichrunDescID.Default.(func() uuid.UUID)
 	enrichsecretMixin := schema.EnrichSecret{}.Mixin()
 	enrichsecretMixinFields0 := enrichsecretMixin[0].Fields()
 	_ = enrichsecretMixinFields0
@@ -1164,6 +1565,110 @@ func init() {
 	enrichsettingsDescID := enrichsettingsMixinFields0[0].Descriptor()
 	// enrichsettings.DefaultID holds the default value on creation for the id field.
 	enrichsettings.DefaultID = enrichsettingsDescID.Default.(func() uuid.UUID)
+	enrichstagerowMixin := schema.EnrichStageRow{}.Mixin()
+	enrichstagerowMixinFields0 := enrichstagerowMixin[0].Fields()
+	_ = enrichstagerowMixinFields0
+	enrichstagerowFields := schema.EnrichStageRow{}.Fields()
+	_ = enrichstagerowFields
+	// enrichstagerowDescCreatedAt is the schema descriptor for created_at field.
+	enrichstagerowDescCreatedAt := enrichstagerowMixinFields0[1].Descriptor()
+	// enrichstagerow.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichstagerow.DefaultCreatedAt = enrichstagerowDescCreatedAt.Default.(func() time.Time)
+	// enrichstagerowDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichstagerowDescUpdatedAt := enrichstagerowMixinFields0[2].Descriptor()
+	// enrichstagerow.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichstagerow.DefaultUpdatedAt = enrichstagerowDescUpdatedAt.Default.(func() time.Time)
+	// enrichstagerow.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichstagerow.UpdateDefaultUpdatedAt = enrichstagerowDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichstagerowDescStage is the schema descriptor for stage field.
+	enrichstagerowDescStage := enrichstagerowFields[2].Descriptor()
+	// enrichstagerow.DefaultStage holds the default value on creation for the stage field.
+	enrichstagerow.DefaultStage = enrichstagerowDescStage.Default.(string)
+	// enrichstagerow.StageValidator is a validator for the "stage" field. It is called by the builders before save.
+	enrichstagerow.StageValidator = enrichstagerowDescStage.Validators[0].(func(string) error)
+	// enrichstagerowDescState is the schema descriptor for state field.
+	enrichstagerowDescState := enrichstagerowFields[3].Descriptor()
+	// enrichstagerow.DefaultState holds the default value on creation for the state field.
+	enrichstagerow.DefaultState = enrichstagerowDescState.Default.(string)
+	// enrichstagerow.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	enrichstagerow.StateValidator = enrichstagerowDescState.Validators[0].(func(string) error)
+	// enrichstagerowDescReason is the schema descriptor for reason field.
+	enrichstagerowDescReason := enrichstagerowFields[4].Descriptor()
+	// enrichstagerow.DefaultReason holds the default value on creation for the reason field.
+	enrichstagerow.DefaultReason = enrichstagerowDescReason.Default.(string)
+	// enrichstagerowDescLevel is the schema descriptor for level field.
+	enrichstagerowDescLevel := enrichstagerowFields[5].Descriptor()
+	// enrichstagerow.DefaultLevel holds the default value on creation for the level field.
+	enrichstagerow.DefaultLevel = enrichstagerowDescLevel.Default.(string)
+	// enrichstagerow.LevelValidator is a validator for the "level" field. It is called by the builders before save.
+	enrichstagerow.LevelValidator = enrichstagerowDescLevel.Validators[0].(func(string) error)
+	// enrichstagerowDescFingerprint is the schema descriptor for fingerprint field.
+	enrichstagerowDescFingerprint := enrichstagerowFields[6].Descriptor()
+	// enrichstagerow.DefaultFingerprint holds the default value on creation for the fingerprint field.
+	enrichstagerow.DefaultFingerprint = enrichstagerowDescFingerprint.Default.(string)
+	// enrichstagerow.FingerprintValidator is a validator for the "fingerprint" field. It is called by the builders before save.
+	enrichstagerow.FingerprintValidator = enrichstagerowDescFingerprint.Validators[0].(func(string) error)
+	// enrichstagerowDescAttempts is the schema descriptor for attempts field.
+	enrichstagerowDescAttempts := enrichstagerowFields[7].Descriptor()
+	// enrichstagerow.DefaultAttempts holds the default value on creation for the attempts field.
+	enrichstagerow.DefaultAttempts = enrichstagerowDescAttempts.Default.(int)
+	// enrichstagerowDescResult is the schema descriptor for result field.
+	enrichstagerowDescResult := enrichstagerowFields[8].Descriptor()
+	// enrichstagerow.DefaultResult holds the default value on creation for the result field.
+	enrichstagerow.DefaultResult = enrichstagerowDescResult.Default.(string)
+	// enrichstagerowDescDecision is the schema descriptor for decision field.
+	enrichstagerowDescDecision := enrichstagerowFields[9].Descriptor()
+	// enrichstagerow.DefaultDecision holds the default value on creation for the decision field.
+	enrichstagerow.DefaultDecision = enrichstagerowDescDecision.Default.(string)
+	// enrichstagerowDescApplied is the schema descriptor for applied field.
+	enrichstagerowDescApplied := enrichstagerowFields[10].Descriptor()
+	// enrichstagerow.DefaultApplied holds the default value on creation for the applied field.
+	enrichstagerow.DefaultApplied = enrichstagerowDescApplied.Default.(bool)
+	// enrichstagerowDescID is the schema descriptor for id field.
+	enrichstagerowDescID := enrichstagerowMixinFields0[0].Descriptor()
+	// enrichstagerow.DefaultID holds the default value on creation for the id field.
+	enrichstagerow.DefaultID = enrichstagerowDescID.Default.(func() uuid.UUID)
+	enrichtranscripteventMixin := schema.EnrichTranscriptEvent{}.Mixin()
+	enrichtranscripteventMixinFields0 := enrichtranscripteventMixin[0].Fields()
+	_ = enrichtranscripteventMixinFields0
+	enrichtranscripteventFields := schema.EnrichTranscriptEvent{}.Fields()
+	_ = enrichtranscripteventFields
+	// enrichtranscripteventDescCreatedAt is the schema descriptor for created_at field.
+	enrichtranscripteventDescCreatedAt := enrichtranscripteventMixinFields0[1].Descriptor()
+	// enrichtranscriptevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichtranscriptevent.DefaultCreatedAt = enrichtranscripteventDescCreatedAt.Default.(func() time.Time)
+	// enrichtranscripteventDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichtranscripteventDescUpdatedAt := enrichtranscripteventMixinFields0[2].Descriptor()
+	// enrichtranscriptevent.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichtranscriptevent.DefaultUpdatedAt = enrichtranscripteventDescUpdatedAt.Default.(func() time.Time)
+	// enrichtranscriptevent.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichtranscriptevent.UpdateDefaultUpdatedAt = enrichtranscripteventDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichtranscripteventDescPosition is the schema descriptor for position field.
+	enrichtranscripteventDescPosition := enrichtranscripteventFields[2].Descriptor()
+	// enrichtranscriptevent.DefaultPosition holds the default value on creation for the position field.
+	enrichtranscriptevent.DefaultPosition = enrichtranscripteventDescPosition.Default.(int)
+	// enrichtranscripteventDescKind is the schema descriptor for kind field.
+	enrichtranscripteventDescKind := enrichtranscripteventFields[3].Descriptor()
+	// enrichtranscriptevent.DefaultKind holds the default value on creation for the kind field.
+	enrichtranscriptevent.DefaultKind = enrichtranscripteventDescKind.Default.(string)
+	// enrichtranscriptevent.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	enrichtranscriptevent.KindValidator = enrichtranscripteventDescKind.Validators[0].(func(string) error)
+	// enrichtranscripteventDescPayload is the schema descriptor for payload field.
+	enrichtranscripteventDescPayload := enrichtranscripteventFields[4].Descriptor()
+	// enrichtranscriptevent.DefaultPayload holds the default value on creation for the payload field.
+	enrichtranscriptevent.DefaultPayload = enrichtranscripteventDescPayload.Default.(string)
+	// enrichtranscripteventDescRestricted is the schema descriptor for restricted field.
+	enrichtranscripteventDescRestricted := enrichtranscripteventFields[5].Descriptor()
+	// enrichtranscriptevent.DefaultRestricted holds the default value on creation for the restricted field.
+	enrichtranscriptevent.DefaultRestricted = enrichtranscripteventDescRestricted.Default.(bool)
+	// enrichtranscripteventDescSize is the schema descriptor for size field.
+	enrichtranscripteventDescSize := enrichtranscripteventFields[6].Descriptor()
+	// enrichtranscriptevent.DefaultSize holds the default value on creation for the size field.
+	enrichtranscriptevent.DefaultSize = enrichtranscripteventDescSize.Default.(int)
+	// enrichtranscripteventDescID is the schema descriptor for id field.
+	enrichtranscripteventDescID := enrichtranscripteventMixinFields0[0].Descriptor()
+	// enrichtranscriptevent.DefaultID holds the default value on creation for the id field.
+	enrichtranscriptevent.DefaultID = enrichtranscripteventDescID.Default.(func() uuid.UUID)
 	entityMixin := schema.Entity{}.Mixin()
 	entityMixinHooks0 := entityMixin[0].Hooks()
 	entity.Hooks[0] = entityMixinHooks0[0]
@@ -4059,6 +4564,43 @@ func init() {
 	historicaleventDescID := historicaleventMixinFields0[0].Descriptor()
 	// historicalevent.DefaultID holds the default value on creation for the id field.
 	historicalevent.DefaultID = historicaleventDescID.Default.(func() uuid.UUID)
+	inboxdismissalMixin := schema.InboxDismissal{}.Mixin()
+	inboxdismissalMixinFields0 := inboxdismissalMixin[0].Fields()
+	_ = inboxdismissalMixinFields0
+	inboxdismissalFields := schema.InboxDismissal{}.Fields()
+	_ = inboxdismissalFields
+	// inboxdismissalDescCreatedAt is the schema descriptor for created_at field.
+	inboxdismissalDescCreatedAt := inboxdismissalMixinFields0[1].Descriptor()
+	// inboxdismissal.DefaultCreatedAt holds the default value on creation for the created_at field.
+	inboxdismissal.DefaultCreatedAt = inboxdismissalDescCreatedAt.Default.(func() time.Time)
+	// inboxdismissalDescUpdatedAt is the schema descriptor for updated_at field.
+	inboxdismissalDescUpdatedAt := inboxdismissalMixinFields0[2].Descriptor()
+	// inboxdismissal.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	inboxdismissal.DefaultUpdatedAt = inboxdismissalDescUpdatedAt.Default.(func() time.Time)
+	// inboxdismissal.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	inboxdismissal.UpdateDefaultUpdatedAt = inboxdismissalDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// inboxdismissalDescEntryID is the schema descriptor for entry_id field.
+	inboxdismissalDescEntryID := inboxdismissalFields[2].Descriptor()
+	// inboxdismissal.EntryIDValidator is a validator for the "entry_id" field. It is called by the builders before save.
+	inboxdismissal.EntryIDValidator = func() func(string) error {
+		validators := inboxdismissalDescEntryID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(entry_id string) error {
+			for _, fn := range fns {
+				if err := fn(entry_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// inboxdismissalDescID is the schema descriptor for id field.
+	inboxdismissalDescID := inboxdismissalMixinFields0[0].Descriptor()
+	// inboxdismissal.DefaultID holds the default value on creation for the id field.
+	inboxdismissal.DefaultID = inboxdismissalDescID.Default.(func() uuid.UUID)
 	invoiceallocationMixin := schema.InvoiceAllocation{}.Mixin()
 	invoiceallocationMixinFields0 := invoiceallocationMixin[0].Fields()
 	_ = invoiceallocationMixinFields0
