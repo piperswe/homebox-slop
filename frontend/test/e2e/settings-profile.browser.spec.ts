@@ -217,15 +217,15 @@ test.describe("collection", () => {
     await expect(row(name)).toContainText("Owner");
     // The only owner can neither leave nor be removed.
     await expect(row(name).getByRole("button")).toHaveCount(0);
-    await expect(row("Ada")).toContainText("Member");
-    await expect(row("Ada").getByRole("button")).toHaveAccessibleName("Remove Ada");
+    await expect(row(ada.email)).toContainText("Member");
+    await expect(row(ada.email).getByRole("button")).toHaveAccessibleName("Remove Ada");
 
     await page.unroute("**/api/v1/groups/members");
     await roster(page, account, "user", [{ ...ada, role: "owner" }]);
     await page.reload();
     await expect(row(name)).toContainText("Member");
     await expect(row(name).getByRole("button")).toHaveAccessibleName("Leave collection");
-    await expect(row("Ada").getByRole("button")).toHaveCount(0);
+    await expect(row(ada.email).getByRole("button")).toHaveCount(0);
     await expect(main(page).getByRole("link", { name: "Add invite" })).toHaveCount(0);
   });
 

@@ -499,8 +499,11 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   const profileSwitch = profile.getByRole("switch", {
     name: "Enable custom prefix",
   });
-  if (!(await profileSwitch.isChecked())) await profileSwitch.click();
-  await profile.getByRole("textbox", { name: "Copy prefix" }).fill("PROFILE ");
+  // The settings of the account may arrive after the page, and change the switch once more.
+  await expect(async () => {
+    if (!(await profileSwitch.isChecked())) await profileSwitch.click();
+    await profile.getByRole("textbox", { name: "Copy prefix" }).fill("PROFILE ", { timeout: 1000 });
+  }).toPass();
   await profileSwitch.click();
   await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toBeDisabled();
   await profileSwitch.click();
