@@ -61,7 +61,7 @@ func (k sourceKeys) Secret(ctx context.Context, name string) (string, error) {
 	if err != nil || !ok {
 		return "", err
 	}
-	value, err := rc.Runtime.Unseal([]byte(rc.GroupID.String()+"/"+name), raw)
+	value, err := rc.Runtime.Reveal([]byte(rc.GroupID.String()+"/"+name), raw)
 	return string(value), err
 }
 

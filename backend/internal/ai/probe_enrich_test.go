@@ -541,6 +541,34 @@ func TestSeal_RoundTripAndAADMismatch(t *testing.T) {
 	require.ErrorIs(t, err, ErrKey)
 }
 
+func TestProtect_WithAndWithoutKey(t *testing.T) {
+	aad := []byte("g1/exa")
+	var none *Runtime
+	keyless := NewRuntime(NewStore((*sql.DB)(nil), Options{}), nil)
+	keyed := NewRuntime(NewStore((*sql.DB)(nil), Options{sealKey: bytes.Repeat([]byte{7}, 32)}), nil)
+	for _, rt := range []*Runtime{none, keyless} {
+		stored, err := rt.Protect(aad, []byte("key"))
+		require.NoError(t, err)
+		for _, reader := range []*Runtime{none, keyless, keyed} {
+			plain, err := reader.Reveal(aad, stored)
+			require.NoError(t, err, "a value saved before a key was set stays readable")
+			require.Equal(t, "key", string(plain))
+		}
+	}
+	sealed, err := keyed.Protect(aad, []byte("key"))
+	require.NoError(t, err)
+	require.NotContains(t, string(sealed), "key")
+	plain, err := keyed.Reveal(aad, sealed)
+	require.NoError(t, err)
+	require.Equal(t, "key", string(plain))
+	_, err = keyed.Reveal([]byte("g2/exa"), sealed)
+	require.ErrorIs(t, err, ErrKey)
+	_, err = keyless.Reveal(aad, sealed)
+	require.ErrorIs(t, err, ErrKey)
+	_, err = none.Reveal(aad, sealed)
+	require.ErrorIs(t, err, ErrKey)
+}
+
 func TestSeal_InstanceKey(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.AI.SealKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{9}, 32))

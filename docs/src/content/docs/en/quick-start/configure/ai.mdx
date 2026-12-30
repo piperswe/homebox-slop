@@ -56,7 +56,7 @@ Choose Chat Completions or Responses and set the connection timeout to at least 
 
 ### Seal source secrets
 
-Set `HBOX_AI_SEAL_KEY` to 32 random bytes encoded as standard base64. Keep the same key across replicas and restarts and back it up separately. Without a valid key, HomeBox cannot save or open enrichment source secrets. You can still use assigned models and sources that need no stored secret. This setting leaves connection API key storage unchanged.
+Set `HBOX_AI_SEAL_KEY` to 32 random bytes encoded as standard base64. Keep the same key across replicas and restarts and back it up separately. The key is optional. Without a valid key, HomeBox stores enrichment source secrets directly in the database, as it does connection API keys. With a key, newly saved source secrets are encrypted; secrets saved earlier stay readable and are encrypted the next time you replace them. A secret saved with a key cannot be opened if the key is later removed or changed. This setting leaves connection API key storage unchanged.
 
 HomeBox also uses the key for saved label observations. Without it, new observations are stored as plain JSON. Transcripts can include private label details even with a key. HomeBox restricts access to those events. Protect the database and backups accordingly.
 
