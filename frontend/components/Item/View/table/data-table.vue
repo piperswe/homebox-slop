@@ -74,7 +74,7 @@
   const rowSelection = ref<Record<string, boolean>>({});
   // A complete matching snapshot, retained while the user selects/deselects
   // individual rows. rowSelection includes IDs from every matching page.
-  const allMatching = shallowRef<SelectionItem[] | null>(null);
+  const allMatching = shallowRef<(SelectionItem | EntitySummary)[] | null>(null);
   const selectingAll = ref(false);
   const expanded = ref<ExpandedState>({});
   const pagination = ref({
@@ -108,7 +108,18 @@
     getRowId: row => row.id,
     meta: {
       allMatching: () => allMatching.value,
-      exportRows: async () => props.externalPagination?.fetchExportRows?.() ?? null,
+      exportRows: async () => {
+        // Manual detail selections retain full rows across pages. Select-all
+        // also includes ID-only matches that may still need a listing read.
+        if (props.externalPagination?.selectionRevision !== undefined && allMatching.value) {
+          const current = new Map(props.data.map(row => [row.id, row]));
+          const rows = allMatching.value
+            .filter(row => rowSelection.value[row.id])
+            .map(row => current.get(row.id) ?? row);
+          if (rows.every((row): row is EntitySummary => "name" in row)) return rows;
+        }
+        return props.externalPagination?.fetchExportRows?.() ?? null;
+      },
       selectionPending: () => selectingAll.value || !!props.loading,
     } satisfies ItemTableMeta,
 

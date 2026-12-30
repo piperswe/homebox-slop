@@ -207,13 +207,16 @@ test("detail paging retains manual selections and exports across pages", async (
   await expect(table.getByRole("checkbox", { name: "Select row" })).toHaveCount(1);
   await page.screenshot({ path: info.outputPath("detail-paging.png") });
   await table.getByRole("row").first().getByRole("button", { name: "Open menu" }).click();
-  const download = page.waitForEvent("download");
+  await page.context().setOffline(true);
+  const download = page.waitForEvent("download", { timeout: 8000 });
   await page.getByRole("menuitem", { name: "Download table as JSON" }).click();
   const json = JSON.parse(await readFile(await (await download).path(), "utf8"));
   expect(json.data.map((row: { name: string }) => row.name).sort()).toEqual([
     "Selection fixture 00",
     "Selection fixture 12",
   ]);
+  await page.context().setOffline(false);
+  expect(pages).toEqual(["1:12", "2:12"]);
   const name = table.getByRole("button", { name: "Name", exact: true });
   await name.click();
   await expect(table.getByRole("checkbox", { name: "Select row" })).toHaveCount(12);
