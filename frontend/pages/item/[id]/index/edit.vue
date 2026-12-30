@@ -484,7 +484,7 @@
     keptConnectors.push(...(connectors?.names ?? []));
     if (connectors && !connectors.ok) {
       saveError.value = withKept(
-        t(connectors.refused ? "cables.ui.connector_refused" : "cables.ui.connector_failed", {
+        t("cables.ui." + (connectors.problem ?? "connector_failed"), {
           name: connectors.failed ?? "",
         })
       );

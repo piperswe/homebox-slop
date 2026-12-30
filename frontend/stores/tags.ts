@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import type { TagsApi } from "~~/lib/api/classes/tags";
 import type { TagOut, TagSummary } from "~~/lib/api/types/data-contracts";
 import { collectionPending } from "~/composables/use-collections";
 import { createLatestGuard } from "~~/lib/latest";
@@ -6,6 +7,15 @@ import { compareNames } from "~~/lib/list-controls";
 
 // a pull-to-refresh and the reload after an edit can overlap
 const tagsRequest = createLatestGuard();
+
+const noAnswer = () => ({
+  status: 0,
+  error: true,
+  data: [],
+  response: Response.error(),
+  networkError: false,
+  fromCache: false,
+});
 
 export const useTagStore = defineStore("tags", {
   state: () => ({
@@ -50,7 +60,11 @@ export const useTagStore = defineStore("tags", {
       }
       await this.refreshAllTagsPromise;
     },
-    async refresh(live = false, signal?: AbortSignal) {
+    async refresh(live = false, signal?: AbortSignal): ReturnType<TagsApi["getAll"]> {
+      // A refresh asked for before the collection is known waits like a first load does.
+      const known = collectionPending();
+      // Whatever the session that ended wanted, there is no answer for it.
+      if (known && !(await known)) return noAnswer();
       const isLatest = tagsRequest();
       const generation = this.generation;
       const result = await this.client.tags.getAll(live, signal);

@@ -16,6 +16,7 @@
   } from "~/lib/api/types/data-contracts";
   import { downloadCableCSV } from "~/lib/cable-transfer";
   import {
+    copyQuery,
     emptyQuery,
     filterCount,
     forInventory,
@@ -63,6 +64,8 @@
   const query = ref(emptyQuery());
   /** The search the list is for. */
   const applied = ref(emptyQuery());
+  /** The last search that was sent, which the list is for once it is answered. */
+  let asked = emptyQuery();
   const filters = computed(() => filterCount(applied.value));
 
   const tabs = computed<DetailTab[]>(() => [
@@ -74,6 +77,9 @@
   if (route.query.tab === undefined && (route.query.sourcePort || route.query.destinationPort)) {
     void router.replace({ query: { ...route.query, tab: "finder" } });
   }
+  // An address written while a tab opens would undo that.
+  let opening: Promise<unknown> | undefined;
+  const openTab = (tab: string | number) => void (opening = selectTab(tab));
   const scanning = ref(false);
   const scanPanel = useId();
   const filtersOpen = ref(false);
@@ -107,7 +113,8 @@
   const ends = ["from", "to"] as const;
   const fields = ["width", "height", "refreshMhz", "depthBits"] as const;
   let generation = 0;
-  let initialFilters = route.query.filters;
+  /** The filters in the address that were dealt with, by reading them or by writing them. */
+  let known: unknown;
   let controller: AbortController | undefined;
   const definition = (r: CablesRequirement) => catalog.value?.properties.find(p => p.key === r.property);
   function operators(r: CablesRequirement) {
@@ -185,7 +192,7 @@
   /** Changes only what is beside the list. Filters that were not applied yet stay in the form. */
   function refine() {
     const { text, sort, stock } = query.value;
-    const base = stock === applied.value.stock ? applied.value : forInventory(applied.value, stock);
+    const base = stock === asked.stock ? asked : forInventory(asked, stock);
     void search(0, { ...base, text, sort, offset: 0 }, false);
   }
 
@@ -197,12 +204,13 @@
     busy.value = true;
     message.value = "";
     body ??= { ...query.value, offset, locationId: location.value?.id ?? query.value.locationId };
-    applied.value = body;
+    asked = body = copyQuery(body);
     let response;
     try {
       response = await api.items.searchCables(body, request.signal);
     } catch (error) {
       if (request.signal.aborted) return;
+      asked = applied.value;
       throw error;
     } finally {
       if (controller === request) {
@@ -214,28 +222,46 @@
     if (response.error) {
       message.value = t("cables.ui.search_error");
       page.value = undefined;
+      asked = applied.value;
       return;
     }
     page.value = response.data;
-    applied.value = response.data.applied;
-    if (restore) {
-      query.value = {
-        ...applied.value,
-        from: { ...applied.value.from },
-        to: { ...applied.value.to },
-        signals: [...(applied.value.signals ?? [])],
-        requirements: (applied.value.requirements ?? []).map(r => ({
-          ...r,
-          members: [...(r.members ?? [])],
-          ...(r.mode && { mode: { ...r.mode } }),
-        })),
-      };
-    }
+    asked = applied.value = response.data.applied;
+    if (restore) query.value = copyQuery(applied.value);
     const shared = JSON.stringify({ ...applied.value, rankText: "" });
+    await opening;
+    if (request.signal.aborted) return;
     const { query: address, hash } = router.currentRoute.value;
+    known = shared;
     await router.replace({ query: { ...address, filters: shared }, hash });
     return true;
   }
+  /** Searches with the filters in the address, or with none. */
+  async function searchAddress() {
+    const filter = (known = route.query.filters);
+    let body;
+    if (typeof filter === "string") {
+      try {
+        const parsed = JSON.parse(filter);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+        body = copyQuery({ ...emptyQuery(), ...parsed, rankText: "" });
+      } catch {
+        message.value = t("cables.ui.invalid_filters");
+        return;
+      }
+    }
+    if (!body) reset();
+    await search(0, body);
+  }
+  // Back and Forward bring other filters than the ones on screen.
+  watch(
+    () => route.query.filters,
+    filter => {
+      if (!catalog.value || filter === known) return;
+      location.value = null;
+      void searchAddress();
+    }
+  );
   const nuxt = useNuxtApp();
   const blocked = ref<"off" | "denied" | "failed" | null>(null);
 
@@ -247,6 +273,7 @@
     return response.data.cablesEnabled ? "denied" : "off";
   }
 
+  let loadedOnce = false;
   async function load() {
     const group = tenant.value;
     const ticket = ++generation;
@@ -254,7 +281,7 @@
     controller = undefined;
     busy.value = false;
     reset();
-    applied.value = emptyQuery();
+    asked = applied.value = emptyQuery();
     page.value = undefined;
     counts.value = undefined;
     catalog.value = undefined;
@@ -271,22 +298,16 @@
     }
     catalog.value = defs.data;
     if (stats && !stats.error) counts.value = stats.data;
-    const filter = initialFilters;
-    initialFilters = undefined;
-    if (typeof filter === "string") {
-      try {
-        const parsed = JSON.parse(filter);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-        await search(0, { ...emptyQuery(), ...parsed, rankText: "" });
-        return;
-      } catch {
-        message.value = t("cables.ui.invalid_filters");
-        return;
-      }
+    // Filters belong to the collection that was open when the address was made.
+    if (loadedOnce) await search();
+    else {
+      loadedOnce = true;
+      await searchAddress();
     }
-    await search();
   }
   watch([tenant, session], () => void load(), { immediate: true });
+  // An answer must not bring the reader of another page back.
+  onBeforeRouteLeave(() => controller?.abort());
   onUnmounted(() => {
     generation++;
     controller?.abort();
@@ -330,9 +351,9 @@
         :unmount-on-hide="false"
         activation-mode="manual"
         class="space-y-4"
-        @update:model-value="selectTab"
+        @update:model-value="openTab"
       >
-        <DetailTabList :tabs="tabs" :selected="selectedTab" :label="$t('cables.settings.title')" @select="selectTab" />
+        <DetailTabList :tabs="tabs" :selected="selectedTab" :label="$t('cables.settings.title')" @select="openTab" />
         <TabsContent value="cables" class="space-y-4">
           <section
             class="space-y-4 rounded-lg bg-card p-4 text-card-foreground shadow"

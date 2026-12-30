@@ -125,7 +125,28 @@ test("a template that cannot be loaded leaves an ordinary form", async ({ page, 
   await page.route(`**/api/v1/templates/${id}`, route => route.fulfill({ status: 500, json: { error: "x" } }));
   await page.goto("/templates");
   await card(page, "Power tool").getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByText("Failed to load template details")).toBeVisible();
   await expect(form(page).getByLabel(/^Item name/)).toHaveValue("");
   await expect(form(page).getByText(/^Using template/)).toHaveCount(0);
   await expect(form(page).getByLabel(/^Item name/)).toBeEditable();
+});
+
+test("a chosen template that comes late is kept when the item type changes meanwhile", async ({ page, request }) => {
+  const account = await signIn(page, request);
+  const id = await template(account, "Power tool", { defaultName: "Cordless drill" });
+  const other = await template(account, "Book", { defaultName: "Novel" });
+  await account.call("post", "/entity-types", { name: "Reading", isLocation: false, defaultTemplateId: other });
+  const release = Promise.withResolvers<void>();
+  await page.route(`**/api/v1/templates/${id}`, async route => {
+    await release.promise;
+    await route.continue();
+  });
+  await page.goto("/templates");
+  await card(page, "Power tool").getByRole("button", { name: "Add item" }).click();
+  await form(page).getByRole("combobox", { name: "Item type" }).click();
+  await page.getByRole("option", { name: "Reading" }).click();
+  release.resolve();
+  await expect(form(page).getByText("Using template: Power tool")).toBeVisible();
+  await expect(form(page).getByLabel(/^Reading name/)).toHaveValue("Cordless drill");
+  await expect(form(page).getByRole("combobox", { name: "Item type" })).toHaveText(/Reading/);
 });

@@ -273,6 +273,28 @@ describe.each([
   });
 });
 
+describe.each([
+  ["tags", () => useTagStore()],
+  ["entity types", () => useEntityTypeStore()],
+] as const)("refreshing %s", (_, useStore) => {
+  test.each([true, false])("waits until the collection is known (%s)", async known => {
+    setActivePinia(createPinia());
+    pending.length = 0;
+    const wait = Promise.withResolvers<boolean>();
+    collection.pending = wait.promise;
+    const refresh = useStore().refresh();
+    await Promise.resolve();
+    expect(pending).toHaveLength(0);
+    collection.pending = null;
+    wait.resolve(known);
+    await wait.promise;
+    await Promise.resolve();
+    expect(pending).toHaveLength(known ? 1 : 0);
+    pending[0]?.({ data: ["listed"], error: false });
+    await refresh;
+  });
+});
+
 test("tags say that they could not be loaded until they are", async () => {
   setActivePinia(createPinia());
   pending.length = 0;

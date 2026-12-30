@@ -2288,6 +2288,7 @@
       "connector_exists": "{name} is already in the list of connectors.",
       "connector_refused": "The connector “{name}” was not added, and the item was not saved. Only an owner of the collection can add connectors. Remove it here to save the rest.",
       "connector_failed": "The connector “{name}” could not be added, so the item was not saved. Try again.",
+      "connector_unclear": "The server did not confirm whether the connector “{name}” was added to the collection, and the item was not saved. Save again to check. Nothing is added twice.",
       "connectors_kept": "These connectors were already added to the collection: {names}."
     },
     "values": {

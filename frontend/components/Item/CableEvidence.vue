@@ -70,7 +70,7 @@
           <span v-if="row.status" class="block min-w-14">{{ row.status }}</span>
         </td>
         <td data-whole-words class="py-2 pe-2 max-sm:pe-1.5">
-          {{ $t("cables.values." + row.kind) }}
+          <template v-if="row.kind !== 'untested'">{{ $t("cables.values." + row.kind) }}</template>
           <span v-if="!['marker', 'certified'].includes(row.kind)" class="block text-muted-foreground max-sm:text-xs">{{
             row.source
           }}</span>

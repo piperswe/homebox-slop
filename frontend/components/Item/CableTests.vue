@@ -13,7 +13,7 @@
   } from "~/lib/api/types/data-contracts";
   import { Button, buttonVariants } from "~/components/ui/button";
   import { blankObservation, knownKeys, selectValue } from "~/lib/cable-tests";
-  import { basis, byBasis, runs } from "~/lib/cable-evidence";
+  import { basis, byBasis, directionSign, runs } from "~/lib/cable-evidence";
   import { cableUUID } from "~/lib/cable-profile";
   import { AttachmentTypes } from "~/lib/api/types/non-generated";
 
@@ -400,7 +400,10 @@
                     class="border-foreground/70"
                     :options="[
                       { value: null, label: 'Whole item or endpoint' },
-                      ...profile.paths.map(p => ({ value: p.id, label: `${end(p.from)} → ${end(p.to)} ${p.mapping}` })),
+                      ...profile.paths.map(p => ({
+                        value: p.id,
+                        label: `${end(p.from)} ${directionSign(p)} ${end(p.to)} ${p.mapping}`,
+                      })),
                     ]"
                     @change="resetPath(o)"
                 /></label>

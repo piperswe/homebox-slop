@@ -113,16 +113,26 @@
       sockets[side].deviceId = startDevice;
     }
   }
-  watch(
-    [sockets, deviceMode, intermediates, input, output, () => props.query, () => props.revision],
-    () => {
-      generation++;
-      results.value = undefined;
-      busy.value = false;
-      message.value = "";
-    },
-    { deep: true }
-  );
+  /** What is asked for beside the fields of this form. */
+  const shared = computed(() => {
+    const { protocol, signals, requirements, minimumMm, includeUnknown } = props.query;
+    return {
+      protocol,
+      signals: signals ?? [],
+      requirements: requirements ?? [],
+      minimumMm: minimumMm ?? 0,
+      includeUnknown,
+    };
+  });
+  function outdate() {
+    generation++;
+    results.value = undefined;
+    busy.value = false;
+    message.value = "";
+  }
+  watch([sockets, deviceMode, intermediates, input, output, () => props.revision], outdate, { deep: true });
+  // The list of cables can answer again with the same filters, which changes nothing here.
+  watch(() => JSON.stringify(shared.value), outdate);
   /** The filters of the list of cables that count here too. */
   const used = computed(() => {
     const q = props.query;
@@ -140,7 +150,6 @@
     busy.value = true;
     message.value = "";
     results.value = undefined;
-    const q = props.query;
     try {
       const res = await api.items.findCables({
         ...sockets,
@@ -148,11 +157,7 @@
         intermediates: intermediates.value,
         inputMv: input.value || null,
         outputMv: output.value || null,
-        protocol: q.protocol,
-        signals: q.signals ?? [],
-        requirements: q.requirements ?? [],
-        minimumMm: q.minimumMm ?? 0,
-        includeUnknown: q.includeUnknown,
+        ...shared.value,
       });
       if (ticket !== generation) return;
       if (res.error) {

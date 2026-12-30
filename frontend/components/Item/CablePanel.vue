@@ -3,6 +3,7 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { Button } from "~/components/ui/button";
   import { Checkbox } from "~/components/ui/checkbox";
+  import { directionSign } from "~/lib/cable-evidence";
   import { proposeProfile } from "~/lib/cable-transfer";
   import { knownAmount } from "~/lib/money";
   import CableBatchForm from "./CableBatchForm.vue";
@@ -95,7 +96,8 @@
   /**
    * Adds the new connectors to the collection, because a profile can only name
    * connectors that exist. Trying again repeats the same request, so nothing is
-   * added twice. Returns the names it added, and whether all of them are there.
+   * added twice. Without a clear answer the list of the collection tells whether
+   * it worked. Returns the names it added, and whether all of them are there.
    */
   async function saveConnectors(current: () => boolean) {
     const names: string[] = [];
@@ -115,9 +117,22 @@
         })
         .catch(() => null);
       if (!current()) return { ok: false, names };
-      if (!result || result.error)
-        return { ok: false, names, refused: result?.status === 403, failed: connector.label };
-      catalog.value = result.data;
+      let list = result && !result.error ? result.data : undefined;
+      if (!list) {
+        const unclear = !result || result.networkError || result.status === 0 || result.status >= 500;
+        if (unclear) {
+          const known = await api.items.cableCatalog().catch(() => null);
+          if (!current()) return { ok: false, names };
+          if (known && !known.error && known.data.connectors.some(c => c.key === connector.key)) list = known.data;
+        }
+        const problem = unclear
+          ? "connector_unclear"
+          : result?.status === 403
+            ? "connector_refused"
+            : "connector_failed";
+        if (!list) return { ok: false, names, problem, failed: connector.label };
+      }
+      catalog.value = list;
       added.value = added.value.filter(c => c.key !== connector.key);
       names.push(connector.label);
     }
@@ -313,7 +328,7 @@
           </p>
           <p v-for="path in saved.profile.paths" :key="path.id">
             {{ saved.profile.endpoints.find(e => e.id === path.from)?.label }}
-            {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "?" }}
+            {{ directionSign(path) }}
             {{ saved.profile.endpoints.find(e => e.id === path.to)?.label }} ·
             {{ optionLabel(path.kind) }}
             {{ path.protocols?.join(", ") }}

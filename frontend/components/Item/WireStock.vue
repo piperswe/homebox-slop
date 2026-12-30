@@ -141,6 +141,7 @@
     }
   }
   const confirm = useConfirm();
+  const page = useItemDetailContext(toRef(props, "itemId"));
   const untouched = computed(() => !!stock.value && !stock.value.movements.length);
   /**
    * The length of a spool that was never measured, with the revision it belongs
@@ -166,11 +167,13 @@
   }
   async function startFull() {
     if (blocked.value || busy.value) return;
-    const itemId = props.itemId;
+    // The requests and the question can outlast this page, and must not be about the next one.
+    const target = page.capture(props.itemId);
     busy.value = true;
     error.value = "";
     try {
       const before = await wholeSpool();
+      if (!target.current()) return;
       if (!before) {
         await refresh();
         error.value = t("cables.ui.start_changed");
@@ -181,16 +184,11 @@
         message: t("cables.ui.start_full_confirm", { length: length(before.lengthMm) }),
         tone: "default",
       });
-      if (answer.isCanceled || !answer.data) return;
+      if (answer.isCanceled || !answer.data || !target.current()) return;
       // The question can stay open for long. What it said must still be so.
       const now = await wholeSpool();
-      if (
-        itemId !== props.itemId ||
-        props.readonly ||
-        !now ||
-        now.revision !== before.revision ||
-        now.lengthMm !== before.lengthMm
-      ) {
+      if (!target.current()) return;
+      if (props.readonly || !now || now.revision !== before.revision || now.lengthMm !== before.lengthMm) {
         await refresh();
         error.value = t("cables.ui.start_changed");
         return;

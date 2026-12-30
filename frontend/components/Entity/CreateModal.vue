@@ -752,6 +752,8 @@
   /** Starts with the template the dialog was opened for. */
   async function applyGivenTemplate(id: string, before: FormText) {
     templateIntent = { id, explicit: true, once: true };
+    // Chosen from now on, so that another item type does not bring its own template meanwhile.
+    templateUserSelected.value = true;
     await loadTemplate(id, data => {
       if (!data) {
         resetTemplateSelection();

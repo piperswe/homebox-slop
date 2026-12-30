@@ -28,6 +28,21 @@ export function emptyQuery(): CableQuery {
   };
 }
 
+/** A search that shares nothing with the other, so that changing one leaves the other as it was. */
+export function copyQuery(query: CableQuery): CableQuery {
+  return {
+    ...query,
+    from: { ...query.from },
+    to: { ...query.to },
+    signals: [...(query.signals ?? [])],
+    requirements: (query.requirements ?? []).map(r => ({
+      ...r,
+      members: [...(r.members ?? [])],
+      ...(r.mode && { mode: { ...r.mode } }),
+    })),
+  };
+}
+
 const clearedByInventory = () => {
   const { kind, from, to, protocol, signals, pathKind, directional, requireTip } = emptyQuery();
   const lengths = { minimumMm: null, maximumMm: null, remainingMm: null };

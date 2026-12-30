@@ -66,6 +66,9 @@ export const useEntityTypeStore = defineStore("entityTypes", {
     // Always asks again: a request already on its way may predate the edit that
     // the caller wants to see.
     async refresh() {
+      // A refresh asked for before the collection is known waits like a first load does.
+      const known = collectionPending();
+      if (known && !(await known)) return;
       const isLatest = typesRequest(this);
       const generation = this.generation;
       const result = await this.client.entityTypes.getAll();

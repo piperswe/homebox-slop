@@ -3,7 +3,7 @@
   import { useI18n } from "vue-i18n";
   import CableEvidence from "~/components/Item/CableEvidence.vue";
   import CableScan from "~/components/Item/CableScan.vue";
-  import { byBasis } from "~/lib/cable-evidence";
+  import { byBasis, directionSign } from "~/lib/cable-evidence";
   const { t } = useI18n();
   const props = defineProps<{
     data: {
@@ -58,10 +58,7 @@
     </div>
     <template v-if="!summary">
       <div v-for="path in profile.paths" :key="path.id" class="border-t pt-2">
-        <strong
-          >{{ end(path.from) }} {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "–" }}
-          {{ end(path.to) }}</strong
-        >
+        <strong>{{ end(path.from) }} {{ directionSign(path) }} {{ end(path.to) }}</strong>
         · {{ [optionLabel(path.kind), path.protocols?.join(", "), path.mapping].filter(Boolean).join(" · ") }}
         <p v-if="path.configurationId">{{ profile.configurations.find(c => c.id === path.configurationId)?.label }}</p>
         <p v-if="path.converter">

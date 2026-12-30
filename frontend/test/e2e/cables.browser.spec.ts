@@ -146,9 +146,117 @@ test("the finder has a tab, and an old link of a port opens it", async ({ page, 
   await page.getByRole("tab", { name: "Compatibility finder" }).click();
   await expect(page.getByTestId("finder-filters")).toContainText("At least 500 mm");
 
-  await page.goto(`/cables?sourcePort=${uuid()}&sourceDevice=${device}`);
+  const port = {
+    id: uuid(),
+    label: "Rear port",
+    connector: "usb.c",
+    termination: "receptacle",
+    role: "unknown",
+    subtype: "",
+    details: "",
+    position: "",
+    revision: 0,
+    claims: [],
+  };
+  await account.call("post", `/entities/${device}/cable-connections`, {
+    action: "save_port",
+    expectedRevision: 0,
+    notes: "",
+    requestKey: uuid(),
+    port,
+  });
+  const { ports } = await account.call<{ ports: { id: string }[] }>("get", `/entities/${device}/cable-connections`);
+  await page.goto(`/cables?sourcePort=${ports[0]!.id}&sourceDevice=${device}`);
   await expect(page.getByRole("tab", { name: "Compatibility finder" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("checkbox", { name: "Use a saved source port" })).toBeChecked();
+  // The port stays chosen when the list has written its filters into the address.
+  await expect(page).toHaveURL(/filters=/);
+  await expect(page.getByRole("combobox", { name: "Source port" })).toHaveText(/^Rear port/);
+});
+
+/** Holds the answers to a request until they are let go. */
+async function hold(page: Page, url: string, matches: (body: string) => boolean = () => true) {
+  const released = Promise.withResolvers<void>();
+  const asked = Promise.withResolvers<void>();
+  await page.route(url, async route => {
+    if (!matches(route.request().postData() ?? "")) return route.fallback();
+    asked.resolve();
+    await released.promise;
+    await route.continue().catch(() => undefined);
+  });
+  return { asked: asked.promise, release: released.resolve };
+}
+
+test("a filter that was not applied stays out of a search from beside the list", async ({ page, request }) => {
+  const { cable } = await library(page, request);
+  await cable("Desk cable");
+  await page.goto("/cables");
+  await expect(results(page)).toHaveCount(1);
+  await filters(page).click();
+  const connector = page.getByRole("combobox", { name: "Connector A", exact: true });
+  await choose(connector, { label: "USB Type-C" });
+  const slow = await hold(page, "**/cables/search", body => body.includes('"sort":"name"'));
+  const bodies: { sort: string; from: { connector: string } }[] = [];
+  page.on("request", sent => sent.url().endsWith("/cables/search") && bodies.push(sent.postDataJSON()));
+  await page.getByRole("button", { name: "Search cables" }).click();
+  await slow.asked;
+  await choose(connector, { label: "HDMI Type A" });
+  await choose(page.getByRole("combobox", { name: "Sort by" }), "length");
+  await expect(results(page)).toHaveText([/Desk cable/]);
+  await expect(filters(page)).toHaveText("Filters (1)");
+  slow.release();
+  // What was asked for with the button counts, although its answer never came.
+  expect(bodies.map(({ sort, from }) => [sort, from.connector])).toEqual([
+    ["name", "usb.c"],
+    ["length", "usb.c"],
+  ]);
+  await expect(connector).toHaveText(/HDMI/);
+});
+
+test("the list that arrives late leaves the answer of the finder", async ({ page, request }) => {
+  const { cable } = await library(page, request);
+  await cable("Desk cable");
+  const slow = await hold(page, "**/cables/search");
+  await page.goto("/cables?tab=finder");
+  await slow.asked;
+  const finder = page.getByRole("region", { name: "Compatibility finder" });
+  await finder.getByRole("button", { name: "Find compatible cables" }).click();
+  const answer = finder.getByRole("article").or(finder.getByText(/^No available route/));
+  await expect(answer.first()).toBeVisible();
+  slow.release();
+  await expect(page).toHaveURL(/filters=/);
+  await page.waitForLoadState("networkidle");
+  await expect(answer.first()).toBeVisible();
+});
+
+test("Back brings the filters of its address", async ({ page, request }) => {
+  const { cable } = await library(page, request);
+  await cable("Short cable", { lengthMm: 1500 });
+  await cable("Long cable", { lengthMm: 4000 });
+  await page.goto("/cables");
+  const search = async (metres: string, count: number) => {
+    await filters(page).click();
+    await fillLength(main(page), "Minimum length", metres, "m");
+    await page.getByRole("button", { name: "Search cables" }).click();
+    await expect(results(page)).toHaveCount(count);
+    await expect(page).toHaveURL(new RegExp(`%22minimumMm%22:${metres}000`));
+  };
+  const finder = page.getByRole("tab", { name: "Compatibility finder" });
+  await search("1", 2);
+  await finder.click();
+  await expect(page).toHaveURL(/tab=finder/);
+  await page.getByRole("tab", { name: "Cables", exact: true }).click();
+  await expect(page).not.toHaveURL(/tab=/);
+  await search("3", 1);
+  await page.goBack();
+  await expect(finder).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("finder-filters")).toContainText("At least 1 m");
+  await page.goBack();
+  await expect(results(page)).toHaveCount(2);
+  await page.goForward();
+  await page.goForward();
+  await expect(results(page)).toHaveText([/Long cable/]);
+  await expect(filters(page)).toHaveText("Filters (1)");
 });
 
 test("a cable has one tab, and the old addresses open it at their part", async ({ page, request }) => {
@@ -207,7 +315,7 @@ test("evidence is a table that tells a test from a claim", async ({ page, reques
   const rows = [1, 2, 3, 4, 5].map(cells);
   expect((await Promise.all(rows)).sort()).toEqual(
     [
-      ["Continuity / A → B", "Yes", "Tested / Continuity", "Pass / Verified"],
+      ["Continuity / A ↔ B", "Yes", "Tested / Continuity", "Pass / Verified"],
       ["Resistance / Not steady", "85 mΩ", "Tested / Resistance", "Inconclusive"],
       ["Rated power", "240 W", "Marker", "Pass / Not measured"],
       ["DisplayPort Alt Mode", "No / Explicitly unsupported", "Marker", "Pass / Not measured"],
@@ -271,6 +379,55 @@ test("a spool starts with its full length only when somebody says so", async ({ 
   await panel.getByLabel("Cut measurement source").fill("Tape");
   await panel.getByRole("button", { name: "Preview cut" }).click();
   await expect(panel.getByText("After cut · 27.5 m remaining")).toBeVisible();
+});
+
+test("a test that was not made is not called a test, and a path keeps its direction", async ({ page, request }) => {
+  const { cable, record } = await library(page, request);
+  const { profile } = await cable("Pattern");
+  const [a, b] = profile.endpoints.map(end => ({ ...end, id: uuid() }));
+  const path = { ...profile.paths[0]!, id: uuid(), from: a!.id, to: b!.id, direction: "reverse" };
+  const { id } = await cable("Charge cable", { endpoints: [a, b], paths: [path] });
+  await record(id, "Continuity tester", [
+    {
+      source: "continuity",
+      property: "electrical.continuity",
+      pathId: path.id,
+      status: "unknown",
+      outcome: "not_attempted",
+    },
+  ]);
+  await page.goto(`/item/${id}?tab=testing`);
+  await expect(evidence(page)).toContainText("Nothing here was measured on this cable");
+  await expect(table(page).getByRole("row").nth(1).locator("th, td")).toHaveText([
+    /^Continuity\s*A ← B$/,
+    "Unknown",
+    "Continuity",
+    "Not tested",
+  ]);
+});
+
+test("a spool is not started from the page of another one", async ({ page, request }) => {
+  const { spool, stock } = await library(page, request);
+  const blue = await spool("Blue wire");
+  const red = await spool("Red wire");
+  await page.goto(`/item/${blue.id}?tab=stock`);
+  const start = cableTab(page).getByRole("button", { name: "Start with the full 30 m" });
+  await expect(start).toBeEnabled();
+  const slow = await hold(page, `**/entities/${blue.id}/cable-profile?**`);
+  await start.click();
+  await slow.asked;
+  await page.evaluate(path => {
+    const app = (document.querySelector("#__nuxt") as unknown as { __vue_app__: { $nuxt: { $router: unknown } } })
+      .__vue_app__;
+    return (app.$nuxt.$router as { push: (to: string) => Promise<unknown> }).push(path);
+  }, `/item/${red.id}?tab=stock`);
+  await expect(page.getByRole("heading", { level: 1, name: /Red wire/ })).toBeVisible();
+  const answered = page.waitForResponse(response => response.url().includes(`${blue.id}/cable-profile`));
+  slow.release();
+  await answered;
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  for (const { id } of [blue, red]) expect((await stock(id)).movements).toEqual([]);
 });
 
 for (const change of ["the profile", "the stock"] as const) {
@@ -385,7 +542,7 @@ test("a new connector reaches the collection only with the save", async ({ page,
   await expect(page).toHaveURL(new RegExp(`/item/${id}(\\?|$)`));
   expect(await known()).toEqual([]);
 
-  // The answer to adding it is lost, and then the item is refused: one connector, and a word about it.
+  // Nobody can tell whether it was added, and then the item is refused: one connector, and a word about it.
   await page.goto(`/item/${id}/edit`);
   await add("Camera dock");
   await choose(connector, { label: "Camera dock" });
@@ -398,11 +555,12 @@ test("a new connector reaches the collection only with the save", async ({ page,
     },
     { times: 1 }
   );
+  await page.route("**/cable-definitions?**", route => route.abort(), { times: 1 });
   const sent: string[] = [];
   page.on("request", r => r.url().includes("/detail-edit") && r.method() === "PUT" && sent.push(r.url()));
   await save.click();
   await expect(
-    page.getByText("The connector “Camera dock” could not be added, so the item was not saved.")
+    page.getByText("The server did not confirm whether the connector “Camera dock” was added to the collection")
   ).toBeVisible();
   expect(sent).toEqual([]);
   await page.route("**/detail-edit", route => route.fulfill({ status: 422, json: { error: "refused" } }), { times: 1 });
@@ -415,4 +573,34 @@ test("a new connector reaches the collection only with the save", async ({ page,
   expect(await known()).toEqual(["Camera dock"]);
   const { profile } = await stored(id);
   expect((profile.endpoints as { connector: string }[])[0]!.connector).toMatch(/^custom\./);
+});
+
+test("a connector whose answer was lost is found again, and the item is saved", async ({ page, request }) => {
+  const { cable, account, stored } = await library(page, request);
+  const { id } = await cable("Camera cable");
+  await page.goto(`/item/${id}/edit`);
+  const editor = page.getByRole("region", { name: "Cable profile" });
+  await editor.getByText("Connector not in the list?").click();
+  await editor.getByLabel("Custom connector name").fill("Camera dock");
+  await editor.getByRole("button", { name: "Add connector" }).click();
+  await choose(editor.getByRole("group", { name: "Endpoint A" }).getByRole("combobox", { name: "Connector" }), {
+    label: "Camera dock",
+  });
+  await page.route(
+    "**/api/v1/cable-definitions",
+    async route => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 }
+  );
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/item/${id}(\\?|$)`));
+  const { connectors } = await account.call<{ connectors: { key: string; label: string }[] }>(
+    "get",
+    "/cable-definitions"
+  );
+  const added = connectors.filter(connector => connector.label === "Camera dock");
+  expect(added).toHaveLength(1);
+  expect(((await stored(id)).profile.endpoints as { connector: string }[])[0]!.connector).toBe(added[0]!.key);
 });

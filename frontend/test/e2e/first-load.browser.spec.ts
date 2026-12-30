@@ -56,6 +56,25 @@ const later = (milliseconds: number) => async (route: Route) => {
   await route.continue().catch(() => undefined);
 };
 
+/** Pulls the page down as with a finger. */
+async function pull(page: Page) {
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 500],
+        ["touchend", 500],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+}
+
 const LISTS = [
   ["/tags", "/api/v1/tags"],
   ["/locations", "/api/v1/entities/tree"],
@@ -99,6 +118,33 @@ for (const [path, api] of LISTS) {
       for (const list of ["/api/v1/tags", "/api/v1/entity-types", api]) expect(unnamed).not.toContain(list);
     });
   }
+
+  test(`${path} pulled down before the collection is known asks for nothing yet`, async ({ page, request }) => {
+    const { session } = await account(request, "Shelf one");
+    await setSessionCookies(page, session);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const unnamed: string[] = [];
+    page.on("request", sent => {
+      const { pathname } = new URL(sent.url());
+      const list = /^\/api\/v1\/(tags|entity-types|entities)/.test(pathname);
+      if (list && !sent.headers()["x-tenant"]) unnamed.push(pathname);
+    });
+    const release = Promise.withResolvers<void>();
+    await page.route("**/api/v1/groups/all", async route => {
+      await release.promise;
+      await route.continue();
+    });
+    const asked = page.waitForRequest("**/api/v1/groups/all");
+    await page.goto(path);
+    await asked;
+    await expect(page.locator("main").first()).toBeVisible();
+    await pull(page);
+    await expect(page.getByTestId("pull-to-refresh")).toBeVisible();
+    release.resolve();
+    await expect(link(page, "Shelf one")).toBeVisible();
+    await expect(page.getByTestId("pull-to-refresh")).toHaveCount(0);
+    expect(unnamed).toEqual([]);
+  });
 
   test(`${path} says when its first load failed, and can try again`, async ({ page, request }) => {
     const { session } = await account(request, "Shelf one");
