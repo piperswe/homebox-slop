@@ -401,6 +401,8 @@ test("members see index progress without owner controls", async ({ page }) => {
   await Promise.all(answers);
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done, 100))));
   await expect(page.getByText("Search index progress").first()).toBeVisible();
+  // It may go once that is known, so nothing that can be pressed is below it.
+  await expect(page.getByRole("heading", { level: 2 }).last()).toHaveText("Search index progress");
   // Nothing is indexed, and nothing is about to be.
   for (const over of [undefined, { status: "complete", revision: 3, processed: 6, remaining: 0 }]) {
     build = over;

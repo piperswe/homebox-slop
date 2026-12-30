@@ -129,6 +129,20 @@ test.describe("before signing in", () => {
     await expect(page.getByTestId("register-button")).toBeVisible();
     await expect(page.locator("#login-form").getByRole("button", { name: "Login", exact: true })).toBeEnabled();
     await expect(old).toHaveValue("grace@example.test");
+
+    // Nor whoever fills in the form once more, for somebody else.
+    answer = Promise.withResolvers<void>();
+    await register();
+    await page.getByTestId("login-button").click();
+    await old.fill("grace@example.test");
+    await page.getByTestId("register-button").click();
+    await form.getByLabel("What's your name?").fill("Grace");
+    const late = page.waitForResponse("**/api/v1/users/register");
+    answer.resolve();
+    await late;
+    await expect(form.getByTestId("confirm-register-button")).toBeEnabled();
+    await expect(own).toHaveValue("grace@example.test");
+    await expect(form.getByLabel("What's your name?")).toHaveValue("Grace");
   });
 
   test("where nobody can register, the login card says so", async ({ page }) => {
@@ -368,6 +382,33 @@ test.describe("collection", () => {
     expect((await save()).timeZone).toBe("");
   });
 
+  test("the server's time zone is only asked for by choosing it", async ({ page, request }) => {
+    const account = await signIn(page, request);
+    const { name, currency } = await account.call<{ name: string; currency: string }>("get", "/groups");
+    // UTC was chosen once, and Garage is off again. The server keeps the zone for the next time.
+    for (const enabled of [true, false])
+      await account.call("put", "/groups", {
+        name,
+        currency,
+        garage: { enabled, timeZone: "UTC", remindersPaused: true },
+      });
+    const save = async () => {
+      const sent = page.waitForRequest(call => call.method() === "PUT" && call.url().endsWith("/api/v1/groups"));
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      const request = await sent;
+      expect((await request.response())!.ok()).toBe(true);
+      await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+      return request.postDataJSON().garage as { timeZone?: string };
+    };
+    await page.goto("/collection/settings");
+    const picker = page.getByRole("combobox", { name: "Garage time zone" });
+    await expect(picker).toHaveText("Server time zone");
+    expect(await save()).not.toHaveProperty("timeZone");
+    await picker.click();
+    await page.getByRole("option", { name: "Server time zone" }).click();
+    expect((await save()).timeZone).toBe("");
+  });
+
   test("the tools work on the collection on screen, and leave out what it cannot use", async ({ page, request }) => {
     const account = await signIn(page, request);
     const shelf = await account.location("Shelf");
@@ -421,6 +462,82 @@ test.describe("collection", () => {
     await fill.click();
     await confirm.getByRole("button").last().click();
     await expect.poll(() => tenants).toEqual([other.id]);
+  });
+
+  test("the wipe question closes with the page, and its answer is for its own collection", async ({
+    page,
+    request,
+  }) => {
+    const account = await signIn(page, request);
+    await serverStatus(page, { demo: false });
+    const other = await account.call<{ id: string }>("post", "/groups", { name: "Second home" });
+    const answer = Promise.withResolvers<void>();
+    const tenants: string[] = [];
+    await page.route("**/api/v1/actions/wipe-inventory", async route => {
+      tenants.push((await route.request().headerValue("X-Tenant")) ?? "");
+      await answer.promise;
+      await route.fulfill({ json: { completed: 12 } });
+    });
+    await page.goto("/collection/members");
+    await page.getByRole("link", { name: "Tools", exact: true }).click();
+    const name = (await page.getByTestId("collection-name").textContent())!.trim();
+    const wipe = page.getByRole("button", { name: "Wipe inventory", exact: true });
+    const dialog = page.getByRole("alertdialog");
+    await wipe.click();
+    await dialog.getByRole("textbox").fill(name);
+    await page.goBack();
+    await expect(page).toHaveURL(/members$/);
+    await expect(dialog).toHaveCount(0);
+    await page.goForward();
+    await wipe.click();
+    await dialog.getByRole("textbox").fill(name);
+    await dialog.getByRole("button", { name: "Wipe inventory" }).click();
+    await expect.poll(() => tenants.length).toBe(1);
+    expect(tenants).not.toContain(other.id);
+    await page.evaluate(id => {
+      const key = "homebox/active-collection";
+      const oldValue = sessionStorage.getItem(key);
+      sessionStorage.setItem(key, id);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: id, storageArea: sessionStorage }));
+    }, other.id);
+    await reloadCollections(page);
+    await expect(page.getByTestId("collection-name")).toHaveText("Second home");
+    const answered = page.waitForResponse("**/api/v1/actions/wipe-inventory");
+    answer.resolve();
+    await answered;
+    await expect(wipe).toBeEnabled();
+    // Time for a message that must not come.
+    await page.evaluate(() => new Promise(done => setTimeout(done, 300)));
+    await expect(page.getByText(/^Successfully wiped inventory/)).toHaveCount(0);
+  });
+
+  test("an import that takes long leaves the next one alone", async ({ page, request }) => {
+    await signIn(page, request);
+    const answer = Promise.withResolvers<void>();
+    await page.route("**/api/v1/entities/import", async route => {
+      await answer.promise;
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto("/collection/members");
+    const tools = page.getByRole("link", { name: "Tools", exact: true });
+    const dialog = page.getByRole("dialog");
+    const csv = (name: string) => ({ name, mimeType: "text/csv", buffer: Buffer.from("HB.name\nTape\n") });
+    const pick = async (name: string) => {
+      await page.getByRole("button", { name: "Import inventory", exact: true }).click();
+      await dialog.locator('input[type="file"]').setInputFiles(csv(name));
+    };
+    await tools.click();
+    await pick("first.csv");
+    const sent = page.waitForRequest("**/api/v1/entities/import");
+    await dialog.locator('button[type="submit"]').click();
+    await sent;
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await page.goForward();
+    await pick("second.csv");
+    answer.resolve();
+    await expect(page.getByText("Import successful!")).toBeVisible();
+    await expect(dialog.locator('input[type="file"]')).toHaveValue(/second\.csv$/);
   });
 
   test("a question does not outlive the session that asked it", async ({ page, request }) => {
