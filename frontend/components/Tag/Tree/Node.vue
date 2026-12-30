@@ -48,7 +48,7 @@
       @click="hasChildren && (openRef = !openRef)"
     >
       <div
-        class="mr-1 flex items-center justify-center rounded p-0.5"
+        class="mr-1 flex shrink-0 items-center justify-center rounded p-0.5"
         :class="{
           'hover:bg-accent hover:text-accent-foreground': hasChildren,
         }"
@@ -64,7 +64,7 @@
       </div>
 
       <div
-        class="mr-1 flex size-5 items-center justify-center rounded-full"
+        class="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full"
         :style="
           item.color
             ? { backgroundColor: item.color, color: getContrastTextColor(item.color) }
@@ -74,8 +74,10 @@
         <component :is="tagIcon" class="size-3" />
       </div>
 
-      <NuxtLink class="text-lg hover:underline" :to="`/tag/${item.id}`" @click.stop>{{ item.name }}</NuxtLink>
-      <span class="ml-1 text-sm text-muted-foreground">{{ item.itemCount ?? 0 }}</span>
+      <NuxtLink class="min-w-0 break-words text-lg hover:underline" :to="`/tag/${item.id}`" @click.stop>{{
+        item.name
+      }}</NuxtLink>
+      <span class="ml-1 shrink-0 text-sm text-muted-foreground">{{ item.itemCount ?? 0 }}</span>
     </div>
 
     <div v-if="openRef" class="ml-4">

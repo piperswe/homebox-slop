@@ -1,6 +1,9 @@
 import { defineStore } from "pinia";
+import type { TagsApi } from "~~/lib/api/classes/tags";
 import type { TagOut, TagSummary } from "~~/lib/api/types/data-contracts";
+import { collectionPending } from "~/composables/use-collections";
 import { createLatestGuard } from "~~/lib/latest";
+import { noAnswer } from "~~/lib/requests";
 import { compareNames } from "~~/lib/list-controls";
 
 // a pull-to-refresh and the reload after an edit can overlap
@@ -12,6 +15,7 @@ export const useTagStore = defineStore("tags", {
     client: useUserApi(),
     refreshAllTagsPromise: null as Promise<void> | null,
     generation: 0,
+    failed: false,
   }),
   getters: {
     /**
@@ -28,9 +32,12 @@ export const useTagStore = defineStore("tags", {
       this.generation++;
       this.allTags = null;
       this.refreshAllTagsPromise = null;
+      this.failed = false;
       this.client = useUserApi();
     },
     async ensureAllTagsFetched() {
+      const known = this.allTags === null && collectionPending();
+      if (known && !(await known)) return;
       if (this.allTags !== null) {
         return;
       }
@@ -45,16 +52,21 @@ export const useTagStore = defineStore("tags", {
       }
       await this.refreshAllTagsPromise;
     },
-    async refresh(live = false, signal?: AbortSignal) {
+    async refresh(live = false, signal?: AbortSignal): ReturnType<TagsApi["getAll"]> {
+      // A refresh asked for before the collection is known waits like a first load does.
+      const known = collectionPending();
+      if (known && !(await known)) return noAnswer([]);
       const isLatest = tagsRequest();
       const generation = this.generation;
       const result = await this.client.tags.getAll(live, signal);
       if (result.error || !Array.isArray(result.data)) {
+        if (!signal?.aborted && generation === this.generation && this.allTags === null) this.failed = true;
         return result;
       }
 
       if (!signal?.aborted && !(live && result.fromCache) && generation === this.generation && isLatest()) {
         this.allTags = result.data;
+        this.failed = false;
       }
       return result;
     },

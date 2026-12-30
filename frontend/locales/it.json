@@ -368,9 +368,7 @@
         "template": {
             "apply_template": "Applica un template",
             "card": {
-                "delete": "Cancella Template",
-                "duplicate": "Duplica Template",
-                "edit": "Modifica template"
+                "delete": "Cancella Template"
             },
             "confirm_delete": "Vuoi cancellare questo template?",
             "create_modal": {
@@ -524,14 +522,12 @@
     },
     "items": {
         "add": "Aggiungi",
-        "advanced": "Avanzate",
         "archived": "Archiviato",
         "asc": "Crescente",
         "asset_id": "ID Asset",
         "associated_with_multiple": "Questo ID asset è associato a più articoli",
         "attachment": "Allegato",
         "attachments": "Allegati",
-        "changes_persisted_immediately": "Le modifiche agli allegati verranno salvate immediatamente",
         "created_at": "Creato Il",
         "custom_fields": "Campi Personalizzati",
         "delete_attachment_confirm": "Eliminare l'allegato?",
@@ -604,7 +600,6 @@
         "select_field": "Seleziona un campo",
         "select_value": "Seleziona un valore",
         "serial_number": "Numero seriale",
-        "show_advanced_view_options": "Mostra opzioni di visualizzazione avanzate",
         "show_empty": "Mostra Vuoti",
         "sold_at": "Venduto il",
         "sold_details": "Dettagli di vendita",

@@ -1,6 +1,7 @@
 import { expect, test } from "../playwright";
 import type { Locator, Page } from "@playwright/test";
 import { setSessionCookies } from "./session";
+import { fillLength } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
 
@@ -44,11 +45,16 @@ test("custom detail names do not replace built-in controls and link labels rende
         { name: "Reference", type: "text", textValue: "[Parts list](https://example.com/parts)" },
         { name: "Reference", type: "text", textValue: "Second value" },
       ],
-      notes: "Wrap this note",
     },
   });
   expect(room.ok(), await room.text()).toBeTruthy();
   const { id: locationID } = await room.json();
+  // Creating a location does not take notes.
+  const full = await (await page.request.get(`/api/v1/entities/${locationID}`)).json();
+  const noted = await page.request.put(`/api/v1/entities/${locationID}`, {
+    data: { ...full, entityTypeId: full.entityType.id, tagIds: [], notes: "Wrap this note" },
+  });
+  expect(noted.ok(), await noted.text()).toBeTruthy();
   const item = await page.request.post("/api/v1/entities", {
     data: {
       name: "Field names kit",
@@ -68,7 +74,10 @@ test("custom detail names do not replace built-in controls and link labels rende
   await page.goto(`/location/${locationID}?tab=details`);
   await expect(page.getByRole("link", { name: "Parts list" })).toHaveAttribute("href", "https://example.com/parts");
   await expect(page.getByText("Second value", { exact: true })).toBeVisible();
-  await expect(page.locator(".markdown-container")).toHaveCSS("overflow-wrap", "break-word");
+  await expect(page.getByRole("group", { name: "Notes" }).getByText("Wrap this note")).toHaveCSS(
+    "overflow-wrap",
+    "anywhere"
+  );
 });
 
 /** One line at every width; on a phone it scrolls sideways, without moving the page. */
@@ -304,10 +313,9 @@ test("shows location contents first and links straight to location notes or file
   const tabs = page.getByRole("tablist", { name: "Location sections" });
   await expect(tabs.getByRole("tab", { name: "Contents" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: "Stored item" })).toBeVisible();
-  await expect(page.getByText("Room tab notes")).toBeHidden();
-  await tabs.getByRole("tab", { name: "Details" }).click();
-  await expect(page).toHaveURL(`${path}?tab=details`);
+  // The notes are in sight without a tab, and this room has nothing else to show on one.
   await expect(page.getByText("Room tab notes")).toBeVisible();
+  await expect(tabs.getByRole("tab", { name: "Custom fields" })).toHaveCount(0);
   await page.goto(`${path}?tab=attachments`);
   await expect(page.getByRole("link", { name: "Stored item" })).toBeHidden();
   await page.getByRole("button", { name: "View text file" }).click();
@@ -378,9 +386,10 @@ test("stock conflict refreshes profile fields before editing", async ({ page }) 
   });
   expect(initial.ok(), await initial.text()).toBeTruthy();
   await page.goto("/item/" + id + "?tab=stock");
-  const panel = page.getByRole("tabpanel", { name: "Stock" });
+  await expect(page).toHaveURL(/\?tab=specifications&section=stock$/);
+  const panel = page.getByRole("tabpanel", { name: "Cable", exact: true });
   await panel.getByText("Measure wire stock").click();
-  await panel.getByLabel("Remaining millimetres").fill("8500");
+  await fillLength(panel, "Remaining length", "8.5");
   await panel.getByLabel("Measurement source", { exact: true }).fill("Workshop");
   const first = await initial.json();
   const concurrent = await page.request.put(profile, {
@@ -395,7 +404,7 @@ test("stock conflict refreshes profile fields before editing", async ({ page }) 
   await panel.getByText("Record measurement").click();
   expect((await conflict).status()).toBe(409);
   await expect(panel.getByRole("button", { name: /Stock changed/ })).toBeVisible();
-  await expect(panel.getByLabel("Remaining millimetres")).toHaveValue("8500");
+  await expect(panel.getByRole("spinbutton", { name: "Remaining length", exact: true })).toHaveValue("8.5");
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Colors", { exact: true })).toHaveValue("Green");
   await page.getByLabel("Original spool length").fill("11000");

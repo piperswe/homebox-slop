@@ -182,33 +182,38 @@
       :search-label="$t('tags.search')"
       :hide-empty-label="$t('tags.hide_empty')"
     >
-      <ButtonGroup>
+      <ButtonGroup class="w-full sm:w-auto">
         <Button
-          class="w-9 px-0 lg:w-auto lg:px-4"
+          class="h-auto min-h-9 grow whitespace-normal px-2 sm:grow-0 sm:px-4"
           variant="outline"
           data-pos="start"
-          :aria-label="$t('locations.expand_tree')"
           @click="openAll"
         >
-          <MdiUnfoldMore aria-hidden="true" />
-          <span class="hidden lg:inline">{{ $t("locations.expand_tree") }}</span>
+          <MdiUnfoldMore class="hidden sm:block" aria-hidden="true" />
+          <span>{{ $t("locations.expand_tree") }}</span>
         </Button>
         <Button
-          class="w-9 px-0 lg:w-auto lg:px-4"
+          class="h-auto min-h-9 grow whitespace-normal px-2 sm:grow-0 sm:px-4"
           variant="outline"
           data-pos="end"
-          :aria-label="$t('locations.collapse_tree')"
           @click="closeAll"
         >
-          <MdiUnfoldLess aria-hidden="true" />
-          <span class="hidden lg:inline">{{ $t("locations.collapse_tree") }}</span>
+          <MdiUnfoldLess class="hidden sm:block" aria-hidden="true" />
+          <span>{{ $t("locations.collapse_tree") }}</span>
         </Button>
       </ButtonGroup>
     </ListControls>
 
     <BaseCard>
       <div ref="list" class="p-2">
-        <TagTreeRoot :tags="shownTree" :tree-id="tagTreeId" :filtered="filtered" />
+        <div v-if="store.failed" role="alert" class="flex items-center gap-2 p-2 text-sm">
+          {{ $t("tags.load_error") }}
+          <Button variant="outline" size="sm" @click="store.ensureAllTagsFetched()">{{ $t("global.retry") }}</Button>
+        </div>
+        <p v-else-if="!allTags" role="status" class="py-6 text-center text-sm text-muted-foreground">
+          {{ $t("global.loading") }}
+        </p>
+        <TagTreeRoot v-else :tags="shownTree" :tree-id="tagTreeId" :filtered="filtered" />
       </div>
     </BaseCard>
     <AlphabetJump v-if="showRail" :list="list" :available="available" @jump="jumpTo" />

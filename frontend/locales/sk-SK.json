@@ -692,9 +692,7 @@
         "template": {
             "apply_template": "Použiť šablónu",
             "card": {
-                "delete": "Odstrániť šablónu",
-                "duplicate": "Duplikovať šablónu",
-                "edit": "Upraviť šablónu"
+                "delete": "Odstrániť šablónu"
             },
             "confirm_delete": "Odstrániť túto šablónu?",
             "create_modal": {
@@ -861,14 +859,12 @@
     },
     "items": {
         "add": "Pridať",
-        "advanced": "Pokročilé",
         "archived": "Archivované",
         "asc": "Vzostupne",
         "asset_id": "ID majetku",
         "associated_with_multiple": "Toto ID aktíva je priradené k viacerým položkám",
         "attachment": "Príloha",
         "attachments": "Prílohy",
-        "changes_persisted_immediately": "Zmeny v prílohách budú uložené okamžite",
         "created_at": "Čas vytvorenia",
         "custom_fields": "Vlastné polia",
         "decrease_quantity": "Znížiť množstvo",
@@ -955,7 +951,6 @@
         "select_field": "Vyberte pole",
         "select_value": "Vyberte hodnotu",
         "serial_number": "Sériové číslo",
-        "show_advanced_view_options": "Zobraziť rozšírené možnosti zobrazenia",
         "show_empty": "Zobraziť prázdne",
         "sold_at": "Predané dňa",
         "sold_details": "Podrobnosti o predaji",

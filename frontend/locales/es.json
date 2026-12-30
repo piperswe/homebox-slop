@@ -350,9 +350,7 @@
     "template": {
       "apply_template": "Aplicar una plantilla",
       "card": {
-        "delete": "Eliminar Plantilla",
-        "duplicate": "Duplicar plantilla",
-        "edit": "Editar plantilla"
+        "delete": "Eliminar Plantilla"
       },
       "confirm_delete": "¿Eliminar esta plantilla?",
       "create_modal": {
@@ -507,14 +505,12 @@
   },
   "items": {
     "add": "Añadir",
-    "advanced": "Avanzado",
     "archived": "Archivado",
     "asc": "Ascendente",
     "asset_id": "Activo ID",
     "associated_with_multiple": "Este Id de Activo está asociado con múltiples elementos",
     "attachment": "Adjunto",
     "attachments": "Adjuntos",
-    "changes_persisted_immediately": "Los cambios en los archivos adjuntos se guardarán inmediatamente",
     "created_at": "Creado El",
     "custom_fields": "Campos Personalizados",
     "delete_attachment_confirm": "¿Estás seguro de que deseas eliminar este adjunto?",
@@ -591,7 +587,6 @@
     "select_field": "Seleccione un campo",
     "select_value": "Seleccione un valor",
     "serial_number": "Número de serie",
-    "show_advanced_view_options": "Mostrar Opciones Avanzadas",
     "show_empty": "Mostrar vacío",
     "sold_at": "Vendido el",
     "sold_details": "Detalles de Venta",

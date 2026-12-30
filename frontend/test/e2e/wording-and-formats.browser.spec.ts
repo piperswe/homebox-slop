@@ -90,16 +90,7 @@ test("every kind of item has the shared tabs first and old links open the same d
   await page.goto(`/item/${drill}`);
   await expect(tabs).toHaveText([...shared, "Ownership", "History"]);
   await page.goto(`/item/${cable}`);
-  await expect(tabs).toHaveText([
-    ...shared,
-    "Issues",
-    "Ownership",
-    "Equipment",
-    "Specifications",
-    "Testing",
-    "Compatibility",
-    "History",
-  ]);
+  await expect(tabs).toHaveText([...shared, "Issues", "Ownership", "Equipment", "Cable", "History"]);
   await page.goto(`/item/${car}`);
   await expect(tabs).toHaveText([...shared, "Issues", "Ownership", "Equipment", "Usage", "More", "History"]);
 

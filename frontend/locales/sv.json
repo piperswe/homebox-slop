@@ -324,9 +324,7 @@
         "template": {
             "apply_template": "Använd en mall",
             "card": {
-                "delete": "Ta bort mall",
-                "duplicate": "Duplicera mall",
-                "edit": "Ändra mall"
+                "delete": "Ta bort mall"
             },
             "confirm_delete": "Ta bort denna mall?",
             "create_modal": {
@@ -479,13 +477,11 @@
     },
     "items": {
         "add": "Lägg till",
-        "advanced": "Avancerat",
         "archived": "Arkiverad",
         "asset_id": "Tillgångs-ID",
         "associated_with_multiple": "Detta tillgångs-ID är associerat med flera objekt",
         "attachment": "Bilaga",
         "attachments": "Bilagor",
-        "changes_persisted_immediately": "Ändringar av bilagor sparas omedelbart",
         "created_at": "Skapat",
         "custom_fields": "Egna fält",
         "delete_attachment_confirm": "Är du säker på att du vill radera bilagan?",
@@ -553,7 +549,6 @@
         "select_field": "Välj ett fält",
         "select_value": "Välj ett värde",
         "serial_number": "Serienummer",
-        "show_advanced_view_options": "Visa avancerade vyalternativ",
         "show_empty": "Visa tomma",
         "sold_at": "Såld den",
         "sold_details": "Försäljningsdetaljer",

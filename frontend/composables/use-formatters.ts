@@ -200,3 +200,8 @@ export function fmtActivityDate(event: ActivityEvent, timeZone: string): string 
   const at = new Date(event.at);
   return Number.isNaN(at.getTime()) ? "" : fmtDate(at.toISOString().slice(0, 10));
 }
+
+/** Names or counts in one sentence: "A, B and C". */
+export function fmtList(parts: string[]): string {
+  return new Intl.ListFormat(getLocaleCode(), { type: "conjunction" }).format(parts);
+}

@@ -1,6 +1,10 @@
 <script setup lang="ts">
   import type { CableDetail, CablesCatalog } from "~/lib/api/types/data-contracts";
+  import { useI18n } from "vue-i18n";
+  import CableEvidence from "~/components/Item/CableEvidence.vue";
   import CableScan from "~/components/Item/CableScan.vue";
+  import { byBasis, directionSign } from "~/lib/cable-evidence";
+  const { t } = useI18n();
   const props = defineProps<{
     data: {
       detail: CableDetail;
@@ -8,10 +12,18 @@
     };
     summary?: boolean;
   }>();
-  const emit = defineEmits<{ select: [tab: string] }>();
-  const { optionLabel, connectorLabel, length, observation, quantity } = useCableDisplay();
+  const emit = defineEmits<{ select: [section?: string] }>();
+  const { optionLabel, connectorLabel, length, remaining, quantity } = useCableDisplay();
   const profile = computed(() => props.data.detail.profile);
-  const current = computed(() => props.data.detail.overview?.current ?? []);
+  // The length of a spool is what it came with, not what is left on it.
+  const headline = computed(() => {
+    const p = profile.value;
+    const known = [length(p.lengthMm), p.lengthMm == null ? "" : optionLabel(p.lengthEvidence)].filter(Boolean);
+    return p.kind === "bulk_wire_spool"
+      ? [optionLabel(p.kind), t("cables.ui.original_length", { length: known.join(" · ") })].join(" · ")
+      : [optionLabel(p.kind), ...known].join(" · ");
+  });
+  const current = computed(() => byBasis(props.data.detail.overview?.current ?? [], props.data.catalog));
   const installed = computed(() => props.data.detail.overview?.installed ?? []);
   const end = (id: string) => profile.value.endpoints.find(e => e.id === id)?.label;
   // A profile that says nothing about these stores the word "unknown".
@@ -25,20 +37,15 @@
   <div class="space-y-3 break-words">
     <div v-if="summary && profile.kind === 'bulk_wire_spool'">
       <button type="button" class="text-lg font-semibold underline" @click="emit('select', 'stock')">
-        {{ $t("cables.ui.remaining", { length: length(data.detail.overview?.remainingMm) }) }}
+        {{ remaining(data.detail.overview?.remainingMm) }}
       </button>
       <p>{{ data.detail.overview?.snapshot }}</p>
     </div>
-    <button
-      v-if="summary"
-      type="button"
-      class="text-lg font-semibold underline"
-      @click="emit('select', 'specifications')"
-    >
-      {{ optionLabel(profile.kind) }} · {{ length(profile.lengthMm) }} · {{ optionLabel(profile.lengthEvidence) }}
+    <button v-if="summary" type="button" class="text-lg font-semibold underline" @click="emit('select', 'profile')">
+      {{ headline }}
     </button>
     <p v-else>
-      {{ optionLabel(profile.kind) }} · {{ length(profile.lengthMm) }} · {{ optionLabel(profile.lengthEvidence) }} ·
+      {{ headline }} ·
       {{ $t("detail_tabs.catalog_version", { version: data.detail.definitionVersion }) }}
     </p>
     <p v-if="facts">{{ facts }}</p>
@@ -51,10 +58,7 @@
     </div>
     <template v-if="!summary">
       <div v-for="path in profile.paths" :key="path.id" class="border-t pt-2">
-        <strong
-          >{{ end(path.from) }} {{ { forward: "→", reverse: "←", both: "↔" }[path.direction] ?? "–" }}
-          {{ end(path.to) }}</strong
-        >
+        <strong>{{ end(path.from) }} {{ directionSign(path) }} {{ end(path.to) }}</strong>
         · {{ [optionLabel(path.kind), path.protocols?.join(", "), path.mapping].filter(Boolean).join(" · ") }}
         <p v-if="path.configurationId">{{ profile.configurations.find(c => c.id === path.configurationId)?.label }}</p>
         <p v-if="path.converter">
@@ -93,15 +97,21 @@
       </button>
       <p v-for="(link, i) in installed" :key="i">{{ link }}</p>
       <div class="border-t pt-3">
-        <button type="button" class="font-medium underline" @click="emit('select', 'testing')">
+        <button type="button" class="font-medium underline" @click="emit('select', 'evidence')">
           {{ $t("cables.ui.capabilities_evidence") }}
         </button>
         <p v-if="!current.length">{{ $t("cables.ui.no_evidence") }}</p>
-        <p v-for="r in current.slice(0, 4)" :key="r.id">
-          {{ optionLabel(r.source) }} · {{ observation(r, data.catalog.properties) }}
-          {{ r.endpointId ? end(r.endpointId) : "" }}
-          {{ profile.configurations.find(c => c.id === r.configurationId)?.label }}
-        </p>
+        <CableEvidence
+          v-else
+          :results="current"
+          :catalog="data.catalog"
+          :profile="profile"
+          :label="$t('cables.ui.capabilities_evidence')"
+        />
+        <!-- The summary has no more than four of them, and does not say if there are others. -->
+        <button v-if="current.length >= 4" type="button" class="mt-1 underline" @click="emit('select', 'evidence')">
+          {{ $t("cables.ui.all_results") }}
+        </button>
       </div>
       <CableScan />
     </template>

@@ -264,9 +264,7 @@
         "template": {
             "apply_template": "تطبيق قالب",
             "card": {
-                "delete": "حذف القالب",
-                "duplicate": "تكرار القالب",
-                "edit": "تعديل القالب"
+                "delete": "حذف القالب"
             },
             "confirm_delete": "هل تريد حذف هذا القالب؟",
             "create_modal": {
@@ -417,13 +415,11 @@
     },
     "items": {
         "add": "إضافة",
-        "advanced": "متقدم",
         "archived": "مؤرشف",
         "asset_id": "معرف الأصل",
         "associated_with_multiple": "معرف الأصل هذا مرتبط بعدة عناصر",
         "attachment": "مرفق",
         "attachments": "المرفقات",
-        "changes_persisted_immediately": "سيتم حفظ تغييرات المرفقات فورًا",
         "created_at": "تاريخ الإنشاء",
         "custom_fields": "الحقول المخصصة",
         "delete_attachment_confirm": "هل أنت متأكد من رغبتك في حذف هذا المرفق؟",
@@ -491,7 +487,6 @@
         "select_field": "اختر حقلًا",
         "select_value": "اختر قيمة",
         "serial_number": "الرقم التسلسلي",
-        "show_advanced_view_options": "عرض خيارات العرض المتقدمة",
         "show_empty": "عرض الفارغ",
         "sold_at": "تاريخ البيع",
         "sold_details": "تفاصيل البيع",

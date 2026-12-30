@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { millimetres, newProfile, pathBetween, removeEndpoint, templates } from "./cable-profile";
+import { editableLength, millimetres, newProfile, pathBetween, removeEndpoint, templates } from "./cable-profile";
 
 describe("cable profiles", () => {
   it("generates distinct v4 IDs when randomUUID is unavailable on HTTP", () => {
@@ -36,5 +36,16 @@ describe("cable profiles", () => {
   it("distinguishes unknown from rounded measurements", () => {
     expect(millimetres("", "ft")).toBeNull();
     expect(millimetres(6, "ft")).toBe(1829);
+  });
+  it("shows a stored length in the unit that gives back the same length", () => {
+    expect(editableLength(1829, "ft")).toEqual({ value: 6, unit: "ft" });
+    expect(editableLength(1829, "m")).toEqual({ value: 1.829, unit: "m" });
+    expect(editableLength(30_000, "m")).toEqual({ value: 30, unit: "m" });
+    expect(editableLength(0, "ft")).toEqual({ value: 0, unit: "ft" });
+    for (const unit of ["ft", "in", "m"] as const)
+      for (const mm of [1, 7, 499, 914, 915, 1000, 1828, 1830, 12_345, 999_999, 1_000_000_000]) {
+        const shown = editableLength(mm, unit);
+        expect(millimetres(shown.value, shown.unit), `${mm} mm in ${unit}`).toBe(mm);
+      }
   });
 });
