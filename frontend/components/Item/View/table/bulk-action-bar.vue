@@ -69,9 +69,9 @@
   const { left, width } = useElementBounding(place);
   const { height } = useElementSize(bar, undefined, { box: "border-box" });
 
-  // Icons above the words on a phone, beside them from there on.
+  // Icons above the words on a phone and a tablet, beside them from there on.
   const actionClass =
-    "h-auto min-h-11 flex-1 basis-0 flex-col gap-1 whitespace-normal px-0 py-1 text-xs [overflow-wrap:normal] sm:min-h-9 sm:flex-none sm:basis-auto sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:px-3 sm:text-sm coarse:min-h-11";
+    "h-auto min-h-11 flex-1 basis-0 flex-col gap-1 whitespace-normal px-0 py-1 text-xs [overflow-wrap:normal] lg:min-h-9 lg:flex-none lg:basis-auto lg:flex-row lg:gap-2 lg:whitespace-nowrap lg:px-3 lg:text-sm coarse:min-h-11";
 </script>
 
 <template>

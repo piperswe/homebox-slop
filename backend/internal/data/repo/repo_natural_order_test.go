@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -95,9 +96,11 @@ func TestEntityQuery_JumpAgreesWithOrderOfAccents(t *testing.T) {
 			before.NameBefore, before.Page, before.PageSize = name, 1, 1
 			res, err := env.repos.Entities.QueryByGroup(context.Background(), env.group.ID, before)
 			require.NoError(t, err)
-			// Those that differ in case only have one place.
-			assert.LessOrEqual(t, res.Total, at, "names before %q", name)
-			assert.GreaterOrEqual(t, res.Total, at-1, "names before %q", name)
+			// Two that differ in case only may share the place of the first one.
+			if at > 0 && strings.EqualFold(name, listed[at-1]) && res.Total == at-1 {
+				continue
+			}
+			assert.Equal(t, at, res.Total, "names before %q", name)
 		}
 	})
 }

@@ -64,6 +64,8 @@
   usePageTitle(() => t("menu.search"));
 
   const searchLocked = ref(false);
+  /** The filters are being filled from the address, and would overwrite a choice made in them. */
+  const restoring = ref(false);
 
   const api = useUserApi();
   const loading = useMinLoader(500);
@@ -202,9 +204,8 @@
   }
 
   // What the form held when it was filled from the address. Its watchers rest while
-  // that goes on, so a change made meanwhile is only seen by comparing.
+  // that goes on, so a word or an order chosen meanwhile is only seen by comparing.
   let restoredForm = "";
-  let restoredChoices = "";
   function formKey() {
     return JSON.stringify([
       query.value,
@@ -217,9 +218,6 @@
       orderDirection.value,
       completeFields(),
     ]);
-  }
-  function choicesKey() {
-    return JSON.stringify([locIDs.value, tagIDs.value, entityTypeIDs.value]);
   }
 
   async function restoreFilters(state: SearchRouteState, sequence: number) {
@@ -244,7 +242,6 @@
     selectedLocations.value = locationsStore.locationsWithArchived.filter(l => state.loc.includes(l.id));
     selectedTags.value = tags.value.filter(l => state.tag.includes(l.id));
     selectedEntityTypes.value = restoredTypes(state.entityTypeIds, entityTypes.value, t("items.deleted_type"));
-    restoredChoices = choicesKey();
     await Promise.all(fieldTuples.value.filter(([name, value]) => name && value).map(([name]) => fetchValues(name)));
   }
 
@@ -255,6 +252,7 @@
     cancelJump();
     loading.value = true;
     searchLocked.value = true;
+    restoring.value = true;
     items.value = [];
     total.value = 0;
     fetchListedQuery = null;
@@ -279,6 +277,7 @@
       await nextTick();
       if (sequence === restoreSequence && !left) {
         searchLocked.value = false;
+        restoring.value = false;
         finishRestoring();
       }
     }
@@ -289,7 +288,7 @@
     restoreTask = hydration;
     return hydration.then(async () => {
       if (restoreTask !== hydration || left || restoreFailed) return false;
-      if (formKey() !== restoredForm || choicesKey() !== restoredChoices) {
+      if (formKey() !== restoredForm) {
         page.value = 1;
         return search();
       }
@@ -1150,7 +1149,7 @@
         </Button>
       </div>
 
-      <div class="flex w-full flex-wrap gap-2 py-2">
+      <fieldset class="flex w-full min-w-0 flex-wrap gap-2 py-2" :disabled="restoring">
         <SearchFilter v-model="selectedLocations" :label="$t('global.locations')" :options="locationFlatTree" />
         <SearchFilter v-model="selectedTags" :label="$t('global.tags')" :options="tagOptions" />
         <SearchFilter v-model="selectedEntityTypes" :label="$t('global.entity_types')" :options="entityTypes" />
@@ -1259,7 +1258,7 @@
             </ul>
           </PopoverContent>
         </Popover>
-      </div>
+      </fieldset>
       <div v-if="fieldSelector" class="flex flex-col gap-2 pb-2">
         <p>{{ $t("items.custom_fields") }}</p>
         <div v-for="(f, idx) in fieldTuples" :key="idx" class="flex flex-wrap gap-2">
@@ -1306,13 +1305,14 @@
       </div>
     </div>
 
-    <ItemAttachmentFilters
-      :key="attachmentFilterVersion"
-      class="mb-3"
-      :entity-search="attachmentFilters"
-      @applied="filterEntitiesByAttachment"
-    />
-    <div class="mb-2 flex flex-wrap gap-2">
+    <fieldset class="mb-3 min-w-0" :disabled="restoring">
+      <ItemAttachmentFilters
+        :key="attachmentFilterVersion"
+        :entity-search="attachmentFilters"
+        @applied="filterEntitiesByAttachment"
+      />
+    </fieldset>
+    <fieldset class="mb-2 flex min-w-0 flex-wrap gap-2" :disabled="restoring">
       <template v-for="(value, key) in attachmentFilters" :key="key">
         <Button
           v-if="value"
@@ -1328,7 +1328,7 @@
           {{ $t(`attachment_catalog.entity_filters.${key}`) }}: {{ value }} ×
         </Button>
       </template>
-    </div>
+    </fieldset>
     <SearchActiveFilters :chips="chips" @remove="removeFilter" @clear="clearAll()" />
     <p v-if="typesMissing" role="status" class="mb-2 text-sm">
       {{ $t("items.types_missing") }}

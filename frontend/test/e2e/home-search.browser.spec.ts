@@ -86,7 +86,6 @@ test.describe("Home", () => {
       parentId: shed,
     });
     const drill = await post(page, "/entities", { name: "Test drill", quantity: 1, parentId: shed });
-    await page.request.patch(`/api/v1/entities/${drill}`, { data: { id: drill, quantity: 1 } });
 
     for (const width of [390, 820]) {
       await page.setViewportSize({ width, height: 900 });
@@ -418,7 +417,10 @@ test.describe("Search", () => {
       tags[parent] = await post(page, "/tags", { name: "Test spare", description: "", color: "", parentId });
     }
     const lamp = await post(page, "/entities", { name: "Test lamp", quantity: 1, parentId: places["Test loft"] });
-    await page.request.patch(`/api/v1/entities/${lamp}`, { data: { id: lamp, tagIds: [tags["Test tools"]] } });
+    const tagged = await page.request.patch(`/api/v1/entities/${lamp}`, {
+      data: { id: lamp, tagIds: [tags["Test tools"]] },
+    });
+    expect(tagged.ok(), await tagged.text()).toBe(true);
 
     await page.goto(`/search?loc=${places["Test loft"]}&tag=${tags["Test tools"]}`);
     await expect(names(page)).toHaveText(["Test lamp"]);
@@ -512,14 +514,25 @@ test.describe("Search", () => {
       await held;
       await route.continue();
     });
+    const asked = page.waitForRequest("**/api/v1/tags");
     await page.goto("/search?q=Test&orderBy=name&page=2");
+    await asked;
+    // What the address is about to fill waits. A word or an order does not have to.
+    for (const name of ["Locations", "Tags", "Item types", "More filters", "Saved searches"]) {
+      await expect(main(page).getByRole("button", { name, exact: true })).toBeDisabled();
+    }
+    await main(page).locator("summary", { hasText: "Filter by attachment" }).click();
+    await expect(main(page).getByRole("button", { name: "Apply filter" })).toBeDisabled();
+    await main(page).getByRole("searchbox", { name: "Search" }).fill("Test box 1");
     await main(page).getByRole("button", { name: "Order direction: Ascending" }).click();
     await expect(main(page).getByRole("button", { name: "Order direction: Descending" })).toBeVisible();
     release();
     await expect(names(page).first()).toHaveText("Test box 13");
     await expect(page).toHaveURL(/orderDirection=desc/);
+    await expect(page).toHaveURL(/[?&]q=Test(\+|%20)box(\+|%20)1(&|$)/);
     await expect(page).not.toHaveURL(/[?&]page=/);
-    await expect(rows(page)).toHaveCount(12);
+    await expect(rows(page)).toHaveCount(5);
+    await expect(main(page).getByRole("button", { name: "Saved searches" })).toBeEnabled();
   });
 
   test("Back twice in a row ends at the results of that address", async ({ page }) => {
@@ -568,6 +581,15 @@ test.describe("Search", () => {
         expect(x, `${name} at ${width}`).toBeGreaterThanOrEqual(0);
         expect(x + own, `${name} at ${width}`).toBeLessThanOrEqual(width);
       }
+      // The actions for a selection stay in one line, too.
+      await rows(page).first().getByRole("checkbox").click();
+      const actions = bar(page).locator("[data-bulk-actions] button");
+      await expect
+        .poll(async () => {
+          const tops = await actions.evaluateAll(all => all.map(b => Math.round(b.getBoundingClientRect().top)));
+          return new Set(tops).size;
+        }, `actions at ${width}`)
+        .toBe(1);
       await expectNoSidewaysScroll(page);
     }
   });
