@@ -1,0 +1,72 @@
+frontend/components/App/PullToRefresh.vue
+  s_f462841e287d38::t_dc626533041fc0 21
+frontend/composables/use-collection-cache.ts
+  s_f462841e287d38::t_b0d65c1f362914 21
+frontend/stores/stale.test.ts
+  s_f462841e287d38::t_b0d65c1f362914 207-226
+frontend/layouts/default.vue
+  s_f462841e287d38::t_dc626533041fc0 614,655,657
+frontend/composables/use-barcode-detector.ts
+  s_f462841e287d38::t_dc626533041fc0 21,366,368-371,375,378-383,386-397
+  s_f462841e287d38::t_48757fce3ff05a 4,384-385
+frontend/lib/offline/cache.test.ts
+  s_f462841e287d38::t_b0d65c1f362914 247-260
+frontend/lib/offline/cache.ts
+  s_f462841e287d38::t_b0d65c1f362914 159-164,174,229-241
+frontend/pages/home/index.vue
+  s_f462841e287d38::t_dc626533041fc0 32-36
+frontend/composables/use-location-helpers.ts
+  s_f462841e287d38::t_dc626533041fc0 2,106-113
+frontend/components/Scanner/AROverlayCard.vue
+  s_f462841e287d38::t_dc626533041fc0 37,39,48-49,70,72,81-82,90-91,100-101,148
+frontend/test/e2e/bulk-selection-safety.browser.spec.ts
+  s_f462841e287d38::t_4d31b7dcc1e5e2 180,182-186,202-214,216-221
+  s_f462841e287d38::t_ed765930a77004 215
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_f462841e287d38::t_cdf6422fad46ca 621-625,627-647,650-658
+  s_f462841e287d38::t_a7fb306ce10536 626,648-649
+frontend/stores/locations.ts
+  s_f462841e287d38::t_dc626533041fc0 11,22,42-43,64-75,77,80-84,86-87,91,113
+frontend/pages/tags.vue
+  s_f462841e287d38::t_dc626533041fc0 33-44
+frontend/pages/collection/index/ai.vue
+  s_f462841e287d38::t_855e3941754fae 184-209,211-212,218-219,221-242,262,268,270-271,302-304,634-635,653,751-752,755,757,1410,1418-1422
+frontend/components/AI/UsagePanel.vue
+  s_f462841e287d38::t_73f549bc2c18b1 14,68-69
+frontend/components/Detail/ItemShell.vue
+  s_f462841e287d38::t_a4075a0bbc0867 974-975,977,979-981,989,1751,1753,1757-1763,2054-2055
+frontend/components/Item/View/pagination.ts
+  s_f462841e287d38::t_0c9ec218e511e1 9-12
+frontend/components/Item/View/table/data-table-controls.vue
+  s_f462841e287d38::t_5494c1aa50ac9b 35
+frontend/components/Item/View/table/data-table.vue
+  s_f462841e287d38::t_c5c9564de01676 105,127-131,141-146,154,174-177,181,353,363,374,390
+frontend/composables/use-detail-contents.ts
+  s_f462841e287d38::t_a00cec17ff5728 1-132
+frontend/lib/scan/preview.test.ts
+  s_f462841e287d38::t_d480761cbe5355 1-20
+frontend/lib/scan/preview.ts
+  s_f462841e287d38::t_93f92c325e4717 1-10
+frontend/pages/location/[id]/index/index.vue
+  s_f462841e287d38::t_ed5daec4cd342f 272-273,275-278,298,440,444-449
+frontend/pages/tag/[id].vue
+  s_f462841e287d38::t_6979a915a28d74 252-253,255-257,360-365
+frontend/test/e2e/offline.browser.spec.ts
+  s_f462841e287d38::t_353b5f48aedba5 169,177-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb8ad6403d03b0bbd96e74623499fcf7911091ea",
+  "prompts": {},
+  "sessions": {
+    "s_f462841e287d38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4c8-779a-7eb0-9b31-03bdf992d6ea",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
