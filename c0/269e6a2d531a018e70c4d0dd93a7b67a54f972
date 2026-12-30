@@ -1,0 +1,95 @@
+frontend/locales/lt-LT.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/hr-HR.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262,276
+frontend/locales/tr.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/ca.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262,276
+frontend/locales/pt-PT.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262,276
+frontend/locales/th-TH.json
+  s_1672d6d2f39feb::t_667af2008844f5 86
+frontend/locales/zh-TW.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 255
+frontend/locales/cy-GB.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 259
+frontend/locales/bg-BG.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 270,284
+frontend/locales/es.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 274,288
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 1071,1093,1098
+frontend/lib/search-filters.ts
+  s_1672d6d2f39feb::t_1fd5f361bb9bb8 134,136
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 270,284
+frontend/locales/el-GR.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/uk-UA.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/pages/search.vue
+  s_1672d6d2f39feb::t_1fd5f361bb9bb8 201-222,247,292-295,1354-1355
+frontend/locales/lb-LU.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 119
+frontend/locales/fi-FI.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 210
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 270,284
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 274,288
+frontend/components/Home/RecentItems.vue
+  s_1672d6d2f39feb::t_1fd5f361bb9bb8 20-22
+frontend/locales/ar-AA.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 203
+frontend/locales/sv.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262,276
+frontend/locales/pt-BR.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 265,279
+frontend/lib/list-logic.test.ts
+  s_1672d6d2f39feb::t_8a7c26426092de 228-229
+frontend/locales/kmr.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 203
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_1672d6d2f39feb::t_667af2008844f5 243-247,277
+  s_1672d6d2f39feb::t_1fd5f361bb9bb8 61-65,75
+frontend/locales/nb-NO.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 424,446
+frontend/locales/nl.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262,276
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 270,284
+frontend/locales/it.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 262,276
+frontend/test/e2e/home-search.browser.spec.ts
+  s_1672d6d2f39feb::t_8a7c26426092de 172-173,203-211,469-471,473,484-523
+  s_1672d6d2f39feb::t_d9f94176366fc1 524
+frontend/locales/ru.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 264,278
+frontend/locales/ko-KR.json
+  s_1672d6d2f39feb::t_e9dc62166fe3a2 251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0269e6a2d531a018e70c4d0dd93a7b67a54f972",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
