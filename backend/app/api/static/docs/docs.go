@@ -16237,6 +16237,10 @@ const docTemplate = `{
         "ai.Price": {
             "type": "object",
             "properties": {
+                "imageTokens": {
+                    "description": "ImageTokens bounds one image with a long edge of at most 1,568 pixels.",
+                    "type": "integer"
+                },
                 "inputPerMillion": {
                     "type": "integer"
                 },
@@ -16365,6 +16369,10 @@ const docTemplate = `{
                 "imageInput": {
                     "description": "ImageInput means image inputs cost extra, at a rate not metered here.",
                     "type": "boolean"
+                },
+                "imageTokens": {
+                    "description": "ImageTokens bounds one image with a long edge of at most 1,568 pixels.",
+                    "type": "integer"
                 },
                 "inputPerMillion": {
                     "type": "integer"

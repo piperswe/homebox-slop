@@ -79,17 +79,27 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 	if err != nil {
 		return nil, err
 	}
-	sdk := slices.Contains(b.contract().sdk, b.variant())
-	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: sdk, payload: payload, limit: limit}, res)
+
+	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: b.viaSDK(), payload: payload, limit: limit}, res)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
+	raw, err := b.body(m)
+	if err != nil {
+		return nil, err
+	}
+	return b.invoke(ctx, raw, 16<<20, nil)
+}
+
+func (b Binding) viaSDK() bool { return slices.Contains(b.contract().sdk, b.variant()) }
+
+func (b Binding) body(m map[string]any) ([]byte, error) {
 	maps.Copy(m, b.contract().extra)
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return nil, ErrInvalid
 	}
-	return b.invoke(ctx, raw, 16<<20, nil)
+	return raw, nil
 }
 
 // Text returns an encoder scoped to this revision.

@@ -59,6 +59,8 @@ type Target struct {
 
 // Price uses integer micro-USD. A missing price must never mean free.
 type Price struct {
+	// ImageTokens bounds one image with a long edge of at most 1,568 pixels.
+	ImageTokens      *int64 `json:"imageTokens,omitempty"`
 	Request          *int64 `json:"request,omitempty"`
 	InputPerMillion  *int64 `json:"inputPerMillion,omitempty"`
 	OutputPerMillion *int64 `json:"outputPerMillion,omitempty"`
@@ -138,10 +140,13 @@ func (p Options) target(gid uuid.UUID, c Connection) (Target, error) {
 		// Catalog listing has no model. The empty key cannot collide with
 		// a profile, which always requires a nonempty model ID.
 		if model == "" {
-			if price.Request == nil || price.InputPerMillion != nil || price.OutputPerMillion != nil {
+			if price.ImageTokens != nil || price.Request == nil || price.InputPerMillion != nil || price.OutputPerMillion != nil {
 				return Target{}, invalidPrice
 			}
 		} else if !validName(model) {
+			return Target{}, invalidPrice
+		}
+		if price.ImageTokens != nil && (*price.ImageTokens < 1 || *price.ImageTokens > 1<<20) {
 			return Target{}, invalidPrice
 		}
 		for _, n := range []*int64{price.Request, price.InputPerMillion, price.OutputPerMillion} {

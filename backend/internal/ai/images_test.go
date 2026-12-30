@@ -341,7 +341,7 @@ func TestOneRouterConnection(t *testing.T) {
 		}
 	}))
 	g.Features = []string{FeatureSearch, FeaturePhotos, FeatureTags, FeatureInvoice}
-	g.Data = []string{FeaturePhotos, fieldQuery, "name", "paths", "documents"}
+	g.Data = []string{FeaturePhotos, fieldQuery, "name", "paths", classDocuments}
 	ctx := t.Context()
 	d := testDraft()
 	text := Profile{ID: "p1", Name: "Text", Connection: "one", Model: "openai/text-embedding-3-large", Operation: opEmbed, Dimensions: 8, BatchSize: 8, Daily: 3}
@@ -353,7 +353,7 @@ func TestOneRouterConnection(t *testing.T) {
 	d.Assignments = map[string]Assignment{
 		FeatureSearch:  {Mode: ModeAssigned, Profile: "p1", Data: []string{fieldQuery, "name"}},
 		FeatureTags:    {Mode: ModeAssigned, Profile: "p3", Data: []string{"name", "paths"}},
-		FeatureInvoice: {Mode: ModeAssigned, Profile: "p4", Data: []string{"documents", FeaturePhotos}},
+		FeatureInvoice: {Mode: ModeAssigned, Profile: "p4", Data: []string{classDocuments, FeaturePhotos}},
 	}
 	v, err := rt.SaveDraft(ctx, scope, 0, d)
 	require.NoError(t, err)

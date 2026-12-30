@@ -71,7 +71,7 @@ func TestProblemsNameTheSetting(t *testing.T) {
 		{"no profile", func(s *Settings) { s.Assignments[FeatureSearch] = Assignment{Mode: ModeAssigned} }, "assignment.profile", "assignments.search.profile", ErrInvalid, nil},
 		{"wrong use", func(s *Settings) { s.Assignments[FeatureTags] = Assignment{Mode: ModeAssigned, Profile: "p1"} }, "assignment.operation", "assignments.tags.profile", ErrInvalid, nil},
 		{"data", func(s *Settings) {
-			s.Assignments[FeatureSearch] = Assignment{Mode: ModeAssigned, Profile: "p1", Data: []string{"documents"}}
+			s.Assignments[FeatureSearch] = Assignment{Mode: ModeAssigned, Profile: "p1", Data: []string{classDocuments}}
 		}, "assignment.data", "assignments.search.data", ErrPolicy, nil},
 		{"off with data", func(s *Settings) {
 			s.Assignments[FeatureSearch] = Assignment{Mode: ModeDisabled, Data: []string{fieldQuery}}

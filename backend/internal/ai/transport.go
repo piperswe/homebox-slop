@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math/big"
 	"net/http"
@@ -231,6 +232,13 @@ type outbound struct {
 	// timeout is set only by tool turns. Zero keeps the connection timeout
 	// for the request and the SDK's fixed minute for its relay.
 	timeout time.Duration
+	// The remaining fields are set only by Converse. textBytes is the
+	// payload without inline image data, so one photo is not priced as
+	// millions of tokens. Every other caller keeps its existing bound.
+	converse  bool
+	textBytes int64
+	images    int
+	paid      *bill
 }
 
 // deadline is the one duration a request, its client and the SDK relay share.
@@ -285,14 +293,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 			return nil, ErrCapacity
 		}
 		if i > 0 || reserved == nil {
-			a := r.allowance()
-			// A per-request price is required for hard caps on images and other
-			// inputs for which an upper token bound cannot be established.
-			if r.profile.Operation == opEmbed || r.profile.Operation == opRerank {
-				a.MaxInput = int64(len(req.payload))*2 + 4096
-			}
-			reserved, err = r.runtime.Reserve(ctx, a, 1)
-			if err != nil {
+			if reserved, err = r.reserve(ctx, req); err != nil {
 				return nil, err
 			}
 		}
@@ -317,7 +318,61 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		case <-time.After(time.Duration(1<<i) * 250 * time.Millisecond):
 		}
 	}
+	if req.converse && result.err != nil && !errors.Is(result.err, ErrUsage) {
+		// A turn stopped because its route was revoked or suspended says so.
+		verify, cancelVerify := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancelVerify()
+		if err := r.check(verify); err != nil {
+			return nil, err
+		}
+	}
 	return nil, result.err
+}
+
+// reserve admits one attempt. Retries reserve again.
+func (r route) reserve(ctx context.Context, req outbound) (*Reservation, error) {
+	a := r.allowance()
+	// A per-request price is required for hard caps on images and other
+	// inputs for which an upper token bound cannot be established.
+	if r.profile.Operation == opEmbed || r.profile.Operation == opRerank {
+		a.MaxInput = int64(len(req.payload))*2 + 4096
+	}
+	if req.converse {
+		var err error
+		if a.boundedTurn, err = r.bound(ctx, &a, req); err != nil {
+			return nil, err
+		}
+	}
+	return r.runtime.Reserve(ctx, a, 1)
+}
+
+// bound turns a tool turn into a priced reservation. A token is at least one
+// byte, so text never exceeds textBytes; twice that plus a fixed allowance
+// covers framing. Output is capped by the limit the request always carries.
+// A photo has no such bound of its own: under a ceiling the owner must
+// state one, as a fixed request price or as imageTokens for the model.
+func (r route) bound(ctx context.Context, a *Allowance, req outbound) (bool, error) {
+	a.MaxInput = req.textBytes*2 + framingTokens
+	a.MaxOutput = int64(r.profile.OutputLimit)
+	capped := r.monthly > 0 || underCeiling(ctx)
+	if _, priced := a.Price.cost(a.MaxInput, a.MaxOutput); !priced {
+		if capped {
+			return false, fmt.Errorf("%w: the connection has no price for model %q", ErrBudget, r.profile.Model)
+		}
+		return false, nil
+	}
+	if req.images == 0 || a.Price.InputPerMillion == nil || *a.Price.InputPerMillion == 0 {
+		return true, nil
+	}
+	if a.Price.ImageTokens != nil {
+		a.MaxInput += int64(req.images) * *a.Price.ImageTokens
+		return true, nil
+	}
+	if capped {
+		return false, fmt.Errorf("%w: photos need imageTokens or a fixed request price for model %q in the connection", ErrBudget, r.profile.Model)
+	}
+	// No ceiling to protect: the real cost is recorded at settlement.
+	return false, nil
 }
 
 func (r route) send(ctx context.Context, req outbound, key string, res *Reservation, retry bool) wireResult {
@@ -361,6 +416,12 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		defer cancel()
 		if err := res.Finish(settle, time.Since(start), result.err != nil, m.input, m.output, paid); err != nil {
 			return ErrQuota
+		}
+		if res.overrun(paid) {
+			return ErrUsage
+		}
+		if req.paid != nil {
+			*req.paid = paid
 		}
 		return result.err
 	})
