@@ -1,0 +1,44 @@
+backend/internal/enrich/sources/httpclient.go
+  s_31dce819d1ff65::t_b1ae6d1fff895f 105-107,109-110,112-113
+backend/internal/enrich/sources/download.go
+  s_31dce819d1ff65::t_6c9a474f4edbdc 137
+  s_31dce819d1ff65::t_b1ae6d1fff895f 130-136,139-144
+backend/internal/data/repo/repo_enrich_settings_test.go
+  s_31dce819d1ff65::t_1d3c76ba819d7e 261-264,451-458
+  s_31dce819d1ff65::t_1725b2f294d0c5 459
+backend/internal/enrich/sources/download_test.go
+  s_31dce819d1ff65::t_58da901c1834c5 295
+  s_31dce819d1ff65::t_8bdc46f46fd733 292-294,296-304
+backend/internal/data/repo/repo_enrich_settings.go
+  s_31dce819d1ff65::t_ce93f2c490cc04 183,255-256,262,265
+  s_31dce819d1ff65::t_55af8667951ee9 184,247-254,260-261,263-264,266-267
+frontend/locales/en.json
+  s_31dce819d1ff65::t_3cceb76aa61f8b 1917
+frontend/lib/enrich-settings.ts
+  s_31dce819d1ff65::t_cc4febd6d2e576 30-31,117-121
+  s_31dce819d1ff65::t_da283bfa9d7994 9-10,116
+backend/internal/enrich/writer_publish.go
+  s_31dce819d1ff65::t_51da4e58418f7b 218-220,223-226,362-374,376-377,379,386
+  s_31dce819d1ff65::t_41380bff80e010 221,361,375,378,385,387
+  s_31dce819d1ff65::t_b0fd6b7ffbdd87 231-232
+  s_31dce819d1ff65::t_1af63fbde679ac 380-384,388-389
+frontend/pages/collection/index/enrichment.vue
+  s_31dce819d1ff65::t_da283bfa9d7994 209-210
+  s_31dce819d1ff65::t_e231d50826ace7 15-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c11ea6d39ffca3edec7e59b60790dce31f712c9",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
