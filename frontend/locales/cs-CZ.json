@@ -692,9 +692,7 @@
         "template": {
             "apply_template": "Použít šablonu",
             "card": {
-                "delete": "Odstranit šablonu",
-                "duplicate": "Duplikovat šablonu",
-                "edit": "Upravit šablonu"
+                "delete": "Odstranit šablonu"
             },
             "confirm_delete": "Odstranit tuto šablonu?",
             "create_modal": {
@@ -861,14 +859,12 @@
     },
     "items": {
         "add": "Přidat",
-        "advanced": "Pokročilé",
         "archived": "Archivované",
         "asc": "Vzestupně",
         "asset_id": "ID majetku",
         "associated_with_multiple": "Toto ID majetku je přidruženo více položkám",
         "attachment": "Příloha",
         "attachments": "Přílohy",
-        "changes_persisted_immediately": "Změny v přílohách budou uloženy okamžitě",
         "created_at": "Vytvořeno",
         "custom_fields": "Vlastní pole",
         "decrease_quantity": "Snížit množství",
@@ -955,7 +951,6 @@
         "select_field": "Vyberte pole",
         "select_value": "Vyberte hodnotu",
         "serial_number": "Sériové číslo",
-        "show_advanced_view_options": "Zobrazit pokročilé možnosti zobrazení",
         "show_empty": "Zobrazit prázdné",
         "sold_at": "Prodáno",
         "sold_details": "Podrobnosti prodeje",

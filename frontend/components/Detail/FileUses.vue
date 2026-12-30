@@ -69,7 +69,7 @@
       task: "issues",
       inspection: "issues",
       document: "files",
-      cable: "testing",
+      cable: "specifications",
       draft: "more",
       capture: "more",
       historical: "service",
@@ -80,7 +80,7 @@
     return itemPath(
       "",
       row.itemId,
-      { tab, section: tab === "more" ? "imports" : undefined },
+      { tab, section: tab === "more" ? "imports" : tab === "specifications" ? "evidence" : undefined },
       row.kind === "visit" ? { kind: "visit", id: row.recordId } : undefined
     );
   }

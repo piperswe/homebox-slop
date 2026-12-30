@@ -47,7 +47,7 @@ Members can request **Suggest tags** in the create and edit forms. If the owner 
 
 ## Prepare enrichment profiles
 
-Choose Chat Completions or Responses and set the connection timeout to at least 120 seconds. The default is 25 seconds and the maximum is 300. The enrichment test asks the model to call a tool and then answer using its result. It uses synthetic data. Homebox refuses a test or comparison whose worst-case time, including ten seconds of overhead, exceeds 600 seconds. At 120 seconds per turn you can compare two enrichment profiles at a time.
+Choose Chat Completions or Responses and set the connection timeout to at least 120 seconds. The default is 25 seconds and the maximum is 300. The enrichment test asks the model to call a tool and then answer using its result. It uses synthetic data. Homebox refuses a test or comparison whose worst-case time, including ten seconds of overhead, exceeds 1,500 seconds (25 minutes). At 120 seconds per turn you can compare up to five enrichment profiles at a time.
 
 1. Under **Model profiles**, enable **Allow photo input** if Identify should read labels. Test the saved profile under **Test profiles**. Test any retry profile as well.
 2. Under **Usage and costs**, find the model on its connection. Enter a maximum request price in US dollars, or both input and output costs per million tokens. A request fee adds to token charges. With a positive input rate and photo input, set **Maximum input tokens per image at 1,568 pixels**. Enter zero for free, or leave a missing price blank. Catalog estimates don't authorize requests under a spending limit.

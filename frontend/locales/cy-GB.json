@@ -320,9 +320,7 @@
         "template": {
             "apply_template": "Gosod Templed",
             "card": {
-                "delete": "Dileu Templed",
-                "duplicate": "Dyblygu'r templed",
-                "edit": "Newid y templed"
+                "delete": "Dileu Templed"
             },
             "confirm_delete": "Dileu'r templed hyn?",
             "create_modal": {

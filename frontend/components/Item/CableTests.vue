@@ -13,11 +13,12 @@
   } from "~/lib/api/types/data-contracts";
   import { Button, buttonVariants } from "~/components/ui/button";
   import { blankObservation, knownKeys, selectValue } from "~/lib/cable-tests";
+  import { basis, byBasis, directionSign, runs } from "~/lib/cable-evidence";
   import { cableUUID } from "~/lib/cable-profile";
   import { AttachmentTypes } from "~/lib/api/types/non-generated";
 
-  import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import CableComponentPicker from "./CableComponentPicker.vue";
+  import CableEvidence from "./CableEvidence.vue";
   import CableKeyChoice from "./CableKeyChoice.vue";
   const props = defineProps<{
     item: EntityOut;
@@ -29,7 +30,7 @@
 
   const grid = "grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3";
   const { t } = useI18n();
-  const { observation, optionLabel, propertyLabel } = useCableDisplay();
+  const { optionLabel, propertyLabel } = useCableDisplay();
   const api = useUserApi();
   const attachments = ref(props.item.attachments ?? []);
   watch(
@@ -99,27 +100,10 @@
     );
   const path = (o: CablesObservation) => profile.value.paths.find(p => p.id === o.pathId);
   const end = (id: string) => profile.value.endpoints.find(e => e.id === id)?.label;
-  function scopeLabel(r: CableResult) {
-    const branch = path(r);
-    const configuration = profile.value.configurations.find(c => c.id === r.configurationId);
-    const channel = branch?.channels.find(c => c.id === r.channelId);
-    return [
-      r.endpointId ? end(r.endpointId) : "",
-      branch ? end(branch.from) + " → " + end(branch.to) : "",
-      configuration?.label,
-      channel?.signal,
-      channel?.mapping,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  const summary = computed(() => history.value?.results.filter(r => r.current) ?? []);
-  const groups = ["claimed", "marker", "certified", "tested"];
-  function group(r: CableResult) {
-    if (r.source === "marker") return "marker";
-    if (r.source === "certification") return "certified";
-    return props.catalog.methods[r.source] ? "tested" : "claimed";
-  }
+  const summary = computed(() => byBasis(history.value?.results.filter(r => r.current) ?? [], props.catalog));
+  const measured = computed(() => summary.value.some(r => basis(r, props.catalog) === "tested"));
+  const past = computed(() => runs(history.value?.results ?? []));
+  const attachment = (id: string) => attachments.value.find(a => a.id === id);
   const historyFailed = ref(false);
   const loading = ref(false);
   let generation = 0;
@@ -240,8 +224,7 @@
   }
 </script>
 <template>
-  <section :aria-label="$t('cables.ui.cable_evidence')" class="mt-4 border-t pt-3">
-    <h3 class="font-semibold">{{ $t("cables.ui.capabilities_evidence") }}</h3>
+  <section :aria-label="$t('cables.ui.cable_evidence')">
     <p ref="feedback" role="status" tabindex="-1" class="scroll-mt-24">
       {{ busy ? $t("cables.ui.processing_evidence") : notice }}
     </p>
@@ -252,15 +235,18 @@
       $t("detail_tabs.review_test", { revision: history?.revision })
     }}</Button>
     <template v-if="history">
-      <div class="grid gap-2 md:grid-cols-2">
-        <div v-for="g in groups" :key="g" class="rounded border p-2">
-          <strong>{{ $t("cables.values." + g) }}</strong>
-          <p v-if="!summary.some(r => group(r) === g)">{{ $t("cables.values.unknown") }}</p>
-          <p v-for="r in summary.filter(r => group(r) === g)" :key="r.id">
-            {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
-          </p>
-        </div>
-      </div>
+      <p v-if="!summary.length">{{ $t("cables.ui.no_evidence") }}</p>
+      <template v-else>
+        <CableEvidence
+          :results="summary"
+          :catalog="catalog"
+          :profile="profile"
+          :label="$t('cables.ui.capabilities_evidence')"
+        />
+        <p class="mt-2 text-sm text-muted-foreground">
+          {{ $t(measured ? "cables.ui.basis_help" : "cables.ui.nothing_measured") }}
+        </p>
+      </template>
       <div v-if="!draft" class="mt-3 space-y-3">
         <button
           v-if="!readonly"
@@ -273,35 +259,39 @@
           {{ $t("cables.ui.record_test") }}
         </button>
 
-        <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
         <details>
           <summary class="cable-disclosure">
             {{
               $t("cables.ui.history", { observations: $t("cables.ui.observations", { count: history.results.length }) })
             }}
           </summary>
-          <article v-for="r in history.results" :key="r.id" class="border-b py-2">
-            <p>
-              {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
+          <article v-for="{ id, rows, first } in past" :key="id" class="space-y-1 border-b py-3 last:border-b-0">
+            <h3 class="font-semibold">
+              {{ [fmtDate(first.observedAt, "human", "datetime"), first.method].filter(Boolean).join(" · ") }}
+            </h3>
+            <p v-if="rows.some(r => r.supersedesId)">{{ $t("cables.ui.correction") }}</p>
+            <p v-if="[first.operator, first.tester, first.conditions].some(Boolean)">
+              {{ [first.operator, first.tester, first.conditions].filter(Boolean).join(" · ") }}
             </p>
-            <p v-if="r.supersedesId">{{ $t("cables.ui.correction") }}</p>
-            <p>
-              {{ fmtDate(r.observedAt, "human", "datetime") }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} ·
-              {{ r.conditions }}
-            </p>
-            <p>
-              {{ r.citation }} {{ r.notes }} {{ r.rawText }}
-              <NuxtLink v-if="r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
-                attachments?.find(a => a.id === r.attachmentId)?.title || $t("items.attachments")
+            <p v-if="first.citation">{{ first.citation }}</p>
+            <p v-if="first.rawText" class="whitespace-pre-wrap">{{ first.rawText }}</p>
+            <p v-if="first.attachmentId">
+              <NuxtLink class="underline" :to="'/item/' + item.id + '?tab=files'">{{
+                attachment(first.attachmentId)?.title || $t("items.attachments")
               }}</NuxtLink>
-              <span v-else>{{ attachments?.find(a => a.id === r.attachmentId)?.title }}</span>
             </p>
+            <CableEvidence
+              :results="rows"
+              :catalog="catalog"
+              :profile="profile"
+              :label="$t('cables.ui.run_of', { date: fmtDate(first.observedAt, 'human', 'datetime') })"
+            />
             <Button
-              v-if="!readonly && r.runId && !r.corrected"
+              v-if="!readonly && first.runId && rows.some(r => !r.corrected)"
               type="button"
               variant="outline"
               class="border-foreground/70"
-              @click="start(r)"
+              @click="start(rows.find(r => !r.corrected))"
               >{{ $t("cables.ui.correct_run") }}</Button
             >
           </article>
@@ -317,11 +307,13 @@
               <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24 font-semibold">Preview before saving</h4>
               <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
               <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
-              <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">
-                {{ observation(r, catalog.properties) }}<span v-if="scopeLabel(r)"> · {{ scopeLabel(r) }}</span>
-              </p>
-            </div></template
-          >
+              <CableEvidence
+                :results="preview.results.filter(r => r.current)"
+                :catalog="catalog"
+                :profile="profile"
+                label="Preview before saving"
+              /></div
+          ></template>
           <template v-else>
             <div :class="grid">
               <label class="cable-label"
@@ -408,7 +400,10 @@
                     class="border-foreground/70"
                     :options="[
                       { value: null, label: 'Whole item or endpoint' },
-                      ...profile.paths.map(p => ({ value: p.id, label: `${end(p.from)} → ${end(p.to)} ${p.mapping}` })),
+                      ...profile.paths.map(p => ({
+                        value: p.id,
+                        label: `${end(p.from)} ${directionSign(p)} ${end(p.to)} ${p.mapping}`,
+                      })),
                     ]"
                     @change="resetPath(o)"
                 /></label>

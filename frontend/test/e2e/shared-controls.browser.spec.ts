@@ -90,7 +90,7 @@ test("each view has at most one primary button", async ({ page }) => {
     "/locations": ["Add"],
     "/tags": ["Add"],
     "/templates": ["Add"],
-    "/cables": ["Search cables"],
+    "/cables": [],
     "/maintenance": ["Add"],
     "/warranties": [],
     "/insurance": [],
@@ -111,7 +111,7 @@ test("each view has at most one primary button", async ({ page }) => {
     [`/location/${ids.location}`]: ["Add item"],
     [`/location/${ids.location}/edit`]: ["Save"],
     [`/tag/${ids.tag}`]: ["Edit"],
-    [`/template/${ids.template}`]: ["Edit"],
+    [`/template/${ids.template}`]: ["Add item"],
   };
   for (const [path, names] of Object.entries(expected)) {
     await page.goto(path);

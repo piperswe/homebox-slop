@@ -6,8 +6,9 @@ export function useCachedGroupScope() {
 // A tip can also be an ordinary inventory item. Its profile anchor resolves
 // against the destination's own permissions and capabilities.
 export function useCableDestination() {
-  return (id: string, tab: "specifications" | "stock" | "compatibility" | "testing" | "tip" = "specifications") => {
+  return (id: string, part?: "stock" | "compatibility" | "tip") => {
     const base = "/item/" + id;
-    return tab === "tip" ? base + "#cable-profile" : base + "?tab=" + tab;
+    if (part === "tip") return base + "#cable-profile";
+    return base + "?tab=specifications" + (part ? "&section=" + part : "");
   };
 }

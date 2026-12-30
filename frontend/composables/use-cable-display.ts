@@ -29,6 +29,11 @@ export function useCableDisplay() {
     return value == null ? t("cables.ui.unknown_length") : quantity(value, "mm");
   }
 
+  /** What is left on a spool. Its original length says nothing about that. */
+  function remaining(value: number | null | undefined) {
+    return t("cables.ui.remaining", { length: value == null ? t("cables.ui.not_recorded") : quantity(value, "mm") });
+  }
+
   function observationValue(result: CableResult) {
     let value = result.keyValue ?? result.members?.join(", ");
     if (result.keyValue && knownKeys[result.property]?.includes(result.keyValue)) {
@@ -87,6 +92,7 @@ export function useCableDisplay() {
     connectorLabel,
     quantity,
     length,
+    remaining,
     observation,
     observationValue,
     observationFlags,

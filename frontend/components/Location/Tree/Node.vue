@@ -66,7 +66,7 @@
       @click="hasChildren && (openRef = !openRef)"
     >
       <div
-        class="mr-1 flex items-center justify-center rounded p-0.5"
+        class="mr-1 flex shrink-0 items-center justify-center rounded p-0.5"
         :class="{
           'hover:bg-accent hover:text-accent-foreground': hasChildren,
         }"
@@ -81,7 +81,7 @@
         </div>
       </div>
       <div
-        class="mr-1 flex size-5 items-center justify-center rounded-full"
+        class="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full"
         :style="
           item.color
             ? { backgroundColor: item.color, color: getContrastTextColor(item.color) }
@@ -92,10 +92,12 @@
         <component :is="getIconComponent(item.icon, MdiPackageVariant)" v-else class="size-3" />
       </div>
       <!-- These links are internal. Avoid registering thousands of prefetch observers on Expand All. -->
-      <RouterLink class="text-lg hover:underline" :to="link" @click.stop>{{ item.name }} </RouterLink>
+      <RouterLink class="min-w-0 break-words text-lg hover:underline" :to="link" @click.stop
+        >{{ item.name }}
+      </RouterLink>
       <span
         v-if="item.type === 'location' && item.containedItemCount != null"
-        class="ml-1 text-sm text-muted-foreground"
+        class="ml-1 shrink-0 text-sm text-muted-foreground"
         data-testid="location-count"
       >
         {{ item.containedItemCount }}

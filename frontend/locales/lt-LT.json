@@ -324,9 +324,7 @@
         "template": {
             "apply_template": "Taikyti šabloną",
             "card": {
-                "delete": "Ištrinti šabloną",
-                "duplicate": "Dubliuoti šabloną",
-                "edit": "Redaguoti šabloną"
+                "delete": "Ištrinti šabloną"
             },
             "confirm_delete": "Ištrinti šį šabloną?",
             "create_modal": {
@@ -479,13 +477,11 @@
     },
     "items": {
         "add": "Pridėti",
-        "advanced": "Išplėstiniai nustatymai",
         "archived": "Archyvuota",
         "asset_id": "Objekto ID",
         "associated_with_multiple": "Šis objekto Id yra susietas su keliais daiktais",
         "attachment": "Priedas",
         "attachments": "Prisegti failai",
-        "changes_persisted_immediately": "Pakeitimai prieduose bus išsaugoti iškart",
         "created_at": "Sukurtas",
         "custom_fields": "Papildomi laukai",
         "delete_attachment_confirm": "Ar tikrai norite ištrinti šį priedą?",
@@ -553,7 +549,6 @@
         "select_field": "Pasirinkite lauką",
         "select_value": "Pasirinkite reikšmę",
         "serial_number": "Serijos numeris",
-        "show_advanced_view_options": "Rodyti išplėstinės peržiūros parinktis",
         "show_empty": "Rodyti tuščius laukus",
         "sold_at": "Kur parduotas",
         "sold_details": "Pardavimo informacija",

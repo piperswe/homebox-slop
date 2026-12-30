@@ -22,6 +22,7 @@
   import DetailStatus from "~/components/Detail/Status.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
+  import SameNameNote from "~/components/Form/SameNameNote.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import Currency from "~/components/global/Currency.vue";
   import DateTime from "~/components/global/DateTime.vue";
@@ -142,6 +143,10 @@
     () =>
       tagsById.value.get(updateData.parentId ?? "") ??
       (tag.value?.parent?.id === updateData.parentId ? initialTagParent(tag.value, []).parentTag : null)
+  );
+
+  const siblings = computed(() =>
+    tagStore.tags.filter(candidate => tagParentId(candidate.parentId) === updateData.parentId)
   );
 
   function ancestorPath(from: string | null, excluded: string): TagOut[] | null {
@@ -286,6 +291,7 @@
           :max-length="255"
           :min-length="1"
         />
+        <SameNameNote :name="updateData.name" :siblings="siblings" :self="tag.id" />
         <FormTextArea
           v-model="updateData.description"
           :label="$t('components.tag.create_modal.tag_description')"
@@ -337,7 +343,7 @@
         </nav>
       </template>
       <Badge v-if="totalValue != null" variant="secondary">
-        {{ $t("global.value") }}:&nbsp;<Currency :amount="totalValue" />
+        {{ $t("home.total_value") }}:&nbsp;<Currency :amount="totalValue" />
       </Badge>
       <template #description>
         <span class="text-xs">{{ $t("global.created") }} <DateTime :date="tag.createdAt" /></span>
