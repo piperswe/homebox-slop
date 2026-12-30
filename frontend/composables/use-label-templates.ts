@@ -109,7 +109,9 @@ export async function isSameTemplate(
   api: LabelTemplatesApi,
   shown: Pick<LabelTemplateSummary, "id" | "updatedAt">
 ): Promise<boolean> {
-  const { data, error, fromCache } = await networkOnly(() => api.get(shown.id));
+  const { data, error, fromCache, status } = await networkOnly(() => api.get(shown.id));
+  // Deleted, or no longer shared.
+  if (status === 404 || status === 403) return false;
   if (error || fromCache || !data) throw new Error("Could not check the label template");
   return data.updatedAt === shown.updatedAt;
 }

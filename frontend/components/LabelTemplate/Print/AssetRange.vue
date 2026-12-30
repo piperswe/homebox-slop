@@ -140,6 +140,7 @@
       changed = !(await isSameTemplate(api.labelTemplates, shown));
       signal.throwIfAborted();
       if (changed) {
+        void refreshTemplates();
         void refreshDetails();
         throw new Error("The template has changed");
       }

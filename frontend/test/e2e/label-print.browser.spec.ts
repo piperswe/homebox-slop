@@ -108,10 +108,11 @@ test("a selection and a range outlive a look at another tab, and positions count
 test("nothing is downloaded or printed after the page was left", async ({ page }) => {
   await demo(page);
   const id = randomUUID();
+  const updatedAt = "2026-06-01T12:00:00Z";
   await page.route("**/api/v1/label-templates", route =>
-    route.fulfill({ json: [{ id, name: "Slow label", preset: "", width: 30, height: 20 }] })
+    route.fulfill({ json: [{ id, name: "Slow label", preset: "", width: 30, height: 20, updatedAt }] })
   );
-  await page.route(`**/api/v1/label-templates/${id}`, route => route.fulfill({ json: { id } }));
+  await page.route(`**/api/v1/label-templates/${id}`, route => route.fulfill({ json: { id, updatedAt } }));
   await page.route("**/api/v1/entities?*", route =>
     route.fulfill({
       json: {
@@ -285,10 +286,7 @@ test("a sheet that was changed meanwhile is not printed at a position of the she
   await expect(go).toBeEnabled();
 
   await page.getByRole("tab", { name: "Items and locations" }).click();
-  await expect(position).toHaveValue("11");
-  await go.click();
-  await expect(message.last()).toBeVisible();
-  // The position of the sheet before means nothing on this one.
+  // The other tab knows of the new sheet as well, where position 11 does not exist.
   await expect(position).toHaveValue("1");
   expect(renders).toEqual([]);
   const downloaded = page.waitForEvent("download");
@@ -366,6 +364,24 @@ test("a batch prints what was chosen at the click, and shows the sheet again aft
   expect(job.url()).toContain(stored.id);
   expect(job.postDataJSON()).toMatchObject({ skipLabels: 2, itemIds: [bucket] });
   await downloaded;
+
+  // The list fails after a change, and the position is still there once it is loaded again.
+  await page.unroute(check);
+  await account.call("put", `/label-templates/${stored.id}`, { ...stored, name: "Sheet label", sheetLayout });
+  let fail = true;
+  await page.route("**/api/v1/label-templates", route =>
+    fail ? route.fulfill({ status: 500, json: { error: "made up" } }) : route.continue()
+  );
+  await page.getByRole("button", { name: /^Download PDF/ }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load label templates." });
+  await expect(alert).toBeVisible();
+  fail = false;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(position).toHaveValue("5");
+  // Once it is deleted, it is not offered any more.
+  await request.delete(`/api/v1/label-templates/${stored.id}`, { headers: account.headers });
+  await page.getByRole("button", { name: /^Download PDF/ }).click();
+  await expect(page.getByRole("combobox", { name: "Choose a template" })).toContainText("A first label");
 });
 
 test("a batch without its templates says so, and keeps the selection while they are loaded again", async ({

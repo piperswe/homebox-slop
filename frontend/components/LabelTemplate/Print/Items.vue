@@ -256,6 +256,8 @@
     isSheet.value && validPosition.value ? labelSkipCount(Number(startPosition.value) - 1, perSheet.value) : 0
   );
   watch(perSheet, count => {
+    // While the templates are loaded again nothing is known of the sheet.
+    if (!templates.value) return;
     if (!validPosition.value || !count) startPosition.value = 1;
   });
   const showCutGuides = ref(false);

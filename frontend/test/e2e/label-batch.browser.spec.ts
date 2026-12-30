@@ -135,6 +135,7 @@ test("batch labels preserve hidden copies, follow late preferences, and enforce 
   expect(loggedIn.ok()).toBeTruthy();
   await setSessionCookies(page, await loggedIn.json());
 
+  const updatedAt = "2026-06-01T12:00:00Z";
   const secondId = "0b6e4a4e-2f0e-4b0a-9a55-2f4f4a1d9c12";
   const rows = Array.from({ length: 6 }, (_, index) => row(index + 1));
   await page.route("**/api/v1/entities?*", async route => {
@@ -147,14 +148,14 @@ test("batch labels preserve hidden copies, follow late preferences, and enforce 
   await page.route("**/api/v1/label-templates", route =>
     route.fulfill({
       json: [
-        { id: templateId, name: "First flat template", preset: "", width: 30, height: 20 },
-        { id: secondId, name: "Preferred flat template", preset: "", width: 30, height: 20 },
+        { id: templateId, name: "First flat template", preset: "", width: 30, height: 20, updatedAt },
+        { id: secondId, name: "Preferred flat template", preset: "", width: 30, height: 20, updatedAt },
       ],
     })
   );
   // Asked for before the PDF is made, to see that nobody has changed it.
   for (const id of [templateId, secondId])
-    await page.route(`**/api/v1/label-templates/${id}`, route => route.fulfill({ json: { id } }));
+    await page.route(`**/api/v1/label-templates/${id}`, route => route.fulfill({ json: { id, updatedAt } }));
   const submitted: number[] = [];
   await page.route("**/api/v1/label-templates/*/render", async route => {
     const body = route.request().postDataJSON();
