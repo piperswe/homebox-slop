@@ -360,16 +360,17 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 			r.meter.record(paid, m, r.profile.Model)
 			r.meter.outcome(result)
 		}
-		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		// The turn reports this bill whatever settling it then finds.
+		if req.paid != nil {
+			req.paid.add(paid)
+		}
+		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleWindow)
 		defer cancel()
 		if err := res.Finish(settle, time.Since(start), result.err != nil, m.input, m.output, paid); err != nil {
 			return ErrQuota
 		}
 		if res.overrun(paid) {
 			return ErrUsage
-		}
-		if req.paid != nil {
-			req.paid.add(paid)
 		}
 		return result.err
 	})
@@ -572,6 +573,9 @@ const (
 )
 
 // bill is the cost of one attempt, if it can be established.
+// settleWindow is how long an attempt may take to record what it cost.
+const settleWindow = 5 * time.Second
+
 type bill struct {
 	cost   int64
 	known  bool

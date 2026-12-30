@@ -343,8 +343,11 @@ func TestConverse_UsageAboveReservationIsAFault(t *testing.T) {
 		d.Profiles[0].OutputLimit = 16
 	})
 	b.monthly = 1 << 40
-	_, err := b.Converse(t.Context(), []Message{{Role: "user", Text: "u"}}, nil, "")
+	turn, err := b.Converse(t.Context(), []Message{{Role: "user", Text: "u"}}, nil, "")
 	require.ErrorIs(t, err, ErrUsage)
+	// The caller is told what the overrun cost, as the ledger is.
+	require.True(t, turn.CostKnown)
+	require.EqualValues(t, 9100, turn.CostMicros)
 	spent, err := rt.MonthSpend(t.Context(), b.scope.Group)
 	require.NoError(t, err)
 	require.Equal(t, int64(9100), spent)

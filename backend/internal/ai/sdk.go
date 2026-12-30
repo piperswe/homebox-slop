@@ -142,6 +142,13 @@ func sdkRequest(ctx context.Context, op, model string, payload []byte, limit tim
 			return accept(res)
 		case <-ctx.Done():
 		}
+		// The send stops with ctx and then settles what it was charged. Its
+		// caller reads that bill, so it waits for the settlement to end.
+		select {
+		case res := <-results:
+			return accept(res)
+		case <-time.After(settleWindow + time.Second):
+		}
 	}
 	if ctx.Err() != nil {
 		return wireResult{err: ctx.Err()}
