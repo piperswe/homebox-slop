@@ -275,17 +275,34 @@ test("lists the most severe issue first and marks each with a word", async ({ pa
   // And the list is read again when the issue turns out to be newer.
   await expect(rows.first()).toContainText("Soft brakes");
   const brakes = issues.find((issue: { title: string }) => issue.title === "Soft brakes");
-  await send("put", `/${car}/issues/${brakes.id}`, {
-    title: brakes.title,
-    severity: "low",
-    symptoms: "",
-    firstDate: brakes.firstDate,
-    expectedRevision: brakes.revision,
-  });
+  const grade = (severity: string, expectedRevision: number) =>
+    send("put", `/${car}/issues/${brakes.id}`, {
+      title: brakes.title,
+      severity,
+      symptoms: "",
+      firstDate: brakes.firstDate,
+      expectedRevision,
+    });
+  for (let index = 1; index <= 30; index++)
+    await send("post", `/${car}/issues/${brakes.id}/observations`, {
+      date: "2025-02-01",
+      source: "Road test",
+      symptoms: `Sign ${index}`,
+    });
+  await grade("low", brakes.revision);
   await rows.getByRole("button", { name: "Soft brakes" }).click();
   await expect(page.getByRole("heading", { name: "Soft brakes" })).toBeVisible();
   await expect(rows.first()).not.toContainText("Soft brakes");
-  await page.getByRole("button", { name: "Load more" }).click();
+  // It is on a page now that was not read, and comes back when it is critical again.
+  const brakesOpen = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Soft brakes" }) });
+  await grade("critical", brakes.revision + 1);
+  await brakesOpen.getByRole("button", { name: "Load more" }).click();
+  await expect(brakesOpen.getByText("Critical", { exact: true })).toBeVisible();
+  await expect(rows.first()).toHaveText(/Critical.*Soft brakes/);
+  await grade("low", brakes.revision + 2);
+  await rows.getByRole("button", { name: "Soft brakes" }).click();
+  await expect(rows.first()).not.toContainText("Soft brakes");
+  await page.getByRole("button", { name: "Load more" }).first().click();
   await expect(rows.filter({ hasText: /Low.*Soft brakes/ })).toHaveCount(1);
 });
 
