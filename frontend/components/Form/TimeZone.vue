@@ -11,6 +11,9 @@
   /** Empty for no choice. A zone that this browser does not list stays as it is until another one is chosen. */
   const zone = defineModel<string>({ required: true });
 
+  /** Also when the choice is the one that was there. */
+  const emit = defineEmits<{ choose: [] }>();
+
   const id = useId();
   const open = ref(false);
   const search = ref("");
@@ -31,6 +34,7 @@
 
   function choose(value: string) {
     zone.value = value;
+    emit("choose");
     open.value = false;
   }
 </script>

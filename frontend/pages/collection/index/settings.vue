@@ -48,6 +48,8 @@
   const garageEnabled = ref(false);
   const garageTimeZone = ref("");
   let zoneBaseline = "";
+  // The server starts Garage in its own zone unless one is kept from before. Only a choice made here ends that one.
+  let zoneChosen = false;
   const garageRemindersPaused = ref(true);
   const contactMessage = ref("");
   const contactDetails = ref("");
@@ -70,6 +72,7 @@
     const enabled = saved.garage?.enabled ?? false;
     const zone = saved.garage?.timeZone ?? "";
     zoneBaseline = !enabled && zone === "UTC" ? "" : zone;
+    zoneChosen = false;
     if (name.value === submitted.name) name.value = saved.name;
     if (currencyCode.value === submitted.currency) currencyCode.value = saved.currency;
     if (cablesEnabled.value === submitted.cables) cablesEnabled.value = saved.cablesEnabled ?? false;
@@ -183,7 +186,7 @@
           cablesEnabled: submitted.cables,
           garage: {
             enabled: submitted.garage,
-            timeZone: zone || (zoneBaseline ? "" : undefined),
+            timeZone: zone || (zoneBaseline || zoneChosen ? "" : undefined),
             remindersPaused: submitted.reminders,
           },
           contactMessage: submitted.message,
@@ -291,6 +294,7 @@
                 v-model="garageTimeZone"
                 :label="$t('garage.settings.time_zone')"
                 :none="$t('garage.reminders.server_time_zone')"
+                @choose="zoneChosen = true"
               />
               <div class="space-y-2">
                 <label class="flex items-center gap-2">
