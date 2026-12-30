@@ -261,7 +261,8 @@
       if (!id || !parent) return;
       const target = pageContext.capture(id);
       const result = await api.items.fullpath(id).catch(() => null);
-      if (!target.current() || location.value?.parent?.id !== parent || !result || result.error) return;
+      if (!target.current() || location.value?.parent?.id !== parent) return;
+      if (!result || result.error || !Array.isArray(result.data)) return;
       path.value = { id, parent, parts: result.data.slice(0, -1) };
     },
     { immediate: true }

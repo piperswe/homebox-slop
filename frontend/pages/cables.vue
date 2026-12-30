@@ -82,7 +82,9 @@
   let opening: Promise<unknown> | undefined;
   function openTab(tab: string | number) {
     // The port of a link is for the finder, and would open it again.
-    opening = tab === "cables" && withoutPorts() ? router.push({ query: withoutPorts() }) : selectTab(tab);
+    const done = tab === "cables" && withoutPorts() ? router.push({ query: withoutPorts() }) : selectTab(tab);
+    // One click can ask twice, and the second time there is nothing left to do.
+    opening = Promise.all([opening, done]);
   }
   /** The address without the ports of a link, if it has any. */
   function withoutPorts() {

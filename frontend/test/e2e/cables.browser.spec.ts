@@ -293,9 +293,12 @@ test("closing a bulk change asks again for the list that was chosen meanwhile", 
   const close = page.getByRole("button", { name: "Close and refresh" });
   await expect(close).toBeVisible();
   const slow = await hold(page, "**/cables/search");
+  const asked: boolean[] = [];
+  page.on("request", sent => sent.url().endsWith("/cables/search") && asked.push(sent.postDataJSON().stock));
   await choose(page.getByRole("combobox", { name: "Inventory" }), { label: "Wire stock" });
   await slow.asked;
   await close.click();
+  await expect.poll(() => asked).toEqual([true, true]);
   slow.release();
   await expect(results(page)).toHaveText([/Blue wire/]);
   await expect(page).toHaveURL(/%22stock%22:true/);
@@ -313,7 +316,6 @@ test("the list that arrives late leaves the answer of the finder", async ({ page
   await expect(answer.first()).toBeVisible();
   slow.release();
   await expect(page).toHaveURL(/filters=/);
-  await page.waitForLoadState("networkidle");
   await expect(answer.first()).toBeVisible();
 });
 
@@ -513,7 +515,8 @@ test("a spool is not started from the page of another one", async ({ page, reque
   const answered = page.waitForResponse(response => response.url().includes(`${blue.id}/cable-profile`));
   slow.release();
   await answered;
-  await page.waitForLoadState("networkidle");
+  // Long enough for the question or a write to follow the answer.
+  await page.waitForTimeout(700);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   for (const { id } of [blue, red]) expect((await stock(id)).movements).toEqual([]);
 });

@@ -75,6 +75,16 @@ async function pull(page: Page) {
     });
 }
 
+/** Waits until nothing was asked or answered for a while. A held request can keep a page from ever being idle. */
+async function quiet(page: Page) {
+  let last = Date.now();
+  const note = () => (last = Date.now());
+  const events = ["request", "requestfinished", "requestfailed"] as const;
+  for (const event of events) page.on(event as "request", note);
+  await expect.poll(() => Date.now() - last, { timeout: 60_000 }).toBeGreaterThan(1_200);
+  for (const event of events) page.off(event as "request", note);
+}
+
 const LISTS = [
   ["/tags", "/api/v1/tags"],
   ["/locations", "/api/v1/entities/tree"],
@@ -109,7 +119,7 @@ for (const [path, api] of LISTS) {
       // The collection is known by now, and nothing is asked for any more.
       await expect(page.getByRole("combobox", { name: "Select collection" })).toBeVisible();
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBeTruthy();
-      await page.waitForLoadState("networkidle");
+      await quiet(page);
       expect(await linkChanges(page)).toEqual(["shown"]);
       expect(asked["/api/v1/tags"]).toBe(1);
       expect(asked["/api/v1/entity-types"]).toBe(1);
@@ -176,7 +186,7 @@ for (const [path, api] of LISTS) {
     await setSessionCookies(page, session);
     await page.goto(path);
     await expect(link(page, "First shelf")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
 
     // The first collection is asked for once more, and answers only after the switch.
     const release = Promise.withResolvers<void>();
@@ -197,7 +207,7 @@ for (const [path, api] of LISTS) {
     await expect(link(page, "First shelf")).toHaveCount(0);
     release.resolve();
     await answered.promise;
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     await expect(link(page, "Second shelf")).toBeVisible();
     await expect(link(page, /First shelf|Another first shelf/)).toHaveCount(0);
   });
@@ -232,7 +242,7 @@ for (const [path, api] of LISTS) {
     await expect(link(page, "Shelf of the second")).toBeVisible();
     release.resolve();
     await answered.promise;
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     await expect(link(page, "Shelf of the second")).toBeVisible();
     expect(await linkChanges(page)).toEqual([]);
   });
@@ -268,6 +278,6 @@ for (const kind of ["location", "tag"] as const)
     const late: string[] = [];
     page.on("request", sent => /\/api\/v1\/(tags|entities)/.test(sent.url()) && late.push(sent.url()));
     release.resolve();
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     expect(late).toEqual([]);
   });
