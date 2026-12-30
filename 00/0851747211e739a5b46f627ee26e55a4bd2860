@@ -1,0 +1,21 @@
+frontend/components/Diagnostics/ServerStatus.vue
+  s_1672d6d2f39feb::t_2df1cc8c26a813 1-92
+backend/internal/data/repo/repo_entities.go
+  s_1672d6d2f39feb::t_9168d3732b1b53 1013-1014,1022-1026,1029
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "000851747211e739a5b46f627ee26e55a4bd2860",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
