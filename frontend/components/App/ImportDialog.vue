@@ -55,7 +55,13 @@
   const { t } = useI18n();
   const { activeDialog, closeDialog } = useDialog();
 
-  const api = useUserApi();
+  // The CSV goes into the collection that is on screen, never into a default one.
+  const { selectedCollection } = useCollections();
+  const prefs = useViewPreferences();
+  const nuxt = useNuxtApp();
+  const collectionId = computed(() =>
+    selectedCollection.value?.id === prefs.value.collectionId ? selectedCollection.value?.id : undefined
+  );
 
   const importCsv = ref<File | undefined>(undefined);
   const importLoading = ref(false);
@@ -73,6 +79,11 @@
     { flush: "sync" }
   );
 
+  // A file picked for one collection does not go into the next.
+  watch(collectionId, () => {
+    if (activeDialog.value === DialogID.Import) closeDialog(DialogID.Import);
+  });
+
   function setFile(e: Event) {
     const result = e.target as HTMLInputElement;
     importCsv.value = result.files?.[0];
@@ -84,10 +95,12 @@
       toast.error(t("components.app.import_dialog.toast.please_select_file"));
       return;
     }
+    const id = collectionId.value;
+    if (!id) return;
     const submittedGeneration = generation;
     importLoading.value = true;
     try {
-      const { error } = await api.items.import(importCsv.value);
+      const { error } = await (await nuxt.runWithContext(() => useUserApi(id))).items.import(importCsv.value);
       if (error) {
         toast.error(t("components.app.import_dialog.toast.import_failed"));
         return;

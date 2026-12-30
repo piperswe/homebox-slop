@@ -25,6 +25,8 @@ it("formats dates in one place", () => {
     "composables/use-maintenance-writes.ts": 1,
     // Finds the instant that a local time stands for. The result is saved, not shown.
     "lib/garage-energy.ts": 1,
+    // Asks for the browser's own zone, and for its name for a zone that somebody typed.
+    "lib/time-zones.ts": 2,
   });
   expect(uses(/from "date-fns"/g)).toEqual({
     "composables/use-formatters.ts": 1,

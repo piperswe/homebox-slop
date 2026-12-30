@@ -1,6 +1,9 @@
 <template>
   <BaseModal :dialog-id="DialogID.CreateGroupInvite" :title="$t('collection.create_invite')" :hide-footer="true">
     <form class="flex min-w-0 flex-col gap-4" @submit.prevent="create">
+      <p class="text-sm text-muted-foreground">
+        <template v-if="again">{{ $t("collection.invite_again") }} </template>{{ $t("collection.invite_once") }}
+      </p>
       <FormTextField
         v-model="form.uses"
         :label="$t('collection.uses')"
@@ -58,6 +61,10 @@
   const scopeCurrent = () => scope?.collectionId === selectedId.value && scope?.sessionVersion === auth.sessionVersion;
   const unregisterOpen = registerOpenDialogCallback(DialogID.CreateGroupInvite, params => {
     scope = params;
+    again.value = !!params?.like;
+    if (!params?.like) return;
+    form.uses = params.like.uses;
+    form.expiresAt = new Date(params.like.expiresAt);
   });
   watch(
     [selectedId, () => auth.sessionVersion],
@@ -68,7 +75,9 @@
   );
 
   const loading = ref(false);
+  const again = ref(false);
   let dialogGeneration = 0;
+  let submitted = -1;
   const form = reactive<{ uses: number; expiresAt: Date | null }>({
     uses: 1,
     expiresAt: defaultExpiry(),
@@ -100,9 +109,13 @@
     },
     { flush: "sync" }
   );
+  // The answer has the only copy of the link, so nothing leads away from the page before it is there.
+  const creating = () => loading.value && submitted === dialogGeneration && scopeCurrent();
+  const removeGuard = useRouter().beforeEach((to, from) => to.path === from.path || !creating());
   onBeforeUnmount(() => {
     dialogGeneration++;
     unregisterOpen();
+    removeGuard();
   });
 
   async function create() {
@@ -132,7 +145,7 @@
     const expiresAtToSend: Date = exp;
 
     loading.value = true;
-    const generation = dialogGeneration;
+    const generation = (submitted = dialogGeneration);
 
     try {
       const api = useUserApi(scope.collectionId);

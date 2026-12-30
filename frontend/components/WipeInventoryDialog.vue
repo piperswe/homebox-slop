@@ -34,12 +34,21 @@
       <p class="text-sm text-foreground/90">
         {{ $t("tools.actions_set.wipe_inventory_note") }}
       </p>
+      <form id="wipe-inventory-form" @submit.prevent="confirm">
+        <FormTextField
+          v-model="typedName"
+          :label="$t('tools.actions_set.wipe_inventory_type', { name: collectionName })"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </form>
 
       <AlertDialogFooter>
         <AlertDialogCancel @click="close">
           {{ $t("global.cancel") }}
         </AlertDialogCancel>
-        <Button variant="destructive" @click="confirm">
+        <Button variant="destructive" type="submit" form="wipe-inventory-form" :disabled="!nameMatches">
           {{ $t("tools.actions_set.wipe_inventory_button") }}
         </Button>
       </AlertDialogFooter>
@@ -60,6 +69,7 @@
     AlertDialogTitle,
   } from "@/components/ui/alert-dialog";
   import { Button } from "@/components/ui/button";
+  import FormTextField from "~/components/Form/TextField.vue";
   import { Checkbox } from "@/components/ui/checkbox";
 
   const { registerOpenDialogCallback, closeDialog, addAlert, removeAlert } = useDialog();
@@ -71,6 +81,8 @@
   const isConfirming = ref(false);
 
   const collectionName = ref("");
+  const typedName = ref("");
+  const nameMatches = computed(() => !!collectionName.value && typedName.value.trim() === collectionName.value.trim());
   const prefs = useViewPreferences();
   const { selectedId } = useCollections();
   watch(
@@ -83,6 +95,7 @@
 
   registerOpenDialogCallback(DialogID.WipeInventory, params => {
     collectionName.value = params.name;
+    typedName.value = "";
     dialog.value = true;
     wipeTags.value = false;
     wipeLocations.value = false;
@@ -114,6 +127,7 @@
   }
 
   function confirm() {
+    if (!nameMatches.value) return;
     isConfirming.value = true;
     const result = {
       wipeTags: wipeTags.value,

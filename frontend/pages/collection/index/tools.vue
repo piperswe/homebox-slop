@@ -3,62 +3,6 @@
     <AppImportDialog />
     <BaseContainer class="m-0 flex flex-col gap-4 px-0">
       <AppPageHeader :level="2" :title="$t('collection.tabs.tools')" class="mb-0" />
-      <BaseCard v-if="aiOwner" plain-title data-ai-entry>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiShieldCheckOutline class="mr-2" />
-            <span>{{ t("ai.tools_title") }}</span>
-            <template #description>{{ t("ai.tools_subtitle") }}</template>
-          </BaseSectionHeader>
-        </template>
-        <div class="divide-y border-t px-6 pb-3">
-          <DetailAction to="/collection/ai">
-            <template #title>{{ t("ai.title") }}</template>
-            {{ t("ai.summary") }}
-            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
-          </DetailAction>
-          <DetailAction to="/collection/enrichment">
-            <template #title>{{ t("enrich_settings.title") }}</template>
-            {{ t("enrich_settings.summary") }}
-            <template #button>{{ t("enrich_settings.open") }}<MdiArrowRight class="ml-2" /></template>
-          </DetailAction>
-        </div>
-      </BaseCard>
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiDatabase class="mr-2" />
-            <span>{{ $t("search_index.title") }}</span>
-            <template #description>{{ $t("search_index.subtitle") }}</template>
-          </BaseSectionHeader>
-        </template>
-        <div class="divide-y border-t px-6 pb-3">
-          <DetailAction to="/reports/search-index">
-            <template #title>{{ $t("search_index.title") }}</template>
-            {{ $t("search_index.description") }}
-            <template #button>
-              {{ $t("search_index.open") }}
-              <MdiArrowRight class="ml-2" />
-            </template>
-          </DetailAction>
-        </div>
-      </BaseCard>
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiFileChart class="mr-2" />
-            <span> {{ $t("tools.reports") }} </span>
-            <template #description> {{ $t("tools.reports_sub") }} </template>
-          </BaseSectionHeader>
-        </template>
-        <div class="divide-y border-t px-6 pb-3">
-          <DetailAction @action="getBillOfMaterials()">
-            <template #title>{{ $t("tools.reports_set.bill_of_materials") }}</template>
-            {{ $t("tools.reports_set.bill_of_materials_sub") }}
-            <template #button> {{ $t("tools.reports_set.bill_of_materials_button") }} </template>
-          </DetailAction>
-        </div>
-      </BaseCard>
       <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
@@ -70,7 +14,7 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction v-write-guard @action="openDialog(DialogID.Import)">
+          <DetailAction v-write-guard :disabled="!collection" @action="openDialog(DialogID.Import)">
             <template #title> {{ $t("tools.import_export_set.import") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.import_export_set.import_sub'))" />
@@ -138,14 +82,16 @@
               {{ $t("tools.backups_set.list_empty") }}
             </p>
           </div>
-          <DetailAction>
+          <!-- The server restores for an owner only, and never in a demo. -->
+          <DetailAction v-if="role !== 'member'">
             <template #title>{{ $t("tools.backups_set.restore") }}</template>
             {{ $t("tools.backups_set.restore_sub") }}
+            <span v-if="status?.demo" class="mt-2 block font-medium">{{ $t("tools.demo_mode_error.restore") }}</span>
             <label class="mt-3 block max-w-sm">
               <span class="block text-sm font-medium">{{ $t("garage.restore.currency") }}</span>
               <input
                 v-model="restoreCurrency"
-                :disabled="!prefs.collectionId"
+                :disabled="!restorable"
                 maxlength="10"
                 class="w-full rounded-md border bg-background px-3 py-2"
               />
@@ -166,11 +112,67 @@
                 variant="outline"
                 class="min-w-52 grow"
                 size="lg"
-                :disabled="!prefs.collectionId"
+                :disabled="!restorable"
                 @click="pickRestoreFile"
               >
                 {{ $t("tools.backups_set.restore_button") }}
               </Button>
+            </template>
+          </DetailAction>
+        </div>
+      </BaseCard>
+      <BaseCard plain-title>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiFileChart class="mr-2" />
+            <span> {{ $t("tools.reports") }} </span>
+            <template #description> {{ $t("tools.reports_sub") }} </template>
+          </BaseSectionHeader>
+        </template>
+        <div class="divide-y border-t px-6 pb-3">
+          <DetailAction @action="getBillOfMaterials()">
+            <template #title>{{ $t("tools.reports_set.bill_of_materials") }}</template>
+            {{ $t("tools.reports_set.bill_of_materials_sub") }}
+            <template #button> {{ $t("tools.reports_set.bill_of_materials_button") }} </template>
+          </DetailAction>
+        </div>
+      </BaseCard>
+      <BaseCard v-if="aiOwner" plain-title data-ai-entry>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiShieldCheckOutline class="mr-2" />
+            <span>{{ t("ai.tools_title") }}</span>
+            <template #description>{{ t("ai.tools_subtitle") }}</template>
+          </BaseSectionHeader>
+        </template>
+        <div class="divide-y border-t px-6 pb-3">
+          <DetailAction to="/collection/ai">
+            <template #title>{{ t("ai.title") }}</template>
+            {{ t("ai.summary") }}
+            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
+          <DetailAction to="/collection/enrichment">
+            <template #title>{{ t("enrich_settings.title") }}</template>
+            {{ t("enrich_settings.summary") }}
+            <template #button>{{ t("enrich_settings.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
+        </div>
+      </BaseCard>
+      <BaseCard v-if="indexShown" plain-title>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiDatabase class="mr-2" />
+            <span>{{ $t("search_index.title") }}</span>
+            <template #description>{{ $t("search_index.subtitle") }}</template>
+          </BaseSectionHeader>
+        </template>
+        <div class="divide-y border-t px-6 pb-3">
+          <DetailAction to="/reports/search-index">
+            <template #title>{{ $t("search_index.title") }}</template>
+            {{ $t("search_index.description") }}
+            <template #button>
+              {{ $t("search_index.open") }}
+              <MdiArrowRight class="ml-2" />
             </template>
           </DetailAction>
         </div>
@@ -187,56 +189,48 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction v-write-guard @action="ensureAssetIDs">
+          <DetailAction v-write-guard :disabled="!collection" @action="ensureAssetIDs">
             <template #title>{{ $t("tools.actions_set.ensure_ids") }}</template>
             {{ $t("tools.actions_set.ensure_ids_sub") }}
             <template #button> {{ $t("tools.actions_set.ensure_ids_button") }} </template>
           </DetailAction>
-          <DetailAction v-write-guard @action="ensureImportRefs">
+          <DetailAction v-write-guard :disabled="!collection" @action="ensureImportRefs">
             <template #title>{{ $t("tools.actions_set.ensure_import_refs") }}</template>
             {{ $t("tools.actions_set.ensure_import_refs_sub") }}
             <template #button> {{ $t("tools.actions_set.ensure_import_refs_button") }} </template>
           </DetailAction>
-          <DetailAction v-write-guard @action="resetItemDateTimes">
+          <DetailAction v-write-guard :disabled="!collection" @action="resetItemDateTimes">
             <template #title> {{ $t("tools.actions_set.zero_datetimes") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.zero_datetimes_sub'))" />
             <template #button> {{ $t("tools.actions_set.zero_datetimes_button") }} </template>
           </DetailAction>
-          <DetailAction v-write-guard @action="setPrimaryPhotos">
+          <DetailAction v-write-guard :disabled="!collection" @action="setPrimaryPhotos">
             <template #title> {{ $t("tools.actions_set.set_primary_photo") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.set_primary_photo_sub'))" />
             <template #button> {{ $t("tools.actions_set.set_primary_photo_button") }} </template>
           </DetailAction>
-          <DetailAction v-write-guard @action="createMissingThumbnails">
+          <DetailAction v-write-guard :disabled="!collection" @action="createMissingThumbnails">
             <template #title> {{ $t("tools.actions_set.create_missing_thumbnails") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.create_missing_thumbnails_sub'))" />
             <template #button> {{ $t("tools.actions_set.create_missing_thumbnails_button") }} </template>
           </DetailAction>
-          <DetailAction v-if="aiOwner">
+          <DetailAction v-if="aiOwner && barcodeFieldOptions.length">
             <template #title>{{ $t("tools.actions_set.copy_barcodes") }}</template>
             {{ $t("tools.actions_set.copy_barcodes_sub") }}
             <Label class="mt-3 grid max-w-sm gap-1">
               {{ $t("tools.actions_set.copy_barcodes_field") }}
-              <FormSelect
-                v-model="barcodeField"
-                data-testid="copy-barcodes-field"
-                :options="barcodeFieldOptions"
-                :disabled="!barcodeFieldOptions.length"
-              />
+              <FormSelect v-model="barcodeField" data-testid="copy-barcodes-field" :options="barcodeFieldOptions" />
             </Label>
-            <p v-if="fieldNames && !barcodeFieldOptions.length" class="mt-2 text-sm text-muted-foreground">
-              {{ $t("tools.actions_set.copy_barcodes_no_fields") }}
-            </p>
             <template #action>
               <Button
                 v-write-guard
                 variant="outline"
                 class="min-w-52 grow"
                 size="lg"
-                :disabled="!barcodeField || copyingBarcodes"
+                :disabled="!collection || !barcodeField || copyingBarcodes"
                 @click="copyBarcodes"
               >
                 {{ $t("tools.actions_set.copy_barcodes_button") }}
@@ -246,9 +240,10 @@
           <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped,
                and until the collection arrives, there is nothing to name in the question. -->
           <DetailAction
+            v-if="role !== 'member'"
             v-write-guard
             destructive
-            :disabled="statusState === 'pending' || !selectedCollection"
+            :disabled="statusState === 'pending' || !collection"
             @action="wipeInventory"
           >
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
@@ -279,6 +274,8 @@
   import MdiAlert from "~icons/mdi/alert";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
+  import type { ActionsAPI } from "@/lib/api/classes/actions";
+  import type { SearchIndexProgress } from "@/lib/api/classes/stats";
   import type { CollectionExport } from "@/lib/api/classes/backups";
   import { createRefreshGate } from "@/lib/refresh-gate";
   import { useDialog } from "~/components/ui/dialog-provider";
@@ -293,8 +290,16 @@
   const auth = useAuthContext();
   const roster = inject(collectionMembersKey);
   const aiOwner = computed(() => roster?.members.value.some(m => m.id === auth.user?.id && m.role === "owner"));
+  // What somebody may not do is left out once that is known. Until then the server decides.
+  const role = computed(() => roster?.role.value);
   const prefs = useViewPreferences();
   const { selectedCollection } = useCollections();
+  /** The collection these tools work on. Undefined until it is known: a request without one would change the default one. */
+  const collection = computed(() =>
+    selectedCollection.value && selectedCollection.value.id === prefs.value.collectionId
+      ? selectedCollection.value
+      : undefined
+  );
 
   definePageMeta({
     middleware: ["auth"],
@@ -321,156 +326,143 @@
     window.open(url, "_blank");
   };
 
-  // - Copy product barcodes out of a custom field
-  const { data: fieldNames, refresh: refreshFieldNames } = useAsyncData(
-    "tools-custom-field-names",
-    async () => {
-      const { data, error } = await api.items.fields.getAll();
-      return error ? null : data;
+  // Of the collection on screen, and empty while another one is asked for.
+  const nuxt = useNuxtApp();
+  const fieldNames = shallowRef<string[]>([]);
+  const searchIndex = shallowRef<SearchIndexProgress>();
+  async function loadAvailable(id: string, isCurrent: () => boolean) {
+    const [fields, progress] = await nuxt.runWithContext(() => {
+      const own = useUserApi(id);
+      return Promise.all([
+        own.items.fields.getAll().catch(() => undefined),
+        own.stats.searchIndex(id).catch(() => undefined),
+      ]);
+    });
+    if (!isCurrent()) return;
+    if (fields && !fields.error && Array.isArray(fields.data)) fieldNames.value = fields.data;
+    if (progress && !progress.error && !progress.fromCache) searchIndex.value = progress.data;
+  }
+  watch(
+    () => collection.value?.id,
+    (id, _, onCleanup) => {
+      fieldNames.value = [];
+      searchIndex.value = undefined;
+      let current = true;
+      onCleanup(() => (current = false));
+      if (id) void loadAvailable(id, () => current);
     },
-    { watch: [() => prefs.value.collectionId] }
+    { immediate: true }
   );
+
+  /** False only when it is known that nothing is indexed here, nor about to be. */
+  const indexShown = computed(() => {
+    const index = searchIndex.value;
+    if (!index) return true;
+    const building = index.build && !["complete", "cancelled"].includes(index.build.status);
+    return index.text?.enabled || index.photos?.enabled || !!building;
+  });
+
+  // - Copy product barcodes out of a custom field
   const barcodeField = ref("");
-  const barcodeFieldOptions = computed(() => (fieldNames.value ?? []).map(name => ({ value: name, label: name })));
+  const barcodeFieldOptions = computed(() => fieldNames.value.map(name => ({ value: name, label: name })));
   watch(barcodeFieldOptions, options => {
     if (!options.some(o => o.value === barcodeField.value)) barcodeField.value = "";
   });
   const copyingBarcodes = ref(false);
 
-  const copyBarcodes = async () => {
-    const field = barcodeField.value;
-    if (!field || copyingBarcodes.value) return;
+  /** Asks, and then changes the collection that was on screen when the button was pressed, or nothing. */
+  async function confirmAndRun(action: {
+    title: string;
+    message: string;
+    tone?: "default" | "destructive";
+    send: (actions: ActionsAPI) => ReturnType<ActionsAPI["ensureAssetIDs"]>;
+    failed: string;
+    done?: string;
+    busy?: Ref<boolean>;
+  }) {
+    const id = collection.value?.id;
+    if (!id) return;
     const { isCanceled } = await confirm.open({
-      title: t("tools.actions_set.copy_barcodes"),
-      message: t("tools.actions_set.copy_barcodes_confirm", { field }),
-      tone: "default",
+      title: action.title,
+      message: action.message,
+      tone: action.tone ?? "default",
     });
-    if (isCanceled) return;
+    if (isCanceled || collection.value?.id !== id) return;
 
-    copyingBarcodes.value = true;
+    if (action.busy) action.busy.value = true;
     try {
-      const result = await api.actions.copyBarcodes(field).catch(() => null);
+      const own = await nuxt.runWithContext(() => useUserApi(id));
+      const result = await action.send(own.actions).catch(() => null);
       if (!result || result.error) {
-        toast.error(t("tools.toast.failed_copy_barcodes"));
+        toast.error(t(action.failed));
         return;
       }
-      toast.success(t("tools.toast.copy_barcodes_success", { results: result.data.completed }));
-      void refreshFieldNames();
+      toast.success(t(action.done ?? "tools.toast.asset_success", { results: result.data.completed }));
     } finally {
-      copyingBarcodes.value = false;
+      if (action.busy) action.busy.value = false;
     }
+  }
+
+  const copyBarcodes = () => {
+    const field = barcodeField.value;
+    if (!field || copyingBarcodes.value) return;
+    return confirmAndRun({
+      title: t("tools.actions_set.copy_barcodes"),
+      message: t("tools.actions_set.copy_barcodes_confirm", { field }),
+      send: actions => actions.copyBarcodes(field),
+      failed: "tools.toast.failed_copy_barcodes",
+      done: "tools.toast.copy_barcodes_success",
+      busy: copyingBarcodes,
+    });
   };
 
-  const ensureAssetIDs = async () => {
-    const { isCanceled } = await confirm.open({
+  const ensureAssetIDs = () =>
+    confirmAndRun({
       title: t("tools.actions_set.ensure_ids"),
       message: t("tools.actions_set.ensure_ids_confirm"),
-      tone: "default",
+      send: actions => actions.ensureAssetIDs(),
+      failed: "tools.toast.failed_ensure_ids",
     });
 
-    if (isCanceled) {
-      return;
-    }
-
-    const result = await api.actions.ensureAssetIDs();
-
-    if (result.error) {
-      toast.error(t("tools.toast.failed_ensure_ids"));
-      return;
-    }
-
-    toast.success(t("tools.toast.asset_success", { results: result.data.completed }));
-  };
-
-  const createMissingThumbnails = async () => {
-    const { isCanceled } = await confirm.open({
+  const createMissingThumbnails = () =>
+    confirmAndRun({
       title: t("tools.actions_set.create_missing_thumbnails"),
       message: t("tools.actions_set.create_missing_thumbnails_confirm"),
-      tone: "default",
+      send: actions => actions.createMissingThumbnails(),
+      failed: "tools.toast.failed_create_missing_thumbnails",
     });
 
-    if (isCanceled) {
-      return;
-    }
-
-    const result = await api.actions.createMissingThumbnails();
-
-    if (result.error) {
-      toast.error(t("tools.toast.failed_create_missing_thumbnails"));
-      return;
-    }
-
-    toast.success(t("tools.toast.asset_success", { results: result.data.completed }));
-  };
-
-  const ensureImportRefs = async () => {
-    const { isCanceled } = await confirm.open({
+  const ensureImportRefs = () =>
+    confirmAndRun({
       title: t("tools.actions_set.ensure_import_refs"),
       message: t("tools.import_export_set.import_ref_confirm"),
-      tone: "default",
+      send: actions => actions.ensureImportRefs(),
+      failed: "tools.toast.failed_ensure_import_refs",
     });
 
-    if (isCanceled) {
-      return;
-    }
-
-    const result = await api.actions.ensureImportRefs();
-
-    if (result.error) {
-      toast.error(t("tools.toast.failed_ensure_import_refs"));
-      return;
-    }
-
-    toast.success(t("tools.toast.asset_success", { results: result.data.completed }));
-  };
-
-  const resetItemDateTimes = async () => {
-    const { isCanceled } = await confirm.open({
+  const resetItemDateTimes = () =>
+    confirmAndRun({
       title: t("tools.actions_set.zero_datetimes"),
       message: t("tools.actions_set.zero_datetimes_confirm"),
       tone: "destructive",
+      send: actions => actions.resetItemDateTimes(),
+      failed: "tools.toast.failed_zero_datetimes",
     });
 
-    if (isCanceled) {
-      return;
-    }
-
-    const result = await api.actions.resetItemDateTimes();
-
-    if (result.error) {
-      toast.error(t("tools.toast.failed_zero_datetimes"));
-      return;
-    }
-
-    toast.success(t("tools.toast.asset_success", { results: result.data.completed }));
-  };
-
-  const setPrimaryPhotos = async () => {
-    const { isCanceled } = await confirm.open({
+  const setPrimaryPhotos = () =>
+    confirmAndRun({
       title: t("tools.actions_set.set_primary_photo"),
       message: t("tools.actions_set.set_primary_photo_confirm"),
-      tone: "default",
+      send: actions => actions.setPrimaryPhotos(),
+      failed: "tools.toast.failed_set_primary_photos",
     });
-
-    if (isCanceled) {
-      return;
-    }
-
-    const result = await api.actions.setPrimaryPhotos();
-
-    if (result.error) {
-      toast.error(t("tools.toast.failed_set_primary_photos"));
-      return;
-    }
-
-    toast.success(t("tools.toast.asset_success", { results: result.data.completed }));
-  };
 
   // ---------------------------------------------------------------------------
   // Backup & Restore
   // ---------------------------------------------------------------------------
 
   const backups = ref<CollectionExport[]>([]);
+  const restorable = computed(() => !!collection.value && statusState.value !== "pending" && !status.value?.demo);
   const restoreCurrency = ref("");
   const restoreInput = ref<HTMLInputElement | null>(null);
 
@@ -652,15 +644,13 @@
       return;
     }
 
-    const collection = selectedCollection.value;
-    if (!collection || collection.id !== prefs.value.collectionId) return;
-    const wipeApi = useUserApi(collection.id);
+    const target = collection.value;
+    if (!target) return;
+    const wipeApi = useUserApi(target.id);
     openDialog(DialogID.WipeInventory, {
-      params: { name: collection.name },
+      params: { name: target.name },
       onClose: async result => {
-        if (!result || selectedCollection.value?.id !== collection.id || prefs.value.collectionId !== collection.id) {
-          return;
-        }
+        if (!result || collection.value?.id !== target.id) return;
 
         const apiResult = await wipeApi.actions.wipeInventory({
           wipeTags: result.wipeTags,
