@@ -80,7 +80,7 @@
   <BaseContainer class="flex flex-col gap-4">
     <AppPageHeader
       :title="$t('diagnostics.title')"
-      :back="inApp ? { to: '/profile', label: $t('menu.profile') } : { to: '/', label: 'HomeBox' }"
+      :back="inApp ? { to: '/profile?tab=device', label: $t('menu.profile') } : { to: '/', label: 'HomeBox' }"
       class="mb-0"
     >
       <template #description>{{ $t("diagnostics.subtitle") }}</template>
