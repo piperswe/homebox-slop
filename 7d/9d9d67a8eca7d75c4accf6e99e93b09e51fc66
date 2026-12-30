@@ -1,0 +1,93 @@
+frontend/lib/api/classes/enrich.ts
+  s_38887ab993c6cb::t_c6d9394991ae97 20-21,33-43
+frontend/components/ui/dialog-provider/utils.ts
+  s_38887ab993c6cb::t_c6d9394991ae97 74
+backend/internal/core/services/service_revalue.go
+  s_38887ab993c6cb::t_dc18477441706d 6-7
+  s_38887ab993c6cb::t_76e7d418f3c5e0 1-5,8-97
+backend/internal/core/services/service_enrich_reads.go
+  s_38887ab993c6cb::t_dc18477441706d 18,20
+  s_38887ab993c6cb::t_0e071bf03fa5f0 17,237-240,263-265,366-391
+frontend/locales/en.json
+  s_38887ab993c6cb::t_c6d9394991ae97 63-71
+frontend/components/Enrich/StartDialog.vue
+  s_38887ab993c6cb::t_c6d9394991ae97 22,66-67,72,99-108,120-122,137,139,189
+  s_38887ab993c6cb::t_1b3fe8ebaa462c 194
+frontend/test/enrich-fixture.ts
+  s_38887ab993c6cb::t_9de3658d163614 5,71-72
+frontend/test/enrich-model.json
+  s_38887ab993c6cb::t_9de3658d163614 48-73,76
+frontend/pages/collection/index/enrichment.vue
+  s_38887ab993c6cb::t_c6d9394991ae97 2-4,46-61,408-419
+  s_38887ab993c6cb::t_7e34df4a15a968 420
+backend/internal/data/repo/repo_revalue.go
+  s_38887ab993c6cb::t_dc18477441706d 5
+  s_38887ab993c6cb::t_458cf39ecaca98 1-4,6-18
+backend/app/api/static/docs/openapi-3.json
+  s_38887ab993c6cb::t_57def7f4bc6c64 2098-2206,40240-40242,40257-40313
+frontend/components/Enrich/ItemPanel.vue
+  s_38887ab993c6cb::t_c6d9394991ae97 180-197
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_38887ab993c6cb::t_97ad1c989ae9a2 26,33-47
+  s_38887ab993c6cb::t_4a6d15cd63fbac 48
+frontend/components/Enrich/ItemPanel.test.ts
+  s_38887ab993c6cb::t_ca8436ff3d3302 31-41,56,72-74
+frontend/components/Enrich/QuestionCard.vue
+  s_38887ab993c6cb::t_c6d9394991ae97 34-40,62,92-98,136-145,151
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_38887ab993c6cb::t_c6d9394991ae97 41-45
+frontend/components/Detail/ItemShell.vue
+  s_38887ab993c6cb::t_c6d9394991ae97 804
+frontend/test/e2e/enrichment-value.enrich.browser.spec.ts
+  s_38887ab993c6cb::t_9de3658d163614 1-9,12-55,57-94
+  s_38887ab993c6cb::t_3107cbb226bc80 10-11,56
+backend/app/api/enrich_test.go
+  s_38887ab993c6cb::t_e318546f8961c1 212-228,230-234,236-238
+  s_38887ab993c6cb::t_dc18477441706d 229,235
+frontend/components/Enrich/QuestionCard.test.ts
+  s_38887ab993c6cb::t_ca8436ff3d3302 10,20-23,62-67
+  s_38887ab993c6cb::t_50fc9fac4009f2 68
+backend/app/api/handlers/v1/v1_ctrl_enrich.go
+  s_38887ab993c6cb::t_dc18477441706d 684-707
+  s_38887ab993c6cb::t_c286dcb9acbd0f 681-683,708-716
+backend/app/api/routes.go
+  s_38887ab993c6cb::t_4cb6dddaafd1ab 245-246
+backend/app/api/static/docs/docs.go
+  s_38887ab993c6cb::t_c79a6baa7fdc32 1812-1901,38202-38204,38219-38275
+backend/app/api/static/docs/openapi-3.yaml
+  s_38887ab993c6cb::t_a06787a645be02 1244-1307,26184-26185,26193-26229
+backend/app/api/static/docs/swagger.json
+  s_38887ab993c6cb::t_e2a3e9a1d33e7f 1809-1898,38199-38201,38216-38272
+backend/app/api/static/docs/swagger.yaml
+  s_38887ab993c6cb::t_7665d86986a485 14266-14267,14276-14312,16410-16465
+backend/internal/core/services/service_enrich.go
+  s_38887ab993c6cb::t_a3220131995254 11,65,75,162-164
+backend/internal/data/repo/repo_enrich_value_test.go
+  s_38887ab993c6cb::t_831fa8a1141592 1-25
+docs/public/api/openapi-3.0.json
+  s_38887ab993c6cb::t_2499cb1542e00f 2098-2206,40240-40242,40257-40313
+docs/public/api/openapi-3.0.yaml
+  s_38887ab993c6cb::t_09aab93638a11b 1244-1307,26184-26185,26193-26229
+docs/public/api/swagger-2.0.json
+  s_38887ab993c6cb::t_24125caefdaf1f 1809-1898,38199-38201,38216-38272
+docs/public/api/swagger-2.0.yaml
+  s_38887ab993c6cb::t_f69634ef52d787 14266-14267,14276-14312,16410-16465
+frontend/lib/button-variants.test.ts
+  s_38887ab993c6cb::t_77dfd2073f4058 25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d9d9d67a8eca7d75c4accf6e99e93b09e51fc66",
+  "prompts": {},
+  "sessions": {
+    "s_38887ab993c6cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c880-764e-72d1-a6c5-28fc9d39c9ea",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
