@@ -1022,14 +1022,18 @@
     () =>
       cableEligible.value &&
       context.value?.cableAccess === "write" &&
+      // Services that used parts of an item refer to it, so the server does not make cables of it.
+      !context.value.suppliedParts &&
       (item.value?.quantity === 1 || !item.value?.archived)
   );
   const cablePanelShown = computed(
     () => (single.value && cableEligible.value) || (cableSetup.value && asked.has("cable"))
   );
+  // The server starts no meters, wheels or plans for an item that services used as a supply.
+  const trackable = computed(() => garageEnabled.value && !context.value?.suppliedParts);
   const equipmentShown = computed(() => {
     if (!context.value || vehicle.value) return false;
-    const tracked = single.value && (garageEnabled.value || !!records.value?.equipment);
+    const tracked = single.value && (trackable.value || !!records.value?.equipment);
     if (cablePage.value) return spool.value || tracked;
     if (!asked.has("equipment") && !records.value?.equipment) return false;
     return tracked || cablePanelShown.value;
@@ -1051,7 +1055,7 @@
     () =>
       context.value?.profile !== "ordinary" ||
       !!records.value?.schedules ||
-      (asked.has("plans") && single.value && active.value && garageEnabled.value)
+      (asked.has("plans") && single.value && active.value && trackable.value)
   );
 
   const setupChoices = computed<SetupChoice[]>(() => {
@@ -1059,16 +1063,17 @@
     if (!detail || !item.value || snapshot.value || readOnly.value || failed.value || hasNested.value) return [];
     const ordinary = detail.profile === "ordinary";
     const garage = ordinary && garageEnabled.value && detail.garage.canWrite && !isLocation.value;
+    const whole = garage && trackable.value;
     // Splitting a lot into cables starts from the same place as describing one.
     const lot = ordinary && cableSetup.value && item.value.quantity > 1;
     const allowed: Record<SetupChoice, boolean> = {
       vehicle: detail.garage.canWrite && detail.garage.canEnable,
       cable: detail.canSetupCable || lot,
-      wheels: garage && single.value && active.value && !wheels.value?.panelVisible,
-      equipment: garage && single.value && !equipmentShown.value,
+      wheels: whole && single.value && active.value && !wheels.value?.panelVisible,
+      equipment: whole && single.value && !equipmentShown.value,
       ownership: garage && single.value && !recordsShown.value,
       issues: ordinary && detail.canCreateIssue && !issuesShown.value,
-      plans: garage && single.value && active.value && !plansShown.value,
+      plans: whole && single.value && active.value && !plansShown.value,
     };
     return (Object.keys(allowed) as SetupChoice[]).filter(choice => allowed[choice]);
   });
@@ -1985,7 +1990,7 @@
           v-if="cablePanelShown"
           ref="cable"
           :key="`cable-${itemId}-${item.quantity}`"
-          :ports-only="context?.cableAccess === 'read' || !asked.has('cable')"
+          :ports-only="!cableSetup || !asked.has('cable')"
           :readonly="context?.cableAccess !== 'write'"
           :can-setup="context?.canSetupCable"
           :item="item"
@@ -2012,7 +2017,7 @@
           :key="`parts-${itemId}`"
           class="mt-6"
           :item-id="itemId"
-          :show-empty="garageNavigation.enabled.value"
+          :show-empty="trackable"
           @changed="meterChanged"
         />
         <WheelsPanel
@@ -2022,7 +2027,7 @@
           :key="`wheels-${itemId}-${item.archived}-${item.soldDate}`"
           class="mt-6 scroll-mt-24"
           :item-id="itemId"
-          :can-register="garageNavigation.enabled.value && (cablePage || asked.has('wheels'))"
+          :can-register="trackable && (cablePage || asked.has('wheels'))"
           @changed="meterChanged"
         />
       </TabsContent>

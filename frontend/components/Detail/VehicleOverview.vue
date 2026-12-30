@@ -1,13 +1,15 @@
 <script setup lang="ts">
-  import type { ItemDetailContext, VehicleIdentifiers } from "~/lib/api/types/data-contracts";
+  import type { ItemDetailContext, VehicleActivity, VehicleIdentifiers } from "~/lib/api/types/data-contracts";
   import { GarageLifecycle } from "~/lib/api/types/data-contracts";
   import { Button } from "~/components/ui/button";
   import { useI18n } from "vue-i18n";
   import { usageDecimal } from "~/lib/garage-usage";
-  import { vehicleKindName } from "~/lib/garage";
+  import { drivetrainName, vehicleKindName } from "~/lib/garage";
+  import DotList from "~/components/App/DotList.vue";
 
   const props = defineProps<{ context: ItemDetailContext; active: boolean }>();
   const { t, te, locale } = useI18n();
+  const { dueText } = useServiceDue();
   const { readOnly } = useGarageContext();
   const detail = computed(() => props.context.garage);
   const kind = computed(() => vehicleKindName([], detail.value.kind, t, te));
@@ -48,6 +50,15 @@
     }
     identifiers.value = response.data.profile.identifiers;
   }
+  function workParts(work: ItemDetailContext["nextWork"][number]) {
+    return [work.name, t("garage.schedules.state." + work.state), dueText(work)];
+  }
+  function activityDate(event: VehicleActivity) {
+    const known = fmtKnownDate(event);
+    if (known) return known;
+    const date = fmtActivityDate(event, detail.value.timeZone);
+    return isRecordedDate(event) ? t("detail_tabs.recorded") + " " + date : date;
+  }
   const profileFields = ["market", "generation", "trim", "powertrain", "drivetrain", "paintCode"] as const;
   const capabilityFields = [
     "identifierFormat",
@@ -62,7 +73,7 @@
 <template>
   <section v-if="detail.profile" class="mb-4 space-y-4 rounded-lg border bg-card p-4 sm:p-5">
     <h2 class="text-lg font-semibold">
-      {{ [detail.modelYear, detail.manufacturer, detail.model, kind].filter(Boolean).join(" · ") }}
+      <DotList :parts="[detail.modelYear?.toString(), detail.manufacturer, detail.model, kind]" />
     </h2>
     <div class="grid gap-3 lg:grid-cols-3">
       <button
@@ -77,10 +88,13 @@
             >{{ usageDecimal(context.latest.rawValue, locale) }}
             {{ t("garage.usage.units." + context.latest.unit) }}</strong
           >
-          <span class="text-sm"
-            >{{ fmtDate(context.latest.at.date) }} ·
-            {{ t("garage.usage.sources." + context.latest.source, context.latest.source) }}</span
-          >
+          <DotList
+            class="text-sm"
+            :parts="[
+              fmtDate(context.latest.at.date),
+              t('garage.usage.sources.' + context.latest.source, context.latest.source),
+            ]"
+          />
           <span v-if="context.readingStale" class="text-sm">{{ t("garage.usage.stale") }}</span>
         </template>
         <span v-else>{{ t("detail_tabs.no_reading") }}</span>
@@ -93,21 +107,17 @@
         <span class="text-sm text-muted-foreground">{{ t("detail_tabs.next_service") }}</span>
         <span v-if="context.workUnavailable">{{ t("garage.load_error") }}</span>
         <template v-else-if="detail.enabled && detail.lifecycle === GarageLifecycle.Active">
-          <span v-for="(work, index) in context.nextWork" :key="work.ruleId + index" class="break-words">
-            <strong>{{ work.name }}</strong> · {{ t("garage.schedules.state." + work.state) }}
-            <span v-if="work.due"> · {{ fmtDate(work.due) }}</span>
-            <span v-if="work.remaining">
-              ·
-              {{ t("detail_tabs.remaining", { amount: usageDecimal(work.remaining, locale), unit: work.unit }) }}</span
-            >
-          </span>
+          <DotList v-for="(work, index) in context.nextWork" :key="work.ruleId + index" :parts="workParts(work)">
+            <template #default="{ part, index: place }">
+              <strong v-if="!place">{{ part }}</strong>
+              <template v-else>{{ part }}</template>
+            </template>
+          </DotList>
           <span v-if="context.workLimited">{{ t("detail_tabs.limited") }}</span>
           <span v-else-if="!context.nextWork.length && context.workDeferred">{{ t("detail_tabs.deferred") }}</span>
           <span v-else-if="!context.nextWork.length">{{ t("detail_tabs.no_schedule") }}</span>
         </template>
-        <span v-if="detail.pendingMaintenance">{{
-          t("ownership.pending_maintenance", { count: detail.pendingMaintenance })
-        }}</span>
+        <span v-if="detail.pendingMaintenance">{{ t("ownership.tasks_open", detail.pendingMaintenance) }}</span>
       </button>
       <button
         type="button"
@@ -121,7 +131,9 @@
     <dl class="grid grid-cols-2 gap-2 text-sm">
       <template v-for="field in profileFields" :key="field">
         <dt v-if="detail.profile[field]" class="font-medium">{{ $t(`garage.fields.${field}`) }}</dt>
-        <dd v-if="detail.profile[field]" class="break-words">{{ detail.profile[field] }}</dd>
+        <dd v-if="detail.profile[field]" class="break-words">
+          {{ field === "drivetrain" ? drivetrainName(detail.profile[field]) : detail.profile[field] }}
+        </dd>
       </template>
     </dl>
     <details class="rounded-md border p-3">
@@ -141,7 +153,7 @@
     </details>
     <p v-if="!detail.profile.editable" class="text-sm text-muted-foreground">{{ $t("garage.future_kind") }}</p>
     <p v-if="detail.lifecycle !== GarageLifecycle.Active" class="text-sm text-muted-foreground">
-      {{ $t("garage.retired_pending", { count: detail.pendingMaintenance }) }}
+      {{ $t("garage.tracking_paused", detail.pendingMaintenance) }}
       <NuxtLink :to="`${itemRoute}/maintenance`" class="underline">{{ $t("garage.review_work") }}</NuxtLink>
     </p>
     <Button variant="outline" :disabled="privateLoading" @click="identifiers ? (identifiers = undefined) : reveal()">
@@ -163,14 +175,11 @@
     >
       <span class="font-medium">{{ t("garage.activity") }}</span>
       <span v-if="context.activityUnavailable">{{ t("garage.load_error") }}</span>
-      <span v-for="event in detail.activity.slice(0, 1)" :key="event.at.toString()">
-        {{ event.name || t("garage.events." + event.kind) }} ·
-        <template v-if="fmtKnownDate(event)">{{ fmtKnownDate(event) }}</template>
-        <template v-else>
-          <template v-if="isRecordedDate(event)">{{ t("detail_tabs.recorded") }}</template>
-          {{ fmtActivityDate(event, detail.timeZone) }}
-        </template>
-      </span>
+      <DotList
+        v-for="event in detail.activity.slice(0, 1)"
+        :key="event.at.toString()"
+        :parts="[event.name || t('garage.events.' + event.kind), activityDate(event)]"
+      />
     </button>
     <p v-if="privateError" role="alert">{{ $t("garage.load_error") }}</p>
   </section>

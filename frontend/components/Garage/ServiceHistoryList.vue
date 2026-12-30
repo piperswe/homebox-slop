@@ -143,7 +143,7 @@
             class="h-auto whitespace-normal p-0 text-left"
             :disabled="!ready"
             @click="emit('source', record.visit.id, $event)"
-            >{{ t("service_log.reconciled_from") }}</Button
+            >{{ t("service_log.made_visit_from") }}</Button
           >
         </div>
         <div class="flex flex-wrap gap-2">
@@ -177,7 +177,7 @@
             variant="outline"
             :disabled="!ready"
             @click="emit('reconcile', record.id)"
-            >{{ t("service_log.reconcile") }}</Button
+            >{{ t("service_log.make_visit") }}</Button
           >
         </div>
       </div>

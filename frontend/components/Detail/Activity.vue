@@ -1,7 +1,9 @@
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { itemPath, type ItemTab } from "~/lib/item-detail";
   import type { DetailEvent } from "~/lib/api/types/data-contracts";
+  import { usageDecimal } from "~/lib/garage-usage";
   const props = defineProps<{
     itemId: string;
     timeZone: string;
@@ -12,6 +14,7 @@
   const { tenant, session, readOnly } = useGarageContext();
   const { items } = useUserApi();
   const route = useRoute();
+  const { t, locale } = useI18n();
   const events = shallowRef<DetailEvent[]>([]);
   const cursor = ref("");
   const busy = ref(false);
@@ -86,6 +89,19 @@
     enabled: "overview",
     profile_updated: "overview",
   };
+  /** How much was measured or bought, and for how much. */
+  function amount({ kind, stream, quantity, unit, expense }: DetailEvent) {
+    if (!quantity || !unit) return "";
+    const units = kind === "energy" ? "garage.energy.units" : "garage.usage.units";
+    return [
+      stream && t(`garage.energy.${stream}`),
+      `${usageDecimal(quantity, locale.value)} ${t(`${units}.${unit}`, unit)}`,
+      kind === "energy" &&
+        (expense?.amount == null ? t("garage.energy.unknown_price") : fmtMoney(expense.amount, expense.currency)),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   function link(event: DetailEvent) {
     const tab = tabs[event.kind];
     if (!tab) return;
@@ -119,6 +135,7 @@
               : $t("garage.events." + event.kind)
           }}</span>
           <p v-if="event.name">{{ event.name }}</p>
+          <p v-if="amount(event)">{{ amount(event) }}</p>
           <p v-if="event.dateFrom && event.precision !== 'instant'" class="text-sm">
             {{ fmtKnownDate(event) }}
           </p>

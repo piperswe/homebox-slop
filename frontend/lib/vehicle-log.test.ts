@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { EnergyEventView, ReadingView } from "./api/types/data-contracts";
-import { vehicleLog } from "./vehicle-log";
+import { ownTime, vehicleLog } from "./vehicle-log";
 
 const day = "2026-12-26";
 const reading = (id: string, order: number) =>
@@ -45,4 +45,14 @@ it("A04 holds the overlapping day until both streams finish it", () => {
   expect(vehicleLog([early], [newer, fuel], true, false).map(row => row.id)).toEqual(["energy-stop"]);
   expect(vehicleLog([early], [fuel], false, true)).toEqual([]);
   expect(vehicleLog([early], [fuel])).toHaveLength(2);
+});
+it("keeps the own time of a stop whose reading has another time or none", () => {
+  const [untimed] = vehicleLog([reading("r", 1)], [fuel]);
+  expect(ownTime(untimed!, fuel)).toBe(true);
+  const at = (date: string, time: string) => ({ ...reading("r", 1), at: { date, time, order: 1 } }) as ReadingView;
+  const [same] = vehicleLog([at(day, "09:00")], [fuel]);
+  expect(ownTime(same!, fuel)).toBe(false);
+  const [corrected] = vehicleLog([at("2026-12-27", "09:00")], [fuel]);
+  expect(corrected!.day).toBe("2026-12-27");
+  expect(ownTime(corrected!, fuel)).toBe(true);
 });

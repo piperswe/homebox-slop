@@ -3379,10 +3379,16 @@ export interface DetailEvent {
   at: string;
   dateFrom?: string | null;
   dateTo?: string | null;
+  /** Expense is missing its amount when the price is not known. */
+  expense?: EnergyExpenseView | null;
   kind: string;
   name?: string | null;
   precision: string;
+  quantity?: string | null;
   recordId: string;
+  /** Stream, Quantity and Unit describe a fuel stop, a charge session or a meter reading. */
+  stream?: string | null;
+  unit?: string | null;
   visitId?: string | null;
 }
 
@@ -3509,12 +3515,17 @@ export interface DetailResult {
 }
 
 export interface DetailWork {
+  /** The limits as the schedule has them, so that the page says the same about them. */
+  calendar?: GarageServiceCalendarProgress | null;
   due: string;
   name: string;
+  reasons?: string[] | null;
   remaining: string;
   ruleId: string;
   state: GarageScheduleState;
   unit: string;
+  usage?: GarageServiceUsageProgress | null;
+  window?: GarageServiceDateRange | null;
 }
 
 export interface DevicePort {
@@ -4453,6 +4464,11 @@ export interface GarageReminderStatus {
   lastFailureAt?: string | null;
   paused: boolean;
   restoreReview: boolean;
+  /**
+   * ServerPaused is true while the operator has stopped Garage for the whole
+   * server. No setting of the collection changes that.
+   */
+  serverPaused: boolean;
   uncertain: number;
 }
 
@@ -4904,6 +4920,11 @@ export interface IssuePage {
   issues: IssueSummary[];
   nextCursor?: string | null;
   openCount: number;
+  /**
+   * Version is another number after any issue of the item is added or changed. Issues
+   * can move to another page then, so pages of two versions do not make one list.
+   */
+  version: number;
 }
 
 export interface IssueRequest {
@@ -5021,6 +5042,11 @@ export interface ItemDetailContext {
   readingStale: boolean;
   readingUnavailable: boolean;
   records: DetailRecords;
+  /**
+   * SuppliedParts is true when services used this item as a supply. Garage then
+   * refuses to keep records of it as one single thing, so the page offers none.
+   */
+  suppliedParts: boolean;
   workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;

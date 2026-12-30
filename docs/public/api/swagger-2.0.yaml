@@ -6147,6 +6147,12 @@ definitions:
         type: string
         x-nullable: true
         x-omitempty: true
+      expense:
+        allOf:
+        - $ref: '#/definitions/repo.EnergyExpenseView'
+        description: Expense is missing its amount when the price is not known.
+        x-nullable: true
+        x-omitempty: true
       kind:
         type: string
       name:
@@ -6155,8 +6161,22 @@ definitions:
         x-omitempty: true
       precision:
         type: string
+      quantity:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       recordId:
         type: string
+      stream:
+        description: Stream, Quantity and Unit describe a fuel stop, a charge session
+          or a meter reading.
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      unit:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       visitId:
         type: string
         x-nullable: true
@@ -6399,10 +6419,23 @@ definitions:
     type: object
   repo.DetailWork:
     properties:
+      calendar:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceCalendarProgress'
+        description: The limits as the schedule has them, so that the page says the
+          same about them.
+        x-nullable: true
+        x-omitempty: true
       due:
         type: string
       name:
         type: string
+      reasons:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+        x-omitempty: true
       remaining:
         type: string
       ruleId:
@@ -6411,6 +6444,16 @@ definitions:
         $ref: '#/definitions/garage.ScheduleState'
       unit:
         type: string
+      usage:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceUsageProgress'
+        x-nullable: true
+        x-omitempty: true
+      window:
+        allOf:
+        - $ref: '#/definitions/garage.ServiceDateRange'
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.DevicePort:
     properties:
@@ -8248,6 +8291,11 @@ definitions:
         type: boolean
       restoreReview:
         type: boolean
+      serverPaused:
+        description: |-
+          ServerPaused is true while the operator has stopped Garage for the whole
+          server. No setting of the collection changes that.
+        type: boolean
       uncertain:
         type: integer
     type: object
@@ -9239,6 +9287,11 @@ definitions:
         x-omitempty: true
       openCount:
         type: integer
+      version:
+        description: |-
+          Version is another number after any issue of the item is added or changed. Issues
+          can move to another page then, so pages of two versions do not make one list.
+        type: integer
     type: object
   repo.IssueRequest:
     properties:
@@ -9501,6 +9554,11 @@ definitions:
         type: boolean
       records:
         $ref: '#/definitions/repo.DetailRecords'
+      suppliedParts:
+        description: |-
+          SuppliedParts is true when services used this item as a supply. Garage then
+          refuses to keep records of it as one single thing, so the page offers none.
+        type: boolean
       workDeferred:
         type: boolean
       workLimited:

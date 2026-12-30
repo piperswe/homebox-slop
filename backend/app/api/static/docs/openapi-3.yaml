@@ -16445,6 +16445,12 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+        expense:
+          description: Expense is missing its amount when the price is not known.
+          allOf:
+            - $ref: "#/components/schemas/repo.EnergyExpenseView"
+          x-omitempty: true
+          nullable: true
         kind:
           type: string
         name:
@@ -16453,8 +16459,22 @@ components:
           nullable: true
         precision:
           type: string
+        quantity:
+          type: string
+          x-omitempty: true
+          nullable: true
         recordId:
           type: string
+        stream:
+          description: Stream, Quantity and Unit describe a fuel stop, a charge session or
+            a meter reading.
+          type: string
+          x-omitempty: true
+          nullable: true
+        unit:
+          type: string
+          x-omitempty: true
+          nullable: true
         visitId:
           type: string
           x-omitempty: true
@@ -16707,10 +16727,23 @@ components:
     repo.DetailWork:
       type: object
       properties:
+        calendar:
+          description: The limits as the schedule has them, so that the page says the same
+            about them.
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceCalendarProgress"
+          x-omitempty: true
+          nullable: true
         due:
           type: string
         name:
           type: string
+        reasons:
+          type: array
+          items:
+            type: string
+          x-omitempty: true
+          nullable: true
         remaining:
           type: string
         ruleId:
@@ -16719,6 +16752,16 @@ components:
           $ref: "#/components/schemas/garage.ScheduleState"
         unit:
           type: string
+        usage:
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceUsageProgress"
+          x-omitempty: true
+          nullable: true
+        window:
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceDateRange"
+          x-omitempty: true
+          nullable: true
     repo.DevicePort:
       type: object
       properties:
@@ -18581,6 +18624,13 @@ components:
           type: boolean
         restoreReview:
           type: boolean
+        serverPaused:
+          description: >-
+            ServerPaused is true while the operator has stopped Garage for the
+            whole
+
+            server. No setting of the collection changes that.
+          type: boolean
         uncertain:
           type: integer
     repo.GarageRenewalUpdate:
@@ -19572,6 +19622,13 @@ components:
           nullable: true
         openCount:
           type: integer
+        version:
+          description: >-
+            Version is another number after any issue of the item is added or
+            changed. Issues
+
+            can move to another page then, so pages of two versions do not make one list.
+          type: integer
     repo.IssueRequest:
       type: object
       required:
@@ -19833,6 +19890,13 @@ components:
           type: boolean
         records:
           $ref: "#/components/schemas/repo.DetailRecords"
+        suppliedParts:
+          description: >-
+            SuppliedParts is true when services used this item as a supply.
+            Garage then
+
+            refuses to keep records of it as one single thing, so the page offers none.
+          type: boolean
         workDeferred:
           type: boolean
         workLimited:

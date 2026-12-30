@@ -4,6 +4,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { isConnectorGrantActive as isActive, sameActiveConnectorIssuance } from "~/lib/garage-connector-state";
+  import { issueChoices, readIssuePages } from "~/lib/garage-refresh-pages";
   import {
     GarageConnectorSource,
     type ConnectorGrantView,
@@ -289,23 +290,24 @@
     await loadIssues();
   }
 
-  async function loadIssues(cursor?: string | null) {
+  async function loadIssues(depth?: number) {
     if (!tenant.value || !session.value || readOnly.value || !review.value || busy.value) return;
     const groupId = tenant.value;
     const signal = scope.signal;
     beginAction();
-    const result = await garageRequest(api.garage.issues(groupId, props.itemId, { cursor }, signal), signal).catch(
-      () => undefined
-    );
-    if (failedAction(result, signal) || !result) return;
+    const page = await readIssuePages(async (cursor, limit) => {
+      const result = await garageRequest(
+        api.garage.issues(groupId, props.itemId, { cursor, limit }, signal),
+        signal
+      ).catch(() => undefined);
+      if (failedAction(result, signal) || !result) return;
+      if (result.data.groupId === groupId) return result.data;
+      busy.value = false;
+      error.value = true;
+    }, depth);
+    if (!page || signal.aborted) return;
     busy.value = false;
-    error.value = result.data.groupId !== groupId;
-    if (result.data.groupId === groupId) {
-      issues.value = {
-        ...result.data,
-        issues: [...(cursor ? (issues.value?.issues ?? []) : []), ...result.data.issues],
-      };
-    }
+    issues.value = { ...page, issues: issueChoices(issues.value?.issues ?? [], page, review.value?.issueId) };
   }
 
   function resetApproval() {
@@ -493,7 +495,7 @@
               variant="outline"
               type="button"
               :disabled="busy"
-              @click="loadIssues(issues.nextCursor)"
+              @click="loadIssues(issues.issues.length + 1)"
               >{{ t("garage.connectors.more_issues") }}</Button
             >
             <label v-if="review.issueId" class="flex items-start gap-2 text-sm">

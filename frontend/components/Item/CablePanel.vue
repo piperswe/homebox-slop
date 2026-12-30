@@ -263,7 +263,7 @@
     v-if="panelVisible"
     data-cable
     class="mt-6 space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
-    :aria-label="$t('cables.ui.profile')"
+    :aria-label="$t(portsOnly ? 'cables.ui.ports' : 'cables.ui.profile')"
   >
     <h2
       v-if="!portsOnly"

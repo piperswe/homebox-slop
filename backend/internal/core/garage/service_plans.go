@@ -131,6 +131,12 @@ func UpcomingService(current []ServicePlanProgress) []ServiceUpcomingGroup {
 	}
 	for index := range groups {
 		group := &groups[index]
+		slices.SortStableFunc(group.Reasons, func(a, b ServicePlanProgress) int {
+			if order := cmp.Compare(urgency(b.State), urgency(a.State)); order != 0 {
+				return order
+			}
+			return compareDue(a.confirmedDue(), b.confirmedDue())
+		})
 		if group.State != "" {
 			continue
 		}
@@ -151,18 +157,28 @@ func UpcomingService(current []ServicePlanProgress) []ServiceUpcomingGroup {
 		if order := cmp.Compare(urgency(b.State), urgency(a.State)); order != 0 {
 			return order
 		}
-		if a.EarliestDue == "" {
-			if b.EarliestDue == "" {
-				return 0
-			}
-			return 1
-		}
-		if b.EarliestDue == "" {
-			return -1
-		}
-		return cmp.Compare(a.EarliestDue, b.EarliestDue)
+		return compareDue(a.EarliestDue, b.EarliestDue)
 	})
 	return groups
+}
+
+// compareDue puts the earliest date first and what has no date last.
+func compareDue(a, b string) int {
+	if (a == "") != (b == "") {
+		return cmp.Compare(b, a)
+	}
+	return cmp.Compare(a, b)
+}
+
+// confirmedDue is the calendar deadline of a service, or empty if it has none.
+func (p ServicePlanProgress) confirmedDue() string {
+	if p.Window != nil {
+		return p.Window.Latest
+	}
+	if p.Calendar != nil && p.Calendar.Due != nil && p.Calendar.Due.exact() {
+		return p.Calendar.Due.Earliest
+	}
+	return ""
 }
 
 func (g *ServiceUpcomingGroup) addActiveReason(reason ServicePlanProgress) {
@@ -170,13 +186,7 @@ func (g *ServiceUpcomingGroup) addActiveReason(reason ServicePlanProgress) {
 		g.State = reason.State
 	}
 	g.Actionable = g.Actionable || reason.ApplicabilityReview || urgency(reason.State) >= urgency(ScheduleDueSoon)
-	var due string
-	if reason.Window != nil {
-		due = reason.Window.Latest
-	} else if reason.Calendar != nil && reason.Calendar.Due != nil && reason.Calendar.Due.exact() {
-		due = reason.Calendar.Due.Earliest
-	}
-	if due != "" && (g.EarliestDue == "" || due < g.EarliestDue) {
+	if due := reason.confirmedDue(); due != "" && (g.EarliestDue == "" || due < g.EarliestDue) {
 		g.EarliestDue = due
 	}
 }

@@ -3,7 +3,9 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -64,7 +66,7 @@ func seedFailedIssueInspection(t *testing.T, f garageFixture, sc Context, item u
 		Answers: []garage.InspectionAnswer{{Outcome: "fail", Value: "1.250"}, {Outcome: "pass"}},
 	}, usageTestNow)
 	require.NoError(t, err)
-	pending, err := g.Issues(sc, item, uuid.Nil, 10, true)
+	pending, err := g.Issues(sc, item, "", 10, true)
 	require.NoError(t, err)
 	require.Zero(t, pending.OpenCount)
 	index := 0
@@ -103,7 +105,7 @@ func verifyRepeatedRepair(t *testing.T, f garageFixture, sc Context, item, issue
 	moved, err := g.SaveIssueFollowup(sc, item, issue, followup.ID, followupInput, usageTestNow)
 	require.NoError(t, err)
 	require.Equal(t, followup.ID, moved.ID)
-	before, err := g.Issues(sc, item, uuid.Nil, 10, true)
+	before, err := g.Issues(sc, item, "", 10, true)
 	require.NoError(t, err)
 	require.Equal(t, 2, before.OpenCount)
 
@@ -215,7 +217,7 @@ func verifyRetiredIssueHistory(t *testing.T, f garageFixture, sc Context, item, 
 			require.False(t, detail.CanEnable)
 			require.Nil(t, detail.Profile)
 			require.True(t, detail.HasIssueHistory)
-			issues, err := g.Issues(sc, item, uuid.Nil, 10, false)
+			issues, err := g.Issues(sc, item, "", 10, false)
 			require.NoError(t, err)
 			require.Len(t, issues.Issues, 2)
 			verifyPagedIssueTimeline(t, g, sc, item, issue)
@@ -372,7 +374,7 @@ func verifyIssueArchive(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	g := f.svc.Garage
 	_, err = g.IssueHistory(foreign, item.ID, issue, nil, uuid.Nil, 10)
 	require.True(t, ent.IsNotFound(err))
-	list, err := g.Issues(foreign, restored.ID, uuid.Nil, 10, true)
+	list, err := g.Issues(foreign, restored.ID, "", 10, true)
 	require.NoError(t, err)
 	require.Len(t, list.Issues, 2)
 	for _, row := range list.Issues {
@@ -620,6 +622,94 @@ func TestGarageIssueFollowupAndEventCalendars(t *testing.T) {
 			require.Equal(t, followup.ID, observed[1].IssueFollowupID)
 			clock.sweep(utcMidnight.Add(time.Minute), true)
 			require.Len(t, observed, 2)
+		})
+	}
+}
+
+func TestGarageIssuesListTheMostSevereFirst(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 20261231000008)
+			sc, entity := usageFixture(t, f)
+			g, item := f.svc.Garage, entity.ID
+			made := map[string]uuid.UUID{}
+			for i, title := range []string{"low", "critical", "moderate", "high", "low again", "high again", "critical, fixed"} {
+				severity, _, _ := strings.Cut(title, " ")
+				issue, err := g.SaveIssue(sc, item, uuid.Nil, repo.IssueEdit{IssueRequest: repo.IssueRequest{RequestKey: fmt.Sprint("issue-", i)},
+					Title: title, Severity: strings.TrimSuffix(severity, ",")}, usageTestNow)
+				require.NoError(t, err)
+				made[title] = issue.ID
+			}
+			resolve := func(title string, revision int) {
+				t.Helper()
+				_, err := g.TransitionIssue(sc, item, made[title], repo.IssueTransitionInput{
+					IssueRequest: repo.IssueRequest{RequestKey: "resolve-" + title}, ExpectedRevision: revision, State: garage.IssueResolved, Notes: "Fixed"}, usageTestNow)
+				require.NoError(t, err)
+			}
+			// Each change gives another version, so that a reader notices that pages do not fit.
+			version := func(open bool) int {
+				t.Helper()
+				page, err := g.Issues(sc, item, "", 1, open)
+				require.NoError(t, err)
+				return page.Version
+			}
+			before := version(true)
+			require.Equal(t, before, version(false))
+			resolve("critical, fixed", 1)
+			require.Greater(t, version(true), before)
+			severities := func(open bool, afterFirst func()) (out []string) {
+				t.Helper()
+				cursor := ""
+				for range 10 {
+					page, err := g.Issues(sc, item, cursor, 2, open)
+					require.NoError(t, err)
+					for _, issue := range page.Issues {
+						out = append(out, issue.Severity+"/"+string(issue.State))
+					}
+					if page.NextCursor == "" {
+						return out
+					}
+					if cursor == "" && afterFirst != nil {
+						afterFirst()
+					}
+					cursor = page.NextCursor
+				}
+				t.Fatal("the pages do not end")
+				return nil
+			}
+			open := []string{"critical/open", "high/open", "high/open", "moderate/open", "low/open", "low/open"}
+			require.Equal(t, open, severities(true, nil))
+			require.Equal(t, append(slices.Clone(open), "critical/resolved"), severities(false, nil))
+			// The issue that a page ends with changes before the next page is read. The
+			// next page starts at the same place, with all issues and with the open ones.
+			first := func(open bool) string {
+				t.Helper()
+				page, err := g.Issues(sc, item, "", 1, open)
+				require.NoError(t, err)
+				require.Equal(t, made["critical"], page.Issues[0].ID)
+				return page.NextCursor
+			}
+			rest := func(cursor string, open bool) (out []string) {
+				t.Helper()
+				page, err := g.Issues(sc, item, cursor, 10, open)
+				require.NoError(t, err)
+				for _, issue := range page.Issues {
+					out = append(out, issue.Severity+"/"+string(issue.State))
+				}
+				return out
+			}
+			all, unresolved := first(false), first(true)
+			_, err := g.SaveIssue(sc, item, made["critical"], repo.IssueEdit{IssueRequest: repo.IssueRequest{RequestKey: "milder"},
+				ExpectedRevision: 1, Title: "critical", Severity: "low"}, usageTestNow)
+			require.NoError(t, err)
+			require.Equal(t, append(slices.Clone(open[1:]), open[5]), rest(unresolved, true))
+			resolve("critical", 2)
+			require.Equal(t, open[1:], rest(unresolved, true))
+			require.Equal(t, append(slices.Clone(open[1:]), "critical/resolved", "low/resolved"), rest(all, false))
+			for _, cursor := range []string{"9-" + made["low"].String(), made["low"].String(), "x", "1-", "1-x"} {
+				_, err := g.Issues(sc, item, cursor, 10, true)
+				require.ErrorIs(t, err, garage.ErrIssueInput, cursor)
+			}
 		})
 	}
 }

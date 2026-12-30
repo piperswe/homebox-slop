@@ -18,7 +18,8 @@ func TestDetailWorkPriority(t *testing.T) {
 	future := progress("inspection", garage.ScheduleUpcoming)
 	future.Usage.ProjectedDueDate = "2026-12-28"
 	overdue := progress("brakes", garage.ScheduleOverdue)
-	overdue.Usage.LowerBound = true
+	overdue.Usage = &garage.ServiceUsageProgress{Threshold: "5000", Elapsed: "5500", Unit: "mi", LowerBound: true}
+	overdue.Reasons = []string{"usage_threshold_exceeded"}
 	groups := garage.UpcomingService([]garage.ServicePlanProgress{overdue, future})
 	require.Len(t, groups, 2)
 	groups[0].Reasons[0].Decision = &garage.ServiceOccurrenceDecision{Kind: garage.ServiceSnooze}
@@ -34,8 +35,11 @@ func TestDetailWorkPriority(t *testing.T) {
 	result.SetUpcoming(ServiceScheduleSnapshot{Upcoming: garage.UpcomingService(rows)})
 	require.Len(t, result.NextWork, 2)
 	require.Equal(t, "brakes", result.NextWork[0].Name)
+	require.Equal(t, overdue.Usage, result.NextWork[0].Usage)
+	require.Equal(t, overdue.Reasons, result.NextWork[0].Reasons)
 	require.Empty(t, result.NextWork[0].Remaining)
 	require.Equal(t, "180", result.NextWork[1].Remaining)
+	require.Equal(t, "180", result.NextWork[1].Usage.Remaining)
 	require.False(t, result.WorkLimited)
 	rows = append(rows, progress("oil", garage.ScheduleOverdue), progress("belts", garage.ScheduleOverdue))
 	result = ItemDetailContext{}

@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
 	entsql "entgo.io/ent/dialect/sql"
 
@@ -33,10 +35,13 @@ type IssueSummary struct {
 }
 
 type IssuePage struct {
-	GroupID    uuid.UUID      `json:"groupId"`
-	OpenCount  int            `json:"openCount"`
+	GroupID   uuid.UUID `json:"groupId"`
+	OpenCount int       `json:"openCount"`
+	// Version is another number after any issue of the item is added or changed. Issues
+	// can move to another page then, so pages of two versions do not make one list.
+	Version    int            `json:"version"`
 	Issues     []IssueSummary `json:"issues"`
-	NextCursor *uuid.UUID     `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
+	NextCursor string         `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type IssueTimelineCursor struct {
@@ -103,7 +108,51 @@ func summarizeIssue(row *ent.GarageIssue) IssueSummary {
 		Severity: row.Severity, FirstDate: row.FirstDate, Revision: row.Revision}
 }
 
-func (r *GarageRepository) Issues(ctx context.Context, gid, itemID, cursor uuid.UUID, limit int, open bool) (IssuePage, error) {
+// issueRank sorts issues by what needs attention first. An issue that is resolved
+// comes after all others, however severe it was.
+func issueRank(state garage.IssueState, severity string) int {
+	rank := 3
+	switch severity {
+	case "critical":
+		rank = 0
+	case "high":
+		rank = 1
+	case "moderate":
+		rank = 2
+	}
+	if state == garage.IssueResolved {
+		rank += 4
+	}
+	return rank
+}
+
+// An issue cursor holds the rank that the last issue of the page had, because the
+// issue can be resolved or get another severity before the next page is read.
+func issueCursor(rank int, id uuid.UUID) string {
+	return fmt.Sprintf("%d-%s", rank, id)
+}
+
+func parseIssueCursor(cursor string) (int, uuid.UUID, error) {
+	head, tail, _ := strings.Cut(cursor, "-")
+	rank, err := strconv.Atoi(head)
+	if err != nil || rank < 0 || rank > 7 {
+		return 0, uuid.Nil, fmt.Errorf("%w: invalid cursor", garage.ErrIssueInput)
+	}
+	id, err := uuid.Parse(tail)
+	if err != nil {
+		return 0, uuid.Nil, fmt.Errorf("%w: invalid cursor", garage.ErrIssueInput)
+	}
+	return rank, id, nil
+}
+
+func issueRankColumn(s *entsql.Selector) string {
+	return fmt.Sprintf(`(CASE %s WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'moderate' THEN 2 ELSE 3 END + CASE %s WHEN '%s' THEN 4 ELSE 0 END)`,
+		s.C(garageissue.FieldSeverity), s.C(garageissue.FieldState), garage.IssueResolved)
+}
+
+// Issues lists a page of an item's issues, the most severe first and what is resolved
+// last. The cursor is the NextCursor of the page before, or empty.
+func (r *GarageRepository) Issues(ctx context.Context, gid, itemID uuid.UUID, cursor string, limit int, open bool) (IssuePage, error) {
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
 		return IssuePage{}, err
@@ -113,6 +162,12 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID, cursor uuid.
 		return IssuePage{}, err
 	}
 	query := issuesForItem(tx.Client(), gid, itemID)
+	version, err := query.Clone().Aggregate(func(s *entsql.Selector) string {
+		return "COALESCE(SUM(" + s.C(garageissue.FieldRevision) + "), 0)"
+	}).Int(ctx)
+	if err != nil {
+		return IssuePage{}, err
+	}
 	count, err := query.Clone().Where(garageissue.StateNEQ(string(garage.IssueResolved))).Count(ctx)
 	if err != nil {
 		return IssuePage{}, err
@@ -120,16 +175,31 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID, cursor uuid.
 	if open {
 		query.Where(garageissue.StateNEQ(string(garage.IssueResolved)))
 	}
-	if cursor != uuid.Nil {
-		query.Where(garageissue.IDGT(cursor))
+	if cursor != "" {
+		rank, last, err := parseIssueCursor(cursor)
+		if err != nil {
+			return IssuePage{}, err
+		}
+		query.Where(func(s *entsql.Selector) {
+			s.Where(entsql.P(func(b *entsql.Builder) {
+				column := issueRankColumn(s)
+				b.WriteString("(" + column + " > ").Arg(rank)
+				b.WriteString(" OR (" + column + " = ").Arg(rank)
+				b.WriteString(" AND " + s.C(garageissue.FieldID) + " > ").Arg(last)
+				b.WriteString("))")
+			}))
+		})
 	}
-	rows, err := query.Order(ent.Asc(garageissue.FieldID)).Limit(limit + 1).All(ctx)
+	rows, err := query.Order(func(s *entsql.Selector) {
+		s.OrderExpr(entsql.Expr(issueRankColumn(s) + ", " + s.C(garageissue.FieldID)))
+	}).Limit(limit + 1).All(ctx)
 	if err != nil {
 		return IssuePage{}, err
 	}
-	page := IssuePage{GroupID: gid, OpenCount: count, Issues: []IssueSummary{}}
+	page := IssuePage{GroupID: gid, OpenCount: count, Version: version, Issues: []IssueSummary{}}
 	if len(rows) > limit {
-		page.NextCursor = &rows[limit-1].ID
+		last := rows[limit-1]
+		page.NextCursor = issueCursor(issueRank(garage.IssueState(last.State), last.Severity), last.ID)
 		rows = rows[:limit]
 	}
 	ids := make([]uuid.UUID, 0, len(rows))

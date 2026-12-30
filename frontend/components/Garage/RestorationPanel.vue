@@ -19,6 +19,7 @@
   } from "~/lib/api/types/data-contracts";
   import { decimalAmount, minorUnits } from "~/lib/garage-service";
   import { utf8Length } from "~/lib/utils";
+  import { issueChoices, readIssuePages } from "~/lib/garage-refresh-pages";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; currency: string }>();
   const { t, locale } = useI18n();
@@ -181,11 +182,14 @@
     visitCursor.value = page.nextVisit ?? undefined;
   }
 
-  async function loadIssues(cursor?: string) {
+  async function loadIssues(depth?: number) {
     const requestKey = task.value?.requestKey;
-    const page = await choices.run(signal => api.garage.issues(group, item, cursor ? { cursor } : {}, signal));
+    const page = await readIssuePages(async (cursor, limit) => {
+      if (requestKey !== task.value?.requestKey) return;
+      return choices.run(signal => api.garage.issues(group, item, { cursor, limit }, signal));
+    }, depth);
     if (!page || requestKey !== task.value?.requestKey) return;
-    issues.value = [...(cursor ? issues.value : []), ...page.issues];
+    issues.value = issueChoices(issues.value, page, task.value?.issueId ?? undefined);
     issueCursor.value = page.nextCursor ?? undefined;
   }
 
@@ -598,7 +602,7 @@
               variant="outline"
               size="sm"
               :disabled="busy"
-              @click="loadIssues(issueCursor)"
+              @click="loadIssues(issues.length + 1)"
               >{{ $t("garage.load_more") }}</Button
             >
           </div>

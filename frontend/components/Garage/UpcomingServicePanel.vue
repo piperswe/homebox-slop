@@ -10,6 +10,10 @@
   const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<ServiceUpcomingItem[]>([]);
   const reminders = shallowRef<GarageReminderStatus>();
+  // Only owners can change the setting that the notice leads to.
+  const role = useCollectionRole(() =>
+    reminders.value?.paused && !reminders.value.serverPaused ? tenant.value : undefined
+  );
   const next = ref<string | null>();
   const enabled = ref(false);
   const busy = ref(false);
@@ -86,8 +90,17 @@
       "
       class="space-y-1 rounded-md bg-muted px-3 py-2 text-sm"
     >
-      <p v-if="reminders.restoreReview">{{ t("garage.reminders.review_after_restore") }}</p>
-      <p v-else-if="reminders.paused">{{ t("garage.reminders.paused") }}</p>
+      <p v-if="reminders.serverPaused">{{ t("garage.reminders.server_off") }}</p>
+      <p v-else-if="reminders.restoreReview || reminders.paused">
+        {{ t(reminders.restoreReview ? "garage.reminders.review_after_restore" : "garage.reminders.off") }}
+        <NuxtLink
+          v-if="role === 'owner'"
+          to="/collection/settings#garage-reminders"
+          class="font-medium underline underline-offset-4"
+          >{{ t("garage.reminders.change") }}</NuxtLink
+        >
+        <template v-else>{{ t("garage.reminders.ask_owner") }}</template>
+      </p>
       <p v-if="reminders.lastEvaluatedAt">
         {{ t("garage.reminders.last_evaluation") }} · <DateTime :date="reminders.lastEvaluatedAt" format="human" />
       </p>
@@ -98,7 +111,10 @@
         {{ t("garage.reminders.uncertain", reminders.uncertain) }}
       </p>
     </div>
-    <p v-if="!items.length && !busy && !next && !error" class="text-sm text-muted-foreground">
+    <p
+      v-if="!items.length && !busy && !next && !error && !reminders?.serverPaused"
+      class="text-sm text-muted-foreground"
+    >
       {{ t("garage.schedules.no_upcoming") }}
     </p>
     <article v-for="item in items" :key="item.itemId" class="rounded border px-3 py-2">

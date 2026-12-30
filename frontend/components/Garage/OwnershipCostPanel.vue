@@ -47,6 +47,7 @@
   const year = ref<number | string>("");
   const category = ref<GarageCostCategory | "">("");
   const filters = shallowRef<Record<string, QueryValue>>({});
+  const filtered = computed(() => Object.values(filters.value).some(Boolean));
   const loading = ref(false);
   const failure = ref("");
   // What the latest request asked for, so a repeated one asks for the same.
@@ -254,6 +255,13 @@
     <template v-if="open">
       <p v-if="readOnly" role="status">{{ t("garage.offline") }}</p>
       <template v-else>
+        <div v-if="report" data-testid="cost-headline">
+          <p class="text-sm text-muted-foreground">
+            {{ t(filtered ? "ownership.spent_selected" : "ownership.spent_total") }}
+          </p>
+          <OwnershipAmounts :amounts="report.totals.amounts" class="text-3xl font-semibold" />
+          <p class="text-sm text-muted-foreground">{{ t("ownership.spent_note") }}</p>
+        </div>
         <form class="grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-5" @submit.prevent="filter">
           <label class="grid gap-1 text-sm"
             >{{ t("ownership.year")
@@ -278,7 +286,7 @@
               ]"
             />
           </label>
-          <Button type="submit" variant="outline" :disabled="loading">{{ t("ownership.apply") }}</Button>
+          <Button type="submit" variant="outline" class="h-10" :disabled="loading">{{ t("ownership.apply") }}</Button>
         </form>
         <p v-if="loading" role="status" class="text-sm">
           {{ t("ownership.loading") }}
@@ -290,30 +298,25 @@
           <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <dt class="text-sm text-muted-foreground">
-                {{ t("ownership.period_net") }}
-              </dt>
-              <dd class="font-semibold">
-                <OwnershipAmounts :amounts="report.totals.amounts" />
-              </dd>
-            </div>
-            <div>
-              <dt class="text-sm text-muted-foreground">
                 {{ t("ownership.maintenance_ytd") }}
               </dt>
-              <dd class="font-semibold">
+              <dd>
                 <OwnershipAmounts :amounts="report.maintenanceYtd.amounts" />
               </dd>
             </div>
             <div v-if="report.projects.length">
               <dt class="text-sm text-muted-foreground">{{ t("ownership.projects.projected") }}</dt>
-              <dd class="font-semibold"><OwnershipAmounts :amounts="report.projected" /></dd>
+              <dd><OwnershipAmounts :amounts="report.projected" /></dd>
             </div>
             <div v-if="report.lifecycle">
               <dt class="text-sm text-muted-foreground">
                 {{ t(`ownership.${report.lifecycle.basis}_cost`) }}
               </dt>
-              <dd class="font-semibold">
+              <dd v-if="report.lifecycle.ownership.length">
                 <OwnershipAmounts :amounts="report.lifecycle.ownership" />
+              </dd>
+              <dd v-else class="text-sm">
+                {{ t(`ownership.${report.lifecycle.basis}_needs`) }}
               </dd>
             </div>
             <div v-if="itemId">
@@ -355,10 +358,10 @@
               <dt class="text-sm text-muted-foreground">{{ t("ownership.disposition.period_proceeds") }}</dt>
               <dd><OwnershipAmounts :amounts="report.dispositionProceeds.amounts" /></dd>
               <dd v-if="report.dispositionProceeds.missingAmounts" class="text-sm">
-                {{ t("ownership.disposition.missing_count", { count: report.dispositionProceeds.missingAmounts }) }}
+                {{ t("ownership.disposition.no_proceeds", report.dispositionProceeds.missingAmounts) }}
               </dd>
               <dd v-if="report.dispositionProceeds.excludedByDate" class="text-sm">
-                {{ t("ownership.disposition.date_gap", { count: report.dispositionProceeds.excludedByDate }) }}
+                {{ t("ownership.disposition.unsure_dates", report.dispositionProceeds.excludedByDate) }}
               </dd>
             </div>
             <div v-if="report.saleDate">
@@ -394,9 +397,9 @@
               <dd><OwnershipAmounts :amounts="report.measurement.rate" /></dd>
             </div>
           </dl>
-          <section v-if="report.portfolio?.vehicles" class="space-y-2 rounded-lg border p-3">
-            <h3 class="font-medium">{{ t("ownership.portfolio.title") }}</h3>
-            <dl class="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <details v-if="report.portfolio?.vehicles" class="rounded-lg border p-3">
+            <summary class="cursor-pointer font-medium">{{ t("ownership.portfolio.title") }}</summary>
+            <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt class="text-muted-foreground">{{ t("ownership.valuation") }}</dt>
                 <dd><OwnershipAmounts :amounts="report.portfolio.marketValue" /></dd>
@@ -416,19 +419,19 @@
               <div v-for="rate in report.portfolio.rates" :key="rate.unit">
                 <dt class="text-muted-foreground">{{ t("ownership.per_unit", { unit: rate.unit }) }}</dt>
                 <dd><OwnershipAmounts :amounts="rate.rates" /></dd>
-                <p class="text-muted-foreground">{{ t("ownership.portfolio.measured", { count: rate.vehicles }) }}</p>
+                <p class="text-muted-foreground">{{ t("ownership.portfolio.compared", rate.vehicles) }}</p>
               </div>
             </dl>
-            <p class="text-sm text-muted-foreground">
-              {{ t("ownership.portfolio.values", { valued: report.portfolio.valued }) }}
-              <template v-if="report.portfolio.staleValues">
-                {{ t("ownership.portfolio.stale", { count: report.portfolio.staleValues }) }}
-              </template>
-            </p>
-            <p v-if="report.portfolio.incomplete" class="text-sm text-muted-foreground">
-              {{ t("ownership.portfolio.incomplete", { count: report.portfolio.incomplete }) }}
-            </p>
-          </section>
+            <ul class="mt-3 space-y-1 text-sm text-muted-foreground">
+              <li v-if="report.portfolio.valued">{{ t("ownership.portfolio.valued", report.portfolio.valued) }}</li>
+              <li v-if="report.portfolio.staleValues">
+                {{ t("ownership.portfolio.stale_values", report.portfolio.staleValues) }}
+              </li>
+              <li v-if="report.portfolio.incomplete">
+                {{ t("ownership.portfolio.left_out", report.portfolio.incomplete) }}
+              </li>
+            </ul>
+          </details>
           <ul
             v-if="
               report.warnings.length ||
@@ -447,25 +450,13 @@
               {{ t("ownership.warnings.partial_lifecycle") }}
             </li>
             <li v-if="report.totals.missingAmounts">
-              {{
-                t("ownership.warnings.missing_amounts", {
-                  count: report.totals.missingAmounts,
-                })
-              }}
+              {{ t("ownership.warnings.unknown_amounts", report.totals.missingAmounts) }}
             </li>
             <li v-if="report.totals.dateGaps">
-              {{
-                t("ownership.warnings.date_gaps", {
-                  count: report.totals.dateGaps,
-                })
-              }}
+              {{ t("ownership.warnings.unsure_dates", report.totals.dateGaps) }}
             </li>
             <li v-if="report.totals.legacyOmissions">
-              {{
-                t("ownership.warnings.legacy_omissions", {
-                  count: report.totals.legacyOmissions,
-                })
-              }}
+              {{ t("ownership.warnings.foreign_visits", report.totals.legacyOmissions) }}
             </li>
             <li v-if="report.valuationStale">
               {{ t("ownership.warnings.stale_valuation") }}

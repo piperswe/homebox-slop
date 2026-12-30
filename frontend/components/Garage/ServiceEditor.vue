@@ -522,8 +522,14 @@
             />
           </label>
           <label v-if="precision !== 'unknown'" class="grid gap-1"
-            >{{ t("service_log.reported_date")
-            }}<input v-model="historicalDate" class="form-field" :type="dateType" required
+            >{{
+              t("service_log.reported_date")
+            }}<!-- A new input for each type: the old one would drop a date that its type cannot hold. --><input
+              :key="dateType"
+              v-model="historicalDate"
+              class="form-field"
+              :type="dateType"
+              required
           /></label>
           <label v-if="precision === 'range'" class="grid gap-1"
             >{{ t("service_log.end_date") }}<input v-model="historicalEnd" class="form-field" type="date" required

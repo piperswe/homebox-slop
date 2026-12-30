@@ -43,22 +43,30 @@ func usagePathID(r *http.Request, name string) (uuid.UUID, error) {
 	return id, nil
 }
 
+func usageLimit(r *http.Request) (int, error) {
+	raw := r.URL.Query().Get("limit")
+	if raw == "" {
+		return 0, nil
+	}
+	limit, err := strconv.Atoi(raw)
+	if err != nil || limit < 1 || limit > 100 {
+		return 0, fmt.Errorf("%w: page size must be between 1 and 100", garage.ErrUsageInput)
+	}
+	return limit, nil
+}
+
 func usagePagination(r *http.Request) (uuid.UUID, int, error) {
 	var cursor uuid.UUID
-	var limit int
 	var err error
-	params := r.URL.Query()
-	if raw := params.Get("cursor"); raw != "" {
+	if raw := r.URL.Query().Get("cursor"); raw != "" {
 		cursor, err = uuid.Parse(raw)
 		if err != nil || cursor == uuid.Nil {
 			return uuid.Nil, 0, fmt.Errorf("%w: invalid cursor", garage.ErrUsageInput)
 		}
 	}
-	if raw := params.Get("limit"); raw != "" {
-		limit, err = strconv.Atoi(raw)
-		if err != nil || limit < 1 || limit > 100 {
-			return uuid.Nil, 0, fmt.Errorf("%w: page size must be between 1 and 100", garage.ErrUsageInput)
-		}
+	limit, err := usageLimit(r)
+	if err != nil {
+		return uuid.Nil, 0, err
 	}
 	return cursor, limit, nil
 }

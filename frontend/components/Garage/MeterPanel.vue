@@ -14,8 +14,15 @@
     type UsagePage,
   } from "~/lib/api/types/data-contracts";
   import { usageDecimal, usageForecastDecimal } from "~/lib/garage-usage";
+  import { focusForm } from "~/lib/focus-form";
 
-  const props = defineProps<{ itemId: string; vehicleUnit?: string; showOffline?: boolean }>();
+  const props = defineProps<{
+    itemId: string;
+    vehicleUnit?: string;
+    showOffline?: boolean;
+    /** The readings are in a list elsewhere on the page. */
+    hideReadings?: boolean;
+  }>();
   const emit = defineEmits<{ changed: [itemId: string] }>();
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
@@ -26,6 +33,8 @@
   const meter = ref("");
   const editMeter = ref<"create" | "edit">();
   const recordReading = ref(false);
+  /** Another reading or meter would take the place of the one that is being written. */
+  const editing = computed(() => !!editMeter.value || recordReading.value);
   const reading = ref<ReadingView>();
   const auditId = ref<string>();
   const audit = ref<ReadingCorrectionPage>();
@@ -239,10 +248,14 @@
     void loadHistory();
   }
 
-  function writeReading(entry?: ReadingView) {
+  const readingForm = ref<InstanceType<typeof ReadingForm>>();
+  async function writeReading(entry?: ReadingView) {
     editMeter.value = undefined;
     reading.value = entry;
     recordReading.value = true;
+    // The reading can be far down a list, and the form is above it.
+    await nextTick();
+    focusForm(readingForm.value?.$el);
   }
 
   let deferredRefresh = false;
@@ -262,15 +275,15 @@
 
   watch([tenant, session, readOnly, () => props.itemId], refresh, { immediate: true, flush: "sync" });
   async function refreshSnapshots() {
-    if (editMeter.value || recordReading.value) {
+    if (editing.value) {
       deferredRefresh = true;
       return;
     }
     deferredRefresh = false;
     await loadList(undefined, meter.value || undefined, true);
   }
-  watch([editMeter, recordReading], () => {
-    if (deferredRefresh && !editMeter.value && !recordReading.value) void refreshSnapshots();
+  watch(editing, () => {
+    if (deferredRefresh && !editing.value) void refreshSnapshots();
   });
   onPageRefresh(async () => {
     await refreshSnapshots();
@@ -297,7 +310,15 @@
   function sourceLabel(source: string) {
     return t(`garage.usage.sources.${source}`, source);
   }
+  /** Readings of one day have an order. Alone on its day, a reading needs none. */
+  const readingsOn = computed(() => {
+    const days = new Map<string, number>();
+    for (const { at } of history.value?.readings ?? []) days.set(String(at.date), (days.get(String(at.date)) ?? 0) + 1);
+    return days;
+  });
   defineExpose({
+    correct: writeReading,
+    canCorrect: computed(() => !!list.value?.canWrite && !editing.value && !readOnly.value),
     panelVisible: show,
     refreshSnapshots,
     history,
@@ -311,14 +332,7 @@
   <section v-if="show" class="space-y-4 rounded-lg border bg-card p-4" :aria-labelledby="heading">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 :id="heading" class="text-lg font-semibold">{{ $t("garage.usage.title") }}</h2>
-      <Button
-        v-if="list?.canWrite && !editMeter"
-        variant="outline"
-        @click="
-          editMeter = 'create';
-          recordReading = false;
-        "
-      >
+      <Button v-if="list?.canWrite && !editing" variant="outline" @click="editMeter = 'create'">
         {{ $t("garage.usage.add_meter") }}
       </Button>
     </div>
@@ -342,6 +356,7 @@
           <span class="block text-sm font-medium">{{ $t("garage.usage.meter") }}</span>
           <FormSelect
             v-model="meter"
+            :disabled="editing"
             :options="[
               ...(!selection.some(entry => entry.id === meter) ? [{ value: meter, label: $t('global.loading') }] : []),
               ...selection.map(entry => ({ value: entry.id, label: entry.name })),
@@ -369,7 +384,7 @@
         <Button variant="outline" :disabled="historyLoading" @click="retryHistory">{{ $t("garage.retry") }}</Button>
       </div>
       <template v-if="history">
-        <div v-if="list.canWrite && !editMeter && !recordReading" class="flex flex-wrap gap-2">
+        <div v-if="list.canWrite && !editing" class="flex flex-wrap gap-2">
           <Button variant="outline" @click="writeReading()">
             {{
               $t(
@@ -381,6 +396,7 @@
         </div>
         <ReadingForm
           v-if="recordReading && list.canWrite"
+          ref="readingForm"
           :key="reading?.id ?? history.meter.id"
           :data="list"
           :history="history"
@@ -400,22 +416,27 @@
           </div>
           <div>
             <dt class="font-medium">
-              {{ $t(history.latest.lifetime ? "garage.usage.lifetime" : "garage.usage.known") }}
+              {{
+                $t(
+                  history.latest.lifetime ? "garage.usage.lifetime" : `garage.usage.tracked.${history.meter.dimension}`
+                )
+              }}
             </dt>
             <dd>{{ usageDecimal(history.latest.known, locale) }} {{ displayUnit }}</dd>
             <dd v-if="!history.latest.lifetime" class="text-sm text-muted-foreground">
               {{ $t("garage.usage.coverage_unknown") }}
             </dd>
-          </div>
-          <div v-if="history.lifecycle === GarageLifecycle.Active">
-            <dt class="font-medium">{{ $t("garage.usage.forecast") }}</dt>
-            <dd v-if="history.forecast">
-              {{ usageForecastDecimal(history.forecast.estimatedKnown, history.meter.displayUnit, locale) }}
-              {{ displayUnit }} ·
-              {{ fmtDate(history.forecast.asOf) }}
-            </dd>
-            <dd v-else>{{ $t("garage.usage.unknown") }}</dd>
-            <dd v-if="history.forecast" class="text-sm text-muted-foreground">
+            <dd
+              v-if="history.lifecycle === GarageLifecycle.Active && history.forecast"
+              class="text-sm text-muted-foreground"
+            >
+              {{
+                $t("garage.usage.estimate_today", {
+                  value: usageForecastDecimal(history.forecast.estimatedKnown, history.meter.displayUnit, locale),
+                  unit: displayUnit,
+                  date: fmtDate(history.forecast.asOf),
+                })
+              }}
               {{
                 $t(`garage.usage.basis.${history.forecast.basis}`, {
                   value: usageForecastDecimal(history.forecast.annualUse, history.meter.displayUnit, locale),
@@ -434,7 +455,7 @@
         >
           {{ $t("garage.usage.stale") }}
         </p>
-        <div v-if="history.readings.length" class="space-y-2">
+        <div v-if="history.readings.length && !hideReadings" class="space-y-2">
           <h3 class="font-semibold">{{ $t("garage.usage.history") }}</h3>
           <ol class="divide-y rounded-lg border">
             <li v-for="entry in history.readings" :key="entry.id" class="space-y-2 p-3">
@@ -448,14 +469,17 @@
                   </p>
                   <p class="text-sm text-muted-foreground">
                     {{ fmtDayTime(entry.at.date, entry.at.time) }}
-                    · {{ $t("garage.usage.sequence", { order: entry.at.order }) }} · {{ sourceLabel(entry.source) }}
+                    <span v-if="readingsOn.get(String(entry.at.date))! > 1">
+                      · {{ $t("garage.usage.sequence", { order: entry.at.order }) }}</span
+                    >
+                    · {{ sourceLabel(entry.source) }}
                     <span v-if="entry.transition">
                       · {{ $t(`garage.usage.transitions.${entry.transition.kind}`) }}</span
                     >
                   </p>
                   <p v-if="entry.tripStart" class="text-sm text-muted-foreground">
                     {{
-                      $t("garage.usage.trip_start", {
+                      $t("garage.usage.trip_began", {
                         date: fmtDayTime(entry.tripStart.date, entry.tripStart.time),
                         time: "", // Part of the date. The translations still have a place for it.
                         order: entry.tripStart.order,
@@ -464,7 +488,7 @@
                   </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <Button v-if="list.canWrite && !editMeter" variant="outline" size="sm" @click="writeReading(entry)">
+                  <Button v-if="list.canWrite && !editing" variant="outline" size="sm" @click="writeReading(entry)">
                     {{ $t("garage.usage.correct") }}
                   </Button>
                   <Button

@@ -74,6 +74,10 @@
           ? "year"
           : "unknown"
   );
+  const dateType = computed(() => {
+    if (reading.value || service.value !== "history" || ["day", "range"].includes(precision.value)) return "date";
+    return precision.value === "month" ? "month" : "text";
+  });
   const effectivePrecision = computed(() => (service.value === "history" && !reading.value ? precision.value : "day"));
   const datesByPrecision = new Map<string, string>();
   const endDate = ref("");
@@ -679,17 +683,8 @@
           </label>
           <label v-if="precision !== 'unknown' || reading || service !== 'history'" class="grid gap-1"
             >{{ t("capture.date") }}
-            <input
-              v-model="date"
-              :type="
-                reading || service !== 'history' || precision === 'range' || precision === 'day'
-                  ? 'date'
-                  : precision === 'month'
-                    ? 'month'
-                    : 'text'
-              "
-              class="form-field"
-            />
+            <!-- A new input for each type: the old one would drop a date that its type cannot hold. -->
+            <input :key="dateType" v-model="date" :type="dateType" class="form-field" />
           </label>
           <label v-if="service === 'history' && !reading && precision === 'range'" class="grid gap-1">
             {{ t("capture.end_date") }}<input v-model="endDate" type="date" class="form-field" />

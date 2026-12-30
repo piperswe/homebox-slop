@@ -144,6 +144,20 @@
     { immediate: true }
   );
 
+  // The page has no such place until its settings are there.
+  const route = useRoute();
+  watch(
+    () => !loading.value && !!group.value && route.hash === "#garage-reminders",
+    async ready => {
+      if (!ready) return;
+      await nextTick();
+      const target = document.getElementById("garage-reminders");
+      target?.scrollIntoView({ block: "center" });
+      target?.focus({ preventScroll: true });
+    },
+    { immediate: true }
+  );
+
   const save = async () => {
     const collectionId = group.value?.id;
     if (saving.value || !collectionId || prefs.value.collectionId !== collectionId) return;
@@ -257,10 +271,17 @@
             :placeholder="$t('garage.reminders.server_time_zone')"
           />
           <label class="flex items-center gap-2">
-            <Checkbox v-model="garageRemindersPaused" />
-            {{ $t("garage.settings.pause_reminders") }}
+            <Checkbox
+              id="garage-reminders"
+              :model-value="!garageRemindersPaused"
+              aria-describedby="garage-reminders-help"
+              @update:model-value="garageRemindersPaused = $event !== true"
+            />
+            {{ $t("garage.settings.send_reminders") }}
           </label>
-          <p class="text-sm text-muted-foreground">{{ $t("garage.ownership.pause_linked_warranties") }}</p>
+          <p id="garage-reminders-help" class="text-sm text-muted-foreground">
+            {{ $t("garage.settings.send_reminders_help") }}
+          </p>
         </fieldset>
 
         <div class="space-y-2">

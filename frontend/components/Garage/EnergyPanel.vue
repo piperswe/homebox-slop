@@ -12,8 +12,15 @@
   } from "~/lib/api/types/data-contracts";
   import type { QueryValue } from "~/lib/api/base/urls";
   import { formatEnergyDecimal, roundEnergyRate } from "~/lib/garage-energy";
+  import { focusForm } from "~/lib/focus-form";
 
-  const props = defineProps<{ itemId: string }>();
+  const props = defineProps<{
+    itemId: string;
+    /** The stops and sessions are in a list elsewhere on the page. */
+    hideEvents?: boolean;
+    /** What this vehicle uses. The other kind is shown only when it was recorded. */
+    streams?: string[];
+  }>();
   const emit = defineEmits<{ changed: [] }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
@@ -140,12 +147,15 @@
   }
   defineExpose({
     refresh,
+    edit,
+    canEdit: computed(() => !!page.value?.canWrite && !editStream.value && !removing.value),
     page,
     loading,
     failed: computed(() => !!error.value),
     filterStream,
     appliedPeriod,
     observedStreams,
+    showStations,
     older: () => page.value?.nextCursor && load(page.value.nextCursor),
   });
 
@@ -170,11 +180,24 @@
     return "";
   }
 
-  function edit(record: EnergyEventView) {
+  async function edit(record: EnergyEventView) {
     if (editStream.value || removing.value || form.value?.busy) return;
     editing.value = record;
     editStream.value = record.stream;
+    await nextTick();
+    focusForm(form.value?.$el);
   }
+
+  const trends = computed(() =>
+    (page.value?.trends ?? []).filter(
+      trend =>
+        !props.streams?.length ||
+        props.streams.includes(trend.stream) ||
+        trend.intervals.length ||
+        trend.costs.length ||
+        trend.missingPriceCount
+    )
+  );
 
   async function saved() {
     close();
@@ -250,7 +273,7 @@
           {{ $t("garage.energy.through") }}
           <input v-model="through" class="form-field" type="date" :min="from || undefined" />
         </label>
-        <Button type="submit" variant="outline">{{ $t("garage.energy.filter") }}</Button>
+        <Button type="submit" variant="outline" class="h-10">{{ $t("garage.energy.filter") }}</Button>
       </form>
       <div class="flex flex-wrap items-end gap-3">
         <label class="grid gap-1 text-sm">
@@ -297,7 +320,7 @@
       <p v-if="page.trendLimited" role="status" class="text-sm text-muted-foreground">
         {{ $t("garage.energy.trend_limited") }}
       </p>
-      <div v-for="trend in page.trends" :key="trend.stream" class="space-y-2">
+      <div v-for="trend in trends" :key="trend.stream" class="space-y-2">
         <h3 class="font-semibold">{{ $t(`garage.energy.${trend.stream}`) }}</h3>
         <p v-if="trend.contextEstimated" class="text-sm text-muted-foreground">
           {{ $t("garage.energy.charge_context") }}
@@ -310,10 +333,11 @@
         <p v-if="trend.missingPriceCount" class="text-sm text-muted-foreground">
           {{ $t("garage.energy.missing_prices", { count: trend.missingPriceCount }) }}
         </p>
-        <p v-if="!trend.intervals.length" class="text-sm text-muted-foreground">
-          {{ $t("garage.energy.no_intervals") }}
+        <!-- Beyond the limit nothing was calculated, which says nothing about the stops. -->
+        <p v-if="!trend.intervals.length && !page.trendLimited" class="text-sm text-muted-foreground">
+          {{ $t(`garage.energy.no_consumption.${trend.stream}`) }}
         </p>
-        <ol v-else class="divide-y rounded-md border">
+        <ol v-if="trend.intervals.length" class="divide-y rounded-md border">
           <li v-for="(interval, index) in trend.intervals" :key="index" class="space-y-1 p-2 text-sm">
             <p class="font-medium">{{ fmtDateRange(interval.startDay, interval.endDay) }}</p>
             <p v-if="interval.gap" class="text-muted-foreground">{{ $t(`garage.energy.gaps.${interval.gap}`) }}</p>
@@ -343,7 +367,7 @@
           {{ $t("garage.energy.earlier_intervals", { count: trend.earlierIntervals }) }}
         </p>
       </div>
-      <div class="space-y-2">
+      <div v-if="!hideEvents" class="space-y-2">
         <h3 class="font-semibold">{{ $t("garage.energy.observations") }}</h3>
         <p v-if="!page.events.length" class="text-sm text-muted-foreground">{{ $t("garage.energy.empty") }}</p>
         <ul v-else class="divide-y rounded-md border">

@@ -39,9 +39,7 @@
           {{ item.name }}
         </NuxtLink>
       </h2>
-      <p v-if="details" class="break-words text-sm text-muted-foreground">
-        {{ details }}
-      </p>
+      <p v-if="details?.length" class="text-sm text-muted-foreground"><DotList :parts="details" /></p>
       <p v-if="subtitle !== null" class="truncate text-sm text-muted-foreground" data-testid="card-subtitle">
         <span class="sr-only">{{ subtitleLabel }}: </span>{{ subtitle }}
       </p>
@@ -108,6 +106,7 @@
   import { Separator } from "@/components/ui/separator";
   import Markdown from "@/components/global/Markdown.vue";
   import TagChip from "@/components/Tag/Chip.vue";
+  import DotList from "~/components/App/DotList.vue";
   import ItemPhotoPlaceholder from "~/components/Item/PhotoPlaceholder.vue";
   import type { PropType } from "vue";
   import type { Row } from "@tanstack/vue-table";
@@ -134,7 +133,7 @@
 
   const props = defineProps({
     href: { type: String, default: undefined },
-    details: { type: String, default: undefined },
+    details: { type: Array as PropType<string[]>, default: undefined },
     photoUrl: {
       type: Function as PropType<(attachmentURL: string) => string>,
       default: undefined,

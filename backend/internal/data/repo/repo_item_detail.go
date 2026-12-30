@@ -44,7 +44,10 @@ type ItemDetailContext struct {
 	CanSetupCable       bool            `json:"canSetupCable"`
 	CanCreateIssue      bool            `json:"canCreateIssue"`
 	IdentityLocked      bool            `json:"identityLocked"`
-	Records             DetailRecords   `json:"records"`
+	// SuppliedParts is true when services used this item as a supply. Garage then
+	// refuses to keep records of it as one single thing, so the page offers none.
+	SuppliedParts bool          `json:"suppliedParts"`
+	Records       DetailRecords `json:"records"`
 }
 
 // DetailRecords tells the item page which optional sections hold data, so an
@@ -157,7 +160,11 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 			result.CableKind = profile.Kind
 		}
 	}
-	result.CanSetupCable = physical && !result.IdentityLocked && access == CableWrite
+	result.SuppliedParts, err = hasSupplyHistory(ctx, r.db, g.ID, item.ID)
+	if err != nil {
+		return ItemDetailContext{}, err
+	}
+	result.CanSetupCable = physical && !result.IdentityLocked && !result.SuppliedParts && access == CableWrite
 	result.Garage = vehicle
 	if vehicle.CanWrite && physical {
 		err = checkIssueWritable(ctx, r.db, g.ID, item.ID)
@@ -179,6 +186,11 @@ type DetailWork struct {
 	Due       string               `json:"due"`
 	Remaining string               `json:"remaining"`
 	Unit      string               `json:"unit"`
+	// The limits as the schedule has them, so that the page says the same about them.
+	Calendar *garage.ServiceCalendarProgress `json:"calendar,omitempty" extensions:"x-nullable,x-omitempty"`
+	Window   *garage.ServiceDateRange        `json:"window,omitempty"   extensions:"x-nullable,x-omitempty"`
+	Usage    *garage.ServiceUsageProgress    `json:"usage,omitempty"    extensions:"x-nullable,x-omitempty"`
+	Reasons  []string                        `json:"reasons,omitempty"  extensions:"x-nullable,x-omitempty"`
 }
 
 // DetailReading loads the vehicle reading for the item header.
@@ -220,7 +232,8 @@ func (out *ItemDetailContext) SetUpcoming(snapshot ServiceScheduleSnapshot) {
 				out.WorkLimited = true
 				return
 			}
-			work := DetailWork{RuleID: reason.RuleID, Name: reason.RuleName, State: reason.State, Due: group.EarliestDue}
+			work := DetailWork{RuleID: reason.RuleID, Name: reason.RuleName, State: reason.State, Due: group.EarliestDue,
+				Calendar: reason.Calendar, Window: reason.Window, Usage: reason.Usage, Reasons: reason.Reasons}
 			if work.Name == "" {
 				work.Name = reason.Target.Operation
 			}
