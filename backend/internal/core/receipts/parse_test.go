@@ -27,6 +27,9 @@ func TestNormalize(t *testing.T) {
 		require.Equal(t, exp, h.CurrencyExponent)
 		require.Equal(t, []int64{3498, 34980}[exp-2], *l[0].LineTotal)
 		require.Zero(t, l[0].AllocatedDiscount)
+		// The line's own discount keeps the order discount from being shared,
+		// which Purchase must see as needing review.
+		require.Contains(t, h.Notes, "could not be allocated")
 		p.Currency = "ZZZ"
 		h, l, err = Normalize(p, reg, false)
 		require.NoError(t, err)
