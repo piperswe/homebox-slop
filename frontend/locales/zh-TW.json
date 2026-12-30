@@ -316,9 +316,7 @@
         "template": {
             "apply_template": "套用範本",
             "card": {
-                "delete": "刪除範本",
-                "duplicate": "複製範本",
-                "edit": "編輯範本"
+                "delete": "刪除範本"
             },
             "confirm_delete": "是否刪除此範本？",
             "create_modal": {
@@ -452,13 +450,11 @@
     },
     "items": {
         "add": "新增",
-        "advanced": "進階",
         "archived": "封存",
         "asset_id": "資產ID",
         "associated_with_multiple": "此資產ID與多個物品有關聯",
         "attachment": "附件",
         "attachments": "附件",
-        "changes_persisted_immediately": "附件變更將立即儲存",
         "created_at": "建立於",
         "custom_fields": "自訂欄位",
         "delete_attachment_confirm": "是否確認刪除此附件？",
@@ -526,7 +522,6 @@
         "select_field": "選擇欄位",
         "select_value": "選擇值",
         "serial_number": "序號",
-        "show_advanced_view_options": "顯示進階顯示選項",
         "show_empty": "顯示空白",
         "sold_at": "售出價格",
         "sold_details": "售出資訊",

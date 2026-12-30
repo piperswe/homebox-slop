@@ -1,6 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { ref } from "vue";
-import { hasValidatedCollectionSelection, resetCollections, useCollections } from "./use-collections";
+import {
+  collectionPending,
+  hasValidatedCollectionSelection,
+  resetCollections,
+  useCollections,
+} from "./use-collections";
 
 const doubles = vi.hoisted(() => ({
   self: vi.fn(),
@@ -54,4 +59,48 @@ test("an account change during membership discovery cannot validate a stale sele
   await loading;
   expect(hasValidatedCollectionSelection("owner-a", "old collection")).toBe(false);
   expect(useCollections().collections.value).toEqual([]);
+});
+
+test("the lists wait until the collection is known, with one load for all", async () => {
+  const prefs = ref<{ collectionId: string | null }>({ collectionId: null });
+  doubles.preferences.mockReturnValue(prefs);
+  doubles.self.mockResolvedValue({ data: { item: { id: "owner", defaultGroupId: "main" } } });
+  const groups = Promise.withResolvers<{ data: { id: string; name: string }[] }>();
+  doubles.groups.mockReturnValue(groups.promise);
+  const waiting = [collectionPending(), collectionPending()];
+  void useCollections().load();
+  await vi.waitFor(() => expect(doubles.groups).toHaveBeenCalledTimes(1));
+  expect(prefs.value.collectionId).toBeNull();
+  groups.resolve({ data: [{ id: "main", name: "Main" }] });
+  expect(await Promise.all(waiting)).toEqual([true, true]);
+  expect(prefs.value.collectionId).toBe("main");
+  expect(collectionPending()).toBeNull();
+  expect(doubles.self).toHaveBeenCalledTimes(1);
+});
+
+test("the lists do not wait again when the collections could not be loaded, but do in the next session", async () => {
+  doubles.preferences.mockReturnValue(ref({ collectionId: null }));
+  doubles.self.mockResolvedValue({ error: true });
+  doubles.groups.mockResolvedValue({ error: true });
+  expect(await collectionPending()).toBe(true);
+  expect(collectionPending()).toBeNull();
+  resetCollections();
+  const waiting = collectionPending();
+  expect(waiting).not.toBeNull();
+  // Signed out before the answer.
+  resetCollections();
+  expect(await waiting).toBe(false);
+});
+
+test("a list of collections that broke off halfway keeps the open one", async () => {
+  const prefs = ref<{ collectionId: string | null }>({ collectionId: "mine" });
+  doubles.preferences.mockReturnValue(prefs);
+  doubles.self.mockResolvedValue({ data: { item: { id: "owner-a", defaultGroupId: "mine" } } });
+  // What the client makes of an answer that is not whole.
+  doubles.groups.mockResolvedValue({ data: {}, error: false });
+  await useCollections().load();
+  expect(prefs.value.collectionId).toBe("mine");
+  doubles.groups.mockResolvedValue({ data: null, error: false });
+  await useCollections().load();
+  expect(prefs.value.collectionId).toBe(null);
 });

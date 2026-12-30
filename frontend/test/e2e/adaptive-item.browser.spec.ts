@@ -1,7 +1,7 @@
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 import { setUpItemAs, setupGarage } from "./garage-fixture";
-import { choose } from "./form-controls";
+import { choose, fillLength } from "./form-controls";
 
 // These tests inject API failures with page.route. A controlling worker can
 // bypass those routes. Worker behavior is covered in offline.browser.spec.ts.
@@ -635,31 +635,31 @@ test("A17 A15 US36 US33 reconcile a second writer while retaining spool and test
     if (/\/(wire-stock|cable-tests|cable-connections)$/.test(new URL(req.url()).pathname)) inactive.push(req.url());
   });
   await page.goto("/item/" + id);
-  await expect(page.getByText(/Remaining ·/).first()).toBeVisible();
+  await expect(page.getByText(/^Remaining: /).first()).toBeVisible();
   expect(inactive).toEqual([]);
   await measure(9000);
-  await page.getByRole("tab", { name: "Stock", exact: true }).click();
-  const panel = page.getByRole("tabpanel", { name: "Stock" });
+  await page.getByRole("tab", { name: "Cable", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Cable", exact: true });
   const accept = panel.getByRole("button", { name: /Stock changed/ });
-  await accept.click();
+  await expect(panel.getByText("Remaining: 9 m")).toBeVisible();
   await panel.getByText("Measure wire stock").click();
-  await panel.getByLabel("Remaining millimetres").fill("6000");
+  await fillLength(panel, "Remaining length", "6");
   await panel.getByLabel("Measurement source", { exact: true }).fill("My measurement");
   await measure(7900);
   const save = panel.getByText("Record measurement");
   await save.click();
   await expect(accept).toBeVisible();
   await expect(save).toBeDisabled();
-  await expect(panel.getByText("Remaining · 7.9 m")).toBeVisible();
-  await expect(panel.getByLabel("Remaining millimetres")).toHaveValue("6000");
+  await expect(panel.getByText("Remaining: 7.9 m")).toBeVisible();
+  await expect(panel.getByRole("spinbutton", { name: "Remaining length", exact: true })).toHaveValue("6");
   await accept.click();
   await save.click();
-  await expect(panel.getByText("Remaining · 6 m")).toBeVisible();
+  await expect(panel.getByText("Remaining: 6 m")).toBeVisible();
   await expect(accept).toHaveCount(0);
   // Hold the outage through any reload triggered by the new stock revision.
   const history = (url: URL) => url.pathname === root + "/cable-tests";
   await page.route(history, route => route.fulfill({ status: 503, json: {} }));
-  await page.getByRole("tab", { name: "Testing", exact: true }).click();
+  await page.reload();
   const tests = page.getByRole("region", { name: "Cable evidence" });
   const retry = tests.getByRole("button", { name: "Retry" });
   await expect(retry).toBeVisible();

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import type { EntityTypeSummary } from "~~/lib/api/types/data-contracts";
+import { collectionPending } from "~/composables/use-collections";
 import { createScopedLatestGuard } from "~~/lib/latest";
 
 // a pull-to-refresh and the reload after an edit can overlap
@@ -33,6 +34,8 @@ export const useEntityTypeStore = defineStore("entityTypes", {
       this.client = useUserApi();
     },
     async ensureFetched() {
+      const known = this.types === null && collectionPending();
+      if (known && !(await known)) return;
       if (this.types !== null) return;
       const generation = this.generation;
       const sessionGeneration = this.sessionGeneration;
@@ -63,6 +66,9 @@ export const useEntityTypeStore = defineStore("entityTypes", {
     // Always asks again: a request already on its way may predate the edit that
     // the caller wants to see.
     async refresh() {
+      // A refresh asked for before the collection is known waits like a first load does.
+      const known = collectionPending();
+      if (known && !(await known)) return;
       const isLatest = typesRequest(this);
       const generation = this.generation;
       const result = await this.client.entityTypes.getAll();

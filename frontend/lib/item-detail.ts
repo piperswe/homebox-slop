@@ -15,21 +15,13 @@ const vehicleTabs = [
 ] as const;
 const inventoryTabs = ["ownership", "equipment", "contents"] as const;
 export type ItemTab =
-  | (typeof vehicleTabs)[number]
-  | (typeof inventoryTabs)[number]
-  | "maintenance"
-  | "attachments"
-  | "specifications"
-  | "testing"
-  | "compatibility"
-  | "stock";
+  (typeof vehicleTabs)[number] | (typeof inventoryTabs)[number] | "maintenance" | "attachments" | "specifications";
 export type DetailFeatures = {
   profile: ItemDetailContext["profile"];
   issues: boolean;
   /** Sections of a shown tab that this item does not have. */
   missingSections?: readonly string[];
   inventory: readonly (typeof inventoryTabs)[number][];
-  cable?: { spool: boolean; testing: boolean; compatibility: boolean };
 };
 
 export function itemTabs(features: DetailFeatures): ItemTab[] {
@@ -39,12 +31,7 @@ export function itemTabs(features: DetailFeatures): ItemTab[] {
   const tabs: ItemTab[] = ["overview", cable ? "files" : "attachments", "maintenance"];
   if (features.issues) tabs.push("issues");
   tabs.push(...inventoryTabs.filter(tab => features.inventory.includes(tab)));
-  if (cable) {
-    tabs.push("specifications");
-    if (features.cable?.testing) tabs.push("testing");
-    if (features.cable?.compatibility) tabs.push("compatibility");
-    if (features.cable?.spool) tabs.push("stock");
-  }
+  if (cable) tabs.push("specifications");
   // What changed and who changed it comes last for every kind of item.
   tabs.push("history");
   return tabs;
@@ -58,6 +45,8 @@ const sections: Partial<Record<ItemTab, readonly string[]>> = {
   issues: ["issues", "inspections", "projects"],
   service: ["upcoming", "history", "plans"],
   maintenance: ["plans"],
+  // The tab "Cable". Its parts were tabs of their own once.
+  specifications: ["stock", "profile", "evidence", "compatibility"],
 };
 type Destination = { tab: ItemTab; section?: string };
 type RecordHint = { kind: "visit" | "appointment"; id: string };
@@ -67,12 +56,17 @@ const anchors: Record<string, Destination> = {
   "#garage-ownership": { tab: "ownership", section: "warranties" },
   "#cable-profile": { tab: "specifications" },
 };
-/** The part of the page that a section of the Ownership tab scrolls to. */
+/** The part of the page that a section of the Ownership or Cable tab scrolls to. */
 const sectionAnchors: Record<string, string> = {
   purchase: "#purchase-details",
   valuation: "#market-value-details",
   warranties: "#garage-ownership",
+  stock: "#cable-stock",
+  profile: "#cable-profile",
+  evidence: "#cable-evidence",
+  compatibility: "#cable-compatibility",
 };
+const anchoredTabs: readonly ItemTab[] = ["ownership", "specifications"];
 
 function alias(value: string, features: DetailFeatures, tabs: ItemTab[]): Destination | undefined {
   if (features.profile === "vehicle") {
@@ -84,6 +78,10 @@ function alias(value: string, features: DetailFeatures, tabs: ItemTab[]): Destin
       case "maintenance":
         return { tab: "service" };
     }
+  }
+  if (features.profile === "cable") {
+    if (value === "testing") return { tab: "specifications", section: "evidence" };
+    if (value === "compatibility" || value === "stock") return { tab: "specifications", section: value };
   }
   if (value === "financial") return { tab: "ownership", section: "financial" };
   if (value === "service" && tabs.includes("maintenance")) return { tab: "maintenance" };
@@ -141,7 +139,7 @@ export function resolveItemLink(fullPath: string, features: DetailFeatures) {
     unavailable,
     focus: hint?.tab === tab ? hash : undefined,
     /** Where to scroll: the anchor in the address, or that of the section. */
-    anchor: hint?.tab === tab ? hash : tab === "ownership" && shown ? sectionAnchors[shown] : undefined,
+    anchor: hint?.tab === tab ? hash : anchoredTabs.includes(tab) && shown ? sectionAnchors[shown] : undefined,
   };
 }
 

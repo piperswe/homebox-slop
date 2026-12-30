@@ -613,9 +613,7 @@
         "template": {
             "apply_template": "Appliquer un modèle",
             "card": {
-                "delete": "Supprimer le modèle",
-                "duplicate": "Dupliquer le modèle",
-                "edit": "Modifier le modèle"
+                "delete": "Supprimer le modèle"
             },
             "confirm_delete": "Supprimer ce modèle ?",
             "create_modal": {
@@ -769,14 +767,12 @@
     },
     "items": {
         "add": "Ajouter",
-        "advanced": "Avancé",
         "archived": "Archivé",
         "asc": "Croissant",
         "asset_id": "ID de ressource",
         "associated_with_multiple": "Cet ID de ressource est associé à plusieurs articles",
         "attachment": "Pièce jointe",
         "attachments": "Pièces jointes",
-        "changes_persisted_immediately": "Les changements de pièces jointes vont être sauvegardés immédiatement",
         "created_at": "Créé à",
         "custom_fields": "Champs personnalisés",
         "delete_attachment_confirm": "Confirmez-vous vouloir supprimer cette pièce jointe ?",
@@ -853,7 +849,6 @@
         "select_field": "Sélectionner un champ",
         "select_value": "sélectionner une valeur",
         "serial_number": "Numéro de série",
-        "show_advanced_view_options": "Afficher les options d'affichage avancées",
         "show_empty": "Afficher vide",
         "sold_at": "Vendu le",
         "sold_details": "Détails de la vente",

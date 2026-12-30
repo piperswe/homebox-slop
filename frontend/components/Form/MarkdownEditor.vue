@@ -4,7 +4,7 @@
   import FieldMessage from "./FieldMessage.vue";
   import { useFieldLength } from "./field-length";
   import Markdown from "@/components/global/Markdown.vue";
-  import { Checkbox } from "@/components/ui/checkbox";
+  import { Button } from "@/components/ui/button";
   import { Textarea } from "@/components/ui/textarea";
 
   const props = withDefaults(
@@ -55,10 +55,16 @@
         <FieldLabel :for="id" :label="label" :counter="counter" :counter-id="counterId" :invalid="!!message" />
       </div>
 
-      <div class="flex shrink-0 items-center gap-2">
-        <label :for="`${id}-preview`" class="text-xs text-muted-foreground">{{ $t("global.preview") }}</label>
-        <Checkbox :id="`${id}-preview`" v-model="showPreview" />
-      </div>
+      <Button
+        type="button"
+        size="sm"
+        :variant="showPreview ? 'default' : 'outline'"
+        :aria-pressed="showPreview"
+        :aria-label="label ? `${$t('global.preview')}: ${label}` : undefined"
+        @click="showPreview = !showPreview"
+      >
+        {{ $t("global.preview") }}
+      </Button>
     </div>
 
     <div class="flex w-full flex-col gap-4">
@@ -67,7 +73,7 @@
         <FieldMessage :id="messageId" :message="message" />
       </div>
 
-      <div v-if="showPreview">
+      <div v-if="showPreview" class="rounded-md border p-3">
         <Markdown :source="local" />
       </div>
     </div>

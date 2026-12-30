@@ -696,9 +696,7 @@
     "template": {
       "apply_template": "Anvend en skabelon",
       "card": {
-        "delete": "Slet skabelon",
-        "duplicate": "Duplikér skabelon",
-        "edit": "Redigér skabelon"
+        "delete": "Slet skabelon"
       },
       "confirm_delete": "Slet denne skabelon?",
       "create_modal": {
@@ -865,14 +863,12 @@
   },
   "items": {
     "add": "Tilføj",
-    "advanced": "Avanceret",
     "archived": "Arkiveret",
     "asc": "Stigende",
     "asset_id": "Aktiv-ID",
     "associated_with_multiple": "Dette aktiv-ID er knyttet til flere genstande",
     "attachment": "Vedhæftning",
     "attachments": "Vedhæftninger",
-    "changes_persisted_immediately": "Ændringer af vedhæftede filer gemmes med det samme",
     "created_at": "Oprettet den",
     "custom_fields": "Brugerdefinerede felter",
     "decrease_quantity": "Reducér mængden",
@@ -959,7 +955,6 @@
     "select_field": "Vælg et felt",
     "select_value": "Vælg en værdi",
     "serial_number": "Serienummer",
-    "show_advanced_view_options": "Vis avancerede indstillinger",
     "show_empty": "Vis tomme",
     "sold_at": "Salgsdato",
     "sold_details": "Salgsdetaljer",

@@ -346,9 +346,7 @@
         "template": {
             "apply_template": "Применить шаблон",
             "card": {
-                "delete": "Удалить шаблон",
-                "duplicate": "Скопировать шаблон",
-                "edit": "Редактировать шаблон"
+                "delete": "Удалить шаблон"
             },
             "confirm_delete": "Удалить этот шаблон?",
             "create_modal": {
@@ -501,13 +499,11 @@
     },
     "items": {
         "add": "Добавить",
-        "advanced": "Дополнительно",
         "archived": "В архиве",
         "asset_id": "Инвентарный ID",
         "associated_with_multiple": "Этот инвентарный номер связан с несколькими элементами",
         "attachment": "Вложение",
         "attachments": "Вложения",
-        "changes_persisted_immediately": "Изменения во вложениях будут сохранены сразу же",
         "created_at": "Создано",
         "custom_fields": "Настраиваемые поля",
         "delete_attachment_confirm": "Вы уверены, что хотите удалить это вложение?",
@@ -575,7 +571,6 @@
         "select_field": "Выберите поле",
         "select_value": "Выберите значение",
         "serial_number": "Серийный номер",
-        "show_advanced_view_options": "Показать дополнительные параметры",
         "show_empty": "Показать пустующие",
         "sold_at": "Дата продажи",
         "sold_details": "Детали продажи",

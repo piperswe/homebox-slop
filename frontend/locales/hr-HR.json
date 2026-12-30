@@ -312,9 +312,7 @@
         "template": {
             "apply_template": "Primijeni predložak",
             "card": {
-                "delete": "Izbriši predložak",
-                "duplicate": "Dupliciraj predložak",
-                "edit": "Uredi predložak"
+                "delete": "Izbriši predložak"
             },
             "confirm_delete": "Izbrisati ovaj predložak?",
             "create_modal": {

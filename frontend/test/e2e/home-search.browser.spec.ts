@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import type { Route } from "@playwright/test";
 import { expect, test, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -571,33 +570,23 @@ test.describe("Search", () => {
     expect((await page.request.patch(`/api/v1/entities/${lamp}`, { data: { id: lamp, tagIds: [tag] } })).ok()).toBe(
       true
     );
-    // Which collection is open is known only after the filters were asked for. That
-    // empties the lists, and the first answer comes when they are asked for again.
-    let asked = 0;
-    let first = () => {};
-    let again = () => {};
-    const askedFirst = new Promise<void>(resolve => (first = resolve));
-    const askedAgain = new Promise<void>(resolve => (again = resolve));
-    const confirm = async (route: Route) => {
-      await askedFirst;
+    // Which collection is open is known only late, and the lists of the filters come later still.
+    let known = false;
+    const early: string[] = [];
+    await page.route("**/api/v1/groups/all", async route => {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      known = true;
       await route.continue().catch(() => undefined);
-    };
-    await page.route("**/api/v1/groups", confirm);
-    await page.route("**/api/v1/groups/all", confirm);
+    });
     await page.route("**/api/v1/tags", async route => {
-      if (++asked === 1) {
-        first();
-        await askedAgain;
-      } else {
-        again();
-        // The answer to the first request is in, and of no use, before the next one.
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
+      if (!known || !route.request().headers()["x-tenant"]) early.push(route.request().url());
+      await new Promise(resolve => setTimeout(resolve, 500));
       await route.continue().catch(() => undefined);
     });
     await page.goto(`/search?tag=${tag}`);
     await expect(names(page)).toHaveText(["Test lamp"], { timeout: 10_000 });
     await expect(main(page).getByRole("button", { name: "Remove filter Tag: Test tag" })).toBeVisible();
+    expect(early).toEqual([]);
   });
 
   test("Back twice in a row ends at the results of that address", async ({ page }) => {

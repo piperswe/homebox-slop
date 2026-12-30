@@ -1,4 +1,4 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Opens the list of a FormSelect or a connector picker and returns it. */
 export async function openList(control: Locator) {
@@ -53,4 +53,10 @@ export async function pickMiddleOfMonth(field: Locator) {
   await field.click();
   await page.locator(".dp__menu").getByText("15", { exact: true }).click();
   await page.locator(".dp__menu .dp__action_select").click();
+}
+
+/** Types a length of a cable or wire in a unit of its own. */
+export async function fillLength(root: Page | Locator, label: string, amount: string, unit = "m") {
+  await choose(root.getByRole("combobox", { name: label + ": unit", exact: true }), unit);
+  await root.getByRole("spinbutton", { name: label, exact: true }).fill(amount);
 }
