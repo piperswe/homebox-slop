@@ -1,0 +1,458 @@
+.github/scripts/run-playwright-ci.sh
+  h_cb7f8177e9a94f 14,22
+.github/scripts/test_ci_profile.py
+  h_cb7f8177e9a94f 126
+.github/workflows/partial-api-build.yaml
+  h_cb7f8177e9a94f 76-79
+.github/workflows/partial-backend.yaml
+  h_cb7f8177e9a94f 51,65-72,137,143,176-180,190-201
+.github/workflows/pull-requests.yaml
+  h_cb7f8177e9a94f 86-112,184,193
+Taskfile.yml
+  h_cb7f8177e9a94f 346-362
+backend/app/api/enrich_settings_test.go
+  h_cb7f8177e9a94f 122
+backend/app/api/enrich_test.go
+  h_cb7f8177e9a94f 1-196
+backend/app/api/handlers/v1/v1_ctrl_enrich.go
+  h_cb7f8177e9a94f 4,9,11-12,14,16,18-19,24-26,29-32,35-39,41-44,48-51,53-65,71-184,187-193,195-197,202-210,212-213,215-216,218-343,345,347-542,544-552,554-609
+backend/app/api/handlers/v1/v1_ctrl_inbox.go
+  h_cb7f8177e9a94f 1-97
+backend/app/api/handlers/v1/v1_ctrl_product_search.go
+  h_cb7f8177e9a94f 19,21,37,205-220,237,253,260,269,274,278,306,328
+backend/app/api/handlers/v1/v1_ctrl_product_search_test.go
+  h_cb7f8177e9a94f 17,26-27,33,35,51,53,221-222,233,240,244
+backend/app/api/inbox_test.go
+  h_cb7f8177e9a94f 1-106
+backend/app/api/main.go
+  h_cb7f8177e9a94f 17-18,239,309-314
+backend/app/api/mcp.go
+  h_cb7f8177e9a94f 122
+backend/app/api/middleware.go
+  h_cb7f8177e9a94f 277,327,338,346-347
+backend/app/api/recurring.go
+  h_cb7f8177e9a94f 24-28
+backend/app/api/routes.go
+  h_cb7f8177e9a94f 217-221,226-248
+backend/app/api/static/docs/docs.go
+  h_cb7f8177e9a94f 939-2124,2138,2146-2151,2157-2174,2193,2196,2224-2286,5824-5973,14255-14375,19555-19585,23397-23472,23781-23791,26914-27190,27289-27346,32477-32536,37324-37358,37537-37562,37582-37616,37681-37756,38084-38102,38448-38467
+backend/app/api/static/docs/openapi-3.json
+  h_cb7f8177e9a94f 964-2521,2532,2544-2553,2563-2592,2605,2614,2648-2735,6770-6973,15639-15780,18815-18825,21490-21520,25332-25407,25716-25726,28849-29125,29224-29281,34412-34471,39259-39293,39472-39497,39517-39551,39616-39691,40019-40037,40383-40402
+backend/app/api/static/docs/openapi-3.yaml
+  h_cb7f8177e9a94f 569-1497,1504-1554,1562-1567,1574-1593,1598,1605-1607,1620-1625,4081-4202,9427-9509,11354-11360,13193-13212,15884-15938,16168-16174,18311-18499,18571-18609,22231-22269,25572-25594,25716-25731,25744-25766,25809-25869,26088-26099,26380-26392
+backend/app/api/static/docs/swagger.json
+  h_cb7f8177e9a94f 936-2121,2135,2143-2148,2154-2171,2190,2193,2221-2283,5821-5970,14252-14372,19552-19582,23394-23469,23778-23788,26911-27187,27286-27343,32474-32533,37321-37355,37534-37559,37579-37613,37678-37753,38081-38099,38445-38464
+backend/app/api/static/docs/swagger.yaml
+  h_cb7f8177e9a94f 1708-1727,4379-4429,4659-4665,6792-6980,7052-7090,10682-10720,14001-14023,14145-14160,14173,14175-14181,14185-14203,14239-14299,14518-14529,14796-14808,15638-16405,16409-16412,16414-16416,16418-16430,16433,16435,16445-16448,16453-16464,16467,16474,16495-16534,16545,18642-18737,24085-24158
+backend/app/tools/aitest/main.go
+  h_cb7f8177e9a94f 1-43
+backend/go.mod
+  h_cb7f8177e9a94f 48,79
+backend/go.sum
+  h_cb7f8177e9a94f 487-488
+backend/internal/ai/aitest/provider.go
+  h_cb7f8177e9a94f 1-206
+backend/internal/ai/destinations.go
+  h_cb7f8177e9a94f 29
+backend/internal/ai/meter.go
+  h_cb7f8177e9a94f 1-44
+backend/internal/ai/meter_test.go
+  h_cb7f8177e9a94f 1-239
+backend/internal/ai/provider_test.go
+  h_cb7f8177e9a94f 1-35
+backend/internal/ai/tools_test.go
+  h_cb7f8177e9a94f 20,27-33,41-55,57-59,62,67-68,71,75-82,95
+backend/internal/ai/transport.go
+  h_cb7f8177e9a94f 244,246-249,253,284-293,295,302,304-318,321-322,336,348,386-388,435,621-622,629,635-636,645-648,651-654
+backend/internal/ai/usage.go
+  h_cb7f8177e9a94f 165,181
+backend/internal/core/garage/capture/source.go
+  h_cb7f8177e9a94f 241-252
+backend/internal/core/inbox/inbox.go
+  h_cb7f8177e9a94f 1-37
+backend/internal/core/inbox/inbox_test.go
+  h_cb7f8177e9a94f 1-40
+backend/internal/core/inbox/source_enrichment.go
+  h_cb7f8177e9a94f 1-107
+backend/internal/core/productlookup/lookup.go
+  h_cb7f8177e9a94f 1-92
+backend/internal/core/productlookup/lookup_test.go
+  h_cb7f8177e9a94f 1-82
+backend/internal/core/productlookup/providers.go
+  h_cb7f8177e9a94f 1-771
+backend/internal/core/productlookup/providers_test.go
+  h_cb7f8177e9a94f 1-519
+backend/internal/core/services/all.go
+  h_cb7f8177e9a94f 5-6,15,20-21,38,185-188,221-225
+backend/internal/core/services/contexts.go
+  h_cb7f8177e9a94f 18,146-150
+backend/internal/core/services/service_enrich.go
+  h_cb7f8177e9a94f 1-328
+backend/internal/core/services/service_enrich_limits_test.go
+  h_cb7f8177e9a94f 1-35
+backend/internal/core/services/service_enrich_notify.go
+  h_cb7f8177e9a94f 1-61
+backend/internal/core/services/service_enrich_reads.go
+  h_cb7f8177e9a94f 1-354
+backend/internal/core/services/service_inbox.go
+  h_cb7f8177e9a94f 1-109
+backend/internal/data/ent/enrichattempt/enrichattempt.go
+  h_cb7f8177e9a94f 1-295
+backend/internal/data/ent/enrichattempt/where.go
+  h_cb7f8177e9a94f 1-976
+backend/internal/data/ent/enrichbatch/enrichbatch.go
+  h_cb7f8177e9a94f 1-269
+backend/internal/data/ent/enrichbatch/where.go
+  h_cb7f8177e9a94f 1-975
+backend/internal/data/ent/enrichmemory/enrichmemory.go
+  h_cb7f8177e9a94f 1-199
+backend/internal/data/ent/enrichmemory/where.go
+  h_cb7f8177e9a94f 1-718
+backend/internal/data/ent/enrichnotification/enrichnotification.go
+  h_cb7f8177e9a94f 1-178
+backend/internal/data/ent/enrichnotification/where.go
+  h_cb7f8177e9a94f 1-528
+backend/internal/data/ent/enrichquestion/enrichquestion.go
+  h_cb7f8177e9a94f 1-327
+backend/internal/data/ent/enrichquestion/where.go
+  h_cb7f8177e9a94f 1-1371
+backend/internal/data/ent/enrichreservation/enrichreservation.go
+  h_cb7f8177e9a94f 1-198
+backend/internal/data/ent/enrichreservation/where.go
+  h_cb7f8177e9a94f 1-568
+backend/internal/data/ent/enrichrun/enrichrun.go
+  h_cb7f8177e9a94f 1-274
+backend/internal/data/ent/enrichrun/where.go
+  h_cb7f8177e9a94f 1-1001
+backend/internal/data/ent/enrichstagerow/enrichstagerow.go
+  h_cb7f8177e9a94f 1-230
+backend/internal/data/ent/enrichstagerow/where.go
+  h_cb7f8177e9a94f 1-808
+backend/internal/data/ent/enrichtranscriptevent/enrichtranscriptevent.go
+  h_cb7f8177e9a94f 1-184
+backend/internal/data/ent/enrichtranscriptevent/where.go
+  h_cb7f8177e9a94f 1-503
+backend/internal/data/ent/hook/hook.go
+  h_cb7f8177e9a94f 384-467,492-515,1116-1127
+backend/internal/data/ent/inboxdismissal/inboxdismissal.go
+  h_cb7f8177e9a94f 1-119
+backend/internal/data/ent/inboxdismissal/where.go
+  h_cb7f8177e9a94f 1-325
+backend/internal/data/ent/migrate/schema.go
+  h_cb7f8177e9a94f 1703-2086,2149-2232,4921-4950,6743-6749,6752-6753,6804,6937-6973,6982-6991,7180
+backend/internal/data/ent/predicate/predicate.go
+  h_cb7f8177e9a94f 102-122,129-134,285-287
+backend/internal/data/ent/runtime/runtime.go
+  h_cb7f8177e9a94f 39-45,48-49,100,1101-1491,1568-1671,4567-4603
+backend/internal/data/ent/schema/enrich.go
+  h_cb7f8177e9a94f 83-402
+backend/internal/data/ent/schema/inbox_dismissal.go
+  h_cb7f8177e9a94f 1-28
+backend/internal/data/migrations/enrichment_test.go
+  h_cb7f8177e9a94f 1-60
+backend/internal/data/migrations/inbox_test.go
+  h_cb7f8177e9a94f 1-60
+backend/internal/data/migrations/postgres/20261231000052_enrichment.sql
+  h_cb7f8177e9a94f 1-194
+backend/internal/data/migrations/postgres/20261231000053_inbox_dismissals.sql
+  h_cb7f8177e9a94f 1-12
+backend/internal/data/migrations/sqlite3/20261231000052_enrichment.sql
+  h_cb7f8177e9a94f 1-194
+backend/internal/data/migrations/sqlite3/20261231000053_inbox_dismissals.sql
+  h_cb7f8177e9a94f 1-12
+backend/internal/data/repo/item_history_hooks_test.go
+  h_cb7f8177e9a94f 1115,1131,1141
+backend/internal/data/repo/repo_enrich.go
+  h_cb7f8177e9a94f 3-6,8-9,11-12,15-21
+backend/internal/data/repo/repo_enrich_batches.go
+  h_cb7f8177e9a94f 1-514
+backend/internal/data/repo/repo_enrich_batches_test.go
+  h_cb7f8177e9a94f 1-86
+backend/internal/data/repo/repo_enrich_claims.go
+  h_cb7f8177e9a94f 1-457
+backend/internal/data/repo/repo_enrich_claims_test.go
+  h_cb7f8177e9a94f 1-221
+backend/internal/data/repo/repo_enrich_ledger.go
+  h_cb7f8177e9a94f 1-144
+backend/internal/data/repo/repo_enrich_notifications.go
+  h_cb7f8177e9a94f 1-61
+backend/internal/data/repo/repo_enrich_questions.go
+  h_cb7f8177e9a94f 1-228
+backend/internal/data/repo/repo_enrich_service.go
+  h_cb7f8177e9a94f 1-72
+backend/internal/data/repo/repo_enrich_stages.go
+  h_cb7f8177e9a94f 1-348
+backend/internal/data/repo/repo_enrich_stages_test.go
+  h_cb7f8177e9a94f 1-597
+backend/internal/data/repo/repo_enrich_write.go
+  h_cb7f8177e9a94f 1-434
+backend/internal/data/repo/repo_enrich_writer.go
+  h_cb7f8177e9a94f 1-106
+backend/internal/data/repo/repo_enrich_writer_test.go
+  h_cb7f8177e9a94f 1-61
+backend/internal/data/repo/repo_entities.go
+  h_cb7f8177e9a94f 2198-2205
+backend/internal/data/repo/repo_inbox.go
+  h_cb7f8177e9a94f 1-64
+backend/internal/data/repo/repo_inbox_test.go
+  h_cb7f8177e9a94f 1-47
+backend/internal/data/repo/repo_item_attachments.go
+  h_cb7f8177e9a94f 1270-1289
+backend/internal/data/repo/repo_item_history.go
+  h_cb7f8177e9a94f 190
+backend/internal/data/repo/repos_all.go
+  h_cb7f8177e9a94f 32,67-68
+backend/internal/enrich/acceptance_injection_test.go
+  h_cb7f8177e9a94f 1-106
+backend/internal/enrich/acceptance_test.go
+  h_cb7f8177e9a94f 1-398
+backend/internal/enrich/agent.go
+  h_cb7f8177e9a94f 1-299
+backend/internal/enrich/agent_test.go
+  h_cb7f8177e9a94f 1-269
+backend/internal/enrich/agent_tools.go
+  h_cb7f8177e9a94f 1-137
+backend/internal/enrich/agent_wire_test.go
+  h_cb7f8177e9a94f 1-324
+backend/internal/enrich/context.go
+  h_cb7f8177e9a94f 1-79
+backend/internal/enrich/fingerprint.go
+  h_cb7f8177e9a94f 1-51
+backend/internal/enrich/fingerprint_test.go
+  h_cb7f8177e9a94f 1-46
+backend/internal/enrich/graph.go
+  h_cb7f8177e9a94f 1-193
+backend/internal/enrich/graph_test.go
+  h_cb7f8177e9a94f 1-146
+backend/internal/enrich/guard.go
+  h_cb7f8177e9a94f 1-60
+backend/internal/enrich/guard_test.go
+  h_cb7f8177e9a94f 1-29
+backend/internal/enrich/inbox_test.go
+  h_cb7f8177e9a94f 1-98
+backend/internal/enrich/models.go
+  h_cb7f8177e9a94f 1-88
+backend/internal/enrich/projection.go
+  h_cb7f8177e9a94f 1-130
+backend/internal/enrich/retrieved.go
+  h_cb7f8177e9a94f 1-123
+backend/internal/enrich/runner.go
+  h_cb7f8177e9a94f 1-458
+backend/internal/enrich/runner_test.go
+  h_cb7f8177e9a94f 1-553
+backend/internal/enrich/runner_wire_test.go
+  h_cb7f8177e9a94f 1-104
+backend/internal/enrich/service_test.go
+  h_cb7f8177e9a94f 1-297
+backend/internal/enrich/sources/browserrun.go
+  h_cb7f8177e9a94f 1-36
+backend/internal/enrich/sources/catalog.go
+  h_cb7f8177e9a94f 1-85
+backend/internal/enrich/sources/guard.go
+  h_cb7f8177e9a94f 1-130
+backend/internal/enrich/sources/httpclient.go
+  h_cb7f8177e9a94f 1-236
+backend/internal/enrich/sources/httpclient_test.go
+  h_cb7f8177e9a94f 1-193
+backend/internal/enrich/sources/nhtsa.go
+  h_cb7f8177e9a94f 1-67
+backend/internal/enrich/sources/nhtsa_test.go
+  h_cb7f8177e9a94f 1-52
+backend/internal/enrich/sources/reader.go
+  h_cb7f8177e9a94f 1-136
+backend/internal/enrich/sources/reader_test.go
+  h_cb7f8177e9a94f 1-136
+backend/internal/enrich/sources/robots.go
+  h_cb7f8177e9a94f 1-46
+backend/internal/enrich/sources/search.go
+  h_cb7f8177e9a94f 1-90
+backend/internal/enrich/sources/search_exa.go
+  h_cb7f8177e9a94f 1-30
+backend/internal/enrich/sources/search_kagi.go
+  h_cb7f8177e9a94f 1-16
+backend/internal/enrich/sources/search_test.go
+  h_cb7f8177e9a94f 1-72
+backend/internal/enrich/sources/testdata/exa_search.json
+  h_cb7f8177e9a94f 1-7
+backend/internal/enrich/sources/testdata/kagi_search.json
+  h_cb7f8177e9a94f 1-9
+backend/internal/enrich/spec/graph.go
+  h_cb7f8177e9a94f 1-110
+backend/internal/enrich/spec/graph_test.go
+  h_cb7f8177e9a94f 1-65
+backend/internal/enrich/spec/outcome.go
+  h_cb7f8177e9a94f 1-160
+backend/internal/enrich/stages/identify.go
+  h_cb7f8177e9a94f 1-276
+backend/internal/enrich/stages/identify_test.go
+  h_cb7f8177e9a94f 1-255
+backend/internal/enrich/stages/instructions/identify.md
+  h_cb7f8177e9a94f 1-3
+backend/internal/enrich/stages/instructions/record.md
+  h_cb7f8177e9a94f 1-5
+backend/internal/enrich/stages/integration_test.go
+  h_cb7f8177e9a94f 1-92
+backend/internal/enrich/stages/record.go
+  h_cb7f8177e9a94f 1-121
+backend/internal/enrich/stages/record_test.go
+  h_cb7f8177e9a94f 1-89
+backend/internal/enrich/stages/schema.go
+  h_cb7f8177e9a94f 1-74
+backend/internal/enrich/stages/verify.go
+  h_cb7f8177e9a94f 1-110
+backend/internal/enrich/stages/verify_test.go
+  h_cb7f8177e9a94f 1-97
+backend/internal/enrich/tools.go
+  h_cb7f8177e9a94f 1-108
+backend/internal/enrich/tools_inventory.go
+  h_cb7f8177e9a94f 1-122
+backend/internal/enrich/tools_research.go
+  h_cb7f8177e9a94f 1-121
+backend/internal/enrich/tools_test.go
+  h_cb7f8177e9a94f 1-120
+backend/internal/enrich/transcript.go
+  h_cb7f8177e9a94f 1-170
+backend/internal/enrich/types.go
+  h_cb7f8177e9a94f 1-164
+backend/internal/enrich/verify.go
+  h_cb7f8177e9a94f 1-23
+backend/internal/enrich/writer.go
+  h_cb7f8177e9a94f 1-281
+backend/internal/enrich/writer_evidence.go
+  h_cb7f8177e9a94f 1-188
+backend/internal/enrich/writer_fields.go
+  h_cb7f8177e9a94f 1-320
+backend/internal/enrich/writer_move.go
+  h_cb7f8177e9a94f 1-112
+backend/internal/enrich/writer_questions.go
+  h_cb7f8177e9a94f 1-325
+backend/internal/enrich/writer_test.go
+  h_cb7f8177e9a94f 1-892
+backend/internal/enrich/writer_undo.go
+  h_cb7f8177e9a94f 1-107
+backend/internal/mcp/server.go
+  h_cb7f8177e9a94f 36,578-580
+backend/internal/mcp/server_test.go
+  h_cb7f8177e9a94f 184-200
+backend/internal/mcp/skills/inventory-enrichment/SKILL.md
+  h_cb7f8177e9a94f 3,8,10-15,17,20
+backend/internal/mcp/tools/enrich.go
+  h_cb7f8177e9a94f 1-175
+backend/internal/mcp/tools/enrich_test.go
+  h_cb7f8177e9a94f 1-196
+backend/internal/mcp/tools/index.go
+  h_cb7f8177e9a94f 7
+backend/pkgs/httputil/localnet.go
+  h_cb7f8177e9a94f 58-81
+docs/public/api/openapi-3.0.json
+  h_cb7f8177e9a94f 964-2521,2532,2544-2553,2563-2592,2605,2614,2648-2735,6770-6973,15639-15780,18815-18825,21490-21520,25332-25407,25716-25726,28849-29125,29224-29281,34412-34471,39259-39293,39472-39497,39517-39551,39616-39691,40019-40037,40383-40402
+docs/public/api/openapi-3.0.yaml
+  h_cb7f8177e9a94f 569-1497,1504-1554,1562-1567,1574-1593,1598,1605-1607,1620-1625,4081-4202,9427-9509,11354-11360,13193-13212,15884-15938,16168-16174,18311-18499,18571-18609,22231-22269,25572-25594,25716-25731,25744-25766,25809-25869,26088-26099,26380-26392
+docs/public/api/swagger-2.0.json
+  h_cb7f8177e9a94f 936-2121,2135,2143-2148,2154-2171,2190,2193,2221-2283,5821-5970,14252-14372,19552-19582,23394-23469,23778-23788,26911-27187,27286-27343,32474-32533,37321-37355,37534-37559,37579-37613,37678-37753,38081-38099,38445-38464
+docs/public/api/swagger-2.0.yaml
+  h_cb7f8177e9a94f 1708-1727,4379-4429,4659-4665,6792-6980,7052-7090,10682-10720,14001-14023,14145-14160,14173,14175-14181,14185-14203,14239-14299,14518-14529,14796-14808,15638-16405,16409-16412,16414-16416,16418-16430,16433,16435,16445-16448,16453-16464,16467,16474,16495-16534,16545,18642-18737,24085-24158
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  h_cb7f8177e9a94f 5,11,43,52-55,57-61
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  h_cb7f8177e9a94f 1-73
+docs/src/content/docs/en/user-guide/inbox.mdx
+  h_cb7f8177e9a94f 1-20
+docs/superpowers/plans/2026-12-29-ai-item-enrichment.md
+  h_cb7f8177e9a94f 45,288-367
+frontend/components/Detail/History.vue
+  h_cb7f8177e9a94f 75-79,99,108-119,158
+frontend/components/Detail/ItemShell.vue
+  h_cb7f8177e9a94f 2,162-169,1586-1592,1937
+frontend/components/Enrich/ItemPanel.test.ts
+  h_cb7f8177e9a94f 1-62
+frontend/components/Enrich/ItemPanel.vue
+  h_cb7f8177e9a94f 1-240
+frontend/components/Enrich/QuestionCard.test.ts
+  h_cb7f8177e9a94f 1-57
+frontend/components/Enrich/QuestionCard.vue
+  h_cb7f8177e9a94f 1-134
+frontend/components/Enrich/StartDialog.vue
+  h_cb7f8177e9a94f 1-187
+frontend/components/Enrich/TranscriptViewer.vue
+  h_cb7f8177e9a94f 1-69
+frontend/components/Enrich/shared.test.ts
+  h_cb7f8177e9a94f 1-15
+frontend/components/Enrich/shared.ts
+  h_cb7f8177e9a94f 1-39
+frontend/components/Item/View/table/bulk-action-bar.vue
+  h_cb7f8177e9a94f 6-8,34-40,109-112
+frontend/components/Item/View/table/data-table.vue
+  h_cb7f8177e9a94f 213
+frontend/components/ui/dialog-provider/DialogProvider.vue
+  h_cb7f8177e9a94f 35
+frontend/components/ui/dialog-provider/utils.ts
+  h_cb7f8177e9a94f 40,74
+frontend/composables/use-inbox-count.ts
+  h_cb7f8177e9a94f 1-45
+frontend/composables/use-inbox.ts
+  h_cb7f8177e9a94f 1-113
+frontend/layouts/default.vue
+  h_cb7f8177e9a94f 23,111-113,270,277,316,489,492
+frontend/lib/api/classes/enrich.ts
+  h_cb7f8177e9a94f 2-27,30-37,41-133,137
+frontend/lib/api/classes/inbox.ts
+  h_cb7f8177e9a94f 1-32
+frontend/lib/api/user.ts
+  h_cb7f8177e9a94f 22,46,81
+frontend/lib/copy.test.ts
+  h_cb7f8177e9a94f 72
+frontend/lib/enrich-settings.test.ts
+  h_cb7f8177e9a94f 1-117
+frontend/lib/enrich-settings.ts
+  h_cb7f8177e9a94f 1-194
+frontend/lib/inbox.test.ts
+  h_cb7f8177e9a94f 1-165
+frontend/lib/navigation.ts
+  h_cb7f8177e9a94f 7,46,125
+frontend/locales/en.json
+  h_cb7f8177e9a94f 2-154,1758-1850
+frontend/pages/collection/index/ai.vue
+  h_cb7f8177e9a94f 62,318-327
+frontend/pages/collection/index/enrichment.vue
+  h_cb7f8177e9a94f 1-355
+frontend/pages/collection/index/tools.vue
+  h_cb7f8177e9a94f 20-24
+frontend/pages/enrichment/[id].vue
+  h_cb7f8177e9a94f 1-219
+frontend/pages/inbox.vue
+  h_cb7f8177e9a94f 1-102
+frontend/test/e2e/enrichment-settings.browser.spec.ts
+  h_cb7f8177e9a94f 1-105
+frontend/test/e2e/enrichment.browser.spec.ts
+  h_cb7f8177e9a94f 1-50
+frontend/test/e2e/enrichment.enrich.browser.spec.ts
+  h_cb7f8177e9a94f 1-77
+frontend/test/e2e/fixture.enrich.browser.spec.ts
+  h_cb7f8177e9a94f 1-10
+frontend/test/e2e/inbox.browser.spec.ts
+  h_cb7f8177e9a94f 1-126
+frontend/test/e2e/inbox.enrich.browser.spec.ts
+  h_cb7f8177e9a94f 1-86
+frontend/test/enrich-fixture.ts
+  h_cb7f8177e9a94f 1-77
+frontend/test/enrich-model.json
+  h_cb7f8177e9a94f 1-28
+frontend/test/playwright.config.ts
+  h_cb7f8177e9a94f 6
+frontend/test/playwright.enrich.config.ts
+  h_cb7f8177e9a94f 1-13
+frontend/test/run-enrich.sh
+  h_cb7f8177e9a94f 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0695880e91c2b074587316fae4f1b0fae53b88c",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
