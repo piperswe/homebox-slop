@@ -43,8 +43,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichattempt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichmemory"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichnotification"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichquestion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichreservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichstagerow"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichtranscriptevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -223,8 +232,17 @@ func checkColumn(t, c string) error {
 			capturesource.Table:               capturesource.ValidColumn,
 			catalogcomponentobservation.Table: catalogcomponentobservation.ValidColumn,
 			catalogobservationline.Table:      catalogobservationline.ValidColumn,
+			enrichattempt.Table:               enrichattempt.ValidColumn,
+			enrichbatch.Table:                 enrichbatch.ValidColumn,
+			enrichmemory.Table:                enrichmemory.ValidColumn,
+			enrichnotification.Table:          enrichnotification.ValidColumn,
+			enrichquestion.Table:              enrichquestion.ValidColumn,
+			enrichreservation.Table:           enrichreservation.ValidColumn,
+			enrichrun.Table:                   enrichrun.ValidColumn,
 			enrichsecret.Table:                enrichsecret.ValidColumn,
 			enrichsettings.Table:              enrichsettings.ValidColumn,
+			enrichstagerow.Table:              enrichstagerow.ValidColumn,
+			enrichtranscriptevent.Table:       enrichtranscriptevent.ValidColumn,
 			entity.Table:                      entity.ValidColumn,
 			entityfield.Table:                 entityfield.ValidColumn,
 			entitytemplate.Table:              entitytemplate.ValidColumn,

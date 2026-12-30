@@ -1,0 +1,152 @@
+package spec
+
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Basis describes why a proposed change is supported.
+type Basis string
+
+// QuestionKind identifies the decision requested from a member.
+type QuestionKind string
+
+// The server chooses the question kind and derives its actions.
+const (
+	QuestionOverwrite        QuestionKind = "overwrite"
+	QuestionRename           QuestionKind = "rename"
+	QuestionMoveAIResearched QuestionKind = "move_ai_researched"
+	QuestionNewTag           QuestionKind = "new_tag"
+	QuestionDuplicate        QuestionKind = "duplicate"
+	QuestionPackaging        QuestionKind = "packaging"
+	QuestionReceiptChoice    QuestionKind = "receipt_choice"
+	QuestionValueNote        QuestionKind = "value_note"
+)
+
+// Valid reports whether the kind has server-defined semantics.
+func (k QuestionKind) Valid() bool {
+	switch k {
+	case QuestionOverwrite, QuestionRename, QuestionMoveAIResearched, QuestionNewTag, QuestionDuplicate, QuestionPackaging, QuestionReceiptChoice, QuestionValueNote:
+		return true
+	}
+	return false
+}
+
+// Evidence identifies a retrieved source, held item field or attachment, or limitation.
+type Evidence struct {
+	Kind         string     `json:"kind"`
+	Field        string     `json:"field,omitempty"`
+	URL          string     `json:"url,omitempty"`
+	Title        string     `json:"title,omitempty"`
+	FetchedAt    *time.Time `json:"fetchedAt,omitempty"`
+	AttachmentID *uuid.UUID `json:"attachmentId,omitempty"`
+	ReceiptID    *uuid.UUID `json:"receiptId,omitempty"`
+	Note         string     `json:"note,omitempty"`
+}
+
+// Change addresses a field and optionally a particular custom field row.
+type Change struct {
+	Field  string          `json:"field"`
+	Ref    uuid.UUID       `json:"ref,omitzero"`
+	Value  json.RawMessage `json:"value"`
+	Basis  Basis           `json:"basis"`
+	Source Evidence        `json:"source"`
+	Note   string          `json:"note,omitempty"`
+}
+
+// DecisionChange includes the reason for the writer's classification.
+type DecisionChange struct {
+	Change
+	Reason string `json:"reason,omitempty"`
+}
+
+// FileProposal describes a proposed archive entry or a link with a blocker.
+type FileProposal struct {
+	Handle, Category, Title, Version, Platform, Blocker string
+	Source                                              Evidence
+}
+
+// Decision records the same classifications for simulated and real writes.
+type Decision struct {
+	Applied   []DecisionChange `json:"applied"`
+	Agreed    []DecisionChange `json:"agreed"`
+	Asked     []DecisionChange `json:"asked"`
+	Rejected  []DecisionChange `json:"rejected"`
+	Files     []FileProposal   `json:"files"`
+	Simulated bool             `json:"simulated"`
+}
+
+// Conflict limits identity disagreements to the field and its two values.
+type Conflict struct{ Field, Current, Proposed string }
+
+// Identity carries product details across stages without serial numbers or VINs.
+type Identity struct {
+	Brand, Model, Variant, PartNumber, ProductCode, Category string
+	Level                                                    string
+	FamilySharesDrivers                                      bool
+	SettlingMarking                                          string
+	Confidence                                               float64
+	Conflicts                                                []Conflict
+	ManufacturerDomain                                       string
+}
+
+// LineClaim assigns a quantity of one receipt line to the item.
+type LineClaim struct {
+	LineID   uuid.UUID `json:"lineId"`
+	Quantity float64   `json:"quantity"`
+}
+
+// Claims carries typed receipt associations between stages.
+type Claims []LineClaim
+
+// StageResult supplies the persisted decision and state to BuildOutcome.
+type StageResult struct {
+	Stage         Stage
+	State         State
+	Reason, Level string
+	Decision      Decision
+}
+
+// StageOutcome is the member-facing result for one stage.
+type StageOutcome struct {
+	Stage  Stage  `json:"stage"`
+	State  State  `json:"state"`
+	Reason string `json:"reason"`
+	Level  string `json:"level,omitempty"`
+}
+
+// Outcome summarizes the run without duplicating ledger amounts.
+type Outcome struct {
+	Stages    []StageOutcome `json:"stages"`
+	Applied   int            `json:"applied"`
+	Questions int            `json:"questions"`
+	Files     int            `json:"files"`
+	Summary   string         `json:"summary"`
+}
+
+// BuildOutcome projects counts, never the underlying proposed values.
+func BuildOutcome(stages []StageResult) Outcome {
+	var o Outcome
+	byStage := map[Stage]StageResult{}
+	for _, s := range stages {
+		byStage[s.Stage] = s
+	}
+	for _, name := range Stages() {
+		s := byStage[name]
+		if s.State == "" {
+			s.State = StateBlocked
+		}
+		if s.Reason == "" && s.State != StateVerified {
+			s.Reason = string(s.State)
+		}
+		o.Stages = append(o.Stages, StageOutcome{name, s.State, s.Reason, s.Level})
+		o.Applied += len(s.Decision.Applied)
+		o.Questions += len(s.Decision.Asked)
+		o.Files += len(s.Decision.Files)
+	}
+	o.Summary = fmt.Sprintf("%d applied, %d questions, %d files", o.Applied, o.Questions, o.Files)
+	return o
+}

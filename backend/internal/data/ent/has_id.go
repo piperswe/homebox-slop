@@ -128,11 +128,47 @@ func (_m *CatalogObservationLine) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *EnrichAttempt) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichBatch) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichMemory) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichNotification) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichQuestion) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichReservation) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichRun) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *EnrichSecret) GetID() uuid.UUID {
 	return _m.ID
 }
 
 func (_m *EnrichSettings) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichStageRow) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *EnrichTranscriptEvent) GetID() uuid.UUID {
 	return _m.ID
 }
 

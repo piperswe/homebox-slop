@@ -1700,6 +1700,390 @@ var (
 			},
 		},
 	}
+	// EnrichAttemptsColumns holds the columns for the "enrich_attempts" table.
+	EnrichAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "stage", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "profile", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "escalated", Type: field.TypeBool, Default: false},
+		{Name: "state", Type: field.TypeString, Size: 20, Default: "running"},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "error", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "turns", Type: field.TypeInt, Default: 0},
+		{Name: "input_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "output_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "cost_micros", Type: field.TypeInt64, Default: 0},
+		{Name: "cost_known", Type: field.TypeBool, Default: false},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "run_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// EnrichAttemptsTable holds the schema information for the "enrich_attempts" table.
+	EnrichAttemptsTable = &schema.Table{
+		Name:       "enrich_attempts",
+		Columns:    EnrichAttemptsColumns,
+		PrimaryKey: []*schema.Column{EnrichAttemptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_attempts_group",
+				Columns:    []*schema.Column{EnrichAttemptsColumns[16]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_attempts_run_id",
+				Columns:    []*schema.Column{EnrichAttemptsColumns[17]},
+				RefColumns: []*schema.Column{EnrichRunsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_attempts_entity_id",
+				Columns:    []*schema.Column{EnrichAttemptsColumns[18]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_attempts_run_id_stage",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichAttemptsColumns[17], EnrichAttemptsColumns[3]},
+			},
+			{
+				Name:    "enrich_attempts_entity_id",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichAttemptsColumns[18]},
+			},
+		},
+	}
+	// EnrichBatchesColumns holds the columns for the "enrich_batches" table.
+	EnrichBatchesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "initiator_user_id", Type: field.TypeUUID},
+		{Name: "credential_kind", Type: field.TypeString, Size: 16, Default: "session"},
+		{Name: "credential_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "scopes", Type: field.TypeString, Size: 2147483647, Default: "[]"},
+		{Name: "cable_access", Type: field.TypeBool, Default: false},
+		{Name: "identifier_access", Type: field.TypeBool, Default: false},
+		{Name: "state", Type: field.TypeString, Size: 16, Default: "running"},
+		{Name: "pause_reason", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "dry_run", Type: field.TypeBool, Default: false},
+		{Name: "silent", Type: field.TypeBool, Default: false},
+		{Name: "force", Type: field.TypeBool, Default: false},
+		{Name: "explicit", Type: field.TypeBool, Default: false},
+		{Name: "stages", Type: field.TypeString, Size: 2147483647, Default: "[]"},
+		{Name: "profiles", Type: field.TypeString, Size: 2147483647, Default: "{}"},
+		{Name: "total", Type: field.TypeInt, Default: 0},
+		{Name: "notified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// EnrichBatchesTable holds the schema information for the "enrich_batches" table.
+	EnrichBatchesTable = &schema.Table{
+		Name:       "enrich_batches",
+		Columns:    EnrichBatchesColumns,
+		PrimaryKey: []*schema.Column{EnrichBatchesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_batches_group",
+				Columns:    []*schema.Column{EnrichBatchesColumns[20]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_batches_group_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichBatchesColumns[20], EnrichBatchesColumns[1]},
+			},
+		},
+	}
+	// EnrichMemoryColumns holds the columns for the "enrich_memory" table.
+	EnrichMemoryColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "stage", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "state", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "fingerprint", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "attempt_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "output", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "secrets", Type: field.TypeBytes, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// EnrichMemoryTable holds the schema information for the "enrich_memory" table.
+	EnrichMemoryTable = &schema.Table{
+		Name:       "enrich_memory",
+		Columns:    EnrichMemoryColumns,
+		PrimaryKey: []*schema.Column{EnrichMemoryColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_memory_group",
+				Columns:    []*schema.Column{EnrichMemoryColumns[10]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_memory_entity_id",
+				Columns:    []*schema.Column{EnrichMemoryColumns[11]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_memory_entity_id_stage",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichMemoryColumns[11], EnrichMemoryColumns[3]},
+			},
+		},
+	}
+	// EnrichNotificationsColumns holds the columns for the "enrich_notifications" table.
+	EnrichNotificationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "notifier_id", Type: field.TypeUUID},
+		{Name: "state", Type: field.TypeString, Size: 16, Default: "pending"},
+		{Name: "claimed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "sent_at", Type: field.TypeTime, Nullable: true},
+		{Name: "attempts", Type: field.TypeInt, Default: 0},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "batch_id", Type: field.TypeUUID},
+	}
+	// EnrichNotificationsTable holds the schema information for the "enrich_notifications" table.
+	EnrichNotificationsTable = &schema.Table{
+		Name:       "enrich_notifications",
+		Columns:    EnrichNotificationsColumns,
+		PrimaryKey: []*schema.Column{EnrichNotificationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_notifications_group",
+				Columns:    []*schema.Column{EnrichNotificationsColumns[8]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_notifications_batch_id",
+				Columns:    []*schema.Column{EnrichNotificationsColumns[9]},
+				RefColumns: []*schema.Column{EnrichBatchesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_notifications_batch_id_notifier_id",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichNotificationsColumns[9], EnrichNotificationsColumns[3]},
+			},
+			{
+				Name:    "enrich_notifications_state_claimed_at",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichNotificationsColumns[4], EnrichNotificationsColumns[5]},
+			},
+		},
+	}
+	// EnrichQuestionsColumns holds the columns for the "enrich_questions" table.
+	EnrichQuestionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "attempt_id", Type: field.TypeUUID},
+		{Name: "stage", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "key", Type: field.TypeString, Size: 160, Default: ""},
+		{Name: "kind", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "subject", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "prompt", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "current_value", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "proposed_value", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "change", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "evidence", Type: field.TypeString, Size: 2147483647, Default: "[]"},
+		{Name: "choices", Type: field.TypeString, Size: 2147483647, Default: "[]"},
+		{Name: "state", Type: field.TypeString, Size: 16, Default: "open"},
+		{Name: "answer", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "note", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "answered_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "answered_at", Type: field.TypeTime, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "run_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// EnrichQuestionsTable holds the schema information for the "enrich_questions" table.
+	EnrichQuestionsTable = &schema.Table{
+		Name:       "enrich_questions",
+		Columns:    EnrichQuestionsColumns,
+		PrimaryKey: []*schema.Column{EnrichQuestionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_questions_group",
+				Columns:    []*schema.Column{EnrichQuestionsColumns[19]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_questions_run_id",
+				Columns:    []*schema.Column{EnrichQuestionsColumns[20]},
+				RefColumns: []*schema.Column{EnrichRunsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_questions_entity_id",
+				Columns:    []*schema.Column{EnrichQuestionsColumns[21]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_questions_run_id_key",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichQuestionsColumns[20], EnrichQuestionsColumns[5]},
+			},
+			{
+				Name:    "enrich_questions_group_id_state",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichQuestionsColumns[19], EnrichQuestionsColumns[14]},
+			},
+			{
+				Name:    "enrich_questions_entity_id_key_state",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichQuestionsColumns[21], EnrichQuestionsColumns[5], EnrichQuestionsColumns[14]},
+			},
+		},
+	}
+	// EnrichReservationsColumns holds the columns for the "enrich_reservations" table.
+	EnrichReservationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "run_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "attempt_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kind", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "reserved_micros", Type: field.TypeInt64, Default: 0},
+		{Name: "settled_micros", Type: field.TypeInt64, Nullable: true},
+		{Name: "cost_known", Type: field.TypeBool, Default: false},
+		{Name: "reaped", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "batch_id", Type: field.TypeUUID},
+	}
+	// EnrichReservationsTable holds the schema information for the "enrich_reservations" table.
+	EnrichReservationsTable = &schema.Table{
+		Name:       "enrich_reservations",
+		Columns:    EnrichReservationsColumns,
+		PrimaryKey: []*schema.Column{EnrichReservationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_reservations_group",
+				Columns:    []*schema.Column{EnrichReservationsColumns[10]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_reservations_batch_id",
+				Columns:    []*schema.Column{EnrichReservationsColumns[11]},
+				RefColumns: []*schema.Column{EnrichBatchesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_reservations_group_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichReservationsColumns[10], EnrichReservationsColumns[1]},
+			},
+			{
+				Name:    "enrich_reservations_batch_id",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichReservationsColumns[11]},
+			},
+			{
+				Name:    "enrich_reservations_run_id",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichReservationsColumns[3]},
+			},
+		},
+	}
+	// EnrichRunsColumns holds the columns for the "enrich_runs" table.
+	EnrichRunsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "entity_name", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "position", Type: field.TypeInt, Default: 0},
+		{Name: "state", Type: field.TypeString, Size: 16, Default: "queued"},
+		{Name: "skip_reason", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "identity", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "observations", Type: field.TypeBytes, Nullable: true},
+		{Name: "outcome", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "claim_token", Type: field.TypeUUID, Nullable: true},
+		{Name: "lease_until", Type: field.TypeTime, Nullable: true},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "requeue_pending", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "batch_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// EnrichRunsTable holds the schema information for the "enrich_runs" table.
+	EnrichRunsTable = &schema.Table{
+		Name:       "enrich_runs",
+		Columns:    EnrichRunsColumns,
+		PrimaryKey: []*schema.Column{EnrichRunsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_runs_group",
+				Columns:    []*schema.Column{EnrichRunsColumns[15]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_runs_batch_id",
+				Columns:    []*schema.Column{EnrichRunsColumns[16]},
+				RefColumns: []*schema.Column{EnrichBatchesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_runs_entity_id",
+				Columns:    []*schema.Column{EnrichRunsColumns[17]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_runs_batch_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichRunsColumns[16], EnrichRunsColumns[4]},
+			},
+			{
+				Name:    "enrich_runs_state_lease_until",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichRunsColumns[5], EnrichRunsColumns[11]},
+			},
+			{
+				Name:    "enrich_runs_group_id_entity_id",
+				Unique:  false,
+				Columns: []*schema.Column{EnrichRunsColumns[15], EnrichRunsColumns[17]},
+			},
+			{
+				Name:    "enrich_runs_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichRunsColumns[17]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "state = 'running'",
+				},
+			},
+		},
+	}
 	// EnrichSecretsColumns holds the columns for the "enrich_secrets" table.
 	EnrichSecretsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1759,6 +2143,90 @@ var (
 				Name:    "enrich_settings_group",
 				Unique:  true,
 				Columns: []*schema.Column{EnrichSettingsColumns[6]},
+			},
+		},
+	}
+	// EnrichStageRowsColumns holds the columns for the "enrich_stage_rows" table.
+	EnrichStageRowsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "stage", Type: field.TypeString, Size: 16, Default: ""},
+		{Name: "state", Type: field.TypeString, Size: 20, Default: "queued"},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "level", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "fingerprint", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "attempts", Type: field.TypeInt, Default: 0},
+		{Name: "result", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "decision", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "applied", Type: field.TypeBool, Default: false},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "run_id", Type: field.TypeUUID},
+	}
+	// EnrichStageRowsTable holds the schema information for the "enrich_stage_rows" table.
+	EnrichStageRowsTable = &schema.Table{
+		Name:       "enrich_stage_rows",
+		Columns:    EnrichStageRowsColumns,
+		PrimaryKey: []*schema.Column{EnrichStageRowsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_stage_rows_group",
+				Columns:    []*schema.Column{EnrichStageRowsColumns[12]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_stage_rows_run_id",
+				Columns:    []*schema.Column{EnrichStageRowsColumns[13]},
+				RefColumns: []*schema.Column{EnrichRunsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_stage_rows_run_id_stage",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichStageRowsColumns[13], EnrichStageRowsColumns[3]},
+			},
+		},
+	}
+	// EnrichTranscriptEventsColumns holds the columns for the "enrich_transcript_events" table.
+	EnrichTranscriptEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "position", Type: field.TypeInt, Default: 0},
+		{Name: "kind", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "payload", Type: field.TypeString, Size: 2147483647, Default: "null"},
+		{Name: "restricted", Type: field.TypeBool, Default: false},
+		{Name: "size", Type: field.TypeInt, Default: 0},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "attempt_id", Type: field.TypeUUID},
+	}
+	// EnrichTranscriptEventsTable holds the schema information for the "enrich_transcript_events" table.
+	EnrichTranscriptEventsTable = &schema.Table{
+		Name:       "enrich_transcript_events",
+		Columns:    EnrichTranscriptEventsColumns,
+		PrimaryKey: []*schema.Column{EnrichTranscriptEventsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "enrich_transcript_events_group",
+				Columns:    []*schema.Column{EnrichTranscriptEventsColumns[8]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "enrich_transcript_events_attempt_id",
+				Columns:    []*schema.Column{EnrichTranscriptEventsColumns[9]},
+				RefColumns: []*schema.Column{EnrichAttemptsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "enrich_transcript_events_attempt_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{EnrichTranscriptEventsColumns[9], EnrichTranscriptEventsColumns[3]},
 			},
 		},
 	}
@@ -6242,8 +6710,17 @@ var (
 		CaptureSourcesTable,
 		CatalogComponentObservationsTable,
 		CatalogObservationLinesTable,
+		EnrichAttemptsTable,
+		EnrichBatchesTable,
+		EnrichMemoryTable,
+		EnrichNotificationsTable,
+		EnrichQuestionsTable,
+		EnrichReservationsTable,
+		EnrichRunsTable,
 		EnrichSecretsTable,
 		EnrichSettingsTable,
+		EnrichStageRowsTable,
+		EnrichTranscriptEventsTable,
 		EntitiesTable,
 		EntityFieldsTable,
 		EntityTemplatesTable,
@@ -6426,6 +6903,43 @@ func init() {
 	CatalogComponentObservationsTable.ForeignKeys[1].RefTable = ServiceLinesTable
 	CatalogObservationLinesTable.ForeignKeys[0].RefTable = CatalogComponentObservationsTable
 	CatalogObservationLinesTable.ForeignKeys[1].RefTable = ServiceLinesTable
+	EnrichAttemptsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichAttemptsTable.ForeignKeys[1].RefTable = EnrichRunsTable
+	EnrichAttemptsTable.ForeignKeys[2].RefTable = EntitiesTable
+	EnrichAttemptsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_attempts",
+	}
+	EnrichBatchesTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichBatchesTable.Annotation = &entsql.Annotation{
+		Table: "enrich_batches",
+	}
+	EnrichMemoryTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichMemoryTable.ForeignKeys[1].RefTable = EntitiesTable
+	EnrichMemoryTable.Annotation = &entsql.Annotation{
+		Table: "enrich_memory",
+	}
+	EnrichNotificationsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichNotificationsTable.ForeignKeys[1].RefTable = EnrichBatchesTable
+	EnrichNotificationsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_notifications",
+	}
+	EnrichQuestionsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichQuestionsTable.ForeignKeys[1].RefTable = EnrichRunsTable
+	EnrichQuestionsTable.ForeignKeys[2].RefTable = EntitiesTable
+	EnrichQuestionsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_questions",
+	}
+	EnrichReservationsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichReservationsTable.ForeignKeys[1].RefTable = EnrichBatchesTable
+	EnrichReservationsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_reservations",
+	}
+	EnrichRunsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichRunsTable.ForeignKeys[1].RefTable = EnrichBatchesTable
+	EnrichRunsTable.ForeignKeys[2].RefTable = EntitiesTable
+	EnrichRunsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_runs",
+	}
 	EnrichSecretsTable.ForeignKeys[0].RefTable = GroupsTable
 	EnrichSecretsTable.Annotation = &entsql.Annotation{
 		Table: "enrich_secrets",
@@ -6433,6 +6947,16 @@ func init() {
 	EnrichSettingsTable.ForeignKeys[0].RefTable = GroupsTable
 	EnrichSettingsTable.Annotation = &entsql.Annotation{
 		Table: "enrich_settings",
+	}
+	EnrichStageRowsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichStageRowsTable.ForeignKeys[1].RefTable = EnrichRunsTable
+	EnrichStageRowsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_stage_rows",
+	}
+	EnrichTranscriptEventsTable.ForeignKeys[0].RefTable = GroupsTable
+	EnrichTranscriptEventsTable.ForeignKeys[1].RefTable = EnrichAttemptsTable
+	EnrichTranscriptEventsTable.Annotation = &entsql.Annotation{
+		Table: "enrich_transcript_events",
 	}
 	EntitiesTable.ForeignKeys[0].RefTable = EntitiesTable
 	EntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
