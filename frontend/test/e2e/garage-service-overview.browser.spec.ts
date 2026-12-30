@@ -48,6 +48,7 @@ async function garageCar(request: APIRequestContext, page: Page) {
     day,
     read,
     post: (path: string, data: object) => send("post", root + path, data),
+    put: (path: string, data: object) => send("put", root + path, data),
     async plan(name: string, services: Partial<Record<Kind, number>>, basis = "preventive") {
       const plan = await send("post", `${root}/schedules`, { name, basis, enabled: true });
       for (const [kind, count] of Object.entries(services) as [Kind, number][])
@@ -243,6 +244,24 @@ for (const others of [{ fine: 1 }, { review: 2 }])
     await expect(row).toContainText("Snoozed until");
     await expect(row.getByRole("button", { name: "Snooze or skip" })).toBeFocused();
   });
+
+test("an appointment counts only the services that are still booked", async ({ page, request }) => {
+  const car = await garageCar(request, page);
+  await car.plan("Factory plan", { fine: 5 });
+  const { statuses } = await car.read();
+  const targets = statuses.slice(0, 4).map((status: { occurrence: unknown }) => status.occurrence);
+  const booking = { name: "Workshop", notes: "", scheduledDate: car.day(5) };
+  const made = await car.post("/appointments", { ...booking, targets });
+  await car.put(`/appointments/${made.id}`, {
+    ...booking,
+    targets: targets.slice(0, 1),
+    expectedRevision: made.revision,
+  });
+  await car.open();
+  const row = page.getByRole("listitem").filter({ hasText: "Workshop" });
+  await row.getByText("1 service", { exact: true }).click();
+  await expect(row.getByRole("listitem").locator("visible=true")).toHaveCount(4);
+});
 
 test("a snoozed service is followed down the full list", async ({ page, request }) => {
   test.setTimeout(90_000);

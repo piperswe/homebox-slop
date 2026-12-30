@@ -170,10 +170,12 @@
   const shownTargets = 3;
   const allPending = ref(false);
   const targetsClosed = (row: ServiceAppointmentView) => !!props.vehicle && row.targets.length > shownTargets;
-  function targetsText({ targets }: ServiceAppointmentView) {
-    const missing = targets.filter(target => target.outcome === "pending" && !target.available).length;
+  function targetsText({ state, targets }: ServiceAppointmentView) {
+    const pending = targets.filter(target => target.outcome === "pending");
+    const missing = pending.filter(target => !target.available).length;
     return [
-      t("garage.schedules.services_number", targets.length),
+      // What was taken off a booking stays in its list, but is not booked any more.
+      t("garage.schedules.services_number", (state === "pending" ? pending : targets).length),
       missing && t("garage.appointments.targets_unavailable", missing),
     ]
       .filter(Boolean)

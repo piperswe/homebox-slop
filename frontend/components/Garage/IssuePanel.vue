@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
-  import { refreshGaragePages } from "~/lib/garage-refresh-pages";
+  import { readIssuePages, refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
   import SeverityBadge from "~/components/Garage/SeverityBadge.vue";
@@ -89,29 +89,13 @@
     metersScope.error.value = "";
   }
 
-  /** An issue that changed between two pages is on both. The later one is right. */
-  function append(previous: IssuePage["issues"], next: IssuePage["issues"]) {
-    const later = new Set(next.map(issue => issue.id));
-    return [...previous.filter(issue => !later.has(issue.id)), ...next];
-  }
-
-  /**
-   * Reads at least `depth` issues, always from the first. An issue can have moved to a page
-   * that was read already, because its severity or state was changed elsewhere.
-   */
   async function load(depth = 0) {
     const revision = ++listRead;
     const open = openOnly.value;
-    const page = await refreshGaragePages(
-      async (cursor?: string) => {
-        if (listRead !== revision || openOnly.value !== open) return;
-        return listScope.run(signal => api.garage.issues(group, item, { cursor, open }, signal));
-      },
-      result => result.nextCursor,
-      result => result.issues.length,
-      (previous, next) => ({ ...next, issues: append(previous.issues, next.issues) }),
-      depth
-    );
+    const page = await readIssuePages(async cursor => {
+      if (listRead !== revision || openOnly.value !== open) return;
+      return listScope.run(signal => api.garage.issues(group, item, { cursor, open }, signal));
+    }, depth);
     if (!page || listRead !== revision || openOnly.value !== open) return;
     data.value = page;
     emit("count", page.openCount);

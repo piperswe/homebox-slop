@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "../playwright";
-import { choose } from "./form-controls";
+import { choose, offered } from "./form-controls";
 import { addService, setupGarage } from "./garage-fixture";
 import { setSessionCookies } from "./session";
 
@@ -304,6 +304,37 @@ test("lists the most severe issue first and marks each with a word", async ({ pa
   await expect(rows.first()).not.toContainText("Soft brakes");
   await page.getByRole("button", { name: "Load more" }).first().click();
   await expect(rows.filter({ hasText: /Low.*Soft brakes/ })).toHaveCount(1);
+});
+
+test("a restoration task can be linked to an issue that became critical meanwhile", async ({ page, request }) => {
+  const { session, send, vehicle } = await garage(request);
+  const car = await vehicle("Old project");
+  const issue = (title: string, severity: string) => ({ title, severity, symptoms: "", firstDate: "2025-01-01" });
+  for (const title of ["Rust", "Dents", "Cracks"])
+    await send("post", `/${car}/issues`, { ...issue(title, "high"), expectedRevision: 0 });
+  const clip = await send("post", `/${car}/issues`, { ...issue("Loose clip", "low"), expectedRevision: 0 });
+  await page.route(`**/api/v1/entities/${car}/issues*`, async route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("limit", "2");
+    await route.continue({ url: url.toString() });
+  });
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${car}?tab=issues`);
+  const panel = page.getByRole("region", { name: "Issues and restoration" });
+  await panel.getByRole("button", { name: "Restoration", exact: true }).click();
+  await panel.getByRole("button", { name: "Add restoration project" }).click();
+  await panel.getByLabel("Project name").fill("Body work");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await panel.getByRole("button", { name: "Add task" }).click();
+  await panel.getByLabel("Task name").fill("Fix the clip");
+  const linked = panel.getByRole("combobox", { name: "Linked issue" });
+  expect(await offered(linked, "label")).toHaveLength(3);
+  await send("put", `/${car}/issues/${clip.id}`, { ...issue("Loose clip", "critical"), expectedRevision: 1 });
+  await panel.getByRole("button", { name: "Load more" }).last().click();
+  await expect.poll(() => offered(linked, "label")).toHaveLength(5);
+  await choose(linked, clip.id);
+  await expect(linked).toContainText("Loose clip");
+  await expect(panel.getByLabel("Task name")).toHaveValue("Fix the clip");
 });
 
 test("keeps an approximate date while its precision is changed and changed back", async ({ page, request }) => {
