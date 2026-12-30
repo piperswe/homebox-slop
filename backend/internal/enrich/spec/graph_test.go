@@ -11,7 +11,7 @@ func TestNext_IdentifyFirst(t *testing.T) {
 	require.Equal(t, []Stage{StageIdentify}, run)
 }
 func TestNext_BranchesRunTogetherAfterIdentify(t *testing.T) {
-	run, _ := Next(map[Stage]State{StageIdentify: StateVerified}, &Identity{}, nil, nil)
+	run, _ := Next(map[Stage]State{StageIdentify: StateVerified}, &Identity{Level: "exact", Brand: "Acme", Model: "X"}, nil, nil)
 	require.Subset(t, run, []Stage{StageRecord, StageDocuments, StageDrivers, StagePurchase, StageValue})
 }
 func TestNext_WarrantyWaitsForPurchase(t *testing.T) {
@@ -41,7 +41,7 @@ func TestNext_NoIdentityBlocksDependents(t *testing.T) {
 	require.Len(t, b, 8)
 }
 func TestNext_FamilyLevel(t *testing.T) {
-	id := &Identity{Level: "family", SettlingMarking: "plate"}
+	id := &Identity{Level: "family", Brand: "Acme", Model: "X", SettlingMarking: "plate"}
 	s := map[Stage]State{StageIdentify: StateVerified}
 	run, b := Next(s, id, nil, nil)
 	require.Contains(t, run, StageRecord)
@@ -62,4 +62,24 @@ func TestBuildOutcome_ListsEveryStage(t *testing.T) {
 	for _, s := range o.Stages {
 		require.NotEmpty(t, s.Reason)
 	}
+}
+
+func TestNext_FileIdentityGate(t *testing.T) {
+	for _, id := range []Identity{{Brand: "Acme", Model: "X"}, {Level: "exact", Brand: "Acme", Model: " "}, {Level: "family", FamilySharesDrivers: true, Model: "X"}} {
+		run, b := Next(map[Stage]State{StageIdentify: StateUnresolved}, &id, nil, nil)
+		for _, stage := range []Stage{StageDocuments, StageDrivers} {
+			require.NotContains(t, run, stage)
+			if id.Level == "family" && stage == StageDocuments {
+				require.Equal(t, "Variant not established: ", b[stage])
+				continue
+			}
+			require.Equal(t, "The brand and model are needed", b[stage])
+		}
+	}
+}
+
+func TestBuildOutcome_CountsAddedFilesAndLinks(t *testing.T) {
+	o := BuildOutcome([]StageResult{{Stage: StageDocuments, Decision: Decision{Files: []FileOutcome{{}, {Link: true}, {Skipped: "duplicate"}, {Link: true, Skipped: "duplicate"}}}}})
+	require.Equal(t, 1, o.Files)
+	require.Equal(t, 1, o.Links)
 }

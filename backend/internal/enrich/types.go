@@ -73,15 +73,16 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
-	Observations *Observations     `json:"-"`
-	State        State             `json:"state"`
-	Reason       string            `json:"reason"`
-	Changes      []Change          `json:"changes"`
-	Files        []FileProposal    `json:"files"`
-	Asks         []Ask             `json:"asks"`
-	Notes        map[string]string `json:"notes"`
-	Claims       Claims            `json:"claims"`
-	Identity     *Identity         `json:"identity,omitempty"`
+	Observations *Observations         `json:"-"`
+	State        State                 `json:"state"`
+	Reason       string                `json:"reason"`
+	Changes      []Change              `json:"changes"`
+	Files        []FileProposal        `json:"files"`
+	Platforms    []spec.PlatformStatus `json:"platforms"`
+	Asks         []Ask                 `json:"asks"`
+	Notes        map[string]string     `json:"notes"`
+	Claims       Claims                `json:"claims"`
+	Identity     *Identity             `json:"identity,omitempty"`
 }
 
 // Limits bounds a stage conversation.

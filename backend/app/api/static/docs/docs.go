@@ -27257,6 +27257,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/repo.EnrichSourceConfig"
                     }
                 },
+                "trustedDomains": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "version": {
                     "description": "Version is the token a save must send back. 0 means never saved.",
                     "type": "integer"

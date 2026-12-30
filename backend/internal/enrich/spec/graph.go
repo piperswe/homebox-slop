@@ -1,6 +1,9 @@
 package spec
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // State describes the progress or result of one stage.
 type State string
@@ -87,9 +90,17 @@ func Next(states map[Stage]State, id *Identity, disabled, only []Stage) ([]Stage
 			blocked[s] = "Variant not established: " + id.SettlingMarking
 			continue
 		}
+		if (s == StageDocuments || s == StageDrivers) && !fileIdentity(s, id) {
+			blocked[s] = "The brand and model are needed"
+			continue
+		}
 		run = append(run, s)
 	}
 	return run, blocked
+}
+
+func fileIdentity(s Stage, id *Identity) bool {
+	return id != nil && strings.TrimSpace(id.Brand) != "" && strings.TrimSpace(id.Model) != "" && (id.Level == "exact" || s == StageDrivers && id.Level == "family" && id.FamilySharesDrivers)
 }
 
 func dependenciesReady(s Stage, states map[Stage]State, id *Identity, blocked map[Stage]string) bool {

@@ -135,7 +135,7 @@ func inputsChanged(item repo.EntityOut, in Inputs, written map[string]bool) bool
 
 func (s *stageWrite) process(r Result) error {
 	for range r.Files {
-		s.decision.Files = append(s.decision.Files, FileProposal{Blocker: "File proposals are not handled yet."})
+		s.decision.Files = append(s.decision.Files, spec.FileOutcome{Skipped: "File proposals are not handled yet."})
 	}
 	if s.def.Stage == StageRecord && r.State == StateVerified && slices.Contains(s.def.Owns, aiText) && !slices.Contains(s.retired, aiText) {
 		s.move = planMove(asText(s.in.Values[descriptionField]), s.item.AIDescription)

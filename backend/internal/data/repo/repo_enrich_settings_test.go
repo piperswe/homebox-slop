@@ -431,3 +431,16 @@ func TestEnrichSecret_RejectsBadInput(t *testing.T) {
 	require.ErrorIs(t, tRepos.Enrich.SetSecret(ctx, gid, "exa", nil), ErrEnrichInvalid)
 	require.NoError(t, tRepos.Enrich.SetSecret(ctx, gid, "ebay_client_id", []byte("x")))
 }
+
+func TestEnrichSettings_TrustedDomains(t *testing.T) {
+	s := DefaultEnrichSettings()
+	require.Equal(t, []string{}, s.TrustedDomains)
+	s.TrustedDomains = nil
+	require.NotNil(t, s.normalized().TrustedDomains)
+	s.TrustedDomains = []string{"files.example.org"}
+	require.NoError(t, s.check())
+	s.TrustedDomains = []string{"https://files.example.org"}
+	require.Error(t, s.check())
+	s.TrustedDomains = strings.Split(strings.Repeat("example.org,", enrichMaxArchives)+"example.org", ",")
+	require.Error(t, s.check())
+}

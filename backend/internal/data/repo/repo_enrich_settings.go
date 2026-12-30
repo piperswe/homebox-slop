@@ -71,6 +71,7 @@ type EnrichSettings struct {
 	Sources          map[string]EnrichSourceConfig `json:"sources"`
 	MaxFileBytes     int64                         `json:"maxFileBytes"`
 	MaxItemBytes     int64                         `json:"maxItemBytes"`
+	TrustedDomains   []string                      `json:"trustedDomains"`
 	ApprovedArchives []string                      `json:"approvedArchives"`
 	RevaluationDays  int                           `json:"revaluationDays"`
 	WarrantyLeadDays int                           `json:"warrantyLeadDays"`
@@ -98,6 +99,7 @@ func DefaultEnrichSettings() EnrichSettings {
 		Sources:          map[string]EnrichSourceConfig{},
 		MaxFileBytes:     200 << 20, // 200 MiB
 		MaxItemBytes:     2 << 30,   // 2 GiB
+		TrustedDomains:   []string{},
 		ApprovedArchives: []string{"web.archive.org", "archive.org"},
 		RevaluationDays:  365,
 		WarrantyLeadDays: 30,
@@ -181,16 +183,26 @@ func (s EnrichSettings) check() error {
 	if s.MaxFileBytes < 0 || s.MaxItemBytes < 0 {
 		return enrichInvalid("size limits cannot be negative")
 	}
-	if len(s.ApprovedArchives) > enrichMaxArchives {
-		return enrichInvalid("at most %d approved archives", enrichMaxArchives)
+	if err := checkDownloadHosts(s.ApprovedArchives, "approved archive"); err != nil {
+		return err
 	}
-	for _, host := range s.ApprovedArchives {
-		if !enrichArchiveHost.MatchString(host) {
-			return enrichInvalid("an approved archive must be a lower-case host name")
-		}
+	if err := checkDownloadHosts(s.TrustedDomains, "trusted domain"); err != nil {
+		return err
 	}
 	if s.RevaluationDays < 0 || s.WarrantyLeadDays < 0 {
 		return enrichInvalid("day counts cannot be negative")
+	}
+	return nil
+}
+
+func checkDownloadHosts(hosts []string, kind string) error {
+	if len(hosts) > enrichMaxArchives {
+		return enrichInvalid("at most %d %ss", enrichMaxArchives, kind)
+	}
+	for _, host := range hosts {
+		if !enrichArchiveHost.MatchString(host) {
+			return enrichInvalid("%s must be a lower-case host name", kind)
+		}
 	}
 	return nil
 }
@@ -240,6 +252,9 @@ func (s EnrichSettings) normalized() EnrichSettings {
 	}
 	if s.RetiredFields == nil {
 		s.RetiredFields = []string{}
+	}
+	if s.TrustedDomains == nil {
+		s.TrustedDomains = []string{}
 	}
 	if s.ApprovedArchives == nil {
 		s.ApprovedArchives = []string{}

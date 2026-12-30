@@ -65,8 +65,14 @@ type DecisionChange struct {
 
 // FileProposal describes a proposed archive entry or a link with a blocker.
 type FileProposal struct {
-	Handle, Category, Title, Version, Platform, Blocker string
-	Source                                              Evidence
+	Handle   string   `json:"handle,omitempty"`
+	Category string   `json:"category,omitempty"`
+	Title    string   `json:"title,omitempty"`
+	Version  string   `json:"version,omitempty"`
+	Platform string   `json:"platform,omitempty"`
+	Blocker  string   `json:"blocker,omitempty"`
+	Page     string   `json:"page,omitempty"`
+	Source   Evidence `json:"source"`
 }
 
 // Decision records the same classifications for simulated and real writes.
@@ -75,7 +81,8 @@ type Decision struct {
 	Agreed    []DecisionChange `json:"agreed"`
 	Asked     []DecisionChange `json:"asked"`
 	Rejected  []DecisionChange `json:"rejected"`
-	Files     []FileProposal   `json:"files"`
+	Files     []FileOutcome    `json:"files"`
+	Platforms []PlatformStatus `json:"platforms"`
 	Simulated bool             `json:"simulated"`
 }
 
@@ -127,6 +134,7 @@ type Outcome struct {
 	Applied   int            `json:"applied"`
 	Questions int            `json:"questions"`
 	Files     int            `json:"files"`
+	Links     int            `json:"links"`
 	Summary   string         `json:"summary"`
 }
 
@@ -153,8 +161,20 @@ func BuildOutcome(stages []StageResult) Outcome {
 		}
 		o.Applied += len(s.Decision.Applied)
 		o.Questions += len(s.Decision.Asked)
-		o.Files += len(s.Decision.Files)
+		for _, f := range s.Decision.Files {
+			if f.Skipped != "" {
+				continue
+			}
+			if f.Link {
+				o.Links++
+			} else {
+				o.Files++
+			}
+		}
 	}
 	o.Summary = fmt.Sprintf("%d applied, %d questions, %d files", o.Applied, o.Questions, o.Files)
+	if o.Links > 0 {
+		o.Summary += fmt.Sprintf(", %d links", o.Links)
+	}
 	return o
 }

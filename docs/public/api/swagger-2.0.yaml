@@ -7030,6 +7030,10 @@ definitions:
         additionalProperties:
           $ref: '#/definitions/repo.EnrichSourceConfig'
         type: object
+      trustedDomains:
+        items:
+          type: string
+        type: array
       version:
         description: Version is the token a save must send back. 0 means never saved.
         type: integer
