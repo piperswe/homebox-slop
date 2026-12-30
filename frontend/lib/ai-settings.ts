@@ -159,7 +159,9 @@ function changedValue(field: string, v: unknown, s: AiSettings, t: Translate, te
 function changedPrices(was: unknown, now: unknown, t: Translate): string {
   const a = (was ?? {}) as Record<string, AiPrice | undefined>;
   const b = (now ?? {}) as Record<string, AiPrice | undefined>;
-  const amount = (p: AiPrice | undefined) => (p ? formatMicros(p.request) : t("ai.value_none"));
+  // An entry can hold token rates alone, with no amount per request.
+  const amount = (p: Partial<AiPrice> | undefined) =>
+    typeof p?.request === "number" ? formatMicros(p.request) : t("ai.value_none");
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .sort()
     .filter(model => amount(a[model]) !== amount(b[model]))

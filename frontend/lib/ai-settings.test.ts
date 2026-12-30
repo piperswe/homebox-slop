@@ -357,6 +357,16 @@ test("a review names each changed price and correction with its values", () => {
   expect(describeChange(prices, t, te, before, after)).toBe(
     "Connection One: changed price per request for m1 from $0.02 to $0.05, price per request for m2 from none to $0.00"
   );
+  // An entry with token rates alone has no amount per request to show.
+  const rates = (prices: unknown) =>
+    as({ connections: [{ id: "c", name: "One", prices }], profiles: [], assignments: {} });
+  const tokenOnly = rates({ m1: { inputPerMillion: 5 } });
+  expect(describeChange(prices, t, te, tokenOnly, rates({ m1: { inputPerMillion: 5, request: 20000 } }))).toBe(
+    "Connection One: changed price per request for m1 from none to $0.02"
+  );
+  expect(describeChange(prices, t, te, tokenOnly, rates({ m1: { inputPerMillion: 7 } }))).toBe(
+    "Connection One: changed prices"
+  );
   const fixes = { section: "profile", kind: "changed", id: "p", name: "Reader", fields: ["overrides"] };
   const said = describeChange(fixes, t, te, before, after);
   expect(said).toContain("correction of “Reads photos” from Unknown to Supported");
