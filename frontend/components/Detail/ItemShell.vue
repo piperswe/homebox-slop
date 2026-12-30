@@ -1022,8 +1022,9 @@
     () =>
       cableEligible.value &&
       context.value?.cableAccess === "write" &&
-      // Services that used parts of a lot refer to it, so the server does not split it.
-      (item.value?.quantity === 1 || (!item.value?.archived && !context.value.suppliedParts))
+      // Services that used parts of an item refer to it, so the server does not make cables of it.
+      !context.value.suppliedParts &&
+      (item.value?.quantity === 1 || !item.value?.archived)
   );
   const cablePanelShown = computed(
     () => (single.value && cableEligible.value) || (cableSetup.value && asked.has("cable"))
@@ -1989,7 +1990,7 @@
           v-if="cablePanelShown"
           ref="cable"
           :key="`cable-${itemId}-${item.quantity}`"
-          :ports-only="context?.cableAccess === 'read' || !asked.has('cable')"
+          :ports-only="!cableSetup || !asked.has('cable')"
           :readonly="context?.cableAccess !== 'write'"
           :can-setup="context?.canSetupCable"
           :item="item"

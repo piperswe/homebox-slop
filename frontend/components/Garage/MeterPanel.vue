@@ -33,6 +33,8 @@
   const meter = ref("");
   const editMeter = ref<"create" | "edit">();
   const recordReading = ref(false);
+  /** Another reading or meter would take the place of the one that is being written. */
+  const editing = computed(() => !!editMeter.value || recordReading.value);
   const reading = ref<ReadingView>();
   const auditId = ref<string>();
   const audit = ref<ReadingCorrectionPage>();
@@ -273,15 +275,15 @@
 
   watch([tenant, session, readOnly, () => props.itemId], refresh, { immediate: true, flush: "sync" });
   async function refreshSnapshots() {
-    if (editMeter.value || recordReading.value) {
+    if (editing.value) {
       deferredRefresh = true;
       return;
     }
     deferredRefresh = false;
     await loadList(undefined, meter.value || undefined, true);
   }
-  watch([editMeter, recordReading], () => {
-    if (deferredRefresh && !editMeter.value && !recordReading.value) void refreshSnapshots();
+  watch(editing, () => {
+    if (deferredRefresh && !editing.value) void refreshSnapshots();
   });
   onPageRefresh(async () => {
     await refreshSnapshots();
@@ -316,7 +318,7 @@
   });
   defineExpose({
     correct: writeReading,
-    canCorrect: computed(() => !!list.value?.canWrite && !editMeter.value && !readOnly.value),
+    canCorrect: computed(() => !!list.value?.canWrite && !editing.value && !readOnly.value),
     panelVisible: show,
     refreshSnapshots,
     history,
@@ -330,14 +332,7 @@
   <section v-if="show" class="space-y-4 rounded-lg border bg-card p-4" :aria-labelledby="heading">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 :id="heading" class="text-lg font-semibold">{{ $t("garage.usage.title") }}</h2>
-      <Button
-        v-if="list?.canWrite && !editMeter"
-        variant="outline"
-        @click="
-          editMeter = 'create';
-          recordReading = false;
-        "
-      >
+      <Button v-if="list?.canWrite && !editing" variant="outline" @click="editMeter = 'create'">
         {{ $t("garage.usage.add_meter") }}
       </Button>
     </div>
@@ -388,7 +383,7 @@
         <Button variant="outline" :disabled="historyLoading" @click="retryHistory">{{ $t("garage.retry") }}</Button>
       </div>
       <template v-if="history">
-        <div v-if="list.canWrite && !editMeter && !recordReading" class="flex flex-wrap gap-2">
+        <div v-if="list.canWrite && !editing" class="flex flex-wrap gap-2">
           <Button variant="outline" @click="writeReading()">
             {{
               $t(
@@ -492,7 +487,7 @@
                   </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <Button v-if="list.canWrite && !editMeter" variant="outline" size="sm" @click="writeReading(entry)">
+                  <Button v-if="list.canWrite && !editing" variant="outline" size="sm" @click="writeReading(entry)">
                     {{ $t("garage.usage.correct") }}
                   </Button>
                   <Button

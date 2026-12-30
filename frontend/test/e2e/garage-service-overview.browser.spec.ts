@@ -244,6 +244,24 @@ for (const others of [{ fine: 1 }, { review: 2 }])
     await expect(row.getByRole("button", { name: "Snooze or skip" })).toBeFocused();
   });
 
+test("a snoozed service is followed down the full list", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const car = await garageCar(request, page);
+  await car.plan("Factory plan", { overdue: 2, fine: 24 });
+  await car.open();
+  const services = servicesOf(page);
+  await services.getByRole("button", { name: "Show all 26" }).click();
+  const row = services.getByRole("listitem").filter({ hasText: "overdue 1" });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Snooze or skip" }).press("Enter");
+  await row.getByLabel("Snooze until", { exact: true }).fill(car.day(20));
+  await row.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(row).toContainText("Snoozed until");
+  const again = row.getByRole("button", { name: "Snooze or skip" });
+  await expect(again).toBeFocused();
+  await expect(again).toBeInViewport({ ratio: 1 });
+});
+
 test("an open editor stays in reach of the short list and of the plan filter", async ({ page, request }) => {
   test.setTimeout(90_000);
   const car = await garageCar(request, page);

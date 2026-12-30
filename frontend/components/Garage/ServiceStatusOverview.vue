@@ -185,6 +185,10 @@
     for (const place of places) {
       if (!focusLost(root.value)) return;
       place?.focus({ preventScroll: true });
+      // The line can have moved far down the full list. The bars of the page cover its edges.
+      const { top, bottom } = place?.getBoundingClientRect() ?? { top: 0, bottom: 0 };
+      if (place === document.activeElement && (top < 80 || bottom > window.innerHeight - 80))
+        place?.scrollIntoView({ block: "center" });
     }
   }
   onBeforeUpdate(() => {

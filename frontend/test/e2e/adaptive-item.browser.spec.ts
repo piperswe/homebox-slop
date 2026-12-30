@@ -335,6 +335,17 @@ test("A04 US17 US18 linked fuel and reading appear once in All and in each filte
   await expect(log.getByRole("listitem")).toHaveCount(2);
   await expect(log.getByRole("listitem").filter({ hasText: "41,820" })).toContainText("42.35");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+
+  // Nothing takes the place of a correction that is being written.
+  const meterPanel = page.getByRole("region", { name: "Usage", exact: true });
+  const correct = page.getByRole("button", { name: "Correct reading" }).locator("visible=true");
+  await correct.click();
+  await meterPanel.getByLabel("Reason for correction").fill("Checked the original note");
+  await expect(correct).toHaveCount(0);
+  await expect(meterPanel.getByRole("button", { name: "Add meter" })).toHaveCount(0);
+  await meterPanel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(correct).toHaveCount(1);
+  await expect(meterPanel.getByRole("button", { name: "Add meter" })).toBeVisible();
 });
 
 for (const control of ["tag", "checkbox", "switch"]) {

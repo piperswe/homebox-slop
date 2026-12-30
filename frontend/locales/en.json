@@ -2903,7 +2903,7 @@
         "calendar_threshold_exceeded": "The calendar limit passed",
         "calendar_threshold_reached": "The calendar limit was reached",
         "calendar_lead_window": "Within the calendar lead window",
-        "missing_service_reading": "No meter reading for the last service. Add the reading to that service record.",
+        "missing_service_reading": "No meter reading for the last service. Log or edit that service with its reading, or enter the starting value in the rule.",
         "missing_meter_reading": "No meter reading yet. Record one under “Usage”.",
         "unknown_lifetime_usage": "Lifetime usage is unknown",
         "usage_history_gap": "Some usage between readings is unknown",
