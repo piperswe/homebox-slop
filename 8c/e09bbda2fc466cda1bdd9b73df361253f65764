@@ -1,0 +1,21 @@
+backend/internal/ai/tools.go
+  s_6ed647de796c60::t_e01173a9de2655 183,223-225,227,229-230,233,235-236
+backend/internal/ai/tools_chat_test.go
+  s_6ed647de796c60::t_96a4661ed76fc5 460,473,479-501
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8ce09bbda2fc466cda1bdd9b73df361253f65764",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
