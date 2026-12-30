@@ -84,7 +84,7 @@
     <Button type="button" variant="outline" class="min-h-11 border-foreground/70" :disabled="busy" @click="scan">{{
       $t("cables.ui.scan_next")
     }}</Button>
-    <Button type="submit" class="min-h-11" :disabled="busy">{{ $t("cables.ui.find_item") }}</Button>
+    <Button variant="outline" type="submit" class="min-h-11" :disabled="busy">{{ $t("cables.ui.find_item") }}</Button>
     <p :id="feedbackId" role="status" class="text-sm sm:col-span-3">
       {{ busy ? $t("cables.ui.looking_up") : error }}
     </p>

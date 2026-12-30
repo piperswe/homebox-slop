@@ -2,12 +2,11 @@
   import { parseTreeState } from "~/lib/search-route";
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
-  import MdiCollapseAllOutline from "~icons/mdi/collapse-all-outline";
+  import MdiUnfoldLess from "~icons/mdi/unfold-less-horizontal";
   import MdiPlus from "~icons/mdi/plus";
-  import MdiExpandAllOutline from "~icons/mdi/expand-all-outline";
+  import MdiUnfoldMore from "~icons/mdi/unfold-more-horizontal";
   import { useTreeState } from "~~/components/Tag/Tree/tree-state";
   import { Button, ButtonGroup } from "@/components/ui/button";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import type { TagOut } from "~~/lib/api/types/data-contracts";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
@@ -16,7 +15,7 @@
   import TagTreeRoot from "~/components/Tag/Tree/Root.vue";
   import type { TagTreeItem } from "~/components/Tag/Tree/types";
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
-  import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
+  import AlphabetJump from "@/components/global/AlphabetJump.vue";
   import ListControls from "@/components/global/ListControls.vue";
   import { countNodes, prepareTree, type ListSort } from "~/lib/list-controls";
   import { showAlphabetRail } from "~/lib/list-settings";
@@ -167,7 +166,7 @@
 </script>
 
 <template>
-  <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
+  <BaseContainer>
     <AppPageHeader :title="$t('global.tags')">
       <template #actions>
         <Button v-write-guard @click="openDialog(DialogID.CreateTag)">
@@ -183,42 +182,28 @@
       :search-label="$t('tags.search')"
       :hide-empty-label="$t('tags.hide_empty')"
     >
-      <TooltipProvider :delay-duration="0">
-        <ButtonGroup>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                size="icon"
-                variant="outline"
-                data-pos="start"
-                :aria-label="$t('locations.expand_tree')"
-                @click="openAll"
-              >
-                <MdiExpandAllOutline />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{{ $t("locations.expand_tree") }}</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                size="icon"
-                variant="outline"
-                data-pos="end"
-                :aria-label="$t('locations.collapse_tree')"
-                @click="closeAll"
-              >
-                <MdiCollapseAllOutline />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>{{ $t("locations.collapse_tree") }}</p>
-            </TooltipContent>
-          </Tooltip>
-        </ButtonGroup>
-      </TooltipProvider>
+      <ButtonGroup>
+        <Button
+          class="w-9 px-0 lg:w-auto lg:px-4"
+          variant="outline"
+          data-pos="start"
+          :aria-label="$t('locations.expand_tree')"
+          @click="openAll"
+        >
+          <MdiUnfoldMore aria-hidden="true" />
+          <span class="hidden lg:inline">{{ $t("locations.expand_tree") }}</span>
+        </Button>
+        <Button
+          class="w-9 px-0 lg:w-auto lg:px-4"
+          variant="outline"
+          data-pos="end"
+          :aria-label="$t('locations.collapse_tree')"
+          @click="closeAll"
+        >
+          <MdiUnfoldLess aria-hidden="true" />
+          <span class="hidden lg:inline">{{ $t("locations.collapse_tree") }}</span>
+        </Button>
+      </ButtonGroup>
     </ListControls>
 
     <BaseCard>
@@ -226,6 +211,6 @@
         <TagTreeRoot :tags="shownTree" :tree-id="tagTreeId" :filtered="filtered" />
       </div>
     </BaseCard>
-    <AlphabetJumpRail v-if="showRail" :available="available" @jump="jumpTo" />
+    <AlphabetJump v-if="showRail" :list="list" :available="available" @jump="jumpTo" />
   </BaseContainer>
 </template>

@@ -1070,7 +1070,6 @@
       "location_updated": "ロケーションを更新しました"
     },
     "update_location": "ロケーションを更新",
-    "hide_items": "アイテムを表示しない",
     "print_label_template": "ラベルを印刷",
     "quick_print": "クイック印刷",
     "quick_print_failed": "ラベルを印刷できませんでした",

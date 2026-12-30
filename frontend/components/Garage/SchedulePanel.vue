@@ -1154,9 +1154,12 @@
                 <Button v-else-if="plan.enabled" size="sm" variant="outline" @click="pausePlan(plan)">{{
                   t("garage.schedules.pause_plan")
                 }}</Button>
-                <Button size="sm" variant="ghost" @click="remove('plan', plan.id, plan.revision, plan.name)">{{
-                  t("global.delete")
-                }}</Button>
+                <Button
+                  size="sm"
+                  variant="destructive-outline"
+                  @click="remove('plan', plan.id, plan.revision, plan.name)"
+                  >{{ t("global.delete") }}</Button
+                >
               </div>
             </div>
             <ul class="divide-y text-sm">
@@ -1331,7 +1334,7 @@
               </p>
               <div v-if="canWrite" class="flex gap-1">
                 <Button variant="ghost" size="sm" @click="editContext(event)">{{ t("global.edit") }}</Button><Button
-                  variant="ghost"
+                  variant="destructive-outline"
                   size="sm"
                   @click="remove('events', event.id, event.revision, event.name)"
                   >{{ t("global.delete") }}</Button
@@ -1370,7 +1373,7 @@
                 <Button v-if="!data?.projectionLimited" variant="ghost" size="sm" @click="editCondition(report)">{{
                   t("global.edit")
                 }}</Button><Button
-                  variant="ghost"
+                  variant="destructive-outline"
                   size="sm"
                   @click="remove('conditions', report.id, report.revision, report.signal)"
                   >{{ t("global.delete") }}</Button

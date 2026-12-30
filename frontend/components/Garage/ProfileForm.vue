@@ -281,11 +281,11 @@
               })
             }}
           </p>
-          <label class="flex min-h-10 items-center gap-2 text-sm font-medium">
+          <label class="flex min-h-10 items-center gap-2 text-sm font-medium coarse:min-h-11">
             <Checkbox v-model="form.capabilities.registration" />
             {{ $t("garage.fields.registration") }}
           </label>
-          <label class="flex min-h-10 items-center gap-2 text-sm font-medium">
+          <label class="flex min-h-10 items-center gap-2 text-sm font-medium coarse:min-h-11">
             <Checkbox v-model="form.capabilities.ridingHours" />
             {{ $t("garage.fields.ridingHours") }}
           </label>

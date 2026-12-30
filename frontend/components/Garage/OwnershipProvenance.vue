@@ -107,7 +107,7 @@
 
 <template>
   <div class="space-y-4">
-    <Button v-if="ownership.canWrite" type="button" :disabled="!!draft || pending" @click="begin()">{{
+    <Button v-if="ownership.canWrite" variant="outline" type="button" :disabled="!!draft || pending" @click="begin()">{{
       $t("garage.ownership.add_claim")
     }}</Button>
     <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>

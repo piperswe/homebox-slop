@@ -163,7 +163,7 @@
     <div v-else class="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
       <p class="mb-1 font-medium">{{ $t("pages.label_templates.no_templates") }}</p>
       <p class="mb-4 max-w-md text-sm text-muted-foreground">{{ $t("pages.label_templates.empty_hint") }}</p>
-      <Button v-write-guard @click="openDialog(DialogID.CreateLabelTemplate)">
+      <Button v-write-guard variant="outline" @click="openDialog(DialogID.CreateLabelTemplate)">
         <MdiPlus class="mr-2" />
         {{ $t("components.label_template.create_modal.title") }}
       </Button>

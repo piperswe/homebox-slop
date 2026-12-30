@@ -57,6 +57,7 @@
     <div class="h-40" aria-hidden="true" />
     <div
       role="region"
+      data-bulk-bar
       :aria-label="t('components.item.view.bulk_bar.label')"
       class="fixed inset-x-0 bottom-[max(var(--bottom-nav-height),env(safe-area-inset-bottom,0px))] z-30 px-2"
       data-no-pull-refresh
@@ -141,7 +142,7 @@
           </Button>
           <Button
             v-write-guard
-            variant="destructive"
+            variant="destructive-outline"
             :class="actionClass"
             :disabled="blocked"
             @click="run(deleteItems(selected))"

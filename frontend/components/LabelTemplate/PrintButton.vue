@@ -108,7 +108,7 @@
   <div class="flex items-center">
     <ButtonGroup>
       <Button
-        :variant="variant"
+        variant="outline"
         class="w-9 md:w-auto"
         :disabled="busy"
         :aria-label="$t('components.label_template.print_button.print_label')"
@@ -121,10 +121,10 @@
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button
-            :variant="variant"
+            variant="outline"
             size="icon"
             :disabled="busy"
-            class="w-8 border-l border-l-white/30"
+            class="w-8"
             :aria-label="$t('components.label_template.print_button.more')"
           >
             <MdiChevronDown class="size-4" />

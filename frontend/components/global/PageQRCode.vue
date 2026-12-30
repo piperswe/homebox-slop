@@ -136,11 +136,13 @@
   <Tooltip>
     <TooltipTrigger as-child>
       <Button
-        size="icon"
+        variant="outline"
+        class="w-9 lg:w-auto"
         :aria-label="$t('components.global.page_qr_code.qr_tooltip')"
         @click="openDialog(DialogID.PageQRCode)"
       >
-        <MdiQrcode name="mdi-qrcode" aria-hidden="true" />
+        <MdiQrcode aria-hidden="true" />
+        <span class="hidden lg:inline">{{ $t("components.global.page_qr_code.button") }}</span>
       </Button>
     </TooltipTrigger>
     <TooltipContent>

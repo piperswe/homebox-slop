@@ -19,6 +19,8 @@
     rollbackBlocked: string;
     published: number;
     pending: number;
+    /** The review of a draft is open, so publishing it is the next step. */
+    reviewing: boolean;
   }>();
   const emit = defineEmits<{ save: []; review: []; rollback: [] }>();
   const { t } = useI18n();
@@ -58,9 +60,13 @@
         >
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button size="sm" :disabled="busy || !!saveBlocked || state !== 'unsaved'" @click="emit('save')">{{
-          t("ai.save")
-        }}</Button>
+        <Button
+          size="sm"
+          :variant="reviewing ? 'outline' : 'default'"
+          :disabled="busy || !!saveBlocked || state !== 'unsaved'"
+          @click="emit('save')"
+          >{{ t("ai.save") }}</Button
+        >
         <Button
           size="sm"
           variant="outline"

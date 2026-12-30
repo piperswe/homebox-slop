@@ -160,7 +160,7 @@
           ]"
         />
       </Label>
-      <Button type="button" :disabled="pending" @click="apply">{{
+      <Button variant="outline" type="button" :disabled="pending" @click="apply">{{
         $t("attachment_catalog.search_attachments")
       }}</Button>
       <Button type="button" variant="outline" @click="clear">{{ $t("attachment_catalog.show_all") }}</Button>

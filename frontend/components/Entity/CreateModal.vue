@@ -12,7 +12,7 @@
       </div>
     </template>
     <template #header-actions>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <TooltipProvider :delay-duration="0">
           <!-- Template selector button (brings its own tooltip) -->
           <TemplateSelector
@@ -23,18 +23,12 @@
           />
 
           <!-- Locations have no product barcode. -->
-          <ButtonGroup v-if="!selectedEntityType?.isLocation">
+          <template v-if="!selectedEntityType?.isLocation">
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button
-                  variant="outline"
-                  :disabled="loading"
-                  size="icon"
-                  data-pos="start"
-                  :aria-label="$t('components.entity.create_modal.product_tooltip_scan_barcode')"
-                  @click="openQrScannerPage()"
-                >
-                  <MdiBarcodeScan class="size-5" aria-hidden="true" />
+                <Button variant="outline" :disabled="loading" size="sm" @click="openQrScannerPage()">
+                  <MdiBarcodeScan aria-hidden="true" />
+                  {{ $t("components.entity.create_modal.scan_barcode") }}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -45,15 +39,9 @@
             </Tooltip>
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button
-                  variant="outline"
-                  :disabled="loading"
-                  size="icon"
-                  data-pos="end"
-                  :aria-label="$t('components.entity.create_modal.product_tooltip_input_barcode')"
-                  @click="openBarcodeDialog()"
-                >
-                  <MdiBarcode class="size-5" aria-hidden="true" />
+                <Button variant="outline" :disabled="loading" size="sm" @click="openBarcodeDialog()">
+                  <MdiBarcode aria-hidden="true" />
+                  {{ $t("components.entity.create_modal.enter_barcode") }}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -62,7 +50,7 @@
                 </p>
               </TooltipContent>
             </Tooltip>
-          </ButtonGroup>
+          </template>
         </TooltipProvider>
       </div>
     </template>
@@ -114,7 +102,7 @@
         <!-- Collapsible details section -->
         <div v-if="showTemplateDetails" class="mt-3 border-t border-primary/20 pt-3">
           <div class="flex flex-col gap-2 text-xs text-muted-foreground">
-            <p v-if="templateData.description" class="text-foreground/80">
+            <p v-if="templateData.description" class="text-muted-foreground">
               {{ templateData.description }}
             </p>
             <div class="grid grid-cols-2 gap-x-4 gap-y-1">

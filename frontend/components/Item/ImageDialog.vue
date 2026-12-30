@@ -88,6 +88,13 @@
       });
     });
   });
+
+  // Always in view. The buttons under a large picture can lie below the edge of a low screen.
+  const closeButton = useTemplateRef<InstanceType<typeof Button>>("closeButton");
+  function startOnClose(event: Event) {
+    event.preventDefault();
+    (closeButton.value?.$el as HTMLElement | undefined)?.focus();
+  }
 </script>
 
 <template>
@@ -95,6 +102,7 @@
     <DialogContent
       class="max-h-[90svh] w-auto min-w-[min(calc(100vw_-_1rem),16rem)] max-w-[min(calc(100vw_-_1rem),32rem)] grid-cols-[minmax(0,1fr)] overflow-auto border-transparent bg-transparent p-0"
       disable-close
+      @open-auto-focus="startOnClose"
     >
       <DialogTitle class="sr-only">{{ image.title || $t("items.photo") }}</DialogTitle>
       <DialogDescription class="sr-only">{{ $t("components.item.attachment_preview.description") }}</DialogDescription>
@@ -119,38 +127,41 @@
           @image-decoded="image.decoded = true"
         />
       </div>
-      <Button
-        v-if="!readOnly"
-        v-write-guard
-        variant="destructive"
-        size="icon"
-        class="absolute right-[84px] top-1"
-        :aria-label="$t('global.delete')"
-        :disabled="deletionPending"
-        @click="deleteAttachment"
-      >
-        <MdiDelete aria-hidden="true" />
-      </Button>
-      <a
-        :class="buttonVariants({ size: 'icon' })"
-        :href="image.originalSrc"
-        :download="image.filename || image.title"
-        class="absolute right-11 top-1"
-        :aria-label="$t('global.download')"
-      >
-        <MdiDownload aria-hidden="true" />
-      </a>
-      <Button
-        size="icon"
-        class="absolute right-1 top-1"
-        :aria-label="$t('global.close')"
-        @click="
-          closeDialog(DialogID.ItemImage);
-          image.originalSrc = '';
-        "
-      >
-        <MdiClose />
-      </Button>
+      <!-- A row of its own, so that it covers neither the picture nor the buttons of the inspector. It
+           comes last for the keyboard, which starts at the file. -->
+      <div class="order-first flex gap-1 justify-self-end p-1">
+        <a
+          :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+          :href="image.originalSrc"
+          :download="image.filename || image.title"
+          :aria-label="$t('global.download')"
+        >
+          <MdiDownload aria-hidden="true" />
+        </a>
+        <Button
+          v-if="!readOnly"
+          v-write-guard
+          variant="destructive-outline"
+          size="icon"
+          :aria-label="$t('global.delete')"
+          :disabled="deletionPending"
+          @click="deleteAttachment"
+        >
+          <MdiDelete aria-hidden="true" />
+        </Button>
+        <Button
+          ref="closeButton"
+          variant="outline"
+          size="icon"
+          :aria-label="$t('global.close')"
+          @click="
+            closeDialog(DialogID.ItemImage);
+            image.originalSrc = '';
+          "
+        >
+          <MdiClose />
+        </Button>
+      </div>
     </DialogContent>
   </Dialog>
 </template>

@@ -72,7 +72,11 @@
     </div>
     <fieldset v-if="editing" class="mt-3 flex flex-col gap-2 border-t pt-3 text-sm">
       <legend class="sr-only">{{ $t("home.server.settings") }}</legend>
-      <label v-for="mode in ['hostname', 'custom'] as const" :key="mode" class="flex min-h-8 items-center gap-2">
+      <label
+        v-for="mode in ['hostname', 'custom'] as const"
+        :key="mode"
+        class="flex min-h-8 items-center gap-2 coarse:min-h-11"
+      >
         <input v-model="preference.mode" type="radio" name="overview-server-name" :value="mode" />
         {{ $t(`home.server.${mode}`) }}
       </label>

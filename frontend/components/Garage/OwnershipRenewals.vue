@@ -80,7 +80,9 @@
 <template>
   <div class="space-y-4">
     <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
-      <Button type="button" :disabled="pending" @click="editTerm()">{{ $t("garage.ownership.add_term") }}</Button>
+      <Button variant="outline" type="button" :disabled="pending" @click="editTerm()">{{
+        $t("garage.ownership.add_term")
+      }}</Button>
       <Button type="button" variant="outline" :disabled="pending" @click="editPlate()">{{
         $t("garage.ownership.add_plate")
       }}</Button>

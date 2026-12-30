@@ -87,7 +87,7 @@
           </BaseSectionHeader>
         </template>
         <div class="divide-y border-t px-6 pb-3">
-          <DetailAction v-write-guard @action="startBackup">
+          <DetailAction v-write-guard :disabled="!prefs.collectionId" @action="startBackup">
             <template #title>{{ $t("tools.backups_set.create") }}</template>
             {{ $t("tools.backups_set.create_sub") }}
             <template #button> {{ $t("tools.backups_set.create_button") }} </template>
@@ -122,9 +122,9 @@
                     >
                       {{ $t("tools.backups_set.download") }}
                     </a>
-                    <button v-write-guard class="text-destructive underline" @click="deleteBackup(b.id)">
+                    <Button v-write-guard variant="destructive-outline" size="sm" @click="deleteBackup(b.id)">
                       {{ $t("global.delete") }}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               </tbody>
@@ -158,6 +158,7 @@
               />
               <Button
                 v-write-guard
+                variant="outline"
                 class="min-w-52 grow"
                 size="lg"
                 :disabled="!prefs.collectionId"
@@ -227,6 +228,7 @@
             <template #action>
               <Button
                 v-write-guard
+                variant="outline"
                 class="min-w-52 grow"
                 size="lg"
                 :disabled="!barcodeField || copyingBarcodes"
@@ -236,8 +238,14 @@
               </Button>
             </template>
           </DetailAction>
-          <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped. -->
-          <DetailAction v-write-guard :disabled="statusState === 'pending'" @action="wipeInventory">
+          <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped,
+               and until the collection arrives, there is nothing to name in the question. -->
+          <DetailAction
+            v-write-guard
+            destructive
+            :disabled="statusState === 'pending' || !selectedCollection"
+            @action="wipeInventory"
+          >
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.wipe_inventory_sub'))" />

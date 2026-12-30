@@ -23,7 +23,7 @@
   import SearchFilter from "~/components/Search/Filter.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
   import type { LocationQueryRaw } from "vue-router";
-  import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
+  import AlphabetJump from "@/components/global/AlphabetJump.vue";
   import SearchActiveFilters from "~/components/Search/ActiveFilters.vue";
   import { pagePosition, scrollBelowHeader, serverJumpOffset } from "~/lib/alphabet";
   import { showAlphabetRail } from "~/lib/list-settings";
@@ -1018,7 +1018,7 @@
 </script>
 
 <template>
-  <BaseContainer :class="showRail ? 'pr-7 md:pr-4' : ''">
+  <BaseContainer>
     <AppPageHeader :title="$t('menu.search')">
       <template #actions>
         <Button variant="outline" @click="openDialog(DialogID.ProductFind)">
@@ -1207,7 +1207,7 @@
             </Select>
 
             <Separator />
-            <Button @click="reset"> {{ $t("items.reset_search") }} </Button>
+            <Button variant="outline" @click="reset"> {{ $t("items.reset_search") }} </Button>
           </PopoverContent>
         </Popover>
         <div class="grow" />
@@ -1228,7 +1228,7 @@
                   {{ saved.name }}
                 </Button>
                 <Button
-                  variant="destructive"
+                  variant="destructive-outline"
                   size="icon"
                   :aria-label="$t('global.delete_named', { name: saved.name })"
                   @click="deleteSavedSearch(saved.id)"
@@ -1245,6 +1245,7 @@
               <Input
                 v-model="savedSearchName"
                 :placeholder="$t('items.saved_search_name')"
+                :aria-label="$t('items.saved_search_name')"
                 @keydown.enter="saveCurrentSearch"
               />
               <Button class="h-10" @click="saveCurrentSearch">
@@ -1306,7 +1307,7 @@
             </Select>
           </div>
           <Button
-            variant="destructive"
+            variant="outline"
             type="button"
             size="icon"
             class="my-auto"
@@ -1316,7 +1317,7 @@
             <MdiDelete />
           </Button>
         </div>
-        <Button type="button" size="sm" class="mt-2" @click="() => fieldTuples.push(['', ''])">
+        <Button variant="outline" type="button" size="sm" class="mt-2" @click="() => fieldTuples.push(['', ''])">
           {{ $t("items.add") }}
         </Button>
       </div>
@@ -1372,6 +1373,6 @@
       />
     </section>
 
-    <AlphabetJumpRail v-if="showRail" @jump="jumpToLetter" />
+    <AlphabetJump v-if="showRail" :list="results" @jump="jumpToLetter" />
   </BaseContainer>
 </template>

@@ -24,13 +24,21 @@
         class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white"
       >
         <p>{{ $t(`pages.quick_add.camera.${status}`) }}</p>
-        <Button v-if="canRetry" type="button" variant="secondary" @click="camera.start()">
+        <Button v-if="canRetry" type="button" variant="outline" @click="camera.start()">
           {{ $t("pages.quick_add.camera.retry") }}
         </Button>
       </div>
     </div>
 
-    <Button type="button" size="lg" class="h-16 text-lg" :disabled="!canShoot" @click="shoot">
+    <!-- The first photo is the next step, and after it Save is. -->
+    <Button
+      type="button"
+      size="lg"
+      :variant="state.photos.length ? 'outline' : 'default'"
+      class="h-16 text-lg"
+      :disabled="!canShoot"
+      @click="shoot"
+    >
       <MdiCamera class="mr-2 size-7" aria-hidden="true" />
       {{ $t("pages.quick_add.take_photo", { count: state.photos.length, max: MAX_PHOTOS }) }}
     </Button>
@@ -82,7 +90,7 @@
           <Button
             type="button"
             size="icon"
-            variant="destructive"
+            variant="outline"
             :aria-label="$t('pages.quick_add.delete_photo', { number: index + 1 })"
             :disabled="blocked"
             @click="quickAdd.removePhoto(photo.id)"
@@ -100,6 +108,7 @@
       v-write-guard
       type="button"
       size="lg"
+      :variant="state.photos.length ? 'default' : 'outline'"
       :disabled="!!blockedReason"
       :aria-describedby="blockedReason ? 'quick-add-blocked' : undefined"
       @click="save"

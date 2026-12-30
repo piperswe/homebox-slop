@@ -701,7 +701,7 @@ test.describe("scanner camera", () => {
     await page.evaluate(b => window.__hbCameraStub?.setBarcode(b), await renderBarcode(target));
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
-    await page.getByRole("dialog").locator('button[data-pos="start"]').click();
+    await page.getByRole("dialog").getByRole("button", { name: "Scan", exact: true }).click();
     await expect(scannerDialog(page).getByRole("alert")).toContainText("Invalid barcode", { timeout: 20_000 });
     expect(new URL(page.url()).pathname).toBe(start);
   });

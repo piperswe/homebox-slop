@@ -32,11 +32,11 @@
 
       <div class="flex flex-wrap gap-2">
         <div v-write-guard>
-          <Button variant="secondary" size="sm" :disabled="refreshing || worker !== 'active'" @click="refresh">
+          <Button variant="outline" size="sm" :disabled="refreshing || worker !== 'active'" @click="refresh">
             {{ $t("offline.data.refresh") }}
           </Button>
         </div>
-        <Button variant="destructive" size="sm" @click="clear">{{ $t("offline.data.clear") }}</Button>
+        <Button variant="destructive-outline" size="sm" @click="clear">{{ $t("offline.data.clear") }}</Button>
       </div>
     </div>
   </BaseCard>

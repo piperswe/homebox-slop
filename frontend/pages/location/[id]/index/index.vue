@@ -2,6 +2,7 @@
   import ItemAttachmentFilters from "~/components/Item/AttachmentFilters.vue";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
+  import AppMoreActions from "~/components/App/MoreActions.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import type { DetailTab } from "~/composables/use-detail-tabs";
@@ -26,6 +27,7 @@
     BreadcrumbSeparator,
   } from "@/components/ui/breadcrumb";
   import { Button } from "@/components/ui/button";
+  import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
   import { Badge } from "@/components/ui/badge";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import BaseCard from "@/components/Base/Card.vue";
@@ -341,7 +343,7 @@
           <Breadcrumb v-if="location?.parent">
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
                   <NuxtLink :to="`/location/${location.parent.id}`">
                     {{ location.parent.name }}
                   </NuxtLink>
@@ -372,7 +374,7 @@
           </div>
         </template>
         <template #actions>
-          <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" variant="outline" />
+          <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" />
           <PageQRCode :name="location.name" :url="shareUrl" :asset-id="location.assetId" />
           <Button as-child variant="outline" class="w-9 md:w-auto">
             <NuxtLink
@@ -397,24 +399,24 @@
               {{ $t("components.location.create_item") }}
             </span>
           </Button>
-          <Button v-write-guard class="w-9 md:w-auto" :aria-label="$t('global.edit')" @click="goToEdit">
+          <Button
+            v-write-guard
+            variant="outline"
+            class="w-9 md:w-auto"
+            :aria-label="$t('global.edit')"
+            @click="goToEdit"
+          >
             <MdiPencil name="mdi-pencil" />
             <span class="hidden md:inline">
               {{ $t("global.edit") }}
             </span>
           </Button>
-          <Button
-            v-write-guard
-            variant="destructive"
-            class="w-9 md:w-auto"
-            :aria-label="$t('global.delete')"
-            @click="confirmDelete()"
-          >
-            <MdiDelete name="mdi-delete" />
-            <span class="hidden md:inline">
+          <AppMoreActions>
+            <DropdownMenuItem v-write-guard variant="destructive" @click="confirmDelete()">
+              <MdiDelete class="mr-2 size-4" />
               {{ $t("global.delete") }}
-            </span>
-          </Button>
+            </DropdownMenuItem>
+          </AppMoreActions>
         </template>
       </AppPageHeader>
       <Card v-if="location.description" class="p-3">

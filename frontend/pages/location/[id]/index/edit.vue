@@ -482,7 +482,7 @@
                   <TooltipTrigger as-child>
                     <Button
                       size="icon"
-                      variant="destructive"
+                      variant="outline"
                       class="ml-2"
                       :aria-label="$t('global.remove')"
                       @click="item.fields.splice(idx, 1)"
@@ -496,7 +496,7 @@
             </div>
           </div>
           <div class="mt-4 flex justify-end px-5 pb-4">
-            <Button size="sm" @click="addField">
+            <Button variant="outline" size="sm" @click="addField">
               {{ $t("components.template.form.add_field") }}
             </Button>
           </div>
@@ -536,25 +536,12 @@
                   {{ attachmentCategoryLabel(attachment, $t) }}
                 </p>
                 <div class="flex justify-end gap-2">
-                  <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" variant="outline" />
+                  <ItemDocumentPreviewButton :item-id="item.id" :attachment="attachment" />
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Button
                         v-write-guard
-                        variant="destructive"
-                        size="icon"
-                        :aria-label="$t('global.delete')"
-                        @click="deleteAttachment(attachment.id)"
-                      >
-                        <MdiDelete />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button
-                        v-write-guard
+                        variant="outline"
                         size="icon"
                         :aria-label="$t('global.edit')"
                         @click="openAttachmentEditDialog(attachment)"
@@ -563,6 +550,20 @@
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>{{ $t("global.edit") }}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <Button
+                        v-write-guard
+                        variant="destructive-outline"
+                        size="icon"
+                        :aria-label="$t('global.delete')"
+                        @click="deleteAttachment(attachment.id)"
+                      >
+                        <MdiDelete />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
                   </Tooltip>
                 </div>
               </li>

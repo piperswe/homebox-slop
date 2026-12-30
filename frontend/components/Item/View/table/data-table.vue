@@ -288,7 +288,7 @@
 <template>
   <div>
     <Dialog :dialog-id="DialogID.ItemTableSettings">
-      <DialogContent>
+      <DialogContent class="max-h-dvh overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{{ $t("components.item.view.table.table_settings") }}</DialogTitle>
         </DialogHeader>
@@ -304,7 +304,7 @@
               >
                 <Button
                   size="icon"
-                  class="size-6"
+                  class="size-6 coarse:size-11"
                   variant="ghost"
                   :disabled="i === 0"
                   :aria-label="$t('global.move_up')"
@@ -314,7 +314,7 @@
                 </Button>
                 <Button
                   size="icon"
-                  class="size-6"
+                  class="size-6 coarse:size-11"
                   variant="ghost"
                   :disabled="i === columnOrder.length - 3"
                   :aria-label="$t('global.move_down')"
@@ -324,6 +324,7 @@
                 </Button>
                 <Checkbox
                   :id="colId"
+                  class="coarse:ml-3.5"
                   :model-value="table.getColumn(colId)?.getIsVisible()"
                   @update:model-value="toggleHeader(colId)"
                 />
@@ -348,12 +349,10 @@
             </Select>
           </div>
 
-          <div v-if="!browse" class="flex flex-col gap-2">
-            <Label class="text-sm">
-              {{ $t("components.item.view.table.quick_actions") }}
-            </Label>
+          <Label v-if="!browse" class="flex w-fit items-center gap-2 text-sm">
             <Switch v-model="preferences.quickActions.enabled" />
-          </div>
+            {{ $t("components.item.view.table.quick_actions") }}
+          </Label>
         </div>
       </DialogContent>
     </Dialog>

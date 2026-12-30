@@ -28,7 +28,7 @@
 <template>
   <Teleport v-if="!browse" to="#selectable-subtitle" defer>
     <Checkbox
-      class="size-6 p-0"
+      class="size-6 p-0 coarse:m-2.5"
       :model-value="
         table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false
       "

@@ -163,7 +163,7 @@
             <Button v-write-guard size="sm" variant="ghost" @click="emit('duplicate', record.entry)">{{
               t("maintenance.list.duplicate")
             }}</Button>
-            <Button v-write-guard size="sm" variant="ghost" @click="emit('delete', record.entry)">{{
+            <Button v-write-guard size="sm" variant="destructive-outline" @click="emit('delete', record.entry)">{{
               t("maintenance.list.delete")
             }}</Button>
           </template>

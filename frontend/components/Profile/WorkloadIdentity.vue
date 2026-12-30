@@ -391,7 +391,7 @@
               <p class="mr-auto text-lg">{{ c.name }}</p>
               <Button
                 v-write-guard
-                variant="destructive"
+                variant="destructive-outline"
                 size="icon"
                 :aria-label="$t('global.delete')"
                 :disabled="!verified || deleting.has(c.id)"
@@ -458,7 +458,7 @@
         <div class="mt-4">
           <Button
             v-write-guard
-            variant="secondary"
+            variant="outline"
             size="sm"
             :disabled="!verified || form.submitting"
             @click="openCreate"

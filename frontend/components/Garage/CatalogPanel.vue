@@ -449,7 +449,9 @@
             ]"
           />
         </label>
-        <Button type="submit" size="sm" :disabled="busy">{{ t("garage.catalog.check") }}</Button>
+        <Button type="submit" size="sm" :variant="result ? 'outline' : 'default'" :disabled="busy">{{
+          t("garage.catalog.check")
+        }}</Button>
       </form>
       <p v-if="result && result.state !== 'matched'" class="text-sm text-muted-foreground">
         {{ t(`garage.catalog.state.${result.state}`) }}
@@ -460,7 +462,7 @@
         </summary>
         <form class="flex gap-2" @submit.prevent="searchIdentities()">
           <Input v-model="identitySearch" :aria-label="t('garage.catalog.identities')" />
-          <Button type="submit" size="sm" :disabled="busy">{{ t("garage.catalog.search") }}</Button>
+          <Button type="submit" size="sm" variant="outline" :disabled="busy">{{ t("garage.catalog.search") }}</Button>
         </form>
         <ul v-if="identityPage" class="space-y-1">
           <li v-for="(identity, index) in identityPage.identities" :key="index">
@@ -511,7 +513,9 @@
           <p v-if="observationLines.length" class="sm:col-span-2">
             {{ t("garage.catalog.accounted_replacement", observationLines.length) }}
           </p>
-          <Button size="sm" type="submit" :disabled="busy">{{ t("garage.catalog.confirm_assembly") }}</Button>
+          <Button size="sm" type="submit" variant="outline" :disabled="busy">{{
+            t("garage.catalog.confirm_assembly")
+          }}</Button>
         </form>
       </details>
       <div v-if="canWrite && result?.matches.length" class="grid gap-2 sm:grid-cols-2">
@@ -619,9 +623,14 @@
           />
         </li>
       </ul>
-      <Button v-if="canWrite && selected.length" :disabled="busy || !matchIsCurrent" size="sm" @click="preview">{{
-        t("garage.catalog.preview")
-      }}</Button>
+      <Button
+        v-if="canWrite && selected.length"
+        :variant="previewIsCurrent && reviewed ? 'outline' : 'default'"
+        :disabled="busy || !matchIsCurrent"
+        size="sm"
+        @click="preview"
+        >{{ t("garage.catalog.preview") }}</Button
+      >
       <section v-if="previewIsCurrent && reviewed" class="space-y-3 rounded border p-3" data-testid="catalog-preview">
         <h4 class="font-medium">{{ t("garage.catalog.preview") }}</h4>
         <div v-for="change in reviewed.result.changes" :key="change.new.id" class="space-y-2 border-b pb-2 text-sm">

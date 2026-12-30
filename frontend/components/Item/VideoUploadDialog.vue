@@ -209,7 +209,7 @@
       <input ref="chooseInput" hidden type="file" accept="video/*" data-testid="choose-video-input" @change="onPick" />
 
       <template v-if="file">
-        <p class="text-sm text-foreground/70">{{ $t("components.item.video_upload.discard_to_replace") }}</p>
+        <p class="text-sm text-muted-foreground">{{ $t("components.item.video_upload.discard_to_replace") }}</p>
         <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
         <video
           ref="previewVideo"
@@ -227,7 +227,7 @@
             >, {{ formatDuration(duration) }}</template
           >
         </p>
-        <p v-if="!metadataPending && duration === null" class="text-sm text-foreground/70">
+        <p v-if="!metadataPending && duration === null" class="text-sm text-muted-foreground">
           {{ $t("components.item.video_upload.no_preview") }}
         </p>
         <p v-if="tooLong" role="alert" class="text-sm text-destructive">

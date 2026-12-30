@@ -245,8 +245,10 @@
     <p ref="feedback" role="status" tabindex="-1" class="scroll-mt-24">
       {{ busy ? $t("cables.ui.processing_evidence") : notice }}
     </p>
-    <Button v-if="historyFailed" type="button" :disabled="loading" @click="load">{{ $t("global.retry") }}</Button>
-    <Button v-else-if="reviewLatest" type="button" :disabled="loading" @click="acceptRevision">{{
+    <Button v-if="historyFailed" variant="outline" type="button" :disabled="loading" @click="load">{{
+      $t("global.retry")
+    }}</Button>
+    <Button v-else-if="reviewLatest" variant="outline" type="button" :disabled="loading" @click="acceptRevision">{{
       $t("detail_tabs.review_test", { revision: history?.revision })
     }}</Button>
     <template v-if="history">
@@ -271,7 +273,7 @@
           {{ $t("cables.ui.record_test") }}
         </button>
 
-        <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" variant="outline" />
+        <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
         <details>
           <summary class="cable-disclosure">
             {{

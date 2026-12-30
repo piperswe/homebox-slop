@@ -52,6 +52,7 @@ export function makeColumns({
       id: "select",
       header: ({ table }) =>
         h(Checkbox, {
+          class: "coarse:m-3.5",
           modelValue: table.getIsAllPageRowsSelected()
             ? true
             : table.getIsSomePageRowsSelected()
@@ -63,6 +64,7 @@ export function makeColumns({
         }),
       cell: ({ row, table }) =>
         h(Checkbox, {
+          class: "coarse:m-3.5",
           modelValue: row.getIsSelected(),
           disabled: isSelectionPending(table),
           "onUpdate:modelValue": value => row.toggleSelected(value === true),

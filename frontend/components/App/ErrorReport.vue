@@ -40,7 +40,7 @@
       <Button v-if="retryable" type="button" @click="emit('retry')">{{
         $t("components.app.error_boundary.retry")
       }}</Button>
-      <Button type="button" :variant="retryable ? 'secondary' : 'default'" @click="emit('home')">{{
+      <Button type="button" :variant="retryable ? 'outline' : 'default'" @click="emit('home')">{{
         $t("global.return_home")
       }}</Button>
       <CopyReportButton :label="$t('components.app.error_boundary.copy')" :text="report" :source="reportSource" />

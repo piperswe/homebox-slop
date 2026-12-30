@@ -11,7 +11,6 @@
   const props = defineProps<{
     itemId: string;
     attachment: ItemAttachment;
-    variant?: "outline";
   }>();
 
   const { openDialog } = useDialog();
@@ -59,7 +58,7 @@
   <TooltipProvider v-if="kind !== 'external'" :delay-duration="0">
     <Tooltip>
       <TooltipTrigger as-child>
-        <Button :variant="variant" size="icon" :aria-label="$t(label)" @click="preview">
+        <Button variant="outline" size="icon" :aria-label="$t(label)" @click="preview">
           <MdiFileEyeOutline aria-hidden="true" />
         </Button>
       </TooltipTrigger>

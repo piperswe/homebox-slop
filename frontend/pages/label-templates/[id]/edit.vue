@@ -708,7 +708,7 @@
                   <Button
                     variant="outline"
                     size="icon"
-                    class="size-7 text-destructive hover:text-destructive"
+                    class="size-7"
                     :aria-label="$t('components.label_template.editor.tools.delete')"
                     @click="handleDeleteSelected"
                   >
@@ -736,7 +736,7 @@
                     <Button
                       v-for="field in quickFields"
                       :key="field"
-                      variant="secondary"
+                      variant="outline"
                       size="sm"
                       class="h-7 rounded-full px-2.5 text-xs"
                       @click="handleInsertField(field)"

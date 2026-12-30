@@ -23,12 +23,13 @@
             <Tooltip>
               <TooltipTrigger as-child>
                 <a
-                  :class="buttonVariants({ size: 'icon' })"
+                  :class="buttonVariants({ variant: 'outline', size: 'icon' })"
                   :href="attachment.path"
                   target="_blank"
                   rel="noopener noreferrer"
+                  :aria-label="$t('components.item.attachments_list.open_named', { name: attachment.title })"
                 >
-                  <MdiOpenInNew />
+                  <MdiOpenInNew aria-hidden="true" />
                 </a>
               </TooltipTrigger>
               <TooltipContent> {{ $t("components.item.attachments_list.open_new_tab") }} </TooltipContent>
@@ -50,19 +51,25 @@
             <Tooltip>
               <TooltipTrigger as-child>
                 <a
-                  :class="buttonVariants({ size: 'icon' })"
+                  :class="buttonVariants({ variant: 'outline', size: 'icon' })"
                   :href="attachmentURL(attachment.id)"
                   :download="attachmentFilename(attachment)"
+                  :aria-label="$t('components.item.attachments_list.download_named', { name: attachment.title })"
                 >
-                  <MdiDownload />
+                  <MdiDownload aria-hidden="true" />
                 </a>
               </TooltipTrigger>
               <TooltipContent> {{ $t("components.item.attachments_list.download") }} </TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger as-child>
-                <a :class="buttonVariants({ size: 'icon' })" :href="attachmentURL(attachment.id)" target="_blank">
-                  <MdiOpenInNew />
+                <a
+                  :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+                  :href="attachmentURL(attachment.id)"
+                  target="_blank"
+                  :aria-label="$t('components.item.attachments_list.open_named', { name: attachment.title })"
+                >
+                  <MdiOpenInNew aria-hidden="true" />
                 </a>
               </TooltipTrigger>
               <TooltipContent> {{ $t("components.item.attachments_list.open_new_tab") }} </TooltipContent>

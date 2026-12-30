@@ -154,7 +154,7 @@
         />
       </label>
       <div class="flex flex-wrap gap-2">
-        <Button type="button" :disabled="busy || !selected" @click="link">{{
+        <Button variant="outline" type="button" :disabled="busy || !selected" @click="link">{{
           $t("garage.issues.link_document")
         }}</Button>
         <Button v-if="cursor" type="button" variant="outline" :disabled="busy" @click="load(cursor)">{{

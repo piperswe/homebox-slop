@@ -63,7 +63,7 @@
 
     <div v-else-if="templates && !pending" class="flex flex-col items-center justify-center py-12 text-center">
       <p class="mb-4 text-muted-foreground">{{ $t("pages.templates.no_templates") }}</p>
-      <Button v-write-guard @click="openDialog(DialogID.CreateTemplate)">
+      <Button v-write-guard variant="outline" @click="openDialog(DialogID.CreateTemplate)">
         <MdiPlus class="mr-2" />
         {{ $t("components.template.create_modal.title") }}
       </Button>

@@ -95,6 +95,14 @@ export default {
         "sidebar-border": "hsl(var(--sidebar-border))",
         "sidebar-ring": "hsl(var(--sidebar-ring))",
       },
+      // As text the red needs other values than as a fill: --destructive-text. On a
+      // highlighted row it takes the row's text colour (--row-foreground, main.css).
+      textColor: {
+        destructive: {
+          DEFAULT: "hsl(var(--row-foreground, var(--destructive-text)))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+      },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",
@@ -166,5 +174,7 @@ export default {
     require("tailwindcss-animate"),
     // A phone held sideways: wide enough for two columns, too low for much in one.
     ({ addVariant }) => addVariant("short", "@media (max-height: 500px) and (min-width: 480px)"),
+    // The main pointer is a finger: targets need 44 px.
+    ({ addVariant }) => addVariant("coarse", "@media (pointer: coarse)"),
   ],
 };

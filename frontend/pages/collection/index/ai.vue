@@ -1062,7 +1062,7 @@
                   v-model="provider"
                   :options="setup.destinations.map(d => ({ value: d.id, label: providerName(d.id) }))"
               /></label>
-              <Button :disabled="!chosen || !descriptor(provider)?.ready" @click="addConnection()">{{
+              <Button variant="outline" :disabled="!chosen || !descriptor(provider)?.ready" @click="addConnection()">{{
                 t("ai.add_connection")
               }}</Button>
             </div>
@@ -1163,7 +1163,7 @@
               <Button
                 v-if="everSaved(c.id)"
                 size="sm"
-                variant="destructive"
+                variant="destructive-outline"
                 :disabled="!saved(c.id) || revoked(c.id)"
                 @click="disable(c)"
                 >{{ t("ai.disable") }}</Button
@@ -1197,7 +1197,9 @@
             <h3>{{ t("ai.profiles") }}</h3>
             <p>{{ t("ai.profiles_help") }}</p>
             <div class="flex flex-wrap items-center gap-2">
-              <Button :disabled="!draft.connections.length" @click="addProfile()">{{ t("ai.new_profile") }}</Button>
+              <Button variant="outline" :disabled="!draft.connections.length" @click="addProfile()">{{
+                t("ai.new_profile")
+              }}</Button>
               <small v-if="!draft.connections.length">{{ t("ai.first") }}</small>
             </div>
           </Card>
@@ -1576,6 +1578,7 @@
       <!-- The bar floats over the foot of the page, so the room it keeps has to come last. -->
       <ActionBar
         class="order-last"
+        :reviewing="!!(impact && draft)"
         :state="state"
         :busy="busy"
         :error="error"
@@ -1638,7 +1641,7 @@
     outline: 2px solid hsl(var(--destructive) / 0.4);
   }
   [data-ai-settings] :deep(p[role="alert"]) {
-    color: hsl(var(--destructive));
+    color: hsl(var(--destructive-text));
   }
   [data-ai-settings] :deep(h3),
   [data-ai-settings] :deep(h4) {

@@ -374,7 +374,6 @@
     "invites": "Invites",
     "invites_delete_confirm": "Are you sure you want to delete this invite?",
     "leave_collection": "Leave collection",
-    "action_unavailable": "Collection action unavailable",
     "leave_confirm": "Are you sure you want to leave this collection?",
     "left_collection": "You have left the collection.",
     "manage_collection": "Collection settings",
@@ -558,6 +557,9 @@
         "item_photo": "Item photo",
         "item_selector_no_results_text": "Type to search…",
         "parent_item": "Parent item",
+        "enter_barcode": "Enter barcode",
+        "scan_barcode": "Scan",
+        "template": "Template",
         "product_tooltip_input_barcode": "Autofill with a manually provided barcode",
         "product_tooltip_scan_barcode": "Fill in from a barcode with the camera",
         "rotate_photo": "Rotate photo",
@@ -674,6 +676,7 @@
         "yesterday": "yesterday"
       },
       "page_qr_code": {
+        "button": "QR code",
         "asset_id": "Asset ID",
         "download_png": "Download PNG",
         "failed": "Could not make the QR label",
@@ -688,8 +691,10 @@
         "password_strength": "Password strength"
       },
       "alphabet_rail": {
+        "button": "A–Z",
         "jump_to": "Jump to {letter}",
-        "label": "Jump by letter"
+        "label": "Jump by letter",
+        "open": "Jump by letter, A–Z"
       },
       "list_controls": {
         "sort": "Sort by",
@@ -762,6 +767,8 @@
       },
       "attachments_list": {
         "download": "Download",
+        "download_named": "Download {name}",
+        "open_named": "Open {name} in new tab",
         "open_new_tab": "Open in new tab"
       },
       "no_description": "No description",
@@ -985,6 +992,7 @@
     },
     "search": {
       "filter": {
+        "search_in": "Search in {filter}",
         "search_placeholder": "Search…"
       }
     },
@@ -3825,12 +3833,11 @@
   "languages.sr-RS": "Serbian (Serbia)",
   "locations": {
     "child_locations": "Child locations",
-    "collapse_tree": "Collapse tree",
-    "expand_tree": "Expand tree",
+    "collapse_tree": "Collapse all",
+    "expand_tree": "Expand all",
     "loading_items": "Loading items…",
     "items_error": "Could not load items. Search results may be incomplete.",
     "load_error": "Could not load locations.",
-    "hide_items": "Hide items",
     "no_results": "No locations found",
     "show_items": "Show items",
     "toast": {
@@ -4296,7 +4303,7 @@
       "page_size": "Items per page",
       "rail_from": "From {count} entries",
       "rail_off": "Never",
-      "rail_threshold": "A–Z jump rail on long lists (phones)",
+      "rail_threshold": "A–Z button on long lists (phones)",
       "sub": "How item, location and tag lists look.",
       "subtitle_none": "Nothing",
       "title": "Lists and cards"

@@ -5,7 +5,6 @@
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
   import { Checkbox } from "@/components/ui/checkbox";
-  import { Label } from "@/components/ui/label";
   import type { OAuthScopeItem } from "~/lib/api/public";
   import {
     areAllScopesGranted,
@@ -32,7 +31,6 @@
     backHome: [];
   }>();
 
-  const idPrefix = useId();
   const selectedScopes = ref<string[]>([]);
 
   const requestedScopeNames = computed(() => new Set((props.scopes ?? []).map(scope => scope.name)));
@@ -51,10 +49,6 @@
 
   function onToggleScope(scopeName: string, checked: boolean | "indeterminate") {
     selectedScopes.value = toggleScopeSelection(selectedScopes.value, scopeName, checked === true);
-  }
-
-  function scopeId(scopeName: string) {
-    return `${idPrefix}-scope-${scopeName.replaceAll(":", "-")}`;
   }
 
   function handleApprove() {
@@ -125,16 +119,20 @@
               </button>
             </div>
             <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
-              <div v-for="scope in availableScopes" :key="scope.name" class="flex items-start gap-2.5">
+              <!-- One label around both, so that a tap beside a checkbox stays with its own scope. -->
+              <label
+                v-for="scope in availableScopes"
+                :key="scope.name"
+                class="flex cursor-pointer items-start gap-2.5 text-sm leading-snug"
+              >
                 <Checkbox
-                  :id="scopeId(scope.name)"
                   class="mt-0.5"
                   :model-value="isScopeChecked(selectedScopes, scope.name)"
                   :disabled="busy || isScopeImplied(selectedScopes, scope.name)"
                   :data-testid="`oauth-scope-checkbox-${scope.name}`"
                   @update:model-value="value => onToggleScope(scope.name, value)"
                 />
-                <Label :for="scopeId(scope.name)" class="cursor-pointer font-normal leading-snug">
+                <span class="min-w-0">
                   <span class="flex flex-wrap items-center gap-1.5">
                     <bdi dir="ltr" class="font-mono font-semibold text-foreground">{{ scope.name }}</bdi>
                     <span
@@ -153,8 +151,8 @@
                   <span v-if="scope.description" class="mt-0.5 block text-muted-foreground">
                     {{ scope.description }}
                   </span>
-                </Label>
-              </div>
+                </span>
+              </label>
             </div>
             <p v-if="noScopeSelected" class="mt-2 font-medium text-destructive" data-testid="oauth-scopes-required">
               {{ $t("index.oauth.scopes_required") }}

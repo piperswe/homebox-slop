@@ -23,4 +23,24 @@ describe("form controls", () => {
     }
     expect(found).toEqual(allowed);
   });
+
+  it("keeps a label with a checkbox or switch 44 px high for a finger", () => {
+    // The rule in main.css gives the label that height. A class of its own would win from it.
+    const low: string[] = [];
+    for (const folder of ["components", "layouts", "pages"]) {
+      for (const name of readdirSync(root + folder, { recursive: true, encoding: "utf8" })) {
+        if (!name.endsWith(".vue")) continue;
+        const source = readFileSync(`${root}${folder}/${name}`, "utf8");
+        for (const [label, classes = ""] of source.matchAll(
+          /<label\b[^>]*?\bclass="([^"]*)"(?:(?!<\/label>)[^])*?<\/label>/gi
+        )) {
+          if (!/<(Checkbox|Switch)\b/.test(label)) continue;
+          if (/(^|\s)min-h-/.test(classes) && !/(^|\s)(coarse:)?min-h-11(\s|$)/.test(classes)) {
+            low.push(`${folder}/${name}: ${classes}`);
+          }
+        }
+      }
+    }
+    expect(low).toEqual([]);
+  });
 });

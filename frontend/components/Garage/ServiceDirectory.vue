@@ -195,6 +195,7 @@
         type="button"
         size="sm"
         :variant="section === tab ? 'default' : 'outline'"
+        :aria-pressed="section === tab"
         :disabled="busy"
         @click="switchSection(tab)"
         >{{ t(`service_log.directory_tabs.${tab}`) }}</Button

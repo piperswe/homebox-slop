@@ -296,6 +296,26 @@ test.describe("label template editor", () => {
     await expectMenuOpens(page, "Align");
   });
 
+  test("the last kind of barcode content can be reached with large text on a low screen", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 320 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = "32px"));
+    await page.getByRole("button", { name: "Add barcode", exact: true }).click();
+    const format = page.getByRole("menuitem", { name: /QR Code/ });
+    await format.focus();
+    await page.keyboard.press("ArrowRight");
+    const last = page.getByRole("menuitem", { name: /Fixed value/ });
+    await expect(last).toBeAttached();
+    const menu = page.getByRole("menu").filter({ has: last }).last();
+    await expect.poll(async () => (await menu.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    const { y, height } = (await menu.boundingBox())!;
+    expect(y + height).toBeLessThanOrEqual(320);
+    // Again when the menu, which is still opening, has moved.
+    await expect(async () => {
+      await menu.evaluate(element => element.scrollTo(0, element.scrollHeight));
+      await expect(last).toBeInViewport({ ratio: 0.95, timeout: 500 });
+    }).toPass();
+  });
+
   test("a barcode can be added from the tool rail", async ({ page }) => {
     await page.getByRole("button", { name: "Add barcode", exact: true }).click();
     await page.getByRole("menuitem", { name: /QR Code/ }).hover();

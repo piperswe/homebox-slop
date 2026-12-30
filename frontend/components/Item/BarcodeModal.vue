@@ -30,7 +30,7 @@
               {{ $t("components.item.product_lookup.scan") }}
             </Button>
             <Button
-              :variant="searching ? 'destructive' : 'default'"
+              :variant="searching || products?.length ? 'outline' : 'default'"
               class="h-10 flex-1"
               @click="searching ? cancelLookup() : retrieveProductInfo()"
             >
@@ -43,7 +43,9 @@
 
         <div v-if="!settings.external" class="rounded-md border bg-muted p-3 text-sm">
           <p class="mb-2">{{ $t("components.item.product_lookup.consent") }}</p>
-          <Button size="sm" @click="enableLookups">{{ $t("components.item.product_lookup.enable") }}</Button>
+          <Button size="sm" variant="outline" @click="enableLookups">{{
+            $t("components.item.product_lookup.enable")
+          }}</Button>
         </div>
         <p v-else-if="!settings.images" class="text-xs text-muted-foreground">
           {{ $t("components.item.product_lookup.images_off") }}
@@ -115,7 +117,12 @@
             <Button type="button" variant="outline" :disabled="!barcodeFromInput" @click="compare(null)">
               {{ $t("components.item.product_lookup.use_barcode_only") }}
             </Button>
-            <Button type="button" :disabled="!selectedProduct" @click="compare(selectedProduct)">
+            <Button
+              :variant="products?.length ? 'default' : 'outline'"
+              type="button"
+              :disabled="!selectedProduct"
+              @click="compare(selectedProduct)"
+            >
               {{ $t("components.item.product_lookup.compare") }}
             </Button>
           </template>
@@ -124,7 +131,12 @@
             <Button type="button" variant="outline" :disabled="!barcodeFromInput" @click="useBarcodeOnly">
               {{ $t("components.item.product_lookup.use_barcode_only") }}
             </Button>
-            <Button type="button" :disabled="!selectedProduct" @click="createItem">
+            <Button
+              :variant="products?.length ? 'default' : 'outline'"
+              type="button"
+              :disabled="!selectedProduct"
+              @click="createItem"
+            >
               {{ $t("components.item.product_import.import_selected") }}
             </Button>
           </template>

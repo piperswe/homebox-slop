@@ -128,6 +128,7 @@
         </div>
         <Button
           v-if="!bulkActive && !purpose && !draft && !assetScan && bulkAvailable"
+          variant="outline"
           :disabled="bulkBusy"
           class="mt-3 w-full"
           @click="openBulkMove"

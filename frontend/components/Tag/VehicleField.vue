@@ -7,7 +7,7 @@
 </script>
 
 <template>
-  <div class="flex items-start gap-2 py-1">
+  <div class="flex items-start gap-2 py-1 coarse:items-center">
     <Checkbox :id="id" v-model="isVehicle" :aria-describedby="`${id}-hint`" />
     <div class="flex flex-col">
       <Label :for="id">{{ $t("tags.is_vehicle") }}</Label>

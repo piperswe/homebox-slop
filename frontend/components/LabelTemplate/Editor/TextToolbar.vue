@@ -273,6 +273,7 @@
     <!-- Bold Toggle -->
     <Button
       :variant="objectProps.fontWeight === 'bold' ? 'default' : 'outline'"
+      :aria-pressed="objectProps.fontWeight === 'bold'"
       size="icon"
       class="size-8"
       :aria-label="$t('components.label_template.editor.toolbar.bold')"
@@ -298,6 +299,7 @@
     <div class="flex items-center">
       <Button
         :variant="objectProps.textAlign === 'left' ? 'default' : 'outline'"
+        :aria-pressed="objectProps.textAlign === 'left'"
         size="icon"
         class="size-8 rounded-r-none"
         :aria-label="$t('components.label_template.editor.toolbar.align_left')"
@@ -307,6 +309,7 @@
       </Button>
       <Button
         :variant="objectProps.textAlign === 'center' ? 'default' : 'outline'"
+        :aria-pressed="objectProps.textAlign === 'center'"
         size="icon"
         class="size-8 rounded-none border-x-0"
         :aria-label="$t('components.label_template.editor.toolbar.align_center')"
@@ -316,6 +319,7 @@
       </Button>
       <Button
         :variant="objectProps.textAlign === 'right' ? 'default' : 'outline'"
+        :aria-pressed="objectProps.textAlign === 'right'"
         size="icon"
         class="size-8 rounded-l-none"
         :aria-label="$t('components.label_template.editor.toolbar.align_right')"

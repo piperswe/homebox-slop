@@ -1,5 +1,5 @@
 <template>
-  <!-- Compact mode: icon button only -->
+  <!-- Compact mode: a small button -->
   <!-- The tooltip sits on the button itself, so it also shows on keyboard focus.
        The popover gets an explicit anchor: otherwise its trigger, nested in the
        tooltip trigger, would register with the tooltip and the list would open
@@ -14,13 +14,14 @@
                 <Button
                   :id="id"
                   variant="outline"
-                  size="icon"
+                  size="sm"
                   role="combobox"
                   :aria-expanded="open"
                   :aria-label="$t('components.template.apply_template')"
                   :class="value ? 'border-primary text-primary' : ''"
                 >
-                  <MdiFileDocumentOutline class="size-5" aria-hidden="true" />
+                  <MdiFileDocumentOutline aria-hidden="true" />
+                  {{ $t("components.entity.create_modal.template") }}
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>
@@ -119,7 +120,7 @@
             <CommandItem v-if="showClear" value="clear-selection" @select="clearSelection">
               <X :class="cn('mr-2 h-4 w-4')" />
               <div class="flex w-full">
-                <span class="text-destructive">{{ $t("components.template.selector.clear") }}</span>
+                <span>{{ $t("components.template.selector.clear") }}</span>
               </div>
             </CommandItem>
           </CommandList>

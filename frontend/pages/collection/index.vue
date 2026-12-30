@@ -1,8 +1,9 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import BaseContainer from "@/components/Base/Container.vue";
+  import AppScrollRow from "~/components/App/ScrollRow.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
-  import { Button, ButtonGroup } from "@/components/ui/button";
+  import { Button } from "@/components/ui/button";
   import { toast } from "@/components/ui/sonner";
 
   import MdiAccountMultiple from "~icons/mdi/account-multiple";
@@ -76,16 +77,6 @@
     }
     return hasOtherOwner.value ? "leave" : null;
   });
-  const primaryLabel = computed(() =>
-    t(
-      primaryAction.value === "delete"
-        ? "collection.delete_collection"
-        : primaryAction.value === "leave"
-          ? "collection.leave_collection"
-          : "collection.action_unavailable"
-    )
-  );
-
   function requestError(response: { data: unknown; status: number }) {
     return collectionRequestError(response, t("errors.api_failure"));
   }
@@ -218,40 +209,33 @@
       </template>
       <template #actions>
         <Button
+          v-if="primaryAction"
           v-write-guard
-          variant="outline"
-          size="icon"
-          :title="primaryLabel"
-          :aria-label="primaryLabel"
-          :disabled="!primaryAction || actionLoading"
+          variant="destructive-outline"
+          :disabled="actionLoading"
           @click="handleCollectionPrimaryAction"
         >
-          <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" class="size-4" />
+          <component :is="primaryAction === 'delete' ? MdiDelete : MdiLogout" aria-hidden="true" />
+          {{ $t(primaryAction === "delete" ? "collection.delete_collection" : "collection.leave_collection") }}
         </Button>
       </template>
     </AppPageHeader>
 
     <nav class="mb-4" :aria-label="t('menu.collection')">
-      <ButtonGroup class="min-w-0 flex-wrap">
+      <AppScrollRow>
         <Button
           v-for="tab in collectionTabs"
           :key="tab.id"
           as-child
           :variant="tab.id === currentTab ? 'default' : 'outline'"
-          size="sm"
+          class="coarse:h-11"
         >
-          <!-- aria-label: the text is hidden on small screens -->
-          <NuxtLink
-            :to="tab.to"
-            class="flex items-center gap-2"
-            :aria-label="t(tab.label)"
-            :aria-current="ariaCurrent(tab.id === currentTab, tab.to, route.path)"
-          >
-            <component :is="tabIcons[tab.id]" class="size-4" aria-hidden="true" />
-            <span class="hidden lg:block">{{ t(tab.label) }}</span>
+          <NuxtLink :to="tab.to" :aria-current="ariaCurrent(tab.id === currentTab, tab.to, route.path)">
+            <component :is="tabIcons[tab.id]" aria-hidden="true" />
+            {{ t(tab.label) }}
           </NuxtLink>
         </Button>
-      </ButtonGroup>
+      </AppScrollRow>
     </nav>
 
     <section>

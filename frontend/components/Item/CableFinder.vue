@@ -242,7 +242,9 @@
         <label class="cable-label"
           >{{ $t("cables.ui.output") }}<input v-model.number="output" class="cable-field" type="number" min="1"
         /></label>
-        <Button type="submit" :disabled="busy || missingPort">{{ $t("cables.ui.find_compatible") }}</Button>
+        <Button variant="outline" type="submit" :disabled="busy || missingPort">{{
+          $t("cables.ui.find_compatible")
+        }}</Button>
       </div>
       <p role="status">{{ busy ? $t("cables.ui.checking_paths") : message }}</p>
       <p v-if="results?.truncated">{{ $t("cables.ui.truncated") }}</p>

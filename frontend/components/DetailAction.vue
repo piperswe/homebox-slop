@@ -12,14 +12,20 @@
       <!-- #action replaces the default button, e.g. to add a hidden file input. -->
       <slot v-if="$slots.action" name="action" />
       <template v-else-if="to">
-        <NuxtLink :to="to" :class="buttonVariants({ size: 'lg' })" class="min-w-52 grow">
+        <NuxtLink :to="to" :class="buttonVariants({ variant: 'outline', size: 'lg' })" class="min-w-52 grow">
           <slot name="button">
             <slot name="title" />
           </slot>
         </NuxtLink>
       </template>
       <template v-else>
-        <Button class="min-w-52 grow" size="lg" :disabled="disabled" @click="$emit('action')">
+        <Button
+          :variant="destructive ? 'destructive-outline' : 'outline'"
+          class="min-w-52 grow"
+          size="lg"
+          :disabled="disabled"
+          @click="$emit('action')"
+        >
           <slot name="button">
             <slot name="title" />
           </slot>
@@ -36,6 +42,8 @@
   defineProps<{
     to?: string;
     disabled?: boolean;
+    /** The action removes data, after a confirmation. */
+    destructive?: boolean;
   }>();
 
   defineEmits(["action"]);

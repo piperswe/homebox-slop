@@ -824,9 +824,13 @@
               </div>
             </dl>
             <p>{{ t(candidate.linked ? "capture.matches.linked" : "capture.matches.link") }}</p>
-            <Button type="button" :disabled="busy || !reviewed || rejected" @click="reuse(candidate)">{{
-              t("capture.matches.reuse")
-            }}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              :disabled="busy || !reviewed || rejected"
+              @click="reuse(candidate)"
+              >{{ t("capture.matches.reuse") }}</Button
+            >
           </article>
           <div class="flex flex-wrap gap-2">
             <Button v-if="offset" type="button" variant="outline" @click="compare(offset - 10)">{{

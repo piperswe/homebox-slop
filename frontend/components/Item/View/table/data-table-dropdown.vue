@@ -295,14 +295,6 @@
             : t("components.item.view.table.dropdown.restore_item")
         }}
       </DropdownMenuItem>
-      <!-- delete -->
-      <DropdownMenuItem v-write-guard @click="act(items => run(deleteItems(items)))">
-        {{
-          multi
-            ? t("components.item.view.table.dropdown.delete_selected")
-            : t("components.item.view.table.dropdown.delete_item")
-        }}
-      </DropdownMenuItem>
       <!-- download -->
       <DropdownMenuSeparator v-if="multi && view === 'table'" />
       <DropdownMenuItem v-if="multi && view === 'table'" @click="exportSelection(downloadCsv)">
@@ -310,6 +302,15 @@
       </DropdownMenuItem>
       <DropdownMenuItem v-if="multi && view === 'table'" @click="exportSelection(downloadJson)">
         {{ t("components.item.view.table.dropdown.download_json") }}
+      </DropdownMenuItem>
+      <!-- delete -->
+      <DropdownMenuSeparator />
+      <DropdownMenuItem v-write-guard variant="destructive" @click="act(items => run(deleteItems(items)))">
+        {{
+          multi
+            ? t("components.item.view.table.dropdown.delete_selected")
+            : t("components.item.view.table.dropdown.delete_item")
+        }}
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

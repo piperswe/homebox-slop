@@ -265,7 +265,7 @@
             ]"
           />
         </label>
-        <label class="flex min-h-9 items-center gap-2 text-sm">
+        <label class="flex min-h-9 items-center gap-2 text-sm coarse:min-h-11">
           <Checkbox v-model="showStations" />
           {{ $t("garage.energy.show_stations") }}
         </label>
@@ -377,7 +377,7 @@
               >
               <Button
                 size="sm"
-                variant="ghost"
+                variant="destructive-outline"
                 :disabled="removing || form?.busy || (!!editStream && editing?.id !== record.id)"
                 @click="remove(record)"
                 >{{ $t("garage.energy.remove") }}</Button

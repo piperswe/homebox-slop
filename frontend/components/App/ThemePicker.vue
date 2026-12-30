@@ -27,7 +27,7 @@
     <div class="flex flex-col gap-2">
       <div>
         <Button
-          :variant="followsSystem ? 'default' : 'secondary'"
+          :variant="followsSystem ? 'default' : 'outline'"
           size="sm"
           :aria-pressed="followsSystem"
           data-testid="theme-system"

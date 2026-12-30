@@ -145,7 +145,15 @@
       <span class="font-medium">{{ $t("components.item.upload_controls.attach_file") }}</span>
       <span class="text-sm">{{ $t("items.drag_and_drop_or_paste") }}</span>
     </button>
-    <Button v-else v-write-guard type="button" class="h-12" :disabled="busy" @click="fileInput?.click()">
+    <Button
+      v-else
+      v-write-guard
+      variant="outline"
+      type="button"
+      class="h-12"
+      :disabled="busy"
+      @click="fileInput?.click()"
+    >
       <MdiPaperclip class="size-5" aria-hidden="true" />
       {{ $t("components.item.upload_controls.attach_file") }}
     </Button>
@@ -209,9 +217,14 @@
             <Label class="grid gap-1"
               >{{ $t("attachment_catalog.title") }}<Input v-model="linkTitle" maxlength="255"
             /></Label>
-            <Button v-write-guard type="button" :disabled="busy || !linkURL || !linkTitle.trim()" @click="submitLink">{{
-              $t("attachment_catalog.add_link")
-            }}</Button>
+            <Button
+              v-write-guard
+              variant="outline"
+              type="button"
+              :disabled="busy || !linkURL || !linkTitle.trim()"
+              @click="submitLink"
+              >{{ $t("attachment_catalog.add_link") }}</Button
+            >
           </div>
         </details>
         <ItemAttachmentCategoryPicker
@@ -253,7 +266,7 @@
               </Button>
             </div>
           </div>
-          <Button v-write-guard type="button" :disabled="busy" @click="uploadReviewed">{{
+          <Button v-write-guard variant="outline" type="button" :disabled="busy" @click="uploadReviewed">{{
             $t("components.item.upload_controls.add_reviewed")
           }}</Button>
         </fieldset>

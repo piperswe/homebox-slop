@@ -466,7 +466,7 @@
         {{ $t("garage.ownership.search_document") }}
         <Input v-model="search" type="search" maxlength="255" />
       </label>
-      <Button v-if="ownership.canWrite" type="button" @click="begin()">{{
+      <Button v-if="ownership.canWrite" variant="outline" type="button" @click="begin()">{{
         $t("garage.ownership.add_document")
       }}</Button>
     </div>
@@ -646,7 +646,7 @@
           <Button type="button" variant="outline" size="sm" :disabled="pending || !!draft" @click="openLinks(row)">{{
             $t("garage.ownership.link_document")
           }}</Button>
-          <Button type="button" variant="ghost" size="sm" :disabled="pending" @click="remove(row)">{{
+          <Button type="button" variant="destructive-outline" size="sm" :disabled="pending" @click="remove(row)">{{
             $t("garage.ownership.remove_document")
           }}</Button>
         </template>

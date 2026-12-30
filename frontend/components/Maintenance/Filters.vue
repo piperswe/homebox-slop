@@ -42,7 +42,7 @@
           class="min-w-0 rounded border bg-background p-2"
         />
       </label>
-      <Button type="submit" size="sm">{{ t("service_log.apply_filters") }}</Button>
+      <Button variant="outline" type="submit" size="sm">{{ t("service_log.apply_filters") }}</Button>
       <slot />
     </form>
   </details>

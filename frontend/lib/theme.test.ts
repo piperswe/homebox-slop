@@ -37,9 +37,9 @@ describe("hslTripletToHex", () => {
 describe("public/set-theme.js", () => {
   const script = readFileSync(new URL("../public/set-theme.js", import.meta.url), "utf8");
 
-  function run(stored: Record<string, unknown>, prefersDark: boolean) {
+  function run(stored: Record<string, unknown> | null, prefersDark: boolean) {
     const applied: { theme?: string; classes: string[] } = { classes: [] };
-    const localStorage = { getItem: () => JSON.stringify(stored) };
+    const localStorage = { getItem: () => (stored ? JSON.stringify(stored) : null) };
     const document = {
       documentElement: {
         setAttribute: (_: string, value: string) => (applied.theme = value),
@@ -60,6 +60,26 @@ describe("public/set-theme.js", () => {
     { theme: "system", systemLightTheme: "nope", systemDarkTheme: "nope" },
     { theme: "nope" },
   ];
+
+  it.each([
+    ["nothing stored", null, "homebox", "night"],
+    ["no theme stored", {}, "homebox", "night"],
+    [
+      "only its own light and dark choice",
+      { systemLightTheme: "garden", systemDarkTheme: "coffee" },
+      "garden",
+      "coffee",
+    ],
+    ["HomeBox chosen", { theme: "homebox" }, "homebox", "homebox"],
+  ])("follows the device unless a theme is stored: %s", (_name, stored, light, dark) => {
+    expect(run(stored, false).theme).toBe(light);
+    expect(run(stored, true).theme).toBe(dark);
+  });
+
+  it("starts from the same default as the app", () => {
+    const preferences = readFileSync(new URL("../composables/use-preferences.ts", import.meta.url), "utf8");
+    expect(preferences).toMatch(/DEFAULT_PREFERENCES[\s\S]*?\n {2}theme: "system",/);
+  });
 
   it.each([false, true])("agrees with resolveTheme (prefers dark: %s)", prefersDark => {
     for (const s of stored as Record<string, string>[]) {

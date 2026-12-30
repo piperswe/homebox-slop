@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
+  import StatCard from "~/components/global/StatCard/StatCard.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import OverviewItemList from "~/components/Overview/ItemList.vue";
   import { Badge } from "@/components/ui/badge";
@@ -71,16 +72,14 @@
 
       <template v-if="items">
         <section class="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
-          <div
+          <StatCard
             v-for="card in cards"
             :key="card.id"
             :data-testid="`insurance-card-${card.id}`"
-            class="flex min-w-0 flex-col items-center rounded-lg bg-secondary p-3 text-center text-secondary-foreground shadow"
+            :title="card.label"
+            :subtitle="card.hint"
+            >{{ card.text }}</StatCard
           >
-            <h2 class="text-sm font-medium">{{ card.label }}</h2>
-            <span class="max-w-full break-words text-lg font-bold tabular-nums sm:text-2xl">{{ card.text }}</span>
-            <span class="text-xs">{{ card.hint }}</span>
-          </div>
         </section>
 
         <div class="flex flex-wrap gap-2">

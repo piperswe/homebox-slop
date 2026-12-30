@@ -158,7 +158,7 @@
       </div>
       <p class="text-sm text-muted-foreground">{{ t("enrichment.limits.order") }}</p>
       <div>
-        <Button type="submit" :disabled="busy || readOnly || !dirty">{{ t("enrichment.limits.save") }}</Button>
+        <Button type="submit" variant="outline" :disabled="busy || readOnly || !dirty">{{ t("enrichment.limits.save") }}</Button>
       </div>
     </form>
     <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>

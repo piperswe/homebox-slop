@@ -8,10 +8,12 @@
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Card } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
+  import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
   import { Separator } from "@/components/ui/separator";
   import { Switch } from "@/components/ui/switch";
   import { Label } from "@/components/ui/label";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
+  import AppMoreActions from "~/components/App/MoreActions.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
   import FormTextField from "~/components/Form/TextField.vue";
@@ -429,10 +431,12 @@
           <MdiPencil class="mr-1" />
           {{ $t("global.edit") }}
         </Button>
-        <Button v-write-guard variant="destructive" @click="confirmDelete">
-          <MdiDelete class="mr-1" />
-          {{ $t("global.delete") }}
-        </Button>
+        <AppMoreActions>
+          <DropdownMenuItem v-write-guard variant="destructive" @click="confirmDelete">
+            <MdiDelete class="mr-2 size-4" />
+            {{ $t("global.delete") }}
+          </DropdownMenuItem>
+        </AppMoreActions>
       </template>
     </AppPageHeader>
 

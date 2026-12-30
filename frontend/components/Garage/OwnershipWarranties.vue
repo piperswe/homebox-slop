@@ -348,7 +348,9 @@
     </section>
     <p class="text-sm text-muted-foreground">{{ $t("garage.ownership.additional_hint") }}</p>
     <div v-if="ownership.canWrite" class="flex flex-wrap gap-2">
-      <Button type="button" :disabled="editorLocked" @click="begin()">{{ $t("garage.ownership.add_warranty") }}</Button>
+      <Button variant="outline" type="button" :disabled="editorLocked" @click="begin()">{{
+        $t("garage.ownership.add_warranty")
+      }}</Button>
     </div>
     <div v-if="ownership.wheelWarrantySource" class="space-y-2 rounded-md border p-3">
       <h4 class="font-medium">{{ $t("garage.ownership.earlier_wheel_warranty") }}</h4>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "../playwright";
+import { expect, test, type Locator, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
 test.use({
@@ -56,6 +56,18 @@ async function createItems(page: Page) {
 
 const names = (page: Page) => page.locator("[data-list-row] h2");
 
+/** Opens the letters of the A–Z button. */
+async function letters(page: Page) {
+  await page.getByRole("button", { name: "Jump by letter, A–Z" }).tap();
+  const dialog = page.getByRole("dialog", { name: "Jump by letter" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+async function jumpTo(page: Page, letter: string) {
+  await (await letters(page)).getByRole("button", { name: `Jump to ${letter}`, exact: true }).tap();
+}
+
 /** The Search page has its own box, so the header offers one only from the other pages. */
 async function searchFromHome(page: Page, query: string) {
   const header = page.locator("header");
@@ -69,7 +81,7 @@ async function searchFromHome(page: Page, query: string) {
   await box.press("Enter");
 }
 
-test.describe("search filters and jump rail", () => {
+test.describe("search filters and jumping to a letter", () => {
   test.describe.configure({ timeout: 90_000 });
 
   test.beforeEach(async ({ page }) => {
@@ -96,15 +108,14 @@ test.describe("search filters and jump rail", () => {
     );
 
     await page.goto("/search?orderBy=name");
-    const rail = page.getByRole("navigation", { name: "Jump by letter" });
     await expect(names(page).first()).toHaveText("a-thing 10");
 
     const pageTwo = page.waitForRequest(
       request => request.url().includes("page=2") && request.url().includes("pageSize=12")
     );
-    await rail.getByRole("button", { name: "Jump to Z", exact: true }).tap();
+    await jumpTo(page, "Z");
     await pageTwo;
-    await rail.getByRole("button", { name: "Jump to A", exact: true }).tap();
+    await jumpTo(page, "A");
 
     await expect(names(page).first()).toHaveText("a-thing 10");
     release();
@@ -112,10 +123,54 @@ test.describe("search filters and jump rail", () => {
     await expect(names(page).first()).toHaveText("a-thing 10");
   });
 
+  test("the A–Z button does not cover the controls above the results", async ({ page }) => {
+    for (const height of [844, 600]) {
+      await page.setViewportSize({ width: 390, height });
+      await page.goto("/search?orderBy=name");
+      await expect(names(page).first()).toHaveText("a-thing 10");
+      const button = page.getByRole("button", { name: "Jump by letter, A–Z" });
+      const top = async (target: Locator) => (await target.boundingBox())!.y;
+      const first = page.locator("[data-list-row]").first();
+      const tabBar = page.getByRole("navigation", { name: "Quick navigation" });
+      // At the first result, or above the tab bar where that is further down.
+      await expect
+        .poll(async () => (await top(button)) - Math.min(await top(first), (await top(tabBar)) - 92))
+        .toBeGreaterThanOrEqual(0);
+      // Half way up once the results fill the screen.
+      await first.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().bottom + scrollY));
+      await expect.poll(async () => Math.round((await top(button)) + 22 - height / 2)).toBe(0);
+    }
+  });
+
+  test("the A–Z button gives way to the bar for selected items, and to a tap elsewhere", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    const button = page.getByRole("button", { name: "Jump by letter, A–Z" });
+    await letters(page);
+    const query = page.getByRole("searchbox", { name: "Search" });
+    await query.tap();
+    await expect(page.getByRole("dialog", { name: "Jump by letter" })).toHaveCount(0);
+    await expect(query).toBeFocused();
+    await letters(page);
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+
+    // Room for both on a tall screen, not on a short one.
+    await page.getByRole("checkbox", { name: "Select card" }).first().tap();
+    const bar = page.getByRole("region", { name: "Selected items" });
+    await expect(bar).toBeVisible();
+    await page.locator("[data-list-row]").nth(3).scrollIntoViewIfNeeded();
+    await expect(button).toBeVisible();
+    await page.setViewportSize({ width: 568, height: 320 });
+    await expect(button).toBeHidden();
+    await bar.getByRole("button", { name: "Clear selection", exact: true }).tap();
+    await expect(button).toBeVisible();
+  });
+
   test("a letter wins over a page just chosen", async ({ page }) => {
     await page.goto("/search?orderBy=name");
     await expect(names(page).first()).toHaveText("a-thing 10");
 
+    await letters(page);
     // Both in one task: the page's own search is still waiting out its debounce.
     await page.evaluate(() => {
       const button = [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === "2");
@@ -138,10 +193,7 @@ test.describe("search filters and jump rail", () => {
       const data = { name: `b-thing ${i}`, description: "", quantity: 1 };
       expect((await page.request.post("/api/v1/entities", { data })).ok()).toBe(true);
     }
-    await page
-      .getByRole("navigation", { name: "Jump by letter" })
-      .getByRole("button", { name: "Jump to Z", exact: true })
-      .tap();
+    await jumpTo(page, "Z");
 
     // 48 names now sort before Z: the top of the fifth page. The 20 on screen
     // only reach the second. The new account's locations are not listed.
@@ -155,10 +207,7 @@ test.describe("search filters and jump rail", () => {
 
     const data = { name: "0-thing", description: "", quantity: 1 };
     expect((await page.request.post("/api/v1/entities", { data })).ok()).toBe(true);
-    await page
-      .getByRole("navigation", { name: "Jump by letter" })
-      .getByRole("button", { name: "Jump to #", exact: true })
-      .tap();
+    await jumpTo(page, "#");
 
     await expect(names(page).first()).toHaveText("0-thing");
   });

@@ -43,7 +43,7 @@
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button v-write-guard :aria-label="t('service_log.add.menu')">
+      <Button v-write-guard variant="outline" :aria-label="t('service_log.add.menu')">
         <MdiPlus />
         {{ t("global.add") }}
       </Button>
@@ -51,7 +51,7 @@
     <DropdownMenuContent
       align="end"
       :collision-padding="8"
-      class="max-h-[--reka-dropdown-menu-content-available-height] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto"
+      class="w-[min(24rem,calc(100vw-1rem))]"
       @close-auto-focus="closed"
     >
       <DropdownMenuGroup v-for="group in groups" :key="group.id">

@@ -370,7 +370,7 @@
       </div>
       <template v-if="history">
         <div v-if="list.canWrite && !editMeter && !recordReading" class="flex flex-wrap gap-2">
-          <Button @click="writeReading()">
+          <Button variant="outline" @click="writeReading()">
             {{
               $t(
                 history.lifecycle === GarageLifecycle.Active ? "garage.usage.record" : "garage.usage.record_historical"

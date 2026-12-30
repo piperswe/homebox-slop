@@ -380,7 +380,7 @@
           <Button v-if="canConnect" variant="outline" :disabled="busy" @click="configure(grant.source, grant)">{{
             t("garage.connectors.rotate")
           }}</Button>
-          <Button variant="outline" :disabled="busy" @click="remove(grant.id, false)">{{
+          <Button variant="destructive-outline" :disabled="busy" @click="remove(grant.id, false)">{{
             t("garage.connectors.disconnect")
           }}</Button>
         </div>

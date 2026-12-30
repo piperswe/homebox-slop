@@ -218,7 +218,7 @@ test("collection member errors and successful removal update the header and tabl
   });
   await page.goto("/collection/members");
   await expect(page.getByRole("alert").filter({ hasText: "Membership is unavailable" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
   fail = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(page.getByRole("button", { name: "Leave collection" })).toBeEnabled();
@@ -227,7 +227,7 @@ test("collection member errors and successful removal update the header and tabl
   await otherRow.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Remove member" }).click();
   await expect(otherRow).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
   await expect(
     page.getByRole("row").filter({ hasText: user.email }).getByRole("button", { name: "Delete" })
   ).toBeDisabled();
@@ -287,7 +287,7 @@ test("the mounted member list ignores an earlier collection's response", async (
     await expect(page.getByRole("row").filter({ hasText: user.email })).toBeVisible();
     release();
     await expect(page.getByText(oldMember.name, { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
   } finally {
     release();
     const response = await page.request.delete("/api/v1/groups", { headers: { "X-Tenant": id } });
@@ -483,7 +483,7 @@ test("cached collection count cannot authorize deletion with live membership", a
   );
   await page.goto("/collection/members");
   await expect(page.getByRole("row").filter({ hasText: user.email })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Collection action unavailable" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
 });
 
 test("duplicate settings retain the current prefix and preserve trailing spaces in item requests", async ({ page }) => {

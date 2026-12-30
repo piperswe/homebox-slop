@@ -533,7 +533,7 @@
                 </p>
               </div>
               <div v-if="row.state === 'pending' && canWrite" class="flex flex-wrap gap-2">
-                <Button v-if="!projectionLimited" as-child size="sm">
+                <Button v-if="!projectionLimited" variant="outline" as-child size="sm">
                   <NuxtLink :to="recordLocation('appointment', row.id)">
                     {{ t("maintenance.list.complete") }}
                   </NuxtLink>

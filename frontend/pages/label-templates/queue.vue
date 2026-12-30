@@ -275,6 +275,7 @@
         </Button>
         <Button v-if="running" variant="outline" @click="cancel">{{ $t("global.cancel") }}</Button>
         <Button
+          :variant="prompt ? 'outline' : 'default'"
           :disabled="running || ptouch.busy.value || !ptouch.supported || !loaded || !grouped.groups.length"
           @click="printQueue"
         >

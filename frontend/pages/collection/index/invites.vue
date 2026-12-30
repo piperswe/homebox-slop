@@ -246,7 +246,7 @@
                       <TooltipTrigger as-child>
                         <Button
                           v-write-guard
-                          variant="destructive"
+                          variant="destructive-outline"
                           size="icon"
                           :aria-label="$t('global.delete')"
                           :disabled="removing !== null"

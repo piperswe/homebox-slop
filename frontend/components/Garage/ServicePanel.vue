@@ -803,6 +803,7 @@
         <Button
           v-if="history?.lifecycle === GarageLifecycle.Active"
           v-write-guard
+          variant="outline"
           size="sm"
           :disabled="busy"
           @click="newRecord()"
@@ -895,7 +896,7 @@
             v-if="editVisit || editHistory"
             v-write-guard
             size="sm"
-            variant="outline"
+            variant="destructive-outline"
             @click="removeRecord(mode === 'visit' ? 'visit' : 'history')"
           >
             {{ t("service_log.delete_record") }}

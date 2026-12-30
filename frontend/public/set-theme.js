@@ -33,12 +33,9 @@
       "coffee",
       "winter",
     ];
-    var preferences = JSON.parse(localStorage.getItem("homebox/preferences/location"));
-    if (!preferences || !preferences.theme) {
-      return;
-    }
-
-    var theme = preferences.theme;
+    // Without a stored theme, follow the device: the default of use-preferences.ts.
+    var preferences = JSON.parse(localStorage.getItem("homebox/preferences/location")) || {};
+    var theme = preferences.theme === undefined ? "system" : preferences.theme;
     var fallback = "homebox";
     if (theme === "system") {
       var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;

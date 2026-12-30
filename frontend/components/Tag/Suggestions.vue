@@ -185,7 +185,7 @@
         v-for="id in suggestions"
         :key="id"
         type="button"
-        variant="secondary"
+        variant="outline"
         size="sm"
         class="h-auto min-h-8 max-w-full whitespace-normal break-words py-1"
         :aria-label="

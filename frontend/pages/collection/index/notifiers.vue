@@ -153,7 +153,7 @@
             <DialogFooter class="flex w-full">
               <Button
                 v-write-guard
-                variant="secondary"
+                variant="outline"
                 :disabled="!(notifier && notifier.url)"
                 type="button"
                 @click="testNotifier"
@@ -191,20 +191,6 @@
                 <TooltipTrigger as-child>
                   <Button
                     v-write-guard
-                    variant="destructive"
-                    size="icon"
-                    :aria-label="$t('global.delete')"
-                    @click="deleteNotifier(n.id)"
-                  >
-                    <MdiDelete />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button
-                    v-write-guard
                     variant="outline"
                     size="icon"
                     :aria-label="$t('global.edit')"
@@ -214,6 +200,20 @@
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{{ $t("global.edit") }}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <Button
+                    v-write-guard
+                    variant="destructive-outline"
+                    size="icon"
+                    :aria-label="$t('global.delete')"
+                    @click="deleteNotifier(n.id)"
+                  >
+                    <MdiDelete />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{{ $t("global.delete") }}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </div>

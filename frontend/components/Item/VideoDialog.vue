@@ -63,10 +63,18 @@
       <div class="flex items-center gap-2">
         <DialogTitle class="min-w-0 flex-1 truncate">{{ video.title }}</DialogTitle>
         <DialogDescription class="sr-only">{{ $t("components.item.video_dialog.description") }}</DialogDescription>
+        <a
+          :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+          :href="video.src"
+          :download="video.filename || video.title"
+          :aria-label="$t('global.download')"
+        >
+          <MdiDownload aria-hidden="true" />
+        </a>
         <Button
           v-if="!readOnly"
           v-write-guard
-          variant="destructive"
+          variant="destructive-outline"
           size="icon"
           :aria-label="$t('global.delete')"
           :disabled="deletionPending"
@@ -74,15 +82,7 @@
         >
           <MdiDelete aria-hidden="true" />
         </Button>
-        <a
-          :class="buttonVariants({ size: 'icon' })"
-          :href="video.src"
-          :download="video.filename || video.title"
-          :aria-label="$t('global.download')"
-        >
-          <MdiDownload aria-hidden="true" />
-        </a>
-        <Button size="icon" :aria-label="$t('global.close')" @click="closeDialog(DialogID.ItemVideo)">
+        <Button variant="outline" size="icon" :aria-label="$t('global.close')" @click="closeDialog(DialogID.ItemVideo)">
           <MdiClose aria-hidden="true" />
         </Button>
       </div>
