@@ -1,0 +1,142 @@
+frontend/lib/list-logic.test.ts
+  s_1672d6d2f39feb::t_fbc50a7ea0fa5f 17,20-21
+  s_1672d6d2f39feb::t_37c7bdfe4c2755 11-12,169,192,206,217-243,258-278
+  s_1672d6d2f39feb::t_7cd8c8b037f84e 279-280
+frontend/components/App/OfflineBanner.vue
+  s_1672d6d2f39feb::t_6355a460ac722e 4,23,30-34
+  s_1672d6d2f39feb::t_de3d22e827c555 35
+frontend/locales/bg-BG.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+frontend/locales/nl.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 279
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 279
+frontend/locales/lb-LU.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 131
+frontend/locales/es.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 278
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_1672d6d2f39feb::t_6355a460ac722e 4,9,15,21,64-73,78,80,84-85,88-96,98-186
+  s_1672d6d2f39feb::t_3161f9b2691a42 74,97
+frontend/components/Item/View/Selectable.vue
+  s_1672d6d2f39feb::t_e1af842c621beb 6,9-11,29-30,66-70,72-86,93-104,106-131
+frontend/components/Item/View/table/data-table-dropdown.vue
+  s_1672d6d2f39feb::t_f24ddced5837d6 209
+  s_1672d6d2f39feb::t_04a26d554f8714 54-58,171-175,186-191,194-197,204,206,211-212,215,239,246,254,269,274-279,282,286,297-302
+frontend/locales/fi-FI.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 223
+frontend/lib/product-match.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 2,107
+frontend/locales/uk-UA.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+frontend/components/Item/View/table/card-view.vue
+  s_1672d6d2f39feb::t_e1af842c621beb 8,12
+frontend/lib/search-filters.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 17,23,35,39,65-68,126-145
+  s_1672d6d2f39feb::t_5fcb8a33e21d6f 146
+frontend/locales/sv.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+frontend/stores/tags.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 4,94
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 287
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 291
+frontend/lib/list-controls.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 30-32,50,94
+frontend/locales/cy-GB.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 272
+frontend/locales/ca.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 279
+frontend/components/Search/ActiveFilters.vue
+  s_1672d6d2f39feb::t_11beeb33bb7143 17,35-36,58
+frontend/pages/search.vue
+  s_1672d6d2f39feb::t_11beeb33bb7143 14,16-17,33,39-40,43,173,197,221-222,309,389,391,506,591,868,893-894,898,905-953,982-984,1061,1065,1126,1128,1132-1138,1140-1149,1151-1154,1158-1159,1163,1282-1287,1323,1326-1349
+frontend/locales/ar-AA.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 216
+frontend/components/Item/View/table/data-table-controls.vue
+  s_1672d6d2f39feb::t_e1af842c621beb 6-7,17,22-25,28,46-52,54-92
+frontend/locales/hu.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 234
+frontend/components/Item/View/table/table-view.vue
+  s_1672d6d2f39feb::t_cadacded0d662d 43-45
+frontend/components/Item/View/table/data-table.vue
+  s_1672d6d2f39feb::t_91c6f4418c435c 391
+  s_1672d6d2f39feb::t_e1af842c621beb 281-292,306,373-374,379-380,383-389,392,397
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 287
+frontend/lib/tag-path.ts
+  s_1672d6d2f39feb::t_37c7bdfe4c2755 4
+  s_1672d6d2f39feb::t_11beeb33bb7143 1-3,5-12,14-29
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 13
+frontend/lib/overview/insurance.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 4,33
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 282
+frontend/components/Item/Card.vue
+  s_1672d6d2f39feb::t_3161f9b2691a42 79,87
+frontend/locales/pt-PT.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 279
+frontend/components/Item/View/Table.vue
+  s_1672d6d2f39feb::t_2df1cc8c26a813 14-15
+frontend/locales/it.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 279
+frontend/locales/ko-KR.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 264
+frontend/components/Item/View/table/columns.ts
+  s_1672d6d2f39feb::t_6355a460ac722e 3
+  s_1672d6d2f39feb::t_91c6f4418c435c 138
+  s_1672d6d2f39feb::t_3161f9b2691a42 40,60
+  s_1672d6d2f39feb::t_04a26d554f8714 5,14,17-19,35-39,41-58,61-70,100,106,108,121,125,131,145-146,151,153,168
+  s_1672d6d2f39feb::t_c74a9b869021e7 59,132,139,169,176,180,189,193,200
+frontend/locales/el-GR.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+frontend/components/Search/Filter.vue
+  s_1672d6d2f39feb::t_11beeb33bb7143 28-31,47,97-101
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 459-462,1046,1055-1056,1095-1097,1105-1110,4018,4104-4111
+frontend/locales/zh-TW.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 268
+frontend/locales/lt-LT.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+frontend/locales/hr-HR.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 279
+frontend/locales/nb-NO.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 400
+frontend/locales/tr.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 287
+frontend/locales/ru.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 280
+frontend/locales/kmr.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 216
+frontend/lib/overview/warranty.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 3,31,106
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 287
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 291
+frontend/components/Item/AttachmentFilters.vue
+  s_1672d6d2f39feb::t_2df1cc8c26a813 110-112,166-169,172-174
+frontend/lib/value/model.ts
+  s_1672d6d2f39feb::t_11beeb33bb7143 6,111,190,286
+frontend/locales/pt-BR.json
+  s_1672d6d2f39feb::t_5fd9fe851b3e35 275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c80c41ae6d54338a879cc9e28d54c142ff3d6ef0",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
