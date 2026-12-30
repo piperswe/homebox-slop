@@ -42,8 +42,9 @@ async function fixture(page: Page) {
   const b = await create("Route fixture B", false, location);
   const show = async (id: string, suffix = "") => {
     await page.goto(`/item/${id}${suffix}`);
+    const name = id === a ? "Route fixture A" : "Route fixture B";
     await expect(
-      page.getByRole("heading", { name: id === a ? "Route fixture A" : "Route fixture B", exact: true })
+      page.getByRole("heading", { name: suffix.startsWith("/edit") ? `Edit ${name}` : name, exact: true })
     ).toBeVisible();
   };
   const read = async (id: string) => {
@@ -239,7 +240,7 @@ test("leaving Edit while its save is pending reloads after the committed save", 
   try {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await started.promise;
-    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByRole("link", { name: /^Back to / }).click();
     await expect(page).toHaveURL(`/item/${f.a}/edit`);
     await flush(page);
     expect(readsDuringSave).toBe(0);
@@ -363,7 +364,7 @@ test("an edit attachment-list deletion finishing on Details cannot resurrect its
     await row.getByRole("button", { name: "Delete", exact: true }).click();
     await confirm(page, "Delete attachment").click();
     await started.promise;
-    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByRole("link", { name: /^Back to / }).click();
     await expect(page).toHaveURL(`/item/${f.a}`);
     await page.getByRole("tab", { name: "Attachments", exact: true }).click();
     await expect(page.getByText("edit-list-fixture.png", { exact: true })).toBeVisible();

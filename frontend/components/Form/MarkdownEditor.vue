@@ -50,12 +50,12 @@
 
 <template>
   <div class="w-full">
-    <div class="mb-2 grid grid-cols-1 items-center gap-2 md:grid-cols-4">
-      <div class="min-w-0">
+    <div class="mb-1.5 flex items-center gap-4">
+      <div class="min-w-0 grow">
         <FieldLabel :for="id" :label="label" :counter="counter" :counter-id="counterId" :invalid="!!message" />
       </div>
 
-      <div class="col-span-1 flex items-center justify-start gap-2 md:col-span-3 md:justify-end">
+      <div class="flex shrink-0 items-center gap-2">
         <label :for="`${id}-preview`" class="text-xs text-muted-foreground">{{ $t("global.preview") }}</label>
         <Checkbox :id="`${id}-preview`" v-model="showPreview" />
       </div>

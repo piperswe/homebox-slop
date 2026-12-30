@@ -13,6 +13,7 @@
   import { createReusableTemplate } from "@vueuse/core";
   import DetailStatus from "./Status.vue";
   import AppMoreActions from "~/components/App/MoreActions.vue";
+  import DotList from "~/components/App/DotList.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { isRecordId, isRefusal, recordFailure, type RecordFailure } from "~/lib/record-state";
   import VehicleOverview from "./VehicleOverview.vue";
@@ -869,7 +870,7 @@
       {
         id: "warranty-details",
         edit: "warranty",
-        title: "items.warranty_details",
+        title: "items.warranty",
         filled: hasWarranty.value,
         details: warrantyDetails.value,
       },
@@ -954,6 +955,9 @@
 
     return resp.data;
   });
+
+  // The item itself is the title below them.
+  const ancestors = computed(() => (fullpath.value ?? []).slice(0, -1));
 
   const ownLocationPath = computedAsync(async () => {
     const locationId = hasOwnLocation.value ? item.value?.location?.id : undefined;
@@ -1504,7 +1508,7 @@
           {{ $t("items.restore_from_archive") }}
         </Button>
       </div>
-      <AppPageHeader :title="item.name" :back="back">
+      <AppPageHeader :title="isEditing ? $t('items.edit.title', { name: item.name }) : item.name" :back="back">
         <template #leading>
           <div
             class="flex size-12 shrink-0 items-center justify-center rounded-full"
@@ -1520,19 +1524,17 @@
             <component :is="getIconComponent(item.entityType?.icon, MdiPackageVariant)" class="size-7" />
           </div>
         </template>
-        <template #eyebrow>
-          <Breadcrumb v-if="fullpath && fullpath.length > 0">
+        <!-- While editing, only what is being edited. -->
+        <template v-if="!isEditing" #eyebrow>
+          <Breadcrumb v-if="ancestors.length">
             <BreadcrumbList>
-              <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
-                <BreadcrumbLink v-if="idx < fullpath.length - 1" as-child class="text-muted-foreground hover:underline">
+              <BreadcrumbItem v-for="(part, idx) in ancestors" :key="part.id">
+                <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
                   <NuxtLink :to="`/${part.type}/${part.id}`">
                     {{ part.name }}
                   </NuxtLink>
                 </BreadcrumbLink>
-                <template v-else>
-                  {{ part.name }}
-                </template>
-                <BreadcrumbSeparator v-if="idx < fullpath.length - 1" :key="`sep-${part.id}`" />
+                <BreadcrumbSeparator v-if="idx < ancestors.length - 1" :key="`sep-${part.id}`" />
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -1556,29 +1558,24 @@
             <span>({{ $t("items.own_location") }})</span>
           </div>
         </template>
-        <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
-        <Badge v-if="totalValue != null" variant="secondary">
-          {{ $t("global.value") }}
-          <Currency :amount="totalValue" />
-        </Badge>
-        <template #description>
+        <template v-if="!isEditing">
+          <Badge v-if="vehicle" variant="secondary">{{ $t("garage.lifecycle." + vehicle.lifecycle) }}</Badge>
+          <Badge v-if="totalValue != null" variant="secondary">
+            {{ $t("global.value") }}
+            <Currency :amount="totalValue" />
+          </Badge>
+        </template>
+        <template v-if="!isEditing" #description>
           <div v-if="itemTags?.length" class="flex flex-wrap gap-2 py-1">
             <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
           </div>
-          <div class="flex flex-wrap gap-1 text-wrap text-xs">
-            <div>
-              {{ $t("global.created") }}
-              <DateTime :date="item?.createdAt" />
-            </div>
-            -
-            <div>
-              {{ $t("items.updated_at") }}
-              <DateTime :date="item?.updatedAt" />
-            </div>
-          </div>
+          <DotList v-slot="{ part }" class="text-xs" :parts="['created', 'updated']">
+            {{ $t(part === "created" ? "global.created" : "items.updated_at") }}
+            <DateTime :date="part === 'created' ? item.createdAt : item.updatedAt" />
+          </DotList>
         </template>
-        <template v-if="!snapshot" #actions>
-          <Button v-if="!isEditing" v-write-guard as-child>
+        <template v-if="!snapshot && !isEditing" #actions>
+          <Button v-write-guard as-child>
             <NuxtLink :to="{ path: `/item/${itemId}/edit`, state: { itemReturn: route.fullPath } }">{{
               $t("global.edit")
             }}</NuxtLink>
@@ -1626,12 +1623,7 @@
               <MdiContentSaveEdit class="mr-2 size-4" />
               {{ $t("components.template.save_as_template") }}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="!snapshot && canArchive"
-              v-write-guard
-              :disabled="archiving"
-              @click="setArchived(!item.archived)"
-            >
+            <DropdownMenuItem v-write-guard :disabled="archiving" @click="setArchived(!item.archived)">
               <component :is="item.archived ? MdiArchiveArrowUp : MdiArchive" class="mr-2 size-4" />
               {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
             </DropdownMenuItem>
@@ -1643,7 +1635,7 @@
           </AppMoreActions>
         </template>
       </AppPageHeader>
-      <Card v-if="item.description || item.aiDescription" class="p-3">
+      <Card v-if="!isEditing && (item.description || item.aiDescription)" class="p-3">
         <div v-if="item.description" class="prose max-w-full p-1">
           <Markdown class="text-base" :source="item.description" />
         </div>
@@ -1729,8 +1721,10 @@
       class="mt-3 space-y-4"
       @update:model-value="selectTab"
     >
+      <!-- Only the list goes: the panels stay, with what is typed in them. -->
       <DetailTabList
-        :current-link="hasNested && !isEditing ? selectedTab : undefined"
+        v-if="!isEditing"
+        :current-link="hasNested ? selectedTab : undefined"
         :link-base="hasNested ? `/item/${itemId}` : undefined"
         :tabs="detailTabs"
         :selected="selectedTab"
@@ -1899,10 +1893,9 @@
                 <template #quantity="{ detail }">
                   <div class="flex items-center">
                     {{ detail.text }}
-                    <!-- only dimmed where there is a pointer that can hover to reveal them -->
                     <span
                       v-if="!snapshot && !context?.identityLocked"
-                      class="ml-4 inline-flex gap-2 transition-opacity duration-75 [@media(hover:hover)]:-my-1.5 [@media(hover:hover)]:opacity-10 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+                      class="ml-4 inline-flex gap-2 [@media(hover:hover)]:-my-1.5"
                     >
                       <Button
                         v-write-guard

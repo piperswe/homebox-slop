@@ -90,7 +90,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   const saved = await (await page.request.get(`/api/v1/entities/${firstId}`)).json();
   expect(saved).toMatchObject({ archived: true, quantity: 2 });
   await page.unroute(itemApi);
-  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: /^Back to / }).click();
 
   // A change still waiting its turn must survive leaving the page. The one ahead of it fails, so nothing
   // refills the unmounted page before it runs, as when a bulk run on the sub-items is ahead.
@@ -123,10 +123,8 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
 
   // The edit form would save over an archive made behind its back, however its URL is spelled.
   await page.goto(`/item/${firstId}/edit/`);
-  await page.getByRole("button", { name: "More actions" }).click();
-  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Archive" })).toBeHidden();
-  await page.keyboard.press("Escape");
+  await expect(page.locator("#edit-name").getByRole("textbox")).toBeVisible();
+  await expect(page.getByRole("button", { name: "More actions" })).toHaveCount(0);
 
   const bar = page.getByRole("region", { name: "Selected items" });
   const confirmDialog = page.getByRole("alertdialog");
