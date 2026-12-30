@@ -1,0 +1,59 @@
+backend/internal/enrich/tools_files.go
+  s_d982b670cf9d86::t_83071b10122e17 116,119
+  s_bffd706fd95e1f::t_b67449e6f64522 1-86,88-115,117-118,120-125
+  s_d982b670cf9d86::t_4f2323215e4096 87
+backend/internal/enrich/tools_research.go
+  s_d982b670cf9d86::t_83071b10122e17 115,155,158
+  s_d982b670cf9d86::t_9e56d9f5408c71 7,12,37-39,42-44,49-67,70,93-105
+backend/internal/enrich/tools_inventory.go
+  s_bffd706fd95e1f::t_b67449e6f64522 19-20,22
+  s_d982b670cf9d86::t_83071b10122e17 105
+backend/internal/enrich/agent_tools.go
+  s_bffd706fd95e1f::t_b67449e6f64522 8,38-64,70,111,113-121
+backend/internal/enrich/runner.go
+  s_bffd706fd95e1f::t_b67449e6f64522 50,237,332-335,362-363,365,467-473
+  s_d982b670cf9d86::t_871da0e9dfbfc4 474
+backend/internal/enrich/tools.go
+  s_bffd706fd95e1f::t_b67449e6f64522 6,12-20,41-42,64,68-80,86-87,100-105,120-122
+  s_d982b670cf9d86::t_4f2323215e4096 123
+backend/internal/enrich/agent.go
+  s_bffd706fd95e1f::t_b67449e6f64522 257-258,271,282,286
+backend/internal/enrich/runner_test.go
+  s_d982b670cf9d86::t_848ced49a80f9b 510
+backend/internal/enrich/types.go
+  s_d982b670cf9d86::t_4f2323215e4096 118-120
+  s_bffd706fd95e1f::t_b67449e6f64522 149
+backend/internal/enrich/models.go
+  s_d982b670cf9d86::t_4f2323215e4096 81
+  s_bffd706fd95e1f::t_b67449e6f64522 6-7,68,80,90-129
+backend/internal/enrich/tools_files_test.go
+  s_bffd706fd95e1f::t_b67449e6f64522 94-95
+  s_d982b670cf9d86::t_bcd31efbeb90a9 1-22,24-39,41-57,59-71,73-77,79-93,96-116,118-119,122-134,137-140,142-158,160-161,163-166,168-177,179-198,200-207,210-213,215-226
+  s_d982b670cf9d86::t_83071b10122e17 23,58,72,78,117,120-121,135-136,141,159,162,167,178,199,208-209,214,250
+  s_d982b670cf9d86::t_4f2323215e4096 227-249,251-260
+  s_d982b670cf9d86::t_330c8a03d3c056 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad221ddd3c5aa21d4cd60d5e403a6ff5b42fb1f1",
+  "prompts": {},
+  "sessions": {
+    "s_bffd706fd95e1f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-e843-70c1-bbed-3b37ce9433af",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d982b670cf9d86": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-9ead-7722-8821-644ee3bc6ece",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
