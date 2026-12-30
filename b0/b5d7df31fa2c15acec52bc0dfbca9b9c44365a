@@ -1,0 +1,27 @@
+backend/app/api/ai_probe_test.go
+  s_e13969511f2467::t_55c5b805f24bb8 58,125,127-138,141-143,146-148,155
+backend/internal/ai/probe.go
+  s_e13969511f2467::t_3b98984f6168de 460,501
+backend/internal/ai/probe_enrich_test.go
+  s_e13969511f2467::t_57f91ba79274a7 448-452,464-466,475-491,493-495,517-539,599
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_e13969511f2467::t_c9dd06263d29e6 50
+frontend/locales/en.json
+  s_e13969511f2467::t_10ea2b73c79a8e 7115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0b5d7df31fa2c15acec52bc0dfbca9b9c44365a",
+  "prompts": {},
+  "sessions": {
+    "s_e13969511f2467": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7fe-a467-7972-a2f3-27d55dc4e8c3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
