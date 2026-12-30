@@ -1,0 +1,51 @@
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 383-386,389-395
+frontend/test/e2e/narrow-layout.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 459-463,477,480-481,483,485-488,511
+frontend/test/e2e/navigation.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 1991
+frontend/test/e2e/pwa-history.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 77-79,83
+  s_a0cda5135fb091::t_45af47f2ea055f 84
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 181
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 92,98
+frontend/test/e2e/settings-profile.browser.spec.ts
+  s_a0cda5135fb091::t_b3db73af319728 1-339,347-349,351-386,388,391-394,396-397,399-507
+  s_a0cda5135fb091::t_7e77afa039948b 340-346,350,387,389-390,395,398
+frontend/test/e2e/pirate-language.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 29
+frontend/test/e2e/shared-components.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 138
+frontend/test/e2e/offline.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 130
+frontend/test/e2e/profile-session.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 34
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 241,245-248,504-505,1024
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 69,84
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 142
+frontend/test/e2e/locations-tags.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 34,85-86
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_a0cda5135fb091::t_bb02212c0778c3 69-75,132,136,138,146,308-316,320-321,1035,1045,1049,1051,1053-1054,1059-1060,1087
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6827664965fac9bd3cda2c287e63699e3bee2971",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
