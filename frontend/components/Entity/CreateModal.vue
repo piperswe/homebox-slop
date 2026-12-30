@@ -236,7 +236,6 @@
           })
         "
         :button-label="$t('components.entity.create_modal.upload_photos')"
-        :existing-count="form.photos.length"
         :receive="receivePhotos"
       />
       <div class="mt-4 flex flex-row-reverse">
@@ -914,9 +913,8 @@
     const done = wait();
     return (photos: PhotoPreview[] | null) => {
       if (draft === draftGeneration) {
-        // The form may have got its first photo elsewhere since.
-        const hasPrimary = form.photos.some(photo => photo.primary);
-        if (photos) appendPhotos(photos.map(photo => ({ ...photo, primary: photo.primary && !hasPrimary })));
+        const first = form.photos.length === 0;
+        if (photos) appendPhotos(photos.map((photo, index) => ({ ...photo, primary: first && index === 0 })));
         else cancelQueued();
       }
       done();

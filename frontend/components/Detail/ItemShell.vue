@@ -1588,7 +1588,7 @@
             :aria-label="$t('enrich.action')"
             @click="openDialog(DialogID.Enrich, { params: { itemIds: [itemId], explicit: true } })"
           >
-            <MdiAutoFix />
+            <MdiAutoFix class="md:hidden" />
             <span class="hidden md:inline">{{ $t("enrich.action") }}</span>
           </Button>
           <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />

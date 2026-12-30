@@ -52,14 +52,12 @@
     defineProps<{
       label?: string;
       buttonLabel?: string;
-      existingCount?: number;
       /** Called when photos were chosen; what it returns gets them once they are read, or null. */
       receive: () => Deliver;
     }>(),
     {
       label: undefined,
       buttonLabel: undefined,
-      existingCount: 0,
     }
   );
 
@@ -99,7 +97,6 @@
     return queue.run(async () => {
       try {
         const photos = await filesToPhotoPreviews(selected, 1);
-        if (props.existingCount === 0 && photos[0]) photos[0].primary = true;
         deliver?.(photos);
         await nextTick();
       } catch {
