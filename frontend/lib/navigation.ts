@@ -4,6 +4,7 @@
  */
 export type SectionId =
   | "home"
+  | "inbox"
   | "search"
   | "locations"
   | "tags"
@@ -42,6 +43,7 @@ export const navigationGroups: SectionGroup[] = [
     id: "start",
     sections: [
       { id: "home", label: "menu.home", to: "/home" },
+      { id: "inbox", label: "inbox.title", to: "/inbox" },
       {
         id: "search",
         label: "menu.search",
