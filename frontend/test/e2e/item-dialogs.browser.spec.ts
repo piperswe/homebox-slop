@@ -302,6 +302,75 @@ test.describe("adding before the form is ready", () => {
     await expect.poll(() => sent.length).toBe(1);
   });
 
+  test("a clipboard that is still read does not hold up the form after a lookup", async ({ page, request }) => {
+    await withTemplate(page, request, false);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { read: () => new Promise((_, reject) => Object.assign(window, { failClipboard: reject })) },
+      });
+    });
+    await page.goto("/profile");
+    const sent = additions(page);
+    const dialog = await openAdd(page, "Item");
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    await dialog.getByLabel(/^Item name/).fill("Jam");
+    await dialog.getByTestId("paste-image-button").click();
+    await dialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
+    const lookup = page.getByRole("dialog", { name: "Import product" });
+    await lookup.getByLabel("Product's barcode").fill("4006381333931");
+    await lookup.getByRole("button", { name: "Use barcode only" }).click();
+    await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue("4006381333931");
+    await page.evaluate(() =>
+      (window as unknown as { failClipboard: (error: Error) => void }).failClipboard(new Error())
+    );
+    await expect(page.getByText("read the clipboard")).toBeVisible();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent).toMatchObject([{ name: "Jam", productBarcode: "4006381333931" }]);
+  });
+
+  test("a tag that could not be made stops the item, also when the tag of the page arrives", async ({
+    page,
+    request,
+  }) => {
+    const { post } = await withTemplate(page, request, false);
+    const tag = await post("/tags", { name: "Kitchen", description: "", color: "" });
+    let known = false;
+    await page.route(/\/api\/v1\/tags(\?.*)?$/, route =>
+      route.request().method() !== "GET" || known ? route.fallback() : route.fulfill({ json: [] })
+    );
+    await page.goto(`/tag/${tag.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    known = true;
+    const list = await hold(page, /\/api\/v1\/tags(\?.*)?$/);
+    let fail = () => {};
+    const held = new Promise<void>(resolve => (fail = resolve));
+    await page.route(/\/api\/v1\/tags$/, async route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await held;
+      await route.fulfill({ status: 500, json: { error: "held back" } });
+    });
+    const sent = additions(page);
+    const dialog = await openAdd(page, "Item");
+    await list.asked;
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    await dialog.getByLabel(/^Item name/).fill("First bottle");
+    const asked = page.waitForRequest(call => call.method() === "POST" && call.url().endsWith("/tags"));
+    await dialog.getByPlaceholder("Select tags").fill("Camping");
+    await page.getByRole("option", { name: "Add Camping" }).click();
+    await asked;
+    const add = page.locator('[role="dialog"] button[type="submit"]');
+    await add.dispatchEvent("click");
+    await expect(add).toBeDisabled();
+    list.release();
+    await expect(page.locator('[role="dialog"]').getByText("Kitchen")).toBeVisible();
+    await expect(add).toBeDisabled();
+    fail();
+    await expect(add).toBeEnabled();
+    expect(sent).toEqual([]);
+  });
+
   test("a new tag goes with the item it was made for", async ({ page, request }) => {
     await withTemplate(page, request);
     const sent = additions(page);
@@ -477,29 +546,31 @@ test("a location is added to the location of the page, also when that is new", a
   const data = await setup(page, request);
   await data.location("Shelf");
   const attic = await data.location("Attic");
-  let fresh = false;
+  // The app's own list is without the new location until the dialog is open and had it.
+  let opened = false;
   const answers = { stale: 0, fresh: 0 };
   await page.route(/\/api\/v1\/entities\?.*isLocation=true/, async route => {
-    if (route.request().method() !== "GET") return route.fallback();
+    // The copy for offline use is not what the dialog reads.
+    if (route.request().method() !== "GET" || route.request().headers()["x-hb-network-only"]) return route.fallback();
+    const fresh = opened && answers.stale > 0;
+    answers[fresh ? "fresh" : "stale"]++;
     const response = await route.fetch();
     const body = await response.json();
     const items = body.items.filter((entry: { id: string }) => fresh || entry.id !== attic);
     const total = body.total - (body.items.length - items.length);
-    answers[fresh ? "fresh" : "stale"]++;
     await route.fulfill({ response, json: { ...body, items, total } });
   });
   await page.goto(`/location/${attic}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  // The list without this location is the one the app has.
-  expect(answers.stale).toBeGreaterThan(0);
-  fresh = true;
+  opened = true;
   const sent = additions(page);
   const dialog = await openAdd(page, "Location");
   await dialog.getByLabel(/^Location name/).fill("Corner");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent).toMatchObject([{ name: "Corner", parentId: attic }]);
+  expect(answers.stale).toBeGreaterThan(0);
   expect(answers.fresh).toBeGreaterThan(0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });

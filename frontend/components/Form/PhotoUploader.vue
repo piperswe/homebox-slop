@@ -28,7 +28,7 @@
             @change="onFilesSelected"
           />
         </div>
-        <PasteImageButton @start="startPaste" @paste="readPhotos($event, pasting)" @fail="pasting?.(null)" />
+        <PasteImageButton :receive="startPaste" />
       </div>
     </div>
   </div>
@@ -83,11 +83,13 @@
   }
 
   const queue = createSerialQueue();
-  // Who gets the photos of the button, from the moment it was pressed.
-  let pasting: Deliver | undefined;
 
   function startPaste() {
-    pasting = props.receive();
+    const deliver = props.receive();
+    return (files: File[] | null) => {
+      if (files) void readPhotos(files, deliver);
+      else deliver(null);
+    };
   }
 
   function readPhotos(files: FileList | File[], deliver?: Deliver) {

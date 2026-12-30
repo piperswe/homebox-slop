@@ -98,7 +98,7 @@
   const { tenant, readOnly } = useGarageContext();
   const tagStore = useTagStore();
 
-  const emit = defineEmits(["update:modelValue", "creating"]);
+  const emit = defineEmits(["update:modelValue", "creating", "created"]);
   const props = defineProps({
     modelValue: {
       type: Array as () => string[],
@@ -256,6 +256,7 @@
       }
       if (props.allowCreate) {
         createdTags.value = [...createdTags.value, data];
+        emit("created", data.id);
         selectedTags.value = [...selectedTags.value, data.id];
       }
       if (searchTerm.value === search) searchTerm.value = "";

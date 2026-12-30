@@ -220,6 +220,7 @@
         :tags="tags ?? []"
         @update:model-value="chooseTags"
         @creating="createTag"
+        @created="tagCreated"
       />
       <TagSuggestions
         v-if="activeDialog === DialogID.CreateEntity && selectedEntityType && !selectedEntityType.isLocation"
@@ -607,20 +608,24 @@
     locationMissing.value = false;
   });
 
-  // A tag that is being created while the form is open, and the ones that were there before.
-  let creatingTag: { known: Set<string>; done: () => void } | undefined;
-  const hasCreatedTag = () => !!creatingTag && form.tags.some(id => !creatingTag?.known.has(id));
+  // A tag that is being created from this form. It has an id once that worked.
+  let creatingTag: { id?: string; done: () => void } | undefined;
+  const hasCreatedTag = () => !!creatingTag?.id && form.tags.includes(creatingTag.id);
 
   /** The form waits for a new tag, which belongs to this draft only. */
   function createTag(active: boolean) {
     if (active) {
       cancelQueued();
-      creatingTag = { known: new Set([...tags.value.map(tag => tag.id), ...form.tags]), done: wait() };
+      creatingTag = { done: wait() };
       return;
     }
     if (!hasCreatedTag()) cancelQueued();
     creatingTag?.done();
     creatingTag = undefined;
+  }
+
+  function tagCreated(id: string) {
+    if (creatingTag) creatingTag.id = id;
   }
 
   function chooseTags() {
@@ -909,7 +914,9 @@
     const done = wait();
     return (photos: PhotoPreview[] | null) => {
       if (draft === draftGeneration) {
-        if (photos) appendPhotos(photos);
+        // The form may have got its first photo elsewhere since.
+        const hasPrimary = form.photos.some(photo => photo.primary);
+        if (photos) appendPhotos(photos.map(photo => ({ ...photo, primary: photo.primary && !hasPrimary })));
         else cancelQueued();
       }
       done();

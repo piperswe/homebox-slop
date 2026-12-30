@@ -19,9 +19,14 @@
   import { Button } from "~/components/ui/button";
   import MdiContentPaste from "~icons/mdi/content-paste";
 
+  const props = defineProps<{
+    /**
+     * Called when the button is pressed; what it returns gets the images, or null when there are
+     * none. Unlike the event, it is also told when the button is gone by then.
+     */
+    receive?: () => (files: File[] | null) => void;
+  }>();
   const emit = defineEmits<{
-    /** The clipboard is being read; "paste" or "fail" follows. */
-    (e: "start" | "fail"): void;
     (e: "paste", files: File[]): void;
   }>();
 
@@ -36,14 +41,14 @@
   async function paste() {
     if (busy.value) return;
     busy.value = true;
-    emit("start");
+    const deliver = props.receive?.();
     let images: File[];
 
     try {
       images = await readClipboardImages();
     } catch {
       toast.error(t("items.toast.clipboard_read_failed"));
-      emit("fail");
+      deliver?.(null);
       return;
     } finally {
       busy.value = false;
@@ -51,10 +56,11 @@
 
     if (images.length === 0) {
       toast.error(t("items.toast.no_image_in_clipboard"));
-      emit("fail");
+      deliver?.(null);
       return;
     }
 
+    deliver?.(images);
     emit("paste", images);
   }
 </script>
