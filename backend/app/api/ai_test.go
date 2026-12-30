@@ -50,7 +50,7 @@ func TestAIProblemsReachTheOwner(t *testing.T) {
 	o.a.services.AI = ai.NewRuntime(ai.NewStore(o.a.db.Sql(), ai.Options{}), embed.NewInferenceLimits(2))
 	migrationFS, err := migrations.Migrations(config.DriverSqlite3)
 	require.NoError(t, err)
-	for _, name := range []string{"20261225000000_add_entity_embeddings.sql", "20261230000001_add_grounded_photo_vectors.sql", "20261231000042_ai_settings.sql", "20261231000043_ai_generations.sql", "20261231000045_household_ai.sql"} {
+	for _, name := range []string{"20261225000000_add_entity_embeddings.sql", "20261230000001_add_grounded_photo_vectors.sql", "20261231000042_ai_settings.sql", "20261231000043_ai_generations.sql", "20261231000045_household_ai.sql", "20261231000054_ai_settlements.sql"} {
 		raw, err := fs.ReadFile(migrationFS, "sqlite3/"+name)
 		require.NoError(t, err)
 		up, _, _ := strings.Cut(string(raw), "-- +goose Down")

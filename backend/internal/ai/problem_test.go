@@ -255,4 +255,9 @@ func TestUnpricedRequestIsNotAReachedLimit(t *testing.T) {
 	require.Equal(t, "budget", failureCode(ErrBudget))
 	require.Equal(t, "daily", failureCode(ErrQuota))
 	require.Equal(t, "quota", failureCode(ErrCapacity))
+	// Only a limit that refused a request is a used-up allowance.
+	for _, err := range []error{reservationRollover, reservationExhausted, reservationMismatch, errPending, &accountingError{op: opReserve}} {
+		require.NotErrorIs(t, err, ErrQuota)
+		require.NotContains(t, failureCode(err), "daily")
+	}
 }
