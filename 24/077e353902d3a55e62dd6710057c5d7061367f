@@ -1,0 +1,23 @@
+backend/internal/enrich/rules_purchase.go
+  s_31dce819d1ff65::t_a00847d3db8cd8 181-194
+backend/internal/enrich/rules_purchase_test.go
+  s_31dce819d1ff65::t_eeb3ff42abaed0 4-5,13,167-176,179-185
+  s_31dce819d1ff65::t_40f46cbfb30b85 177-178
+  s_31dce819d1ff65::t_3ab6d720b737e6 186-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24077e353902d3a55e62dd6710057c5d7061367f",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
