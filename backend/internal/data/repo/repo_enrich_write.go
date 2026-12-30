@@ -29,19 +29,21 @@ type EnrichWrite struct {
 
 	run                    *ent.EnrichRun
 	user, dirty, tagsDirty bool
+	files, filesDirty      bool
+	thumbnails             []*ent.Attachment
 }
 
 // Apply runs a lease-fenced worker change set.
 func (r *EnrichRepository) Apply(ctx context.Context, gid, id, token uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, token, false, fn)
+	return r.apply(ctx, gid, id, token, false, false, fn)
 }
 
 // ApplyUser serializes a member's answer or undo with worker edits.
 func (r *EnrichRepository) ApplyUser(ctx context.Context, gid, id uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, uuid.Nil, true, fn)
+	return r.apply(ctx, gid, id, uuid.Nil, true, false, fn)
 }
 
-func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, user bool, fn func(*EnrichWrite) error) error {
+func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, user, files bool, fn func(*EnrichWrite) error) error {
 	actor := ActorFrom(ctx)
 	actor.RunID = id
 	if !user {
@@ -52,6 +54,11 @@ func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, 
 	w := &EnrichWrite{ctx: ctx, user: user}
 	err := r.transact(ctx, func(tx *ent.Tx) error {
 		w.tx = tx
+		if files {
+			if err := w.lockFiles(); err != nil {
+				return err
+			}
+		}
 		var err error
 		if user {
 			w.run, err = lockRun(ctx, tx, gid, id)
@@ -66,6 +73,11 @@ func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, 
 		}
 		if !user {
 			if err := lockInitiator(ctx, tx, w.run); err != nil {
+				return err
+			}
+		}
+		if files {
+			if err := w.lockFileItem(); err != nil {
 				return err
 			}
 		}
@@ -89,6 +101,9 @@ func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, 
 		if cancelErr := r.Cancel(ctx, gid, w.run.BatchID, "access_revoked"); cancelErr != nil {
 			return errors.Join(err, cancelErr)
 		}
+	}
+	if err == nil {
+		r.publishFiles(w)
 	}
 	if err == nil && w.dirty {
 		(&EntityRepository{bus: r.bus}).publishMutationEvent(gid)

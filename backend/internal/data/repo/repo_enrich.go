@@ -8,8 +8,9 @@ import (
 // EnrichRepository stores collection-scoped enrichment data. Global workers
 // discover work by claim, and settlement uses the individual reservation ID.
 type EnrichRepository struct {
-	db  *ent.Client
-	bus *eventbus.EventBus
+	db          *ent.Client
+	bus         *eventbus.EventBus
+	attachments *AttachmentRepo
 }
 
 // NewEnrichRepository accepts an optional mutation bus for item writes.
