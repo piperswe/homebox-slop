@@ -1,0 +1,52 @@
+backend/internal/data/migrations/item_history_test.go
+  s_93ad40ea3dcf93::t_570b0e47b7f12b 15
+backend/internal/data/migrations/enrich_settings_test.go
+  s_93ad40ea3dcf93::t_570b0e47b7f12b 15
+backend/internal/ai/transport.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 6,43-44,94,97-99,115-118,179-185,191-196,201-207
+backend/internal/data/migrations/sqlite3/20261231000048_entity_parent_index.sql
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 1-5
+backend/internal/ai/isolation_test.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 4,108-137,140-141,145,148-149,151,163,165-172,178-181,192,201,215-257
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 30-48
+backend/internal/ai/admission.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 1-188
+backend/internal/ai/adapters.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 100-101
+backend/internal/data/repo/repo_entity_location.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 369-406,410,451-458,461-472,476,478,480,483,485
+backend/internal/ai/catalog.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 200,202-203
+frontend/locales/en.json
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 6811
+backend/internal/ai/admission_test.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 1-203
+backend/internal/data/search/embed/provider.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 49-51
+backend/internal/data/migrations/entity_ai_fields_test.go
+  s_93ad40ea3dcf93::t_570b0e47b7f12b 18-19
+backend/internal/data/repo/repo_entities.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 951-952,957,959-962,967
+backend/internal/data/repo/repo_entity_location_test.go
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 5-6,9-10,874-926
+  s_93ad40ea3dcf93::t_5047c199143cba 927
+backend/internal/data/migrations/postgres/20261231000048_entity_parent_index.sql
+  s_93ad40ea3dcf93::t_adb07a21ac9dd1 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "826d271c8026f6d4c91887ccfcb355e85787cddc",
+  "prompts": {},
+  "sessions": {
+    "s_93ad40ea3dcf93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6a3a8cd-b7f3-42ec-844f-609f31ff88b3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
