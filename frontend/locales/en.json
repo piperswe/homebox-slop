@@ -6713,6 +6713,7 @@
       "probe": "Not tested",
       "authentication": "Failed: the provider rejected the key",
       "access": "Failed: not allowed with these settings",
+      "capacity": "The local AI request queue is full",
       "quota": "Failed: the provider’s rate limit was reached, or too many requests were running on this connection. Try again in a moment",
       "daily": "Not sent: today’s request allowance is used up. It covers this profile’s daily request limit and the server’s daily limit, of which one member can use a quarter. Tests count too. It resets at midnight UTC",
       "unpriced": "Not sent: a monthly spending limit is set, and this model has no price per request to count against it",
