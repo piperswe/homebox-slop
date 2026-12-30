@@ -1,0 +1,51 @@
+frontend/pages/collection/index/enrichment.vue
+  s_7ade95c085991b::t_82920566730ade 259-264
+  s_7ade95c085991b::t_40054010b3fa05 11,15,63,66-68,109-118,241-252,257-258,265-266,291-295,315-325,363-372
+  s_7ade95c085991b::t_1d466124b4653b 253-256,373
+frontend/lib/api/classes/enrich.ts
+  s_7ade95c085991b::t_40054010b3fa05 130-133
+frontend/lib/enrich-settings.ts
+  s_7ade95c085991b::t_40054010b3fa05 8-16,40,60,72,135-144,149,170-179,221,224-231
+frontend/locales/en.json
+  s_7ade95c085991b::t_40054010b3fa05 1764,1791-1792,1794,1796-1798,1810-1812,1836,1838-1843
+  s_7ade95c085991b::t_1c07f0fc7c9fa0 1793,1837
+frontend/lib/enrich-settings.test.ts
+  s_1c10855ae5d7e4::t_0882e764f7e54e 23,35,39-40,42,97,115,121-123,125-128,130-160,162-197
+  s_7ade95c085991b::t_ccf39683d5e7de 124,129,161
+frontend/components/Enrich/LimitsCard.vue
+  s_d982b670cf9d86::t_ff08b543bcebaf 161-163
+frontend/lib/copy.test.ts
+  s_7ade95c085991b::t_4c9862125eb06e 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b6f4c142772abedbe23a1407bd5a92f1767d300",
+  "prompts": {},
+  "sessions": {
+    "s_1c10855ae5d7e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7f0-be39-7793-b39f-5fd3eb7bfbee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_7ade95c085991b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7f0-f04c-7603-9abc-247ebd43b837",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d982b670cf9d86": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-9ead-7722-8821-644ee3bc6ece",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
