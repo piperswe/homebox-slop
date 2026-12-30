@@ -108,6 +108,8 @@ func (b Binding) Text() embed.Provider { return textEncoder{b} }
 
 type textEncoder struct{ Binding }
 
+func (textEncoder) ManagesIndexTimeout() {}
+
 func (t textEncoder) Name() string  { return t.target.Provider }
 func (t textEncoder) Model() string { return t.profile.Model }
 func (t textEncoder) Dimensions() int {

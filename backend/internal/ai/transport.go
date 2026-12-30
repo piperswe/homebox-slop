@@ -3,6 +3,7 @@ package ai
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,6 +41,8 @@ type Runtime struct {
 	mu              sync.Mutex
 	pools           map[string]*pool
 	activeRequests  int
+	queued          int
+	changed         chan struct{}
 	attempts        *rate.Limiter
 	jobs            chan catalogJob
 	deployment      Deployment
@@ -98,8 +101,11 @@ func (r route) check(ctx context.Context) error {
 	var active, pending, version int64
 	var disabled string
 	err := s.db.QueryRowContext(ctx, "SELECT active_revision,pending_revision,version,disabled FROM ai_settings WHERE group_id=$1", r.scope.Group).Scan(&active, &pending, &version, &disabled)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrPolicy
+	}
+	if err != nil {
+		return err
 	}
 	var ids []string
 	if json.Unmarshal([]byte(disabled), &ids) != nil || !r.draft && (!r.pending || !r.reactivate) && slices.Contains(ids, r.connection.ID) {
@@ -116,7 +122,10 @@ func (r route) check(ctx context.Context) error {
 		}
 		var ok bool
 		err = s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ai_index_jobs WHERE group_id=$1 AND revision=$2 AND lease=$3 AND status='running' AND lease_until>$4)`, r.scope.Group, pending, r.lease, s.now().Unix()).Scan(&ok)
-		if err != nil || !ok {
+		if err != nil {
+			return err
+		}
+		if !ok {
 			return ErrConflict
 		}
 	default:
@@ -130,86 +139,6 @@ func (r route) check(ctx context.Context) error {
 		}
 	}
 	return ctx.Err()
-}
-
-func (r route) acquire(ctx context.Context) (string, func(), error) {
-	runtime := r.runtime
-	g := r.target
-	name := r.scope.Group.String() + "/" + r.connection.ID + "/" + g.ID
-	runtime.mu.Lock()
-	p := runtime.pools[name]
-	if p == nil {
-		p = &pool{}
-		runtime.pools[name] = p
-	}
-	capacity := r.connection.Concurrency
-	background := embed.BackgroundInference(ctx)
-	if background && capacity > 1 {
-		capacity--
-	}
-	if capacity == 1 && !background && p.background == 1 && p.total == 1 && p.waiting == nil {
-		// Queue one interactive call behind a single-slot build. Hold its
-		// place while it wakes so a new batch cannot jump the queue.
-		wait := make(chan struct{}, 1)
-		p.waiting = wait
-		runtime.mu.Unlock()
-		select {
-		case <-ctx.Done():
-		case <-wait:
-		}
-		runtime.mu.Lock()
-		p.waiting = nil
-		if ctx.Err() != nil {
-			if p.total == 0 {
-				delete(runtime.pools, name)
-			}
-			runtime.mu.Unlock()
-			return "", nil, ctx.Err()
-		}
-	}
-	if p.total >= capacity || p.waiting != nil {
-		runtime.mu.Unlock()
-		return "", nil, ErrCapacity
-	}
-	if runtime.activeRequests >= providerSlots || (background && runtime.activeRequests >= providerSlots-1) || !runtime.attempts.Allow() {
-		if p.total == 0 {
-			delete(runtime.pools, name)
-		}
-		runtime.mu.Unlock()
-		return "", nil, ErrCapacity
-	}
-	runtime.activeRequests++
-	p.total++
-	if background {
-		p.background++
-	}
-	runtime.mu.Unlock()
-	release := func() {
-		runtime.mu.Lock()
-		runtime.activeRequests--
-		p.total--
-
-		if background {
-			p.background--
-		}
-		if p.waiting != nil {
-			// Different revisions can share a pool at different limits.
-			// A wakeup already queued is sufficient for the single waiter.
-			select {
-			case p.waiting <- struct{}{}:
-			default:
-			}
-		} else if p.total == 0 {
-			delete(runtime.pools, name)
-		}
-		runtime.mu.Unlock()
-	}
-	key, err := r.credential(ctx)
-	if err != nil {
-		release()
-		return "", nil, err
-	}
-	return key, release, nil
 }
 
 func (r route) credential(ctx context.Context) (string, error) {
@@ -278,19 +207,34 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		return nil, ErrPolicy
 	}
 	timeout, relay := r.deadline(req)
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
+	background := embed.BackgroundInference(ctx)
+	if !background {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 	key, release, err := r.acquire(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
+	// Local queue time must not consume the provider's response budget.
+	if background {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 	var result wireResult
 	for i := 0; i < r.connection.Attempts; i++ {
 		// acquire charged the initial attempt. Retries keep the slot but
 		// consume another token before reserving any additional spend.
-		if i > 0 && !r.runtime.attempts.Allow() {
-			return nil, ErrCapacity
+		if i > 0 {
+			if _, err := r.admit(ctx, true); err != nil {
+				return nil, err
+			}
+		}
+		if err := r.check(ctx); err != nil {
+			return nil, err
 		}
 		if i > 0 || reserved == nil {
 			if reserved, err = r.reserve(ctx, req); err != nil {
@@ -309,7 +253,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 			}
 			return result.body, nil
 		}
-		if !errors.Is(result.err, ErrProvider) || result.status < 500 || result.status > 599 || embed.IsRateLimited(result.err) || i+1 >= r.connection.Attempts {
+		if !result.retryable() || i+1 >= r.connection.Attempts {
 			break
 		}
 		select {
@@ -327,6 +271,10 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		}
 	}
 	return nil, result.err
+}
+
+func (result wireResult) retryable() bool {
+	return errors.Is(result.err, ErrProvider) && result.status >= 500 && result.status <= 599 && !embed.IsRateLimited(result.err)
 }
 
 // reserve admits one attempt. Retries reserve again.

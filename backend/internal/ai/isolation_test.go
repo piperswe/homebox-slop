@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 	"golang.org/x/time/rate"
 )
@@ -105,20 +105,50 @@ func TestManagedIsolation(t *testing.T) {
 	}
 }
 
+func admissionRoute(t *testing.T, handler http.HandlerFunc) route {
+	t.Helper()
+	rt := mockRuntime(t, config.DriverSqlite3, handler)
+	scope := addScope(t, rt.db)
+	draft := testDraft()
+	version, err := rt.SaveDraft(t.Context(), scope, 0, draft)
+	require.NoError(t, err)
+	target := rt.options.TestTargets[0]
+	target.Source = sourceKeyless
+	return route{runtime: rt, scope: scope, connection: draft.Connections[0], target: target, profile: draft.Profiles[0], feature: FeatureSearch, draft: true, revision: version}
+}
+
+func queuedCall(ctx context.Context, t *testing.T, r route) <-chan error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() {
+		_, release, err := r.acquire(ctx)
+		if err == nil {
+			release()
+		}
+		done <- err
+	}()
+	require.Eventually(t, func() bool {
+		r.runtime.mu.Lock()
+		defer r.runtime.mu.Unlock()
+		return r.runtime.queued == 1
+	}, time.Second, time.Millisecond)
+	return done
+}
+
 func TestSingleSlotInteractivePriority(t *testing.T) {
 	ctx := t.Context()
-	rt := mockRuntime(t, config.DriverSqlite3, func(http.ResponseWriter, *http.Request) { t.Error("unexpected provider call") })
-	r := route{runtime: rt, scope: addScope(t, rt.db), target: Target{Source: sourceKeyless}, connection: Connection{ID: "local", Concurrency: 1}}
+	r := admissionRoute(t, nil)
+	rt := r.runtime
 	background := rt.limits.Context(ctx, true)
 	_, release, err := r.acquire(background)
 	require.NoError(t, err)
-	done := make(chan error, 1)
+	interactive := make(chan func(), 1)
 	go func() {
 		_, finish, err := r.acquire(ctx)
-		if err == nil {
-			finish()
+		if err != nil {
+			t.Error(err)
 		}
-		done <- err
+		interactive <- finish
 	}()
 	require.Eventually(t, func() bool {
 		rt.mu.Lock()
@@ -130,17 +160,25 @@ func TestSingleSlotInteractivePriority(t *testing.T) {
 		}
 		return false
 	}, time.Second, time.Millisecond)
-	_, _, err = r.acquire(background)
-	require.ErrorIs(t, err, ErrCapacity)
+	done := queuedCall(background, t, r)
 	release()
+	finish := <-interactive
+	require.NotNil(t, finish)
+	select {
+	case err := <-done:
+		t.Fatalf("background finished ahead of interactive waiter: %v", err)
+	default:
+	}
+	finish()
 	require.NoError(t, <-done)
 }
 
 func TestInstanceProviderAdmission(t *testing.T) {
 	ctx := t.Context()
-	rt := NewRuntime(nil, nil)
-	background := embed.NewInferenceLimits(4).Context(ctx, true)
-	other := route{runtime: rt, scope: Scope{Group: uuid.New()}, target: Target{Source: sourceKeyless}, connection: Connection{ID: "other", Concurrency: 8}}
+	other := admissionRoute(t, nil)
+	rt := other.runtime
+	background := rt.limits.Context(ctx, true)
+	other.connection.Concurrency = 8
 	r := other
 	r.scope.Group = uuid.New()
 	var releases []func()
@@ -151,8 +189,7 @@ func TestInstanceProviderAdmission(t *testing.T) {
 		require.NoError(t, err)
 		releases = append(releases, release)
 	}
-	_, _, err := other.acquire(background)
-	require.ErrorIs(t, err, ErrCapacity)
+	queued := queuedCall(background, t, other)
 	_, done, err := other.acquire(ctx)
 	require.NoError(t, err)
 	_, _, err = r.acquire(ctx)
@@ -161,6 +198,7 @@ func TestInstanceProviderAdmission(t *testing.T) {
 	for _, release := range releases {
 		release()
 	}
+	require.NoError(t, <-queued)
 	require.Empty(t, rt.pools)
 	require.Zero(t, rt.activeRequests)
 
@@ -173,4 +211,47 @@ func TestInstanceProviderAdmission(t *testing.T) {
 	require.ErrorIs(t, err, ErrCapacity)
 	require.Empty(t, rt.pools)
 	require.Zero(t, rt.activeRequests)
+}
+
+func TestAdmissionCancellation(t *testing.T) {
+	r := admissionRoute(t, nil)
+	rt := r.runtime
+	bg := rt.limits.Context(t.Context(), true)
+	_, release, err := r.acquire(bg)
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(bg)
+	done := queuedCall(ctx, t, r)
+	cancel()
+	require.ErrorIs(t, <-done, context.Canceled)
+	ctx, stop := context.WithTimeout(bg, 50*time.Millisecond)
+	defer stop()
+	_, _, err = r.acquire(ctx)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Zero(t, rt.queued)
+	rt.queued = maxBackgroundWaiters
+	_, _, err = r.acquire(bg)
+	require.ErrorIs(t, err, ErrCapacity)
+	require.Equal(t, "capacity", failureCode(err))
+	require.NotEqual(t, "capacity", failureCode(ErrCapacity))
+	rt.queued = 0
+	release()
+	require.Empty(t, rt.pools)
+	require.Zero(t, rt.activeRequests)
+}
+
+func TestAdmissionTokenReserve(t *testing.T) {
+	r := admissionRoute(t, nil)
+	rt := r.runtime
+	rt.attempts = rate.NewLimiter(4, 2)
+	bg := rt.limits.Context(t.Context(), true)
+	_, release, err := r.acquire(bg)
+	require.NoError(t, err)
+	release()
+	done := queuedCall(bg, t, r)
+	_, finish, err := r.acquire(t.Context())
+	require.NoError(t, err)
+	finish()
+	require.NoError(t, <-done)
+	require.Empty(t, rt.pools)
+	require.Zero(t, rt.queued)
 }

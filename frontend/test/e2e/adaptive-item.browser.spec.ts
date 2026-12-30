@@ -30,7 +30,7 @@ test("A01 US01 US05 one vehicle page from Garage and inventory with private reve
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
   await expect(page.getByRole("heading", { name: "Touring car", exact: true })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Item sections" }).getByRole("tab");
-  await expect(tabs).toHaveCount(8);
+  await expect(tabs).toHaveCount(9);
   expect(page.url()).toContain("qr&x=a%20b&x=a+b");
   await expect(page.getByText(vin)).toHaveCount(0);
   expect(reads).not.toContain(root);
@@ -38,7 +38,7 @@ test("A01 US01 US05 one vehicle page from Garage and inventory with private reve
   expect(reads).not.toContain(root + "/service-history");
   await page.getByRole("button", { name: /show identifiers/i }).click();
   await expect(page.getByText(vin)).toBeVisible();
-  await tabs.last().click();
+  await tabs.filter({ hasText: "More" }).click();
   await expect(page).toHaveURL(/tab=more/);
   expect(page.url()).toContain("qr&x=a%20b&x=a+b");
   await expect(page.getByText(vin)).toHaveCount(0);
@@ -115,7 +115,7 @@ test("US03 Vehicle sections load on demand and retain a single item header", asy
   await setSessionCookies(page, session);
   await page.goto("/item/" + id);
   const tabs = page.getByRole("tablist", { name: "Item sections" }).getByRole("tab");
-  await expect(tabs).toHaveCount(8);
+  await expect(tabs).toHaveCount(9);
   await expect(page.getByRole("button", { name: /Latest confirmed reading/ })).toContainText("41,820");
   const names = [
     "Overview",

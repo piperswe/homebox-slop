@@ -21,7 +21,7 @@ test("item history shows who changed what", async ({ page }) => {
 
   await page.goto(`/item/${id}/edit`);
   await page.getByRole("textbox", { name: /^Manufacturer/ }).fill("Northwind Tools");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === `/item/${id}`);
 
   await page.getByRole("tab", { name: "History", exact: true }).click();
