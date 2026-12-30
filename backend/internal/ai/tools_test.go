@@ -9,7 +9,6 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,18 +17,20 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai/aitest"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 // scripted is a provider that records each request body and replays replies in order.
 type scripted struct {
-	mu      sync.Mutex
-	bodies  [][]byte
-	replies []string
-	path    string
-	delay   time.Duration
-	hold    chan struct{}
+	mu       sync.Mutex
+	once     sync.Once
+	provider aitest.Provider
+	replies  []string
+	path     string
+	delay    time.Duration
+	hold     chan struct{}
 	// fail is how many requests, from the first, are answered with a 500.
 	fail int
 	// respond, when set, chooses the reply and an optional gate from the request.
@@ -37,63 +38,48 @@ type scripted struct {
 }
 
 func (s *scripted) handler(w http.ResponseWriter, r *http.Request) {
-	raw, _ := io.ReadAll(r.Body)
-	s.mu.Lock()
-	s.bodies = append(s.bodies, raw)
-	n := len(s.bodies)
-	reply := ""
-	if len(s.replies) > 0 {
-		reply = s.replies[min(n, len(s.replies))-1]
-	}
-	path, delay, respond := s.path, s.delay, s.respond
-	failed := n <= s.fail
-	var hold <-chan struct{} = s.hold
-	s.mu.Unlock()
-	if path != "" && r.URL.Path != path {
+	s.once.Do(func() {
+		s.provider.Respond = func(i int, raw []byte) aitest.Step {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			step := aitest.Step{Delay: s.delay, Hold: s.hold}
+			if i < s.fail {
+				step.Status = http.StatusInternalServerError
+				return step
+			}
+			if s.respond != nil {
+				step.Raw, step.Hold = s.respond(raw)
+			} else if len(s.replies) > 0 {
+				step.Raw = s.replies[min(i, len(s.replies)-1)]
+			}
+			return step
+		}
+	})
+	if s.path != "" && r.URL.Path != s.path {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	if respond != nil {
-		reply, hold = respond(raw)
-	}
-	if hold != nil {
-		select {
-		case <-hold:
-		case <-r.Context().Done():
-			return
-		}
-	}
-	if delay > 0 {
-		select {
-		case <-time.After(delay):
-		case <-r.Context().Done():
-			return
-		}
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if failed {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-	_, _ = io.WriteString(w, reply)
+	s.provider.ServeHTTP(w, r)
 }
 
 func (s *scripted) body(t *testing.T, i int) []byte {
 	t.Helper()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	require.Greater(t, len(s.bodies), i)
-	return s.bodies[i]
+	require.Greater(t, s.count(), i)
+	return s.provider.Body(i)
 }
 
-func (s *scripted) count() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return len(s.bodies)
-}
+func (s *scripted) count() int { return s.provider.Count() }
 
 // converseFixture binds a draft profile for one enrichment feature to a scripted provider.
 func converseFixture(t *testing.T, op, feature string, s *scripted, edit func(*Target, *Settings)) (*Runtime, Binding) {
+	t.Helper()
+	if s.path == "" {
+		s.path = "/v1/" + op
+	}
+	return providerFixture(t, op, feature, s.handler, edit)
+}
+
+func providerFixture(t *testing.T, op, feature string, handler http.HandlerFunc, edit func(*Target, *Settings)) (*Runtime, Binding) {
 	t.Helper()
 	db := fixtureDB(t, config.DriverSqlite3)
 	g := enrichTarget()
@@ -106,10 +92,7 @@ func converseFixture(t *testing.T, op, feature string, s *scripted, edit func(*T
 		edit(&g, &d)
 	}
 	policy := Options{ManualOnly: true}
-	if s.path == "" {
-		s.path = "/v1/" + op
-	}
-	server := newLocalServer(t, s.handler)
+	server := newLocalServer(t, handler)
 	g.Endpoint, g.Networks = server+"/v1", []string{"127.0.0.1/32"}
 	require.True(t, g.validEndpoint())
 	policy.TestTargets = []Target{g}

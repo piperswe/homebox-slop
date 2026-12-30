@@ -19,6 +19,7 @@ import { ValueAPI } from "./classes/value";
 import { GarageAPI } from "./classes/garage";
 import { CoverageAPI } from "./classes/coverage";
 import { EnrichAPI } from "./classes/enrich";
+import { InboxAPI } from "./classes/inbox";
 import type { Requests } from "~~/lib/requests";
 
 export class UserClient extends BaseAPI {
@@ -42,6 +43,7 @@ export class UserClient extends BaseAPI {
   value: ValueAPI;
   coverage: CoverageAPI;
   enrich: EnrichAPI;
+  inbox: InboxAPI;
 
   /** Backward-compat shim that delegates to the entities (items) API. */
   locations: {
@@ -76,6 +78,7 @@ export class UserClient extends BaseAPI {
     this.value = new ValueAPI(requests);
     this.coverage = new CoverageAPI(requests);
     this.enrich = new EnrichAPI(requests);
+    this.inbox = new InboxAPI(requests);
 
     // Backward-compat shim: api.locations.* delegates to api.items.*
     this.locations = {

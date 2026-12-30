@@ -99,11 +99,38 @@ type CatalogComponentObservation func(*sql.Selector)
 // CatalogObservationLine is the predicate function for catalogobservationline builders.
 type CatalogObservationLine func(*sql.Selector)
 
+// EnrichAttempt is the predicate function for enrichattempt builders.
+type EnrichAttempt func(*sql.Selector)
+
+// EnrichBatch is the predicate function for enrichbatch builders.
+type EnrichBatch func(*sql.Selector)
+
+// EnrichMemory is the predicate function for enrichmemory builders.
+type EnrichMemory func(*sql.Selector)
+
+// EnrichNotification is the predicate function for enrichnotification builders.
+type EnrichNotification func(*sql.Selector)
+
+// EnrichQuestion is the predicate function for enrichquestion builders.
+type EnrichQuestion func(*sql.Selector)
+
+// EnrichReservation is the predicate function for enrichreservation builders.
+type EnrichReservation func(*sql.Selector)
+
+// EnrichRun is the predicate function for enrichrun builders.
+type EnrichRun func(*sql.Selector)
+
 // EnrichSecret is the predicate function for enrichsecret builders.
 type EnrichSecret func(*sql.Selector)
 
 // EnrichSettings is the predicate function for enrichsettings builders.
 type EnrichSettings func(*sql.Selector)
+
+// EnrichStageRow is the predicate function for enrichstagerow builders.
+type EnrichStageRow func(*sql.Selector)
+
+// EnrichTranscriptEvent is the predicate function for enrichtranscriptevent builders.
+type EnrichTranscriptEvent func(*sql.Selector)
 
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
@@ -254,6 +281,9 @@ type GroupInvitationToken func(*sql.Selector)
 
 // HistoricalEvent is the predicate function for historicalevent builders.
 type HistoricalEvent func(*sql.Selector)
+
+// InboxDismissal is the predicate function for inboxdismissal builders.
+type InboxDismissal func(*sql.Selector)
 
 // InvoiceAllocation is the predicate function for invoiceallocation builders.
 type InvoiceAllocation func(*sql.Selector)

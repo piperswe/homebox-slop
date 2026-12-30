@@ -123,7 +123,7 @@ class ProfileTest(unittest.TestCase):
         gate = textwrap.dedent(match.group(1))
         jobs = (
             "changes", "workflow-tests", "wasm", "frontend-assets", "mcp-apps", "api-amd64", "api-arm64",
-            "backend-tests", "frontend-tests", "integration-tests", "e2e-tests", "docker-amd64", "docker-arm64",
+            "backend-tests", "frontend-tests", "integration-tests", "e2e-tests", "enrichment", "docker-amd64", "docker-arm64",
         )
         frontend_skips = {"workflow-tests", "api-arm64", "backend-tests", "docker-amd64", "docker-arm64"}
 

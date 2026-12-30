@@ -1267,3 +1267,23 @@ func (r *AttachmentRepo) renderThumbnail(ctx context.Context, img image.Image, o
 	}
 	return buf.Bytes(), nil
 }
+
+// PhotoThumbnail renders a scoped photo without creating any attachment rows.
+func (r *AttachmentRepo) PhotoThumbnail(ctx context.Context, gid, entityID, id uuid.UUID) ([]byte, error) {
+	row, err := r.GetForEntity(ctx, gid, entityID, id)
+	if err != nil {
+		return nil, err
+	}
+	if row.Type != attachment.TypePhoto {
+		return nil, ErrCaptureSourceChanged
+	}
+	key, err := r.AttachmentBlobKey(gid, row.Path, row.MimeType)
+	if err != nil {
+		return nil, err
+	}
+	img, orientation, err := r.readThumbnailSource(ctx, row.Title, key)
+	if err != nil {
+		return nil, err
+	}
+	return r.renderThumbnail(ctx, img, orientation)
+}

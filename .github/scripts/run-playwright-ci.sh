@@ -11,7 +11,7 @@ else
   image="$RUNTIME_IMAGE"
 fi
 
-tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP" go/bin/api
+tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP" go/bin/api go/bin/aitest
 tar -xzf "$RUNNER_TEMP/playwright-deps.tar.gz" -C "$RUNNER_TEMP"
 mkdir -p "$RUNNER_TEMP/blob-report"
 
@@ -19,6 +19,7 @@ docker run --rm --init --ipc=host --workdir /app/frontend \
   --env PLAYWRIGHT_BLOB_OUTPUT_NAME="report-$SHARD_INDEX.zip" \
   --env CI=true --env PLAYWRIGHT_BLOB_OUTPUT_DIR=/reports \
   --env E2E_API_BINARY=/app/homebox --env HBOX_LOG_LEVEL=debug \
+  --mount "type=bind,source=$RUNNER_TEMP/go/bin/aitest,target=/app/aitest,readonly" \
   --env HBOX_OPTIONS_ALLOW_REGISTRATION=true \
   --mount "type=bind,source=$RUNNER_TEMP/blob-report,target=/reports" \
   --mount "type=bind,source=$RUNNER_TEMP/go/bin/api,target=/app/homebox,readonly" \

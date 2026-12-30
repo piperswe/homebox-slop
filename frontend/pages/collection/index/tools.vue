@@ -17,6 +17,11 @@
             {{ t("ai.summary") }}
             <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
           </DetailAction>
+          <DetailAction to="/collection/enrichment">
+            <template #title>{{ t("enrich_settings.title") }}</template>
+            {{ t("enrich_settings.summary") }}
+            <template #button>{{ t("enrich_settings.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
         </div>
       </BaseCard>
       <BaseCard plain-title>

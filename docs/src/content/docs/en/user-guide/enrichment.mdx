@@ -1,0 +1,73 @@
+---
+title: Item enrichment
+description: Preview model suggestions, fill gaps in your inventory, review evidence and undo a run.
+---
+
+Enrichment uses a model chosen by your collection owner to identify an item and improve its record. A **batch** is the selection you start together. Each item gets its own **run**, with a separate history and cost. Try a preview on one familiar item first.
+
+## Start a batch
+
+1. Choose **Enrich** beside **Edit** on an item, or select items in the inventory and choose **Enrich** on the bulk action bar. Use select all matching to include results beyond the current page. Check **Picked items** or **All matching items** in the dialog. The selection is fixed at the start. A later addition stays out and a deletion still counts as a **Removed item**.
+2. Check the selected and skipped counts and **Stages to run**. **Up to** shows the most the configured enrichment limits allow, taking account of the number of eligible items and remaining daily and monthly amounts. It isn't a prediction of the bill. **No spending limit** means uncapped. **Cost unknown** means a model lacks usable pricing. With a spending limit, ask the owner to correct the price or image bound before proceeding.
+3. Choose **Preview changes only** to see proposals without changing items or opening questions. Previews still contact providers and can cost money. Owners can choose **Stage to compare** and **Model profile** for a preview without changing the published assignment. To make changes later, start a new batch with **Apply safe changes**. This is the default.
+4. Choose **Silent** to suppress the completion notification. Questions still appear in the [Inbox](/en/user-guide/inbox/). HomeBox can reuse earlier results for unchanged inputs. Select **Run every stage again** to repeat enabled work even when it looks unchanged.
+5. Choose **Start**. You can leave the batch page while HomeBox works.
+
+## Read the result
+
+The batch page shows progress, cost and any **Unknown charges**. A preview counts proposals that agree with current values and those that differ. **Would ask for review** shows where a real run would need a decision.
+
+Open an item and look under **Enrichment**. Expand a stage and choose **Transcript** for its inputs, model response, tool calls and results. Some events show only their time, type and size when you lack access. **View batch** returns to the selection. **Other runs** lets you inspect an earlier result.
+
+- **Identify** uses the allowed item fields and optional label photos to establish the product. If only the family is clear, **Record** can still describe shared features at family level.
+- **Record** can write an AI description, add existing tags and fill existing custom fields. A final **AI Researched** section can move from the description into the AI description. HomeBox keeps the earlier text intact and asks before an ambiguous move.
+- **Verify** checks results against the item. It needs no model. A **Verified** stage doesn't guarantee that every product claim is correct. Check the evidence before relying on it.
+
+**Waiting on you** means a decision is open. A dependent stage can be **Blocked** until you answer. Compare **Current value**, **Proposed value** and **Evidence** on the item or in the Inbox. **Accept all renames** on the batch page applies the proposed names together after confirmation. A **Finished** batch may still have questions. Answering one can restart the affected work. Starting another real run on the item can supersede earlier questions when processing begins. Previews and skipped items leave them alone.
+
+**Not applicable** can mean a stage is off. **Unresolved** means the model couldn't settle the question. For **Retry needed** or **Failed**, inspect the reason and transcript, correct the problem and choose **Run again**.
+
+## Pause, cancel or undo
+
+**Pause** holds unfinished work. **Resume** continues it. **Cancel batch** stops remaining work and closes open questions. Completed changes stay in place. Revoking the starting member's access or deleting the credential used to start the job can cancel a batch.
+
+To reverse an item's changes, select the run under **Enrichment**, choose **Undo run** and confirm. Check **Restored fields** and **Skipped fields**. HomeBox preserves later edits and changes made by answering questions. **View changes** opens history, where a run badge links back to the run. Undo doesn't refund provider charges.
+
+## Set up a collection
+
+Owners can open **Collection → Tools → Open enrichment settings**. Use **Model settings** to [assign and price models](/en/quick-start/configure/ai/#prepare-enrichment-profiles). Without an active **Identify** assignment, members can't start a batch.
+
+Under **Stages**, Identify and Verify stay on. Record needs both an enabled stage and an active assignment. The current worker implements these three stages. Other switches reserve settings for additional stages. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
+
+### Spending limits
+
+Open **Enrichment limits**, enter US dollar amounts and choose **Save limits**. Defaults are $0.50 per item, $10 per batch, $10 per day and $100 per month. Zero removes that limit. Each active limit must fit within the next larger one.
+
+HomeBox reserves room before each model attempt, retry or paid source request. It replaces the reservation with the charge when known. A request with an unknown bill can still count against a limit. If the next request won't fit, the **whole batch pauses**, even for a single item's limit. Finished items keep their outcomes. Check the reason before resuming. An owner can adjust the applicable limit, or you can wait for a daily or monthly allowance to reset. The separate monthly AI spending limit and AI request allowances can also pause a batch.
+
+### Sources and privacy
+
+All research sources start off. Enable only the ones you want. Under **Web search**, choose one **Search provider** and turn it on. Under **Page reader** and **Lookups**, choose each service separately. For sources that need credentials, enter the key or token and choose **Save key** before enabling the source. **Replace** rotates a saved secret and **Remove** deletes it. Saving source secrets requires the server's [seal key](/en/quick-start/configure/ai/#seal-source-secrets).
+
+| Setting | What leaves HomeBox |
+| --- | --- |
+| Exa or Kagi | The selected provider receives its API key, the model's search query and a result limit. Exa also receives a request for highlights. |
+| Read web pages | HomeBox requests robots.txt and the page address from the website. Redirects can contact other sites. No source key is needed. |
+| Cloudflare Browser Run | With web reading enabled, Cloudflare can receive a short page's final URL for rendering, the Browser Run account ID and token. |
+| NHTSA | The US vehicle decoder receives the VIN only with identifier access and permission to share serials. Workload credentials cannot initiate this lookup. No key is needed. |
+| UPCitemdb | The trial lookup receives the product barcode without a key. |
+| Open Facts | Open Food Facts, Open Beauty Facts and Open Products Facts can receive the barcode and the server's configured contact in the request header. No key is needed. |
+| Barcodespider | Barcodespider receives the product barcode and its API token. |
+| Discogs | Discogs receives the barcode for a vinyl release search, release IDs for detail requests and its token. Each request is counted separately. |
+
+For paid sources, check **Price per request in US dollars** against your plan. Exa starts at $0.007 and Kagi at $0.012 per request. A source set to zero may still bill you. Discogs and Barcodespider can also use an existing server token.
+
+The assigned AI provider receives instructions, conventions and tool results, which can include text from websites. Identify can receive the item name, type, description, manufacturer, model number, notes, custom fields, serials and photos according to the assignment. Record can receive the name, type, description, manufacturer, model number, custom fields and tags. It can also see the product identity and existing AI description when allowed. If you allow photos, Identify reads up to five thumbnails and can request one full photo. A label may reveal a serial even when you excluded the serial field. Research uses a separate conversation with selected observations. HomeBox checks research requests for known private identifiers. Keep sensitive material out of free text and photos you share.
+
+Active collection notifiers receive a completion summary with counts and a batch link unless you choose **Silent**. A delivery interrupted after sending can arrive twice. Use **Manage notifiers** to check destinations.
+
+## Use an MCP client
+
+Ask your client to check the items with `enrichment_item_status` and call `enrichment_estimate` before `enrichment_start`. Supply the same item IDs and options to both. For all matching items, collect every result page and set `explicit` to false. Use `dryRun` for a preview. One million microdollars equals one US dollar.
+
+Find a batch with `enrichment_batches_list`. Check `enrichment_batch_get` until it finishes, pauses or is cancelled. Inspect items with `enrichment_runs_list` and `enrichment_run_get`. Check `enrichment_questions_list` even after completion. Review the evidence and tell the client which choice to submit with `enrichment_question_answer`. Request `enrichment_run_undo` only for the specific run you want to reverse.

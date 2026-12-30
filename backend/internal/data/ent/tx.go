@@ -74,10 +74,28 @@ type Tx struct {
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
 	CatalogObservationLine *CatalogObservationLineClient
+	// EnrichAttempt is the client for interacting with the EnrichAttempt builders.
+	EnrichAttempt *EnrichAttemptClient
+	// EnrichBatch is the client for interacting with the EnrichBatch builders.
+	EnrichBatch *EnrichBatchClient
+	// EnrichMemory is the client for interacting with the EnrichMemory builders.
+	EnrichMemory *EnrichMemoryClient
+	// EnrichNotification is the client for interacting with the EnrichNotification builders.
+	EnrichNotification *EnrichNotificationClient
+	// EnrichQuestion is the client for interacting with the EnrichQuestion builders.
+	EnrichQuestion *EnrichQuestionClient
+	// EnrichReservation is the client for interacting with the EnrichReservation builders.
+	EnrichReservation *EnrichReservationClient
+	// EnrichRun is the client for interacting with the EnrichRun builders.
+	EnrichRun *EnrichRunClient
 	// EnrichSecret is the client for interacting with the EnrichSecret builders.
 	EnrichSecret *EnrichSecretClient
 	// EnrichSettings is the client for interacting with the EnrichSettings builders.
 	EnrichSettings *EnrichSettingsClient
+	// EnrichStageRow is the client for interacting with the EnrichStageRow builders.
+	EnrichStageRow *EnrichStageRowClient
+	// EnrichTranscriptEvent is the client for interacting with the EnrichTranscriptEvent builders.
+	EnrichTranscriptEvent *EnrichTranscriptEventClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -178,6 +196,8 @@ type Tx struct {
 	GroupInvitationToken *GroupInvitationTokenClient
 	// HistoricalEvent is the client for interacting with the HistoricalEvent builders.
 	HistoricalEvent *HistoricalEventClient
+	// InboxDismissal is the client for interacting with the InboxDismissal builders.
+	InboxDismissal *InboxDismissalClient
 	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
 	InvoiceAllocation *InvoiceAllocationClient
 	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
@@ -414,8 +434,17 @@ func (tx *Tx) init() {
 	tx.CaptureSource = NewCaptureSourceClient(tx.config)
 	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
 	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
+	tx.EnrichAttempt = NewEnrichAttemptClient(tx.config)
+	tx.EnrichBatch = NewEnrichBatchClient(tx.config)
+	tx.EnrichMemory = NewEnrichMemoryClient(tx.config)
+	tx.EnrichNotification = NewEnrichNotificationClient(tx.config)
+	tx.EnrichQuestion = NewEnrichQuestionClient(tx.config)
+	tx.EnrichReservation = NewEnrichReservationClient(tx.config)
+	tx.EnrichRun = NewEnrichRunClient(tx.config)
 	tx.EnrichSecret = NewEnrichSecretClient(tx.config)
 	tx.EnrichSettings = NewEnrichSettingsClient(tx.config)
+	tx.EnrichStageRow = NewEnrichStageRowClient(tx.config)
+	tx.EnrichTranscriptEvent = NewEnrichTranscriptEventClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
@@ -466,6 +495,7 @@ func (tx *Tx) init() {
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)
+	tx.InboxDismissal = NewInboxDismissalClient(tx.config)
 	tx.InvoiceAllocation = NewInvoiceAllocationClient(tx.config)
 	tx.ItemEditReceipt = NewItemEditReceiptClient(tx.config)
 	tx.ItemHistory = NewItemHistoryClient(tx.config)

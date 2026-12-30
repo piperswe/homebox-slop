@@ -32,6 +32,7 @@
   // Dialogs whose only purpose is to change something. Refusing them here covers
   // every way in: menus, the quick menu and keyboard shortcuts.
   const writeDialogs = new Set<DialogID>([
+    DialogID.Enrich,
     DialogID.AttachmentEdit,
     DialogID.ChangePassword,
     DialogID.CreateApiKey,

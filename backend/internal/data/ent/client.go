@@ -47,8 +47,17 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichattempt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichbatch"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichmemory"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichnotification"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichquestion"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichreservation"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichrun"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichstagerow"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichtranscriptevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -99,6 +108,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
@@ -205,10 +215,28 @@ type Client struct {
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
 	CatalogObservationLine *CatalogObservationLineClient
+	// EnrichAttempt is the client for interacting with the EnrichAttempt builders.
+	EnrichAttempt *EnrichAttemptClient
+	// EnrichBatch is the client for interacting with the EnrichBatch builders.
+	EnrichBatch *EnrichBatchClient
+	// EnrichMemory is the client for interacting with the EnrichMemory builders.
+	EnrichMemory *EnrichMemoryClient
+	// EnrichNotification is the client for interacting with the EnrichNotification builders.
+	EnrichNotification *EnrichNotificationClient
+	// EnrichQuestion is the client for interacting with the EnrichQuestion builders.
+	EnrichQuestion *EnrichQuestionClient
+	// EnrichReservation is the client for interacting with the EnrichReservation builders.
+	EnrichReservation *EnrichReservationClient
+	// EnrichRun is the client for interacting with the EnrichRun builders.
+	EnrichRun *EnrichRunClient
 	// EnrichSecret is the client for interacting with the EnrichSecret builders.
 	EnrichSecret *EnrichSecretClient
 	// EnrichSettings is the client for interacting with the EnrichSettings builders.
 	EnrichSettings *EnrichSettingsClient
+	// EnrichStageRow is the client for interacting with the EnrichStageRow builders.
+	EnrichStageRow *EnrichStageRowClient
+	// EnrichTranscriptEvent is the client for interacting with the EnrichTranscriptEvent builders.
+	EnrichTranscriptEvent *EnrichTranscriptEventClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -309,6 +337,8 @@ type Client struct {
 	GroupInvitationToken *GroupInvitationTokenClient
 	// HistoricalEvent is the client for interacting with the HistoricalEvent builders.
 	HistoricalEvent *HistoricalEventClient
+	// InboxDismissal is the client for interacting with the InboxDismissal builders.
+	InboxDismissal *InboxDismissalClient
 	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
 	InvoiceAllocation *InvoiceAllocationClient
 	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
@@ -425,8 +455,17 @@ func (c *Client) init() {
 	c.CaptureSource = NewCaptureSourceClient(c.config)
 	c.CatalogComponentObservation = NewCatalogComponentObservationClient(c.config)
 	c.CatalogObservationLine = NewCatalogObservationLineClient(c.config)
+	c.EnrichAttempt = NewEnrichAttemptClient(c.config)
+	c.EnrichBatch = NewEnrichBatchClient(c.config)
+	c.EnrichMemory = NewEnrichMemoryClient(c.config)
+	c.EnrichNotification = NewEnrichNotificationClient(c.config)
+	c.EnrichQuestion = NewEnrichQuestionClient(c.config)
+	c.EnrichReservation = NewEnrichReservationClient(c.config)
+	c.EnrichRun = NewEnrichRunClient(c.config)
 	c.EnrichSecret = NewEnrichSecretClient(c.config)
 	c.EnrichSettings = NewEnrichSettingsClient(c.config)
+	c.EnrichStageRow = NewEnrichStageRowClient(c.config)
+	c.EnrichTranscriptEvent = NewEnrichTranscriptEventClient(c.config)
 	c.Entity = NewEntityClient(c.config)
 	c.EntityField = NewEntityFieldClient(c.config)
 	c.EntityTemplate = NewEntityTemplateClient(c.config)
@@ -477,6 +516,7 @@ func (c *Client) init() {
 	c.Group = NewGroupClient(c.config)
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.HistoricalEvent = NewHistoricalEventClient(c.config)
+	c.InboxDismissal = NewInboxDismissalClient(c.config)
 	c.InvoiceAllocation = NewInvoiceAllocationClient(c.config)
 	c.ItemEditReceipt = NewItemEditReceiptClient(c.config)
 	c.ItemHistory = NewItemHistoryClient(c.config)
@@ -637,8 +677,17 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
 		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
+		EnrichAttempt:               NewEnrichAttemptClient(cfg),
+		EnrichBatch:                 NewEnrichBatchClient(cfg),
+		EnrichMemory:                NewEnrichMemoryClient(cfg),
+		EnrichNotification:          NewEnrichNotificationClient(cfg),
+		EnrichQuestion:              NewEnrichQuestionClient(cfg),
+		EnrichReservation:           NewEnrichReservationClient(cfg),
+		EnrichRun:                   NewEnrichRunClient(cfg),
 		EnrichSecret:                NewEnrichSecretClient(cfg),
 		EnrichSettings:              NewEnrichSettingsClient(cfg),
+		EnrichStageRow:              NewEnrichStageRowClient(cfg),
+		EnrichTranscriptEvent:       NewEnrichTranscriptEventClient(cfg),
 		Entity:                      NewEntityClient(cfg),
 		EntityField:                 NewEntityFieldClient(cfg),
 		EntityTemplate:              NewEntityTemplateClient(cfg),
@@ -689,6 +738,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
+		InboxDismissal:              NewInboxDismissalClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
 		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
 		ItemHistory:                 NewItemHistoryClient(cfg),
@@ -776,8 +826,17 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CaptureSource:               NewCaptureSourceClient(cfg),
 		CatalogComponentObservation: NewCatalogComponentObservationClient(cfg),
 		CatalogObservationLine:      NewCatalogObservationLineClient(cfg),
+		EnrichAttempt:               NewEnrichAttemptClient(cfg),
+		EnrichBatch:                 NewEnrichBatchClient(cfg),
+		EnrichMemory:                NewEnrichMemoryClient(cfg),
+		EnrichNotification:          NewEnrichNotificationClient(cfg),
+		EnrichQuestion:              NewEnrichQuestionClient(cfg),
+		EnrichReservation:           NewEnrichReservationClient(cfg),
+		EnrichRun:                   NewEnrichRunClient(cfg),
 		EnrichSecret:                NewEnrichSecretClient(cfg),
 		EnrichSettings:              NewEnrichSettingsClient(cfg),
+		EnrichStageRow:              NewEnrichStageRowClient(cfg),
+		EnrichTranscriptEvent:       NewEnrichTranscriptEventClient(cfg),
 		Entity:                      NewEntityClient(cfg),
 		EntityField:                 NewEntityFieldClient(cfg),
 		EntityTemplate:              NewEntityTemplateClient(cfg),
@@ -828,6 +887,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
+		InboxDismissal:              NewInboxDismissalClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
 		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
 		ItemHistory:                 NewItemHistoryClient(cfg),
@@ -902,15 +962,18 @@ func (c *Client) Use(hooks ...Hook) {
 		c.CableEndpoint, c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath,
 		c.CablePort, c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement,
 		c.CableTip, c.CableValue, c.CaptureDraft, c.CaptureSource,
-		c.CatalogComponentObservation, c.CatalogObservationLine, c.EnrichSecret,
-		c.EnrichSettings, c.Entity, c.EntityField, c.EntityTemplate, c.EntityType,
-		c.EquipmentRole, c.Export, c.FederatedCredential, c.FederatedToken,
-		c.GarageCommandReceipt, c.GarageCompatibilityEvidence, c.GarageComponent,
-		c.GarageComponentPriorUsage, c.GarageConnectorDraft, c.GarageConnectorGrant,
-		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
-		c.GarageDocument, c.GarageDocumentEvidence, c.GarageEnergyEvent,
-		c.GarageExpense, c.GarageInspection, c.GarageInspectionChecklist,
-		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.EnrichAttempt,
+		c.EnrichBatch, c.EnrichMemory, c.EnrichNotification, c.EnrichQuestion,
+		c.EnrichReservation, c.EnrichRun, c.EnrichSecret, c.EnrichSettings,
+		c.EnrichStageRow, c.EnrichTranscriptEvent, c.Entity, c.EntityField,
+		c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
+		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
+		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
+		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
+		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
+		c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
 		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
 		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
@@ -918,16 +981,17 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory, c.LabelTemplate,
-		c.MaintenanceEntry, c.MeterSegment, c.Notifier, c.PasskeyChallenge,
-		c.PasskeyCredential, c.PasswordResetTokens, c.ScheduleCatalogSource,
-		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
-		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
-		c.ScheduleRuleRevision, c.ServiceAppointment, c.ServiceAppointmentTarget,
-		c.ServiceEvidence, c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
-		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
-		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
-		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.InboxDismissal, c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
+		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
+		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
+		c.ServiceAppointmentTarget, c.ServiceEvidence, c.ServiceInvoice,
+		c.ServiceInvoiceDetail, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServicePackage, c.ServiceVisit, c.Tag, c.TemplateField,
+		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
+		c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -944,15 +1008,18 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.CableEndpoint, c.CableEvidence, c.CableLink, c.CableMatingRule, c.CablePath,
 		c.CablePort, c.CableProfile, c.CableReceipt, c.CableRun, c.CableStockMovement,
 		c.CableTip, c.CableValue, c.CaptureDraft, c.CaptureSource,
-		c.CatalogComponentObservation, c.CatalogObservationLine, c.EnrichSecret,
-		c.EnrichSettings, c.Entity, c.EntityField, c.EntityTemplate, c.EntityType,
-		c.EquipmentRole, c.Export, c.FederatedCredential, c.FederatedToken,
-		c.GarageCommandReceipt, c.GarageCompatibilityEvidence, c.GarageComponent,
-		c.GarageComponentPriorUsage, c.GarageConnectorDraft, c.GarageConnectorGrant,
-		c.GarageCorrection, c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery,
-		c.GarageDocument, c.GarageDocumentEvidence, c.GarageEnergyEvent,
-		c.GarageExpense, c.GarageInspection, c.GarageInspectionChecklist,
-		c.GarageInstallation, c.GarageInstallationAction, c.GarageInstallationReading,
+		c.CatalogComponentObservation, c.CatalogObservationLine, c.EnrichAttempt,
+		c.EnrichBatch, c.EnrichMemory, c.EnrichNotification, c.EnrichQuestion,
+		c.EnrichReservation, c.EnrichRun, c.EnrichSecret, c.EnrichSettings,
+		c.EnrichStageRow, c.EnrichTranscriptEvent, c.Entity, c.EntityField,
+		c.EntityTemplate, c.EntityType, c.EquipmentRole, c.Export,
+		c.FederatedCredential, c.FederatedToken, c.GarageCommandReceipt,
+		c.GarageCompatibilityEvidence, c.GarageComponent, c.GarageComponentPriorUsage,
+		c.GarageConnectorDraft, c.GarageConnectorGrant, c.GarageCorrection,
+		c.GarageCoverageTerm, c.GarageDeadline, c.GarageDelivery, c.GarageDocument,
+		c.GarageDocumentEvidence, c.GarageEnergyEvent, c.GarageExpense,
+		c.GarageInspection, c.GarageInspectionChecklist, c.GarageInstallation,
+		c.GarageInstallationAction, c.GarageInstallationReading,
 		c.GarageInstallationRevision, c.GarageIssue, c.GarageIssueEvidence,
 		c.GarageIssueFollowup, c.GarageIssueTransition, c.GarageIssueVisit,
 		c.GarageObservation, c.GaragePlatePeriod, c.GarageProvenance, c.GarageProvider,
@@ -960,16 +1027,17 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory, c.LabelTemplate,
-		c.MaintenanceEntry, c.MeterSegment, c.Notifier, c.PasskeyChallenge,
-		c.PasskeyCredential, c.PasswordResetTokens, c.ScheduleCatalogSource,
-		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
-		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
-		c.ScheduleRuleRevision, c.ServiceAppointment, c.ServiceAppointmentTarget,
-		c.ServiceEvidence, c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
-		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
-		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
-		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.InboxDismissal, c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
+		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
+		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
+		c.ServiceAppointmentTarget, c.ServiceEvidence, c.ServiceInvoice,
+		c.ServiceInvoiceDetail, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServicePackage, c.ServiceVisit, c.Tag, c.TemplateField,
+		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
+		c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -1040,10 +1108,28 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CatalogComponentObservation.mutate(ctx, m)
 	case *CatalogObservationLineMutation:
 		return c.CatalogObservationLine.mutate(ctx, m)
+	case *EnrichAttemptMutation:
+		return c.EnrichAttempt.mutate(ctx, m)
+	case *EnrichBatchMutation:
+		return c.EnrichBatch.mutate(ctx, m)
+	case *EnrichMemoryMutation:
+		return c.EnrichMemory.mutate(ctx, m)
+	case *EnrichNotificationMutation:
+		return c.EnrichNotification.mutate(ctx, m)
+	case *EnrichQuestionMutation:
+		return c.EnrichQuestion.mutate(ctx, m)
+	case *EnrichReservationMutation:
+		return c.EnrichReservation.mutate(ctx, m)
+	case *EnrichRunMutation:
+		return c.EnrichRun.mutate(ctx, m)
 	case *EnrichSecretMutation:
 		return c.EnrichSecret.mutate(ctx, m)
 	case *EnrichSettingsMutation:
 		return c.EnrichSettings.mutate(ctx, m)
+	case *EnrichStageRowMutation:
+		return c.EnrichStageRow.mutate(ctx, m)
+	case *EnrichTranscriptEventMutation:
+		return c.EnrichTranscriptEvent.mutate(ctx, m)
 	case *EntityMutation:
 		return c.Entity.mutate(ctx, m)
 	case *EntityFieldMutation:
@@ -1144,6 +1230,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GroupInvitationToken.mutate(ctx, m)
 	case *HistoricalEventMutation:
 		return c.HistoricalEvent.mutate(ctx, m)
+	case *InboxDismissalMutation:
+		return c.InboxDismissal.mutate(ctx, m)
 	case *InvoiceAllocationMutation:
 		return c.InvoiceAllocation.mutate(ctx, m)
 	case *ItemEditReceiptMutation:
@@ -6674,6 +6762,1193 @@ func (c *CatalogObservationLineClient) mutate(ctx context.Context, m *CatalogObs
 	}
 }
 
+// EnrichAttemptClient is a client for the EnrichAttempt schema.
+type EnrichAttemptClient struct {
+	config
+}
+
+// NewEnrichAttemptClient returns a client for the EnrichAttempt from the given config.
+func NewEnrichAttemptClient(c config) *EnrichAttemptClient {
+	return &EnrichAttemptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichattempt.Hooks(f(g(h())))`.
+func (c *EnrichAttemptClient) Use(hooks ...Hook) {
+	c.hooks.EnrichAttempt = append(c.hooks.EnrichAttempt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichattempt.Intercept(f(g(h())))`.
+func (c *EnrichAttemptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichAttempt = append(c.inters.EnrichAttempt, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichAttempt entity.
+func (c *EnrichAttemptClient) Create() *EnrichAttemptCreate {
+	mutation := newEnrichAttemptMutation(c.config, OpCreate)
+	return &EnrichAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichAttempt entities.
+func (c *EnrichAttemptClient) CreateBulk(builders ...*EnrichAttemptCreate) *EnrichAttemptCreateBulk {
+	return &EnrichAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichAttemptClient) MapCreateBulk(slice any, setFunc func(*EnrichAttemptCreate, int)) *EnrichAttemptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichAttemptCreateBulk{err: fmt.Errorf("calling to EnrichAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichAttemptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichAttempt.
+func (c *EnrichAttemptClient) Update() *EnrichAttemptUpdate {
+	mutation := newEnrichAttemptMutation(c.config, OpUpdate)
+	return &EnrichAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichAttemptClient) UpdateOne(_m *EnrichAttempt) *EnrichAttemptUpdateOne {
+	mutation := newEnrichAttemptMutation(c.config, OpUpdateOne, withEnrichAttempt(_m))
+	return &EnrichAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichAttemptClient) UpdateOneID(id uuid.UUID) *EnrichAttemptUpdateOne {
+	mutation := newEnrichAttemptMutation(c.config, OpUpdateOne, withEnrichAttemptID(id))
+	return &EnrichAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichAttempt.
+func (c *EnrichAttemptClient) Delete() *EnrichAttemptDelete {
+	mutation := newEnrichAttemptMutation(c.config, OpDelete)
+	return &EnrichAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichAttemptClient) DeleteOne(_m *EnrichAttempt) *EnrichAttemptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichAttemptClient) DeleteOneID(id uuid.UUID) *EnrichAttemptDeleteOne {
+	builder := c.Delete().Where(enrichattempt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichAttemptDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichAttempt.
+func (c *EnrichAttemptClient) Query() *EnrichAttemptQuery {
+	return &EnrichAttemptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichAttempt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichAttempt entity by its id.
+func (c *EnrichAttemptClient) Get(ctx context.Context, id uuid.UUID) (*EnrichAttempt, error) {
+	return c.Query().Where(enrichattempt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichAttemptClient) GetX(ctx context.Context, id uuid.UUID) *EnrichAttempt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichAttempt.
+func (c *EnrichAttemptClient) QueryGroup(_m *EnrichAttempt) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichattempt.Table, enrichattempt.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichattempt.GroupTable, enrichattempt.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRun queries the run edge of a EnrichAttempt.
+func (c *EnrichAttemptClient) QueryRun(_m *EnrichAttempt) *EnrichRunQuery {
+	query := (&EnrichRunClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichattempt.Table, enrichattempt.FieldID, id),
+			sqlgraph.To(enrichrun.Table, enrichrun.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichattempt.RunTable, enrichattempt.RunColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a EnrichAttempt.
+func (c *EnrichAttemptClient) QueryEntity(_m *EnrichAttempt) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichattempt.Table, enrichattempt.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichattempt.EntityTable, enrichattempt.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichAttemptClient) Hooks() []Hook {
+	return c.hooks.EnrichAttempt
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichAttemptClient) Interceptors() []Interceptor {
+	return c.inters.EnrichAttempt
+}
+
+func (c *EnrichAttemptClient) mutate(ctx context.Context, m *EnrichAttemptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichAttempt mutation op: %q", m.Op())
+	}
+}
+
+// EnrichBatchClient is a client for the EnrichBatch schema.
+type EnrichBatchClient struct {
+	config
+}
+
+// NewEnrichBatchClient returns a client for the EnrichBatch from the given config.
+func NewEnrichBatchClient(c config) *EnrichBatchClient {
+	return &EnrichBatchClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichbatch.Hooks(f(g(h())))`.
+func (c *EnrichBatchClient) Use(hooks ...Hook) {
+	c.hooks.EnrichBatch = append(c.hooks.EnrichBatch, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichbatch.Intercept(f(g(h())))`.
+func (c *EnrichBatchClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichBatch = append(c.inters.EnrichBatch, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichBatch entity.
+func (c *EnrichBatchClient) Create() *EnrichBatchCreate {
+	mutation := newEnrichBatchMutation(c.config, OpCreate)
+	return &EnrichBatchCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichBatch entities.
+func (c *EnrichBatchClient) CreateBulk(builders ...*EnrichBatchCreate) *EnrichBatchCreateBulk {
+	return &EnrichBatchCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichBatchClient) MapCreateBulk(slice any, setFunc func(*EnrichBatchCreate, int)) *EnrichBatchCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichBatchCreateBulk{err: fmt.Errorf("calling to EnrichBatchClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichBatchCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichBatchCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichBatch.
+func (c *EnrichBatchClient) Update() *EnrichBatchUpdate {
+	mutation := newEnrichBatchMutation(c.config, OpUpdate)
+	return &EnrichBatchUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichBatchClient) UpdateOne(_m *EnrichBatch) *EnrichBatchUpdateOne {
+	mutation := newEnrichBatchMutation(c.config, OpUpdateOne, withEnrichBatch(_m))
+	return &EnrichBatchUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichBatchClient) UpdateOneID(id uuid.UUID) *EnrichBatchUpdateOne {
+	mutation := newEnrichBatchMutation(c.config, OpUpdateOne, withEnrichBatchID(id))
+	return &EnrichBatchUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichBatch.
+func (c *EnrichBatchClient) Delete() *EnrichBatchDelete {
+	mutation := newEnrichBatchMutation(c.config, OpDelete)
+	return &EnrichBatchDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichBatchClient) DeleteOne(_m *EnrichBatch) *EnrichBatchDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichBatchClient) DeleteOneID(id uuid.UUID) *EnrichBatchDeleteOne {
+	builder := c.Delete().Where(enrichbatch.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichBatchDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichBatch.
+func (c *EnrichBatchClient) Query() *EnrichBatchQuery {
+	return &EnrichBatchQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichBatch},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichBatch entity by its id.
+func (c *EnrichBatchClient) Get(ctx context.Context, id uuid.UUID) (*EnrichBatch, error) {
+	return c.Query().Where(enrichbatch.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichBatchClient) GetX(ctx context.Context, id uuid.UUID) *EnrichBatch {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichBatch.
+func (c *EnrichBatchClient) QueryGroup(_m *EnrichBatch) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichbatch.Table, enrichbatch.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichbatch.GroupTable, enrichbatch.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichBatchClient) Hooks() []Hook {
+	return c.hooks.EnrichBatch
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichBatchClient) Interceptors() []Interceptor {
+	return c.inters.EnrichBatch
+}
+
+func (c *EnrichBatchClient) mutate(ctx context.Context, m *EnrichBatchMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichBatchCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichBatchUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichBatchUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichBatchDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichBatch mutation op: %q", m.Op())
+	}
+}
+
+// EnrichMemoryClient is a client for the EnrichMemory schema.
+type EnrichMemoryClient struct {
+	config
+}
+
+// NewEnrichMemoryClient returns a client for the EnrichMemory from the given config.
+func NewEnrichMemoryClient(c config) *EnrichMemoryClient {
+	return &EnrichMemoryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichmemory.Hooks(f(g(h())))`.
+func (c *EnrichMemoryClient) Use(hooks ...Hook) {
+	c.hooks.EnrichMemory = append(c.hooks.EnrichMemory, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichmemory.Intercept(f(g(h())))`.
+func (c *EnrichMemoryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichMemory = append(c.inters.EnrichMemory, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichMemory entity.
+func (c *EnrichMemoryClient) Create() *EnrichMemoryCreate {
+	mutation := newEnrichMemoryMutation(c.config, OpCreate)
+	return &EnrichMemoryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichMemory entities.
+func (c *EnrichMemoryClient) CreateBulk(builders ...*EnrichMemoryCreate) *EnrichMemoryCreateBulk {
+	return &EnrichMemoryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichMemoryClient) MapCreateBulk(slice any, setFunc func(*EnrichMemoryCreate, int)) *EnrichMemoryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichMemoryCreateBulk{err: fmt.Errorf("calling to EnrichMemoryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichMemoryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichMemoryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichMemory.
+func (c *EnrichMemoryClient) Update() *EnrichMemoryUpdate {
+	mutation := newEnrichMemoryMutation(c.config, OpUpdate)
+	return &EnrichMemoryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichMemoryClient) UpdateOne(_m *EnrichMemory) *EnrichMemoryUpdateOne {
+	mutation := newEnrichMemoryMutation(c.config, OpUpdateOne, withEnrichMemory(_m))
+	return &EnrichMemoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichMemoryClient) UpdateOneID(id uuid.UUID) *EnrichMemoryUpdateOne {
+	mutation := newEnrichMemoryMutation(c.config, OpUpdateOne, withEnrichMemoryID(id))
+	return &EnrichMemoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichMemory.
+func (c *EnrichMemoryClient) Delete() *EnrichMemoryDelete {
+	mutation := newEnrichMemoryMutation(c.config, OpDelete)
+	return &EnrichMemoryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichMemoryClient) DeleteOne(_m *EnrichMemory) *EnrichMemoryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichMemoryClient) DeleteOneID(id uuid.UUID) *EnrichMemoryDeleteOne {
+	builder := c.Delete().Where(enrichmemory.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichMemoryDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichMemory.
+func (c *EnrichMemoryClient) Query() *EnrichMemoryQuery {
+	return &EnrichMemoryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichMemory},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichMemory entity by its id.
+func (c *EnrichMemoryClient) Get(ctx context.Context, id uuid.UUID) (*EnrichMemory, error) {
+	return c.Query().Where(enrichmemory.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichMemoryClient) GetX(ctx context.Context, id uuid.UUID) *EnrichMemory {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichMemory.
+func (c *EnrichMemoryClient) QueryGroup(_m *EnrichMemory) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichmemory.Table, enrichmemory.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichmemory.GroupTable, enrichmemory.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a EnrichMemory.
+func (c *EnrichMemoryClient) QueryEntity(_m *EnrichMemory) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichmemory.Table, enrichmemory.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichmemory.EntityTable, enrichmemory.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichMemoryClient) Hooks() []Hook {
+	return c.hooks.EnrichMemory
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichMemoryClient) Interceptors() []Interceptor {
+	return c.inters.EnrichMemory
+}
+
+func (c *EnrichMemoryClient) mutate(ctx context.Context, m *EnrichMemoryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichMemoryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichMemoryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichMemoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichMemoryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichMemory mutation op: %q", m.Op())
+	}
+}
+
+// EnrichNotificationClient is a client for the EnrichNotification schema.
+type EnrichNotificationClient struct {
+	config
+}
+
+// NewEnrichNotificationClient returns a client for the EnrichNotification from the given config.
+func NewEnrichNotificationClient(c config) *EnrichNotificationClient {
+	return &EnrichNotificationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichnotification.Hooks(f(g(h())))`.
+func (c *EnrichNotificationClient) Use(hooks ...Hook) {
+	c.hooks.EnrichNotification = append(c.hooks.EnrichNotification, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichnotification.Intercept(f(g(h())))`.
+func (c *EnrichNotificationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichNotification = append(c.inters.EnrichNotification, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichNotification entity.
+func (c *EnrichNotificationClient) Create() *EnrichNotificationCreate {
+	mutation := newEnrichNotificationMutation(c.config, OpCreate)
+	return &EnrichNotificationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichNotification entities.
+func (c *EnrichNotificationClient) CreateBulk(builders ...*EnrichNotificationCreate) *EnrichNotificationCreateBulk {
+	return &EnrichNotificationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichNotificationClient) MapCreateBulk(slice any, setFunc func(*EnrichNotificationCreate, int)) *EnrichNotificationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichNotificationCreateBulk{err: fmt.Errorf("calling to EnrichNotificationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichNotificationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichNotificationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichNotification.
+func (c *EnrichNotificationClient) Update() *EnrichNotificationUpdate {
+	mutation := newEnrichNotificationMutation(c.config, OpUpdate)
+	return &EnrichNotificationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichNotificationClient) UpdateOne(_m *EnrichNotification) *EnrichNotificationUpdateOne {
+	mutation := newEnrichNotificationMutation(c.config, OpUpdateOne, withEnrichNotification(_m))
+	return &EnrichNotificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichNotificationClient) UpdateOneID(id uuid.UUID) *EnrichNotificationUpdateOne {
+	mutation := newEnrichNotificationMutation(c.config, OpUpdateOne, withEnrichNotificationID(id))
+	return &EnrichNotificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichNotification.
+func (c *EnrichNotificationClient) Delete() *EnrichNotificationDelete {
+	mutation := newEnrichNotificationMutation(c.config, OpDelete)
+	return &EnrichNotificationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichNotificationClient) DeleteOne(_m *EnrichNotification) *EnrichNotificationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichNotificationClient) DeleteOneID(id uuid.UUID) *EnrichNotificationDeleteOne {
+	builder := c.Delete().Where(enrichnotification.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichNotificationDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichNotification.
+func (c *EnrichNotificationClient) Query() *EnrichNotificationQuery {
+	return &EnrichNotificationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichNotification},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichNotification entity by its id.
+func (c *EnrichNotificationClient) Get(ctx context.Context, id uuid.UUID) (*EnrichNotification, error) {
+	return c.Query().Where(enrichnotification.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichNotificationClient) GetX(ctx context.Context, id uuid.UUID) *EnrichNotification {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichNotification.
+func (c *EnrichNotificationClient) QueryGroup(_m *EnrichNotification) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichnotification.Table, enrichnotification.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichnotification.GroupTable, enrichnotification.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBatch queries the batch edge of a EnrichNotification.
+func (c *EnrichNotificationClient) QueryBatch(_m *EnrichNotification) *EnrichBatchQuery {
+	query := (&EnrichBatchClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichnotification.Table, enrichnotification.FieldID, id),
+			sqlgraph.To(enrichbatch.Table, enrichbatch.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichnotification.BatchTable, enrichnotification.BatchColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichNotificationClient) Hooks() []Hook {
+	return c.hooks.EnrichNotification
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichNotificationClient) Interceptors() []Interceptor {
+	return c.inters.EnrichNotification
+}
+
+func (c *EnrichNotificationClient) mutate(ctx context.Context, m *EnrichNotificationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichNotificationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichNotificationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichNotificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichNotificationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichNotification mutation op: %q", m.Op())
+	}
+}
+
+// EnrichQuestionClient is a client for the EnrichQuestion schema.
+type EnrichQuestionClient struct {
+	config
+}
+
+// NewEnrichQuestionClient returns a client for the EnrichQuestion from the given config.
+func NewEnrichQuestionClient(c config) *EnrichQuestionClient {
+	return &EnrichQuestionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichquestion.Hooks(f(g(h())))`.
+func (c *EnrichQuestionClient) Use(hooks ...Hook) {
+	c.hooks.EnrichQuestion = append(c.hooks.EnrichQuestion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichquestion.Intercept(f(g(h())))`.
+func (c *EnrichQuestionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichQuestion = append(c.inters.EnrichQuestion, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichQuestion entity.
+func (c *EnrichQuestionClient) Create() *EnrichQuestionCreate {
+	mutation := newEnrichQuestionMutation(c.config, OpCreate)
+	return &EnrichQuestionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichQuestion entities.
+func (c *EnrichQuestionClient) CreateBulk(builders ...*EnrichQuestionCreate) *EnrichQuestionCreateBulk {
+	return &EnrichQuestionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichQuestionClient) MapCreateBulk(slice any, setFunc func(*EnrichQuestionCreate, int)) *EnrichQuestionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichQuestionCreateBulk{err: fmt.Errorf("calling to EnrichQuestionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichQuestionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichQuestionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichQuestion.
+func (c *EnrichQuestionClient) Update() *EnrichQuestionUpdate {
+	mutation := newEnrichQuestionMutation(c.config, OpUpdate)
+	return &EnrichQuestionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichQuestionClient) UpdateOne(_m *EnrichQuestion) *EnrichQuestionUpdateOne {
+	mutation := newEnrichQuestionMutation(c.config, OpUpdateOne, withEnrichQuestion(_m))
+	return &EnrichQuestionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichQuestionClient) UpdateOneID(id uuid.UUID) *EnrichQuestionUpdateOne {
+	mutation := newEnrichQuestionMutation(c.config, OpUpdateOne, withEnrichQuestionID(id))
+	return &EnrichQuestionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichQuestion.
+func (c *EnrichQuestionClient) Delete() *EnrichQuestionDelete {
+	mutation := newEnrichQuestionMutation(c.config, OpDelete)
+	return &EnrichQuestionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichQuestionClient) DeleteOne(_m *EnrichQuestion) *EnrichQuestionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichQuestionClient) DeleteOneID(id uuid.UUID) *EnrichQuestionDeleteOne {
+	builder := c.Delete().Where(enrichquestion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichQuestionDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichQuestion.
+func (c *EnrichQuestionClient) Query() *EnrichQuestionQuery {
+	return &EnrichQuestionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichQuestion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichQuestion entity by its id.
+func (c *EnrichQuestionClient) Get(ctx context.Context, id uuid.UUID) (*EnrichQuestion, error) {
+	return c.Query().Where(enrichquestion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichQuestionClient) GetX(ctx context.Context, id uuid.UUID) *EnrichQuestion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichQuestion.
+func (c *EnrichQuestionClient) QueryGroup(_m *EnrichQuestion) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichquestion.Table, enrichquestion.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichquestion.GroupTable, enrichquestion.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRun queries the run edge of a EnrichQuestion.
+func (c *EnrichQuestionClient) QueryRun(_m *EnrichQuestion) *EnrichRunQuery {
+	query := (&EnrichRunClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichquestion.Table, enrichquestion.FieldID, id),
+			sqlgraph.To(enrichrun.Table, enrichrun.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichquestion.RunTable, enrichquestion.RunColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a EnrichQuestion.
+func (c *EnrichQuestionClient) QueryEntity(_m *EnrichQuestion) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichquestion.Table, enrichquestion.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichquestion.EntityTable, enrichquestion.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichQuestionClient) Hooks() []Hook {
+	return c.hooks.EnrichQuestion
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichQuestionClient) Interceptors() []Interceptor {
+	return c.inters.EnrichQuestion
+}
+
+func (c *EnrichQuestionClient) mutate(ctx context.Context, m *EnrichQuestionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichQuestionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichQuestionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichQuestionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichQuestionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichQuestion mutation op: %q", m.Op())
+	}
+}
+
+// EnrichReservationClient is a client for the EnrichReservation schema.
+type EnrichReservationClient struct {
+	config
+}
+
+// NewEnrichReservationClient returns a client for the EnrichReservation from the given config.
+func NewEnrichReservationClient(c config) *EnrichReservationClient {
+	return &EnrichReservationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichreservation.Hooks(f(g(h())))`.
+func (c *EnrichReservationClient) Use(hooks ...Hook) {
+	c.hooks.EnrichReservation = append(c.hooks.EnrichReservation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichreservation.Intercept(f(g(h())))`.
+func (c *EnrichReservationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichReservation = append(c.inters.EnrichReservation, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichReservation entity.
+func (c *EnrichReservationClient) Create() *EnrichReservationCreate {
+	mutation := newEnrichReservationMutation(c.config, OpCreate)
+	return &EnrichReservationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichReservation entities.
+func (c *EnrichReservationClient) CreateBulk(builders ...*EnrichReservationCreate) *EnrichReservationCreateBulk {
+	return &EnrichReservationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichReservationClient) MapCreateBulk(slice any, setFunc func(*EnrichReservationCreate, int)) *EnrichReservationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichReservationCreateBulk{err: fmt.Errorf("calling to EnrichReservationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichReservationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichReservationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichReservation.
+func (c *EnrichReservationClient) Update() *EnrichReservationUpdate {
+	mutation := newEnrichReservationMutation(c.config, OpUpdate)
+	return &EnrichReservationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichReservationClient) UpdateOne(_m *EnrichReservation) *EnrichReservationUpdateOne {
+	mutation := newEnrichReservationMutation(c.config, OpUpdateOne, withEnrichReservation(_m))
+	return &EnrichReservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichReservationClient) UpdateOneID(id uuid.UUID) *EnrichReservationUpdateOne {
+	mutation := newEnrichReservationMutation(c.config, OpUpdateOne, withEnrichReservationID(id))
+	return &EnrichReservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichReservation.
+func (c *EnrichReservationClient) Delete() *EnrichReservationDelete {
+	mutation := newEnrichReservationMutation(c.config, OpDelete)
+	return &EnrichReservationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichReservationClient) DeleteOne(_m *EnrichReservation) *EnrichReservationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichReservationClient) DeleteOneID(id uuid.UUID) *EnrichReservationDeleteOne {
+	builder := c.Delete().Where(enrichreservation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichReservationDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichReservation.
+func (c *EnrichReservationClient) Query() *EnrichReservationQuery {
+	return &EnrichReservationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichReservation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichReservation entity by its id.
+func (c *EnrichReservationClient) Get(ctx context.Context, id uuid.UUID) (*EnrichReservation, error) {
+	return c.Query().Where(enrichreservation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichReservationClient) GetX(ctx context.Context, id uuid.UUID) *EnrichReservation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichReservation.
+func (c *EnrichReservationClient) QueryGroup(_m *EnrichReservation) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichreservation.Table, enrichreservation.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichreservation.GroupTable, enrichreservation.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBatch queries the batch edge of a EnrichReservation.
+func (c *EnrichReservationClient) QueryBatch(_m *EnrichReservation) *EnrichBatchQuery {
+	query := (&EnrichBatchClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichreservation.Table, enrichreservation.FieldID, id),
+			sqlgraph.To(enrichbatch.Table, enrichbatch.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichreservation.BatchTable, enrichreservation.BatchColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichReservationClient) Hooks() []Hook {
+	return c.hooks.EnrichReservation
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichReservationClient) Interceptors() []Interceptor {
+	return c.inters.EnrichReservation
+}
+
+func (c *EnrichReservationClient) mutate(ctx context.Context, m *EnrichReservationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichReservationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichReservationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichReservationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichReservationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichReservation mutation op: %q", m.Op())
+	}
+}
+
+// EnrichRunClient is a client for the EnrichRun schema.
+type EnrichRunClient struct {
+	config
+}
+
+// NewEnrichRunClient returns a client for the EnrichRun from the given config.
+func NewEnrichRunClient(c config) *EnrichRunClient {
+	return &EnrichRunClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichrun.Hooks(f(g(h())))`.
+func (c *EnrichRunClient) Use(hooks ...Hook) {
+	c.hooks.EnrichRun = append(c.hooks.EnrichRun, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichrun.Intercept(f(g(h())))`.
+func (c *EnrichRunClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichRun = append(c.inters.EnrichRun, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichRun entity.
+func (c *EnrichRunClient) Create() *EnrichRunCreate {
+	mutation := newEnrichRunMutation(c.config, OpCreate)
+	return &EnrichRunCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichRun entities.
+func (c *EnrichRunClient) CreateBulk(builders ...*EnrichRunCreate) *EnrichRunCreateBulk {
+	return &EnrichRunCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichRunClient) MapCreateBulk(slice any, setFunc func(*EnrichRunCreate, int)) *EnrichRunCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichRunCreateBulk{err: fmt.Errorf("calling to EnrichRunClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichRunCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichRunCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichRun.
+func (c *EnrichRunClient) Update() *EnrichRunUpdate {
+	mutation := newEnrichRunMutation(c.config, OpUpdate)
+	return &EnrichRunUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichRunClient) UpdateOne(_m *EnrichRun) *EnrichRunUpdateOne {
+	mutation := newEnrichRunMutation(c.config, OpUpdateOne, withEnrichRun(_m))
+	return &EnrichRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichRunClient) UpdateOneID(id uuid.UUID) *EnrichRunUpdateOne {
+	mutation := newEnrichRunMutation(c.config, OpUpdateOne, withEnrichRunID(id))
+	return &EnrichRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichRun.
+func (c *EnrichRunClient) Delete() *EnrichRunDelete {
+	mutation := newEnrichRunMutation(c.config, OpDelete)
+	return &EnrichRunDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichRunClient) DeleteOne(_m *EnrichRun) *EnrichRunDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichRunClient) DeleteOneID(id uuid.UUID) *EnrichRunDeleteOne {
+	builder := c.Delete().Where(enrichrun.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichRunDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichRun.
+func (c *EnrichRunClient) Query() *EnrichRunQuery {
+	return &EnrichRunQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichRun},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichRun entity by its id.
+func (c *EnrichRunClient) Get(ctx context.Context, id uuid.UUID) (*EnrichRun, error) {
+	return c.Query().Where(enrichrun.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichRunClient) GetX(ctx context.Context, id uuid.UUID) *EnrichRun {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichRun.
+func (c *EnrichRunClient) QueryGroup(_m *EnrichRun) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichrun.Table, enrichrun.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichrun.GroupTable, enrichrun.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBatch queries the batch edge of a EnrichRun.
+func (c *EnrichRunClient) QueryBatch(_m *EnrichRun) *EnrichBatchQuery {
+	query := (&EnrichBatchClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichrun.Table, enrichrun.FieldID, id),
+			sqlgraph.To(enrichbatch.Table, enrichbatch.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichrun.BatchTable, enrichrun.BatchColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEntity queries the entity edge of a EnrichRun.
+func (c *EnrichRunClient) QueryEntity(_m *EnrichRun) *EntityQuery {
+	query := (&EntityClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichrun.Table, enrichrun.FieldID, id),
+			sqlgraph.To(entity.Table, entity.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichrun.EntityTable, enrichrun.EntityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichRunClient) Hooks() []Hook {
+	return c.hooks.EnrichRun
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichRunClient) Interceptors() []Interceptor {
+	return c.inters.EnrichRun
+}
+
+func (c *EnrichRunClient) mutate(ctx context.Context, m *EnrichRunMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichRunCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichRunUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichRunDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichRun mutation op: %q", m.Op())
+	}
+}
+
 // EnrichSecretClient is a client for the EnrichSecret schema.
 type EnrichSecretClient struct {
 	config
@@ -6969,6 +8244,336 @@ func (c *EnrichSettingsClient) mutate(ctx context.Context, m *EnrichSettingsMuta
 		return (&EnrichSettingsDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown EnrichSettings mutation op: %q", m.Op())
+	}
+}
+
+// EnrichStageRowClient is a client for the EnrichStageRow schema.
+type EnrichStageRowClient struct {
+	config
+}
+
+// NewEnrichStageRowClient returns a client for the EnrichStageRow from the given config.
+func NewEnrichStageRowClient(c config) *EnrichStageRowClient {
+	return &EnrichStageRowClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichstagerow.Hooks(f(g(h())))`.
+func (c *EnrichStageRowClient) Use(hooks ...Hook) {
+	c.hooks.EnrichStageRow = append(c.hooks.EnrichStageRow, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichstagerow.Intercept(f(g(h())))`.
+func (c *EnrichStageRowClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichStageRow = append(c.inters.EnrichStageRow, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichStageRow entity.
+func (c *EnrichStageRowClient) Create() *EnrichStageRowCreate {
+	mutation := newEnrichStageRowMutation(c.config, OpCreate)
+	return &EnrichStageRowCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichStageRow entities.
+func (c *EnrichStageRowClient) CreateBulk(builders ...*EnrichStageRowCreate) *EnrichStageRowCreateBulk {
+	return &EnrichStageRowCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichStageRowClient) MapCreateBulk(slice any, setFunc func(*EnrichStageRowCreate, int)) *EnrichStageRowCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichStageRowCreateBulk{err: fmt.Errorf("calling to EnrichStageRowClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichStageRowCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichStageRowCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichStageRow.
+func (c *EnrichStageRowClient) Update() *EnrichStageRowUpdate {
+	mutation := newEnrichStageRowMutation(c.config, OpUpdate)
+	return &EnrichStageRowUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichStageRowClient) UpdateOne(_m *EnrichStageRow) *EnrichStageRowUpdateOne {
+	mutation := newEnrichStageRowMutation(c.config, OpUpdateOne, withEnrichStageRow(_m))
+	return &EnrichStageRowUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichStageRowClient) UpdateOneID(id uuid.UUID) *EnrichStageRowUpdateOne {
+	mutation := newEnrichStageRowMutation(c.config, OpUpdateOne, withEnrichStageRowID(id))
+	return &EnrichStageRowUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichStageRow.
+func (c *EnrichStageRowClient) Delete() *EnrichStageRowDelete {
+	mutation := newEnrichStageRowMutation(c.config, OpDelete)
+	return &EnrichStageRowDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichStageRowClient) DeleteOne(_m *EnrichStageRow) *EnrichStageRowDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichStageRowClient) DeleteOneID(id uuid.UUID) *EnrichStageRowDeleteOne {
+	builder := c.Delete().Where(enrichstagerow.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichStageRowDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichStageRow.
+func (c *EnrichStageRowClient) Query() *EnrichStageRowQuery {
+	return &EnrichStageRowQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichStageRow},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichStageRow entity by its id.
+func (c *EnrichStageRowClient) Get(ctx context.Context, id uuid.UUID) (*EnrichStageRow, error) {
+	return c.Query().Where(enrichstagerow.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichStageRowClient) GetX(ctx context.Context, id uuid.UUID) *EnrichStageRow {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichStageRow.
+func (c *EnrichStageRowClient) QueryGroup(_m *EnrichStageRow) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichstagerow.Table, enrichstagerow.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichstagerow.GroupTable, enrichstagerow.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRun queries the run edge of a EnrichStageRow.
+func (c *EnrichStageRowClient) QueryRun(_m *EnrichStageRow) *EnrichRunQuery {
+	query := (&EnrichRunClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichstagerow.Table, enrichstagerow.FieldID, id),
+			sqlgraph.To(enrichrun.Table, enrichrun.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichstagerow.RunTable, enrichstagerow.RunColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichStageRowClient) Hooks() []Hook {
+	return c.hooks.EnrichStageRow
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichStageRowClient) Interceptors() []Interceptor {
+	return c.inters.EnrichStageRow
+}
+
+func (c *EnrichStageRowClient) mutate(ctx context.Context, m *EnrichStageRowMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichStageRowCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichStageRowUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichStageRowUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichStageRowDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichStageRow mutation op: %q", m.Op())
+	}
+}
+
+// EnrichTranscriptEventClient is a client for the EnrichTranscriptEvent schema.
+type EnrichTranscriptEventClient struct {
+	config
+}
+
+// NewEnrichTranscriptEventClient returns a client for the EnrichTranscriptEvent from the given config.
+func NewEnrichTranscriptEventClient(c config) *EnrichTranscriptEventClient {
+	return &EnrichTranscriptEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `enrichtranscriptevent.Hooks(f(g(h())))`.
+func (c *EnrichTranscriptEventClient) Use(hooks ...Hook) {
+	c.hooks.EnrichTranscriptEvent = append(c.hooks.EnrichTranscriptEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `enrichtranscriptevent.Intercept(f(g(h())))`.
+func (c *EnrichTranscriptEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EnrichTranscriptEvent = append(c.inters.EnrichTranscriptEvent, interceptors...)
+}
+
+// Create returns a builder for creating a EnrichTranscriptEvent entity.
+func (c *EnrichTranscriptEventClient) Create() *EnrichTranscriptEventCreate {
+	mutation := newEnrichTranscriptEventMutation(c.config, OpCreate)
+	return &EnrichTranscriptEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EnrichTranscriptEvent entities.
+func (c *EnrichTranscriptEventClient) CreateBulk(builders ...*EnrichTranscriptEventCreate) *EnrichTranscriptEventCreateBulk {
+	return &EnrichTranscriptEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EnrichTranscriptEventClient) MapCreateBulk(slice any, setFunc func(*EnrichTranscriptEventCreate, int)) *EnrichTranscriptEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EnrichTranscriptEventCreateBulk{err: fmt.Errorf("calling to EnrichTranscriptEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EnrichTranscriptEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EnrichTranscriptEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EnrichTranscriptEvent.
+func (c *EnrichTranscriptEventClient) Update() *EnrichTranscriptEventUpdate {
+	mutation := newEnrichTranscriptEventMutation(c.config, OpUpdate)
+	return &EnrichTranscriptEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EnrichTranscriptEventClient) UpdateOne(_m *EnrichTranscriptEvent) *EnrichTranscriptEventUpdateOne {
+	mutation := newEnrichTranscriptEventMutation(c.config, OpUpdateOne, withEnrichTranscriptEvent(_m))
+	return &EnrichTranscriptEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EnrichTranscriptEventClient) UpdateOneID(id uuid.UUID) *EnrichTranscriptEventUpdateOne {
+	mutation := newEnrichTranscriptEventMutation(c.config, OpUpdateOne, withEnrichTranscriptEventID(id))
+	return &EnrichTranscriptEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EnrichTranscriptEvent.
+func (c *EnrichTranscriptEventClient) Delete() *EnrichTranscriptEventDelete {
+	mutation := newEnrichTranscriptEventMutation(c.config, OpDelete)
+	return &EnrichTranscriptEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EnrichTranscriptEventClient) DeleteOne(_m *EnrichTranscriptEvent) *EnrichTranscriptEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EnrichTranscriptEventClient) DeleteOneID(id uuid.UUID) *EnrichTranscriptEventDeleteOne {
+	builder := c.Delete().Where(enrichtranscriptevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EnrichTranscriptEventDeleteOne{builder}
+}
+
+// Query returns a query builder for EnrichTranscriptEvent.
+func (c *EnrichTranscriptEventClient) Query() *EnrichTranscriptEventQuery {
+	return &EnrichTranscriptEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEnrichTranscriptEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EnrichTranscriptEvent entity by its id.
+func (c *EnrichTranscriptEventClient) Get(ctx context.Context, id uuid.UUID) (*EnrichTranscriptEvent, error) {
+	return c.Query().Where(enrichtranscriptevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EnrichTranscriptEventClient) GetX(ctx context.Context, id uuid.UUID) *EnrichTranscriptEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a EnrichTranscriptEvent.
+func (c *EnrichTranscriptEventClient) QueryGroup(_m *EnrichTranscriptEvent) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichtranscriptevent.Table, enrichtranscriptevent.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichtranscriptevent.GroupTable, enrichtranscriptevent.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttempt queries the attempt edge of a EnrichTranscriptEvent.
+func (c *EnrichTranscriptEventClient) QueryAttempt(_m *EnrichTranscriptEvent) *EnrichAttemptQuery {
+	query := (&EnrichAttemptClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(enrichtranscriptevent.Table, enrichtranscriptevent.FieldID, id),
+			sqlgraph.To(enrichattempt.Table, enrichattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, enrichtranscriptevent.AttemptTable, enrichtranscriptevent.AttemptColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EnrichTranscriptEventClient) Hooks() []Hook {
+	return c.hooks.EnrichTranscriptEvent
+}
+
+// Interceptors returns the client interceptors.
+func (c *EnrichTranscriptEventClient) Interceptors() []Interceptor {
+	return c.inters.EnrichTranscriptEvent
+}
+
+func (c *EnrichTranscriptEventClient) mutate(ctx context.Context, m *EnrichTranscriptEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EnrichTranscriptEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EnrichTranscriptEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EnrichTranscriptEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EnrichTranscriptEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EnrichTranscriptEvent mutation op: %q", m.Op())
 	}
 }
 
@@ -16264,6 +17869,155 @@ func (c *HistoricalEventClient) mutate(ctx context.Context, m *HistoricalEventMu
 	}
 }
 
+// InboxDismissalClient is a client for the InboxDismissal schema.
+type InboxDismissalClient struct {
+	config
+}
+
+// NewInboxDismissalClient returns a client for the InboxDismissal from the given config.
+func NewInboxDismissalClient(c config) *InboxDismissalClient {
+	return &InboxDismissalClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `inboxdismissal.Hooks(f(g(h())))`.
+func (c *InboxDismissalClient) Use(hooks ...Hook) {
+	c.hooks.InboxDismissal = append(c.hooks.InboxDismissal, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `inboxdismissal.Intercept(f(g(h())))`.
+func (c *InboxDismissalClient) Intercept(interceptors ...Interceptor) {
+	c.inters.InboxDismissal = append(c.inters.InboxDismissal, interceptors...)
+}
+
+// Create returns a builder for creating a InboxDismissal entity.
+func (c *InboxDismissalClient) Create() *InboxDismissalCreate {
+	mutation := newInboxDismissalMutation(c.config, OpCreate)
+	return &InboxDismissalCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of InboxDismissal entities.
+func (c *InboxDismissalClient) CreateBulk(builders ...*InboxDismissalCreate) *InboxDismissalCreateBulk {
+	return &InboxDismissalCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *InboxDismissalClient) MapCreateBulk(slice any, setFunc func(*InboxDismissalCreate, int)) *InboxDismissalCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &InboxDismissalCreateBulk{err: fmt.Errorf("calling to InboxDismissalClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*InboxDismissalCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &InboxDismissalCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for InboxDismissal.
+func (c *InboxDismissalClient) Update() *InboxDismissalUpdate {
+	mutation := newInboxDismissalMutation(c.config, OpUpdate)
+	return &InboxDismissalUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *InboxDismissalClient) UpdateOne(_m *InboxDismissal) *InboxDismissalUpdateOne {
+	mutation := newInboxDismissalMutation(c.config, OpUpdateOne, withInboxDismissal(_m))
+	return &InboxDismissalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *InboxDismissalClient) UpdateOneID(id uuid.UUID) *InboxDismissalUpdateOne {
+	mutation := newInboxDismissalMutation(c.config, OpUpdateOne, withInboxDismissalID(id))
+	return &InboxDismissalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for InboxDismissal.
+func (c *InboxDismissalClient) Delete() *InboxDismissalDelete {
+	mutation := newInboxDismissalMutation(c.config, OpDelete)
+	return &InboxDismissalDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *InboxDismissalClient) DeleteOne(_m *InboxDismissal) *InboxDismissalDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *InboxDismissalClient) DeleteOneID(id uuid.UUID) *InboxDismissalDeleteOne {
+	builder := c.Delete().Where(inboxdismissal.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &InboxDismissalDeleteOne{builder}
+}
+
+// Query returns a query builder for InboxDismissal.
+func (c *InboxDismissalClient) Query() *InboxDismissalQuery {
+	return &InboxDismissalQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeInboxDismissal},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a InboxDismissal entity by its id.
+func (c *InboxDismissalClient) Get(ctx context.Context, id uuid.UUID) (*InboxDismissal, error) {
+	return c.Query().Where(inboxdismissal.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *InboxDismissalClient) GetX(ctx context.Context, id uuid.UUID) *InboxDismissal {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a InboxDismissal.
+func (c *InboxDismissalClient) QueryGroup(_m *InboxDismissal) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(inboxdismissal.Table, inboxdismissal.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, inboxdismissal.GroupTable, inboxdismissal.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *InboxDismissalClient) Hooks() []Hook {
+	return c.hooks.InboxDismissal
+}
+
+// Interceptors returns the client interceptors.
+func (c *InboxDismissalClient) Interceptors() []Interceptor {
+	return c.inters.InboxDismissal
+}
+
+func (c *InboxDismissalClient) mutate(ctx context.Context, m *InboxDismissalMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&InboxDismissalCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&InboxDismissalUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&InboxDismissalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&InboxDismissalDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown InboxDismissal mutation op: %q", m.Op())
+	}
+}
+
 // InvoiceAllocationClient is a client for the InvoiceAllocation schema.
 type InvoiceAllocationClient struct {
 	config
@@ -22747,7 +24501,9 @@ type (
 		CableEvidence, CableLink, CableMatingRule, CablePath, CablePort, CableProfile,
 		CableReceipt, CableRun, CableStockMovement, CableTip, CableValue, CaptureDraft,
 		CaptureSource, CatalogComponentObservation, CatalogObservationLine,
-		EnrichSecret, EnrichSettings, Entity, EntityField, EntityTemplate, EntityType,
+		EnrichAttempt, EnrichBatch, EnrichMemory, EnrichNotification, EnrichQuestion,
+		EnrichReservation, EnrichRun, EnrichSecret, EnrichSettings, EnrichStageRow,
+		EnrichTranscriptEvent, Entity, EntityField, EntityTemplate, EntityType,
 		EquipmentRole, Export, FederatedCredential, FederatedToken,
 		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
 		GarageComponentPriorUsage, GarageConnectorDraft, GarageConnectorGrant,
@@ -22762,7 +24518,7 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
+		InboxDismissal, InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
 		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
@@ -22780,7 +24536,9 @@ type (
 		CableEvidence, CableLink, CableMatingRule, CablePath, CablePort, CableProfile,
 		CableReceipt, CableRun, CableStockMovement, CableTip, CableValue, CaptureDraft,
 		CaptureSource, CatalogComponentObservation, CatalogObservationLine,
-		EnrichSecret, EnrichSettings, Entity, EntityField, EntityTemplate, EntityType,
+		EnrichAttempt, EnrichBatch, EnrichMemory, EnrichNotification, EnrichQuestion,
+		EnrichReservation, EnrichRun, EnrichSecret, EnrichSettings, EnrichStageRow,
+		EnrichTranscriptEvent, Entity, EntityField, EntityTemplate, EntityType,
 		EquipmentRole, Export, FederatedCredential, FederatedToken,
 		GarageCommandReceipt, GarageCompatibilityEvidence, GarageComponent,
 		GarageComponentPriorUsage, GarageConnectorDraft, GarageConnectorGrant,
@@ -22795,7 +24553,7 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
+		InboxDismissal, InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
 		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,

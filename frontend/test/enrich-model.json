@@ -1,0 +1,28 @@
+{
+  "Sequence": [
+    {
+      "Tool": "submit_result",
+      "Arguments": "{\"state\": \"not_applicable\", \"reason\": \"Test model\"}",
+      "Input": 50,
+      "Output": 32
+    }
+  ],
+  "Stages": {
+    "identify": [
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Product identified\", \"identity\": {\"level\": \"exact\", \"brand\": \"Fictum\", \"manufacturerDomain\": \"example.invalid\"}}",
+        "Input": 50,
+        "Output": 32
+      }
+    ],
+    "record": [
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Suggested a clearer name\", \"changes\": [{\"field\": \"aiDescription\", \"value\": \"Fictum workshop equipment.\", \"basis\": \"inferred\", \"source\": {\"kind\": \"held_item\", \"field\": \"name\"}}, {\"field\": \"name\", \"value\": \"{{itemName}} (enriched)\", \"basis\": \"inferred\", \"source\": {\"kind\": \"held_item\", \"field\": \"name\"}}]}",
+        "Input": 50,
+        "Output": 32
+      }
+    ]
+  }
+}

@@ -72,7 +72,11 @@
   );
   onPageRefresh(() => (props.active ? load() : Promise.resolve()));
 
-  const groups = computed(() => groupChanges(changes.value));
+  const route = useRoute();
+  const filter = computed(() => (typeof route.query.historyRun === "string" ? route.query.historyRun : ""));
+  const groups = computed(() =>
+    groupChanges(changes.value.filter(row => !filter.value || row.actor.runId === filter.value))
+  );
 
   function label(change: HistoryChange) {
     const found = historyLabel(change);
@@ -92,6 +96,7 @@
 <template>
   <section class="space-y-3 rounded-lg border bg-card p-4 sm:p-5" :aria-label="$t('item_history.title')">
     <h2 class="text-lg font-semibold">{{ $t("item_history.title") }}</h2>
+    <NuxtLink v-if="filter" class="underline" :to="{ query: { tab: 'history' } }">{{ $t("enrich.changes") }}</NuxtLink>
     <ol v-if="groups.length" class="space-y-3">
       <li v-for="group in groups" :key="group.id" class="rounded-md border p-3" data-testid="history-group">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -100,9 +105,18 @@
               group.actor.label || $t("item_history.actors." + actorKind(group.actor))
             }}</span>
             <Badge variant="secondary">{{ $t("item_history.actors." + actorKind(group.actor)) }}</Badge>
-            <Badge v-if="group.actor.runId" variant="outline" data-testid="history-run">{{
-              $t("item_history.run")
-            }}</Badge>
+            <NuxtLink
+              v-if="group.actor.runId"
+              data-testid="history-run"
+              :to="{ query: { run: group.actor.runId }, hash: '#enrichment' }"
+              ><Badge variant="outline" class="underline">{{ $t("item_history.run") }}</Badge></NuxtLink
+            >
+            <NuxtLink
+              v-if="group.actor.runId && group.actor.attemptId"
+              class="underline"
+              :to="{ query: { run: group.actor.runId, attempt: group.actor.attemptId }, hash: '#transcript' }"
+              >{{ $t("enrich.transcript") }}</NuxtLink
+            >
             <Badge v-if="group.imported" variant="outline">{{ $t("item_history.imported") }}</Badge>
           </div>
           <time
@@ -141,7 +155,7 @@
         </ul>
       </li>
     </ol>
-    <p v-else-if="loaded && !failed" data-testid="history-empty">{{ $t("item_history.empty") }}</p>
+    <p v-else-if="loaded && !failed && !cursor" data-testid="history-empty">{{ $t("item_history.empty") }}</p>
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <div v-else-if="failed" role="alert">
       {{ $t("item_history.failed") }}
