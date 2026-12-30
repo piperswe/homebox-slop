@@ -1,0 +1,29 @@
+backend/app/api/ai_probe_test.go
+  s_6ed647de796c60::t_dad49eb38d470b 132-134
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_6ed647de796c60::t_c9bd3ae2a26b73 93,95
+backend/internal/ai/probe.go
+  s_6ed647de796c60::t_3f9e40a7eab3ae 14,163,492,501-502,504-506
+backend/internal/ai/problem.go
+  s_6ed647de796c60::t_58afd6caf27e20 91,104-105
+frontend/lib/ai-settings.test.ts
+  s_6ed647de796c60::t_4871dc8c79eef9 174-176
+frontend/locales/en.json
+  s_6ed647de796c60::t_a8a70c10db6cf6 6763-6765
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "455a07871bf9c7e1271b09a12b89247f895287ca",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
