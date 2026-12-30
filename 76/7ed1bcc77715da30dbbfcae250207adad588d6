@@ -1,0 +1,29 @@
+backend/internal/ai/secrets.go
+  s_31dce819d1ff65::t_81e80593cc5581 4,99-126
+backend/internal/ai/probe_enrich_test.go
+  s_31dce819d1ff65::t_81e80593cc5581 544-571
+backend/internal/enrich/models.go
+  s_31dce819d1ff65::t_81e80593cc5581 64
+backend/app/api/enrich_test.go
+  s_31dce819d1ff65::t_81e80593cc5581 125-127
+backend/internal/core/services/service_enrich.go
+  s_31dce819d1ff65::t_81e80593cc5581 301-302,310
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_31dce819d1ff65::t_81e80593cc5581 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "767ed1bcc77715da30dbbfcae250207adad588d6",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
