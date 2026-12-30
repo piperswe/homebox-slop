@@ -156,7 +156,7 @@ test("a sheet label waits for its preset, and a position that does not exist is 
 }) => {
   const account = await signIn(page, request);
   const shelf = await account.location("Shelf");
-  await account.item("Bucket", shelf);
+  const bucket = await account.item("Bucket", shelf);
   await label(account, "Sheet label", { preset: "avery_5160" });
   let fail = true;
   await page.route("**/api/v1/label-templates/presets", route =>
@@ -172,14 +172,19 @@ test("a sheet label waits for its preset, and a position that does not exist is 
   await expect(alert).toBeVisible();
   const go = page.getByRole("button", { name: /^Download (PNG|PDF)/ });
   await expect(go).toBeDisabled();
+  await page.getByRole("spinbutton", { name: "Copies" }).fill("2");
+  // Longer than the pause before a preview is asked for.
+  await page.waitForTimeout(1000);
+  expect(renders).toEqual([]);
   fail = false;
   await alert.getByRole("button", { name: "Retry" }).click();
   await expect(alert).toHaveCount(0);
   await expect(go).toHaveText(/Download PDF/);
   await expect(go).toBeEnabled();
   await expect(page.locator("aside img")).toBeVisible();
-  // It was never asked for as a single label.
-  expect(renders).toEqual([expect.objectContaining({ skipLabels: 0 })]);
+  // Two copies are a sheet with both, not one label.
+  expect(renders).toEqual([expect.objectContaining({ skipLabels: 0, itemIds: [bucket, bucket] })]);
+  await expect(page.getByText("First sheet · 30 per sheet · 1 sheet")).toBeVisible();
 
   const position = page.getByLabel("Start at label position").filter({ visible: true });
   for (const wrong of ["300", "", "0", "1.5"]) {
@@ -234,6 +239,61 @@ test("a range uses its template as it is now, and says when that cannot be loade
   await expect(page.getByText("This template's sheet holds 30 labels.")).toBeVisible();
   await expect(alert).toHaveCount(0);
   await expect(download).toBeEnabled();
+});
+
+test("a sheet that was changed meanwhile is not printed at a position of the sheet before", async ({
+  page,
+  request,
+}) => {
+  const account = await signIn(page, request);
+  await account.item("Bucket", await account.location("Shelf"));
+  const stored = await label(account, "Sheet label", { preset: "avery_5160" });
+  const renders: string[] = [];
+  page.on("request", r => {
+    if (/render(-assets)?$/.test(r.url()) && r.postDataJSON()?.format === "pdf") renders.push(r.url());
+  });
+  const position = page.getByLabel("Start at label position").filter({ visible: true });
+  const go = page.getByRole("button", { name: /^Download PDF/ }).filter({ visible: true });
+  const message = page.getByText("The sheet of this template has changed.");
+
+  await page.goto("/label-templates/print");
+  await page.getByRole("checkbox", { name: "Bucket", exact: true }).click();
+  await position.fill("11");
+  await page.getByRole("tab", { name: "Asset ID range" }).click();
+  await page.locator("#template").click();
+  await page.getByRole("option", { name: /Sheet label/ }).click();
+  await position.fill("11");
+  await expect(go).toBeEnabled();
+  // Somewhere else the template gets a sheet of two times five.
+  const sheetLayout = {
+    columns: 2,
+    rows: 5,
+    pageWidth: 215.9,
+    pageHeight: 279.4,
+    marginTop: 5,
+    marginLeft: 5,
+    gutterH: 2,
+    gutterV: 2,
+  };
+  await account.call("put", `/label-templates/${stored.id}`, { ...stored, sheetLayout });
+  await go.click();
+  await expect(message).toBeVisible();
+  await expect(page.getByText("must be a whole number between 1 and 10")).toBeVisible();
+  await expect(go).toBeDisabled();
+  await position.fill("10");
+  await expect(go).toBeEnabled();
+
+  await page.getByRole("tab", { name: "Items and locations" }).click();
+  await expect(position).toHaveValue("11");
+  await go.click();
+  await expect(message.last()).toBeVisible();
+  // The position of the sheet before means nothing on this one.
+  await expect(position).toHaveValue("1");
+  expect(renders).toEqual([]);
+  const downloaded = page.waitForEvent("download");
+  await go.click();
+  await downloaded;
+  expect(renders).toHaveLength(1);
 });
 
 test("a range is not printed when the page was left before its window showed it", async ({ page, request }) => {
@@ -351,9 +411,14 @@ test.describe("the label editor", () => {
   test("says which preset a custom size matches, and takes it only when asked", async ({ page, request }) => {
     const account = await signIn(page, request);
     // The second object is off the canvas, as after a change of the size.
-    const { id } = await label(account, "Bin label", {
-      canvasData: { version: "6.0.0", objects: [text, { ...text, left: 4000, top: 3000 }] },
-    });
+    // A border that is off keeps its values.
+    const canvasData = {
+      version: "6.0.0",
+      objects: [text, { ...text, left: 4000, top: 3000 }],
+      labelBorder: { enabled: false, width: 2, inset: 3, color: "#ff0000" },
+      autoLength: false,
+    };
+    const { id } = await label(account, "Bin label", { canvasData });
     const get = () => account.call<LabelTemplateOut>("get", `/label-templates/${id}`);
     const save = async () => {
       const saved = page.waitForResponse(r => r.request().method() === "PUT" && r.url().endsWith(id));
@@ -368,7 +433,7 @@ test.describe("the label editor", () => {
     await expect(page.getByText("Unsaved changes")).toHaveCount(0);
     const { updatedAt: _first, ...before } = await get();
     expect(before.preset || "").toBe("");
-    expect(before.canvasData).toEqual({ version: "6.0.0", objects: [text, { ...text, left: 4000, top: 3000 }] });
+    expect(before.canvasData).toEqual(canvasData);
     await save();
     const { updatedAt: _second, ...after } = await get();
     expect(after).toEqual(before);
@@ -378,8 +443,17 @@ test.describe("the label editor", () => {
     await page.getByText("{{item_name}}", { exact: true }).first().click();
     await page.getByRole("button", { name: "Toggle bold" }).click();
     await expect(page.getByText("Unsaved changes")).toBeVisible();
+    // Taking every edit back leads to what is stored.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Unsaved changes")).toHaveCount(0);
     await save();
-    const edited = (await get()).canvasData as { objects: { left: number; top: number }[] };
+    expect((await get()).canvasData).toEqual(canvasData);
+    await page.getByText("{{item_name}}", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Toggle bold" }).click();
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await save();
+    const edited = (await get()).canvasData as typeof canvasData;
+    expect(edited.labelBorder).toEqual(canvasData.labelBorder);
     expect(edited.objects).toHaveLength(2);
     expect(Math.max(...edited.objects.map(object => object.left))).toBeLessThan(300);
 

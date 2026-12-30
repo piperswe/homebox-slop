@@ -1,4 +1,6 @@
 import { onBeforeCollectionSwitch } from "./use-collections";
+import { NavigationFailureType, isNavigationFailure } from "vue-router";
+import { pageOf } from "~~/lib/same-page";
 import { type QueryFields, type QueryValues, readQuery, writeQuery } from "~~/lib/query-state";
 
 // Safari refuses more than 100 changes of the address in 30 seconds.
@@ -12,18 +14,22 @@ const TYPING_PAUSE = 300;
  */
 export function useQueryState<F extends QueryFields>(fields: F): QueryValues<F> {
   const router = useRouter();
-  const { path, query } = router.currentRoute.value;
+  const { query } = router.currentRoute.value;
+  const page = pageOf(router.currentRoute.value);
+  const isOpen = () => pageOf(router.currentRoute.value) === page;
   const { tenant } = useGarageContext();
   const state = reactive(readQuery(fields, query)) as QueryValues<F>;
 
   let reading = false;
   let leaving = false;
+  /** Leaving changed the address without the router, which matters only if the page stays open after all. */
+  let corrected = false;
   /** The address that a change of the settings asked for, which has nothing new to read. */
   let written = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const target = () => {
-    const { query, hash } = router.currentRoute.value;
+    const { path, query, hash } = router.currentRoute.value;
     return router.resolve({ path, query: writeQuery(fields, state, query), hash }).fullPath;
   };
 
@@ -38,7 +44,7 @@ export function useQueryState<F extends QueryFields>(fields: F): QueryValues<F> 
   async function write() {
     clearTimeout(timer);
     timer = undefined;
-    if (leaving || router.currentRoute.value.path !== path) return;
+    if (leaving || !isOpen()) return;
     const address = target();
     if (address === router.currentRoute.value.fullPath) return;
     written = address;
@@ -68,7 +74,7 @@ export function useQueryState<F extends QueryFields>(fields: F): QueryValues<F> 
   watch(
     () => router.currentRoute.value.fullPath,
     fullPath => {
-      if (!leaving && router.currentRoute.value.path === path && fullPath !== written) read();
+      if (!leaving && isOpen() && fullPath !== written) read();
     },
     { flush: "sync" }
   );
@@ -100,18 +106,37 @@ export function useQueryState<F extends QueryFields>(fields: F): QueryValues<F> 
     // A navigation now would take the place of the page that is being opened. So the entry that is left is corrected
     // directly. After Back the browser has already moved to another one, which is not ours to change.
     const { history } = router.options;
-    if (history.location === from.fullPath) history.replace(target());
-  });
-  const stop = router.afterEach((to, _from, failure) => {
-    if (failure) leaving = false;
-    else if (leaving && to.path === path) {
-      // Two steps back can lead to this page again before another one took its place.
-      leaving = false;
-      read();
+    if (history.location === from.fullPath) {
+      history.replace(target());
+      corrected = true;
     }
   });
+  function stay() {
+    leaving = false;
+    if (!corrected) return;
+    corrected = false;
+    const address = target();
+    if (address === router.currentRoute.value.fullPath) router.options.history.replace(address);
+    else void write();
+  }
+  const stops = [
+    router.afterEach((to, _from, failure) => {
+      if (!failure) {
+        corrected = false;
+        if (!leaving || pageOf(to) !== page) return;
+        // Two steps back can lead to this page again before another one took its place.
+        leaving = false;
+        read();
+      }
+      // One that was cancelled made way for another, which says itself how it ends.
+      else if (!isNavigationFailure(failure, NavigationFailureType.cancelled)) stay();
+    }),
+    router.onError(() => {
+      if (leaving && isOpen()) stay();
+    }),
+  ];
   onBeforeUnmount(() => {
-    stop();
+    stops.forEach(stop => stop());
     clearTimeout(timer);
   });
 

@@ -10,7 +10,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
   import { Checkbox } from "@/components/ui/checkbox";
-  import { packedPageCapacity, printLabelInBrowser } from "~/lib/label-printing";
+  import { labelLayout, packedPageCapacity, printLabelInBrowser } from "~/lib/label-printing";
   import { readAutoLength } from "~/components/LabelTemplate/auto-length";
   import { downloadBlob } from "~/lib/share";
 
@@ -132,7 +132,15 @@
     };
     const { signal } = lifetime;
     isRendering.value = true;
+    const layout = labelLayout(details.value);
+    let changed = false;
     async function render() {
+      // Someone can have changed the sheet meanwhile, and the server counts the position on the sheet as it is now.
+      await refreshDetails();
+      signal.throwIfAborted();
+      if (detailsError.value) throw new Error("Could not check the template");
+      changed = labelLayout(details.value) !== layout;
+      if (changed) throw new Error("The template has changed");
       const api = await app.runWithContext(() => useUserApi(collection));
       signal.throwIfAborted();
       const blob = await api.labelTemplates.renderAssets(id, body, signal);
@@ -149,7 +157,10 @@
         toast.error(t("components.label_template.toast.render_failed"));
       }
     } catch {
-      if (!signal.aborted) toast.error(t("components.label_template.toast.render_failed"));
+      if (!signal.aborted)
+        toast.error(
+          t(changed ? "pages.label_templates.batch.template_changed" : "components.label_template.toast.render_failed")
+        );
     } finally {
       if (!signal.aborted) isRendering.value = false;
     }

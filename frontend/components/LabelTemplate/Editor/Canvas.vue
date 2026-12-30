@@ -146,7 +146,7 @@
       if (fabricCanvas !== canvas) return;
       prepareLoadedObjects();
       canvas.discardActiveObject();
-      canvas.renderAll();
+      recoverOffCanvasObjects();
       historyIndex.value = index;
       emit("update:canvasData", data);
       emit("selectionChanged", null);
@@ -949,8 +949,8 @@
   // let the parent refresh its layer list.
   function onInitialLoad() {
     if (fabricCanvas) {
-      const json = fabricCanvas.toObject(["data"]) as Record<string, unknown>;
-      history.value = [JSON.stringify(json)];
+      // The design as it is stored, not as it is shown: taking back every edit leads to it.
+      history.value = [JSON.stringify(props.canvasData ?? {})];
       historyIndex.value = 0;
     }
     nextTick(() => {

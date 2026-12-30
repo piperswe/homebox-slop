@@ -33,13 +33,15 @@
   } from "~/components/LabelTemplate/Editor/LabelSettings.vue";
   import {
     DEFAULT_LABEL_BORDER,
+    LABEL_BORDER_KEY,
     readLabelBorder,
     withLabelBorder,
+    withStored,
     type LabelBorder,
   } from "~/components/LabelTemplate/Editor/label-border";
   import { validLabelTemplate, validSheetGeometry } from "~/lib/label-template-validation";
   import { changePreset, presetOfSize } from "~/lib/label-preset";
-  import { readAutoLength, withAutoLength } from "~/components/LabelTemplate/auto-length";
+  import { AUTO_LENGTH_KEY, readAutoLength, withAutoLength } from "~/components/LabelTemplate/auto-length";
   import type { EntitySummary, LabelmakerSheetLayout, LabelTemplateOut } from "~/lib/api/types/data-contracts";
 
   definePageMeta({
@@ -186,12 +188,18 @@
     }
   );
 
-  watch(border, () => {
-    localCanvasData.value = withLabelBorder(localCanvasData.value, border);
-  });
+  /** The design with the settings of the label that live beside it. What was not changed stays as it is stored. */
+  function withLabelSettings(design: Record<string, unknown>) {
+    const stored = savedTemplate.value?.canvasData;
+    const sameBorder = stableStringify(readLabelBorder(stored)) === stableStringify(border);
+    const data = sameBorder ? withStored(design, stored, LABEL_BORDER_KEY) : withLabelBorder(design, border);
+    return readAutoLength(stored) === autoLength.value
+      ? withStored(data, stored, AUTO_LENGTH_KEY)
+      : withAutoLength(data, autoLength.value);
+  }
 
-  watch(autoLength, () => {
-    localCanvasData.value = withAutoLength(localCanvasData.value, autoLength.value);
+  watch([border, autoLength], () => {
+    localCanvasData.value = withLabelSettings(localCanvasData.value);
   });
 
   // The API returns JSON objects with sorted keys while the editor builds them
@@ -308,7 +316,7 @@
   function handleCanvasUpdate(data: Record<string, unknown>) {
     if (savedTemplate.value?.id !== templateId.value) return;
     // Fabric serialises only its own objects; keep the label-level settings with them.
-    localCanvasData.value = withAutoLength(withLabelBorder(data, border), autoLength.value);
+    localCanvasData.value = withLabelSettings(data);
     nextTick(() => refreshLayers());
   }
 

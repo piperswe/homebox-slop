@@ -3,6 +3,7 @@ import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { fmtMoney, fmtPlainMoney } from "./use-formatters";
 import { loadCurrencyDecimals } from "./utils";
 import type { MoneyAmount } from "~~/lib/money";
+import { dayChanged } from "~~/lib/overview/dates";
 import { midnightTimer } from "~~/lib/overview/midnight";
 
 /** The owned items behind the insurance and warranty overviews. */
@@ -48,6 +49,7 @@ export function useCoverage(includeGarage = false) {
       );
     }
     refreshToday();
+    const asked = new Date();
     const [report, structured] = await Promise.allSettled([
       api.coverage.get(group, signal),
       includeGarage ? api.coverage.warranties(group, signal) : undefined,
@@ -70,11 +72,17 @@ export function useCoverage(includeGarage = false) {
       locations.value = reportData.locations ?? [];
       garage.value = garageData;
     }
+    if (garageData) {
+      collectionDay.schedule(garageData.timeZone);
+      // The day ended there while the two were on their way, so what they say of it is out of date.
+      if (dayChanged(garageData.timeZone, asked, new Date())) return load();
+    }
     return failed.value || garageFailed.value ? "failed" : "ok";
   }
 
   function cancelReload() {
     clearTimeout(pendingReload);
+    clearTimeout(retry);
     active?.abort();
   }
 
@@ -102,11 +110,17 @@ export function useCoverage(includeGarage = false) {
   );
   // The server judges the Garage warranties by the day in the time zone of the collection, which can begin at another
   // time than the one here.
-  const collectionDay = midnightTimer(() => {
-    if (mounted && !readOnly.value) reload();
+  const collectionDay = midnightTimer(() => void newDay());
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  async function newDay() {
+    clearTimeout(retry);
+    if (!mounted || readOnly.value) return;
+    if ((await load()) === "failed" && mounted) retry = setTimeout(() => void newDay(), 60_000);
+  }
+  onUnmounted(() => {
+    collectionDay.dispose();
+    clearTimeout(retry);
   });
-  watch(garage, report => report && collectionDay.schedule(report.timeZone));
-  onUnmounted(collectionDay.dispose);
   watch(
     readOnly,
     offline => {

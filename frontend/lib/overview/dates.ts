@@ -1,3 +1,4 @@
+import { calendarTime } from "../datelib/formatDate";
 import { parseDateOnly, toDateOnlyString } from "../datelib/dateOnly";
 
 /**
@@ -20,16 +21,19 @@ export function daysBetween(from: string, to: string): number | null {
   return Math.round((utc(b) - utc(a)) / 86_400_000);
 }
 
+/** The day of an instant in a time zone, or in that of the browser where the zone is unknown. */
+const dayIn = (timeZone: string, instant: Date) => calendarTime(instant, timeZone).day.getTime();
+
+/** Whether a day has ended in a time zone between two instants. */
+export const dayChanged = (timeZone: string, from: Date, to: Date) => dayIn(timeZone, from) !== dayIn(timeZone, to);
+
 /** Milliseconds from now to the next day in a time zone, whose days can also have 23 or 25 hours. */
 export function msUntilTomorrowIn(timeZone: string, now: Date): number {
-  const format = new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" });
-  const day = (later: number) => format.format(now.getTime() + later);
-  const today = day(0);
   let [same, next] = [0, 26 * 3_600_000];
   while (next - same > 1) {
     const middle = Math.floor((same + next) / 2);
-    if (day(middle) === today) same = middle;
-    else next = middle;
+    if (dayChanged(timeZone, now, new Date(now.getTime() + middle))) next = middle;
+    else same = middle;
   }
   return next;
 }

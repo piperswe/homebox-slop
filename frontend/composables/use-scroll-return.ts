@@ -1,3 +1,4 @@
+import { pageOf } from "~~/lib/same-page";
 import { newUUID } from "~~/lib/uuid";
 
 /** Where each entry of the history was left, by the name that its state got. */
@@ -25,16 +26,19 @@ const SETTLE = 1000;
 export function useScrollReturn(ready: () => unknown) {
   const router = useRouter();
   const { hooks } = useNuxtApp();
-  const { path } = router.currentRoute.value;
+  const page = pageOf(router.currentRoute.value);
   const moves = ["wheel", "touchmove", "pointerdown", "keydown"];
   let entry = "";
+  /** Not there yet, so where the page is now says nothing about where it was left. */
+  let pending = false;
   let end = () => {};
 
   function arrive() {
     end();
     entry = entryName();
     const top = left.get(entry);
-    if (!top) return;
+    if (top === undefined) return;
+    pending = true;
     let until = 0;
     let frame = 0;
     const follow = () => {
@@ -52,6 +56,7 @@ export function useScrollReturn(ready: () => unknown) {
     const stopWatch = watch(() => !!ready(), start, { flush: "post" });
     end = () => {
       end = () => {};
+      pending = false;
       cancelAnimationFrame(frame);
       stopHook();
       stopWatch();
@@ -64,12 +69,14 @@ export function useScrollReturn(ready: () => unknown) {
   arrive();
 
   // After Back the browser has moved to another entry already, so its state is not asked again.
-  const leave = () => void left.set(entry, window.scrollY);
+  const leave = () => {
+    if (!pending) left.set(entry, window.scrollY);
+  };
   onBeforeRouteLeave(leave);
   onBeforeRouteUpdate(leave);
   const stop = router.afterEach((to, _from, failure) => {
     if (failure) return;
-    if (to.path !== path) end();
+    if (pageOf(to) !== page) end();
     // Another entry of this same page: from a link to it, or by two steps back before the page between them opened.
     else if (entryName() !== entry) arrive();
   });

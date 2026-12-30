@@ -23,6 +23,7 @@
   import {
     createLabelPreview,
     labelCopyCount,
+    labelLayout,
     labelSheetInfo,
     labelSkipCount,
     latestLabelRequest,
@@ -210,7 +211,12 @@
   // ---------------------------------------------------------------------------
   // Template, sheet options, destination
   // ---------------------------------------------------------------------------
-  const { templates, pending: templatesPending } = useLabelTemplates();
+  const {
+    templates,
+    pending: templatesPending,
+    error: templatesError,
+    refresh: refreshTemplates,
+  } = useLabelTemplates();
   const {
     presets,
     find: findPreset,
@@ -437,18 +443,30 @@
   async function go() {
     if (!canGo.value) return;
     isWorking.value = true;
+    const id = selectedTemplateId.value;
+    const layout = labelLayout(selectedTemplate.value);
+    let changed = false;
+    // Someone can have changed the sheet meanwhile, and the server counts the position on the sheet as it is now.
+    async function checkTemplate() {
+      await refreshTemplates();
+      closing.signal.throwIfAborted();
+      if (templatesError.value) throw new Error("Could not check the template");
+      changed = labelLayout(templates.value?.find(template => template.id === id)) !== layout;
+      if (changed) throw new Error("The template has changed");
+    }
     try {
       const pdf = isSheet.value || totalLabels.value > 1;
       if (destination.value === DOWNLOAD) {
+        await checkTemplate();
         const blob = await renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value);
         if (closing.signal.aborted) return;
         triggerDownload(blob, `labels-batch-${Date.now()}.${pdf ? "pdf" : "png"}`);
         toast.success(t("components.label_template.toast.downloaded"));
       } else if (destination.value === BROWSER) {
-        const opened = await printLabelInBrowser(
-          () => renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value),
-          closing.signal
-        );
+        const opened = await printLabelInBrowser(async () => {
+          await checkTemplate();
+          return renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value);
+        }, closing.signal);
         if (closing.signal.aborted) return;
         if (!opened) {
           toast.error(t("components.label_template.toast.print_failed"));
@@ -456,6 +474,7 @@
         }
         toast.success(t("components.label_template.toast.printed"));
       } else if (destination.value === SERVER) {
+        await checkTemplate();
         const withQty = selectedIds.value.map(id => ({ id, quantity: getQuantity(id) }));
         const result =
           kind.value === "locations"
@@ -473,9 +492,11 @@
       if (closing.signal.aborted) return;
       toast.error(
         t(
-          destination.value === SERVER
-            ? "components.label_template.toast.print_failed"
-            : "components.label_template.toast.render_failed"
+          changed
+            ? "pages.label_templates.batch.template_changed"
+            : destination.value === SERVER
+              ? "components.label_template.toast.print_failed"
+              : "components.label_template.toast.render_failed"
         )
       );
     } finally {
@@ -625,7 +646,9 @@
               {{ $t("components.label_template.print_dialog.manage_templates") }}
             </NuxtLink>
           </div>
-          <div v-if="templatesPending" class="text-sm text-muted-foreground">{{ $t("global.loading") }}</div>
+          <div v-if="templatesPending && !templates" class="text-sm text-muted-foreground">
+            {{ $t("global.loading") }}
+          </div>
           <div v-else-if="!templates || templates.length === 0" class="text-sm text-muted-foreground">
             {{ $t("pages.label_templates.batch.no_templates") }}
             <NuxtLink to="/label-templates" class="text-primary underline">

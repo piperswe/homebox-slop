@@ -40,6 +40,19 @@ export function readLabelBorder(canvasData: Record<string, unknown> | null | und
   };
 }
 
+/**
+ * Returns canvas data with a setting of the label exactly as it is stored. For a setting that was not changed: also one
+ * that is off can have values, and opening or editing a design must not lose them.
+ */
+export function withStored(
+  canvasData: Record<string, unknown>,
+  stored: Record<string, unknown> | null | undefined,
+  key: string
+): Record<string, unknown> {
+  const { [key]: _previous, ...rest } = canvasData;
+  return stored && key in stored ? { ...rest, [key]: stored[key] } : rest;
+}
+
 /** Returns canvas data carrying the border when it is enabled, and without the key otherwise. */
 export function withLabelBorder(canvasData: Record<string, unknown>, border: LabelBorder): Record<string, unknown> {
   const { [LABEL_BORDER_KEY]: _previous, ...rest } = canvasData;

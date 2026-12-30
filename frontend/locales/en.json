@@ -4259,7 +4259,7 @@
       "cost_hints": {
         "counted": "An older amount. It counts as spent once the entry is completed, until you enter an actual cost.",
         "uncounted": "An older amount that may be an estimate, so totals leave it out. Enter it as the actual cost to count it.",
-          "judged": "An older amount. Once changed, it counts as spent if the completed date is not in the future and no actual cost was ever entered.",
+          "judged": "An older amount. Not every changed amount counts as spent. Enter it as the actual cost to be sure that it does.",
         "replaced": "An older amount. Totals use the actual cost instead."
       },
       "later_cost": "Cost, not counted yet"
@@ -4454,6 +4454,7 @@
         "drag_hint": "Drag selected rows to set the print order",
         "item_count": "{count, plural, =1 {1 item} other {{count} items}}",
         "preview_hint": "Select items and a template to preview the first label or sheet.",
+        "template_changed": "The sheet of this template has changed. Check the position of the first label, then try again.",
         "sheet_preview": "First sheet · {per} per sheet · {sheets, plural, =1 {1 sheet} other {{sheets} sheets}}",
         "download_pdf": "Download PDF",
         "download_png": "Download PNG",
