@@ -75,6 +75,13 @@ func TestIdentify_InputsIncludeThumbnailsPrimaryFirst(t *testing.T) {
 	require.Equal(t, id, in.ImageIDs[0])
 	require.Equal(t, id[:], in.Images[0])
 	require.Contains(t, in.Extra, id.String())
+	// A photo beyond those sent still reopens the stage when it is added.
+	require.Len(t, in.PhotoIDs, 8)
+	more := enrich.Inputs{}
+	rows = append(rows, &ent.Attachment{ID: uuid.Max, Type: attachment.TypePhoto})
+	require.NoError(t, addPhotos(&more, rows, func(row *ent.Attachment) ([]byte, error) { return row.ID[:], nil }))
+	require.Equal(t, in.Images, more.Images)
+	require.NotEqual(t, enrich.Fingerprint(enrich.StageIdentify, in, nil, ""), enrich.Fingerprint(enrich.StageIdentify, more, nil, ""))
 }
 
 type fakeSource struct{ calls int }

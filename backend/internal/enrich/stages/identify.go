@@ -71,6 +71,7 @@ func addPhotos(in *enrich.Inputs, rows []*ent.Attachment, read func(*ent.Attachm
 		in.Images = append(in.Images, data)
 		in.ImageIDs = append(in.ImageIDs, row.ID)
 	}
+	in.PhotoIDs = ids
 	if len(ids) > 0 {
 		in.Extra += "\nPhoto IDs in display order: " + string(encode(ids))
 	}

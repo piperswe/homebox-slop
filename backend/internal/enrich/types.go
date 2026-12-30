@@ -93,9 +93,12 @@ type Limits struct {
 // Inputs captures the evaluated snapshot. Extra contains generated or cached
 // material that does not reopen a stage. ImageIDs parallel Images for auditing.
 type Inputs struct {
-	Text, Extra     string
-	Images          [][]byte
-	ImageIDs        []uuid.UUID
+	Text, Extra string
+	Images      [][]byte
+	ImageIDs    []uuid.UUID
+	// PhotoIDs lists every photo on the item, including those not sent as
+	// Images, so adding or removing any one reopens the stage.
+	PhotoIDs        []uuid.UUID
 	Values          map[string]json.RawMessage
 	Revision        time.Time
 	ReceiptRevision int64

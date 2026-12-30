@@ -28,11 +28,12 @@ func Fingerprint(stage Stage, in Inputs, id *Identity, conventions string) strin
 		Text        string
 		Images      [][]byte
 		ImageIDs    []uuid.UUID
+		PhotoIDs    []uuid.UUID
 		Values      map[string]json.RawMessage
 		Identity    *Identity
 		Conventions string
 		Receipts    int64
-	}{stage, in.Text, in.Images, in.ImageIDs, values, id, conventions, receipts})
+	}{stage, in.Text, in.Images, in.ImageIDs, in.PhotoIDs, values, id, conventions, receipts})
 	if err != nil {
 		return ""
 	}
