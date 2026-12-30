@@ -20,6 +20,7 @@
     <OfflineBanner />
     <EntityCreateModal />
     <MaintenanceEditModal />
+    <EnrichStartDialog />
     <WipeInventoryDialog />
     <TagCreateModal />
     <LabelTemplatePrintDialog />
@@ -263,6 +264,7 @@
 </template>
 
 <script lang="ts" setup>
+  import EnrichStartDialog from "~/components/Enrich/StartDialog.vue";
   import { useI18n } from "vue-i18n";
   import { useMediaQuery } from "@vueuse/core";
   import { useTagStore } from "~/stores/tags";

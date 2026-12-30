@@ -3,7 +3,9 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "@/components/ui/button";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
-  import { getSelectedItems, needsArchiveChange } from "~/lib/item-selection";
+  import { useDialog, DialogID } from "~/components/ui/dialog-provider/utils";
+  import MdiAutoFix from "~icons/mdi/auto-fix";
+  import { allMatchingItems, getSelectedItems, needsArchiveChange } from "~/lib/item-selection";
   import MdiArchive from "~icons/mdi/archive";
   import MdiArchiveArrowUp from "~icons/mdi/archive-arrow-up";
   import MdiClose from "~icons/mdi/close";
@@ -29,6 +31,13 @@
   const { t } = useI18n();
   const { busy, setArchived, deleteItems, changeLocation, changeTags } = useItemBulkActions();
 
+  const { openDialog } = useDialog();
+  function enrich() {
+    const itemIds = selected.value.map(item => item.id);
+    openDialog(DialogID.Enrich, {
+      params: { itemIds, explicit: allMatchingItems(props.table)?.length !== itemIds.length },
+    });
+  }
   const selected = computed(() => getSelectedItems(props.table));
   const canArchive = computed(() => needsArchiveChange(selected.value, true).length > 0);
   const canRestore = computed(() => needsArchiveChange(selected.value, false).length > 0);
@@ -96,7 +105,10 @@
             <MdiClose class="size-5" />
           </Button>
         </div>
-        <div class="mt-1 flex gap-1">
+        <div class="mt-1 flex flex-wrap gap-1">
+          <Button v-write-guard variant="outline" :class="actionClass" :disabled="blocked" @click="enrich">
+            <MdiAutoFix class="size-4" />{{ t("enrich.action") }}
+          </Button>
           <Button
             v-write-guard
             variant="outline"

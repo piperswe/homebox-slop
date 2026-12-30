@@ -1,0 +1,238 @@
+<script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import { Button } from "~/components/ui/button";
+  import { Badge } from "~/components/ui/badge";
+  import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
+  import type { EnrichRun, EnrichUndoReport, ItemStatus } from "~/lib/api/types/data-contracts";
+  import { read, problem, cost } from "./shared";
+  import QuestionCard from "./QuestionCard.vue";
+  import TranscriptViewer from "./TranscriptViewer.vue";
+  const props = defineProps<{ itemId: string }>();
+  const emit = defineEmits<{ changed: [] }>();
+  const { t } = useI18n();
+  const { openDialog } = useDialog();
+  const route = useRoute();
+  const confirm = useConfirm();
+  const api = useUserApi(null);
+  const { tenant, session, readOnly } = useGarageContext();
+  const selected = computed(() => (typeof route.query.run === "string" ? route.query.run : ""));
+  const status = shallowRef<ItemStatus>();
+  const run = computed(() => status.value?.run);
+  const preview = computed(() =>
+    run.value?.Stages?.some(row => (row.Decision as { simulated?: boolean } | null)?.simulated)
+  );
+  const attempts = computed(() => status.value?.attempts ?? []);
+  const questions = computed(() =>
+    (status.value?.questions ?? []).filter(q => !selected.value || q.RunID === selected.value)
+  );
+  const attemptId = computed(() => attempts.value.find(a => a.ID === route.query.attempt)?.ID);
+  const runs = shallowRef<EnrichRun[]>([]);
+  const more = ref(false),
+    busy = ref(false),
+    error = ref("");
+  const report = shallowRef<EnrichUndoReport>();
+  const root = ref<HTMLElement>();
+  let request: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function stop() {
+    request?.abort();
+    clearTimeout(timer);
+  }
+  onBeforeUnmount(stop);
+  async function load(focus = false) {
+    stop();
+    const id = tenant.value;
+    if (!id) return;
+    request = new AbortController();
+    const { signal } = request;
+    error.value = "";
+    try {
+      const data = read(await api.enrich.itemStatus(id, props.itemId, {}, signal));
+      if (selected.value) {
+        const chosen = read(await api.enrich.run(id, selected.value, {}, signal));
+        if (chosen.EntityID !== props.itemId) throw Error("invalid");
+        data.run = chosen;
+        data.attempts = [];
+        for (let page = 1; ; page++) {
+          const result = read(await api.enrich.attempts(id, chosen.ID, { page, pageSize: 50 }, signal));
+          data.attempts.push(...(result.items ?? []));
+          if (!result.items?.length || data.attempts.length >= result.total) break;
+        }
+      }
+      if (signal.aborted) return;
+      status.value = data;
+      if (focus) {
+        await nextTick();
+        root.value?.focus();
+      }
+      if (!signal.aborted && data.run && ["running", "queued"].includes(data.run.State))
+        timer = setTimeout(() => load(), 5000);
+    } catch (e) {
+      if (!signal.aborted) error.value = problem(e);
+    }
+  }
+  watch(
+    [tenant, session, selected, () => props.itemId],
+    () => {
+      status.value = undefined;
+      report.value = undefined;
+      runs.value = [];
+      more.value = false;
+      void load(!!selected.value);
+    },
+    { immediate: true }
+  );
+  onPageRefresh(() => load());
+  async function earlier() {
+    const id = tenant.value,
+      signal = request?.signal;
+    if (!id || busy.value) return;
+    busy.value = true;
+    try {
+      const result = read(
+        await api.enrich.itemRuns(
+          id,
+          props.itemId,
+          { page: 1 + Math.floor(runs.value.length / 10), pageSize: 10 },
+          signal
+        )
+      );
+      if (signal?.aborted) return;
+      runs.value = [...runs.value, ...result.items];
+      more.value = runs.value.length < result.total;
+    } catch (e) {
+      if (!signal?.aborted) error.value = problem(e);
+    } finally {
+      busy.value = false;
+    }
+  }
+  function attemptFor(stage: string) {
+    return attempts.value.filter(a => a.Stage === stage);
+  }
+  function reason(code: string) {
+    if (code === "stage_off") return t("enrich.stage_off");
+    return code;
+  }
+  async function changed() {
+    emit("changed");
+    await load();
+  }
+  async function undo() {
+    const row = run.value,
+      id = tenant.value;
+    if (!row || !id || busy.value) return;
+    if (
+      (await confirm.open({ title: t("enrich.undo"), message: t("enrich.undo_body"), tone: "destructive" }))
+        .isCanceled ||
+      row !== run.value ||
+      id !== tenant.value
+    )
+      return;
+    busy.value = true;
+    try {
+      const result = read(await api.enrich.undo(id, row.ID));
+      if (run.value?.ID === row.ID && id === tenant.value) {
+        report.value = result;
+        await changed();
+      }
+    } catch (e) {
+      error.value = problem(e);
+    } finally {
+      busy.value = false;
+    }
+  }
+</script>
+<template>
+  <section
+    id="enrichment"
+    ref="root"
+    tabindex="-1"
+    data-testid="enrichment-panel"
+    class="mt-4 min-w-0 space-y-4 rounded-lg border bg-card p-4 [overflow-wrap:anywhere] sm:p-5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-lg font-semibold">{{ t("enrich.title") }}</h2>
+        <Badge v-if="preview" variant="outline">{{ t("enrich.dry") }}</Badge>
+        <p v-if="run" class="text-sm text-muted-foreground">
+          {{ t("enrich.last", { date: fmtDate(run.StartedAt || run.CreatedAt, "human", "datetime") }) }} ·
+          {{ t("enrich.cost", { amount: cost(run) }) }}
+          <span v-if="run.UnknownCosts">{{ t("enrich.unknown", { count: run.UnknownCosts }) }}</span>
+        </p>
+      </div>
+      <Button
+        v-if="run"
+        :disabled="readOnly"
+        variant="outline"
+        @click="openDialog(DialogID.Enrich, { params: { itemIds: [itemId], explicit: true } })"
+        >{{ t("enrich.again") }}</Button
+      >
+    </div>
+    <p v-if="error" role="alert">
+      {{ t(error) }} <Button variant="outline" @click="load()">{{ t("global.retry") }}</Button>
+    </p>
+    <p v-else-if="!status" role="status">{{ t("global.loading") }}</p>
+    <p v-else-if="!run">{{ t("enrich.empty") }}</p>
+    <template v-if="run">
+      <div class="divide-y">
+        <details v-for="row in run.Stages" :key="row.Stage" data-testid="enrichment-stage" class="py-2">
+          <summary class="cursor-pointer">
+            <span
+              class="inline-grid w-[92%] grid-cols-[1fr_auto] items-baseline gap-1 align-top sm:grid-cols-[9rem_10rem_1fr]"
+            >
+              <span class="font-medium">{{ t("enrich.stage." + row.Stage) }}</span>
+              <Badge class="w-fit" :variant="row.State === 'waiting' ? 'default' : 'secondary'">{{
+                t(preview && row.State === "waiting" ? "enrich.preview_waiting" : "enrich.state." + row.State)
+              }}</Badge>
+              <span class="col-span-full text-sm text-muted-foreground sm:col-auto">{{ reason(row.Reason) }}</span>
+            </span>
+          </summary>
+          <p v-if="!attemptFor(row.Stage).length" class="p-2 text-sm">{{ t("enrich.no_attempts") }}</p>
+          <div
+            v-for="(attempt, i) in attemptFor(row.Stage)"
+            :key="attempt.ID"
+            class="flex flex-wrap gap-2 px-4 py-2 text-sm"
+          >
+            {{ t("enrich.attempt", { number: i + 1 }) }} · {{ fmtDate(attempt.StartedAt, "human", "datetime") }}
+            {{ attempt.Profile }} {{ attempt.Error || attempt.Reason }}
+            <NuxtLink class="underline" :to="{ query: { run: run.ID, attempt: attempt.ID }, hash: '#transcript' }">{{
+              t("enrich.transcript")
+            }}</NuxtLink>
+          </div>
+        </details>
+      </div>
+      <QuestionCard v-for="q in questions" :key="q.ID" :question="q" @answered="changed" />
+      <div class="flex flex-wrap items-center gap-3">
+        <NuxtLink class="underline" :to="'/enrichment/' + run.BatchID">{{ t("enrich.batch") }}</NuxtLink>
+        <NuxtLink class="underline" :to="{ query: { tab: 'history', historyRun: run.ID } }">{{
+          t("enrich.history")
+        }}</NuxtLink>
+        <Button v-if="!runs.length" variant="outline" :disabled="busy" @click="earlier">{{
+          t("enrich.earlier")
+        }}</Button>
+        <Button
+          v-if="!preview && ['waiting', 'done', 'failed', 'cancelled'].includes(run.State)"
+          variant="outline"
+          :disabled="busy || readOnly"
+          @click="undo"
+          >{{ t("enrich.undo") }}</Button
+        >
+      </div>
+      <div v-if="report" role="status">
+        <p>{{ t("enrich.restored", { count: report.restored?.length || 0 }) }} {{ report.restored?.join(", ") }}</p>
+        <p>{{ t("enrich.skipped", { count: report.skipped?.length || 0 }) }}</p>
+        <p v-for="skip in report.skipped" :key="skip.Field">{{ skip.Field }} · {{ skip.Reason }}</p>
+        <p>{{ t("enrich.removed", { count: report.removedAttachments }) }}</p>
+      </div>
+      <ul v-if="runs.length">
+        <li v-for="entry in runs" :key="entry.ID">
+          <NuxtLink class="underline" :to="{ query: { run: entry.ID }, hash: '#enrichment' }"
+            >{{ fmtDate(entry.CreatedAt, "human", "datetime") }} · {{ t("enrich.state." + entry.State) }}</NuxtLink
+          >
+        </li>
+      </ul>
+      <Button v-if="more" variant="outline" :disabled="busy" @click="earlier">{{ t("item_history.load_more") }}</Button>
+      <TranscriptViewer v-if="attemptId" :attempt-id="attemptId" />
+    </template>
+  </section>
+</template>

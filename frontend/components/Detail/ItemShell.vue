@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import EnrichItemPanel from "~/components/Enrich/ItemPanel.vue";
   import {
     itemPath,
     resolveItemLink,
@@ -1605,6 +1606,13 @@
               $t("global.edit")
             }}</NuxtLink>
           </Button>
+          <Button
+            v-if="!isEditing"
+            v-write-guard
+            variant="outline"
+            @click="openDialog(DialogID.Enrich, { params: { itemIds: [itemId], explicit: true } })"
+            >{{ $t("enrich.action") }}</Button
+          >
           <LabelTemplatePrintButton :id="item.id" type="item" :name="item.name" />
           <Button as-child variant="outline" class="w-9 md:w-auto">
             <NuxtLink :to="{ path: '/box-finder', query: { item: item.id } }" :aria-label="$t('box_finder.action')">
@@ -1944,6 +1952,7 @@
             </BaseCard>
           </div>
         </div>
+        <EnrichItemPanel v-if="!snapshot" :key="itemId" :item-id="itemId" @changed="reloadItemDetail" />
       </TabsContent>
 
       <TabsContent v-if="!hasNested" :value="filesTab" class="space-y-4">

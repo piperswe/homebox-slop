@@ -37,6 +37,7 @@ export enum DialogID {
   ItemDocument = "item-document",
   ItemVideo = "item-video",
   ItemVideoUpload = "item-video-upload",
+  Enrich = "enrich",
   ItemSetup = "item-setup",
   ItemTableSettings = "item-table-settings",
   PrintLabelTemplate = "print-label-template",
@@ -70,6 +71,7 @@ export type ProductEditRequest = {
  * - Keys not present       => no params allowed
  */
 export type DialogParamsMap = {
+  [DialogID.Enrich]: { itemIds: string[]; explicit: boolean };
   [DialogID.WipeInventory]: { name: string };
   [DialogID.ItemImage]: (
     | {

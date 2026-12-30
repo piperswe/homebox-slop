@@ -183,6 +183,7 @@
     const fetchAllMatching = external?.fetchAllMatching;
     if (!fetchAllMatching) {
       table.toggleAllRowsSelected(true);
+      allMatching.value = props.data.map(({ id, archived, entityType }) => ({ id, archived, entityType }));
       return;
     }
 
