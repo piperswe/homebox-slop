@@ -1,0 +1,42 @@
+backend/internal/enrich/acceptance_audit_test.go
+  s_e2d9685f003a36::t_ca3d979749df02 2-65,67-137,139-189,193,195
+  s_e2d9685f003a36::t_bc20ef0f386534 1,66,138,190-192,194
+backend/internal/enrich/runner_test.go
+  s_e2d9685f003a36::t_ca3d979749df02 83,85
+  s_e2d9685f003a36::t_c64896ca071ee6 84
+backend/internal/enrich/writer_profile.go
+  s_e2d9685f003a36::t_30bef974297c03 27-34,41,45-46,205,212,214
+  s_e2d9685f003a36::t_deb8147b87d3fd 51,201-204,206-211,213,215,218
+backend/internal/core/services/service_enrich.go
+  s_e2d9685f003a36::t_69cd60504556f1 63-69,74,160-163,165-170
+backend/internal/enrich/acceptance_files_test.go
+  s_e2d9685f003a36::t_7b73bd1713a9de 69-74
+backend/internal/enrich/acceptance_garage_test.go
+  s_e2d9685f003a36::t_64c7b3673fb1d9 15-16,30-32,34,36,39,49,58-62
+backend/internal/enrich/agent_wire_test.go
+  s_e2d9685f003a36::t_a1728a32f8ac88 84
+backend/internal/enrich/rules_cable_test.go
+  s_e2d9685f003a36::t_05d540f828b61c 24,35,63,96-108
+backend/internal/enrich/rules_garage_test.go
+  s_e2d9685f003a36::t_4a26c17ff4c5c4 6,9,26-98
+backend/internal/enrich/runner_wire_test.go
+  s_e2d9685f003a36::t_5ee4f950b678b8 103,108,112
+backend/internal/enrich/service_test.go
+  s_e2d9685f003a36::t_97c352d0db05d0 74-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "91126809e89cffc595b2355cc63292b6aa7a3396",
+  "prompts": {},
+  "sessions": {
+    "s_e2d9685f003a36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8be-7327-7753-9d80-300c0880ccd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
