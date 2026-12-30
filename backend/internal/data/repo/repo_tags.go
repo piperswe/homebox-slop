@@ -174,7 +174,6 @@ func (r *TagRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID) (T
 func (r *TagRepository) GetAll(ctx context.Context, groupID uuid.UUID) ([]TagSummary, error) {
 	tags, err := mapTagsOut(r.db.Tag.Query().
 		Where(tag.HasGroupWith(group.ID(groupID))).
-		Order(ent.Asc(tag.FieldName)).
 		WithGroup().
 		WithParent().
 		All(ctx),
@@ -182,6 +181,7 @@ func (r *TagRepository) GetAll(ctx context.Context, groupID uuid.UUID) ([]TagSum
 	if err != nil {
 		return nil, err
 	}
+	sortByName(tags, func(t TagSummary) (string, uuid.UUID) { return t.Name, t.ID })
 
 	if err := r.countItems(ctx, groupID, tags); err != nil {
 		return nil, err

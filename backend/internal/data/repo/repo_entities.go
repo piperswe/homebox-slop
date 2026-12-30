@@ -1,7 +1,6 @@
 package repo
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -14,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -85,7 +85,7 @@ type (
 		Search                 string       `json:"search"`
 		ImageQuery             []byte       `json:"-"`
 		Insured                *bool        `json:"insured"`    // nil=all
-		NameBefore             string       `json:"nameBefore"` // only names sorting before this, ignoring case
+		NameBefore             string       `json:"nameBefore"` // only names that orderByName puts before this
 		SortBy                 string       `json:"sortBy"`
 		OrderBy                string       `json:"orderBy"`
 		OrderDirection         string       `json:"orderDirection"`
@@ -698,10 +698,8 @@ func (r *EntityRepository) getOneTx(ctx context.Context, tx *ent.Tx, where ...pr
 		WithGroup().
 		WithChildren(func(eq *ent.EntityQuery) {
 			eq.WithEntityType()
-			// Match the case-insensitive name order of the locations tree.
-			eq.Order(func(s *sql.Selector) {
-				s.OrderBy(sql.Lower(s.C(entity.FieldName)), s.C(entity.FieldID))
-			})
+			// Match the name order of the locations tree.
+			eq.Order(orderByName(false))
 		}).
 		WithAttachments(func(aq *ent.AttachmentQuery) {
 			aq.WithThumbnail().WithCustomCategory()
@@ -964,7 +962,7 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 		// Ordering is written the same way ent writes its own order terms, see
 		// (*sql.OrderFieldTerm).ToFunc.
 		s.OrderExprFunc(func(b *sql.Builder) {
-			b.Ident(sql.Lower(location.C(entity.FieldName)))
+			writeNaturalKey(b, nameColumn(location.C(entity.FieldName)))
 			if desc {
 				b.WriteString(" DESC")
 			}
@@ -973,10 +971,7 @@ func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 			b.WriteString(" NULLS LAST")
 		})
 		// Tie-break so entities sharing a location paginate consistently.
-		s.OrderExprFunc(func(b *sql.Builder) {
-			b.Ident(sql.Lower(s.C(entity.FieldName)))
-		})
-		s.OrderBy(sql.Asc(s.C(entity.FieldID)))
+		orderNaturally(s, false)
 	}
 }
 
@@ -992,7 +987,7 @@ func orderByRankedIDs(ids []uuid.UUID) func(*sql.Selector) {
 			}
 			b.WriteString(" ELSE ").WriteString(strconv.Itoa(len(ids))).WriteString(" END ASC")
 		}))
-		s.OrderBy(sql.Asc(sql.Lower(s.C(entity.FieldName))), sql.Asc(s.C(entity.FieldID)))
+		orderNaturally(s, false)
 	}
 }
 
@@ -1012,26 +1007,70 @@ func (r *EntityRepository) resolveSearchPredicate(ctx context.Context, gid uuid.
 	return pred, nil, err
 }
 
-// orderByName orders by name, ignoring case.
-func orderByName(desc bool) entity.OrderOption {
-	return func(s *sql.Selector) {
-		s.OrderExprFunc(func(b *sql.Builder) {
-			b.WriteString("LOWER(").Ident(s.C(entity.FieldName)).WriteString(")")
-			if desc {
-				b.WriteString(" DESC")
-			}
-		})
+// writeNaturalKey writes the key that puts names in natural order, "Box 2" before
+// "Box 10", ignoring case. It is textutils.NaturalKey: a function registered with
+// the driver on SQLite. PostgreSQL takes the text apart into what comes before a
+// number, the zeros in front of it and its other digits, and joins the parts.
+func writeNaturalKey(b *sql.Builder, name func(*sql.Builder)) {
+	if b.Dialect() != dialect.Postgres {
+		b.WriteString("hb_natural(")
+		name(b)
+		b.WriteString(")")
+		return
 	}
+	b.WriteString("(SELECT string_agg(d[1] || CASE WHEN d[2] || d[3] = '' THEN '' ELSE lpad(length(d[3])::text, 3, '0') || d[3] END, '' ORDER BY i)" +
+		" FROM regexp_matches(LOWER(")
+	name(b)
+	b.WriteString("), '([^0-9]*)(0*)([0-9]*)', 'g') WITH ORDINALITY AS part(d, i))")
 }
 
-// nameBefore matches names that orderByName puts ahead of value. It compares
-// with the same collation the ordering uses, so the number of matches is the
-// position of the first name at or after value.
+// nameColumn writes a column for writeNaturalKey.
+func nameColumn(column string) func(*sql.Builder) {
+	return func(b *sql.Builder) { b.Ident(column) }
+}
+
+// orderNaturally orders by name in natural order. Names with the same key, such
+// as "Box 2" and "Box 02", go by their text and then by ID, so pages are stable.
+func orderNaturally(s *sql.Selector, desc bool) {
+	direction := func(b *sql.Builder) {
+		if desc {
+			b.WriteString(" DESC")
+		}
+	}
+	s.OrderExprFunc(func(b *sql.Builder) {
+		writeNaturalKey(b, nameColumn(s.C(entity.FieldName)))
+		direction(b)
+	})
+	s.OrderExprFunc(func(b *sql.Builder) {
+		b.WriteString("LOWER(").Ident(s.C(entity.FieldName)).WriteString(")")
+		direction(b)
+	})
+	s.OrderBy(sql.Asc(s.C(entity.FieldID)))
+}
+
+// orderByName orders by name, see orderNaturally.
+func orderByName(desc bool) entity.OrderOption {
+	return func(s *sql.Selector) { orderNaturally(s, desc) }
+}
+
+// nameBefore matches names that orderByName puts ahead of value, whatever their
+// ID. The value goes through the same expressions as the names, so the number of
+// matches is the position of the first name at or after value.
 func nameBefore(value string) predicate.Entity {
-	lower := strings.ToLower(value)
 	return func(s *sql.Selector) {
 		s.Where(sql.P(func(b *sql.Builder) {
-			b.WriteString("LOWER(").Ident(s.C(entity.FieldName)).WriteString(") < ").Arg(lower)
+			column := nameColumn(s.C(entity.FieldName))
+			argument := func(b *sql.Builder) { b.WriteString("CAST(").Arg(value).WriteString(" AS text)") }
+			pair := func(name func(*sql.Builder)) {
+				b.WriteString("(")
+				writeNaturalKey(b, name)
+				b.WriteString(", LOWER(")
+				name(b)
+				b.WriteString("))")
+			}
+			pair(column)
+			b.WriteString(" < ")
+			pair(argument)
 		}))
 	}
 }
@@ -1083,7 +1122,7 @@ func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.E
 		// Ignore case, so names group by letter; SQLite would otherwise put
 		// every capital before every lower-case letter.
 		desc := q.OrderDirection == "desc"
-		return qb.Order(orderByName(desc), ent.Asc(entity.FieldID)), entity.FieldName
+		return qb.Order(orderByName(desc)), entity.FieldName
 	}
 
 	desc := q.OrderDirection == "desc" || (q.OrderDirection == "" && defaultDesc)
@@ -3719,8 +3758,6 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 			e.group_entities = $1
 			AND et.is_location = true
 			{{ FILTER_CHILDREN }}
-		ORDER BY
-			e.name ASC
 `
 
 	if filter.FilterChildren {
@@ -3773,6 +3810,7 @@ func (r *EntityRepository) GetAllContainers(ctx context.Context, gid uuid.UUID, 
 		n := counts[list[i].ID]
 		list[i].ContainedItemCount = &n
 	}
+	sortByName(list, func(c EntityOutCount) (string, uuid.UUID) { return c.Name, c.ID })
 	span.SetAttributes(attribute.Int("containers.count", len(list)))
 	return list, nil
 }
@@ -3804,7 +3842,7 @@ func (r *EntityRepository) GetContainerByGroup(ctx context.Context, gid, id uuid
 		WithGroup().
 		WithParent().
 		WithChildren(func(eq *ent.EntityQuery) {
-			eq.Order(ent.Asc(entity.FieldName))
+			eq.Order(orderByName(false))
 		}).
 		WithEntityType().
 		Only(ctx))
@@ -4170,7 +4208,9 @@ func (r *EntityRepository) Tree(ctx context.Context, gid uuid.UUID, tq TreeQuery
 // a loop, which old data may contain: neither can be reached from a root.
 func buildTree(rows []*ent.Entity, places placement, counts map[uuid.UUID]int) []TreeItem {
 	nodes := make(map[uuid.UUID]*TreeItem, len(rows))
+	keys := make(map[uuid.UUID]nameKey, len(rows))
 	for _, e := range rows {
+		keys[e.ID] = newNameKey(e.Name, e.ID)
 		node := &TreeItem{ID: e.ID, Name: e.Name, Type: string(EntityPathTypeItem), Children: []*TreeItem{}}
 		if et := e.Edges.EntityType; et != nil {
 			node.Color, node.Icon = lo.EmptyableToPtr(et.Color), lo.EmptyableToPtr(et.Icon)
@@ -4243,8 +4283,7 @@ func buildTree(rows []*ent.Entity, places placement, counts map[uuid.UUID]int) [
 	byPlace := func(a, b *TreeItem) int {
 		return cmp.Or(
 			cmp.Compare(b.Type, a.Type), // locations before items
-			cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
-			bytes.Compare(a.ID[:], b.ID[:]),
+			keys[a.ID].compare(keys[b.ID]),
 		)
 	}
 	for _, node := range nodes {

@@ -76,7 +76,7 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Param		parentItemIds			query		[]string	false	"parent item IDs; matches direct children wherever they are stored"				collectionFormat(multi)
 //	@Param		entityTypeIds			query		[]string	false	"entity type IDs; when provided this filter takes precedence over isLocation"	collectionFormat(multi)
 //	@Param		insured					query		bool		false	"only insured (true) or only uninsured (false) entities; omit for both"
-//	@Param		nameBefore				query		string		false	"only entities whose lower-cased name sorts before this value"
+//	@Param		nameBefore				query		string		false	"only entities whose name sorts before this value, in natural order and ignoring case"
 //	@Param		onlyArchived			query		bool		false	"only archived entities"
 //	@Param		productBarcode			query		[]string	false	"exact product barcodes; matches entities holding any of them"	collectionFormat(multi)
 //	@Param		allPagesValue			query		bool		false	"Compute totalPrice and totalPriceKnown over all matching pages"
