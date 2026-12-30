@@ -165,7 +165,7 @@ func verifyFiles(tx *repo.EnrichWrite, removed map[uuid.UUID]bool, result *enric
 			}
 			if o.AttachmentID != nil {
 				a, ok := live[*o.AttachmentID]
-				if ok && a.Category == o.Category && a.Link == o.Link && (o.Link && a.Path == o.URL || !o.Link && a.SHA256 != "" && a.SHA256 == o.SHA256) {
+				if ok && attachmentIntact(a, o) {
 					continue
 				}
 			}
@@ -174,4 +174,18 @@ func verifyFiles(tx *repo.EnrichWrite, removed map[uuid.UUID]bool, result *enric
 		}
 	}
 	return nil
+}
+
+// attachmentIntact reports whether an attachment enrichment published is still
+// what it published: the same bytes or the same link. A category that differs
+// on an attachment edited since (its revision moved past the first) is a
+// person's recategorization, not a failed write.
+func attachmentIntact(a repo.EnrichAttachment, o spec.FileOutcome) bool {
+	if a.Link != o.Link {
+		return false
+	}
+	if o.Link && a.Path != o.URL || !o.Link && (a.SHA256 == "" || a.SHA256 != o.SHA256) {
+		return false
+	}
+	return a.Category == o.Category || a.Revision > 1
 }
