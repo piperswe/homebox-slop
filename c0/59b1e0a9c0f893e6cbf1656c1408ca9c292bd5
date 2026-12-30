@@ -1,0 +1,84 @@
+backend/internal/data/repo/repos_all.go
+  s_a20f59525a614f::t_e630a013cfa9ec 32,68
+docs/public/api/openapi-3.0.json
+  s_a20f59525a614f::t_e630a013cfa9ec 15631-15772,25324-25399,40295-40314
+backend/app/api/static/docs/openapi-3.json
+  s_a20f59525a614f::t_e630a013cfa9ec 15631-15772,25324-25399,40295-40314
+backend/app/api/static/docs/openapi-3.yaml
+  s_a20f59525a614f::t_e630a013cfa9ec 9422-9504,15883-15933,26302-26314
+docs/public/api/swagger-2.0.yaml
+  s_a20f59525a614f::t_e630a013cfa9ec 4379-4429,14731-14743,24016-24089
+frontend/lib/api/classes/inbox.ts
+  s_a20f59525a614f::t_e630a013cfa9ec 1-32
+backend/internal/data/migrations/inbox_test.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-59
+docs/public/api/swagger-2.0.json
+  s_a20f59525a614f::t_e630a013cfa9ec 14246-14366,23388-23463,38359-38378
+backend/internal/core/services/all.go
+  s_a20f59525a614f::t_e630a013cfa9ec 21,188
+frontend/lib/api/user.ts
+  s_a20f59525a614f::t_e630a013cfa9ec 22,46,81
+backend/internal/core/services/service_inbox.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-109
+backend/internal/enrich/inbox_test.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-98
+docs/public/api/openapi-3.0.yaml
+  s_a20f59525a614f::t_e630a013cfa9ec 9422-9504,15883-15933,26302-26314
+backend/app/api/static/docs/docs.go
+  s_a20f59525a614f::t_e630a013cfa9ec 14249-14369,23391-23466,38362-38381
+backend/internal/core/inbox/source_enrichment.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-100
+backend/internal/data/repo/repo_inbox_test.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-47
+backend/app/api/routes.go
+  s_a20f59525a614f::t_e630a013cfa9ec 217-221
+backend/app/api/static/docs/swagger.yaml
+  s_a20f59525a614f::t_e630a013cfa9ec 4379-4429,14731-14743,24016-24089
+backend/app/api/inbox_test.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-105
+backend/app/api/static/docs/swagger.json
+  s_a20f59525a614f::t_e630a013cfa9ec 14246-14366,23388-23463,38359-38378
+backend/internal/core/inbox/inbox_test.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-23
+backend/internal/core/inbox/inbox.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-37
+backend/internal/data/migrations/postgres/20261231000053_inbox_dismissals.sql
+  s_a20f59525a614f::t_e630a013cfa9ec 1-12
+backend/internal/data/migrations/sqlite3/20261231000053_inbox_dismissals.sql
+  s_a20f59525a614f::t_e630a013cfa9ec 1-12
+backend/app/api/handlers/v1/v1_ctrl_inbox.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-43,45-63,65-90,92-97
+  s_a20f59525a614f::t_a1f00436ac2029 44,64,91
+backend/internal/data/repo/repo_inbox.go
+  s_a20f59525a614f::t_e630a013cfa9ec 1-64
+backend/internal/data/ent/hook/hook.go
+  s_a20f59525a614f::t_bc120a342e8f04 1116-1127
+backend/internal/data/ent/inboxdismissal/inboxdismissal.go
+  s_a20f59525a614f::t_7cf8f41a8c69fb 1-119
+backend/internal/data/ent/inboxdismissal/where.go
+  s_a20f59525a614f::t_3b0bd73289abd1 1-325
+backend/internal/data/ent/migrate/schema.go
+  s_a20f59525a614f::t_04d68aed050c3e 4921-4950,6804,7180
+backend/internal/data/ent/predicate/predicate.go
+  s_a20f59525a614f::t_e428f812e7f07f 285-287
+backend/internal/data/ent/runtime/runtime.go
+  s_a20f59525a614f::t_4d2c79e489f5ae 100,4567-4603
+backend/internal/data/ent/schema/inbox_dismissal.go
+  s_a20f59525a614f::t_faa73562bec514 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c059b1e0a9c0f893e6cbf1656c1408ca9c292bd5",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
