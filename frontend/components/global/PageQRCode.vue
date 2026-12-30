@@ -96,7 +96,7 @@
     <DialogContent class="max-h-dvh overflow-y-auto">
       <DialogHeader>
         <DialogTitle>
-          {{ $t("components.global.page_qr_code.page_url") }}
+          {{ $t("components.global.page_qr_code.title") }}
         </DialogTitle>
       </DialogHeader>
       <div v-if="hasAssetId" role="radiogroup" class="flex gap-2">

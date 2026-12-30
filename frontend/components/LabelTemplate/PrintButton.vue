@@ -9,7 +9,6 @@
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu";
@@ -141,9 +140,6 @@
               </span>
             </DropdownMenuItem>
           </template>
-          <DropdownMenuLabel v-else class="font-normal text-muted-foreground">
-            {{ $t("components.label_template.print_button.no_defaults") }}
-          </DropdownMenuLabel>
           <DropdownMenuItem :disabled="busy" @click="chooseTemplate">
             {{ $t("components.label_template.print_button.choose") }}
           </DropdownMenuItem>
@@ -154,6 +150,10 @@
             {{ $t("components.label_template.print_button.download_png") }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <!-- Why there is no entry that prints at once, as a note under the ones there are. -->
+          <p v-if="!isQuickPrintAvailable && labelPrinting" class="px-2 py-1.5 text-xs text-muted-foreground">
+            {{ $t("components.label_template.print_button.no_defaults") }}
+          </p>
           <DropdownMenuItem v-if="labelPrinting" :disabled="busy" as-child>
             <NuxtLink to="/label-templates" class="text-muted-foreground">
               {{
@@ -165,7 +165,7 @@
               }}
             </NuxtLink>
           </DropdownMenuItem>
-          <p v-else class="px-2 py-1.5 text-xs text-muted-foreground">
+          <p v-if="!labelPrinting" class="px-2 py-1.5 text-xs text-muted-foreground">
             {{ $t("components.label_template.print_button.server_print_hint") }}
           </p>
         </DropdownMenuContent>

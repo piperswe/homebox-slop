@@ -65,7 +65,7 @@
 <template>
   <CommandDialog :dialog-id="DialogID.QuickMenu" :title="t('components.quick_menu.title')">
     <CommandInput
-      :placeholder="t('components.quick_menu.shortcut_hint')"
+      :placeholder="t('components.quick_menu.placeholder')"
       :aria-label="t('components.quick_menu.title')"
       :aria-controls="listId"
       @keydown="onKeydown"

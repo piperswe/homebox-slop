@@ -79,13 +79,15 @@
                 <DropdownMenuItem
                   v-for="btn in dropdown"
                   :key="btn.id"
-                  class="group cursor-pointer text-lg"
+                  class="cursor-pointer gap-4 text-lg"
+                  :aria-keyshortcuts="btn.shortcut"
                   @click="openCreate(btn)"
                 >
                   {{ btn.name.value }}
                   <Shortcut
                     v-if="btn.shortcut"
-                    class="invisible ml-auto group-hover:visible"
+                    class="ml-auto shrink-0"
+                    aria-hidden="true"
                     :keys="btn.shortcut.replace('Shift', '⇧').split('+')"
                   />
                 </DropdownMenuItem>

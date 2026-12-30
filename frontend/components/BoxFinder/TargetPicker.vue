@@ -23,7 +23,12 @@
           @click="emit('select', { location: location.id })"
         >
           <MdiMapMarkerOutline class="size-4 shrink-0" aria-hidden="true" />
-          <span class="min-w-0 grow truncate">{{ location.treeString }}</span>
+          <span class="min-w-0 grow [overflow-wrap:anywhere]">
+            {{ location.name }}
+            <span v-if="location.name !== location.treeString" class="block text-xs text-muted-foreground">
+              {{ location.treeString }}
+            </span>
+          </span>
         </button>
       </li>
     </ul>
