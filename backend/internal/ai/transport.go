@@ -152,14 +152,20 @@ func (r route) credential(ctx context.Context) (string, error) {
 	}
 }
 
+type wireResult struct {
+	status int
+	body   []byte
+	err    error
+	// detail says why the provider refused, in the words of diagnose.
+	detail string
+}
+
 type outbound struct {
 	operation string
 	endpoint  string
 	payload   []byte
-	sdk       bool
 	limit     int64
-	// timeout is set only by tool turns. Zero keeps the connection timeout
-	// for the request and the SDK's fixed minute for its relay.
+	// timeout is set only by tool turns. Zero keeps the connection timeout.
 	timeout time.Duration
 	// The remaining fields are set only by Converse. textBytes is the
 	// payload without inline image data, so one photo is not priced as
@@ -170,14 +176,13 @@ type outbound struct {
 	paid      *tally
 }
 
-// deadline is the one duration a request, its client and the SDK relay share.
-func (r route) deadline(req outbound) (request, relay time.Duration) {
-	request = r.runtime.seconds(r.connection.Timeout)
+// deadline is the one duration a request and its client share.
+func (r route) deadline(req outbound) time.Duration {
+	request := r.runtime.seconds(r.connection.Timeout)
 	if req.timeout <= 0 {
-		return request, 60 * time.Second
+		return request
 	}
-	request = min(request, req.timeout)
-	return request, request
+	return min(request, req.timeout)
 }
 
 func (r route) allowance() Allowance {
@@ -206,7 +211,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	if req.endpoint != r.target.Endpoint && !strings.HasPrefix(req.endpoint, r.target.Endpoint+"/") {
 		return nil, ErrPolicy
 	}
-	timeout, relay := r.deadline(req)
+	timeout := r.deadline(req)
 	background := embed.BackgroundInference(ctx)
 	if !background {
 		var cancel context.CancelFunc
@@ -241,12 +246,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 				return nil, err
 			}
 		}
-		send := func(c context.Context) wireResult { return r.send(c, req, key, reserved, i > 0) }
-		if req.sdk {
-			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, send)
-		} else {
-			result = send(ctx)
-		}
+		result = r.send(ctx, req, key, reserved, i > 0)
 		if result.err == nil {
 			if err := r.check(ctx); err != nil {
 				return nil, err
@@ -329,7 +329,7 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		if err := r.check(ctx); err != nil {
 			return err
 		}
-		timeout, _ := r.deadline(req)
+		timeout := r.deadline(req)
 		client, err := httputil.DestinationClient(req.endpoint, r.target.Networks, timeout)
 		if err != nil {
 			return ErrPolicy

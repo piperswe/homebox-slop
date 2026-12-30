@@ -3,6 +3,7 @@ package ai
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -41,7 +42,19 @@ func TestProviderChanges(t *testing.T) {
 func TestContractTable(t *testing.T) {
 	for id, c := range reviewedContracts() {
 		require.NotEqual(t, c.endpoint, c.origin != "", id)
-		for _, op := range c.sdk {
+		for _, op := range c.operations {
+			if op == opList {
+				continue
+			} // GET has no request body.
+			if op == opCrossModal || op == opJoint {
+				op = opImage
+			}
+			for _, format := range append([]string{""}, c.formats[op]...) {
+				key := variant(op, format)
+				require.NotEqual(t, slices.Contains(c.translated, key), c.dialects[key] != "", "%s %s needs exactly one translator or native dialect", id, key)
+			}
+		}
+		for _, op := range c.translated {
 			require.Contains(t, c.operations, op, id)
 		}
 		for _, table := range []map[string]string{c.routes, c.dialects} {

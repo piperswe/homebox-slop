@@ -18,7 +18,7 @@ const (
 
 func conversation() []Message {
 	return []Message{
-		{Role: "system", Text: "s"},
+		{Role: roleSystem, Text: "s"},
 		{Role: "user", Text: "u"},
 		{Role: roleAssistant, Calls: []ToolCall{{ID: call1, Name: "echo", Arguments: json.RawMessage(`{"value":"x"}`)}}},
 		{Role: "tool", CallID: call1, Text: `{"ok":true}`},

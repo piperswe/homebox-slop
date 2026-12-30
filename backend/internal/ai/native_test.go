@@ -220,7 +220,7 @@ func TestRequestFormats(t *testing.T) {
 	require.ErrorIs(t, validateOptions(p, g), ErrInvalid)
 }
 
-// The SDK relay must forward the OpenRouter routing object unchanged and
+// The translator must preserve the OpenRouter routing object unchanged and
 // send exactly one request for each rerank call.
 func TestManagedRouterRerank(t *testing.T) {
 	const model = "cohere/rerank-5-fast"

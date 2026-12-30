@@ -2,59 +2,15 @@
 package ai
 
 import (
-	"bytes"
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"io"
-	"net"
-	"net/http"
-	"strings"
-	"sync/atomic"
-	"time"
 
-	bifrost "github.com/maximhq/bifrost/core"
 	"github.com/maximhq/bifrost/core/providers/openai"
 	"github.com/maximhq/bifrost/core/schemas"
 )
 
 var errProtocol = errors.New("invalid provider response")
-
-// sdkAccount is single-use. Only the loopback capability goes to the SDK.
-// The real credential, destination and admission decision stay in Homebox.
-type sdkAccount struct {
-	base, token string
-	seconds     int
-}
-
-// sdkSeconds rounds up, because the SDK treats zero as its own default.
-func sdkSeconds(limit time.Duration) int {
-	return max(1, int((limit+time.Second-1)/time.Second))
-}
-
-var _ schemas.Account = sdkAccount{}
-
-func (a sdkAccount) GetConfiguredProviders() ([]schemas.ModelProvider, error) {
-	return []schemas.ModelProvider{schemas.OpenAI}, nil
-}
-func (a sdkAccount) GetKeysForProvider(_ context.Context, provider schemas.ModelProvider) ([]schemas.Key, error) {
-	if provider != schemas.OpenAI {
-		return nil, errProtocol
-	}
-	return []schemas.Key{{ID: "relay", Name: "relay", Value: *schemas.NewSecretVar(a.token), Models: schemas.WhiteList{"*"}, Weight: 1}}, nil
-}
-func (a sdkAccount) GetConfigForProvider(provider schemas.ModelProvider) (*schemas.ProviderConfig, error) {
-	if provider != schemas.OpenAI {
-		return nil, errProtocol
-	}
-	return &schemas.ProviderConfig{
-		NetworkConfig:            schemas.NetworkConfig{BaseURL: a.base, DefaultRequestTimeoutInSeconds: max(1, a.seconds), MaxRetries: 0, MaxConnsPerHost: 1},
-		ConcurrencyAndBufferSize: schemas.ConcurrencyAndBufferSize{Concurrency: 1, BufferSize: 1},
-		CustomProviderConfig:     &schemas.CustomProviderConfig{BaseProviderType: schemas.OpenAI},
-		Logger:                   bifrost.NewNoOpLogger(),
-	}, nil
-}
 
 const (
 	opList      = "models"
@@ -62,159 +18,142 @@ const (
 	opChat      = "chat/completions"
 	opResponses = "responses"
 	opRerank    = "rerank"
+	// Model names on a compatible endpoint need not have OpenAI's capabilities.
+	compatible schemas.ModelProvider = "homebox"
 )
 
-type wireResult struct {
-	status int
-	body   []byte
-	err    error
-	// detail says why the provider refused, in the words of diagnose.
-	detail string
+// wireObject lets Homebox apply approved provider extensions after Bifrost's
+// custom marshalers. ExtraParams is not serialized by encoding/json.
+func wireObject(request any) (map[string]any, error) {
+	raw, err := json.Marshal(request)
+	var m map[string]any
+	if err != nil || json.Unmarshal(raw, &m) != nil || m == nil {
+		return nil, ErrInvalid
+	}
+	return m, nil
 }
 
-// sdkRequest accepts only requests built by our adapters. The relay verifies
-// the complete wire request, then invokes a closed-over, destination-bound send.
-// No client-controlled URL, headers or bytes are forwarded from the listener.
-// Retain the original response so validation can detect missing fields and
-// private model IDs are never rewritten by Bifrost's provider-prefix parser.
-// limit bounds the whole exchange, including the SDK's own client timeout.
-func sdkRequest(ctx context.Context, op, model string, payload []byte, limit time.Duration, send func(context.Context) wireResult) wireResult {
-	failed := wireResult{err: errProtocol}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+func embeddingBody(p Profile, docs []string, task string, native bool) (map[string]any, error) {
+	var dimensions *int
+	if !p.OmitDimensions {
+		dimensions = &p.Dimensions
+	}
+	m := map[string]any{}
+	if native {
+		m["input"] = docs
+		// Workers /run identifies the model in the path.
+		if dimensions != nil {
+			m["dimensions"] = *dimensions
+		}
+	} else {
+		input := make([]schemas.EmbeddingInputItem, len(docs))
+		for i, doc := range docs {
+			input[i].Content = schemas.EmbeddingContent{{Type: schemas.EmbeddingContentPartTypeText, Text: &doc}}
+		}
+		req, err := openai.ToOpenAIEmbeddingRequest(&schemas.BifrostEmbeddingRequest{Provider: compatible, Model: p.Model, Input: input, Params: &schemas.EmbeddingParameters{Dimensions: dimensions}}, compatible)
+		if err != nil {
+			return nil, ErrInvalid
+		}
+		// The SDK filters empty strings and collapses singletons. Both change
+		// the probed wire contract and filtering also breaks row alignment.
+		if req.Input == nil || len(req.Input.Texts) != len(docs) {
+			req.Input = &openai.OpenAIEmbeddingInput{Texts: docs}
+		}
+		m, err = wireObject(req)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if task != "" {
+		m["task"] = task
+	}
+	return m, nil
+}
+
+func rerankBody(model, query string, documents []string) (map[string]any, error) {
+	docs := make([]schemas.RerankDocument, len(documents))
+	for i, d := range documents {
+		docs[i].Text = d
+	}
+	req := openai.ToOpenAIRerankRequest(&schemas.BifrostRerankRequest{Provider: compatible, Model: model, Query: query, Documents: docs, Params: &schemas.RerankParameters{TopN: schemas.Ptr(len(docs))}})
+	// These endpoints require strings, including blank documents, not objects.
+	return wireObject(struct {
+		*openai.OpenAIRerankRequest
+		Documents []string `json:"documents"`
+	}{req, documents})
+}
+
+func captureBody(ctx context.Context, p Profile, body []byte) (map[string]any, error) {
+	var in openai.OpenAIChatRequest
+	if json.Unmarshal(body, &in) != nil || in.Model != p.Model || len(in.Messages) != 2 || in.ResponseFormat == nil {
+		return nil, ErrInvalid
+	}
+	bc, cancel := schemas.NewBifrostContextWithCancel(ctx)
 	defer cancel()
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
-		return failed
-	}
-	account := sdkAccount{base: "http://" + listener.Addr().String(), token: rand.Text(), seconds: sdkSeconds(limit)}
-	method := http.MethodPost
-	if op == opList {
-		method = http.MethodGet
-	}
-	results := make(chan wireResult, 1)
-	var used atomic.Bool
-	server := http.Server{ReadTimeout: 5 * time.Second, ReadHeaderTimeout: 2 * time.Second, MaxHeaderBytes: 8192,
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method != method || r.RequestURI != "/v1/"+op || r.Header.Get("Authorization") != "Bearer "+account.token {
-				w.WriteHeader(http.StatusForbidden)
-				return
-			}
-			raw, err := io.ReadAll(io.LimitReader(r.Body, int64(len(payload))+1))
-			if err != nil || !bytes.Equal(raw, payload) || !used.CompareAndSwap(false, true) {
-				w.WriteHeader(http.StatusBadRequest)
-				return
-			}
-			res := send(ctx)
-			results <- res
-			w.Header().Set("Content-Type", "application/json")
-			if res.err != nil || res.status != http.StatusOK {
-				w.WriteHeader(http.StatusBadGateway)
-				return
-			}
-			_, _ = w.Write(res.body)
-		})}
-	go func() { _ = server.Serve(listener) }()
-	defer func() { _ = server.Close(); _ = listener.Close() }()
-	client, err := bifrost.Init(ctx, schemas.BifrostConfig{Account: account, Logger: bifrost.NewNoOpLogger(), InitialPoolSize: 1})
-	if err != nil {
-		return failed
-	}
-	defer client.Shutdown()
-	bc, stop := schemas.NewBifrostContextWithCancel(ctx)
-	defer stop()
-	valid := invokeSDK(bc, client, op, model, payload)
-	accept := func(res wireResult) wireResult {
-		if !valid && res.status == http.StatusOK && res.err == nil {
-			return failed
+	bc.SetValue(schemas.BifrostContextKeyIsCustomProvider, true)
+	req := in.ToBifrostChatRequest(bc)
+	req.Provider, req.Model, req.Fallbacks = compatible, p.Model, nil
+	req.Params.Temperature = p.Temperature
+	req.Params.MaxCompletionTokens = schemas.Ptr(p.OutputLimit)
+	if p.OutputMode == "json_object" {
+		schema, err := wireObject(*req.Params.ResponseFormat)
+		if err != nil {
+			return nil, err
 		}
-		return res
-	}
-	select {
-	case res := <-results:
-		return accept(res)
-	default:
-	}
-	if used.Load() {
-		// The SDK can give up a moment before the deadline it was handed.
-		// The relay's send is still bound to ctx and reports the real cause.
-		select {
-		case res := <-results:
-			return accept(res)
-		case <-ctx.Done():
+		format, err := json.Marshal(schema)
+		if err != nil || len(req.Input) != 2 || req.Input[0].Content == nil || req.Input[0].Content.ContentStr == nil {
+			return nil, ErrInvalid
 		}
-		// The send stops with ctx and then settles what it was charged. Its
-		// caller reads that bill, so it waits for the settlement to end.
-		select {
-		case res := <-results:
-			return accept(res)
-		case <-time.After(settleWindow + time.Second):
-		}
+		*req.Input[0].Content.ContentStr += " Return only JSON matching " + string(format)
+		*req.Params.ResponseFormat = map[string]any{"type": "json_object"}
 	}
-	if ctx.Err() != nil {
-		return wireResult{err: ctx.Err()}
-	}
-	return failed
-}
-
-func invokeSDK(ctx *schemas.BifrostContext, client *bifrost.Bifrost, op, model string, body []byte) bool {
-	if op == opList {
-		_, err := client.ListModelsRequest(ctx, &schemas.BifrostListModelsRequest{Provider: schemas.OpenAI, Unfiltered: true})
-		return err == nil
-	}
-	var header struct{ Model string }
-	if model == "" || json.Unmarshal(body, &header) != nil || header.Model != model {
-		return false
-	}
-	// Preserve provider-specific options and the exact, approved model ID.
-	ctx.SetValue(schemas.BifrostContextKeyUseRawRequestBody, true)
-	switch op {
-	case opEmbed:
-		var in openai.OpenAIEmbeddingRequest
-		if json.Unmarshal(body, &in) != nil {
-			return false
-		}
-		req := in.ToBifrostEmbeddingRequest(ctx)
-		req.Provider, req.Model, req.RawRequestBody, req.Fallbacks = schemas.OpenAI, model, body, nil
-		_, err := client.EmbeddingRequest(ctx, req)
-		return err == nil
+	var wire any
+	switch p.Operation {
 	case opChat:
-		var in openai.OpenAIChatRequest
-		if json.Unmarshal(body, &in) != nil {
-			return false
-		}
-		req := in.ToBifrostChatRequest(ctx)
-		req.Provider, req.Model, req.RawRequestBody, req.Fallbacks = schemas.OpenAI, model, body, nil
-		_, err := client.ChatCompletionRequest(ctx, req)
-		return err == nil
+		wire = openai.ToOpenAIChatRequest(bc, req)
 	case opResponses:
-		var in openai.OpenAIResponsesRequest
-		if json.Unmarshal(body, &in) != nil {
-			return false
+		wire = openai.ToOpenAIResponsesRequest(bc, req.ToResponsesRequest())
+	default:
+		return nil, ErrInvalid
+	}
+	m, err := wireObject(wire)
+	if err != nil || m["model"] != p.Model {
+		return nil, ErrInvalid
+	}
+	// Bifrost infers defaults and clamps small limits. Keep the exact options
+	// authorized by the collection, including false and a zero temperature.
+	m["stream"], m["store"] = false, false
+	if p.Temperature != nil {
+		m["temperature"] = *p.Temperature
+	}
+	if p.Operation == opChat {
+		delete(m, "max_completion_tokens")
+		m["max_tokens"] = p.OutputLimit
+		if p.Reasoning != "" {
+			m["reasoning_effort"] = p.Reasoning
 		}
-		req := in.ToBifrostResponsesRequest(ctx)
-		req.Provider, req.Model, req.RawRequestBody, req.Fallbacks = schemas.OpenAI, model, body, nil
-		_, err := client.ResponsesRequest(ctx, req)
-		return err == nil
-	case opRerank:
-		// Decode only what the SDK validates. Its own request type reads
-		// "provider" as a provider name, which rejects a routing object.
-		var in struct {
-			Query     string
-			Documents []schemas.RerankDocument
+	} else {
+		m["max_output_tokens"] = p.OutputLimit
+		if p.Reasoning != "" {
+			m["reasoning"] = map[string]string{"effort": p.Reasoning}
 		}
-		if json.Unmarshal(body, &in) != nil {
-			return false
+		// Remove optional SDK defaults absent from the approved input.
+		input, ok := m["input"].([]any)
+		if !ok || len(input) != 2 {
+			return nil, ErrInvalid
 		}
-		for i, doc := range in.Documents {
-			// The SDK refuses blank documents. The relay still requires the
-			// original bytes, so this placeholder never reaches the provider.
-			if strings.TrimSpace(doc.Text) == "" && len(doc.Data) == 0 {
-				in.Documents[i].Text = "-"
+		for _, item := range input {
+			msg, ok := item.(map[string]any)
+			if !ok {
+				return nil, ErrInvalid
+			}
+			delete(msg, "type")
+			parts, _ := msg["content"].([]any)
+			for _, part := range parts {
+				block, _ := part.(map[string]any)
+				delete(block, "detail")
 			}
 		}
-		req := &schemas.BifrostRerankRequest{Provider: schemas.OpenAI, Model: model, Query: in.Query, Documents: in.Documents, RawRequestBody: body}
-		_, err := client.RerankRequest(ctx, req)
-		return err == nil
 	}
-	return false
+	return m, nil
 }
