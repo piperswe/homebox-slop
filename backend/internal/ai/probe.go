@@ -11,6 +11,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -159,7 +160,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 		return Evidence{}, err
 	}
 	if enrichFeature(feature) && b.connection.Timeout < EnrichTimeout {
-		return Evidence{}, ErrConnectionTimeout
+		return Evidence{}, problem(ErrConnectionTimeout, "test.timeout", "", "min", strconv.Itoa(EnrichTimeout))
 	}
 	b.draft = true
 	b.monthly = st.Active.MonthlyMicros
@@ -488,7 +489,7 @@ func (rt *Runtime) ProbeBudget(ctx context.Context, scope Scope, version int64, 
 			return 0, err
 		}
 		if enrichFeature(feature) && b.connection.Timeout < EnrichTimeout {
-			return 0, ErrConnectionTimeout
+			return 0, problem(ErrConnectionTimeout, "test.timeout", "", "min", strconv.Itoa(EnrichTimeout))
 		}
 		requests = b.testCalls()
 		total += requests * b.connection.Timeout
@@ -497,9 +498,11 @@ func (rt *Runtime) ProbeBudget(ctx context.Context, scope Scope, version int64, 
 	case total <= ProbeLimit:
 		return rt.seconds(total), nil
 	case len(ids) != 1:
-		return 0, fmt.Errorf("%w: this comparison could take %d seconds, above the limit of %d; compare two at a time", ErrProbeBudget, total, ProbeLimit)
+		return 0, problem(fmt.Errorf("%w: this comparison could take %d seconds, above the limit of %d; compare two at a time", ErrProbeBudget, total, ProbeLimit),
+			"test.compare_too_long", "", "seconds", strconv.Itoa(total), "limit", strconv.Itoa(ProbeLimit))
 	default:
-		return 0, fmt.Errorf("%w: this test makes %d requests and could take %d seconds, above the limit of %d; lower the connection timeout to %d seconds or less",
-			ErrProbeBudget, requests, total, ProbeLimit, fits)
+		return 0, problem(fmt.Errorf("%w: this test makes %d requests and could take %d seconds, above the limit of %d; lower the connection timeout to %d seconds or less",
+			ErrProbeBudget, requests, total, ProbeLimit, fits),
+			"test.too_long", "", "requests", strconv.Itoa(requests), "seconds", strconv.Itoa(total), "limit", strconv.Itoa(ProbeLimit), "max", strconv.Itoa(fits))
 	}
 }
