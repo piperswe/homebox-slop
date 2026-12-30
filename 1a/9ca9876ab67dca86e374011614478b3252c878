@@ -1,0 +1,19 @@
+backend/internal/ai/probe_enrich_test.go
+  s_b59a2f4c1dfecd::t_f208594e1aaffa 560-562
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a9ca9876ab67dca86e374011614478b3252c878",
+  "prompts": {},
+  "sessions": {
+    "s_b59a2f4c1dfecd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4e3-f176-77e2-920b-ad9b9a554472",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
