@@ -1,0 +1,29 @@
+backend/internal/enrich/stages/verify.go
+  s_8affa394439556::t_7ce85a4e3cc475 168,178-191
+backend/internal/enrich/stages/verify_test.go
+  s_fcf3a30d678801::t_af2d70f9bebd4d 98-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c771986b6c3a781bdc543c3e94f828c58c566d93",
+  "prompts": {},
+  "sessions": {
+    "s_8affa394439556": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c84c-e430-7aa2-9ca6-89a33f501856",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_fcf3a30d678801": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c840-fd40-7950-905b-57e8f9ee0360",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
