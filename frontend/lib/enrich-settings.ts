@@ -5,7 +5,15 @@ import type { EnrichSettings, SourcesSourceInfo } from "./api/types/data-contrac
 export const stages = ["record", "documents", "drivers", "purchase", "warranty", "value", "cable", "garage"];
 export const search = ["exa", "kagi"];
 export const reader = ["fetch", "browser_run"];
-type Client = Pick<EnrichAPI, "settings" | "sources" | "saveSettings" | "setSecret" | "deleteSecret">;
+export const fileSources = ["download", "wayback"];
+
+export function sourceStages(name: string) {
+  if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers"];
+  if (fileSources.includes(name)) return ["documents", "drivers"];
+  return ["identify"];
+}
+
+type Client = Pick<EnrichAPI, "clearCache" | "settings" | "sources" | "saveSettings" | "setSecret" | "deleteSecret">;
 
 // The settings endpoint returns one rule as text, without a field path.
 function validation(message: string, draft: EnrichSettings) {
@@ -29,6 +37,7 @@ function validation(message: string, draft: EnrichSettings) {
     parallelism: "parallelism",
     conventions: "conventions",
     retired: "retiredFields",
+    "trusted domain": "trustedDomains",
     archive: "approvedArchives",
     "search backend": "searchBackend",
     stage: "stages",
@@ -48,6 +57,7 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
     field: "",
     reason: "",
     baseline: "",
+    removed: undefined as number | undefined,
   });
   // A credential write is independent of the versioned settings document.
   const document = computed(() => JSON.stringify({ ...state.draft, secretsSet: undefined }));
@@ -59,6 +69,7 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
       disabledStages: data.disabledStages ?? [],
       sources: data.sources ?? {},
       retiredFields: data.retiredFields ?? [],
+      trustedDomains: data.trustedDomains ?? [],
       approvedArchives: data.approvedArchives ?? [],
     };
     state.baseline = document.value;
@@ -121,10 +132,21 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
         return;
       }
       const clean = (lines: string[]) => lines.map(line => line.trim()).filter(Boolean);
+      const trustedDomains = clean(draft.trustedDomains);
+      const host = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+      if (
+        trustedDomains.length > 50 ||
+        trustedDomains.some(site => site.length > 253 || !host.test(site) || /^[0-9.]+$/.test(site))
+      ) {
+        state.field = "trustedDomains";
+        state.reason = "invalid_trustedDomains";
+        return;
+      }
       const res = await api.saveSettings(
         tenant,
         {
           ...draft,
+          trustedDomains,
           approvedArchives: clean(draft.approvedArchives),
           retiredFields: clean(draft.retiredFields),
         },
@@ -144,6 +166,16 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
       show(res.data);
       state.saved = true;
     });
+  }
+  function clearCache() {
+    return run(async () => {
+      state.removed = undefined;
+      const res = await api.clearCache(tenant, signal);
+      if (signal.aborted) return;
+      if (res.status === 403) return forbidden();
+      if (res.error) throw new Error();
+      state.removed = res.data;
+    }, "cache");
   }
   // Credentials go directly to the write-only endpoint, never into the draft.
   function secret(name: string, input?: HTMLInputElement) {
@@ -186,9 +218,15 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
   function toggle(name: string, on: boolean) {
     const config = source(name);
     config.enabled = on;
-    if (on && !config.stages?.length)
-      config.stages = search.includes(name) || reader.includes(name) ? ["identify", "record"] : ["identify"];
+    if (on && !config.stages?.length) config.stages = sourceStages(name);
     if (on && search.includes(name)) state.draft!.searchBackend = name;
   }
-  return { state, dirty, load, save, secret, source, toggle };
+  function setStage(name: string, stage: string, on: boolean) {
+    const config = source(name);
+    const selected = new Set(config.stages);
+    if (on) selected.add(stage);
+    else selected.delete(stage);
+    config.stages = [...selected];
+  }
+  return { state, dirty, load, save, secret, source, toggle, setStage, clearCache };
 }
