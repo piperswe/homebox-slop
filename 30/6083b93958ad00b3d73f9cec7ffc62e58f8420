@@ -1,0 +1,29 @@
+backend/internal/enrich/sources/search.go
+  s_d50ce8e3492f4a::t_bf0021d0fb012a 1-90
+backend/internal/enrich/sources/search_exa.go
+  s_d50ce8e3492f4a::t_be1a2054f5ec59 1-30
+backend/internal/enrich/sources/search_kagi.go
+  s_d50ce8e3492f4a::t_42b946556c006c 1-16
+backend/internal/enrich/sources/search_test.go
+  s_d50ce8e3492f4a::t_6708b27ffc0a14 1-72
+backend/internal/enrich/sources/testdata/exa_search.json
+  s_d50ce8e3492f4a::t_243212f5cb02cc 1-7
+backend/internal/enrich/sources/testdata/kagi_search.json
+  s_d50ce8e3492f4a::t_4e0c773ff8f9ef 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "306083b93958ad00b3d73f9cec7ffc62e58f8420",
+  "prompts": {},
+  "sessions": {
+    "s_d50ce8e3492f4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-82cc-7512-9c9f-f20a7661060f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
