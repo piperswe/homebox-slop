@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import type { ItemsApi } from "~~/lib/api/classes/items";
 import type { EntitySummary, TreeItem } from "~~/lib/api/types/data-contracts";
+import { collectionPending } from "~/composables/use-collections";
 import { createScopedLatestGuard } from "~~/lib/latest";
 
 // a pull-to-refresh and the reload after an edit can overlap
@@ -33,9 +34,6 @@ export const useLocationStore = defineStore("locations", {
     },
   },
   actions: {
-    renewClient() {
-      this.client = useUserApi();
-    },
     resetForSession() {
       this.generation++;
       this.parents = null;
@@ -49,6 +47,8 @@ export const useLocationStore = defineStore("locations", {
       this.client = useUserApi();
     },
     async ensureLocationsFetched() {
+      const known = this.Locations === null && collectionPending();
+      if (known && !(await known)) return;
       if (this.Locations !== null) {
         return;
       }
@@ -64,7 +64,9 @@ export const useLocationStore = defineStore("locations", {
       }
     },
 
-    loadParents() {
+    async loadParents() {
+      const known = collectionPending();
+      if (known && !(await known)) return;
       return activeParents.get(this) ?? this.refreshParents();
     },
     async refreshRequested() {
@@ -109,7 +111,9 @@ export const useLocationStore = defineStore("locations", {
     },
 
     // Navigation may share a read. Edits and manual refreshes must start a fresh one.
-    loadTree() {
+    async loadTree() {
+      const known = collectionPending();
+      if (known && !(await known)) return;
       return activeTree.get(this) ?? this.refreshTree();
     },
     async refreshTree(): ReturnType<ItemsApi["getTree"]> {

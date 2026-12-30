@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import type { TagOut, TagSummary } from "~~/lib/api/types/data-contracts";
+import { collectionPending } from "~/composables/use-collections";
 import { createLatestGuard } from "~~/lib/latest";
 import { compareNames } from "~~/lib/list-controls";
 
@@ -12,6 +13,7 @@ export const useTagStore = defineStore("tags", {
     client: useUserApi(),
     refreshAllTagsPromise: null as Promise<void> | null,
     generation: 0,
+    failed: false,
   }),
   getters: {
     /**
@@ -24,16 +26,16 @@ export const useTagStore = defineStore("tags", {
     },
   },
   actions: {
-    renewClient() {
-      this.client = useUserApi();
-    },
     resetForSession() {
       this.generation++;
       this.allTags = null;
       this.refreshAllTagsPromise = null;
+      this.failed = false;
       this.client = useUserApi();
     },
     async ensureAllTagsFetched() {
+      const known = this.allTags === null && collectionPending();
+      if (known && !(await known)) return;
       if (this.allTags !== null) {
         return;
       }
@@ -53,11 +55,13 @@ export const useTagStore = defineStore("tags", {
       const generation = this.generation;
       const result = await this.client.tags.getAll(live, signal);
       if (result.error || !Array.isArray(result.data)) {
+        if (!signal?.aborted && generation === this.generation && this.allTags === null) this.failed = true;
         return result;
       }
 
       if (!signal?.aborted && !(live && result.fromCache) && generation === this.generation && isLatest()) {
         this.allTags = result.data;
+        this.failed = false;
       }
       return result;
     },

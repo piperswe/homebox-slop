@@ -15,10 +15,9 @@ let generation = 0;
 const validatedOwner = ref<string | null>(null);
 const liveMemberships = ref(false);
 const selectionRevision = ref(0);
-// Whether memberships were asked for before in this session.
-let asked = false;
-// Set only while the first load selects the default collection.
-let answeredByDefault: string | null = null;
+let loading: Promise<void> | null = null;
+// Whether this session has tried to find out which collection is open.
+let tried = false;
 
 type SwitchGuard = () => boolean | Promise<boolean>;
 const switchGuards = new Set<SwitchGuard>();
@@ -52,16 +51,20 @@ export function hasLiveCollectionSelection(owner: string, selection: string | nu
 }
 
 /**
- * What was asked before a collection was selected was answered for the user's
- * default one. True while exactly that collection becomes the selected one, so
- * those answers can stay. A later load cannot tell: the default may have changed.
+ * What to wait for before asking for the lists of a collection, or null. Without a name the server
+ * would answer for the default collection of that moment, and nobody could tell which one that was.
+ * Resolves to false when the session ended meanwhile. If it cannot be found out, the lists are asked
+ * for anyway, for example to get the copies kept for offline use.
  */
-export function answersBelongTo(collection: string | null | undefined) {
-  return Boolean(collection) && answeredByDefault === collection;
+export function collectionPending(): Promise<boolean> | null {
+  if (tried || useViewPreferences().value.collectionId) return null;
+  const requestGeneration = generation;
+  return (loading ?? useCollections().load()).then(() => requestGeneration === generation);
 }
 
 export function resetCollections() {
-  asked = false;
+  loading = null;
+  tried = false;
   generation++;
   validatedOwner.value = null;
   liveMemberships.value = false;
@@ -72,21 +75,26 @@ export function resetCollections() {
 }
 
 export const useCollections = () => {
-  const load = async () => {
+  const load = () => {
+    if (loading) {
+      console.debug("[useCollections] Load already in progress, joining");
+      return loading;
+    }
+    const current = find().finally(() => {
+      if (loading === current) loading = null;
+    });
+    return (loading = current);
+  };
+
+  const find = async () => {
     if (window.location.pathname.replace(/\/$/, "") === useAppBase().replace(/\/$/, "")) {
       console.debug("[useCollections] On root path '/', skipping load");
       return;
     }
 
-    if (refreshing.value) {
-      console.debug("[useCollections] Load already in progress, skipping");
-      return;
-    }
     refreshing.value = true;
     liveMemberships.value = false;
     const requestGeneration = generation;
-    const first = !asked;
-    asked = true;
     console.debug("[useCollections] Starting load");
 
     try {
@@ -103,9 +111,10 @@ export const useCollections = () => {
       console.debug("[useCollections] Fetching all groups");
       const { data: allGroups, error: groupsError, fromCache: cachedGroups } = await api.group.getAll();
 
-      // A failed load says nothing about which collections exist. Acting on it
-      // would drop the selected one.
-      if (requestGeneration !== generation || userError || groupsError || !user?.id) {
+      // A failed load says nothing about which collections exist, and neither does an
+      // answer that broke off halfway. Acting on it would drop the selected one.
+      const unreadable = allGroups != null && !Array.isArray(allGroups);
+      if (requestGeneration !== generation || userError || groupsError || unreadable || !user?.id) {
         return;
       }
       const available = Array.isArray(allGroups)
@@ -140,12 +149,7 @@ export const useCollections = () => {
         console.debug("[useCollections] Using preferred collection", { selectedId: prefId });
       } else if (user?.defaultGroupId && collections.value.find(c => c.id === user.defaultGroupId)) {
         selectedId.value = user.defaultGroupId;
-        if (first && !cachedUser) answeredByDefault = user.defaultGroupId;
-        try {
-          prefs.value.collectionId = selectedId.value;
-        } finally {
-          answeredByDefault = null;
-        }
+        prefs.value.collectionId = selectedId.value;
         console.debug("[useCollections] Using user default collection", { selectedId: user.defaultGroupId });
       } else if (collections.value.length > 0) {
         const first = collections.value[0];
@@ -164,7 +168,10 @@ export const useCollections = () => {
     } catch (e) {
       console.error("[useCollections] Error loading collections:", e);
     } finally {
-      if (requestGeneration === generation) refreshing.value = false;
+      if (requestGeneration === generation) {
+        refreshing.value = false;
+        tried = true;
+      }
       console.debug("[useCollections] Load complete", { selectedId: selectedId.value });
     }
   };

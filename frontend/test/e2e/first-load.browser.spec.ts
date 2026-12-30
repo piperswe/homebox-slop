@@ -73,6 +73,7 @@ for (const [path, api] of LISTS) {
       const { session } = await account(request, "Shelf one");
       await setSessionCookies(page, session);
       const asked: Record<string, number> = {};
+      const unnamed: string[] = [];
       page.on("request", sent => {
         // The copy for offline use is fetched apart from what the page asks for.
         if (sent.headers()["x-hb-network-only"]) return;
@@ -80,6 +81,7 @@ for (const [path, api] of LISTS) {
         // Locations asks for the items in the tree apart, after the locations.
         const name = pathname + (searchParams.get("withItems") === "true" ? " with items" : "");
         asked[name] = (asked[name] ?? 0) + 1;
+        if (!sent.headers()["x-tenant"]) unnamed.push(name);
       });
       for (const url of slow) await page.route(url, later(url.endsWith("**") ? 400 : 1_000));
       await watchLink(page, "Shelf one");
@@ -93,8 +95,27 @@ for (const [path, api] of LISTS) {
       expect(asked["/api/v1/tags"]).toBe(1);
       expect(asked["/api/v1/entity-types"]).toBe(1);
       expect(asked[api]).toBe(1);
+      // An answer for the default collection of the moment could be for another one.
+      for (const list of ["/api/v1/tags", "/api/v1/entity-types", api]) expect(unnamed).not.toContain(list);
     });
   }
+
+  test(`${path} says when its first load failed, and can try again`, async ({ page, request }) => {
+    const { session } = await account(request, "Shelf one");
+    await setSessionCookies(page, session);
+    let failing = true;
+    await page.route(`**${api}*`, route =>
+      failing ? route.fulfill({ status: 500, json: { error: "x" } }) : route.continue()
+    );
+    await page.goto(path);
+    const alert = page.getByRole("alert").filter({ hasText: /Could not load/ });
+    await expect(alert).toBeVisible();
+    await expect(page.getByText(/^No (tags|locations) found$/)).toHaveCount(0);
+    failing = false;
+    await alert.getByRole("button", { name: "Retry" }).click();
+    await expect(link(page, "Shelf one")).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
 
   test(`${path} never shows another collection after a switch`, async ({ page, request }) => {
     const { session } = await account(request, "First shelf");

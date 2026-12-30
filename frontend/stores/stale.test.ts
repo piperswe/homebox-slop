@@ -9,6 +9,9 @@ type Result = { data: unknown; error: boolean; fromCache?: boolean };
 const pending: ((result: Result) => void)[] = [];
 const request = () => new Promise<Result>(resolve => pending.push(resolve));
 
+const collection = vi.hoisted(() => ({ pending: null as Promise<boolean> | null }));
+vi.mock("~/composables/use-collections", () => ({ collectionPending: () => collection.pending }));
+
 vi.stubGlobal("useUserApi", () => ({
   tags: { getAll: request },
   items: { getLocations: request, getTree: request },
@@ -225,21 +228,67 @@ test("location demand survives a failure and is dropped on reset", async () => {
   expect(pending).toHaveLength(2);
 });
 
-describe.each(resources)("naming the collection for %s", (_, useStore, action, field) => {
-  test("keeps the answers, also one on its way, and uses a new client", async () => {
+describe.each([
+  ["tags", () => useTagStore(), "ensureAllTagsFetched", "allTags"],
+  ["entity types", () => useEntityTypeStore(), "ensureFetched", "types"],
+  ["locations", () => useLocationStore(), "ensureLocationsFetched", "Locations"],
+  ["parent locations", () => useLocationStore(), "loadParents", "parents"],
+  ["the location tree", () => useLocationStore(), "loadTree", "tree"],
+] as const)("before the collection is known, %s", (_, useStore, action, field) => {
+  function start() {
     setActivePinia(createPinia());
     pending.length = 0;
+    const known = Promise.withResolvers<boolean>();
+    collection.pending = known.promise;
     const store = useStore() as unknown as Record<string, unknown> &
-      Record<typeof action, () => Promise<unknown>> & { renewClient(): void; client: unknown; generation: number };
-    const { client, generation } = store;
-    const early = store[action]();
-    store.renewClient();
-    expect(store.client).not.toBe(client);
-    expect(store.generation).toBe(generation);
+      Record<typeof action, () => Promise<unknown>> & { resetForSession(): void };
+    return { store, known };
+  }
+
+  test("are not asked for, and then once", async () => {
+    const { store, known } = start();
+    const early = [store[action](), store[action]()];
+    await Promise.resolve();
+    expect(pending).toHaveLength(0);
+    // Selecting the collection empties the stores and asks again.
+    collection.pending = null;
+    store.resetForSession();
+    const reload = store[action]();
+    known.resolve(true);
+    await vi.waitFor(() => expect(pending).toHaveLength(1));
     pending[0]!({ data: ["listed"], error: false });
-    await early;
-    store.renewClient();
+    await Promise.all([...early, reload]);
     expect(store[field]).toEqual(["listed"]);
     expect(pending).toHaveLength(1);
   });
+
+  test("are never asked for by a session that ended", async () => {
+    const { store, known } = start();
+    const early = store[action]();
+    collection.pending = null;
+    known.resolve(false);
+    await early;
+    expect(pending).toHaveLength(0);
+    expect(store[field]).toBeNull();
+  });
+});
+
+test("tags say that they could not be loaded until they are", async () => {
+  setActivePinia(createPinia());
+  pending.length = 0;
+  collection.pending = null;
+  const store = useTagStore();
+  const failing = store.ensureAllTagsFetched();
+  pending[0]!({ data: null, error: true });
+  await failing;
+  expect(store.failed).toBe(true);
+  const again = store.ensureAllTagsFetched();
+  pending[1]!({ data: [], error: false });
+  await again;
+  expect(store.failed).toBe(false);
+  // A list that is there stays, whatever happens to a later request.
+  const refresh = store.refresh();
+  pending[2]!({ data: null, error: true });
+  await refresh;
+  expect(store.failed).toBe(false);
 });
