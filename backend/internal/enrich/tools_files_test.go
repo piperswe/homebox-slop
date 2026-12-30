@@ -3,6 +3,7 @@ package enrich
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -257,4 +258,62 @@ func TestArchiveFind_GuardsOutputAndRecordsNoEvidence(t *testing.T) {
 	require.Contains(t, out.Value, "rawUrl")
 	require.False(t, rc.Retrieved.HasAttempted(testFileURL))
 	require.False(t, rc.Retrieved.CanLink(testFileURL))
+}
+
+func TestPageRead_FileTargets(t *testing.T) {
+	d, rc := fileToolsFixture(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/robots.txt" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = io.WriteString(w, `<li>X10 <a href="/packages/driver.zip">Download   <b>now</b></a></li>`)
+	}))
+	t.Cleanup(server.Close)
+	ctx := context.WithValue(t.Context(), sources.TestTransportKey{}, filesTransport{server})
+	const page = "https://example.com/support"
+	read := func(stage Stage) []byte {
+		d.Stage = stage
+		rc.Settings.Sources["fetch"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{string(stage)}}
+		for _, tool := range ToolsFor(d, rc) {
+			if tool.Spec.Name == pageTool {
+				out, err := tool.Run(ctx, rc, []byte(`{"url":"`+page+`"}`))
+				require.NoError(t, err)
+				raw, err := json.Marshal(out.Value)
+				require.NoError(t, err)
+				require.LessOrEqual(t, len(raw), 60000)
+				return raw
+			}
+		}
+		t.Fatal("missing page tool")
+		return nil
+	}
+	plain, err := json.Marshal(sources.Page{URL: page, Via: "fetch", Text: "X10 Download now"})
+	require.NoError(t, err)
+	require.Equal(t, plain, read(StageIdentify))
+	require.Equal(t, plain, read(StageRecord))
+	raw := string(read(StageDrivers))
+	require.Contains(t, raw, `"links":[{"url":"https://example.com/packages/driver.zip","text":"Download now"}]`)
+	require.NotContains(t, raw, "Context")
+	require.NotContains(t, raw, "HasAncestor")
+
+	p := sources.Page{URL: page, Links: []sources.Link{{URL: "/bad.zip"}, {URL: "ftp://example.com/a.zip"}, {URL: page + strings.Repeat("a", 2048) + ".zip"}}}
+	for i := 0; i < 65; i++ {
+		p.Links = append(p.Links, sources.Link{URL: fmt.Sprintf("%s/%d", page, i)})
+	}
+	p.Links = append(p.Links, sources.Link{URL: page + "/get", Text: "Get Firmware"}, sources.Link{URL: page + "/a.ZIP?v=1", Text: strings.Repeat("界", 81), Context: "private"}, sources.Link{URL: page + "/a.ZIP?v=1"}, sources.Link{URL: page + "/b.pdf"})
+	rc.Research.Reader = filePage{page: p}
+	var result struct{ Links []struct{ URL, Text string } }
+	raw = string(read(StageDrivers))
+	require.NotContains(t, raw, "private")
+	require.NoError(t, json.Unmarshal([]byte(raw), &result))
+	require.Len(t, result.Links, 60)
+	require.Equal(t, page+"/a.ZIP?v=1", result.Links[0].URL)
+	require.Equal(t, strings.Repeat("界", 80), result.Links[0].Text)
+	require.Equal(t, page+"/b.pdf", result.Links[1].URL)
+	require.Equal(t, page+"/get", result.Links[2].URL)
+	require.Equal(t, page+"/56", result.Links[59].URL)
+	p.Text = strings.Repeat("界", 40000)
+	rc.Research.Reader = filePage{page: p}
+	require.Contains(t, string(read(StageDrivers)), page+"/a.ZIP?v=1")
 }

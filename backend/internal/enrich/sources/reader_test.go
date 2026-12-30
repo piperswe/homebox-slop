@@ -145,6 +145,6 @@ func TestReader_LinkContext(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "X10 Series", p.Heading)
 	require.Len(t, p.Links, 500)
-	require.Equal(t, []Link{{raw + "/file", "Download X100 Download", true}, {raw + "/x", "Guide", false}, {"http://example.com/y", "Info Family Info", true}, {raw + "/d", "More Body More", true}}, p.Links[:4])
+	require.Equal(t, []Link{{raw + "/file", "Download", "Download X100 Download", true}, {raw + "/x", "Guide", "Guide", false}, {"http://example.com/y", "Info", "Info Family Info", true}, {raw + "/d", "More", "More Body More", true}}, p.Links[:4])
 	require.Len(t, []rune(p.Links[4].Context), 1000)
 }

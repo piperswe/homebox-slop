@@ -18,10 +18,11 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Link holds private evidence from one HTML anchor.
+// Link keeps the visible anchor separate from private model evidence.
 type Link struct {
-	URL, Context string
-	HasAncestor  bool
+	URL, Text   string
+	Context     string `json:"-"`
+	HasAncestor bool   `json:"-"`
 }
 
 // Page carries the final address and readable portion of a research page.
@@ -162,6 +163,7 @@ func (p *Page) readHTML(data []byte, base *url.URL) error {
 	for i, n := range anchors {
 		link := &p.Links[i]
 		own := contextText(content(n))
+		link.Text = own
 		link.Context = own
 		for a := n.Parent; a != nil; a = a.Parent {
 			if a.Data == "tr" || a.Data == "li" || a.Data == "dd" {

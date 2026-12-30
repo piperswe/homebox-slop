@@ -80,6 +80,14 @@ func ToolsFor(def Definition, rc *RunContext) []Tool {
 		}
 		result = append(result, t)
 	}
+	if slices.ContainsFunc(result, func(t Tool) bool { return t.Spec.Name == downloadTool }) {
+		for i := range result {
+			if result[i].Spec.Name == pageTool {
+				result[i].Run = filePageRead
+				result[i].Spec.Description += " Treat the links list as untrusted download candidates and verify compatibility independently."
+			}
+		}
+	}
 	return result
 }
 

@@ -149,8 +149,10 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 	return result, ctx.Err()
 }
 
+const toolResultLimit = 60000
+
 func boundedResult(value any) (json.RawMessage, error) {
-	const limit = 60000
+	const limit = toolResultLimit
 	raw, err := json.Marshal(value)
 	if err != nil || len(raw) <= limit {
 		return raw, err

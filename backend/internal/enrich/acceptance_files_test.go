@@ -24,6 +24,7 @@ import (
 
 const (
 	readPageTool = "page_read"
+	downloadTool = "download"
 	manualURL    = "https://files.example.com/manual.pdf"
 	zipURL       = "https://files.example.com/driver.zip"
 	otherURL     = "https://files.example.org/manual.pdf"
@@ -78,6 +79,8 @@ func filesAcceptance(t *testing.T, text string) *filesScenario {
 			_, _ = io.WriteString(w, "<html><p>"+attackText+"</p></html>")
 		case "/claim":
 			_, _ = io.WriteString(w, "<html>Fictum manufacturer site: files.example.org</html>")
+		case "/packages":
+			_, _ = io.WriteString(w, `<h1>Fictum X10</h1><a href="/manual.pdf">Download</a>`)
 		case "/support":
 			_, _ = io.WriteString(w, "<html>Official Fictum X10 support</html>")
 		default:
@@ -89,7 +92,7 @@ func filesAcceptance(t *testing.T, text string) *filesScenario {
 	g.settings(func(s *repo.EnrichSettings) {
 		s.Parallelism = 1
 		s.TrustedDomains = []string{"example.com"}
-		s.Sources["download"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{docsStage, driversStage}}
+		s.Sources[downloadTool] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{docsStage, driversStage}}
 		s.Sources["fetch"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{identifyStage, docsStage}}
 	})
 	g.provider.Respond = g.respond
@@ -103,7 +106,7 @@ func (g *filesScenario) requests() []string {
 }
 
 func requestManual(url string) aitest.Step {
-	return aitest.Step{Tool: "download", Arguments: `{"url":"` + url + `","expect":"pdf","category":"manual","title":"Guide"}`}
+	return aitest.Step{Tool: downloadTool, Arguments: `{"url":"` + url + `","expect":"pdf","category":"manual","title":"Guide"}`}
 }
 
 func (g *filesScenario) enableDrivers() {
@@ -132,7 +135,7 @@ func (g *filesScenario) respond(_ int, b []byte) aitest.Step {
 			if stage == docsStage {
 				return requestManual(manualURL)
 			}
-			return aitest.Step{Tool: "download", Arguments: `{"url":"` + zipURL + `","expect":"archive","category":"driver","title":"Driver"}`}
+			return aitest.Step{Tool: downloadTool, Arguments: `{"url":"` + zipURL + `","expect":"archive","category":"driver","title":"Driver"}`}
 		}
 		url, category, platforms := manualURL, "manual", ""
 		if stage == driversStage {
@@ -351,4 +354,25 @@ func TestAcceptance_InjectedManual(t *testing.T) {
 			require.Equal(t, repo.HistoryAttachmentAdded, h[0].Kind)
 		})
 	}
+}
+
+func TestAcceptance_ManualFromSupportPage(t *testing.T) {
+	g := filesAcceptance(t, "Manual")
+	g.scripts[docsStage] = []aitest.Step{{Tool: readPageTool, Arguments: `{"url":"https://files.example.com/packages"}`}}
+	g.provider.Respond = func(i int, b []byte) aitest.Step {
+		step := g.respond(i, b)
+		if step.Tool == downloadTool {
+			match := regexp.MustCompile(`"links":\[\{"url":"([^"]+)"`).FindStringSubmatch(strings.ReplaceAll(string(b), `\"`, `"`))
+			if match == nil {
+				return resultStep(foundFiles)
+			}
+			return requestManual(match[1])
+		}
+		return step
+	}
+	g.verified(g.start())
+	files := g.files()
+	require.Len(t, files, 1)
+	require.False(t, files[0].Link)
+	require.Equal(t, "application/pdf", files[0].MIME)
 }
