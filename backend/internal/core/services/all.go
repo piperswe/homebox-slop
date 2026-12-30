@@ -4,6 +4,8 @@ package services
 import (
 	"context"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/core/receipts"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
@@ -187,7 +189,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	garage.runtime = options.ai
 	enrichment := NewEnrichService(repos, options.ai, options.barcode, func(ctx context.Context, rawURL, message string) error {
 		return validate.SendNotifierMessageContext(ctx, rawURL, message, options.notifierConfig)
-	}, currencyRegistry)
+	}, enrich.WriterOptions{Currencies: currencyRegistry, GarageEmergencyStop: options.garage.EmergencyStop})
 	garageService := &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
 		autoIncrementAssetID: options.autoIncrementAssetID,
 		capture:              garage}

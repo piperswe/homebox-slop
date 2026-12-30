@@ -17,13 +17,13 @@ test("owners see which catalog sources are available before enabling research", 
   const dir = process.env.PROFILE_SCREENSHOTS;
   const section = music.locator("..");
   for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 1250 });
+    await page.setViewportSize({ width, height: 1580 });
     await page.evaluate(() => document.fonts.ready);
     await expect(section).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await music.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
     const first = (await music.boundingBox())!;
-    const last = (await page.locator('[data-source="lvfs"]').boundingBox())!;
+    const last = (await page.locator('[data-source="nhtsa_recalls"]').boundingBox())!;
     if (dir)
       await page.screenshot({
         path: dir + "/sources-" + width + ".png",

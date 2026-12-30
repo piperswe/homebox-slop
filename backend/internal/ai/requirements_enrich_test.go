@@ -38,7 +38,7 @@ var enrichRows = map[string][]string{
 	FeatureEnrichWarranty:  {"name", maker, modelClass},
 	FeatureEnrichValue:     {"name", maker, modelClass, "condition", "quantity", "relatedItems"},
 	FeatureEnrichCable:     {"name", maker, modelClass, "customFields", "profile"},
-	FeatureEnrichGarage:    {"name", maker, modelClass},
+	FeatureEnrichGarage:    {"name", maker, modelClass, "profile"},
 }
 
 func TestRequirements_EnrichFeatures(t *testing.T) {

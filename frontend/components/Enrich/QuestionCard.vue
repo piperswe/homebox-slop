@@ -84,7 +84,7 @@
             Array.isArray(v) ? v.join(" + ") : v || "—",
           ].join(" · ")
         )
-        .join(" / ");
+        .join(" • ");
     }
     return value == null ? t("enrich.withheld") : typeof value === "string" ? value : JSON.stringify(value);
   }

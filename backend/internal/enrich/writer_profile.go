@@ -172,13 +172,26 @@ func saveCableChanges(tx *repo.EnrichWrite, d repo.CableDetail, changes []Change
 	if err != nil {
 		return d, err
 	}
-	if saved.Revision != d.Revision+1 {
+	if saved.Revision != d.Revision+1 || !sameCableEdit(p, saved.Profile, changes) {
 		return d, errors.New("cable verification failed")
 	}
 	return saved, nil
 }
 
-func approveProfile(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) error {
+func sameCableEdit(expected, actual cables.Profile, changes []Change) bool {
+	for _, c := range changes {
+		if c.Field == cableEnds {
+			if !slices.EqualFunc(expected.Endpoints, actual.Endpoints, func(a, b cables.Endpoint) bool { return a.ID == b.ID && a.Connector == b.Connector }) {
+				return false
+			}
+		} else if !bytes.Equal(cableCurrent(expected, c.Field), cableCurrent(actual, c.Field)) {
+			return false
+		}
+	}
+	return expected.LengthEvidence == actual.LengthEvidence
+}
+
+func approveProfile(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion, stop bool) error {
 	var p proposal
 	if json.Unmarshal(q.Change, &p) != nil || p.Profile == nil || len(p.Profile.Changes) == 0 || !item.UpdatedAt.Equal(p.Revision) {
 		return ErrProposalChanged
@@ -192,6 +205,19 @@ func approveProfile(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQues
 		if !slices.Contains(def.Owns, c.Field) || slices.ContainsFunc(settings.RetiredFields, func(f string) bool { return strings.EqualFold(f, c.Field) }) || c.Source.Kind != listingEvidence || c.Source.URL == "" {
 			return ErrProposalChanged
 		}
+	}
+	if def.Stage == StageGarage {
+		d, err := tx.VehicleSnapshot(stop)
+		if err != nil {
+			return err
+		}
+		if int64(d.Revision) != p.Profile.Revision {
+			return ErrProposalChanged
+		}
+		if _, err := saveVehicle(tx, stop, d, p.Profile.Changes, q.ID, true); err != nil {
+			return err
+		}
+		return tx.Forget(q.Stage)
 	}
 	if def.Stage != StageCable {
 		return ErrProposalChanged
@@ -281,4 +307,36 @@ func undoCable(tx *repo.EnrichWrite, rows []repo.ItemChange, report *UndoReport)
 	}
 	report.Restored = append(report.Restored, fields...)
 	return tx.Forget(string(StageCable))
+}
+
+// VerifyProfile checks the revision read back at save time. Later member
+// revisions are authoritative, as for ordinary item fields.
+func (rc *RunContext) VerifyProfile(tx *repo.EnrichWrite, h repo.ItemChange) error {
+	if h.Actor.Kind != repo.ActorEnrichment || h.Imported {
+		return nil
+	}
+	var meta struct {
+		Revision int64 `json:"profileRevision"`
+	}
+	if json.Unmarshal(h.Source, &meta) != nil || meta.Revision < 1 {
+		return ErrProposalChanged
+	}
+	if h.Kind == repo.HistoryCableProfile {
+		p, err := tx.CableSnapshot()
+		if err != nil {
+			return err
+		}
+		if p.Revision < meta.Revision {
+			return ErrProposalChanged
+		}
+	} else {
+		p, err := tx.VehicleSnapshot(rc.native.stop)
+		if err != nil {
+			return err
+		}
+		if int64(p.Revision) < meta.Revision {
+			return ErrProposalChanged
+		}
+	}
+	return nil
 }

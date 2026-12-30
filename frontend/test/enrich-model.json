@@ -8,6 +8,34 @@
     }
   ],
   "Stages": {
+"cable": [
+    {
+      "Tool": "page_read",
+      "Arguments": "{\"url\": \"https://support.example.com/cord\"}",
+      "Input": 50,
+      "Output": 40
+    },
+    {
+      "Tool": "submit_result",
+      "Arguments": "{\"state\": \"verified\", \"reason\": \"The manufacturer specifies the jacket color.\", \"changes\": [{\"field\": \"cable:colors\", \"value\": \"Slate blue\", \"basis\": \"manufacturer\", \"note\": \"Color in the product specification\", \"source\": {\"kind\": \"retrieved\", \"url\": \"https://support.example.com/cord\"}}]}",
+      "Input": 50,
+      "Output": 40
+    }
+  ],
+  "garage": [
+    {
+      "Tool": "vehicle_recalls",
+      "Arguments": "{}",
+      "Input": 50,
+      "Output": 40
+    },
+    {
+      "Tool": "submit_result",
+      "Arguments": "{\"state\": \"verified\", \"reason\": \"Reviewed the model year for possible recalls.\"}",
+      "Input": 50,
+      "Output": 40
+    }
+  ],
     "identify": [
       {
         "Tool": "submit_result",

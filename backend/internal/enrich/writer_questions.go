@@ -164,10 +164,8 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 		}
 		switch {
 		case q.Kind == spec.QuestionProfile:
-			if in.Choice == applyChoice {
-				if err := approveProfile(tx, item, q); err != nil {
-					return err
-				}
+			if err := w.answerNative(ctx, tx, item, q, in.Choice); err != nil {
+				return err
 			}
 		case q.Stage == string(StageValue):
 			if in.Choice == applyChoice {
@@ -202,6 +200,8 @@ func answerDefinition(stage Stage) Definition {
 	}
 	// A persisted question may outlive the worker that registered its stage.
 	switch stage {
+	case StageGarage:
+		return Definition{Stage: stage, Owns: []string{vehicleYear, "vehicle:market", "vehicle:generation", "vehicle:trim", "vehicle:powertrain", "vehicle:drivetrain", "vehicle:paintCode"}}
 	case StageCable:
 		return Definition{Stage: stage, Owns: []string{cableKind, cableLength, cableEnds, "cable:colors", "cable:construction", "cable:shielding", "cable:jacket", "cable:environmentRating"}}
 	case StageValue:
@@ -340,7 +340,13 @@ func settleAnswer(tx *repo.EnrichWrite, stage string) error {
 	}
 	for _, row := range run.Stages {
 		if row.Stage == stage {
-			if err := tx.SaveStage(stage, repo.EnrichStageUpdate{State: string(StateVerified), Level: row.Level, Fingerprint: row.Fingerprint, Applied: true}); err != nil {
+			u := repo.EnrichStageUpdate{State: string(StateVerified), Level: row.Level, Fingerprint: row.Fingerprint, Applied: true}
+			if stage == string(StageGarage) {
+				if err := refreshRecalls(tx, row, &u); err != nil {
+					return err
+				}
+			}
+			if err := tx.SaveStage(stage, u); err != nil {
 				return err
 			}
 			return tx.Requeue()

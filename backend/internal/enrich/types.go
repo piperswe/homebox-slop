@@ -77,7 +77,8 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
-	Facts []ResearchFact `json:"facts,omitempty"`
+	Recalls *spec.RecallCheck `json:"recalls,omitempty"`
+	Facts   []ResearchFact    `json:"facts,omitempty"`
 
 	Value        *ValueProposal        `json:"value,omitempty"`
 	Warranty     *WarrantyProposal     `json:"warranty,omitempty"`

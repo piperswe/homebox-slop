@@ -158,6 +158,10 @@ func (s *stageWrite) claim(ctx context.Context, p FilePlan, blobs map[string]rep
 }
 
 func (w *Writer) applyFiles(ctx context.Context, s *stageWrite, res Result) (Decision, error) {
+	if s.def.Stage == StageGarage && res.State == StateNotApplicable {
+		res.Files = nil
+		res.Changes = nil
+	}
 	err := w.filePass(ctx, s, res)
 	if errors.Is(err, errReplan) {
 		err = w.filePass(ctx, s, res)
@@ -259,13 +263,8 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		res.State, res.Reason = locked.State, locked.Reason
 		res.Platforms = locked.Platforms
 		s.decision.Platforms = locked.Platforms
-		if d.Stage == StageWarranty {
-			if err := s.applyWarranty(&res); err != nil {
-				return err
-			}
-			if res.State != StateVerified {
-				return s.finish(run, res)
-			}
+		if proceed, err := w.applyMixed(s, &res, run); !proceed {
+			return err
 		}
 		if locked.State != StateRetry {
 			s.decision.Files = locked.Outcomes
@@ -404,6 +403,9 @@ func saveDigests(tx *repo.EnrichWrite, digests []repo.EnrichDigests) error {
 }
 
 func (s *stageWrite) checkFileInputs(run repo.EnrichRun, res Result, queued *bool) (bool, error) {
+	if s.def.Stage == StageGarage && res.State == StateNotApplicable {
+		return false, s.finish(run, res)
+	}
 	changed := s.inputChanged(res)
 	if s.def.Stage == StageWarranty {
 		now := warrantySnapshot(s.item)
@@ -438,6 +440,25 @@ func (s *stageWrite) checkFileInputs(run repo.EnrichRun, res Result, queued *boo
 	if changed {
 		*queued = true
 		return false, s.queueInputRetry()
+	}
+	return true, nil
+}
+
+func (w *Writer) applyMixed(s *stageWrite, res *Result, run repo.EnrichRun) (bool, error) {
+	switch s.def.Stage {
+	case StageIdentify, StageRecord, StageDocuments, StageDrivers, StagePurchase, StageValue, StageCable, StageVerify:
+		return true, nil
+	case StageGarage:
+		if err := s.writeGarage(res, w.stop); err != nil {
+			return false, err
+		}
+	case StageWarranty:
+		if err := s.applyWarranty(res); err != nil {
+			return false, err
+		}
+		if res.State != StateVerified {
+			return false, s.finish(run, *res)
+		}
 	}
 	return true, nil
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/cables"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
 )
 
 const profileGrant = "profile"
@@ -16,9 +17,13 @@ const cableProfileTool = "cable_profile"
 const cableCatalogTool = "cable_catalog"
 
 type nativeInputs struct {
-	blocked  *Result
-	revision int64
-	catalog  string
+	stop, forget bool
+	vehicle      *repo.VehicleProfileData
+	tuple        spec.VehicleTuple
+	recalls      *spec.RecallCheck
+	blocked      *Result
+	revision     int64
+	catalog      string
 }
 
 // ProfileBlocker reports a reason to skip the model call.
@@ -92,7 +97,7 @@ func (rc *RunContext) CableInputs(ctx context.Context) (Inputs, error) {
 }
 
 func (rc *RunContext) profileDigest(stage Stage) string {
-	return inputDigest(writerJSON([]any{rc.native.revision, rc.native.catalog, rc.Caller.CableAccess, rc.researchDigest(stage, "")}))
+	return inputDigest(writerJSON([]any{rc.native.revision, rc.native.catalog, rc.native.tuple, rc.native.stop, rc.Caller.CredentialKind, rc.Caller.CableAccess, rc.researchDigest(stage, "")}))
 }
 
 func cableProfile(ctx context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {

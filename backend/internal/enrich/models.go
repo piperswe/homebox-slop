@@ -106,7 +106,7 @@ func (r *Runner) research(rc *RunContext, stage Stage, vin string) (Research, er
 	if stage == StageIdentify && rc.Model != nil && rc.Caller.IdentifierAccess && rc.Caller.CredentialKind != "workload" && rc.Model.Allows("serials") && enabled(rc, stage, "nhtsa") {
 		research.BindVIN(client, vin)
 	}
-	if stage == StageDocuments || stage == StageDrivers || stage == StageWarranty {
+	if stage == StageDocuments || stage == StageDrivers || stage == StageWarranty || stage == StageGarage {
 		parent := filepath.Join(stagingRoot(), rc.RunID.String())
 		if err := os.MkdirAll(parent, 0700); err != nil {
 			return Research{}, err

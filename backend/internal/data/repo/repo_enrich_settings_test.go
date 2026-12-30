@@ -238,6 +238,9 @@ func TestEnrichSettings_ValidateRejects(t *testing.T) {
 	}{
 		{"parallelism 0", func(s *EnrichSettings) { s.Parallelism = 0 }},
 		{"parallelism 9", func(s *EnrichSettings) { s.Parallelism = 9 }},
+		{"Garage cannot decode VINs", func(s *EnrichSettings) {
+			s.Sources = map[string]EnrichSourceConfig{"nhtsa": {Enabled: true, Stages: []string{"garage"}}}
+		}},
 		{"identify disabled", func(s *EnrichSettings) { s.DisabledStages = []string{stIdentify} }},
 		{"verify disabled", func(s *EnrichSettings) { s.DisabledStages = []string{"record", "verify"} }},
 		{"unknown stage disabled", func(s *EnrichSettings) { s.DisabledStages = []string{"polish"} }},
@@ -306,7 +309,7 @@ func TestEnrichSettings_ValidateAccepts(t *testing.T) {
 		}},
 		{"conventions at the limit", func(s *EnrichSettings) { s.Conventions = strings.Repeat("é", 8000) }},
 		{"a keyless source enabled", func(s *EnrichSettings) {
-			s.Sources = map[string]EnrichSourceConfig{"nhtsa": {Enabled: true, Stages: []string{stIdentify, "garage"}}}
+			s.Sources = map[string]EnrichSourceConfig{"nhtsa": {Enabled: true, Stages: []string{stIdentify}}}
 		}},
 		{"a keyed source listed but off", func(s *EnrichSettings) {
 			s.Sources = map[string]EnrichSourceConfig{"exa": {Stages: []string{stIdentify}}}

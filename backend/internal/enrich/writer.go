@@ -22,23 +22,31 @@ import (
 // should reload inputs, without recording this discarded attempt as a failure.
 var ErrStaleInput = errors.New("stage inputs changed, stage queued again")
 
+// WriterOptions carries the registry and operator policy shared by workers and member actions.
+type WriterOptions struct {
+	Currencies          *currencies.CurrencyRegistry
+	GarageEmergencyStop bool
+}
+
 // Writer commits a classified result, questions and history atomically.
 type Writer struct {
+	stop     bool
 	store    *repo.EnrichRepository
 	registry *currencies.CurrencyRegistry
 }
 
 // NewWriter binds the writer to the collection repositories.
-func NewWriter(repos *repo.AllRepos, registries ...*currencies.CurrencyRegistry) *Writer {
-	var registry *currencies.CurrencyRegistry
-	if len(registries) > 0 {
-		registry = registries[0]
+func NewWriter(repos *repo.AllRepos, options ...WriterOptions) *Writer {
+	var cfg WriterOptions
+	if len(options) > 0 {
+		cfg = options[0]
 	}
+	registry := cfg.Currencies
 	if registry == nil {
 		defaults, _ := currencies.CollectDefaults()()
 		registry = currencies.NewCurrencyService(defaults)
 	}
-	return &Writer{store: repos.Enrich, registry: registry}
+	return &Writer{stop: cfg.GarageEmergencyStop, store: repos.Enrich, registry: registry}
 }
 
 type stageWrite struct {
@@ -288,6 +296,7 @@ func (s *stageWrite) classify(c Change, extra []Evidence, ask bool) error {
 
 func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 	out := safeResult(s.rc.Guard, res)
+	out.Recalls = s.decision.Recalls
 	if len(s.decision.Asked) > 0 {
 		out.State = StateWaiting
 	}
@@ -350,7 +359,7 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 	if s.rc.DryRun {
 		return nil
 	}
-	if s.itemCap() || !SkipByMemory(repo.EnrichMemory{State: update.State, Fingerprint: update.Fingerprint}, update.Fingerprint, false) {
+	if s.rc.native.forget || s.itemCap() || !SkipByMemory(repo.EnrichMemory{State: update.State, Fingerprint: update.Fingerprint}, update.Fingerprint, false) {
 		if fileStage(s.def) {
 			return s.tx.Forget(stage)
 		}

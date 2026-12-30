@@ -161,6 +161,10 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 		}
 		out.Value = map[string]string{"error": reason}
 	}
+	original, err := boundedResult(out.Value)
+	if err != nil {
+		return nil, err
+	}
 	if a.rc.Mode == ModePublic && guardedJSON(a.rc.Guard, writerJSON(out.Value)) {
 		var decoded any
 		if err := json.Unmarshal(writerJSON(out.Value), &decoded); err != nil {
@@ -172,7 +176,7 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 	if err != nil {
 		return nil, err
 	}
-	if err := a.record(Event{Kind: kind, CallID: c.ID, Result: raw}); err != nil {
+	if err := a.record(Event{Kind: kind, CallID: c.ID, Result: original}); err != nil {
 		return nil, err
 	}
 	a.messages = append(a.messages, ai.Message{Role: "tool", CallID: c.ID, Text: string(raw)})

@@ -27,6 +27,7 @@ const lease = 2 * time.Minute
 
 // Deps supplies the shared repositories and published AI runtime.
 type Deps struct {
+	GarageEmergencyStop bool
 	// Listing providers are installed by the application, never by collection settings.
 	Listings   map[string]func(ListingConfig) sources.ListingSource
 	Currencies *currencies.CurrencyRegistry
@@ -50,7 +51,7 @@ func NewRunner(d Deps) *Runner {
 		d.Models = NewModels(d.Runtime)
 	}
 	if d.Writer == nil {
-		d.Writer = NewWriter(d.Repos, d.Currencies)
+		d.Writer = NewWriter(d.Repos, WriterOptions{Currencies: d.Currencies, GarageEmergencyStop: d.GarageEmergencyStop})
 	}
 	if d.Now == nil {
 		d.Now = time.Now
@@ -95,9 +96,6 @@ func (r *Runner) Run(ctx context.Context) {
 // Execute renews a claim until its last fenced write. Expired claims are
 // recovered by the reaper, including interruptions during server shutdown.
 func (r *Runner) Execute(parent context.Context, c repo.EnrichClaim) error {
-	if c.Batch.Initiator.CableAccess {
-		parent = repo.WithCableActor(parent, c.Batch.Initiator.UserID, repo.CableWrite)
-	}
 	// Queue behind the shared AI rate and concurrency limits. Interactive
 	// admission would fail a stage as soon as a fast batch exhausted the burst.
 	if r.d.Runtime != nil {
@@ -283,7 +281,7 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 	rc, m := e.rc, e.memory
 	stale := false
 	apply := rc.Repos.Enrich.Apply
-	if e.def.Stage == StageCable {
+	if e.def.Stage == StageCable || e.def.Stage == StageGarage {
 		apply = rc.Repos.Enrich.ApplyFiles
 	}
 	if e.def.Stage == StageValue {
@@ -317,7 +315,7 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 				return err
 			}
 			_, private := FileInputs(e.def, items, settings)
-			stale = !bytes.Equal(e.in.Values[fileInputKey(e.def)], private)
+			stale = stale || !bytes.Equal(e.in.Values[fileInputKey(e.def)], private)
 			if e.def.Stage == StageWarranty {
 				now := warrantySnapshot(item)
 				if rc.DryRun {
@@ -344,7 +342,7 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 		}
 		var decision json.RawMessage
 		if fileStage(e.def) {
-			decision = writerJSON(Decision{Simulated: rc.DryRun, Platforms: e.result.Platforms})
+			decision = writerJSON(Decision{Simulated: rc.DryRun, Platforms: e.result.Platforms, Recalls: e.result.Recalls})
 		}
 		return w.SaveStage(m.Stage, repo.EnrichStageUpdate{Decision: decision, State: m.State, Reason: m.Reason + " (Skipped: unchanged since the last run)", Result: m.Output, Fingerprint: m.Fingerprint, Applied: true})
 	})
@@ -378,6 +376,13 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 		vin, frame = vehicle.Profile.Identifiers.VIN, vehicle.Profile.Identifiers.FrameNumber
 	}
 	rc.Guard = runGuard(item, vin, frame)
+	rc.native.stop = r.d.GarageEmergencyStop
+	if e.def.Stage == StageGarage {
+		if vehicle.Profile != nil {
+			vehicle.Profile.Identifiers = nil
+			rc.native.vehicle = vehicle.Profile
+		}
+	}
 	mem, err := rc.Repos.Enrich.Memory(ctx, rc.GroupID, rc.EntityID)
 	if err != nil {
 		return empty, err
@@ -490,6 +495,10 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			default:
 				return e.failure(ctx, lookupErr)
 			}
+			return nil
+		}
+		if blocker := rc.ProfileBlocker(); blocker != nil {
+			e.result = *blocker
 			return nil
 		}
 		if purchaseUnavailable(d.Stage, rc.Model) {
@@ -632,6 +641,23 @@ func purchaseUnavailable(stage Stage, m Model) bool {
 func (r *Runner) nativeStale(w *repo.EnrichWrite, e evaluation, item repo.EntityOut) (bool, error) {
 	rc, m := e.rc, e.memory
 	stale := false
+	if e.def.Stage == StageGarage || e.def.Stage == StageCable {
+		settings, err := w.Settings()
+		if err != nil {
+			return false, err
+		}
+		rc.Settings = settings
+		if rc.profileDigest(e.def.Stage) != e.in.PrivateDigest {
+			return true, nil
+		}
+	}
+	if e.def.Stage == StageGarage {
+		p, err := w.VehicleSnapshot(r.d.GarageEmergencyStop)
+		if err != nil {
+			return false, err
+		}
+		return int64(p.Revision) != rc.native.revision || rc.garageTuple(p) != rc.native.tuple, nil
+	}
 	if e.def.Stage == StageCable {
 		d, err := w.CableSnapshot()
 		if err != nil {

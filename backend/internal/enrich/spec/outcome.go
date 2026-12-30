@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 )
 
 // Basis describes why a proposed change is supported.
@@ -84,8 +85,22 @@ type PurchaseAllocation struct {
 	Extra       int64     `json:"extra"`
 }
 
+// VehicleTuple names a model year without identifying a particular vehicle.
+type VehicleTuple struct {
+	Make  string `json:"make"`
+	Model string `json:"model"`
+	Year  int    `json:"year"`
+}
+
+// RecallCheck binds possible campaigns to the vehicle tuple used for the request.
+type RecallCheck struct {
+	Vehicle VehicleTuple     `json:"vehicle"`
+	Rows    []sources.Recall `json:"rows"`
+}
+
 // Decision records the same classifications for simulated and real writes.
 type Decision struct {
+	Recalls   *RecallCheck        `json:"recalls,omitempty"`
 	Purchase  *PurchaseAllocation `json:"purchase,omitempty"`
 	Applied   []DecisionChange    `json:"applied"`
 	Agreed    []DecisionChange    `json:"agreed"`
@@ -132,10 +147,11 @@ type StageResult struct {
 
 // StageOutcome is the member-facing result for one stage.
 type StageOutcome struct {
-	Stage  Stage  `json:"stage"`
-	State  State  `json:"state"`
-	Reason string `json:"reason"`
-	Level  string `json:"level,omitempty"`
+	Recalls *RecallCheck `json:"recalls,omitempty"`
+	Stage   Stage        `json:"stage"`
+	State   State        `json:"state"`
+	Reason  string       `json:"reason"`
+	Level   string       `json:"level,omitempty"`
 }
 
 // Outcome summarizes the run without duplicating ledger amounts.
@@ -166,7 +182,7 @@ func BuildOutcome(stages []StageResult) Outcome {
 		if s.Reason == "" && s.State != StateVerified {
 			s.Reason = string(s.State)
 		}
-		o.Stages = append(o.Stages, StageOutcome{name, s.State, s.Reason, s.Level})
+		o.Stages = append(o.Stages, StageOutcome{s.Decision.Recalls, name, s.State, s.Reason, s.Level})
 		if s.Decision.Simulated {
 			o.Agreed += len(s.Decision.Agreed)
 			o.Different += len(s.Decision.Applied) + len(s.Decision.Asked)

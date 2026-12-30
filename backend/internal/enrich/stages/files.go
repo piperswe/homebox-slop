@@ -80,6 +80,9 @@ func fileSchema(categories []string, stage spec.Stage) json.RawMessage {
 	version["pattern"] = "^$|" + spec.VersionPattern
 	file := object(schema{"handle": text, "category": enum(categories...), "title": nonblank, "version": version, "platform": enum(append(spec.Platforms(), "")...), "page": text, "source": source}, "category", "title", "source")
 	props := schema{"state": enum("verified", "not_applicable", "unresolved", "search_exhausted", "retry"), "reason": text, "files": array(file)}
+	if stage == spec.StageGarage {
+		props["changes"] = profileChanges(vehicleFields)
+	}
 	if stage == spec.StageWarranty {
 		props["warranty"] = warrantySchema()
 	}

@@ -19,7 +19,7 @@ func verify() enrich.Definition {
 // outcome after this verdict is recorded, including blocked and off stages.
 func runVerify(ctx context.Context, rc *enrich.RunContext) (enrich.Result, error) {
 	var result enrich.Result
-	err := rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+	err := rc.Repos.Enrich.ApplyFiles(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
 		if rc.DryRun {
 			run, err := tx.Run()
 			if err != nil {
@@ -55,6 +55,12 @@ func runVerify(ctx context.Context, rc *enrich.RunContext) (enrich.Result, error
 		kept := rows[:0]
 		for _, h := range rows {
 			if h.Kind == repo.HistoryAttachmentAdded && h.RefID != nil && removed[*h.RefID] {
+				continue
+			}
+			if h.Kind == repo.HistoryCableProfile || h.Kind == repo.HistoryVehicleProfile {
+				if err := rc.VerifyProfile(tx, h); err != nil {
+					return err
+				}
 				continue
 			}
 			kept = append(kept, h)

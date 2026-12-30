@@ -4,7 +4,7 @@ import type { AiImpact } from "../lib/api/types/data-contracts";
 // Use page.request so the fresh login cookies also authenticate the browser.
 export async function configureEnrichment(
   api: APIRequestContext,
-  { files = false, value = false, receipts = false } = {}
+  { files = false, value = false, receipts = false, profiles = false } = {}
 ) {
   const endpoint = process.env.E2E_ENRICH_URL;
   if (!process.env.E2E_ENRICH || !endpoint) throw Error("Run task test:e2e:enrich");
@@ -70,6 +70,20 @@ export async function configureEnrichment(
           : []),
       ],
       assignments: {
+        ...(profiles
+          ? {
+              "enrich.garage": {
+                mode: "assigned",
+                profile: "test",
+                data: ["name", "manufacturer", "modelNumber", "profile"],
+              },
+              "enrich.cable": {
+                mode: "assigned",
+                profile: "test",
+                data: ["name", "manufacturer", "modelNumber", "profile"],
+              },
+            }
+          : {}),
         ...(receipts
           ? {
               receipts: { mode: "assigned", profile: "reader", data: ["receipts", "documents"] },
@@ -110,7 +124,14 @@ export async function configureEnrichment(
     // The provider consumes the two Documents turns once per server. Reserve them for the files spec.
     disabledStages: [...(files ? [] : ["documents", "drivers"]), ...(receipts ? [] : ["purchase", "warranty"])],
     searchBackend: value ? "testsearch" : "exa",
-    sources: value ? { testsearch: { enabled: true, stages: ["value"], options: {} } } : {},
+    sources: profiles
+      ? {
+          fetch: { enabled: true, stages: ["cable"], options: {} },
+          nhtsa_recalls: { enabled: true, stages: ["garage"], options: {} },
+        }
+      : value
+        ? { testsearch: { enabled: true, stages: ["value"], options: {} } }
+        : {},
     perItemMicros: 500000,
     perBatchMicros: 10000000,
     dailyMicros: 10000000,

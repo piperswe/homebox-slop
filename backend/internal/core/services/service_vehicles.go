@@ -153,8 +153,10 @@ func normalizeVehicle(update *repo.VehicleUpdate, definitions garage.VehicleDefi
 	if len(update.RequestKey) > 255 {
 		return errors.Join(ErrVehicleInput, errors.New("requestKey must be at most 255 bytes"))
 	}
-	fields := []*string{&update.Kind, &update.RequestKey, &update.VIN, &update.FrameNumber,
-		&update.Market, &update.Generation, &update.Trim, &update.Powertrain, &update.Drivetrain, &update.PaintCode}
+	if err := repo.NormalizeVehicleDescription(&update.VehicleDescription); err != nil {
+		return errors.Join(ErrVehicleInput, err)
+	}
+	fields := []*string{&update.Kind, &update.RequestKey, &update.VIN, &update.FrameNumber}
 	for _, field := range fields {
 		*field = strings.TrimSpace(*field)
 		if strings.ContainsRune(*field, 0) {

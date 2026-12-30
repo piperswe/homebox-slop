@@ -10,8 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
-
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -71,8 +69,8 @@ type EnrichService struct {
 }
 
 // NewEnrichService uses the same runtime and repository ledger as the runner.
-func NewEnrichService(repos *repo.AllRepos, rt *ai.Runtime, barcode config.BarcodeAPIConf, send EnrichSender, registries ...*currencies.CurrencyRegistry) *EnrichService {
-	return &EnrichService{now: time.Now, repos: repos, rt: rt, writer: enrich.NewWriter(repos, registries...), barcode: barcode, send: send}
+func NewEnrichService(repos *repo.AllRepos, rt *ai.Runtime, barcode config.BarcodeAPIConf, send EnrichSender, options ...enrich.WriterOptions) *EnrichService {
+	return &EnrichService{now: time.Now, repos: repos, rt: rt, writer: enrich.NewWriter(repos, options...), barcode: barcode, send: send}
 }
 
 func (s *EnrichService) member(ctx context.Context, c EnrichCaller) error {
