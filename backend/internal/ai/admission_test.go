@@ -188,14 +188,15 @@ func TestAdmissionRetryAndQuota(t *testing.T) {
 	for _, tc := range []struct {
 		cause  error
 		status string
-	}{{err, "retrying"}, {ErrQuota, "paused"}, {ErrBudget, "paused"}} {
+		code   string
+	}{{err, "retrying", "quota"}, {ErrQuota, "paused", "daily"}, {ErrBudget, "paused", "budget"}} {
 		_, dbErr = rt.db.Exec("INSERT OR REPLACE INTO ai_index_jobs(group_id,revision,request_key,status,lease) VALUES($1,1,'test','running','worker')", gid)
 		require.NoError(t, dbErr)
 		rt.runBuild(ctx, snap, 0, func(context.Context, Snapshot) (JobProgress, error) { return JobProgress{}, tc.cause })
 		job, jobErr := rt.Job(ctx, gid)
 		require.NoError(t, jobErr)
 		require.Equal(t, tc.status, job.Status)
-		require.Equal(t, "quota", job.Failure)
+		require.Equal(t, tc.code, job.Failure)
 		if tc.status == "retrying" {
 			require.Greater(t, job.RetryAt, rt.now().Unix())
 		}

@@ -136,14 +136,9 @@
           :value="id"
         />
       </datalist>
-      <small>{{ t("ai.manual") }}</small>
+      <small v-if="catalog?.models.some(m => m.available)">{{ t("ai.manual") }}</small>
+      <small v-else data-ai-no-models>{{ t("ai.no_model_list") }}</small>
     </label>
-    <label
-      >{{ t("ai.revision")
-      }}<input v-model="profile.modelRevision" maxlength="256" data-field="modelRevision" /><small>{{
-        t("ai.hints.modelRevision")
-      }}</small></label
-    >
     <label
       >{{ t("ai.daily")
       }}<input
@@ -154,6 +149,16 @@
         data-field="daily"
       /><small>{{
         t("ai.hints.daily", { max: (profile.operation === "decisions" ? 1000 : 10000000).toLocaleString() })
+      }}</small></label
+    >
+    <div v-if="profile.operation" class="border-t pt-3 sm:col-span-2" data-ai-fine-tuning>
+      <h4 class="text-sm font-semibold">{{ t("ai.fine_tuning") }}</h4>
+      <small>{{ t("ai.fine_tuning_help") }}</small>
+    </div>
+    <label v-if="profile.operation"
+      >{{ t("ai.revision")
+      }}<input v-model="profile.modelRevision" maxlength="256" data-field="modelRevision" /><small>{{
+        t("ai.hints.modelRevision")
       }}</small></label
     >
     <label v-for="key in numbers[profile.operation]" :key="key"

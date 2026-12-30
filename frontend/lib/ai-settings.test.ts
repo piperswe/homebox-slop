@@ -3,6 +3,7 @@ import en from "../locales/en.json";
 import {
   describeBlocker,
   describeChange,
+  describeOutcome,
   describeHistory,
   describeProblem,
   draftState,
@@ -313,7 +314,7 @@ test("an unnamed connection is still named in its message", () => {
   expect(locate("connections[0].endpoint", draft, t).name).toBe("ai.unnamed");
 });
 
-test("a changed setting shows its old and new value, but never a key or a price", () => {
+test("a changed setting shows its old and new value, but never a key", () => {
   const t = (key: string, p?: Record<string, unknown>) =>
     key === "ai.change_value" ? `${p!.field} ${p!.from}>${p!.to}` : p ? key + JSON.stringify(p) : key;
   const none = () => false;
@@ -334,4 +335,85 @@ test("a changed setting shows its old and new value, but never a key or a price"
   expect(describeChange(key, t, none, as(base), as(next))).not.toContain(">");
   // Without both versions, as in a rollback, only the names are listed.
   expect(describeChange(change, t, none)).not.toContain(">");
+});
+
+test("a review names each changed price and correction with its values", () => {
+  const as = (x: unknown) => x as AiSettings;
+  const before = as({
+    connections: [{ id: "c", name: "One", prices: { "": { request: 10000 }, m1: { request: 20000 } } }],
+    profiles: [{ id: "p", name: "Reader" }],
+    assignments: {},
+    overrides: { p: { vision: { value: "unknown" } } },
+  });
+  const after = as({
+    connections: [
+      { id: "c", name: "One", prices: { "": { request: 10000 }, m1: { request: 50000 }, m2: { request: 0 } } },
+    ],
+    profiles: [{ id: "p", name: "Reader" }],
+    assignments: {},
+    overrides: { p: { vision: { value: "supported" }, inputMicros: { value: "2500000" } } },
+  });
+  const prices = { section: "connection", kind: "changed", id: "c", name: "One", fields: ["prices"] };
+  expect(describeChange(prices, t, te, before, after)).toBe(
+    "Connection One: changed price per request for m1 from $0.02 to $0.05, price per request for m2 from none to $0.00"
+  );
+  // An entry with token rates alone has no amount per request to show.
+  const rates = (prices: unknown) =>
+    as({ connections: [{ id: "c", name: "One", prices }], profiles: [], assignments: {} });
+  const tokenOnly = rates({ m1: { inputPerMillion: 5 } });
+  expect(describeChange(prices, t, te, tokenOnly, rates({ m1: { inputPerMillion: 5, request: 20000 } }))).toBe(
+    "Connection One: changed price per request for m1 from none to $0.02"
+  );
+  expect(describeChange(prices, t, te, tokenOnly, rates({ m1: { inputPerMillion: 7 } }))).toBe(
+    "Connection One: changed prices"
+  );
+  const fixes = { section: "profile", kind: "changed", id: "p", name: "Reader", fields: ["overrides"] };
+  const said = describeChange(fixes, t, te, before, after);
+  expect(said).toContain("correction of “Reads photos” from Unknown to Supported");
+  expect(said).toContain("from not corrected to $2.50");
+});
+
+test("a refused rollback names the connection and why", () => {
+  const body = (reason: string, field: string) => ({
+    code: "rollback.connection",
+    field,
+    params: { revision: "4", reason },
+  });
+  const off = describeProblem(422, body("disabled", "connections[0]"), draft, t, te);
+  expect(off.message).toContain("Revision 4 cannot be restored");
+  expect(off.message).toContain("the connection “Main”, which was switched off");
+  expect(off.anchor).toBe("ai-connection-c1");
+  expect(describeProblem(422, body("removed", ""), draft, t, te).message).toContain("has since been removed");
+  expect(describeProblem(422, body("changed", "connections[0]"), draft, t, te).message).toContain(
+    "of the connection “Main” has changed"
+  );
+});
+
+test("a test that was never sent says so, apart from a provider's limit", () => {
+  const said = (status: string) => describeOutcome({ status } as Parameters<typeof describeOutcome>[0], t, te);
+  expect(said("unpriced")).toMatch(/^Not sent: a monthly spending limit is set, and this model has no price/);
+  expect(said("budget")).toMatch(/^Not sent: this month’s spending limit has been reached/);
+  expect(said("quota")).toMatch(/^Failed: the provider’s rate limit was reached/);
+  expect(said("daily")).toMatch(/^Not sent: today’s request allowance is used up/);
+  // Once a request went out, the test is not described as unsent.
+  const partly = (status: string) =>
+    describeOutcome({ status, attempts: 1 } as Parameters<typeof describeOutcome>[0], t, te);
+  for (const status of ["unpriced", "budget", "daily"]) expect(partly(status)).toMatch(/^Stopped part-way: /);
+  expect(partly("supported")).toBe("Passed");
+});
+
+test("a refusal without a name to give falls back to the general sentence", () => {
+  const body = { code: "rollback.connection", field: "", params: { revision: "4", reason: "disabled" } };
+  const said = describeProblem(422, body, draft, t, te).message;
+  expect(said).toContain("Revision 4 cannot be restored");
+  expect(said).not.toContain("“”");
+  expect(said).not.toContain("{name}");
+});
+
+test("removing a connection says where it is still used", () => {
+  const said = (reason: string) =>
+    describeProblem(409, { code: "connection.in_use", field: "", params: { reason } }, draft, t, te).message;
+  expect(said("published")).toContain("still has a profile in the published settings");
+  expect(said("previous")).toContain("kept for “Roll back”");
+  expect(said("pending")).toContain("waiting for its search index");
 });

@@ -1,4 +1,4 @@
-import { ref, computed } from "vue";
+import { ref, computed, onScopeDispose } from "vue";
 import { useUserApi } from "~/composables/use-api";
 import { useViewPreferences } from "~/composables/use-preferences";
 import { useRoute, navigateTo } from "#imports";
@@ -15,6 +15,24 @@ let generation = 0;
 const validatedOwner = ref<string | null>(null);
 const liveMemberships = ref(false);
 const selectionRevision = ref(0);
+
+type SwitchGuard = () => boolean | Promise<boolean>;
+const switchGuards = new Set<SwitchGuard>();
+
+/**
+ * Lets a page with unsaved work have a say before the collection changes.
+ * Returning false keeps the current collection.
+ */
+export function onBeforeCollectionSwitch(guard: SwitchGuard) {
+  switchGuards.add(guard);
+  onScopeDispose(() => switchGuards.delete(guard));
+}
+
+/** Asks every open page whether the collection may change. */
+export async function mayIssueCollectionSwitch() {
+  for (const guard of [...switchGuards]) if (!(await guard())) return false;
+  return true;
+}
 
 /** Has the current user's membership list actually validated this tab's selection? */
 export function hasValidatedCollectionSelection(owner: string, selection: string | null) {

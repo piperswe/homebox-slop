@@ -455,17 +455,24 @@ test("a test shows what a request cost, who answered and why it failed", async (
   await button("Usage and costs").click();
   await expect(settings.locator("[data-ai-counted]")).toContainText("Counted against the monthly limit: $0.001227");
   const table = settings.getByRole("table");
-  await expect(table.getByRole("columnheader")).toContainText([
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Day (UTC)",
+    "Feature",
+    "Profile or connection",
+    "Requests",
+    "Tokens",
     "Cost",
-    "Of which estimated",
-    "Requests with unknown cost",
+    "Total time",
   ]);
-  await expect(table.getByRole("row").nth(1)).toContainText("$0.000427");
-  await expect(table.getByRole("row").nth(1).getByRole("cell").last()).toHaveText("2");
-  await expect(table.getByRole("row").nth(2).getByRole("cell").nth(9)).toHaveText("Cost unknown");
+  const cost = table.getByRole("row").nth(1).locator("[data-ai-usage-cost]");
+  await expect(cost).toContainText("$0.000427");
+  await expect(cost).toContainText("of which $0.0004 estimated");
+  await expect(cost).toContainText("2 with unknown cost");
+  const costOf = (row: number) => table.getByRole("row").nth(row).locator("[data-ai-usage-cost]");
+  await expect(costOf(2)).toContainText("Cost unknown");
   // One of these two was free, and only the other is not known.
-  await expect(table.getByRole("row").nth(3).getByRole("cell").nth(9)).toHaveText("$0.00");
-  await expect(table.getByRole("row").nth(3).getByRole("cell").last()).toHaveText("1");
+  await expect(costOf(3)).toContainText("$0.00");
+  await expect(costOf(3)).toContainText("1 with unknown cost");
   await page.setViewportSize({ width: 1600, height: 900 });
   await table.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("cost-usage.png") });
@@ -549,4 +556,65 @@ test("a test shows what a request cost, who answered and why it failed", async (
   expect(await offered(operation)).toEqual(["", "rerank"]);
   await form.getByLabel(/^Model ID/).fill("@cf/vendor/another-model");
   expect(await offered(operation)).toEqual(expect.arrayContaining(["embeddings", "rerank", "image", "regions"]));
+});
+
+test("switching collections asks before discarding unsaved AI settings", async ({ page }) => {
+  test.setTimeout(90000);
+  page.setDefaultTimeout(10000);
+  const email = `ai-switch-${crypto.randomUUID()}@example.com`,
+    password = "AI switch test account password";
+  expect(
+    (
+      await page.request.post("/api/v1/users/register", { data: { email, password, name: "Collection owner" } })
+    ).status()
+  ).toBe(204);
+  const login = await page.request.post("/api/v1/users/login", { data: { username: email, password } });
+  await setSessionCookies(page, await login.json());
+  const other = `Second collection ${Date.now()}`;
+  expect((await page.request.post("/api/v1/groups", { data: { name: other } })).ok()).toBeTruthy();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const status = page.locator("[data-ai-actions] [role=status]");
+  const dialog = page.getByRole("alertdialog");
+  const trigger = page.getByRole("combobox", { name: "Select collection", exact: true });
+  const switchTo = async (name: string) => {
+    await trigger.click();
+    const search = page.getByPlaceholder(/Search collections/i);
+    await search.fill(name);
+    await search.press("Enter");
+  };
+
+  await page.goto("/collection/ai");
+  await expect(status).toHaveText(/Nothing is set up yet/);
+  await button("Connections").click();
+  await button("Add connection").click();
+  await expect(status).toHaveText("You have unsaved changes.");
+
+  // Staying keeps both the collection and what was typed.
+  await switchTo(other);
+  await expect(dialog).toContainText("Your unsaved changes to the AI settings will be lost.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(trigger).not.toContainText(other);
+  await expect(page.locator("[data-ai-connection]")).toHaveCount(1);
+  await expect(status).toHaveText("You have unsaved changes.");
+
+  // A collection made from the picker would replace this one, so it asks as well.
+  const made = `Third collection ${Date.now()}`;
+  await trigger.click();
+  await page.getByText("Add collection", { exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.locator("input").first().fill(made);
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toContainText("Your unsaved changes to the AI settings will be lost.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(trigger).not.toContainText(made);
+  await expect(page.locator("[data-ai-connection]")).toHaveCount(1);
+  await expect(status).toHaveText("You have unsaved changes.");
+
+  // Discarding goes on to the other collection, which starts empty.
+  await switchTo(other);
+  await dialog.getByRole("button", { name: "Discard changes" }).click();
+  await expect(trigger).toContainText(other);
+  await expect(status).toHaveText(/Nothing is set up yet/);
+  await button("Connections").click();
+  await expect(page.locator("[data-ai-connection]")).toHaveCount(0);
 });

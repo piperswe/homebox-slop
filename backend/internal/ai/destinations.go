@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -23,6 +24,9 @@ var (
 	ErrMissing  = errors.New("AI resource not found")
 	ErrQuota    = errors.New("AI request allowance exhausted")
 	ErrBudget   = errors.New("AI spending limit reached or price unknown")
+	// errUnpriced is the ErrBudget of a request that has no price to reserve
+	// against a monthly limit. Nothing was sent and no limit was reached.
+	errUnpriced = fmt.Errorf("%w: no price entered", ErrBudget)
 )
 
 const (

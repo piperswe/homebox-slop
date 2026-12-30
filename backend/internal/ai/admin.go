@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 )
@@ -65,9 +66,19 @@ type Administration struct {
 	UnknownCost int64   `json:"unknownCostRequests"`
 	Warning     bool    `json:"warning"`
 	History     []Audit `json:"history"`
+	// RollbackBlocked says why the previous revision cannot be restored, when
+	// there is one to restore. The page then explains instead of offering it.
+	RollbackBlocked *Refusal `json:"rollbackBlocked,omitempty"`
 	// Unpublished counts the differences between the saved draft and the
 	// published settings. It words the status line and gates nothing.
 	Unpublished int `json:"unpublished"`
+}
+
+// Refusal is a Problem as the page receives it outside an error response.
+type Refusal struct {
+	Code   string            `json:"code"`
+	Field  string            `json:"field"`
+	Params map[string]string `json:"params"`
 }
 
 // Audit records administrative changes without request or response bodies.
@@ -91,6 +102,12 @@ func (rt *Runtime) Administration(ctx context.Context, scope Scope) (Administrat
 		current := st.Active
 		current.Reactivate = nil
 		out.CanRebuild = rt.buildReady(ctx, rt.db, scope, current, st.ActiveRevision, st.Disabled) == nil
+	}
+	if st.PreviousRevision > 0 && st.PreviousUntil > rt.now().Unix() {
+		var p *Problem
+		if _, err := rt.target(ctx, rt.db, scope, st, true); errors.As(err, &p) {
+			out.RollbackBlocked = &Refusal{Code: p.Code, Field: p.Path, Params: p.Params}
+		}
 	}
 	out.Migration, out.Blocked = rt.Migration(scope)
 	out.Evidence, err = rt.EvidenceFor(ctx, scope, st.Draft)

@@ -1,6 +1,14 @@
 import { fmtMoney } from "~/composables/use-formatters";
 import { minorToDecimal } from "~~/lib/money";
-import type { AiAudit, AiCatalogEntry, AiChange, AiEvidence, AiSettings } from "~/lib/api/types/data-contracts";
+import type {
+  AiAnnotation,
+  AiAudit,
+  AiCatalogEntry,
+  AiChange,
+  AiEvidence,
+  AiPrice,
+  AiSettings,
+} from "~/lib/api/types/data-contracts";
 
 /** vue-i18n's `t` and `te`, passed in so that this file needs no component. */
 export type Translate = (key: string, named?: Record<string, unknown>) => string;
@@ -73,8 +81,13 @@ export function describeProblem(
   if (params.expects) params.expects = t("ai.expects." + params.expects);
   // Message keys cannot contain dots, which separate levels.
   const key = "ai.problems." + b.code.replaceAll(".", "_");
-  const message = te(key) ? t(key, params) : sentence || t("ai.failed");
   const { name, ...where } = place;
+  // Some sentences depend on why, and then name their subject themselves.
+  const reasoned = `${key}_${params.reason ?? ""}`;
+  // Without a name to give, the general sentence reads better than a placeholder.
+  if (params.reason && te(reasoned) && (name || !t(reasoned, { ...params, name: "\u0000" }).includes("\u0000")))
+    return { ...where, message: t(reasoned, { ...params, name }) };
+  const message = te(key) ? t(key, params) : sentence || t("ai.failed");
   return { ...where, message: name ? t("ai.problem_at", { name, message }) : message };
 }
 
@@ -122,7 +135,7 @@ function changed(change: AiChange, s: AiSettings | undefined): Record<string, un
   return list?.find(x => x.id === change.id) as Record<string, unknown> | undefined;
 }
 
-/** One setting's value in words. Keys, prices and corrections are named only, never shown. */
+/** One setting's value in words. Keys are named only, never shown. */
 function changedValue(field: string, v: unknown, s: AiSettings, t: Translate, te: Exists): string {
   const known = (prefix: string, x: string) => (te(prefix + x) ? t(prefix + x) : x);
   const profile = (id: unknown) => s.profiles?.find(p => p.id === id)?.name || t("ai.removed_profile");
@@ -140,6 +153,52 @@ function changedValue(field: string, v: unknown, s: AiSettings, t: Translate, te
   if (field === "outputMode") return known("ai.output_modes.", String(v));
   if (field === "reasoning") return known("ai.effort.", String(v));
   return String(v);
+}
+
+/** Each price that differs, with the model it is for. Only the amount an admin enters is compared. */
+function changedPrices(was: unknown, now: unknown, t: Translate): string {
+  const a = (was ?? {}) as Record<string, AiPrice | undefined>;
+  const b = (now ?? {}) as Record<string, AiPrice | undefined>;
+  // An entry can hold token rates alone, with no amount per request.
+  const amount = (p: Partial<AiPrice> | undefined) =>
+    typeof p?.request === "number" ? formatMicros(p.request) : t("ai.value_none");
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .sort()
+    .filter(model => amount(a[model]) !== amount(b[model]))
+    .map(model =>
+      t("ai.change_value", {
+        field: model ? t("ai.change_price", { model }) : t("ai.change_price_other"),
+        from: amount(a[model]),
+        to: amount(b[model]),
+      })
+    )
+    .join(", ");
+}
+
+/** Each corrected detail of a profile that differs, with its old and new value. */
+function changedCorrections(
+  was: Record<string, AiAnnotation> | undefined,
+  now: Record<string, AiAnnotation> | undefined,
+  t: Translate,
+  te: Exists
+): string {
+  const shown = (k: string, v: string | undefined) => {
+    if (v === undefined || v === "") return t("ai.value_auto");
+    if (te("ai.capability." + v) && factKind(k) === "capability") return t("ai.capability." + v);
+    if (k.endsWith("Micros") && /^\d+$/.test(v)) return formatMicros(Number(v));
+    return v;
+  };
+  return [...new Set([...Object.keys(was ?? {}), ...Object.keys(now ?? {})])]
+    .sort()
+    .filter(k => was?.[k]?.value !== now?.[k]?.value)
+    .map(k =>
+      t("ai.change_value", {
+        field: t("ai.change_correction", { fact: te("ai.facts_labels." + k) ? t("ai.facts_labels." + k) : k }),
+        from: shown(k, was?.[k]?.value),
+        to: shown(k, now?.[k]?.value),
+      })
+    )
+    .join(", ");
 }
 
 /**
@@ -160,7 +219,10 @@ export function describeChange(
     const fields = (change.fields ?? [])
       .map(f => {
         const label = te("ai.change_fields." + f) ? t("ai.change_fields." + f) : optionLabel(f, t, te);
-        if (!was || !now || !before || !after || ["credentialVersion", "prices", "overrides"].includes(f)) return label;
+        if (!was || !now || !before || !after || f === "credentialVersion") return label;
+        if (f === "prices") return changedPrices(was.prices, now.prices, t) || label;
+        if (f === "overrides")
+          return changedCorrections(before.overrides?.[change.id], after.overrides?.[change.id], t, te) || label;
         return t("ai.change_value", {
           field: label,
           from: changedValue(f, was[f], before, t, te),
@@ -247,7 +309,9 @@ export function describeCost(e: AiEvidence, t: Translate): string {
 
 /** How a test went, in fixed words. The provider's own error text is never shown. */
 export function describeOutcome(e: AiEvidence, t: Translate, te: Exists): string {
-  const parts = [te("ai.status." + e.status) ? t("ai.status." + e.status) : e.status];
+  // A limit can stop a test after its first request went out, and that request may be charged.
+  const key = e.attempts && te("ai.status_partial." + e.status) ? "ai.status_partial." : "ai.status.";
+  const parts = [te(key + e.status) ? t(key + e.status) : e.status];
   if (e.httpStatus) parts.push(t("ai.http_status", { status: e.httpStatus }));
   if (e.detail && te("ai.detail." + e.detail)) parts.push(t("ai.detail." + e.detail));
   return parts.join(" · ");

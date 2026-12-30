@@ -21,6 +21,7 @@
   }>();
   const emit = defineEmits<{
     run: [ids: string[], feature: string];
+    costs: [];
   }>();
   const { t, te } = useI18n();
   const usable = (f: string) => !props.unavailable.includes(f) && props.candidates(f).length > 0;
@@ -119,7 +120,7 @@
         <tbody>
           <tr v-for="e in results" :key="e.profile">
             <td>{{ name(e.profile) }}</td>
-            <td :class="e.status === 'supported' ? '' : 'text-destructive'">
+            <td class="min-w-48 !whitespace-normal" :class="e.status === 'supported' ? '' : 'text-destructive'">
               {{ describeOutcome(e, t, te) }}
               <small v-if="e.servedModel">{{ t("ai.served", { model: e.servedModel }) }}</small>
             </td>
@@ -127,7 +128,7 @@
               {{ e.signals?.map(signal).join(", ") || "—" }}
               <template v-if="e.dimensions"> · {{ t("ai.test.dimensions", { n: e.dimensions }) }}</template>
             </td>
-            <td>{{ formatDuration(e.latencyMs) }}</td>
+            <td>{{ e.attempts ? formatDuration(e.latencyMs) : "—" }}</td>
             <td>{{ e.attempts }}</td>
             <td>
               {{ e.attempts ? t("ai.test.tokens", { input: e.inputTokens, output: e.outputTokens }) : "—" }}
@@ -136,6 +137,9 @@
           </tr>
         </tbody>
       </table>
+      <p v-if="results.some(e => ['unpriced', 'budget'].includes(e.status))" data-ai-test-costs>
+        <Button variant="link" class="h-auto p-0" @click="emit('costs')">{{ t("ai.open_costs") }}</Button>
+      </p>
     </div>
   </Card>
 </template>

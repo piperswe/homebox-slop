@@ -15,6 +15,8 @@
     saveBlocked: string;
     canRollback: boolean;
     rollbackRevision: number;
+    /** Why the earlier revision cannot be restored, or empty when it can. */
+    rollbackBlocked: string;
     published: number;
     pending: number;
   }>();
@@ -48,6 +50,12 @@
           class="text-muted-foreground"
           >{{ reviewBlocked }}</small
         >
+        <small
+          v-if="canRollback && rollbackBlocked && !error && !busy"
+          class="text-muted-foreground"
+          data-ai-no-rollback
+          >{{ rollbackBlocked }}</small
+        >
       </div>
       <div class="flex flex-wrap gap-2">
         <Button size="sm" :disabled="busy || !!saveBlocked || state !== 'unsaved'" @click="emit('save')">{{
@@ -65,10 +73,11 @@
           v-if="canRollback"
           size="sm"
           variant="outline"
-          :title="t('ai.rollback', { revision: rollbackRevision })"
-          :disabled="busy || state === 'unsaved' || state === 'pending'"
+          data-ai-rollback
+          :title="rollbackBlocked"
+          :disabled="busy || !!rollbackBlocked || state === 'unsaved' || state === 'pending'"
           @click="emit('rollback')"
-          >{{ t("ai.rollback_short") }}</Button
+          >{{ t("ai.rollback", { revision: rollbackRevision }) }}</Button
         >
       </div>
     </div>

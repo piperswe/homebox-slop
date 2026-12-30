@@ -212,6 +212,14 @@
     refreshing.value = {};
     comparison.value = [];
     schedule(c);
+    // Saved model lists feed the suggestions of every profile, so they are read up
+    // front. Nothing is asked of a provider here, and a failure costs only the suggestions.
+    for (const x of view.value?.state.draft.connections ?? [])
+      if (x.enabled && descriptor(x.provider)?.operations.includes("models"))
+        void list(c, x.id)
+          // A list that is still being refreshed has to be watched until it is done.
+          .then(() => schedule(c))
+          .catch(() => undefined);
   }
   function schedule(c: Client) {
     clearTimeout(timer);
@@ -304,8 +312,11 @@
     ).isCanceled;
   }
   onBeforeRouteLeave(mayDiscard);
+  // Set once the owner has agreed to discard, so the reload that follows does not ask again.
+  let discarding = false;
+  onBeforeCollectionSwitch(async () => (discarding = await mayDiscard()));
   useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {
-    if (dirty.value) e.preventDefault();
+    if (dirty.value && !discarding) e.preventDefault();
   });
   async function reload() {
     const c = client;
@@ -387,7 +398,18 @@
     const name = draft.value?.connections.find(x => x.id === key)?.name ?? "";
     if (cat.status === "complete" && cat.lastSuccess >= before)
       notice.value = t("ai.notices.models", { name, n: cat.total }, cat.total);
-    else error.value = t("ai.catalog_state.failed", { reason: words("status", cat.status || "unavailable") });
+    else error.value = catalogFailure(cat.status, name);
+  }
+  /** Why a model list could not be loaded. A refusal by the spending limit has its own advice. */
+  function catalogFailure(status: string, name: string) {
+    if (status === "unpriced" || status === "budget") return t("ai.catalog_state." + status, { name });
+    return t("ai.catalog_state.failed", { reason: words("status", status || "unavailable") });
+  }
+  /** A message about one tab says nothing on another, so choosing a tab puts the status back. */
+  function open(tab: AiTab) {
+    section.value = tab;
+    error.value = "";
+    where.value = {};
   }
   async function openModels(key: string) {
     const c = client;
@@ -452,7 +474,7 @@
     openLists.value = [...openLists.value, key];
     void perform(c => list(c, key));
   }
-  function catalogLine(cat: AiCatalog) {
+  function catalogLine(cat: AiCatalog, name: string) {
     if (cat.running) return t("ai.catalog_state.running");
     if (cat.status === "complete" || cat.lastSuccess)
       return t(
@@ -461,7 +483,7 @@
         cat.total
       );
     if (!cat.status) return t("ai.catalog_state.never");
-    return t("ai.catalog_state.failed", { reason: words("status", cat.status) });
+    return catalogFailure(cat.status, name);
   }
   function addProfile(p?: AiProfile) {
     const s = draft.value;
@@ -567,12 +589,15 @@
       if (client !== c) return;
       comparison.value = result;
       tested.value = task;
-      notice.value = t("ai.notices.tested", { feature: label(task) });
+      notice.value = t(result.some(e => e.attempts) ? "ai.notices.tested" : "ai.notices.not_sent", {
+        feature: label(task),
+      });
       // A test is a paid request, so the totals move without a reload.
+      // A period the report refuses is the Usage tab's to explain, not the test's.
       const f = usageFilter.value;
       const [latest, rows] = await Promise.all([
         c.state(),
-        c.usage(f.from || undefined, f.to || undefined, f.member || undefined),
+        c.usage(f.from || undefined, f.to || undefined, f.member || undefined).catch(() => undefined),
       ]);
       if (client !== c || !view.value) return;
       const { evidence, facts, costMicros, estimatedMicros, unknownCostRequests, spendMicros, warning } =
@@ -586,8 +611,13 @@
         spendMicros,
         warning,
       });
-      usage.value = cleanResponse(rows) ?? [];
-      usageError.value = "";
+      if (!rows) return;
+      try {
+        usage.value = cleanResponse(rows) ?? [];
+        usageError.value = "";
+      } catch {
+        /* The rows on the Usage tab stay as they were. */
+      }
     });
   }
   function plan(rollback = false) {
@@ -722,6 +752,15 @@
   const canRollback = computed(
     () => !!view.value?.state.previousRevision && view.value.state.previousUntil > Date.now() / 1000
   );
+  const limitReached = computed(() => {
+    const cap = view.value?.state.active.monthlyMicros ?? 0;
+    return !!view.value?.state.activeRevision && cap > 0 && view.value.spendMicros >= cap;
+  });
+  /** Why the earlier revision cannot be restored, known before anyone asks for it. */
+  const rollbackBlocked = computed(() => {
+    const r = view.value?.rollbackBlocked;
+    return canRollback.value && r ? describeProblem(422, r, view.value?.state.draft, t, te).message : "";
+  });
   /** Connections that "Disable now" switched off and this publication would switch back on. */
   const reactivated = computed(() => {
     const ids = new Set(
@@ -808,7 +847,8 @@
         <p v-if="blockedFeatures.length" role="status">
           {{ t("ai.needs_review", { features: blockedFeatures.join(", ") }) }}
         </p>
-        <p v-if="view.warning" role="alert">{{ t("ai.warning") }}</p>
+        <p v-if="limitReached" role="alert" data-ai-limit-reached>{{ t("ai.limit_reached") }}</p>
+        <p v-else-if="view.warning" role="alert">{{ t("ai.warning") }}</p>
       </template>
       <p v-if="!view && error" class="text-destructive" role="alert">{{ error }}</p>
       <p v-else-if="!view && busy" role="status">{{ t("ai.working") }}</p>
@@ -819,6 +859,7 @@
       :impact="impact"
       :draft="draft"
       :published="view?.state.active"
+      :unpublished="!!view?.unpublished"
       :busy="busy"
       :reactivated="reactivated"
       @apply="publish"
@@ -833,7 +874,7 @@
           size="sm"
           :variant="section === tab ? 'default' : 'outline'"
           :aria-pressed="section === tab"
-          @click="section = tab"
+          @click="open(tab)"
           >{{ t("ai." + tab) }}</Button
         >
       </nav>
@@ -849,6 +890,15 @@
               }}
             </p>
             <p v-if="state === 'unpublished'" data-ai-differs>{{ t("ai.draft_differs") }}</p>
+            <p v-if="canRollback" data-ai-rollback-help>
+              {{
+                t("ai.rollback_help", {
+                  revision: view.state.previousRevision,
+                  until: formatTime(view.state.previousUntil),
+                })
+              }}
+              <template v-if="rollbackBlocked">{{ rollbackBlocked }}</template>
+            </p>
           </div>
           <div
             v-for="r in setup.requirements"
@@ -921,6 +971,9 @@
                 t("ai.add_connection")
               }}</Button>
             </div>
+            <small v-if="te('ai.provider_hints.' + provider.replaceAll('-', '_'))" data-ai-provider-hint>{{
+              t("ai.provider_hints." + provider.replaceAll("-", "_"))
+            }}</small>
             <details>
               <summary>{{ t("ai.catalog") }}</summary>
               <ul class="grid grid-cols-1 gap-2 py-2 text-sm">
@@ -937,21 +990,16 @@
                   }}</small>
                 </li>
               </ul>
-              <p
-                v-for="reason in new Set(
-                  [...setup.manifest.providers, ...setup.manifest.protocols].filter(d => !d.ready).map(d => d.reason)
-                )"
-                :key="reason"
-              >
-                {{ words("reasons", reason) }}
+              <p data-ai-unsupported>
                 {{
-                  [
-                    ...new Set(
-                      [...setup.manifest.providers, ...setup.manifest.protocols]
-                        .filter(d => !d.ready && d.reason === reason)
-                        .map(d => d.name)
-                    ),
-                  ].join(", ")
+                  t(
+                    "ai.unsupported_providers",
+                    {
+                      n: new Set(setup.manifest.providers.filter(d => !d.ready).map(d => d.id)).size,
+                      compatible: t("ai.compatible"),
+                    },
+                    new Set(setup.manifest.providers.filter(d => !d.ready).map(d => d.id)).size
+                  )
                 }}
               </p>
             </details>
@@ -1030,7 +1078,7 @@
             <small v-else-if="revoked(c.id) || !c.enabled">{{ t("ai.discover_disabled") }}</small>
             <small v-if="draft.profiles.some(p => p.connection === c.id)">{{ t("ai.remove_in_use") }}</small>
             <template v-if="catalogs[c.id] && openLists.includes(c.id)">
-              <p data-ai-catalog role="status">{{ catalogLine(catalogs[c.id]!) }}</p>
+              <p data-ai-catalog role="status">{{ catalogLine(catalogs[c.id]!, c.name) }}</p>
               <small v-if="catalogs[c.id]?.retryAt"
                 >{{ t("ai.retry_at") }} {{ formatTime(catalogs[c.id]?.retryAt) }}</small
               >
@@ -1126,6 +1174,7 @@
             :dirty="dirty"
             :busy="busy"
             @run="testProfiles"
+            @costs="section = 'usage'"
           />
         </template>
         <template v-else-if="section === 'assignments'">
@@ -1265,7 +1314,18 @@
               <label
                 >{{ t("ai.cap") }}<MoneyInput v-model="draft.monthlyMicros" :blank="0" field="monthlyMicros" /><small>{{
                   t("ai.cap_help")
-                }}</small></label
+                }}</small
+                ><small
+                  v-if="
+                    view.state.activeRevision && (draft.monthlyMicros ?? 0) !== (view.state.active.monthlyMicros ?? 0)
+                  "
+                  data-ai-cap-published
+                  >{{
+                    view.state.active.monthlyMicros
+                      ? t("ai.cap_published", { amount: formatMicros(view.state.active.monthlyMicros) })
+                      : t("ai.cap_published_none")
+                  }}</small
+                ></label
               >
             </div>
             <h4>{{ t("ai.prices") }}</h4>
@@ -1352,6 +1412,7 @@
         :save-blocked="badAmounts > 0 ? t('ai.money_blocked') : ''"
         :can-rollback="canRollback"
         :rollback-revision="view.state.previousRevision"
+        :rollback-blocked="rollbackBlocked"
         :published="view.state.activeRevision"
         :pending="view.state.pendingRevision"
         @save="save"
