@@ -11,16 +11,25 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"golang.org/x/net/html"
 )
 
+// Link holds private evidence from one HTML anchor.
+type Link struct {
+	URL, Context string
+	HasAncestor  bool
+}
+
 // Page carries the final address and readable portion of a research page.
 type Page struct {
 	URL, Title, Text, Via string
 	Truncated             bool
+	Heading               string `json:"-"`
+	Links                 []Link `json:"-"`
 }
 
 // Retrieval records failed attempts separately from usable evidence.
@@ -75,7 +84,7 @@ func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error) {
 		defer cancel()
 		p.Text, err = capture.PDFText(pdfCtx, data, 30)
 	} else {
-		p.Title, p.Text, err = readHTML(data)
+		err = p.readHTML(data, resp.Request.URL)
 		if err == nil && r.browser != nil && utf8.RuneCountInString(p.Text) < 500 {
 			p.Text, err = r.browser.render(ctx, p.URL)
 			p.Via = "browser_run"
@@ -94,25 +103,40 @@ func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error) {
 	return p, nil
 }
 
-func readHTML(data []byte) (string, string, error) {
+func (p *Page) readHTML(data []byte, base *url.URL) error {
 	doc, err := html.Parse(bytes.NewReader(data))
 	if err != nil {
-		return "", "", err
+		return err
 	}
 	var title, text strings.Builder
+	var heading *html.Node
+	var anchors []*html.Node
+	spans := map[*html.Node][2]int{}
 	var walk func(*html.Node, *strings.Builder)
 	walk = func(n *html.Node, out *strings.Builder) {
 		if n.Type == html.ElementNode {
+			if hidden(n) {
+				return
+			}
 			switch n.Data {
 			case "script", "style", "nav", "header", "footer", "template", "noscript":
 				return
 			case "title":
 				out = &title
-			}
-			if hidden(n) {
-				return
+			case "h1":
+				if heading == nil {
+					heading = n
+				}
+			case "a":
+				if len(p.Links) < 500 {
+					if target := anchorURL(base, n); target != "" {
+						p.Links = append(p.Links, Link{URL: target})
+						anchors = append(anchors, n)
+					}
+				}
 			}
 		}
+		start := out.Len()
 		if n.Type == html.TextNode {
 			out.WriteString(n.Data)
 			out.WriteByte(' ')
@@ -120,9 +144,69 @@ func readHTML(data []byte) (string, string, error) {
 		for child := n.FirstChild; child != nil; child = child.NextSibling {
 			walk(child, out)
 		}
+		if n.Type == html.ElementNode && out == &text {
+			switch n.Data {
+			case "tr", "li", "dd", "a", "h1":
+				spans[n] = [2]int{start, out.Len()}
+			}
+		}
 	}
 	walk(doc, &text)
-	return strings.Join(strings.Fields(title.String()), " "), strings.Join(strings.Fields(text.String()), " "), nil
+	content := func(n *html.Node) string {
+		span := spans[n]
+		return text.String()[span[0]:span[1]]
+	}
+	p.Title = strings.Join(strings.Fields(title.String()), " ")
+	p.Text = strings.Join(strings.Fields(text.String()), " ")
+	p.Heading = strings.Join(strings.Fields(content(heading)), " ")
+	for i, n := range anchors {
+		link := &p.Links[i]
+		own := contextText(content(n))
+		link.Context = own
+		for a := n.Parent; a != nil; a = a.Parent {
+			if a.Data == "tr" || a.Data == "li" || a.Data == "dd" {
+				link.HasAncestor = true
+				link.Context = contextText(own + " " + contextText(content(a)))
+				break
+			}
+		}
+	}
+	return nil
+}
+
+func anchorURL(base *url.URL, n *html.Node) string {
+	for _, attr := range n.Attr {
+		if attr.Key != "href" {
+			continue
+		}
+		u, err := base.Parse(strings.TrimSpace(attr.Val))
+		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != httpsScheme) {
+			return ""
+		}
+		u.Fragment, u.RawFragment = "", ""
+		return u.String()
+	}
+	return ""
+}
+
+func contextText(raw string) string {
+	var result []rune
+	space := false
+	for _, r := range raw {
+		if unicode.IsSpace(r) {
+			space = len(result) > 0
+			continue
+		}
+		if space {
+			result = append(result, ' ')
+			space = false
+		}
+		result = append(result, r)
+		if len(result) >= 1000 {
+			break
+		}
+	}
+	return string(result[:min(1000, len(result))])
 }
 
 func hidden(n *html.Node) bool {

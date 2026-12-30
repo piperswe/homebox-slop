@@ -1,6 +1,7 @@
 package enrich
 
 import (
+	"maps"
 	"strings"
 	"sync"
 
@@ -10,10 +11,12 @@ import (
 
 // Retrieved is an attempt-local evidence ledger. Its zero value is ready for use.
 type Retrieved struct {
-	mu                 sync.RWMutex
-	attempted, fetched map[string]bool
-	ids, images        map[uuid.UUID]bool
-	lookups            map[lookupField]bool
+	mu                         sync.RWMutex
+	attempted, fetched         map[string]bool
+	denied, linkable, mentions map[string]bool
+	links                      map[[2]string]bool
+	ids, images                map[uuid.UUID]bool
+	lookups                    map[lookupField]bool
 }
 
 var _ sources.Retrieval = (*Retrieved)(nil)
@@ -23,7 +26,7 @@ func urlKey(u string) string {
 	return key
 }
 
-// Attempted records a possible labeled link even when retrieval failed.
+// Attempted records a request without granting permission to link.
 func (r *Retrieved) Attempted(u string) { r.recordURL(u, false) }
 
 // Fetched records a URL whose content the attempt received.
@@ -120,4 +123,73 @@ func (r *Retrieved) HasLookup(source, field string) bool {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.lookups[lookupField{source, field}]
+}
+
+func (r *Retrieved) mark(set *map[string]bool, u string) {
+	key := urlKey(u)
+	if key == "" {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if *set == nil {
+		*set = map[string]bool{}
+	}
+	(*set)[key] = true
+}
+
+// Deny permanently overrides any evidence that would permit a link.
+func (r *Retrieved) Deny(u string) { r.mark(&r.denied, u) }
+
+// CarryDenied copies destination denials without carrying fetched evidence.
+func (r *Retrieved) CarryDenied(prev *Retrieved) {
+	if prev == nil {
+		return
+	}
+	prev.mu.RLock()
+	denied := maps.Clone(prev.denied)
+	prev.mu.RUnlock()
+	for u := range denied {
+		r.Deny(u)
+	}
+}
+
+// Linkable admits a successful retrieval or a link-eligible refusal.
+func (r *Retrieved) Linkable(u string) { r.mark(&r.linkable, u) }
+
+// CanLink excludes any address denied in this or an earlier attempt.
+func (r *Retrieved) CanLink(u string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	key := urlKey(u)
+	return r.linkable[key] && !r.denied[key]
+}
+
+// Mention records exact model evidence independent of the URL.
+func (r *Retrieved) Mention(u string) { r.mark(&r.mentions, u) }
+
+// Mentions reports whether the resource names the model.
+func (r *Retrieved) Mentions(u string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.mentions[urlKey(u)]
+}
+
+// Linked accumulates contextual matches across repeated anchors.
+func (r *Retrieved) Linked(page, target string, near bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.links == nil {
+		r.links = map[[2]string]bool{}
+	}
+	key := [2]string{urlKey(page), urlKey(target)}
+	r.links[key] = r.links[key] || near
+}
+
+// HasLink requires an anchor with nearby model evidence. The caller must
+// also verify the referring page's trust and retrieval.
+func (r *Retrieved) HasLink(page, target string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.links[[2]string{urlKey(page), urlKey(target)}]
 }

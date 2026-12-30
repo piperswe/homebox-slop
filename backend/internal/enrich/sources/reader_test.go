@@ -134,3 +134,17 @@ func TestReader_PDF(t *testing.T) {
 	require.Contains(t, p.Text, "Fixture page 30")
 	require.NotContains(t, p.Text, "Fixture page 31")
 }
+
+func TestReader_LinkContext(t *testing.T) {
+	raw := pageServer(t, `<h1>X10 <b>Series</b></h1><h1>ignore</h1>
+ <table><tr><td>X100</td><td><a href="file#fragment">Download</a></td></tr></table>
+ <a href="/x">Guide</a><li>Family <a href="//example.com/y">Info</a></li>
+ <a href="mailto:a">mail</a><a href="javascript:bad">bad</a>
+ <dl><dd>Body<a href="/d">More</a></dd></dl>`+strings.Repeat(`<a href="/more">`+strings.Repeat("a", 1001)+"</a>", 501))
+	p, err := NewReader(localClient(Guard{}), nil).Read(t.Context(), raw)
+	require.NoError(t, err)
+	require.Equal(t, "X10 Series", p.Heading)
+	require.Len(t, p.Links, 500)
+	require.Equal(t, []Link{{raw + "/file", "Download X100 Download", true}, {raw + "/x", "Guide", false}, {"http://example.com/y", "Info Family Info", true}, {raw + "/d", "More Body More", true}}, p.Links[:4])
+	require.Len(t, []rune(p.Links[4].Context), 1000)
+}

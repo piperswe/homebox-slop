@@ -1,0 +1,22 @@
+{
+  "msg": "OK",
+  "data": {
+    "GeneralInfo": {
+      "Brand": "Fictional",
+      "ProductName": "Desk lamp",
+      "BrandPartCode": "X10",
+      "Title": "Fictional X10 Desk lamp",
+      "GTIN": ["4006381333931"],
+      "Category": {"Name": {"Value": "Lighting"}},
+      "Description": {"ManualPDFURL": "https://files.example.com/manual.pdf"}
+    },
+    "FeaturesGroups": [
+      {"Features": [{"Feature": {"Name": {"Value": "Power"}}, "PresentationValue": "8 W"}]}
+    ],
+    "Multimedia": [
+      {"Type": "manual pdf", "URL": "https://files.example.com/manual.pdf"},
+      {"Type": "manual pdf", "URL": "https://files.example.com/guide.pdf"},
+      {"Type": "video", "URL": "https://files.example.com/video.mp4"}
+    ]
+  }
+}

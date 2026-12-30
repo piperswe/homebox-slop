@@ -17,6 +17,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
 
+const httpsScheme = "https"
+
 // UserAgent identifies the reader to sites and robots rules.
 const UserAgent = "Homebox-Enrichment/1.0"
 
@@ -38,13 +40,14 @@ type Requester interface {
 
 // Client enforces outbound policy and accounting on each individual hop.
 type Client struct {
-	transport *http.Transport
-	timeout   time.Duration
-	maxBody   int64
-	guard     Guard
-	ledger    Reserver
-	options   map[string]map[string]string
-	wait      func(context.Context, string) error
+	robotsOnly bool
+	transport  *http.Transport
+	timeout    time.Duration
+	maxBody    int64
+	guard      Guard
+	ledger     Reserver
+	options    map[string]map[string]string
+	wait       func(context.Context, string) error
 }
 
 // TestTransportKey lets integration tests record each hop after validation
@@ -73,6 +76,55 @@ type hopCheck func(context.Context, *url.URL) error
 func (c *Client) do(source string, req *http.Request, check hopCheck) (*http.Response, error) {
 	ctx, cancel := context.WithTimeout(req.Context(), c.timeout)
 	defer cancel()
+	resp, err := c.follow(ctx, source, req, check, c.robotsOnly)
+	if err != nil {
+		return nil, err
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, c.maxBody))
+	_ = resp.Body.Close()
+	if err != nil {
+		return nil, err
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(data))
+	return resp, nil
+}
+
+// Stream copies a response into w under the same timeout and hop policy as Do.
+// The returned response has a closed body. A zero limit means unlimited.
+func (c *Client) Stream(source string, req *http.Request, check hopCheck, w io.Writer, limit int64) (*http.Response, int64, error) {
+	ctx, cancel := context.WithTimeout(req.Context(), c.timeout)
+	defer cancel()
+	resp, err := c.follow(ctx, source, req, check, false)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return resp, 0, nil
+	}
+	if limit > 0 && resp.ContentLength > limit {
+		return resp, 0, ErrTooLarge
+	}
+	var body io.Reader = resp.Body
+	if limit > 0 {
+		body = io.LimitReader(body, limit)
+	}
+	n, err := io.Copy(w, body)
+	if err == nil && limit > 0 && n == limit {
+		var extra [1]byte
+		if _, e := io.ReadFull(resp.Body, extra[:]); e == nil {
+			err = ErrTooLarge
+		} else if !errors.Is(e, io.EOF) {
+			err = e
+		}
+	}
+	if err == nil && n < resp.ContentLength {
+		err = io.ErrUnexpectedEOF
+	}
+	return resp, n, err
+}
+
+func (c *Client) follow(ctx context.Context, source string, req *http.Request, check hopCheck, sameOrigin bool) (*http.Response, error) {
 	var body []byte
 	if req.Body != nil {
 		defer func() { _ = req.Body.Close() }()
@@ -100,6 +152,9 @@ func (c *Client) do(source string, req *http.Request, check hopCheck) (*http.Res
 				return nil, httputil.ErrDestination
 			}
 			if next.Host != u.Host || next.Scheme != u.Scheme {
+				if sameOrigin {
+					return nil, ErrRobots
+				}
 				if !publicRedirect(source, method, body, u, next) {
 					return nil, httputil.ErrDestination
 				}
@@ -114,12 +169,6 @@ func (c *Client) do(source string, req *http.Request, check hopCheck) (*http.Res
 			_ = resp.Body.Close()
 			return nil, ErrBusy
 		default:
-			data, err := io.ReadAll(io.LimitReader(resp.Body, c.maxBody))
-			_ = resp.Body.Close()
-			if err != nil {
-				return nil, err
-			}
-			resp.Body = io.NopCloser(bytes.NewReader(data))
 			return resp, nil
 		}
 	}
@@ -127,7 +176,7 @@ func (c *Client) do(source string, req *http.Request, check hopCheck) (*http.Res
 }
 
 func (c *Client) prepare(ctx context.Context, source, method string, u *url.URL, headers http.Header, body []byte, check hopCheck) (*http.Request, error) {
-	if u.User != nil || u.Hostname() == "" || u.Scheme != "https" && u.Scheme != "http" {
+	if u.User != nil || u.Hostname() == "" || u.Scheme != httpsScheme && u.Scheme != "http" {
 		return nil, httputil.ErrDestination
 	}
 	r, err := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(body))
@@ -232,5 +281,5 @@ func (c *Client) send(source string, r *http.Request) (*http.Response, error) {
 }
 
 func publicRedirect(source, method string, body []byte, from, to *url.URL) bool {
-	return source == "fetch" && method == http.MethodGet && len(body) == 0 && (from.Scheme != "https" || to.Scheme == "https")
+	return (source == "fetch" || source == "download") && method == http.MethodGet && len(body) == 0 && (from.Scheme != httpsScheme || to.Scheme == httpsScheme)
 }

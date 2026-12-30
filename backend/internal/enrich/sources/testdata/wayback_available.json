@@ -1,0 +1,11 @@
+{
+  "url": "https://files.example.com/manual.pdf",
+  "archived_snapshots": {
+    "closest": {
+      "available": true,
+      "url": "http://web.archive.org/web/20240201120000/https://files.example.com/manual.pdf",
+      "timestamp": "20240201120000",
+      "status": "200"
+    }
+  }
+}

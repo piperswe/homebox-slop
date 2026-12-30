@@ -10,6 +10,9 @@ import (
 	"github.com/temoto/robotstxt"
 )
 
+// ErrRobots identifies a denial by robots rules or a forbidden robots redirect.
+var ErrRobots = errors.New("page disallowed by robots.txt")
+
 type robotsEntry struct {
 	rules   *robotstxt.RobotsData
 	expires time.Time
@@ -25,7 +28,11 @@ func (r *Reader) allowed(ctx context.Context, u *url.URL) error {
 		if err != nil {
 			return err
 		}
-		resp, err := r.client.Do("fetch", req)
+		source := "fetch"
+		if r.client.robotsOnly {
+			source = "download"
+		}
+		resp, err := r.client.Do(source, req)
 		if err != nil {
 			return err
 		}
@@ -40,7 +47,7 @@ func (r *Reader) allowed(ctx context.Context, u *url.URL) error {
 		r.mu.Unlock()
 	}
 	if !entry.rules.TestAgent(u.RequestURI(), UserAgent) || (u.RawPath != "" && !entry.rules.TestAgent(u.Path, UserAgent)) {
-		return errors.New("page disallowed by robots.txt")
+		return ErrRobots
 	}
 	return nil
 }
