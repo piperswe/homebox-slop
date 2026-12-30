@@ -42,7 +42,7 @@ The spec implies these and a person would hit them early. Each is pinned by a na
 
 ## Review amendments (binding)
 
-Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 to 17 (groups N, P, Q, R and S, at the end of this section) for milestone 2, and revisions 18 to 22 (groups T, U, V, W and X) for milestone 3. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
+Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 to 17 (groups N, P, Q, R and S, at the end of this section) for milestone 2, and revisions 18 to 23 (groups T, U, V, W, X and Y) for milestone 3. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
 
 **General**
 - G1. Stage new files explicitly with `git add <paths>`; never rely on `git commit -am`. Run the four pre-commit commands from `.github/AGENTS.md` first.
@@ -902,6 +902,11 @@ Milestone 1a shipped in two parts: Tasks 1–6, 12a and 16 on `t3/ai-item-enrich
 - X3 (Tasks 47, 50; corrects W2). `ResolveDigests` matches attachments with no digest whose size is unknown or equals the given size, and writes outside any storage transaction. Deleting a receipt calls it first, then takes the storage lock and, inside that transaction, checks that no such attachment is left without a digest before applying V5's check; one that is left refuses the delete with "Attached files could not be checked". This is the order `repo_item_attachments.go` already uses for its own digest work.
 - X4 (Task 50; completes W3). The create form turns each chosen picture into a JPEG before sending it, so the server never sees the original bytes. `GET /v1/receipts/contains?sha256=<hex>` (members; answers `{"contains": bool}` for the caller's collection and nothing else) lets the form check the SHA-256 of the original file, computed in the browser, before it converts it. A picture that is in the receipt directory, or whose check fails for any reason, is not sent for suggestions, and the form says "A receipt is not used for suggestions". The server-side check on what it does receive stays. A browser test picks a receipt image in the create form against a recording provider and sees no request carrying it.
 - X5 (Task 47). `admit.Receipt` takes a `context.Context` first, since deciding the type of a PDF or a message runs under the preparation limits.
+
+**Revision 23, after the fifth review round on milestone 3.** Binding. A Y amendment wins over X and everything earlier. Round five raised no blocker; one reviewer approved and both pointed at the same gap in X2.
+
+- Y1 (Task 45). X2's pruning of the two retired Warranty grants (`purchaseDate`, `purchaseSeller` on `FeatureEnrichWarranty`) is one unexported helper in `backend/internal/ai`, called at every place a stored assignment is validated, always after the approval (`FlowID`) check and before `ready` or the requirements check: `Snapshot.Lookup`, `Runtime.buildReady` in `jobs.go` (so index repair, rebuild and pending activation still work), and the rollback path in `publication.go`, which prunes the previous revision's Warranty grants before validating it and before its impact review. Tests, each starting from a stored Warranty assignment made before this change: `buildReady` reports the index can rebuild and a rebuild runs; a pending revision activates; a rollback to that revision passes validation and its impact review lists no grant change.
+- Y2 (Task 49). The merge method X1 means is `(*EntityRepository).Merge` in `repo_entity_merge.go`; its dry run, its `move` path and `disposeMergedSource` are the three places X1 names.
 
 ## Shared names
 
