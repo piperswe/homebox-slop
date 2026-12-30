@@ -1,0 +1,72 @@
+backend/internal/ai/requirements.go
+  s_631257e369edb4::t_2da51a595629af 249,255,271,284
+  s_631257e369edb4::t_922a16b4c408c2 24,33-70,237-238,242-244,247-248,254,256-270,272,275-276
+backend/internal/ai/publication.go
+  s_631257e369edb4::t_922a16b4c408c2 135-150
+frontend/locales/en.json
+  s_631257e369edb4::t_a6987387e36fd5 6964,6979-6980,6982-6988
+  s_631257e369edb4::t_922a16b4c408c2 6513-6523,6566-6571
+  s_631257e369edb4::t_ed1ff69d98bedc 6981
+backend/internal/ai/providers.go
+  s_631257e369edb4::t_922a16b4c408c2 271
+backend/internal/ai/requirements_enrich_test.go
+  s_631257e369edb4::t_922a16b4c408c2 1-52,54-67,69-256
+  s_631257e369edb4::t_a8c98582d76818 53,68
+backend/internal/ai/transport.go
+  s_631257e369edb4::t_922a16b4c408c2 48-56,231-243,272-273,301,329-330
+backend/internal/ai/legacy.go
+  s_631257e369edb4::t_922a16b4c408c2 5,25-56
+  s_631257e369edb4::t_280bee863188f9 57
+backend/internal/ai/destinations.go
+  s_631257e369edb4::t_922a16b4c408c2 190
+backend/internal/ai/sdk.go
+  s_631257e369edb4::t_922a16b4c408c2 26-34,52,80-81,83,89,126,131-134,136-143,146-149
+backend/internal/ai/sdk_test.go
+  s_631257e369edb4::t_922a16b4c408c2 29,47,55,61-78
+  s_631257e369edb4::t_965f7111bd6d28 79
+backend/internal/ai/store.go
+  s_631257e369edb4::t_922a16b4c408c2 8,182-192
+frontend/lib/ai-settings.test.ts
+  s_631257e369edb4::t_95b3b5e8682f6c 77-85
+backend/internal/ai/testdata/providers.json
+  s_631257e369edb4::t_922a16b4c408c2 153,354,457,550,724,839,1155
+frontend/components/AI/ReviewPanel.vue
+  s_631257e369edb4::t_a6987387e36fd5 7,23
+frontend/components/AI/TestPanel.vue
+  s_631257e369edb4::t_a6987387e36fd5 8,70,72,109
+frontend/lib/ai-settings.ts
+  s_631257e369edb4::t_95b3b5e8682f6c 37
+  s_631257e369edb4::t_a6987387e36fd5 9-11,43,94-96,161
+frontend/pages/collection/index/ai.vue
+  s_631257e369edb4::t_a6987387e36fd5 39,102,864,1147,1230
+  s_631257e369edb4::t_922a16b4c408c2 101,129-130
+frontend/components/AI/UsagePanel.vue
+  s_631257e369edb4::t_a6987387e36fd5 6
+  s_631257e369edb4::t_b0feeabcea01c6 22-23
+backend/internal/ai/settings.go
+  s_631257e369edb4::t_922a16b4c408c2 91-93
+backend/app/api/ai_test.go
+  s_631257e369edb4::t_236936b0903076 95
+backend/internal/ai/problem_test.go
+  s_631257e369edb4::t_a6998eb4768fe3 47,171,179,193,217
+backend/internal/ai/publication_test.go
+  s_631257e369edb4::t_9255ee004ec740 212-213
+backend/internal/ai/review_test.go
+  s_631257e369edb4::t_b3248d8b411e83 157,159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59c2f852c1d10919cdc66d91edabc70395a854c8",
+  "prompts": {},
+  "sessions": {
+    "s_631257e369edb4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c442-e545-76d3-90fa-90ba54902e57",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
