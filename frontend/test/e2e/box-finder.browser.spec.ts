@@ -774,40 +774,43 @@ test("AR Scanner maps the card border box to perspective corners and falls back 
   await page.goto("/scanner-ar");
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card).toHaveCSS("transform", /^matrix3d\(/);
-  const geometry = await card.evaluate(element => {
-    const node = element as HTMLElement;
-    const m = new DOMMatrix(getComputedStyle(node).transform);
-    const points = [
-      [0, 0],
-      [node.offsetWidth, 0],
-      [node.offsetWidth, node.offsetHeight],
-      [0, node.offsetHeight],
-    ].map(([x, y]) => {
-      const p = m.transformPoint(new DOMPoint(x, y));
-      return { x: p.x / p.w, y: p.y / p.w };
+  // The card grows when its text arrives, and takes its new shape a moment later.
+  await expect(async () => {
+    const geometry = await card.evaluate(element => {
+      const node = element as HTMLElement;
+      const m = new DOMMatrix(getComputedStyle(node).transform);
+      const points = [
+        [0, 0],
+        [node.offsetWidth, 0],
+        [node.offsetWidth, node.offsetHeight],
+        [0, node.offsetHeight],
+      ].map(([x, y]) => {
+        const p = m.transformPoint(new DOMPoint(x, y));
+        return { x: p.x / p.w, y: p.y / p.w };
+      });
+      const box = node.getBoundingClientRect();
+      return {
+        points,
+        aspect: node.offsetHeight / node.offsetWidth,
+        box: { x: box.x, y: box.y, right: box.right, bottom: box.bottom },
+      };
     });
-    const box = node.getBoundingClientRect();
-    return {
-      points,
-      aspect: node.offsetHeight / node.offsetWidth,
-      box: { x: box.x, y: box.y, right: box.right, bottom: box.bottom },
+    const edgePoint = (side: number, distance: number) => {
+      const top = perspective[side === 0 ? 0 : 1]!;
+      const bottom = perspective[side === 0 ? 3 : 2]!;
+      const dx = bottom.x - top.x;
+      const dy = bottom.y - top.y;
+      const factor = 8 / Math.hypot(dx, dy) + distance;
+      return { x: bottom.x + dx * factor, y: bottom.y + dy * factor };
     };
-  });
-  const edgePoint = (side: number, distance: number) => {
-    const top = perspective[side === 0 ? 0 : 1]!;
-    const bottom = perspective[side === 0 ? 3 : 2]!;
-    const dx = bottom.x - top.x;
-    const dy = bottom.y - top.y;
-    const factor = 8 / Math.hypot(dx, dy) + distance;
-    return { x: bottom.x + dx * factor, y: bottom.y + dy * factor };
-  };
-  const expected = [edgePoint(0, 0), edgePoint(1, 0), edgePoint(1, geometry.aspect), edgePoint(0, geometry.aspect)];
-  for (const [i, point] of expected.entries()) {
-    expect(Math.abs(geometry.points[i]!.x - point.x)).toBeLessThan(0.5);
-    expect(Math.abs(geometry.points[i]!.y - point.y)).toBeLessThan(0.5);
-  }
-  expect(geometry.box.x).toBeCloseTo(Math.min(...geometry.points.map(point => point.x)), 1);
-  expect(geometry.box.bottom).toBeCloseTo(Math.max(...geometry.points.map(point => point.y)), 1);
+    const expected = [edgePoint(0, 0), edgePoint(1, 0), edgePoint(1, geometry.aspect), edgePoint(0, geometry.aspect)];
+    for (const [i, point] of expected.entries()) {
+      expect(Math.abs(geometry.points[i]!.x - point.x)).toBeLessThan(0.5);
+      expect(Math.abs(geometry.points[i]!.y - point.y)).toBeLessThan(0.5);
+    }
+    expect(geometry.box.x).toBeCloseTo(Math.min(...geometry.points.map(point => point.x)), 1);
+    expect(geometry.box.bottom).toBeCloseTo(Math.max(...geometry.points.map(point => point.y)), 1);
+  }).toPass({ timeout: 5000 });
 
   await page.evaluate(() => sessionStorage.setItem("ar-test-quad", "collinear"));
   await page.reload();
