@@ -27,6 +27,22 @@ def entries(path):
     }
 
 
+def widened(before, after):
+    """A field whose numeric range only grew still accepts every saved value."""
+    if len(before) != len(after):
+        return False
+    for old, new in zip(before, after):
+        rest = lambda f: {k: v for k, v in f.items() if k not in ("min", "max")}
+        if rest(old) != rest(new):
+            return False
+        for bound, grew in (("min", lambda o, n: n <= o), ("max", lambda o, n: n >= o)):
+            if old.get(bound) == new.get(bound):
+                continue
+            if bound not in old or bound not in new or not grew(old[bound], new[bound]):
+                return False
+    return True
+
+
 def incompatible(before, after):
     if not before.get("ready"):
         return False
@@ -34,7 +50,7 @@ def incompatible(before, after):
         not after.get("ready")
         or before["protocol"] != after["protocol"]
         or bool(set(before["operations"]) - set(after["operations"]))
-        or before["fields"] != after["fields"]
+        or not widened(before["fields"], after["fields"])
     )
 
 
