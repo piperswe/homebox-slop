@@ -1,0 +1,38 @@
+backend/internal/data/repo/repo_enrich_write.go
+  s_d982b670cf9d86::t_bcd31efbeb90a9 32-33,38,43,46,57-61,79-83,105-106
+  s_bffd706fd95e1f::t_ca06ef9fb336fa 107
+backend/internal/data/repo/repo_enrich.go
+  s_d982b670cf9d86::t_bcd31efbeb90a9 11-13
+backend/internal/data/repo/repo_enrich_files.go
+  s_d982b670cf9d86::t_bcd31efbeb90a9 1-226,232-259,263-264,266-347
+  s_bffd706fd95e1f::t_509dfc7cd5238b 227-231,260-262,265
+backend/internal/data/repo/repos_all.go
+  s_d982b670cf9d86::t_bcd31efbeb90a9 48-49,69
+backend/internal/data/repo/repo_enrich_files_test.go
+  s_bffd706fd95e1f::t_509dfc7cd5238b 231-240,242-258
+  s_bffd706fd95e1f::t_39e5256a71641a 1-230,241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4628d1fe78f7e4170c8810f95955c847c2df2a54",
+  "prompts": {},
+  "sessions": {
+    "s_bffd706fd95e1f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-e843-70c1-bbed-3b37ce9433af",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d982b670cf9d86": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-9ead-7722-8821-644ee3bc6ece",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
