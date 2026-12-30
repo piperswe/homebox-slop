@@ -6814,7 +6814,7 @@
       "fresh": "No models · updated {when} · up to date | {n} model · updated {when} · up to date | {n} models · updated {when} · up to date",
       "stale": "No models · updated {when} · out of date | {n} model · updated {when} · out of date | {n} models · updated {when} · out of date",
       "failed": "The model list could not be refreshed. {reason}",
-      "unpriced": "The model list was not requested: a monthly spending limit is set, and “{name} · one model list refresh” has no price under Usage and costs. Enter one there (0 if it is free), save the draft and refresh again.",
+      "unpriced": "The model list was not requested: a monthly spending limit is set, and “{name} · one model list refresh” has no price under “Usage and costs”. Enter one there (0 if it is free), save the draft and refresh again.",
       "budget": "The model list was not requested: this month’s spending limit has been reached."
     },
     "profiles_help": "A profile is one model with its settings. Add a profile, save the draft, test it below, then choose it on the Assignments tab.",
@@ -6970,7 +6970,7 @@
       "homebox_regions": "For a server of your own that finds the separate objects in a photo. Only needed for “Photo regions”."
     },
     "no_model_list": "No model list is loaded for this connection, so type the exact ID as the provider writes it. Once the draft is saved, “Refresh model list” on the Connections tab loads a list to pick from.",
-    "open_costs": "Open Usage and costs",
+    "open_costs": "Open “Usage and costs”",
     "status_partial": {
       "unpriced": "Stopped part-way: a monthly spending limit is set, and a later request had no price per request to count against it. The requests already sent may be charged",
       "budget": "Stopped part-way: this month’s spending limit was reached. The requests already sent may be charged",
