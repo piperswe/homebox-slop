@@ -1341,7 +1341,9 @@
           <p v-if="jobBlocked" data-ai-job-blocked>{{ jobBlocked }}</p>
         </Card>
       </fieldset>
+      <!-- The bar floats over the foot of the page, so the room it keeps has to come last. -->
       <ActionBar
+        class="order-last"
         :state="state"
         :busy="busy"
         :error="error"

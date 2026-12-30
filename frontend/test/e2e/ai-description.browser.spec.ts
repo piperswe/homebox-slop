@@ -30,7 +30,7 @@ test("an item has no AI Description block until enrichment writes one, and keeps
   const barcode = page.getByRole("textbox", { name: /^Product barcode/ });
   await expect(barcode).toHaveValue("");
   await barcode.fill("0 12345 67890 5");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === `/item/${id}`);
 
   const stored = await (await page.request.get(`/api/v1/entities/${id}`)).json();
@@ -48,7 +48,7 @@ test("an item has no AI Description block until enrichment writes one, and keeps
 
   // Clearing it empties the item's barcode.
   await page.getByRole("textbox", { name: /^Product barcode/ }).fill("");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === `/item/${id}`);
   const cleared = await (await page.request.get(`/api/v1/entities/${id}`)).json();
   expect(cleared.productBarcode).toBe("");
