@@ -17,13 +17,13 @@ test.beforeEach(async ({ page }) => {
   await setSessionCookies(page, await login.json());
 });
 
-test("Inbox follows Home by keyboard, hides a zero count and fits a phone", async ({ page }, info) => {
+test("Inbox follows Home by keyboard, hides a zero count and fits a phone", async ({ page, browserName }, info) => {
   const counted = page.waitForResponse("**/api/v1/inbox/count");
   await page.goto("/home");
   expect(await (await counted).json()).toEqual({ count: 0 });
   const start = page.locator('[data-nav-group="start"]');
   await start.getByRole("link", { name: "Home", exact: true }).focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   const inbox = start.getByRole("link", { name: "Inbox" });
   await expect(inbox).toBeFocused();
   await page.keyboard.press("Enter");
