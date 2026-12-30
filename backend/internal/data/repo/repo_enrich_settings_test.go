@@ -30,8 +30,10 @@ var (
 	stValue    = string(spec.StageValue)
 )
 
+const discogsSourceName = "discogs"
+
 var enrichTestSources = map[string][]string{
-	"exa": {"exa"}, "kagi": {"kagi"}, "nhtsa": nil, "discogs": {"discogs"}, "barcodespider": {"barcodespider"},
+	"exa": {"exa"}, "kagi": {"kagi"}, "nhtsa": nil, discogsSourceName: {discogsSourceName}, "barcodespider": {"barcodespider"},
 }
 
 // enrichPostgres returns a repository on a scratch PostgreSQL database built
@@ -326,7 +328,7 @@ func TestEnrichSettings_ValidateAccepts(t *testing.T) {
 // Discogs and Barcode Spider may run on the operator's token when the
 // collection has no secret of its own.
 func TestEnrichSettings_ValidateOperatorTokens(t *testing.T) {
-	for _, source := range []string{"discogs", "barcodespider"} {
+	for _, source := range []string{discogsSourceName, "barcodespider"} {
 		t.Run(source, func(t *testing.T) {
 			s := DefaultEnrichSettings()
 			s.Sources = map[string]EnrichSourceConfig{source: {Enabled: true, Stages: []string{stIdentify}}}
@@ -361,7 +363,7 @@ func TestEnrichSecret_NeverReturnedInSettings(t *testing.T) {
 
 		s := DefaultEnrichSettings()
 		// What a client sends for the read-only fields is never stored.
-		s.SecretsSet = []string{"discogs"}
+		s.SecretsSet = []string{discogsSourceName}
 		s.OperatorSecrets = []string{"barcodespider"}
 		_, err := r.SaveSettings(ctx, gid, 0, s)
 		require.NoError(t, err)
@@ -380,7 +382,7 @@ func TestEnrichSecret_NeverReturnedInSettings(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotContains(t, row.Body, "sealed")
 		assert.NotContains(t, row.Body, "secretsSet")
-		assert.NotContains(t, row.Body, "discogs")
+		assert.NotContains(t, row.Body, discogsSourceName)
 		assert.NotContains(t, row.Body, "barcodespider")
 
 		// The stored row does not print its bytes either.
@@ -485,7 +487,7 @@ func TestSourceSecretSet(t *testing.T) {
 
 func TestListingSettings(t *testing.T) {
 	s := DefaultEnrichSettings()
-	keys := map[string][]string{"ebay": {"ebay_client_id", "ebay_client_secret"}, "discogs_market": {"discogs"}}
+	keys := map[string][]string{"ebay": {"ebay_client_id", "ebay_client_secret"}, "discogs_market": {discogsSourceName}}
 	s.Sources = map[string]EnrichSourceConfig{"ebay": {Enabled: true, Stages: []string{stValue}, Options: map[string]string{"marketplace": "EBAY_US"}}}
 	s.SecretsSet = []string{"ebay_client_id"}
 	require.ErrorIs(t, s.Validate(keys), ErrEnrichInvalid)
@@ -494,6 +496,6 @@ func TestListingSettings(t *testing.T) {
 	s.Sources["ebay"].Options["marketplace"] = "https://other.example"
 	require.ErrorIs(t, s.Validate(keys), ErrEnrichInvalid)
 	s.Sources = map[string]EnrichSourceConfig{"discogs_market": {Enabled: true, Stages: []string{stValue}}}
-	s.OperatorSecrets = []string{"discogs"}
+	s.OperatorSecrets = []string{discogsSourceName}
 	require.NoError(t, s.Validate(keys))
 }

@@ -96,8 +96,9 @@ func TestListingRunnerAndEmptySearch(t *testing.T) {
 	rc.Research, err = r.research(rc, d.Stage, "")
 	require.NoError(t, err)
 	require.Zero(t, f.calls)
-	_, _, _, err = RunStage(t.Context(), m, d, rc, Inputs{})
+	result, _, _, err := RunStage(t.Context(), m, d, rc, Inputs{})
 	require.NoError(t, err)
+	require.Equal(t, StateVerified, result.State)
 	require.Equal(t, 1, f.calls)
 	require.True(t, rc.Retrieved.SuccessfulSearch())
 }

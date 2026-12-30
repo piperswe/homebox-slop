@@ -31,9 +31,10 @@ type SourceInfo struct {
 
 // Free and PerCall are the supported source pricing models.
 const (
-	barcodeData = "Product barcode"
-	Free        = "free"
-	PerCall     = "per_call"
+	searchQueryData = "Search query"
+	barcodeData     = "Product barcode"
+	Free            = "free"
+	PerCall         = "per_call"
 )
 
 func sourceInfo(name string, receives []string, pricing string, micros int64, perSecond float64) SourceInfo {
@@ -48,8 +49,8 @@ func Catalog() []SourceInfo {
 		sourceInfo("wayback", []string{"Page URL"}, Free, 0, 1),
 		sourceInfo("icecat", []string{barcodeData}, Free, 0, 1),
 		sourceInfo("fetch", []string{"Page URL"}, Free, 0, 1),
-		sourceInfo("exa", []string{"Search query"}, PerCall, 7000, 1),
-		sourceInfo("kagi", []string{"Search query"}, PerCall, 12000, 1),
+		sourceInfo("exa", []string{searchQueryData}, PerCall, 7000, 1),
+		sourceInfo("kagi", []string{searchQueryData}, PerCall, 12000, 1),
 		sourceInfo("browser_run", []string{"Page URL"}, PerCall, 0, 1),
 		sourceInfo("nhtsa", []string{"Vehicle identification number"}, Free, 0, 1),
 		sourceInfo("upcitemdb", []string{barcodeData}, Free, 0, 1),
@@ -57,9 +58,9 @@ func Catalog() []SourceInfo {
 		sourceInfo("barcodespider", []string{barcodeData}, PerCall, 0, 1),
 		sourceInfo("discogs", []string{barcodeData, "Release ID"}, PerCall, 0, 1),
 		// No live listing adapter is licensed for retained, model-visible evidence.
-		sourceInfo("ebay", []string{"Search query"}, Unavailable, 0, 0),
-		sourceInfo("pricecharting", []string{"Search query"}, Unavailable, 0, 0),
-		sourceInfo("discogs_market", []string{"Search query"}, Unavailable, 0, 0),
+		sourceInfo("ebay", []string{searchQueryData}, Unavailable, 0, 0),
+		sourceInfo("pricecharting", []string{searchQueryData}, Unavailable, 0, 0),
+		sourceInfo("discogs_market", []string{searchQueryData}, Unavailable, 0, 0),
 	}
 	return append(catalog, fixtureCatalog()...)
 }
