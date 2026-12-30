@@ -1,0 +1,107 @@
+backend/internal/enrich/spec/graph.go
+  s_6ed647de796c60::t_432e6fdfb729ad 1-110
+backend/internal/data/ent/enrichattempt/where.go
+  s_9743094d19410a::t_951c79c7c64da9 1-976
+backend/internal/data/ent/enrichbatch/enrichbatch.go
+  s_9743094d19410a::t_096d1664d6f66c 1-269
+backend/internal/data/ent/enrichbatch/where.go
+  s_9743094d19410a::t_5eb048a3f8bd3c 1-975
+backend/internal/data/ent/schema/enrich.go
+  s_106bf716b626ed::t_ebca5f6d6f3b65 83-402
+backend/internal/data/migrations/enrichment_test.go
+  s_6ed647de796c60::t_befe53b1c4ec15 1-60
+backend/internal/data/migrations/postgres/20261231000052_enrichment.sql
+  s_106bf716b626ed::t_ea60aca7199ddc 1-194
+backend/internal/data/migrations/sqlite3/20261231000052_enrichment.sql
+  s_106bf716b626ed::t_92c2bd31a0115a 1-194
+backend/internal/enrich/spec/graph_test.go
+  s_6ed647de796c60::t_32809251304297 1-65
+backend/internal/enrich/spec/outcome.go
+  s_6ed647de796c60::t_107aeb07d728b9 1-152
+backend/internal/data/ent/enrichattempt/enrichattempt.go
+  s_1672d6d2f39feb::t_97864f052a6999 1-295
+backend/internal/data/ent/enrichmemory/enrichmemory.go
+  s_9743094d19410a::t_ececae466f155e 1-199
+backend/internal/data/ent/enrichmemory/where.go
+  s_9743094d19410a::t_a845a351651cd2 1-718
+backend/internal/data/ent/enrichnotification/enrichnotification.go
+  s_9743094d19410a::t_76552d75b3431b 1-178
+backend/internal/data/ent/enrichnotification/where.go
+  s_9743094d19410a::t_b72b420efda492 1-528
+backend/internal/data/ent/enrichquestion/enrichquestion.go
+  s_9743094d19410a::t_2fc4769ad81fd4 1-327
+backend/internal/data/ent/enrichquestion/where.go
+  s_1672d6d2f39feb::t_b807156c9c43c9 1-1371
+backend/internal/data/ent/enrichreservation/enrichreservation.go
+  s_1672d6d2f39feb::t_99534de723325f 1-198
+backend/internal/data/ent/enrichreservation/where.go
+  s_9743094d19410a::t_60d752381ab5f4 1-568
+backend/internal/data/ent/enrichrun/enrichrun.go
+  s_9743094d19410a::t_809b6bcfdc2595 1-274
+backend/internal/data/ent/enrichrun/where.go
+  s_9743094d19410a::t_adfa3fe379024f 1-1001
+backend/internal/data/ent/enrichstagerow/enrichstagerow.go
+  s_9743094d19410a::t_f53dabc1fc9f5c 1-230
+backend/internal/data/ent/enrichstagerow/where.go
+  s_9743094d19410a::t_81a40290986e04 1-808
+backend/internal/data/ent/enrichtranscriptevent/enrichtranscriptevent.go
+  s_9743094d19410a::t_537d967196c155 1-184
+backend/internal/data/ent/enrichtranscriptevent/where.go
+  s_9743094d19410a::t_58daedaab35e46 1-503
+backend/internal/data/ent/hook/hook.go
+  s_d50ce8e3492f4a::t_20e0c757e018e1 384-467,492-515
+backend/internal/data/ent/migrate/schema.go
+  s_9743094d19410a::t_62284ca5d50ea5 1703-2086,2149-2232,6713-6719,6722-6723,6906-6942,6951-6960
+backend/internal/data/ent/predicate/predicate.go
+  s_9743094d19410a::t_b7bae09d07e324 102-122,129-134
+backend/internal/data/ent/runtime/runtime.go
+  s_1672d6d2f39feb::t_2f7c1407c63722 39-45,48-49,1100-1490,1567-1670
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50b97ec1bf71423d266ce470ed1a7fc136fadeba",
+  "prompts": {},
+  "sessions": {
+    "s_106bf716b626ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-33b5-7ea2-9567-9b3e9e03eb87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_9743094d19410a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-ce1d-7050-ba61-87edd832f9df",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d50ce8e3492f4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-82cc-7512-9c9f-f20a7661060f",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
