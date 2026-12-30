@@ -1,0 +1,45 @@
+backend/app/api/static/docs/docs.go
+  s_1672d6d2f39feb::t_b9980380477976 25921-25925,25932-25937,25944-25948,25968-25974
+backend/app/api/static/docs/openapi-3.json
+  s_1672d6d2f39feb::t_d29d56b20e090b 27856-27860,27867-27872,27879-27883,27903-27909
+backend/app/api/static/docs/openapi-3.yaml
+  s_1672d6d2f39feb::t_985288ec2e7d95 17610-17613,17618-17623,17628-17631,17645-17650
+backend/app/api/static/docs/swagger.json
+  s_1672d6d2f39feb::t_9240799d3aae5b 25918-25922,25929-25934,25941-25945,25965-25971
+backend/app/api/static/docs/swagger.yaml
+  s_1672d6d2f39feb::t_7540e2bbabc181 6099-6102,6107-6112,6117-6120,6134-6139
+backend/internal/data/repo/repo_coverage.go
+  s_1672d6d2f39feb::t_dcee0766e626c1 10,31-34,39-40,45,47,54-56,72-80,83,93-95
+backend/internal/data/repo/repo_coverage_test.go
+  s_1672d6d2f39feb::t_b269801ac8512d 11,83-119
+backend/internal/data/repo/repo_entities.go
+  s_1672d6d2f39feb::t_aee37620465ff2 361-375,397
+backend/internal/data/repo/repo_owned_items.go
+  s_1672d6d2f39feb::t_66a8f7cc24ba9b 182-206
+backend/internal/data/repo/repo_value.go
+  s_1672d6d2f39feb::t_3b769152afddff 185,199
+docs/public/api/openapi-3.0.json
+  s_1672d6d2f39feb::t_05b7448b68a5b2 27856-27860,27867-27872,27879-27883,27903-27909
+docs/public/api/openapi-3.0.yaml
+  s_1672d6d2f39feb::t_9d1077ae8ac99a 17610-17613,17618-17623,17628-17631,17645-17650
+docs/public/api/swagger-2.0.json
+  s_1672d6d2f39feb::t_d17b6c014e91b6 25918-25922,25929-25934,25941-25945,25965-25971
+docs/public/api/swagger-2.0.yaml
+  s_1672d6d2f39feb::t_7f87947ceb073b 6099-6102,6107-6112,6117-6120,6134-6139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2837010b079d97c39fc0e048ddfb1ace317f561",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
