@@ -17,6 +17,7 @@ const (
 	duplicateFile   = "Already attached"
 	manifestBasis   = "manifest"
 	driverManifest  = "manifest:drivers"
+	collectionCap   = "collection_cap"
 	outsideCategory = "Outside this stage's categories"
 	invalidFile     = "Invalid file proposal"
 )
@@ -199,7 +200,7 @@ func (v *fileInventory) checkFile(rc *RunContext, o spec.FileOutcome) spec.FileO
 	case capBytes > 0 && o.Size > capBytes-v.bytes:
 		return linkOutcome(o, "item_cap", "")
 	case rc.collectionLeft != nil && o.Size > *rc.collectionLeft-v.planned:
-		return linkOutcome(o, "collection_cap", "")
+		return linkOutcome(o, collectionCap, "")
 	case v.count >= spec.MaxFiles:
 		return rejectedFile("Too many files")
 	default:
@@ -343,6 +344,9 @@ func PlanFiles(rc *RunContext, d Definition, res Result, current []repo.EnrichAt
 					}
 					break
 				}
+			}
+			if rc.collectionLeft != nil && int64(len(p.Manifest)) > *rc.collectionLeft-v.planned {
+				p.Manifest, p.State, p.Reason = nil, StateRetry, sources.Refusal(collectionCap).Sentence("")
 			}
 		}
 	}
