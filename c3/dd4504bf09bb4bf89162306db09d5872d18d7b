@@ -1,0 +1,49 @@
+backend/internal/data/repo/repo_enrich_writer.go
+  s_6ea09926ff82b4::t_4bfdea7f382d10 1-101
+backend/internal/enrich/writer_test.go
+  s_6ea09926ff82b4::t_20ed76b26e5189 1-97,99,101-116,118-139,141-177,179-191,193-202,204,206-215,217,219-226,228-255,258,260-267,270-279,282-297,299-313,323-325,328-334,336-343,345-355,357-369,371-373,375-381,383-673,676,680,682-684,687-688,690,692,695,700-701,704,709,712-714,717,721,724-725,727-729,732,737,740,745,751-752,760-761,771,777-779,792,799,801-803,806-807,809,812,814,816,822,828-829,831,833-834
+  s_6ea09926ff82b4::t_6802feedc5c51c 98,100,117,140,178,192,203,205,216,218,227,256-257,259,268-269,280-281,298,314-322,326-327,335,344,356,370,374,382,674-675,677-679,681,685-686,689,691,693-694,696-699,702-703,705-708,710-711,715-716,718-720,722-723,726,730-731,733-736,738-739,741-744,746-750,753-759,762-770,772-776,780-791,793-798,800,804-805,808,810-811,813,815,817-821,823-827,830,832
+backend/internal/enrich/writer_fields.go
+  s_6ea09926ff82b4::t_46e4a8161f75c9 1-16,19-86,95-96,98-126,129-140,142-154,157-164,169-188,190,199-234,236-247,259-262,264-274,281,283-285,303-318
+  s_6ea09926ff82b4::t_4bfdea7f382d10 87-94,127-128,165-168,191-198,248-258,275-280,282,286-302
+  s_6ea09926ff82b4::t_4f445642488d02 17-18,97,141,155-156,189,235,263
+backend/internal/enrich/writer_evidence.go
+  s_6ea09926ff82b4::t_b2836d9fabc2ec 1-17,21-44,48-59,62-70,72,74-188
+  s_6ea09926ff82b4::t_a8aade68c2d29f 18-20,45-47,60-61,71,73
+backend/internal/enrich/writer_questions.go
+  s_6ea09926ff82b4::t_4bfdea7f382d10 185-186
+  s_6ea09926ff82b4::t_b896c08d074d3a 1-184,187-321
+backend/internal/enrich/writer_move.go
+  s_6ea09926ff82b4::t_59c47a1d0a057e 1-82,84-88,90-97,100-104
+  s_6ea09926ff82b4::t_d3bf1518d27d96 83,89,98-99
+backend/internal/enrich/writer_undo.go
+  s_6ea09926ff82b4::t_4bfdea7f382d10 86-91
+  s_6ea09926ff82b4::t_f46417cab1dac8 1-85,92-104
+backend/internal/data/repo/repo_enrich_writer_test.go
+  s_6ea09926ff82b4::t_feb09fb638b196 44-61
+  s_6ea09926ff82b4::t_f215913d715461 1-43
+backend/internal/enrich/writer.go
+  s_6ea09926ff82b4::t_4bfdea7f382d10 188
+  s_6ea09926ff82b4::t_b2836d9fabc2ec 1-134,136-161,163-187,189-275
+  s_6ea09926ff82b4::t_f7586a5830ce8a 135,162
+backend/internal/data/repo/item_history_hooks_test.go
+  s_6ea09926ff82b4::t_64eec0d588a922 1115,1131,1141
+backend/internal/data/repo/repo_item_history.go
+  s_6ea09926ff82b4::t_257f8474b6b8ed 190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3dd4504bf09bb4bf89162306db09d5872d18d7b",
+  "prompts": {},
+  "sessions": {
+    "s_6ea09926ff82b4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4ce-173c-7c20-a4dc-d285687347e5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
