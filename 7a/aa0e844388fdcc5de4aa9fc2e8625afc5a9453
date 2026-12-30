@@ -1,0 +1,395 @@
+backend/internal/enrich/runner_wire_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 89-96,102-107
+frontend/test/playwright.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 7-18
+backend/internal/ai/jobs.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 12-14,27-33,60-63,270-273,275,277-281,283,285-307
+frontend/pages/item/[id]/index/edit.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 333,336-338,390-395,479-492,534,541,544,558,1086
+backend/internal/data/search/index_workers.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 13-14,16-26,70-73
+frontend/pages/tags.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 185,187,192-193,196,201-202,209-216
+frontend/lib/requests/index.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1
+frontend/lib/requests/requests.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 36-45
+frontend/locales/pt-BR.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+frontend/components/Item/CableTests.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 16,21,33,103-106,227,238-249,268-274,276-280,283-288,290,294,310-316,403-406
+frontend/components/Form/LengthField.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-60
+frontend/components/Location/Tree/Node.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 69,84,95-97,100
+frontend/locales/sv.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 93,114
+backend/internal/enrich/stages/verify_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 98-112
+backend/internal/enrich/stages/instructions/purchase.md
+  s_e2d9685f003a36::t_18a7560fcb21c6 1
+backend/internal/enrich/sources/download.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 8,77,325-326,345-395
+  s_e2d9685f003a36::t_1e7afa44169ad9 396
+frontend/locales/en.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 6-11,1325,1927,2162,2174,2191-2192,2215,2225,2254,2261-2266,2301,2371,2375-2424,3744-3745,4357-4358,4927-4930,7384-7395,7402-7403,7671-7693
+frontend/locales/it.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 371
+frontend/stores/entityTypes.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 3,37-38,69-71
+frontend/pages/location/[id]/index/index.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 11,41-42,251-275,278-285,319,356,373,424-427,444-464,483-484
+backend/internal/core/services/service_tag_suggestions.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 270-273
+frontend/components/Detail/FileUses.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 72,83
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 118-122,154-155,190,251-252,284-287,326,328,336,345,352,402,404,502,512,531-535,572,575-577
+frontend/locales/nl.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 436
+frontend/test/enrich-fixture.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 7-8,39-44,57-70,73-90,100
+  s_a0cda5135fb091::t_0f955ca02efea2 5-6,111
+backend/internal/data/search/generation_accounting_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-271
+frontend/lib/cable-profile.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 73-74,77-89
+  s_e2d9685f003a36::t_1b110122291ef9 90
+backend/internal/enrich/writer_publish.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 52-62,64-68,242,381,391,422-431
+frontend/pages/location/[id]/index/edit.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 4,28,32-34,45-46,62,73-74,77-80,88-89,151-152,157-164,166,174,178,204,206-208,212-217,219-223,225-229,255-263,265-267,320-321,383-392,398,401-405,411-412,414-415,421-422,426-432,438,441,465,473,485,491,493-494,498,501
+frontend/components/Template/Card.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 4,9-10,27-28,116,118-122,127,130,132,134-138,141-144
+frontend/stores/tags.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 2,4,6,18,35,39-40,55-58,63,69
+backend/app/api/main.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 312-313
+frontend/test/e2e/form-controls.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1,57-61
+  s_e2d9685f003a36::t_784c778781e463 62
+frontend/test/e2e/templates.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-187
+backend/internal/enrich/agent_wire_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 84
+frontend/components/Enrich/shared.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 55,60
+frontend/components/Item/CableScan.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 7-8,61-65
+frontend/components/Tag/Tree/Node.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 51,67,77-80
+backend/internal/enrich/stages/verify.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 168,178-190
+  s_e2d9685f003a36::t_c6a456ca318d41 191
+frontend/lib/cable-search.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 2,90-133
+frontend/locales/bg-BG.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+backend/internal/ai/store.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 10,22-31
+frontend/components/Entity/Selector.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 3,30-31
+backend/internal/enrich/writer_publish_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 114-115,117,140-142,154,190-209
+  s_e2d9685f003a36::t_cfee53aba2cd94 210-211
+backend/internal/enrich/writer_files_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 17-20,143,229,375,385,411-485
+frontend/composables/use-collections.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 18-20,53-64,66-67,78-89,114-117,171-174
+frontend/locales/da-DK.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 699
+backend/app/api/ai_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 53
+frontend/pages/tag/[id].vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 25,148-151,294,346
+frontend/test/enrich-model.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 74-94
+backend/internal/ai/transport.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 216,222-226,250-256,259-267,292-316,331-333,364-367,404-408,452-455
+frontend/test/e2e/receipts.enrich.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-130
+backend/internal/ai/usage_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 47
+backend/app/api/handlers/v1/v1_ctrl_ai_errors_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-34
+frontend/components/Detail/ItemShell.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 75-76,1110,1132,1210-1212,1236-1237,1263,1527,1533,1545,1753-1769,1801-1839,1855
+backend/internal/data/migrations/postgres/20261231000055_enrich_product_cache.sql
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-14
+frontend/lib/button-variants.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 26
+frontend/composables/use-formatters.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 203-207
+frontend/locales/tr.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+frontend/components/Item/WireStock.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 5-16,20,45-46,65,79-81,112,114,118-120,143-206,223-226,228-238,244-248,289,309
+frontend/locales/cs-CZ.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 695
+frontend/lib/item-detail.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 13,15,57-63,132-162
+frontend/components/Detail/CableFacts.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 3-4,6-7,15-16,18-26,40,44-45,48,61,100,104-114
+backend/internal/ai/accounting_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-575
+frontend/components/Entity/CreateModal.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 50,53,189,319,357,414-415,455-456,474,613-616,660,665,689,694,756-783,799,817,819,1022-1023,1138-1140,1175,1178-1183,1192,1382,1391
+backend/internal/enrich/writer_files.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 20,173-174,198-201,203,205-207,209,212,351-352
+  s_e2d9685f003a36::t_6341c6b7316003 353
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_e2d9685f003a36::t_18a7560fcb21c6 46-47,71-73
+  s_e2d9685f003a36::t_3c8108e4434b10 74
+frontend/pages/cables.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 18-33,45,48,64,66-98,127-128,168-175,193-211,217-218,224,236,240-266,268-271,273-289,301,309,326-330,334-335,352-357,366-372,374-404,406,409-410,412,414-415,417,419-422,424-471,473,475,478-480,483-636,638,640,642-647,650-655,657-714,716-757,761-762,764,767-851,853-855,857-864,866-877
+frontend/components/Form/MarkdownEditor.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 7,58-67,76
+backend/internal/data/migrations/sqlite3/20261231000056_receipts.sql
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-97
+frontend/composables/use-unsaved-changes.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-35
+frontend/locales/ru.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 349
+backend/internal/data/migrations/enrich_product_cache_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 16
+backend/internal/ai/aitest/provider.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 157-170
+backend/internal/core/inbox/inbox_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 50-61
+  s_e2d9685f003a36::t_869b3de9e78997 49,62
+frontend/components/Form/SameNameNote.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-13
+backend/internal/ai/catalog.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 212-214,216-232
+backend/internal/ai/admission_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 192-200,208,210,212-216,218-224
+frontend/composables/use-collections.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 3-8,63-106
+frontend/lib/same-name.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-11
+frontend/components/global/ListControls.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 31
+frontend/locales/uk-UA.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+frontend/pages/template/[id].vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 202-215,444-451
+frontend/test/e2e/locations-tags.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-344
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 4,52-57,77-80,316,318,389-390,392,407
+backend/internal/ai/usage.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 41,103-104,115-118,123,153-155,160-183,196-201,203-204,211-212,215,218,223-224,227-238,246-249,251-252,254-256,269-278,281,283-284,286,290,292,294,296,298,300-301,303-304,306,317
+frontend/locales/sk-SK.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 695
+frontend/locales/ko-KR.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 315
+backend/internal/ai/accounting.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-452
+frontend/lib/cable-evidence.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-52
+backend/internal/data/migrations/sqlite3/20261231000055_enrich_product_cache.sql
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-14
+backend/internal/core/inbox/source_enrichment.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 22-26
+frontend/components/Item/CableFinder.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 22-23,77,81,105,108-124,126-156,170,186-191,193,195,199-203,280,317
+frontend/lib/ai-settings.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 406-419,423-424,428-452
+  s_e2d9685f003a36::t_2339085722357b 453-454
+backend/internal/data/search/embed/admission.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 440-446
+backend/internal/ai/metadata.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 51-61,68
+frontend/test/e2e/account.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-50
+backend/internal/enrich/cache.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 22-23,25-26
+backend/internal/enrich/stages/instructions/warranty.md
+  s_e2d9685f003a36::t_18a7560fcb21c6 1
+frontend/composables/use-cable-display.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 32-36,95
+frontend/locales/pl.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 684
+frontend/stores/locations.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 4,6,51-52,68-70,82,84-85,100-101,120-122,126-127
+backend/internal/core/services/service_tag_suggestions_managed_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-20
+backend/internal/data/repo/repo_grounded_search.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 144,165-166
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 4,638,641-642,644,646,653-654,657,662
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 90,93-94
+backend/internal/ai/problem_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 258-262
+backend/internal/core/services/service_garage_capture_eml_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 6-7,13-15,17,19,30-32,62-109
+frontend/components/Item/CableEvidence.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-95
+frontend/locales/fi-FI.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 270
+frontend/stores/stale.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 12-14,230-319
+frontend/locales/el-GR.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+backend/internal/enrich/sources/download_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 8,306-339
+  s_e2d9685f003a36::t_25ded02c0d5ef8 340
+frontend/components/Item/CablePanel.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 6,17-23,65-67,80,93-146,246-259,261-268,270-279,281-287,289-297,337,346,350,415-434,436-437,439-444,446-448,451,453,456,461,464,466,469,475-476,478,480,483-486,490-519,521-522,524-525,528-529,531-532,535-582,584-661,663-722,724-739,741-779,781-791
+frontend/components/Enrich/QuestionCard.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 19-43,45-46,58-62,131-192,203,242,244,247
+backend/internal/enrich/spec/outcome.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 110-112
+frontend/composables/use-item-detail.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 9,11-12
+frontend/pages/collection/index/enrichment.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 304-306,314
+frontend/lib/cable-profile.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 2,40-49
+  s_e2d9685f003a36::t_dfcb5c57b96fe6 50
+frontend/composables/use-keep-in-view.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-26
+frontend/lib/ai-settings.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 328-331
+frontend/locales/hu.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 364
+backend/app/api/handlers/v1/v1_ctrl_ai.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 98-101
+frontend/locales/ja-JP.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 699
+frontend/test/e2e/inbox.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 20,26
+frontend/components/Entity/Path.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-25
+frontend/lib/cable-search.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 31-82,186,190-191
+backend/app/api/enrich_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 33
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 4,7-8,11,13-21,334,341,349,351,365,367,373-374,382,390,393,395,403,406,409,420,461,466-468,487,500,509,518,536,569,581-585,594,608,673,675-677,681,683-684,708,713-715,735,815-817,845,875,967-968,981,983,991-992,1003-1004,1122-1123
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 58,60,104
+frontend/components/Tag/ChipList.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-74
+frontend/components/Tag/CreateModal.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 13,49-50,85-87
+  s_e2d9685f003a36::t_9e8809f52b1b10 88
+backend/internal/enrich/writer.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 6-7,136-148,324-328
+frontend/components/Item/CablePorts.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 187
+frontend/locales/ca.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 408
+frontend/locales/de.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 606
+backend/internal/enrich/types.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 148-150
+docs/superpowers/specs/2026-12-28-adaptive-vehicle-detail-prd.md
+  s_e2d9685f003a36::t_18a7560fcb21c6 106,113
+frontend/locales/fr.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 616
+docs/src/content/docs/en/user-guide/receipts.mdx
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-47
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_e2d9685f003a36::t_18a7560fcb21c6 27-28,77,81,83
+docs/src/content/docs/en/quick-start/configure/index.mdx
+  s_e2d9685f003a36::t_18a7560fcb21c6 104-105
+backend/internal/data/migrations/sqlite3/20261231000054_ai_settlements.sql
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-11
+frontend/locales/nb-NO.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 548
+frontend/pages/inbox.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 56-62
+frontend/lib/enrich-settings.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 18
+  s_a0cda5135fb091::t_2f915c479e4489 16-17
+backend/app/api/ai_probe_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 28
+frontend/components/Enrich/QuestionCard.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 24-34,47,76-77,79-86
+  s_e2d9685f003a36::t_461fdce867b356 10,78,87
+frontend/locales/kmr.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 267
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 93
+backend/internal/sys/config/conf.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 103-111
+frontend/test/e2e/home-search.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 573-578,580,582-583,589
+frontend/lib/item-detail.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 18,34,48-49,59,64-67,69,82-85,142
+backend/internal/enrich/acceptance_receipts_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-173
+frontend/test/e2e/first-load.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-283
+backend/internal/data/search/generation.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 277-281
+backend/internal/data/search/embedding.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 989,1014,1113,1121-1122,1125,1157-1164,1220
+frontend/components/Enrich/shared.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 42-45
+backend/internal/data/repo/repo_enrich_files.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 5,11,15,377-471
+frontend/lib/enrich-settings.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 124,133,135-136
+  s_a0cda5135fb091::t_b3189c9801aa2b 117-123
+frontend/lib/cable-evidence.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-58
+frontend/locales/ar-AA.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 267
+backend/internal/core/services/service_receipts_archive_test.go
+  s_e2d9685f003a36::t_18a7560fcb21c6 109
+frontend/locales/cy-GB.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 323
+backend/internal/data/migrations/postgres/20261231000054_ai_settlements.sql
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-11
+backend/internal/data/migrations/postgres/20261231000056_receipts.sql
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-97
+frontend/components/Enrich/ItemPanel.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 21-33,128,228-239
+frontend/components/ui/dialog-provider/utils.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 61,88-107,120-121,201,203,209,214,222,232,238-239,263,267,269,273,277
+frontend/locales/es.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 353
+frontend/locales/hr-HR.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 315
+frontend/locales/lt-LT.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 327
+frontend/lib/same-name.test.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-22
+frontend/locales/zh-CN.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 695
+frontend/locales/zh-TW.json
+  s_e2d9685f003a36::t_18a7560fcb21c6 319
+frontend/pages/locations.vue
+  s_e2d9685f003a36::t_18a7560fcb21c6 191,193,198-199,202,207-208,211,217-218
+frontend/test/e2e/cables.browser.spec.ts
+  s_e2d9685f003a36::t_18a7560fcb21c6 1-701
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7aaa0e844388fdcc5de4aa9fc2e8625afc5a9453",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_e2d9685f003a36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8be-7327-7753-9d80-300c0880ccd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
