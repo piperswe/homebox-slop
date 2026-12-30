@@ -33,6 +33,9 @@ export const useLocationStore = defineStore("locations", {
     },
   },
   actions: {
+    renewClient() {
+      this.client = useUserApi();
+    },
     resetForSession() {
       this.generation++;
       this.parents = null;

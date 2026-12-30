@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { ref } from "vue";
-import { hasValidatedCollectionSelection, resetCollections, useCollections } from "./use-collections";
+import { ref, watch } from "vue";
+import { answersBelongTo, hasValidatedCollectionSelection, resetCollections, useCollections } from "./use-collections";
 
 const doubles = vi.hoisted(() => ({
   self: vi.fn(),
@@ -54,4 +54,73 @@ test("an account change during membership discovery cannot validate a stale sele
   await loading;
   expect(hasValidatedCollectionSelection("owner-a", "old collection")).toBe(false);
   expect(useCollections().collections.value).toEqual([]);
+});
+
+/** What `answersBelongTo` says at the moment each collection gets selected. */
+function selections(collectionId: string | null) {
+  const prefs = ref({ collectionId });
+  doubles.preferences.mockReturnValue(prefs);
+  const seen: [string | null, boolean][] = [];
+  watch(
+    () => prefs.value.collectionId,
+    id => seen.push([id, answersBelongTo(id)]),
+    { flush: "sync" }
+  );
+  return { prefs, seen };
+}
+
+const known = (defaultGroupId: string, ids: string[], fromCache = false) => {
+  doubles.self.mockResolvedValue({ data: { item: { id: "owner", defaultGroupId } }, fromCache });
+  doubles.groups.mockResolvedValue({ data: ids.map(id => ({ id, name: id })) });
+};
+
+test("what was asked without a collection is for the default one, on the first load only", async () => {
+  const { prefs, seen } = selections(null);
+  known("main", ["other", "main"]);
+  await useCollections().load();
+  expect(seen).toEqual([["main", true]]);
+  expect(answersBelongTo("main")).toBe(false);
+
+  // The default can be another one by the time the selection is lost and made again.
+  prefs.value.collectionId = null;
+  await useCollections().load();
+  expect(seen.at(-1)).toEqual(["main", false]);
+
+  // Someone else signs in.
+  resetCollections();
+  prefs.value.collectionId = null;
+  await useCollections().load();
+  expect(seen.at(-1)).toEqual(["main", true]);
+});
+
+test("a first load after a failed one no longer knows what the default was", async () => {
+  const { seen } = selections(null);
+  doubles.self.mockResolvedValue({ error: true });
+  doubles.groups.mockResolvedValue({ error: true });
+  await useCollections().load();
+  known("main", ["main"]);
+  await useCollections().load();
+  expect(seen).toEqual([["main", false]]);
+});
+
+test("another collection than the default, a choice made meanwhile, or a stored default do not keep answers", async () => {
+  const other = selections(null);
+  known("removed", ["other"]);
+  await useCollections().load();
+  expect(other.seen).toEqual([["other", false]]);
+
+  resetCollections();
+  const chosen = selections(null);
+  known("main", ["other", "main"]);
+  const loading = useCollections().load();
+  useCollections().set("other");
+  await loading;
+  expect(chosen.seen).toEqual([["other", false]]);
+
+  resetCollections();
+  const cached = selections(null);
+  known("main", ["main"], true);
+  await useCollections().load();
+  expect(cached.seen).toEqual([["main", false]]);
+  expect(answersBelongTo(null)).toBe(false);
 });

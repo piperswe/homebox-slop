@@ -1,8 +1,8 @@
 import { computed, type Ref } from "vue";
 import { useSessionStorage } from "@vueuse/core";
 import { onReconnect, useConnectivity } from "./use-connectivity";
-import { resetCollectionCaches } from "./use-collection-cache";
-import { hasValidatedCollectionSelection } from "./use-collections";
+import { adoptCollectionCaches, resetCollectionCaches } from "./use-collection-cache";
+import { answersBelongTo, hasValidatedCollectionSelection } from "./use-collections";
 import {
   addUnsynced,
   clearUnsynced,
@@ -434,7 +434,10 @@ export function useViewPreferencesSync() {
 
   watch(
     () => preferences.value.collectionId,
-    tenant => resetCollectionCaches(Boolean(tenant) && auth.isAuthorized()),
+    (tenant, previous) => {
+      if (!previous && auth.isAuthorized() && answersBelongTo(tenant)) adoptCollectionCaches();
+      else resetCollectionCaches(Boolean(tenant) && auth.isAuthorized());
+    },
     { flush: "sync" }
   );
 

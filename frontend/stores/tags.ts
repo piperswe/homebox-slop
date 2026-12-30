@@ -24,6 +24,9 @@ export const useTagStore = defineStore("tags", {
     },
   },
   actions: {
+    renewClient() {
+      this.client = useUserApi();
+    },
     resetForSession() {
       this.generation++;
       this.allTags = null;

@@ -571,8 +571,15 @@ test.describe("Search", () => {
     expect((await page.request.patch(`/api/v1/entities/${lamp}`, { data: { id: lamp, tagIds: [tag] } })).ok()).toBe(
       true
     );
-    // Which collection is open is known only after the filters were asked for. That
-    // empties the lists, and the first answer comes when they are asked for again.
+    // Which collection is open is known only after the filters were asked for, and here
+    // it is not the default one that answered them. That empties the lists, and the first
+    // answer comes when they are asked for again.
+    await page.route("**/api/v1/users/self", async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.item.defaultGroupId = "00000000-0000-4000-8000-000000000000";
+      await route.fulfill({ response, json: body }).catch(() => undefined);
+    });
     let asked = 0;
     let first = () => {};
     let again = () => {};

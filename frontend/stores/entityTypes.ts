@@ -25,6 +25,9 @@ export const useEntityTypeStore = defineStore("entityTypes", {
     },
   },
   actions: {
+    renewClient() {
+      this.client = useUserApi();
+    },
     resetForSession() {
       this.sessionGeneration++;
       this.generation++;

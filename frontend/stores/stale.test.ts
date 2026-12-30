@@ -224,3 +224,22 @@ test("location demand survives a failure and is dropped on reset", async () => {
   await store.refreshRequested();
   expect(pending).toHaveLength(2);
 });
+
+describe.each(resources)("naming the collection for %s", (_, useStore, action, field) => {
+  test("keeps the answers, also one on its way, and uses a new client", async () => {
+    setActivePinia(createPinia());
+    pending.length = 0;
+    const store = useStore() as unknown as Record<string, unknown> &
+      Record<typeof action, () => Promise<unknown>> & { renewClient(): void; client: unknown; generation: number };
+    const { client, generation } = store;
+    const early = store[action]();
+    store.renewClient();
+    expect(store.client).not.toBe(client);
+    expect(store.generation).toBe(generation);
+    pending[0]!({ data: ["listed"], error: false });
+    await early;
+    store.renewClient();
+    expect(store[field]).toEqual(["listed"]);
+    expect(pending).toHaveLength(1);
+  });
+});

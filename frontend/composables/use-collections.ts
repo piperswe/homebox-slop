@@ -15,6 +15,10 @@ let generation = 0;
 const validatedOwner = ref<string | null>(null);
 const liveMemberships = ref(false);
 const selectionRevision = ref(0);
+// Whether memberships were asked for before in this session.
+let asked = false;
+// Set only while the first load selects the default collection.
+let answeredByDefault: string | null = null;
 
 type SwitchGuard = () => boolean | Promise<boolean>;
 const switchGuards = new Set<SwitchGuard>();
@@ -47,7 +51,17 @@ export function hasLiveCollectionSelection(owner: string, selection: string | nu
   return liveMemberships.value && hasValidatedCollectionSelection(owner, selection);
 }
 
+/**
+ * What was asked before a collection was selected was answered for the user's
+ * default one. True while exactly that collection becomes the selected one, so
+ * those answers can stay. A later load cannot tell: the default may have changed.
+ */
+export function answersBelongTo(collection: string | null | undefined) {
+  return Boolean(collection) && answeredByDefault === collection;
+}
+
 export function resetCollections() {
+  asked = false;
   generation++;
   validatedOwner.value = null;
   liveMemberships.value = false;
@@ -71,6 +85,8 @@ export const useCollections = () => {
     refreshing.value = true;
     liveMemberships.value = false;
     const requestGeneration = generation;
+    const first = !asked;
+    asked = true;
     console.debug("[useCollections] Starting load");
 
     try {
@@ -124,7 +140,12 @@ export const useCollections = () => {
         console.debug("[useCollections] Using preferred collection", { selectedId: prefId });
       } else if (user?.defaultGroupId && collections.value.find(c => c.id === user.defaultGroupId)) {
         selectedId.value = user.defaultGroupId;
-        prefs.value.collectionId = selectedId.value;
+        if (first && !cachedUser) answeredByDefault = user.defaultGroupId;
+        try {
+          prefs.value.collectionId = selectedId.value;
+        } finally {
+          answeredByDefault = null;
+        }
         console.debug("[useCollections] Using user default collection", { selectedId: user.defaultGroupId });
       } else if (collections.value.length > 0) {
         const first = collections.value[0];

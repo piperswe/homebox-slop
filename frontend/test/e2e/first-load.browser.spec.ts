@@ -1,0 +1,172 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type APIRequestContext, type Page, type Route } from "../playwright";
+import { setSessionCookies } from "./session";
+
+test.use({ serviceWorkers: "block" });
+test.describe.configure({ timeout: 150_000 });
+
+/** An account of its own with one tag and one location, both called `name`. */
+async function account(request: APIRequestContext, name: string) {
+  const email = `first-load-${randomUUID()}@example.test`;
+  const password = "fixture account password";
+  await expect(async () => {
+    const registration = await request.post("/api/v1/users/register", { data: { name, email, password, token: "" } });
+    expect(registration.status()).toBe(204);
+  }).toPass({ intervals: [5_000], timeout: 60_000 });
+  const login = await request.post("/api/v1/users/login", {
+    data: { username: email, password, stayLoggedIn: false },
+  });
+  expect(login.ok()).toBe(true);
+  const session = (await login.json()) as { token: string; attachmentToken: string };
+  await fill(request, session.token, name);
+  return { email, password, session };
+}
+
+async function fill(request: APIRequestContext, token: string, name: string, tenant?: string) {
+  const headers: Record<string, string> = { Authorization: token };
+  if (tenant) headers["X-Tenant"] = tenant;
+  const tag = await request.post("/api/v1/tags", { headers, data: { name, description: "", color: "" } });
+  expect(tag.ok()).toBe(true);
+  const types = await (await request.get("/api/v1/entity-types", { headers })).json();
+  const entityTypeId = types.find((type: { isLocation: boolean }) => type.isLocation).id;
+  const location = await request.post("/api/v1/entities", { headers, data: { name, quantity: 1, entityTypeId } });
+  expect(location.ok()).toBe(true);
+}
+
+/** Notes each time the link called `name` comes into the page or goes out of it. */
+async function watchLink(page: Page, name: string) {
+  await page.addInitScript(name => {
+    const seen: string[] = [];
+    Object.assign(window, { linkChanges: seen });
+    const look = () => {
+      const there = [...document.querySelectorAll("main a")].some(link => link.textContent?.trim() === name);
+      const now = there ? "shown" : "gone";
+      if (now !== (seen.at(-1) ?? "gone")) seen.push(now);
+    };
+    new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true });
+  }, name);
+}
+
+const linkChanges = (page: Page) => page.evaluate(() => (window as unknown as { linkChanges: string[] }).linkChanges);
+
+const link = (page: Page, name: string | RegExp) => page.getByRole("main").getByRole("link", { name, exact: true });
+
+const later = (milliseconds: number) => async (route: Route) => {
+  await new Promise(resolve => setTimeout(resolve, milliseconds));
+  await route.continue().catch(() => undefined);
+};
+
+const LISTS = [
+  ["/tags", "/api/v1/tags"],
+  ["/locations", "/api/v1/entities/tree"],
+] as const;
+
+for (const [path, api] of LISTS) {
+  for (const [speed, slow] of [
+    ["a fast server", []],
+    // The list is there before it is known which collection is open, and after.
+    ["the collections answered late", ["**/api/v1/groups/all"]],
+    ["the list answered late", [`**${api}*`]],
+    ["a slow server", ["**/api/v1/**"]],
+  ] as const) {
+    test(`${path} appears once and stays, with ${speed}`, async ({ page, request }) => {
+      const { session } = await account(request, "Shelf one");
+      await setSessionCookies(page, session);
+      const asked: Record<string, number> = {};
+      page.on("request", sent => {
+        // The copy for offline use is fetched apart from what the page asks for.
+        if (sent.headers()["x-hb-network-only"]) return;
+        const { pathname, searchParams } = new URL(sent.url());
+        // Locations asks for the items in the tree apart, after the locations.
+        const name = pathname + (searchParams.get("withItems") === "true" ? " with items" : "");
+        asked[name] = (asked[name] ?? 0) + 1;
+      });
+      for (const url of slow) await page.route(url, later(url.endsWith("**") ? 400 : 1_000));
+      await watchLink(page, "Shelf one");
+      await page.goto(path);
+      await expect(link(page, "Shelf one")).toBeVisible();
+      // The collection is known by now, and nothing is asked for any more.
+      await expect(page.getByRole("combobox", { name: "Select collection" })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBeTruthy();
+      await page.waitForLoadState("networkidle");
+      expect(await linkChanges(page)).toEqual(["shown"]);
+      expect(asked["/api/v1/tags"]).toBe(1);
+      expect(asked["/api/v1/entity-types"]).toBe(1);
+      expect(asked[api]).toBe(1);
+    });
+  }
+
+  test(`${path} never shows another collection after a switch`, async ({ page, request }) => {
+    const { session } = await account(request, "First shelf");
+    const created = await request.post("/api/v1/groups", {
+      headers: { Authorization: session.token },
+      data: { name: "Second collection" },
+    });
+    expect(created.ok()).toBe(true);
+    const second = (await created.json()).id as string;
+    await fill(request, session.token, "Second shelf", second);
+
+    await setSessionCookies(page, session);
+    await page.goto(path);
+    await expect(link(page, "First shelf")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    // The first collection is asked for once more, and answers only after the switch.
+    const release = Promise.withResolvers<void>();
+    const answered = Promise.withResolvers<void>();
+    await page.route(`**${api}*`, async route => {
+      if (route.request().headers()["x-tenant"] === second) return route.continue();
+      const response = await route.fetch();
+      await release.promise;
+      await route.fulfill({ response }).catch(() => undefined);
+      answered.resolve();
+    });
+    const held = page.waitForRequest(sent => new URL(sent.url()).pathname === api);
+    await fill(request, session.token, "Another first shelf");
+    await held;
+    await page.getByRole("combobox", { name: "Select collection" }).click();
+    await page.getByRole("option", { name: "Second collection" }).click();
+    await expect(link(page, "Second shelf")).toBeVisible();
+    await expect(link(page, "First shelf")).toHaveCount(0);
+    release.resolve();
+    await answered.promise;
+    await page.waitForLoadState("networkidle");
+    await expect(link(page, "Second shelf")).toBeVisible();
+    await expect(link(page, /First shelf|Another first shelf/)).toHaveCount(0);
+  });
+
+  test(`${path} never shows the account that signed out`, async ({ page, request }) => {
+    const first = await account(request, "Shelf of the first");
+    const second = await account(request, "Shelf of the second");
+    await setSessionCookies(page, first.session);
+    // The first account's list is answered only after the second one signed in.
+    const release = Promise.withResolvers<void>();
+    const answered = Promise.withResolvers<void>();
+    let held = true;
+    await page.route(`**${api}*`, async route => {
+      if (!held) return route.continue();
+      const response = await route.fetch();
+      await release.promise;
+      await route.fulfill({ response }).catch(() => undefined);
+      answered.resolve();
+    });
+    await watchLink(page, "Shelf of the first");
+    const asked = page.waitForRequest(sent => new URL(sent.url()).pathname === api);
+    await page.goto(path);
+    await asked;
+    await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL("/");
+    held = false;
+    await page.fill("input[type='text']", second.email);
+    await page.fill("input[type='password']", second.password);
+    await page.click("button[type='submit']");
+    await expect(page).toHaveURL("/home");
+    await page.getByRole("link", { name: path === "/tags" ? "Tags" : "Locations", exact: true }).click();
+    await expect(link(page, "Shelf of the second")).toBeVisible();
+    release.resolve();
+    await answered.promise;
+    await page.waitForLoadState("networkidle");
+    await expect(link(page, "Shelf of the second")).toBeVisible();
+    expect(await linkChanges(page)).toEqual([]);
+  });
+}
