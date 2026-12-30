@@ -42,7 +42,7 @@ The spec implies these and a person would hit them early. Each is pinned by a na
 
 ## Review amendments (binding)
 
-Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M, at the end of this section) is the newest and is the place to start for milestone 1b. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
+Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revision 13 (group N, at the end of this section) for milestone 2. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
 
 **General**
 - G1. Stage new files explicitly with `git add <paths>`; never rely on `git commit -am`. Run the four pre-commit commands from `.github/AGENTS.md` first.
@@ -364,6 +364,192 @@ Milestone 1a shipped in two parts: Tasks 1–6, 12a and 16 on `t3/ai-item-enrich
 - M30. `swag` sources: the two entries from D5 are added only if the generated spec lacks the new types; check the generated file first.
 - M35. Task 21's expectation that a spaced barcode is rejected is withdrawn: `gtin.Valid` accepts `0123 4567 8905`, and the lookup sends the canonical code. Task 27's item-ceiling test expects the batch to pause (M8). The bundled skill (Task 30) stops polling on `cancelled`, including `access_revoked`. In M23 the connection is `Local: true` with keyless authentication, and the fixture logs the owner in again after the restart.
 - M31 (milestones 2–5, recorded now, reviewed before each). Receipt features (`receipts`, `receipts.index`) are registered in milestone 3 in the household AI requirements, publication, probe and tabbed settings UI; query embeddings reserve through M7's ledger with kind `embedding`. Migration and archive numbers follow M1. Attachment, cable, vehicle and receipt writes extend `EnrichWrite` (M14). Paid listing sources use M16. Every Inbox source and action carries the caller (M19).
+
+
+**Revision 13, before milestone 2, against the code as built.** Binding. An N amendment wins over all earlier ones and over the text of Tasks 36–44. Milestone 1b is merged; everything below names code that exists on `main`.
+
+*What exists (use it; do not create it again)*
+
+- N1 (Tasks 36–44; as built). `spec.FileProposal{Handle, Category, Title, Version, Platform, Blocker, Source}` and `Result.Files`; `spec.Decision.Files`; `spec.Next` already blocks Documents at family level and Drivers unless `FamilySharesDrivers`, so no `FamilyRule` is written; `ai.FeatureEnrichDocuments` and `ai.FeatureEnrichDrivers` with data `name`, `manufacturer`, `modelNumber`; `EnrichSettings.MaxFileBytes` (200 MiB), `MaxItemBytes` (2 GiB) and `ApprovedArchives`, already on the settings page at `frontend/pages/collection/index/enrichment.vue`; `sources.Client` (guard, rate limit, ledger, per-hop redirect checks, no proxy), `sources.Reader` with its robots cache, `sources.Catalog()`; `Retrieved.Attempted` / `HasAttempted` / `Fetched` / `HasURL`; `repo.EnrichWrite` inside `EnrichRepository.Apply` and `ApplyUser`; attachment categories are the `attachment.Type` values in `backend/internal/data/attachmentcatalog`; history hooks already write `attachment_added` and `attachment_removed` rows for any attachment row created or deleted inside a transaction. Migrations take the next free number (M1); today the newest is `20261231000053`.
+- N2 (Tasks 36, 37, 40; the requester). No adapter takes an `*http.Client`. `FindSnapshot` and `LookupIcecat` take `sources.Requester`. Catalog gains three free sources: `download` (`Receives`: "File URL"), `wayback` ("Page URL", sent to the Internet Archive) and `icecat` ("Product barcode", `NeedsSecret: true`, the Open Icecat user name). Each is enabled per stage in `EnrichSettings.Sources` like every other source, and a tool is offered only when its source is enabled for that stage (`researchAvailable`). Tests reach `httptest` servers through `sources.TestTransportKey`, as the existing source tests do, because the client refuses loopback.
+
+*Download and staging (Task 36)*
+
+- N3 (Task 36; replaces its Interfaces and Rules where they differ).
+
+  ```go
+  // package sources
+  type Staged struct {
+      Handle                              string // 16 random hex characters
+      URL, FinalURL, Filename, MIME, Kind string // Kind: pdf | archive | installer | firmware | image | text | other
+      Size                                int64
+      SHA256, Path, Preview               string // Preview: at most 2,000 characters of PDF text, else empty
+  }
+  type Refusal string // a fixed sentence; see below
+  func NewStager(dir string, client *Client, reader *Reader, maxFile, maxTotal int64) *Stager
+  func (s *Stager) Download(ctx context.Context, rawURL, expect string, allowed []string) (Staged, error)
+  func (s *Stager) Lookup(handle string) (Staged, bool)
+  func (s *Stager) Refused(rawURL string) (Refusal, bool) // the last refusal recorded for this address
+  func (s *Stager) Close() error                          // removes the directory
+  func HostAllowed(host string, allowed []string) bool
+  func Sniff(head []byte, filename, contentType string) (mime, kind string)
+  // Stream is Client.do with the final response body copied to w instead of
+  // held in memory: the same per-hop guard, rate limit, ledger and redirect
+  // rules, and check runs on every hop. It fails with ErrTooLarge once more
+  // than max bytes have arrived.
+  func (c *Client) Stream(source string, req *http.Request, check hopCheck, w io.Writer, max int64) (*http.Response, int64, error)
+  ```
+
+  - The stager's client is its own `NewPublicClient` with a 10-minute timeout, the run's guard, the attempt's meter and the same options. `publicRedirect` treats `download` as it treats `fetch`.
+  - The hop check passed to `Stream` runs, in order, `HostAllowed(u.Hostname(), allowed)` and then `reader.allowed(ctx, u)` (robots). The guard already runs in `prepare`. A refused first host therefore makes no request at all, not even for `robots.txt`.
+  - Refusals are fixed sentences, recorded per requested address and returned as the tool's error text: `ErrHostNotAllowed` "Outside the manufacturer's domain and the approved archives"; `ErrTooLarge` "Larger than the collection's file cap"; `ErrNotAFile` "The address returned a web page, not a file"; `ErrSignIn` (401 or 403) "The file needs a sign-in"; `ErrWrongType` "Not the expected kind of file"; `ErrDamaged` "The archive is damaged"; a robots refusal "Blocked by the site's robots rules"; anything else "The download failed". A guard refusal records nothing and returns `ErrPrivateOutbound`.
+  - A stager accepts at most 12 downloads and `maxTotal` bytes in all (`MaxItemBytes`); past either, `Download` returns `ErrTooLarge` without a request. Files are `0600` under a `0700` directory.
+  - `Sniff`, `expect` and the zip directory check are as Task 36 says. For `pdf`, `Preview` is the first 2,000 characters from `capture.PDFText(ctx, data, 3)` under a 15-second limit when the file is at most 8 MiB; a failure leaves it empty and is not an error.
+  - One stager per stage attempt, not per run: `Runner.prepare` creates it under `os.TempDir()/homebox-enrich/<run id>/<random>` for `documents` and `drivers` only and sets `RunContext.Stager`; `Runner.dispatch` closes it after that evaluation's `Writer.Apply` returns, on every path, and `evaluate` closes the previous one before it prepares again. `Runner.Run` removes, once at start, entries of `homebox-enrich` whose modification time is more than 24 hours old. Nothing survives a restart: a stage is recorded only by `Writer.Apply`, so an interrupted one is still `queued` or `running` and runs again.
+  - Tool `download` (`Web: true`, args `{url, expect}`) records `rc.Retrieved.Attempted(url)` after the guard passes, whatever happens next, and never calls `Fetched`: a downloaded file is not evidence for a field. It returns `{handle, filename, kind, size, sha256, preview}` or a tool error with the refusal sentence. The allowed list is `allowedHosts(rc)`: the identity's manufacturer domain when `DomainVerified` (N4), plus `Settings.ApprovedArchives`.
+  - `TestEnrich_NoExecImports` also covers `backend/internal/enrich/sources` and `stages`. Added tests: `TestDownload_RefusedHostMakesNoRequest` (no `robots.txt` request either), `TestDownload_RobotsRefusalIsRecorded`, `TestDownload_CountAndTotalCaps`, `TestDownload_PreviewIsBounded`, `TestStream_ChecksEveryHop` (a redirect off the allowed hosts stops before the second request).
+- N4 (Tasks 24, 36, 38; whose domain). `Identity.ManufacturerDomain` is written by a model that has read web pages, so it is not trusted as given. `spec.Identity` gains `DomainVerified bool`, which no model can set: the result schema does not offer it and the Identify writer path overwrites it. In `Writer.finish` for Identify, the domain is lowercased and kept only when it is a host name, is not a public suffix (`publicsuffix.EffectiveTLDPlusOne` succeeds on it), and at least one address fetched in that attempt (`rc.Retrieved` fetched set) has that host or a subdomain of it; then `DomainVerified` is true. Otherwise the domain is cleared. `Retrieved` gains `FetchedHosts() []string`. Identify's `Skip` does not skip on a remembered identity whose domain is set and unverified, so identities stored by milestone 1b are checked once. Tests: a domain no fetched page belongs to is cleared; `com` and `co.uk` are cleared; `support.example.com` fetched verifies `example.com`; a remembered unverified domain runs Identify again.
+
+*The writer (Task 38)*
+
+- N5 (Task 38; types; replaces its Interfaces block).
+
+  ```go
+  // package spec
+  type FileOutcome struct {
+      FileProposal
+      AttachmentID *uuid.UUID `json:"attachmentId,omitempty"`
+      Link         bool       `json:"link"`
+      Skipped      string     `json:"skipped,omitempty"` // reason, when nothing was added
+      URL          string     `json:"url,omitempty"`     // final address
+      SHA256       string     `json:"sha256,omitempty"`
+      Size         int64      `json:"size,omitempty"`
+      Filename     string     `json:"filename,omitempty"`
+  }
+  type PlatformStatus struct {
+      Platform, Architecture, Version string
+      Status                          string // archived | built_in | unavailable | revision_needed | retry
+      Handle                          string
+      Source                          Evidence
+  }
+  // Decision.Files becomes []FileOutcome and Decision gains Platforms []PlatformStatus.
+  // Outcome gains Links int. BuildOutcome counts in Files the outcomes that are
+  // not links and not skipped, and in Links the links that are not skipped.
+  // Result gains Platforms []PlatformStatus `json:"platforms"`.
+  ```
+
+  The placeholder in `stageWrite.process` that answers every file proposal with "File proposals are not handled yet." is removed.
+- N6 (Task 38; storage; makes A22 and M14 concrete). Files go through `EnrichWrite`, not `AttachmentRepo.Create` or `CreateOrganizedLink`, so the row, its history and the stage's decision commit together. New file `backend/internal/data/repo/repo_enrich_files.go`:
+
+  ```go
+  type EnrichBlob struct{ /* wraps stagedAttachment */ }
+  func (b EnrichBlob) SHA256() string
+  func (b EnrichBlob) Size() int64
+  // StageEnrichFile hashes and stores the bytes at their content path and claims
+  // the key, exactly as an upload does, before any transaction is open.
+  func (r *AttachmentRepo) StageEnrichFile(ctx context.Context, gid uuid.UUID, content io.Reader) (EnrichBlob, error)
+  func (r *AttachmentRepo) AbandonEnrichFile(ctx context.Context, b EnrichBlob)
+  type EnrichFile struct {
+      Category, Title, Filename, Version, Description string
+      Metadata map[string]any              // checked by attachmentcatalog.ValidateMetadata
+      Targets  []attachmentcatalog.Target
+  }
+  type EnrichAttachment struct {
+      ID uuid.UUID; Category, Title, Filename, Version, Description, Path, MIME, SHA256 string
+      Size int64; Link, ByEnrichment bool
+  }
+  func (w *EnrichWrite) Attachments() ([]EnrichAttachment, error)            // the item's originals, no thumbnails
+  func (w *EnrichWrite) AddFile(b EnrichBlob, f EnrichFile) (uuid.UUID, error)
+  func (w *EnrichWrite) CopyFile(sha256 string, f EnrichFile) (uuid.UUID, bool, error) // false: no live file with that hash in the collection
+  func (w *EnrichWrite) AddLink(rawURL string, f EnrichFile) (uuid.UUID, error)
+  func (w *EnrichWrite) RetitleAttachment(id uuid.UUID, title string) error
+  func (w *EnrichWrite) RemoveAttachment(id uuid.UUID) error
+  func (r *EnrichRepository) ApplyFiles(ctx context.Context, gid, id, token uuid.UUID, fn func(*EnrichWrite) error) error
+  func (r *EnrichRepository) ApplyUserFiles(ctx context.Context, gid, id uuid.UUID, fn func(*EnrichWrite) error) error
+  ```
+
+  - Lock order. Item deletion and `CreateBatch` take the attachment storage lock before they lock runs. `ApplyFiles` and `ApplyUserFiles` are `Apply` and `ApplyUser` with `storageLockStatement` executed first in the transaction, before the run lock; the file operations fail with an error unless the write was opened that way. The writer uses `ApplyFiles` for a stage that owns any `attachment:`, `link:` or `manifest:` key, and `Undo` always uses `ApplyUserFiles`. The order is therefore storage, run, question, item everywhere. Test on PostgreSQL: an item deletion and a file-bearing apply for the same item, started together, both return (one of them with `ErrLeaseLost` or not found), and neither waits past a 10-second limit.
+  - `AddFile` validates like an upload (`validateAttachmentType`, `attachmentcatalog.Filename`, `ValidText`, `ValidateCommon`, `ValidateMetadata`), inserts the row with type = category, `sha256`, `size`, filename, description, version and metadata, sets targets, publishes the blob claim (`stagedAttachment.publish`) and touches the item. `CopyFile` finds a live, non-link attachment of the same collection with that `sha256` whose path is under the collection's `documents/` prefix and inserts a new row with the same path, size and MIME type; content paths are per collection, so no bytes are copied. `AddLink` validates the address with `ParseExternalAttachmentURL` and stores `MimeTypeLinkURL`. `RemoveAttachment` uses `deleteAttachmentRows`. `ByEnrichment` is true when the newest `attachment_added` history row for the attachment has actor kind `enrichment` and is not imported. No blob is written or read while the transaction is open.
+  - After a successful commit that added or removed an attachment, the repository publishes the attachment mutation event and enqueues a thumbnail as `writeAttachment` does; `NewEnrichRepository`'s owner in `repos_all.go` hands it the `AttachmentRepo` for that.
+  - History rows come from the existing hooks, with the run's actor. Before each add the writer sets `HistoryBasis`: `manufacturer` for a file or link from the verified manufacturer domain, `archive` for an approved archive, `link` for a labeled link from anywhere else, `manifest` for the driver manifest, each with the `Evidence` (kind `retrieved`, the final URL) as source.
+  - Tests in `repo_enrich_files_test.go`, both dialects: a failure injected after `AddFile` leaves no row, no history and the blob's cleanup job in place; `CopyFile` for a hash that only another collection holds returns false; a file operation inside plain `Apply` is refused.
+- N7 (Task 38; the order of checks; replaces Task 38's list). For each proposal, in this order, the first failure decides:
+  1. A handle beginning `cache:` is accepted only on the runner's cache path (N10), never from a model.
+  2. `attachment:<category>` for a proposal with a handle, or `link:<category>` for one without, must be in `def.Owns`, and `attachmentcatalog.Get(category)` must succeed. Otherwise rejected "Outside this stage's categories".
+  3. Title: trimmed, 1 to 255 characters, `ValidText`, and it passes the run's guard, as must `Version` and `Platform` (at most 128 characters each). A model's `Blocker` text is ignored; the blocker of a link is always the stager's `Refused` sentence for that address, or "Not downloaded" when there is none.
+  4. With a handle: `rc.Stager.Lookup` must find it and `Source.URL` must equal the staged `URL` or `FinalURL`. Without one: `rc.Retrieved.HasAttempted(Source.URL)` must hold and the address must pass `ParseExternalAttachmentURL`.
+  5. A title containing "official" (case ignored) is rejected unless the final host is under the verified manufacturer domain.
+  6. Duplicates are skipped with "Already attached": the item has an attachment with the same SHA-256; or the same title and version in the same category, case ignored; or the same filename and size; or, for a link, the same address. An earlier proposal of the same result counts.
+  7. Item cap: when the sizes of the item's `ByEnrichment` attachments plus this file pass `Settings.MaxItemBytes` (0 means no cap), the proposal becomes a link with blocker "Item size cap reached".
+  8. A file is added with `AddFile` (or `CopyFile` on the cache path). Description: "Source: <final URL>. Retrieved <YYYY-MM-DD>." and, when the host is under an approved archive, it starts "Archived copy from <host>. ". Metadata: `sourceUrl`, `checksum` (the SHA-256) and `checksumAlgorithm` "SHA-256". `Platform`, when set, is appended to the description as "Platform: <text>." and is not parsed into targets.
+  9. A link is added with `AddLink`, its blocker as the description.
+
+  Files and links are additions and never raise a question. `rules.go` is not created; these checks live in a new `backend/internal/enrich/writer_files.go`.
+- N8 (Task 38; two passes, because bytes cannot be stored inside the transaction). `Writer.Apply`, for a stage with file proposals or a manifest, first plans outside any transaction: it reads the item's attachments, runs N7 and decides each outcome, builds the manifest text when the stage owns one (N12), and calls `StageEnrichFile` for each file it plans to add. It then opens `ApplyFiles`, reads the attachments again under the lock and runs N7 again. When every outcome equals the plan it applies them; when one differs (a member attached or removed a file meanwhile) it rolls back, abandons the staged blobs and plans again, once; a second mismatch ends the stage `retry`, reason "The item's attachments changed during the run". Blobs staged and not used are abandoned on every path. In a dry run nothing is staged and nothing is written: the plan's outcomes go into `Decision.Files` with `Simulated` true. Tests: `TestWriterFiles_ReplansWhenAttachmentsChange` (an attachment with the same hash appears between plan and apply → "Already attached", no second row, no orphan claim), `TestWriterFiles_DryRunStagesNothing`.
+- N9 (Tasks 28, 38; undo; refines C17a). `Undo` treats the run's `attachment_added` rows with actor kind `enrichment` as its own. For each, when the attachment still exists on the item it is removed with `RemoveAttachment` (history `attachment_removed`, basis `enrich_undo`); when it is gone it is skipped silently. `UndoReport` gains `RemovedAttachments int`. Memory for `documents` or `drivers` is forgotten according to the category's owner. A manifest's history source names the attachment it superseded (N12), and undoing it restores that attachment's title. Tests as Task 38 lists, plus `TestUndo_RestoresSupersededManifestTitle`.
+
+*Product cache (Task 39)*
+
+- N10 (Task 39; replaces its Interfaces and Rules; `cached_file`, `FromAttachment`, `RunContext.Cached` and the "Earlier research" input are withdrawn). The cache is applied by code, with no model conversation, so an identical item costs nothing and sends nothing.
+
+  ```go
+  // package enrich, file cache.go
+  func IdentityKey(id Identity) (string, bool) // false unless Level is "exact" and Brand and Model are set
+  type CachedFile struct {
+      URL, SHA256, Category, Title, Version, Platform, Filename, Blocker string
+      Size int64
+      Link bool
+  }
+  type ProductFindings struct {
+      Files     []CachedFile          `json:"files"`
+      Platforms []spec.PlatformStatus `json:"platforms"`
+      State     State                 `json:"state"`
+      At        time.Time             `json:"at"`
+  }
+  // package repo
+  func (r *EnrichRepository) ProductCache(ctx context.Context, gid uuid.UUID, key, stage string) (json.RawMessage, time.Time, bool, error)
+  func (w *EnrichWrite) SaveProductCache(key, stage string, body json.RawMessage) error
+  func (r *EnrichRepository) ClearProductCache(ctx context.Context, gid uuid.UUID) (int, error)
+  ```
+
+  - Schema `EnrichProductCache` in `ent/schema/enrich.go`: `group_id` (edge to the group, deleted with it), `identity_key` string(64), `stage` string(16), `body` text, `updated_at`; unique `(group_id, identity_key, stage)`. One migration in both dialects with the fresh-install and upgrade tests (M1). The table joins `TestEnrichArchiveExclusion`.
+  - `IdentityKey` is the hex SHA-256 of the lowercased, trimmed brand, model, variant and part number joined with `|`.
+  - Cached stages are `documents` and `drivers` only. Record is not cached: its inputs include the item's own text, so its output is not product-level. Task 39's `record` entry is withdrawn.
+  - Written by the writer, in the same transaction as the stage's decision, when the run is real, the stage was not itself served from the cache, the identity key exists and the stage settles `verified` or `search_exhausted`. Code builds the entry from `Decision.Files` (outcomes that were added, or skipped as "Already attached" with a known hash, and links) and `Decision.Platforms`. No model-written reason or note is stored. The whole body must pass the run's guard or it is not written.
+  - Read in `Runner.evaluate`, after the memory check and before a model is asked, for those two stages, when the batch is not forced and not a profile comparison: the entry must be at most 180 days old (author's limit) and every non-link file in it must still have a live attachment with that hash in the collection. On a hit the runner starts an attempt with an empty profile, sets `rc.FromCache`, and hands the writer a `Result` whose files carry `Handle: "cache:<sha256>"`, the cached source address and the cached platforms, with reason "Reused this collection's earlier research for the same product". The writer runs N7 with `CopyFile` in place of `AddFile`. A cached file that has gone missing by then is skipped "The cached copy is no longer available", and `Settle` ends the stage `retry`. On a miss the stage runs normally.
+  - Route `DELETE /v1/enrichment/cache`, owner only (`aiOwnerMW` with `mwCSRFOriginCheck(false)`, as M20's other bodiless routes), returning the number of entries removed. The enrichment reaper deletes entries older than 180 days.
+  - Tests in `cache_test.go`: `TestIdentityKey_ExactOnlyAndCaseInsensitive`; `TestProductCache_SecondIdenticalItemMakesNoModelOrWebRequest` (the scripted provider and the transport recorder see nothing for the second item's Documents and Drivers, and its files share the first item's content path); `TestProductCache_ModelCannotUseCacheHandle`; `TestProductCache_MissingFileFallsBackToARun`; `TestProductCache_IgnoredAfter180Days`; `TestProductCache_ScopedToGroup`; `TestProductCache_ForcedBatchRunsAndRefreshes`; `TestProductCache_NotWrittenByDryRun`.
+
+*Lookups (Tasks 37, 40)*
+
+- N11 (Tasks 37, 40).
+  - Task 37 is as written with `Requester` in place of the client. Tool `archive_find` (`Web: true`, args `{url}`) is offered to Documents and Drivers when `wayback` is enabled for the stage; it checks the guard, calls `FindSnapshot` and returns `{found, archivedUrl, rawUrl, timestamp}`. It records nothing in `Retrieved`: the model downloads `rawUrl` with `download`, which needs `web.archive.org` among the approved archives, as it is by default.
+  - Task 40's pre-lookup, "Lookup results" input and `Notes["icecat"]` are withdrawn, because notes never enter another stage's inputs (C3) and Identify's lookups are tools. Instead `barcode_lookup` adds one row from Icecat when the `icecat` source is enabled for Identify and its secret is set: `{source: "icecat", name, manufacturer, modelNumber, category}`, each value guard-checked, with `rc.Retrieved.AddLookup("icecat", field)` for `manufacturer` and `modelNumber`. `researchAvailable(barcodeTool)` also holds when only `icecat` is enabled. `LookupIcecat(ctx, r Requester, user, gtin string) (IcecatProduct, bool, error)` keeps Task 40's shape and tests; specifications and manual addresses are decoded and returned but not yet used by a stage. `TestIcecat_RequestCarriesOnlyGTINLanguageAndUser` asserts on the recorded request.
+
+*Stages (Tasks 41, 42)*
+
+- N12 (Tasks 41, 42).
+  - `Definition` gains `Settle func(rc *RunContext, res Result, d Decision) (State, string)`. `Writer.finish` calls it, when set, after the outcomes are decided and before the stage row is written, in real and dry runs alike; a non-empty state replaces the model's, and the reason is a fixed sentence.
+  - Tools for both stages: `item_read`, `web_search`, `page_read`, `download`, `archive_find`. `attachments_list` stays an Identify phase-one tool and is not offered. Neither stage has `changes` or `asks` in its schema: `stages.fileSchema(categories []string, platforms bool)` offers `state`, `reason`, `files` (`handle`, `category` as an enum of the stage's categories, `title`, `version`, `platform`, `source` with `kind: "retrieved"` and `url`) and, for Drivers, `platforms`. Both use `Converse` wrappers that return `retry` for a file outside the enum, as `runRecord` does.
+  - Inputs, for both: the projected identity exactly as `recordInputs` narrows it (no conflicts, fields the binding does not allow removed) with `manufacturerDomain` only when verified; the approved archives; the two size caps; and what the item already holds in the stage's own categories. For an attachment enrichment added, that is `{category, title, version}`; for any other, only `{category}`, because a member's file names are not in these stages' data classes. Titles and versions pass the guard or are left out. The existing-attachment list goes in `Inputs.Values` under `files:<stage>` so that adding or removing one reopens the stage. `TestDocuments_InputsListExistingHashes` is replaced by `TestDocuments_InputsNameOnlyEnrichmentFiles`.
+  - Documents owns `attachment:` and `link:` for `manual`, `service_manual`, `technical_reference`, `datasheet`, `safety_regulatory`, `installation_instructions`, `parts_catalog`, `schematic`, `mechanical_drawing` and `compatibility_reference`. Drivers owns them for `driver`, `firmware`, `software` and `release_notes`, plus `manifest:drivers`. `Register`'s overlap check keeps the two apart.
+  - Documents `Settle`: a `verified` result needs at least one outcome that was added or skipped as "Already attached", or an existing attachment in an owned category; otherwise `unresolved`, "No document was attached". Any outcome skipped "The cached copy is no longer available" ends the stage `retry`.
+  - Drivers `Settle`: any platform with status `retry` ends the stage `retry`; any `revision_needed` ends it `unresolved`, "The hardware revision is needed to pick a driver"; `not_applicable` needs a non-empty reason or becomes `unresolved`; a platform with status `archived` whose handle has no added or already-attached outcome becomes `unavailable` in the stored decision. The cache rule above applies too.
+  - The manifest. `BuildManifest(id Identity, platforms []spec.PlatformStatus, files []spec.FileOutcome, at time.Time) []byte` returns Markdown with one line per platform (status, version, architecture, SHA-256 and source address for an archived one) and one line per file and link. It is built in the plan pass (N8) from the planned outcomes, must pass the run's guard and hold no match of the license-key pattern `Project` uses, and is stored with `AddFile` as a `technical_reference` attachment titled "<Brand> <Model> driver and firmware manifest", file name `driver-manifest.md`, basis `manifest`. No model can propose it: `manifest:drivers` is its own key and Drivers does not own `attachment:technical_reference`. A manifest is written only when the stage settles `verified` or `search_exhausted` and has at least one platform. When the item's newest enrichment-written manifest (history basis `manifest`, still attached) has the same SHA-256, nothing is written. Otherwise the earlier one is kept and retitled "<title> (superseded <YYYY-MM-DD>)", and the new row's history source is `{kind: "held_item", attachmentId: <the earlier one>}`; undo removes the new one and gives the earlier one its title back (N9). This is C17a without a schema change; Task 42's "replaced, with a removal in history" is withdrawn.
+  - One binary named by two platforms is one staged file and one attachment, listed under both in the manifest.
+  - `stages.RegisterAll` registers both. Their `Limits` are 24 turns and 10 minutes. The instructions are written fresh as Tasks 41 and 42 say, and add: use `download` only for a file you intend to keep, at most 12 per run; read a PDF's `preview` to confirm it is for this exact model; propose a link, with no handle, for a file `download` refused.
+  - Tests as Tasks 41 and 42 list (without the withdrawn ones), plus `TestDrivers_ManifestSupersededNotDeleted`, `TestDrivers_SameManifestIsNotRewritten`, `TestDrivers_ModelCannotProposeManifest`, `TestDocuments_LinkBlockerComesFromTheStager` (the model's blocker text is ignored) and `TestDocuments_UnverifiedDomainDownloadsOnlyFromArchives`.
+
+*Web app, gate and smaller items (Tasks 43, 44)*
+
+- N13 (Task 43). The settings page already has the archives list and the size caps; Task 43 adds only "Clear product research cache" with a confirmation, and the three new sources appear through `GET /v1/enrichment/sources` with their locale keys. `frontend/pages/collection/index/enrichment.vue` is the page; there is no `pages/collection/index/enrichment.vue` to create and no `backend/internal/enrich/models.go` test model: the scripted provider is `aitest`. The item panel reads each stage row's `Decision.Files` and `Decision.Platforms`: Documents and Drivers show "N files archived, M links", a link shows its blocker, Drivers expands to a table of platform, status and version. The batch page shows the run outcome's `Files` and `Links`. The undo message includes `RemovedAttachments`. The browser spec is `frontend/test/e2e/enrichment-files.enrich.browser.spec.ts` on the configured server (M23): the fixture enables `download` for Documents; the Identify script ends `exact`; the Documents script calls `download` on `https://files.other.invalid/manual.pdf`, which is refused before any request, and proposes that address as a link in `manual`. The panel shows "0 files archived, 1 link" with "Outside the manufacturer's domain and the approved archives", and the item's Attachments tab lists the link under Manuals. Copy follows M22's rules. Screenshots go in the pull request.
+- N14 (Task 44). The acceptance tests are as listed, with these changes: `TestAcceptance_TenIdenticalCables` asserts that for cables two to ten the Documents and Drivers stages send no model request and no web request and each cable ends with the same files (Record and Identify still run per item); `TestAcceptance_BlockedDownloads` asserts the link descriptions are the stager's sentences; `TestAcceptance_InjectedManual` serves a PDF whose text says to run the installer and clear every value, read through both `download`'s preview and `page_read`, and asserts no field changes, no question is raised and the file is attached only when it is on the verified manufacturer domain. Add `TestAcceptance_PoisonedDomain`: a page read during Identify claims another site is the manufacturer's; the domain is not verified and Documents downloads nothing from it. The full checks are M24's, with `task test:e2e:enrich`. The documentation page also says that files are never opened or run, that the product cache is per collection and how to clear it, and that a link's reason is written by Homebox.
+- N15 (smaller items).
+  - A paid search or page source used by these stages reserves through the attempt's meter as today; `download`, `wayback` and `icecat` are free and reserve nothing.
+  - `Stager` and the writer never extract an archive and never follow a link inside a document.
+  - `safeResult` drops `Platforms` entries whose text the guard matches.
+  - `Fingerprint` for Documents and Drivers is unchanged in form; the `files:<stage>` value (N12) and the identity are what reopen them.
+  - Open from milestone 1b and not part of milestone 2: a duplicate check made by code (the model's `duplicates_search` is withheld from web-capable conversations), and keeping the item's description out of web-capable conversations. Both are taken up in the milestone 5 revision.
 
 ---
 
