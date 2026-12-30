@@ -179,16 +179,10 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 	if err != nil {
 		return report, err
 	}
-	locationOf := func(id uuid.UUID) *uuid.UUID {
-		if location, ok := places.location[id]; ok {
-			return &location
-		}
-		return nil
-	}
 
 	for _, e := range entities {
 		if isValueLocation(e) {
-			report.Locations = append(report.Locations, ValueLocation{ID: e.ID, ParentID: locationOf(e.ID), Name: e.Name})
+			report.Locations = append(report.Locations, ValueLocation{ID: e.ID, ParentID: places.of(e.ID), Name: e.Name})
 			continue
 		}
 		// The same scope as ownedItems. Everything is loaded, as items that are
@@ -202,7 +196,7 @@ func (r *ValueRepository) inventory(ctx context.Context, gid uuid.UUID) (ValueRe
 			Name:       e.Name,
 			Quantity:   e.Quantity,
 			Value:      value,
-			LocationID: locationOf(e.ID),
+			LocationID: places.of(e.ID),
 			TagIDs:     make([]uuid.UUID, 0, len(e.Edges.Tag)),
 			IsVehicle:  e.Edges.VehicleProfile != nil,
 		}

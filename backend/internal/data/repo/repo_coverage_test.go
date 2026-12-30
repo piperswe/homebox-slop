@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 )
 
 func (f valueFixture) coverage() map[string]CoverageItem {
@@ -77,6 +78,43 @@ func TestCoverage_Warranty(t *testing.T) {
 	assert.Equal(t, "2027-03-01", items["covered"].WarrantyExpires.String())
 	assert.False(t, items["bare"].Insured)
 	assert.Empty(t, items["bare"].WarrantyExpires.String())
+}
+
+func TestCoverage_PlaceAndPhoto(t *testing.T) {
+	ctx := context.Background()
+	f, other := newValueFixture(t), newValueFixture(t)
+	other.location("elsewhere", uuid.Nil)
+	home := f.location("home", uuid.Nil)
+	garage := f.location("garage", home)
+	attic := f.location("attic", home)
+	require.NoError(t, tClient.Entity.UpdateOneID(attic).SetArchived(true).Exec(FixtureCtx(ctx)))
+	box := f.create("box", f.itemType, garage, uuid.Nil)
+	f.create("in box", f.itemType, box, uuid.Nil)
+	f.create("stored elsewhere", f.itemType, box, attic)
+	f.create("loose", f.itemType, uuid.Nil, uuid.Nil)
+	attach := func(kind attachment.Type, primary bool, thumbnail *uuid.UUID) uuid.UUID {
+		row := tClient.Attachment.Create().SetEntityID(box).SetTitle("a").SetPath("a").SetType(kind).SetPrimary(primary).
+			SetNillableThumbnailID(thumbnail).SaveX(FixtureCtx(ctx))
+		return row.ID
+	}
+	attach(attachment.TypePhoto, false, nil)
+	small := tClient.Attachment.Create().SetTitle("t").SetPath("t").SetType(attachment.TypeThumbnail).SaveX(FixtureCtx(ctx)).ID
+	photo := attach(attachment.TypePhoto, true, &small)
+
+	report, err := tRepos.Entities.Coverage(ctx, f.gid)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []ValueLocation{
+		{ID: home, Name: "home"}, {ID: garage, ParentID: &home, Name: "garage"}, {ID: attic, ParentID: &home, Name: "attic"},
+	}, report.Locations)
+	items := f.coverage()
+	assert.Equal(t, &garage, items["box"].LocationID)
+	assert.Equal(t, &garage, items["in box"].LocationID)
+	assert.Equal(t, &attic, items["stored elsewhere"].LocationID)
+	assert.Nil(t, items["loose"].LocationID)
+	assert.Equal(t, &photo, items["box"].ImageID)
+	assert.Equal(t, &small, items["box"].ThumbnailID)
+	assert.Nil(t, items["in box"].ImageID)
+	assert.Nil(t, items["in box"].ThumbnailID)
 }
 
 func TestEntityRepository_QueryOnlyArchived(t *testing.T) {

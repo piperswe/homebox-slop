@@ -6096,14 +6096,28 @@ definitions:
     properties:
       id:
         type: string
+      imageId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       insured:
         type: boolean
       lifetimeWarranty:
         type: boolean
+      locationId:
+        description: LocationID is where the item is kept, also when it is inside
+          another item.
+        type: string
+        x-nullable: true
+        x-omitempty: true
       name:
         type: string
       quantity:
         type: number
+      thumbnailId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
       value:
         type: number
       valueKnown:
@@ -6116,6 +6130,12 @@ definitions:
       items:
         items:
           $ref: '#/definitions/repo.CoverageItem'
+        type: array
+      locations:
+        description: Locations are all of the collection's, so that an item's path
+          can be told.
+        items:
+          $ref: '#/definitions/repo.ValueLocation'
         type: array
     type: object
   repo.CustomerIssueEvent:

@@ -3392,10 +3392,14 @@ export interface ConnectorView {
 
 export interface CoverageItem {
   id: string;
+  imageId?: string | null;
   insured: boolean;
   lifetimeWarranty: boolean;
+  /** LocationID is where the item is kept, also when it is inside another item. */
+  locationId?: string | null;
   name: string;
   quantity: number;
+  thumbnailId?: string | null;
   value: number;
   valueKnown: boolean;
   warrantyExpires: Date | string;
@@ -3403,6 +3407,8 @@ export interface CoverageItem {
 
 export interface CoverageReport {
   items: CoverageItem[];
+  /** Locations are all of the collection's, so that an item's path can be told. */
+  locations: ValueLocation[];
 }
 
 export interface CustomerIssueEvent {
