@@ -1,0 +1,51 @@
+frontend/test/e2e/inbox-sources.browser.spec.ts
+  s_64d966a63d0b2e::t_eb882f5bc6ca96 1-4,11-18,32-33,38-39,48-54,72,81-82
+  s_64d966a63d0b2e::t_328184a3ecd55e 7,19-31,35,37,40-46,58-65,73-77,88-183
+  s_64d966a63d0b2e::t_d9753380bd7f87 55,67-70,186
+  s_64d966a63d0b2e::t_17a319727eb6e4 5-6,8-10,34,36,47,56-57,66,71,78-80,83-87,184-185,187-188
+docs/src/content/docs/en/user-guide/inbox.mdx
+  s_64d966a63d0b2e::t_f46a13d3802eb6 3,6-19
+  s_64d966a63d0b2e::t_892fa949cc1231 20
+frontend/lib/inbox.test.ts
+  s_64d966a63d0b2e::t_eb882f5bc6ca96 34-35,49,54,168-173
+  s_64d966a63d0b2e::t_4339c9d8937bfc 174-193
+frontend/lib/enrich-settings.test.ts
+  s_64d966a63d0b2e::t_eb882f5bc6ca96 199-200
+  s_64d966a63d0b2e::t_680dfb64506ee0 201-206
+frontend/locales/en.json
+  s_64d966a63d0b2e::t_dce5812332cafd 155-176,186-190,201-208,1983
+frontend/composables/use-inbox.ts
+  s_64d966a63d0b2e::t_dce5812332cafd 15-22,33,64,70-71,96-100,105-107,121-124
+  s_64d966a63d0b2e::t_97fedf510e6526 12-14
+frontend/lib/api/classes/inbox.ts
+  s_64d966a63d0b2e::t_dce5812332cafd 2,6,8,32-44,47
+  s_64d966a63d0b2e::t_a30694ac2d4ad4 45-46
+frontend/pages/inbox.vue
+  s_64d966a63d0b2e::t_dce5812332cafd 9,15-16,18-35,48-58,67-71,73,76,80,89,91-93,113-115,131-132
+frontend/components/Enrich/ItemPanel.test.ts
+  s_64d966a63d0b2e::t_c3e4215d39899a 37
+frontend/components/Enrich/ItemPanel.vue
+  s_64d966a63d0b2e::t_8d6081e03f897a 6,18-54,194-205
+frontend/components/Enrich/QuestionCard.vue
+  s_64d966a63d0b2e::t_5333eafad29343 11,68
+frontend/components/Garage/CapturePanel.vue
+  s_64d966a63d0b2e::t_f93c33d84f985d 28-32,259,307,321,326-348,350,379-390
+frontend/composables/use-maintenance-writes.ts
+  s_64d966a63d0b2e::t_b293e8b8996b20 16-20,60,83,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5cf531a7e8c7c384f4aa44158575256877be3b1c",
+  "prompts": {},
+  "sessions": {
+    "s_64d966a63d0b2e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c85a-3b24-73f2-9b01-5152aa9250dc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
