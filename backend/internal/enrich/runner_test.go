@@ -347,6 +347,18 @@ func TestRunner_ProfileOverrideOnlyInDryRun(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "compare", a[0].Profile)
 }
+
+// Comparing a profile runs it even when the stage's result is remembered.
+func TestRunner_ProfileOverrideIgnoresMemory(t *testing.T) {
+	f := setup(t)
+	f.record = `{"state":"search_exhausted","reason":"none"}`
+	f.execute(f.start())
+	f.in.DryRun = true
+	f.in.Profiles = map[string]string{"record": "compare"}
+	run := f.execute(f.start())
+	require.Equal(t, 1, row(run, "record").Attempts)
+	require.Zero(t, row(run, identifyStage).Attempts)
+}
 func TestRunner_NoProfileIsNotApplicable(t *testing.T) {
 	f := setup(t)
 	f.record = ""

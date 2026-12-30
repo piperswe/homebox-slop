@@ -355,7 +355,9 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			}
 			return nil
 		}
-		if !escalated && !changed && !c.Batch.Force {
+		// A profile picked for comparison is always run: memory records the
+		// assigned profile's result, not this one's.
+		if !escalated && !changed && !c.Batch.Force && override == "" {
 			skip, err := e.recall(mem, id, settings)
 			if err != nil || skip {
 				return err
