@@ -24,23 +24,29 @@ import (
 	"gocloud.dev/blob"
 )
 
+// ReceiptRepository manages originals and derived records within a collection.
 type ReceiptRepository struct {
 	db    *ent.Client
 	files *AttachmentRepo
 }
 
 var (
-	ErrReceiptAttached  = errors.New("still attached to an item")
+	// ErrReceiptAttached protects matching originals even after recategorization.
+	ErrReceiptAttached = errors.New("still attached to an item")
+	// ErrReceiptUnchecked prevents deletion when legacy file checks were incomplete.
 	ErrReceiptUnchecked = errors.New("attached files could not be checked")
-	ErrReceiptClaimed   = errors.New("receipt has claimed lines")
+	// ErrReceiptClaimed protects lines that still back purchases.
+	ErrReceiptClaimed = errors.New("receipt has claimed lines")
 )
 
+// ReceiptClaimOut identifies an item using units from a receipt line.
 type ReceiptClaimOut struct {
 	EntityID   uuid.UUID `json:"entityId"`
 	EntityName string    `json:"entityName"`
 	Quantity   float64   `json:"quantity"`
 }
 
+// ReceiptLineOut reports amounts in major currency units and remaining quantity.
 type ReceiptLineOut struct {
 	ID       uuid.UUID `json:"id"`
 	Position int       `json:"position"`
@@ -59,6 +65,7 @@ type ReceiptLineOut struct {
 	Claims            []ReceiptClaimOut `json:"claims"`
 }
 
+// ReceiptOut is the member-visible projection of a receipt.
 type ReceiptOut struct {
 	ID uuid.UUID `json:"id"`
 
@@ -185,6 +192,7 @@ func receiptHeader(h *ent.Receipt) ReceiptOut {
 	}
 }
 
+// List returns matching headers and claimed line counts, newest first.
 func (r *ReceiptRepository) List(ctx context.Context, gid uuid.UUID, q string, page, size int) (PaginationResult[ReceiptOut], error) {
 	out := PaginationResult[ReceiptOut]{Page: max(1, page), PageSize: min(100, max(size, 1)), Items: []ReceiptOut{}}
 	query := r.db.Receipt.Query().Where(receipt.GroupID(gid))
@@ -224,6 +232,7 @@ func (r *ReceiptRepository) List(ctx context.Context, gid uuid.UUID, q string, p
 	return out, nil
 }
 
+// Get includes the ordered lines and the items claiming each one.
 func (r *ReceiptRepository) Get(ctx context.Context, gid, id uuid.UUID) (ReceiptOut, error) {
 	h, err := r.db.Receipt.Query().Where(receipt.GroupID(gid), receipt.ID(id)).Only(ctx)
 	if err != nil {
@@ -267,6 +276,7 @@ func (r *ReceiptRepository) Get(ctx context.Context, gid, id uuid.UUID) (Receipt
 	return out, nil
 }
 
+// Original reads the unmodified file after checking collection ownership.
 func (r *ReceiptRepository) Original(ctx context.Context, gid, id uuid.UUID) ([]byte, ReceiptOut, error) {
 	h, err := r.db.Receipt.Query().Where(receipt.GroupID(gid), receipt.ID(id)).Only(ctx)
 	if err != nil {
@@ -333,6 +343,7 @@ func releaseItemReceiptClaims(ctx context.Context, tx *ent.Tx, gid uuid.UUID, id
 	return bumpReceiptRevision(ctx, tx, gid)
 }
 
+// Delete removes an unclaimed original only after checking all matching attachments.
 func (r *ReceiptRepository) Delete(ctx context.Context, gid, id uuid.UUID) error {
 	h, err := r.db.Receipt.Query().Where(receipt.GroupID(gid), receipt.ID(id)).Only(ctx)
 	if err != nil {
@@ -344,6 +355,7 @@ func (r *ReceiptRepository) Delete(ctx context.Context, gid, id uuid.UUID) error
 	return r.change(ctx, gid, id, true)
 }
 
+// Reparse discards derived data and invalidates any active parse lease.
 func (r *ReceiptRepository) Reparse(ctx context.Context, gid, id uuid.UUID) error {
 	return r.change(ctx, gid, id, false)
 }

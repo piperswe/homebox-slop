@@ -14,8 +14,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 )
 
+// MaxBytes limits each original independently of multipart or archive overhead.
 const MaxBytes = 25 << 20
 
+// ErrInvalid reports an inadmissible original without revealing its contents.
 var ErrInvalid = errors.New("invalid receipt file or filename")
 
 // Receipt verifies the original and returns only safe display metadata.

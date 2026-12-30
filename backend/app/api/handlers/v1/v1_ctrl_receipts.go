@@ -19,12 +19,14 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 )
 
+// ReceiptUpload identifies the winning upload, including a duplicate submission.
 type ReceiptUpload struct {
 	ID        uuid.UUID `json:"id"`
 	State     string    `json:"state"`
 	Duplicate bool      `json:"duplicate"`
 }
 
+// ReceiptContains reveals only digest membership in the current collection.
 type ReceiptContains struct {
 	Contains bool `json:"contains"`
 }

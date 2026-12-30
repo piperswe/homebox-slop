@@ -10,6 +10,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 )
 
+// ParsedLine holds one cited line before currency normalization.
 type ParsedLine struct {
 	Description string   `json:"description"`
 	SKU         string   `json:"sku"`
@@ -20,6 +21,7 @@ type ParsedLine struct {
 	Page        int      `json:"page"`
 }
 
+// Parsed holds the document fields accepted from the extractor.
 type Parsed struct {
 	Kind        string       `json:"kind"`
 	Merchant    string       `json:"merchant"`
