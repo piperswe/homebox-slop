@@ -1,0 +1,40 @@
+frontend/components/Garage/IssuePanel.vue
+  s_1672d6d2f39feb::t_5edc08c80e3cb9 95-98
+  s_1672d6d2f39feb::t_1ee44cb5dd830b 4
+frontend/lib/garage-refresh-pages.test.ts
+  s_1672d6d2f39feb::t_8faf97ee6ae0fd 2-3,25-39
+  s_1672d6d2f39feb::t_4630e5e6b89a4c 40
+frontend/test/e2e/garage-pages.browser.spec.ts
+  s_1672d6d2f39feb::t_44fe5cc1ac68da 2,309-337
+  s_1672d6d2f39feb::t_518d9962349081 338-339
+frontend/components/Garage/ConnectorPanel.vue
+  s_1672d6d2f39feb::t_1ee44cb5dd830b 7
+  s_1672d6d2f39feb::t_5edc08c80e3cb9 293,298-307,309,497
+frontend/components/Garage/AppointmentsPanel.vue
+  s_1672d6d2f39feb::t_5edc08c80e3cb9 173-175,177-178
+frontend/test/e2e/garage-service-overview.browser.spec.ts
+  s_1672d6d2f39feb::t_44fe5cc1ac68da 51,248-264
+  s_1672d6d2f39feb::t_2332f18d24c124 265
+frontend/components/Garage/RestorationPanel.vue
+  s_1672d6d2f39feb::t_1ee44cb5dd830b 22
+  s_1672d6d2f39feb::t_5edc08c80e3cb9 185,187-190,192,605
+frontend/lib/garage-refresh-pages.ts
+  s_1672d6d2f39feb::t_5edc08c80e3cb9 1-2,27-43
+  s_1672d6d2f39feb::t_e0d32aa78fea76 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "802e7f47160f8b1932eda26bd7a3b29009c9b7cc",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
