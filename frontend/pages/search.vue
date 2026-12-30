@@ -221,12 +221,18 @@
   }
 
   async function restoreFilters(state: SearchRouteState, sequence: number) {
-    await Promise.allSettled([
-      locationsStore.ensureLocationsFetched(),
-      tagStore.ensureAllTagsFetched(),
-      entityTypeStore.ensureFetched(),
-    ]);
-    if (sequence !== restoreSequence || left) return;
+    // Early in a visit the open collection is still being confirmed, which empties the
+    // stores. What was loaded for them before is gone then, and is asked for again.
+    const stores = [locationsStore, tagStore, entityTypeStore];
+    let generations = "";
+    while (generations !== (generations = stores.map(store => store.generation).join())) {
+      await Promise.allSettled([
+        locationsStore.ensureLocationsFetched(),
+        tagStore.ensureAllTagsFetched(),
+        entityTypeStore.ensureFetched(),
+      ]);
+      if (sequence !== restoreSequence || left) return;
+    }
 
     // A failed store matters only if the URL filters by it. Do not search
     // without requested filters when their store could not be loaded.

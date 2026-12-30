@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import type { Route } from "@playwright/test";
 import { expect, test, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -533,6 +534,27 @@ test.describe("Search", () => {
     await expect(page).not.toHaveURL(/[?&]page=/);
     await expect(rows(page)).toHaveCount(5);
     await expect(main(page).getByRole("button", { name: "Saved searches" })).toBeEnabled();
+  });
+
+  test("a filtered address opened first in a visit waits for the collection", async ({ page }) => {
+    await registerAndLogin(page);
+    const tag = await post(page, "/tags", { name: "Test tag", description: "", color: "" });
+    const lamp = await post(page, "/entities", { name: "Test lamp", quantity: 1, tagIds: [tag] });
+    await post(page, "/entities", { name: "Test drill", quantity: 1 });
+    expect((await page.request.patch(`/api/v1/entities/${lamp}`, { data: { id: lamp, tagIds: [tag] } })).ok()).toBe(
+      true
+    );
+    // Which collection is open is known only after the filters were asked for.
+    const late = (ms: number) => async (route: Route) => {
+      await new Promise(resolve => setTimeout(resolve, ms));
+      await route.continue().catch(() => undefined);
+    };
+    await page.route("**/api/v1/groups", late(600));
+    await page.route("**/api/v1/groups/all", late(600));
+    await page.route("**/api/v1/tags", late(900));
+    await page.goto(`/search?tag=${tag}`);
+    await expect(names(page)).toHaveText(["Test lamp"], { timeout: 10_000 });
+    await expect(main(page).getByRole("button", { name: "Remove filter Tag: Test tag" })).toBeVisible();
   });
 
   test("Back twice in a row ends at the results of that address", async ({ page }) => {
