@@ -1,0 +1,37 @@
+backend/internal/ai/provider_test.go
+  s_6ed647de796c60::t_b6728c335dbf95 1-35
+backend/internal/ai/meter_test.go
+  s_6ed647de796c60::t_b6728c335dbf95 1-239
+backend/internal/ai/transport.go
+  s_6ed647de796c60::t_1301e5906c0ec5 284-285,399,625-626,633
+  s_6ed647de796c60::t_b6728c335dbf95 239,241-244,248,279-283,286-301,303,310,312-326,329-330,344,356,394-396,398,400,442,639-640,649-652,655-658
+backend/internal/ai/aitest/provider.go
+  s_6ed647de796c60::t_b6728c335dbf95 1-191
+backend/internal/ai/tools_test.go
+  s_6ed647de796c60::t_b6728c335dbf95 20,27-33,41-45,50-55,57-59,62,67-68,71,75-82,95
+  s_6ed647de796c60::t_1301e5906c0ec5 46-49
+backend/internal/ai/usage.go
+  s_6ed647de796c60::t_b6728c335dbf95 165,181
+backend/internal/ai/meter.go
+  s_6ed647de796c60::t_b6728c335dbf95 1-44
+backend/app/tools/aitest/main.go
+  s_6ed647de796c60::t_b6728c335dbf95 1-43
+backend/internal/ai/destinations.go
+  s_6ed647de796c60::t_b6728c335dbf95 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "944c0d0ae639c47446d76220f5448f791f8b3991",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
