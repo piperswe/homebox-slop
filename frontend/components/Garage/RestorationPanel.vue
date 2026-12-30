@@ -19,7 +19,7 @@
   } from "~/lib/api/types/data-contracts";
   import { decimalAmount, minorUnits } from "~/lib/garage-service";
   import { utf8Length } from "~/lib/utils";
-  import { readIssuePages } from "~/lib/garage-refresh-pages";
+  import { issueChoices, readIssuePages } from "~/lib/garage-refresh-pages";
 
   const props = defineProps<{ groupId: string; itemId: string; canWrite: boolean; currency: string }>();
   const { t, locale } = useI18n();
@@ -189,7 +189,7 @@
       return choices.run(signal => api.garage.issues(group, item, cursor ? { cursor } : {}, signal));
     }, depth);
     if (!page || requestKey !== task.value?.requestKey) return;
-    issues.value = page.issues;
+    issues.value = issueChoices(issues.value, page, task.value?.issueId ?? undefined);
     issueCursor.value = page.nextCursor ?? undefined;
   }
 

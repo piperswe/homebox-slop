@@ -196,7 +196,21 @@
     },
     { flush: "sync" }
   );
+  /** An item can have got a vehicle tag since all items were listed for want of one. */
+  async function recheckTagged() {
+    if (!noneTagged.value || view.value !== "all" || !tenant.value || readOnly.value) return;
+    const [groupId, owner, recheck] = [tenant.value, session.value, visit];
+    const result = await api.list(groupId, { includeItem: true, candidates: true, suggested: true }).catch(() => null);
+    if (groupId !== tenant.value || owner !== session.value || recheck !== visit) return;
+    if (!result || result.error || result.fromCache || result.data.groupId !== groupId) return;
+    if (!result.data.vehicles.length) return;
+    // A search goes on in all items, now with the choice to limit it.
+    if (submittedSearch.value) taggedOnly.value = false;
+    noneTagged.value = false;
+    await nextTick();
+  }
   onPageRefresh(async () => {
+    await recheckTagged();
     if (!(await load())) throw new Error("failed to reload Garage vehicles");
   });
 
@@ -206,7 +220,9 @@
       visit++;
       search.value = "";
       submittedSearch.value = "";
-      if (!way || !before) taggedOnly.value = true;
+      if (way && before) return;
+      taggedOnly.value = true;
+      noneTagged.value = false;
     },
     { flush: "sync" }
   );

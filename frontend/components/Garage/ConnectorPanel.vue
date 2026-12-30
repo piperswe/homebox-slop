@@ -4,7 +4,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { isConnectorGrantActive as isActive, sameActiveConnectorIssuance } from "~/lib/garage-connector-state";
-  import { readIssuePages } from "~/lib/garage-refresh-pages";
+  import { issueChoices, readIssuePages } from "~/lib/garage-refresh-pages";
   import {
     GarageConnectorSource,
     type ConnectorGrantView,
@@ -306,7 +306,7 @@
     }, depth);
     if (!page || signal.aborted) return;
     busy.value = false;
-    issues.value = page;
+    issues.value = { ...page, issues: issueChoices(issues.value?.issues ?? [], page, review.value?.issueId) };
   }
 
   function resetApproval() {

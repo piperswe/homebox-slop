@@ -94,6 +94,37 @@ test("the vehicles come first and adding one has a page of its own", async ({ pa
   await expect(card).toBeVisible();
 });
 
+test("the choice of tagged items is there once an item has got a vehicle tag", async ({ page, request }) => {
+  const { session, headers, item } = await garage(request);
+  await item("Plain bike");
+  await setSessionCookies(page, session);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/garage?add=existing");
+  const none = page.getByText(/None of the items you can add has a vehicle tag/);
+  await expect(none).toBeVisible();
+  const tag = await request.post("/api/v1/tags", { headers, data: { name: "Vehicles", isVehicle: true } });
+  expect(tag.ok(), await tag.text()).toBeTruthy();
+  await item("Tagged car", { tagIds: [(await tag.json()).id] });
+  await page
+    .locator("main")
+    .first()
+    .evaluate(main => {
+      for (const [type, y] of [
+        ["touchstart", 300],
+        ["touchmove", 530],
+        ["touchend", 530],
+      ] as const) {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperty(event, "touches", { value: [{ clientX: 195, clientY: y }] });
+        main.dispatchEvent(event);
+      }
+    });
+  await expect(page.getByRole("link", { name: "Tagged car" })).toBeVisible();
+  await expect(none).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Plain bike" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Only items with a vehicle tag" })).toBeChecked();
+});
+
 test("a vehicle that is still being added does not call back who has left", async ({ page, request }) => {
   const { session, headers, send } = await garage(request);
   const types = await (await request.get("/api/v1/entity-types", { headers })).json();
