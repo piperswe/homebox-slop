@@ -80,6 +80,9 @@ func setupInventory(t *testing.T, db *ent.Client) *fixture {
 	require.NoError(t, err)
 	f := &fixture{ctx: ctx, t: t, db: db, r: r, gid: g.ID, parent: parent.ID, typ: typ.ID, who: repo.EnrichInitiator{UserID: u.ID, CredentialKind: "session"}, identify: identified, record: recorded}
 	f.id = f.add()
+	if strings.HasPrefix(t.Name(), "TestAcceptance_") {
+		enrich.CheckAcceptanceHistory(t, db, g.ID)
+	}
 	f.deps = enrich.Deps{Repos: r, Models: f, Runtime: ai.Open(nil, &config.Config{}, nil, nil)}
 	return f
 }

@@ -66,6 +66,12 @@ func filesAcceptance(t *testing.T, text string) *filesScenario {
 		g.mu.Unlock()
 		g.web.Add(1)
 		switch r.URL.Path {
+		case "/recalls/recallsByVehicle":
+			if r.Host != "api.nhtsa.gov" || r.URL.RawQuery != "make=Fictum&model=X10&modelYear=2024" {
+				http.Error(w, "unexpected recall parameters", http.StatusBadRequest)
+				return
+			}
+			_, _ = io.WriteString(w, `{"Results":[{"NHTSACampaignNumber":"24V123000","Summary":"Fictional lamp"}]}`)
 		case "/manual.pdf":
 			w.Header().Set("Content-Type", "application/pdf")
 			w.Header().Set("Content-Disposition", "attachment; filename=X10.pdf")

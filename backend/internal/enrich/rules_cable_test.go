@@ -21,7 +21,7 @@ func TestCableRule_EndpointsOnlyAtCreation(t *testing.T) {
 }
 func TestCableRule_ManufacturerLength(t *testing.T) {
 	p := cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown}
-	c := Change{Field: "cable:lengthMm", Basis: "manufacturer", Value: writerJSON(1000)}
+	c := Change{Field: "cable:lengthMm", Basis: brandField, Value: writerJSON(1000)}
 	require.NoError(t, patchCable(&p, c, false))
 	require.Equal(t, int64(1000), *p.LengthMM)
 	require.Equal(t, "manufacturer", p.LengthEvidence)
@@ -32,6 +32,7 @@ func TestCableRule_ManufacturerLength(t *testing.T) {
 
 func TestAcceptance_CableProfile(t *testing.T) {
 	writerTest(t, StageCable, false, func(f *writerFixture) {
+		CheckAcceptanceHistory(f.T, f.db, f.GroupID)
 		require.NoError(t, f.db.Group.UpdateOneID(f.GroupID).SetCablesEnabled(true).Exec(f.Context))
 		f.Context = repo.WithCableActor(f.Context, f.uid, repo.CableWrite)
 		f.edit(func(x *repo.EntityUpdate) { x.Quantity = 1 })
@@ -59,6 +60,7 @@ func TestAcceptance_CableProfile(t *testing.T) {
 
 func TestCableRule_ExistingTestsUntouched(t *testing.T) {
 	writerTest(t, StageCable, false, func(f *writerFixture) {
+		CheckAcceptanceHistory(f.T, f.db, f.GroupID)
 		require.NoError(t, f.db.Group.UpdateOneID(f.GroupID).SetCablesEnabled(true).Exec(f.Context))
 		f.Context = repo.WithCableActor(f.Context, f.uid, repo.CableWrite)
 		f.edit(func(x *repo.EntityUpdate) { x.Quantity = 1 })
@@ -90,4 +92,17 @@ func TestCableRule_ExistingTestsUntouched(t *testing.T) {
 		require.Equal(t, cables.Unknown, restored.Profile.LengthEvidence)
 		require.Empty(t, f.undo().Restored)
 	})
+}
+
+func TestProfileApprovalMatchesReviewedFields(t *testing.T) {
+	proof := Evidence{Kind: listingEvidence, URL: "https://maker.example.test/spec"}
+	change := Change{Field: "cable:colors", Value: wj("blue"), Source: proof, Basis: brandField}
+	q := repo.EnrichQuestion{Evidence: wj([]Evidence{proof}), Proposed: wj(map[string]string{change.Field: "blue"})}
+	require.True(t, reviewedProfile(q, []Change{change}))
+	require.False(t, reviewedProfile(q, []Change{change, change}))
+	change.Value = wj("green")
+	require.False(t, reviewedProfile(q, []Change{change}))
+	change.Value = wj("blue")
+	change.Source.URL = "https://other.example.test/spec"
+	require.False(t, reviewedProfile(q, []Change{change}))
 }

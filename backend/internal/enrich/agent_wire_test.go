@@ -81,7 +81,7 @@ func wireDatabase(t *testing.T, driver, op string, steps ...aitest.Step) *wireSt
 	t.Cleanup(server.Close)
 	fee := int64(10)
 	target := ai.Target{ID: "local", Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Source: "keyless", Version: 1, Timeout: 120, Concurrency: 8, Attempts: 2, Features: ai.EnrichAssignable(), Data: []string{"name", serialClass}, Prices: map[string]ai.Price{"m": {Request: &fee}}}
-	target.Data = append(target.Data, "manufacturer", "modelNumber", "description", "photos", "receipts", "purchaseDate", "purchaseSeller", "purchasePrice")
+	target.Data = append(target.Data, profileGrant, "manufacturer", "modelNumber", "description", "photos", "receipts", "purchaseDate", "purchaseSeller", "purchasePrice")
 	f.limits = embed.NewInferenceLimits(8)
 	f.rt = ai.NewRuntime(ai.NewStore(db, ai.Options{ManualOnly: true, TestTargets: []ai.Target{target}}), f.limits)
 	f.settings = ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Test", Provider: "local", Enabled: true, Timeout: 120, Attempts: 2, Concurrency: 8}}, Profiles: []ai.Profile{{ID: "fast", Name: "Fast", Connection: "one", Model: "m", Operation: op, OutputLimit: 4096, OutputMode: "json_schema"}}, Assignments: map[string]ai.Assignment{ai.FeatureEnrichDefault: {Mode: ai.ModeAssigned, Profile: "fast", Data: []string{"name", serialClass}}}}

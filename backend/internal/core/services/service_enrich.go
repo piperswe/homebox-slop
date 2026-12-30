@@ -60,17 +60,18 @@ type Estimate struct {
 
 // EnrichService mediates collection access and projects all worker data.
 type EnrichService struct {
-	now     func() time.Time
-	repos   *repo.AllRepos
-	rt      *ai.Runtime
-	writer  *enrich.Writer
-	barcode config.BarcodeAPIConf
-	send    EnrichSender
+	now           func() time.Time
+	repos         *repo.AllRepos
+	rt            *ai.Runtime
+	writer        *enrich.Writer
+	barcode       config.BarcodeAPIConf
+	send          EnrichSender
+	garageStopped bool
 }
 
 // NewEnrichService uses the same runtime and repository ledger as the runner.
 func NewEnrichService(repos *repo.AllRepos, rt *ai.Runtime, barcode config.BarcodeAPIConf, send EnrichSender, options ...enrich.WriterOptions) *EnrichService {
-	return &EnrichService{now: time.Now, repos: repos, rt: rt, writer: enrich.NewWriter(repos, options...), barcode: barcode, send: send}
+	return &EnrichService{garageStopped: len(options) > 0 && options[0].GarageEmergencyStop, now: time.Now, repos: repos, rt: rt, writer: enrich.NewWriter(repos, options...), barcode: barcode, send: send}
 }
 
 func (s *EnrichService) member(ctx context.Context, c EnrichCaller) error {
@@ -156,7 +157,17 @@ func (s *EnrichService) Estimate(ctx context.Context, c EnrichCaller, in StartIn
 	if err != nil {
 		return e, err
 	}
+	group, err := s.repos.Groups.GroupByID(ctx, c.GroupID)
+	if err != nil {
+		return e, err
+	}
 	for _, d := range enrich.Definitions() {
+		if d.Stage == spec.StageCable && (!group.CablesEnabled || !c.Initiator.CableAccess) {
+			continue
+		}
+		if d.Stage == spec.StageGarage && (!group.Garage.Enabled || s.garageStopped || !privateGarage(ctx, c)) {
+			continue
+		}
 		if d.Stage == spec.StageValue && !enrich.ValueSourceAvailable(settings) {
 			continue
 		}

@@ -24,24 +24,31 @@ type profileEdit struct {
 	pending, auto []Change
 }
 
+func (s *stageWrite) ownsProfileValue(field string, current json.RawMessage) (bool, error) {
+	h, found, err := s.tx.NewestChange(field, uuid.Nil)
+	if err != nil || !found || h.Imported || h.Actor.Kind != repo.ActorEnrichment || !bytes.Equal(h.New, current) {
+		return false, err
+	}
+	return s.tx.HasRun(h.Actor.RunID)
+}
+
 func (s *stageWrite) classifyProfile(edit *profileEdit, c Change, current json.RawMessage, force bool) error {
 	if bytes.Equal(current, c.Value) {
 		s.decision.Agreed = append(s.decision.Agreed, classified(c, ""))
 		return nil
 	}
 	if !force && len(current) > 0 && string(current) != "null" && string(current) != `""` {
-		h, ok, err := s.tx.NewestChange(c.Field, uuid.Nil)
+		owned, err := s.ownsProfileValue(c.Field, current)
 		if err != nil {
 			return err
 		}
-		force = !ok || h.Actor.Kind != repo.ActorEnrichment
-		if c.Field == cableLength && !force {
-			ev, found, err := s.tx.NewestChange("cable:lengthEvidence", uuid.Nil)
+		if owned && c.Field == cableLength {
+			owned, err = s.ownsProfileValue("cable:lengthEvidence", writerJSON(brandField))
 			if err != nil {
 				return err
 			}
-			force = found && ev.Actor.Kind != repo.ActorEnrichment && !ev.At.Before(h.At)
 		}
+		force = !owned
 	}
 	if force {
 		edit.current[c.Field] = current
@@ -191,9 +198,24 @@ func sameCableEdit(expected, actual cables.Profile, changes []Change) bool {
 	return expected.LengthEvidence == actual.LengthEvidence
 }
 
+func reviewedProfile(q repo.EnrichQuestion, changes []Change) bool {
+	var proof []Evidence
+	if json.Unmarshal(q.Evidence, &proof) != nil || len(proof) != len(changes) {
+		return false
+	}
+	values := make(map[string]json.RawMessage, len(changes))
+	for i, c := range changes {
+		if c.Ref != uuid.Nil || c.Basis != brandField || !bytes.Equal(writerJSON(c.Source), writerJSON(proof[i])) {
+			return false
+		}
+		values[c.Field] = c.Value
+	}
+	return len(values) == len(changes) && bytes.Equal(q.Proposed, writerJSON(values))
+}
+
 func approveProfile(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion, stop bool) error {
 	var p proposal
-	if json.Unmarshal(q.Change, &p) != nil || p.Profile == nil || len(p.Profile.Changes) == 0 || !item.UpdatedAt.Equal(p.Revision) {
+	if json.Unmarshal(q.Change, &p) != nil || p.Profile == nil || len(p.Profile.Changes) == 0 || !reviewedProfile(q, p.Profile.Changes) || !item.UpdatedAt.Equal(p.Revision) {
 		return ErrProposalChanged
 	}
 	settings, err := tx.Settings()

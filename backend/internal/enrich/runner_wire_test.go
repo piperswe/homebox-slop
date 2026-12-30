@@ -100,15 +100,16 @@ func gateRuntime(t *testing.T, op string, retry, receipts bool) (*ent.Client, *a
 	}
 	w := wireDatabase(t, driver, op)
 	if receipts {
-		w.settings.Assignments[ai.FeatureEnrichPurchase] = ai.Assignment{Mode: ai.ModeAssigned, Profile: "fast", Data: []string{"name", "manufacturer", "modelNumber", "receipts", "purchaseDate", "purchaseSeller", "purchasePrice"}}
+		w.settings.Assignments[ai.FeatureEnrichPurchase] = ai.Assignment{Mode: ai.ModeAssigned, Profile: "fast", Data: []string{"name", brandField, modelField, "receipts", "purchaseDate", "purchaseSeller", "purchasePrice"}}
 		w.provider.Stages = map[string][]aitest.Step{}
 	} else {
 		w.settings.Assignments[ai.FeatureEnrichWarranty] = ai.Assignment{Mode: ai.ModeDisabled}
 	}
+	w.settings.Assignments[ai.FeatureEnrichGarage] = ai.Assignment{Mode: ai.ModeAssigned, Profile: "fast", Data: []string{"name", brandField, modelField, profileGrant}}
 	w.settings.Profiles[0].Vision = true
 	w.settings.Connections[0].Prices = map[string]ai.Price{"m": {Request: new(int64(10)), ImageTokens: new(int64(26000)), InputPerMillion: new(int64(0)), OutputPerMillion: new(int64(0))}}
 	a := w.settings.Assignments[ai.FeatureEnrichDefault]
-	a.Data = []string{"name", "manufacturer", "modelNumber", "description", "photos"}
+	a.Data = []string{"name", brandField, modelField, "description", "photos"}
 	if retry {
 		p := w.settings.Profiles[0]
 		p.ID, p.Name = "strong", "Strong"
