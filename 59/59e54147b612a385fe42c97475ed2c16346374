@@ -1,0 +1,19 @@
+backend/internal/data/migrations/enrich_product_cache_test.go
+  s_31dce819d1ff65::t_245a45e5a9a206 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5959e54147b612a385fe42c97475ed2c16346374",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
