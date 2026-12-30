@@ -1,0 +1,19 @@
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_619a3a2ca0aa5d::t_4246b2e94ab537 777-796,798-804,806-813
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7bc552e50bd9826f58edbc34a42933f1e6c7c221",
+  "prompts": {},
+  "sessions": {
+    "s_619a3a2ca0aa5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8361908-d299-4ff4-8ff9-d9cdae41bdab",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
