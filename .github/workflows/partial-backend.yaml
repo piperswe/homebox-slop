@@ -48,7 +48,7 @@ jobs:
           key: ${{ steps.go-cache.outputs.build-key }}
 
   go-tests:
-    name: Go tests (${{ matrix.shard && format('{0} {1}/{2}', matrix.suite, matrix.shard, matrix.suite == 'app' && 3 || 8) || matrix.suite }})
+    name: Go tests (${{ matrix.shard && format('{0} {1}/{2}', matrix.suite, matrix.shard, matrix.suite == 'app' && 3 || matrix.suite == 'ai' && 4 || 8) || matrix.suite }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -62,6 +62,14 @@ jobs:
             shard: 3
           - suite: packages
           - suite: data
+          - suite: ai
+            shard: 1
+          - suite: ai
+            shard: 2
+          - suite: ai
+            shard: 3
+          - suite: ai
+            shard: 4
           - suite: services
             shard: 1
           - suite: services
@@ -126,14 +134,13 @@ jobs:
         working-directory: backend
         env:
           HOMEBOX_TEST_GARAGE_POSTGRES_DSN: ${{ matrix.suite == 'services' && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
-          TEST_POSTGRES_URL: ${{ (matrix.suite == 'packages' || matrix.suite == 'data') && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
+          TEST_POSTGRES_URL: ${{ (matrix.suite == 'packages' || matrix.suite == 'data' || matrix.suite == 'ai') && 'postgres://homebox:homebox@127.0.0.1:5432/homebox?sslmode=disable' || '' }}
           GO_TEST_SUITE: ${{ matrix.suite }}
           GO_TEST_SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           services=./internal/core/services
-          # The AI package sets up both databases for most of its tests and
-          # takes about 15 minutes under the race detector.
+          ai=./internal/ai
           coverage_flags=(-race -timeout=30m -covermode=atomic)
           test_flags=(-count=1 "${coverage_flags[@]}" -coverprofile=coverage.out -v)
           case "$GO_TEST_SUITE" in
@@ -166,7 +173,11 @@ jobs:
               # The data packages run in their own job: together with the rest
               # they starve each other past the package timeout.
               data_path=$(go list ./internal/data)
-              package_list=$(go list ./internal/... ./pkgs/... | grep -vxF "$services_path" | grep -v "^$data_path\\(/\\|\$\\)")
+              # The AI package sets up both databases for most of its tests
+              # and passes the package timeout on its own, so it has its own
+              # sharded jobs.
+              ai_path=$(go list "$ai")
+              package_list=$(go list ./internal/... ./pkgs/... | grep -vxF "$services_path" | grep -vxF "$ai_path" | grep -v "^$data_path\\(/\\|\$\\)")
               packages=()
               while IFS= read -r package; do
                 packages+=("$package")
@@ -175,6 +186,18 @@ jobs:
             data)
               : "${TEST_POSTGRES_URL:?missing PostgreSQL connection string}"
               packages=(./internal/data/...)
+              ;;
+            ai)
+              : "${TEST_POSTGRES_URL:?missing PostgreSQL connection string}"
+              tests=$(go test "${coverage_flags[@]}" -cover -list . "$ai")
+              pattern=$(printf '%s\n' "$tests" | grep -E '^(Test|Example|Fuzz)[[:alnum:]_]*$' |
+                LC_ALL=C sort | awk -v shard="$GO_TEST_SHARD" '(NR-1)%4 == shard-1' | paste -sd '|' -)
+              if [[ -z "$pattern" ]]; then
+                echo "No tests selected for the AI shard" >&2
+                exit 1
+              fi
+              test_flags+=(-run "^($pattern)$")
+              packages=("$ai")
               ;;
             services)
               : "${HOMEBOX_TEST_GARAGE_POSTGRES_DSN:?missing PostgreSQL connection string}"
