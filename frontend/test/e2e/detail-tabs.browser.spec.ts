@@ -71,7 +71,8 @@ test("custom detail names do not replace built-in controls and link labels rende
   await expect(page.locator(".markdown-container")).toHaveCSS("overflow-wrap", "break-word");
 });
 
-async function expectToolbarAlignment(bar: Locator, wrapped: boolean) {
+/** One line at every width; on a phone it scrolls sideways, without moving the page. */
+async function expectToolbarAlignment(bar: Locator, scrolls: boolean) {
   const controls = await bar
     .getByRole("tab")
     .or(bar.getByRole("link"))
@@ -92,8 +93,10 @@ async function expectToolbarAlignment(bar: Locator, wrapped: boolean) {
   const [reference] = controls;
   if (!reference) throw new Error("Expected item toolbar controls");
   const rows = new Set(controls.map(control => Math.round(control.top))).size;
-  expect(rows > 1).toBe(wrapped);
-  expect(await bar.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(rows).toBe(1);
+  expect(await bar.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(scrolls);
+  const viewport = bar.page().viewportSize()!.width;
+  expect(await bar.page().evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport);
   for (const control of controls) {
     expect(control.height, `${control.label} hit height`).toBeGreaterThanOrEqual(40);
     expect(Math.abs(control.height - reference.height), `${control.label} height difference`).toBeLessThanOrEqual(1);
@@ -159,6 +162,17 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   await expect(current).toBeVisible();
   await expect(current).toHaveAttribute("aria-selected", "true");
   await expectToolbarAlignment(bar, true);
+
+  // At 390 px: the last tab is off the edge, and a link to it brings it into view.
+  const last = tabs.getByRole("tab").last();
+  await page.goto(path);
+  await expect(tabs.getByRole("tab").first()).toHaveAttribute("aria-selected", "true");
+  await expect(last).not.toBeInViewport({ ratio: 0.95 });
+  await page.goto(`${path}?tab=contents`);
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeInViewport({ ratio: 0.95 });
+  await expect(last).not.toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("switches item tabs by keyboard, keeps URL history, and opens old financial links", async ({ page }) => {

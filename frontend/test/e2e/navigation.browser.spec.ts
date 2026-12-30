@@ -890,7 +890,8 @@ test.describe("a collection that changes under the page", () => {
     // Back in its own, a confirmation from before the next switch deletes nothing.
     await switchCollection(page, first);
     await expect(title(page, "First's template")).toBeVisible();
-    await page.getByRole("main").getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("main").getByRole("button", { name: "More actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toBeVisible();
     await switchCollection(page, second);

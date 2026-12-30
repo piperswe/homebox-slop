@@ -204,9 +204,12 @@ test("deleting a location names the action, says what is kept, and keeps it", as
   const [id, childId] = await createLocations(page, [`Confirm fixture ${randomUUID()}`, "Kept child"]);
   try {
     await page.goto(`/location/${id}`);
-    const trigger = page.getByRole("button", { name: "Delete", exact: true });
+    const trigger = page.getByRole("button", { name: "More actions", exact: true });
+    const remove = page.getByRole("menuitem", { name: "Delete", exact: true });
     // Safari does not focus a clicked button, so open by keyboard to check where focus returns.
     await trigger.press("Enter");
+    await expect(remove).toBeFocused();
+    await remove.press("Enter");
     const dialog = page.getByRole("alertdialog", { name: "Delete location" });
     await expect(dialog).toContainText("Items and locations inside it are kept");
     await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
@@ -219,6 +222,7 @@ test("deleting a location names the action, says what is kept, and keeps it", as
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     await trigger.click();
+    await remove.click();
     await action.click();
     await expect(page).toHaveURL(/\/locations$/);
     const headers = { Authorization: token };
@@ -252,14 +256,8 @@ test("deleting from an outdated link names what the entry is now", async ({ page
     ] as const) {
       await page.goto(path);
       if (value) await expect(page.getByText(value)).toBeVisible();
-      const remove = page.getByRole("main").getByRole("button", { name: "Delete", exact: true });
-      const more = page.getByRole("main").getByRole("button", { name: "More actions", exact: true });
-      await expect(remove.or(more).first()).toBeVisible();
-      if (await remove.isVisible()) await remove.click();
-      else {
-        await more.click();
-        await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
-      }
+      await page.getByRole("main").getByRole("button", { name: "More actions", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
       const dialog = page.getByRole("alertdialog", { name: title, exact: true });
       await expect(dialog).toContainText(message);
       await expect(dialog.getByRole("button", { name: title, exact: true })).toHaveClass(/\bbg-destructive\b/);

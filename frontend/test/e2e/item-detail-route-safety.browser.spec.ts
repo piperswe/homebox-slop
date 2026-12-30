@@ -571,7 +571,10 @@ test("location deletion only navigates after a 204 response", async ({ page }) =
   });
   const path = `/location/${id}`;
   await page.goto(path);
-  const deleteLocation = () => page.getByRole("button", { name: "Delete", exact: true }).click();
+  const deleteLocation = async () => {
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+  };
   await deleteLocation();
   await confirm(page, "Delete location").click();
   await expect.poll(() => attempts).toBe(1);
