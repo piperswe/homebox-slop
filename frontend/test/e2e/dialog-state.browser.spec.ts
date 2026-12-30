@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright";
 import { pickMiddleOfMonth } from "./form-controls";
+import { reloadCollections } from "./account";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -14,15 +14,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** Reads the list of collections again without leaving the page: the sidebar does when it comes back. */
-async function reloadCollections(page: Page) {
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: 600, height: size.height });
-  await expect(page.getByRole("combobox", { name: "Select collection" })).toHaveCount(0);
-  const answered = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/groups/all");
-  await page.setViewportSize(size);
-  await answered;
-}
-
 test("cancelled password change never restores typed passwords", async ({ page }) => {
   await page.goto("/profile");
   const button = page.getByRole("button", { name: "Change password", exact: true });

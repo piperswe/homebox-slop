@@ -341,6 +341,67 @@ test.describe("collection", () => {
     await expect(main(page).getByRole("row")).toHaveCount(3);
   });
 
+  test("no heading of a table breaks inside a word", async ({ page, request }) => {
+    const account = await signIn(page, request);
+    const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
+    await account.call("post", "/groups/invitations", { uses: 4, expiresAt });
+    const backup = { id: "a", createdAt: "2026-12-26T00:00:00Z" };
+    await page.route("**/api/v1/group/exports", route =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              ...backup,
+              kind: "export",
+              status: "completed",
+              progress: 100,
+              sizeBytes: 123456789,
+              artifactPath: "a.zip",
+            },
+            { ...backup, id: "b", kind: "export", status: "running", progress: 40, sizeBytes: 0 },
+          ],
+        },
+      })
+    );
+    for (const path of ["members", "invites", "tools"]) {
+      await page.goto(`/collection/${path}`);
+      await expect(main(page).getByRole("row").nth(1)).toBeVisible();
+      for (const width of [360, 390, 820]) {
+        await page.setViewportSize({ width, height: 900 });
+        const broken = () =>
+          main(page)
+            .locator("th")
+            .evaluateAll(heads =>
+              heads.flatMap(head => {
+                const texts = document.createTreeWalker(head, NodeFilter.SHOW_TEXT);
+                const found: string[] = [];
+                while (texts.nextNode()) {
+                  const text = texts.currentNode as Text;
+                  for (const word of text.data.matchAll(/\S+/g)) {
+                    const range = document.createRange();
+                    range.setStart(text, word.index);
+                    range.setEnd(text, word.index + word[0].length);
+                    if (new Set([...range.getClientRects()].map(box => Math.round(box.top))).size > 1)
+                      found.push(word[0]);
+                  }
+                }
+                return found;
+              })
+            );
+        await expect.poll(broken, `${path} at ${width}px`).toEqual([]);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        ).toBe(0);
+      }
+      // The uses stand below the token, each on a line of its own.
+      if (path !== "invites") continue;
+      await page.setViewportSize(phone);
+      const uses = main(page).getByText("Remaining uses: 4");
+      const [token, below] = [main(page).getByText("Shown only once, when it was added"), uses];
+      expect((await below.boundingBox())!.x).toBe((await token.boundingBox())!.x);
+    }
+  });
+
   test("the time zone is chosen from a list, and one the browser does not list stays", async ({ page, request }) => {
     const account = await signIn(page, request);
     // The database of the server knows more names than a browser lists.
@@ -439,10 +500,11 @@ test.describe("collection", () => {
     answer = Promise.withResolvers<void>();
     const turnedOn = page.waitForRequest(call => call.method() === "PUT" && call.url().endsWith("/api/v1/groups"));
     await button.click();
-    await turnedOn;
+    const response = (await turnedOn).response();
     await picker.click();
     await page.getByRole("option", { name: "Server time zone" }).click();
     answer.resolve();
+    expect((await (await response)!.json()).garage).toMatchObject({ enabled: true, timeZone: "UTC" });
     await expect(button).toBeEnabled();
     await expect(picker).toHaveText("Server time zone");
     expect((await save()).timeZone).toBe("");
