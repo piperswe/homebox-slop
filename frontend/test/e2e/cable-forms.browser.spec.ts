@@ -248,6 +248,8 @@ test("a connector can be found by another common name and with the keyboard", as
 });
 
 test("cable tests keep custom text, a stored false and unlisted marker states", async ({ page }) => {
+  // Some thirty lists are opened here, and WebKit without a graphics card draws the page anew for each.
+  test.slow();
   await owner(page);
   const { cable, c, magnetic } = await detailedCable(page);
   const detail = await (await page.request.get(`/api/v1/entities/${cable}/cable-profile`)).json();
@@ -280,6 +282,8 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
 
   await page.goto(`/item/${cable}?tab=testing`);
   const evidence = page.getByRole("table", { name: "Capabilities and evidence" });
+  // The app starts here, which takes long with little CPU.
+  await evidence.waitFor({ timeout: 30_000 });
   await expect(evidence.getByRole("row", { name: "Marker read" })).toContainText(/partial\s*Claimed\s*Manufacturer/);
   await page.getByRole("button", { name: "Record cable test" }).click();
   await choose(field(page, "Test preset"), "Custom");
@@ -319,6 +323,7 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
     ])
   );
   await page.reload();
+  await evidence.waitFor({ timeout: 30_000 });
   // "reverse" is also the name of a path direction, but here it is somebody's own text.
   await expect(evidence.getByRole("row", { name: "Polarity" })).toContainText(/reverse\s*Tested\s*Load/);
 
