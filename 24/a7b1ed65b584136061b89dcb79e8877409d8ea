@@ -1,0 +1,67 @@
+backend/internal/enrich/rules_warranty.go
+  s_df526b61d32707::t_2d4778b81dceb7 1-103,105-119,121-147,150-153,155-185
+  s_df526b61d32707::t_8721318fed94d8 104,120,148-149,154
+backend/internal/enrich/stages/instructions/warranty.md
+  s_df526b61d32707::t_2d4778b81dceb7 1
+backend/internal/enrich/stages/schema.go
+  s_9b33302b178f4a::t_6d9589949cd21e 17
+backend/internal/enrich/stages/warranty.go
+  s_df526b61d32707::t_2d4778b81dceb7 1-18,21,25-28,30
+  s_df526b61d32707::t_83f704e6aaa351 19-20,22-24,29
+backend/internal/enrich/stages/warranty_test.go
+  s_df526b61d32707::t_2d4778b81dceb7 1-15
+backend/internal/data/repo/repo_enrich_write.go
+  s_df526b61d32707::t_eb1f5dfe04377b 263-264
+backend/internal/enrich/models.go
+  s_df526b61d32707::t_c85b2ba8667d24 90
+backend/internal/enrich/rules_warranty_test.go
+  s_df526b61d32707::t_ccd17afd5f41eb 1-141
+backend/internal/enrich/runner.go
+  s_df526b61d32707::t_9f502d9053957a 299-312,393-403
+backend/internal/enrich/runner_test.go
+  s_df526b61d32707::t_566e0a2f2439ef 130
+backend/internal/enrich/runner_wire_test.go
+  s_df526b61d32707::t_10402ad09f328a 94
+backend/internal/enrich/service_test.go
+  s_df526b61d32707::t_a113943cff16b5 73
+backend/internal/enrich/stages/files.go
+  s_df526b61d32707::t_bab48a9d525fd5 35,76,82-85
+backend/internal/enrich/tools.go
+  s_df526b61d32707::t_54c0346e4d5eae 133
+backend/internal/enrich/types.go
+  s_df526b61d32707::t_863ee1335e8b38 78,136
+backend/internal/enrich/writer.go
+  s_df526b61d32707::t_169cef3a4072aa 278-280
+backend/internal/enrich/writer_fields.go
+  s_df526b61d32707::t_13b6a4667a65e7 88-93,267-273,275,313,321-322
+backend/internal/enrich/writer_publish.go
+  s_df526b61d32707::t_aba43cbb08e035 218,246-253,389-418
+backend/internal/enrich/writer_questions.go
+  s_df526b61d32707::t_457420f81d22bd 193-194,250-252
+backend/internal/enrich/writer_undo.go
+  s_df526b61d32707::t_b0ff561152754b 102,127-128,147-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24a7b1ed65b584136061b89dcb79e8877409d8ea",
+  "prompts": {},
+  "sessions": {
+    "s_9b33302b178f4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c854-6d5c-7021-b7eb-82b38c4c0741",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_df526b61d32707": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c879-a9ad-7772-8511-9fe7be499656",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
