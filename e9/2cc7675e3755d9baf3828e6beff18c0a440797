@@ -1,0 +1,56 @@
+frontend/locales/en.json
+  s_4d2a3afb37fc30::t_aea6db14c06bd1 2-28
+frontend/test/e2e/inbox.browser.spec.ts
+  s_4d2a3afb37fc30::t_0e5802e0739fb4 6,9-11,13-15,17,20,23,25,27,30,34-35,37,40,42-75,77-84,102,104,113
+  s_4d2a3afb37fc30::t_aea6db14c06bd1 1-5,7-8,12,16,18-19,21-22,24,26,28-29,31-33,36,38-39,41,76,85,114,126
+  s_4d2a3afb37fc30::t_12fe6b92848c2f 86-101,103,105-112,115-125
+frontend/composables/use-inbox-count.ts
+  s_4d2a3afb37fc30::t_aea6db14c06bd1 1-9,11-14,32,44-45
+  s_4d2a3afb37fc30::t_0e5802e0739fb4 10,15-19,21-26,28-31,33-43
+  s_4d2a3afb37fc30::t_a25bc2427e11a1 20,27
+frontend/lib/navigation.ts
+  s_4d2a3afb37fc30::t_aea6db14c06bd1 7,46
+frontend/pages/inbox.vue
+  s_4d2a3afb37fc30::t_0e5802e0739fb4 11-17,19-73,75-91,93-101
+  s_4d2a3afb37fc30::t_9ef23f4beef09f 8-10
+  s_4d2a3afb37fc30::t_a4ed33ff76e6bb 18
+  s_4d2a3afb37fc30::t_a704602d8aab38 74
+  s_4d2a3afb37fc30::t_acf42cbdf08ee0 92
+  s_4d2a3afb37fc30::t_e8b8e1ad3e2fc7 102
+  s_4d2a3afb37fc30::t_31428bbd1a7f0c 1-7
+frontend/layouts/default.vue
+  s_4d2a3afb37fc30::t_aea6db14c06bd1 110-112,275,314,487,490
+frontend/lib/inbox.test.ts
+  s_4d2a3afb37fc30::t_0e5802e0739fb4 1-2,4-88,90-94,96-106,108-113,115-140,142-165
+  s_4d2a3afb37fc30::t_0b2e925ee379e3 3
+  s_4d2a3afb37fc30::t_3e0e643fbe9778 89
+  s_4d2a3afb37fc30::t_aaeb441cf2582d 95
+  s_4d2a3afb37fc30::t_35041c81f1f410 107
+  s_4d2a3afb37fc30::t_4ef62c93cb6415 114
+  s_4d2a3afb37fc30::t_3d3b532adac776 141
+frontend/test/e2e/inbox.enrich.browser.spec.ts
+  s_4d2a3afb37fc30::t_0e5802e0739fb4 4-5,10-19
+  s_4d2a3afb37fc30::t_051392ccacf5ca 1-3,6,8-9,20,86
+  s_4d2a3afb37fc30::t_62e34fd42ee5c4 22-85
+  s_4d2a3afb37fc30::t_a25bc2427e11a1 7,21
+frontend/composables/use-inbox.ts
+  s_4d2a3afb37fc30::t_0e5802e0739fb4 7-41,43-71,74-112
+  s_4d2a3afb37fc30::t_a25bc2427e11a1 42,72-73
+  s_4d2a3afb37fc30::t_dcf68ed205311e 1-6,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e92cc7675e3755d9baf3828e6beff18c0a440797",
+  "prompts": {},
+  "sessions": {
+    "s_4d2a3afb37fc30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c513-469b-7ca3-a2f8-3c5a581f4fdc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
