@@ -423,7 +423,7 @@ func TestWriterFiles_CollectionCapBecomesLabeledLink(t *testing.T) {
 }
 
 func TestWriterFiles_CollectionCapCountsEveryItem(t *testing.T) {
-	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0) })
+	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0); repo.SetEnrichInstanceCeiling(0) })
 	withDriver(t, false, func(f *writerFixture, r Result) {
 		repo.SetEnrichCollectionCeiling(1 << 20)
 		o := f.result(r).Files[0]
@@ -431,9 +431,15 @@ func TestWriterFiles_CollectionCapCountsEveryItem(t *testing.T) {
 		left, err := f.Repos.Enrich.ArchivedLeft(f.Context, f.GroupID)
 		require.NoError(f.T, err)
 		require.Equal(f.T, int64(1<<20)-o.Size, left)
+		// Another collection has its own allowance, but never more than the
+		// instance has left.
 		other, err := f.Repos.Enrich.ArchivedLeft(f.Context, uuid.New())
 		require.NoError(f.T, err)
 		require.Equal(f.T, int64(1<<20), other)
+		repo.SetEnrichInstanceCeiling(o.Size + 5)
+		other, err = f.Repos.Enrich.ArchivedLeft(f.Context, uuid.New())
+		require.NoError(f.T, err)
+		require.Equal(f.T, int64(5), other)
 	})
 }
 
