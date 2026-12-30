@@ -16,6 +16,10 @@ You can use tag suggestions and Garage capture with the default database search 
 
 One connection serves every kind of model its provider offers. A single OpenRouter connection, with one key, can run text embeddings, image embeddings, reranking, Decisions and chat models. Each model profile still has its own test, its own approval and its own daily limit.
 
+Homebox uses the built-in Bifrost library to translate collection requests for Chat Completions, Responses, Decisions, and OpenAI-compatible text embeddings and reranking. You don't need a separate Bifrost server. Homebox sends each request directly to the approved connection and manages retries and spending limits. Translation does not enable automatic fallback to another provider.
+
+Homebox keeps dedicated adapters for Workers AI's native text embedding and reranking formats, multimodal embeddings (including Gemini via OpenRouter), image encoders and region detectors. Model discovery uses the provider's listing endpoint directly.
+
 Homebox stores API keys **in plain text in its database**. Anyone who can read the SQLite file, PostgreSQL tables or database backups can read the keys. Restrict database access and encrypt backups. Homebox never displays saved keys or includes them in collection transfer archives. Use **Replace key** to rotate a key, then test and apply the draft. **Disable now** asks for confirmation, then stops every feature using the connection and deletes its keys, including the ones kept for rollback.
 
 Each Homebox process allows up to eight simultaneous requests across all collection connections. Background work can use up to seven slots. All collections share a rate limit of 16 attempts per second with a burst of 32, including retries. If Homebox reports that a connection is at capacity, wait a moment and try again.
