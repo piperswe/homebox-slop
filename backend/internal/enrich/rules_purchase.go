@@ -202,6 +202,17 @@ func (w *Writer) resolvePurchase(s *stageWrite, run repo.EnrichRun, rows []repo.
 	}
 	o := p.Candidates[0]
 	auto := len(rows) == 1 && current == nil && automaticPurchase(s, rows[0], o, selected, res)
+	prompt := "Which receipt line belongs to this item?"
+	if auto && item.EstimatedMarketValue == nil {
+		rel, err := s.tx.ValueContext(&item, s.rc.DryRun)
+		if err != nil {
+			return err
+		}
+		if item.EstimatedMarketValue == nil && rel.Parent != nil && rel.Parent.Scope == includesChildren {
+			auto = false
+			prompt += " " + parentWarning
+		}
+	}
 	if auto {
 		if err = applyPurchase(s.tx, item, rows[0], o, &s.decision, false); err != nil {
 			return err
@@ -213,7 +224,7 @@ func (w *Writer) resolvePurchase(s *stageWrite, run repo.EnrichRun, rows []repo.
 		choices = append(choices, Choice{"none", "None of these"})
 		s.decision.Asked = append(s.decision.Asked, classified(Change{Field: repo.HistoryFieldPurchasePrice, Source: evidence[0]}, string(spec.QuestionReceiptChoice)))
 		if !s.rc.DryRun {
-			_, err = s.tx.AskQuestion(repo.EnrichQuestion{Stage: string(StagePurchase), AttemptID: s.rc.AttemptID, Kind: spec.QuestionReceiptChoice, Subject: "match", Prompt: "Which receipt line belongs to this item?", Choices: writerJSON(choices), Current: purchaseSnapshot(item), Proposed: writerJSON(p), Change: writerJSON(p), Evidence: writerJSON(evidence)})
+			_, err = s.tx.AskQuestion(repo.EnrichQuestion{Stage: string(StagePurchase), AttemptID: s.rc.AttemptID, Kind: spec.QuestionReceiptChoice, Subject: "match", Prompt: prompt, Choices: writerJSON(choices), Current: purchaseSnapshot(item), Proposed: writerJSON(p), Change: writerJSON(p), Evidence: writerJSON(evidence)})
 			if err != nil {
 				return err
 			}

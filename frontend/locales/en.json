@@ -7038,7 +7038,9 @@
       "purchaseDate": "Purchase date",
       "purchaseSeller": "Seller",
       "purchasePrice": "Purchase price",
-      "condition": "Condition"
+      "condition": "Condition",
+      "quantity": "Number of units in this item",
+      "relatedItems": "Parent and child item names"
     },
     "compatible": "OpenAI or compatible server",
     "auth_secret": "API key",

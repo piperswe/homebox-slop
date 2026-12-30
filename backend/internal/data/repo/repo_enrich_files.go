@@ -97,12 +97,12 @@ type EnrichAttachment struct {
 
 // ApplyFiles acquires the storage lock before fencing the worker's run.
 func (r *EnrichRepository) ApplyFiles(ctx context.Context, gid, id, token uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, token, false, true, fn)
+	return r.apply(ctx, gid, id, token, false, true, false, fn)
 }
 
 // ApplyUserFiles serializes a member's undo with uploads and item deletion.
 func (r *EnrichRepository) ApplyUserFiles(ctx context.Context, gid, id uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, uuid.Nil, true, true, fn)
+	return r.apply(ctx, gid, id, uuid.Nil, true, true, false, fn)
 }
 
 func (w *EnrichWrite) lockFiles() error {

@@ -255,9 +255,13 @@ func (a *agent) prepare(def Definition, in Inputs) error {
 // the provider can still match the tool error to the request.
 func (a *agent) replay(turn ai.Turn) ai.Message {
 	m := ai.Message{Role: "assistant", Text: turn.Text, Calls: turn.Calls, Opaque: turn.Opaque}
+	if a.tr.Stage == StageValue {
+		m.Opaque = nil
+		m.Text = scrubValue(a.rc.Guard, m.Text).(string)
+	}
 	for i, call := range turn.Calls {
 		tool, ok := a.tools[call.Name]
-		if !ok || tool.Web && (guardedJSON(a.rc.Guard, call.Arguments) || tool.validate(call.Arguments) != nil) {
+		if !ok || (tool.Web || a.tr.Stage == StageValue) && (guardedJSON(a.rc.Guard, call.Arguments) || tool.validate(call.Arguments) != nil) {
 			m.Calls = slices.Clone(m.Calls)
 			m.Calls[i].Arguments = []byte("{}")
 			m.Opaque = nil

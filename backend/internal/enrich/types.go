@@ -6,6 +6,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 
 	"github.com/google/uuid"
@@ -75,6 +77,7 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
+	Value        *ValueProposal        `json:"value,omitempty"`
 	Warranty     *WarrantyProposal     `json:"warranty,omitempty"`
 	Candidates   []uuid.UUID           `json:"candidates,omitempty"`
 	Observations *Observations         `json:"-"`
@@ -98,9 +101,10 @@ type Limits struct {
 // Inputs captures the evaluated snapshot. Extra contains generated or cached
 // material that does not reopen a stage. ImageIDs parallel Images for auditing.
 type Inputs struct {
-	Text, Extra string
-	Images      [][]byte
-	ImageIDs    []uuid.UUID
+	PrivateDigest string
+	Text, Extra   string
+	Images        [][]byte
+	ImageIDs      []uuid.UUID
 	// PhotoIDs lists every photo on the item, including those not sent as
 	// Images, so adding or removing any one reopens the stage.
 	SkippedReceipt  bool
@@ -134,11 +138,13 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
-	warranty   warrantyInputs
-	purchase   bool
-	Currencies *currencies.CurrencyRegistry
-	FromCache  *ProductFindings
-	settlement *fileSettlement
+	value       ValueSnapshot
+	researchDay types.Date
+	warranty    warrantyInputs
+	purchase    bool
+	Currencies  *currencies.CurrencyRegistry
+	FromCache   *ProductFindings
+	settlement  *fileSettlement
 	// filePolicy is the download policy the attempt researched under. The
 	// writer publishes no file once the stored policy differs.
 	filePolicy string

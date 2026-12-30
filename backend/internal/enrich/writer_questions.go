@@ -27,6 +27,8 @@ func subject(c Change) string {
 func wording(kind QuestionKind) (string, []Choice) {
 	replace := []Choice{{applyChoice, "Apply"}, {"keep", "Keep current value"}}
 	switch kind {
+	case spec.QuestionValueNote:
+		return "Explain your decision.", []Choice{{applyChoice, "Apply"}, {"skip", "Skip"}}
 	case spec.QuestionOverwrite:
 		return "Replace the current value with the proposed value?", replace
 	case spec.QuestionRename:
@@ -139,12 +141,17 @@ var ErrProposalChanged = errors.New("the item or proposal changed since this que
 
 // Answer serializes an approval or decline with worker writes and undos.
 func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in repo.AnswerInput) (repo.EnrichQuestion, error) {
-	id, err := w.store.QuestionRun(ctx, gid, questionID)
+	question, err := w.store.Question(ctx, gid, questionID)
+	id := question.RunID
 	if err != nil {
 		return repo.EnrichQuestion{}, err
 	}
 	var out repo.EnrichQuestion
-	err = w.store.ApplyUserFiles(memberContext(ctx, uid), gid, id, func(tx *repo.EnrichWrite) error {
+	apply := w.store.ApplyUserFiles
+	if question.Stage == string(StageValue) {
+		apply = w.store.ApplyUserValue
+	}
+	err = apply(memberContext(ctx, uid), gid, id, func(tx *repo.EnrichWrite) error {
 		q, err := tx.Question(questionID)
 		if err != nil {
 			return err
@@ -163,11 +170,18 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 		if err != nil {
 			return err
 		}
-		if q.Kind == spec.QuestionReceiptChoice {
+		switch {
+		case q.Stage == string(StageValue):
+			if in.Choice == applyChoice {
+				if err = w.approveValue(tx, item, q, in.Note); err != nil {
+					return err
+				}
+			}
+		case q.Kind == spec.QuestionReceiptChoice:
 			if err = w.answerPurchase(tx, item, q, in.Choice); err != nil {
 				return err
 			}
-		} else if in.Choice == applyChoice || in.Choice == "create" {
+		case in.Choice == applyChoice || in.Choice == "create":
 			if err := approve(tx, item, q); err != nil {
 				return err
 			}
@@ -190,6 +204,8 @@ func answerDefinition(stage Stage) Definition {
 	}
 	// A persisted question may outlive the worker that registered its stage.
 	switch stage {
+	case StageValue:
+		return Definition{Stage: stage, Owns: []string{marketKey}}
 	case StageWarranty:
 		return Definition{Stage: stage, Owns: []string{warrantyExpires, warrantyDetails, lifetimeWarranty}}
 	case StagePurchase:

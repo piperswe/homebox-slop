@@ -78,6 +78,9 @@ func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result,
 		return ToolOutput{}, nil, err
 	}
 	if c.Name == submit {
+		if a.tr.Stage == StageValue && guardedJSON(a.rc.Guard, c.Arguments) {
+			return ToolOutput{}, nil, errPrivateResult
+		}
 		var result Result
 		if a.rc.PhaseOne {
 			result.Observations = &Observations{}
@@ -117,7 +120,7 @@ func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result,
 
 func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callIndex int) (*Result, error) {
 	out, result, err := a.invoke(ctx, c)
-	if a.tools[c.Name].Web {
+	if a.tools[c.Name].Web || a.tr.Stage == StageValue {
 		refusal, _ := out.Value.(map[string]string)
 		if err != nil || refusal["refused"] != "" {
 			m := &a.messages[replayIndex]
@@ -136,6 +139,14 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 		if stopResearch(c.Name, err) {
 			return nil, err
 		}
+		if a.tr.Stage == StageValue {
+			switch c.Name {
+			case submit:
+				reason = "Invalid result"
+			case itemTool:
+				reason = "Invalid arguments"
+			}
+		}
 		if c.Name == submit {
 			a.invalid++
 			if a.invalid > 2 {
@@ -144,6 +155,13 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 			}
 		}
 		out.Value = map[string]string{"error": reason}
+	}
+	if a.tr.Stage == StageValue {
+		var decoded any
+		if err := json.Unmarshal(writerJSON(out.Value), &decoded); err != nil {
+			return nil, err
+		}
+		out.Value = scrubValue(a.rc.Guard, decoded)
 	}
 	raw, err := boundedResult(out.Value)
 	if err != nil {
@@ -181,4 +199,27 @@ func boundedResult(value any) (json.RawMessage, error) {
 // A listing fan-out must not turn an interruption into an empty answer.
 func stopResearch(tool string, err error) bool {
 	return fatalTool(err) || tool == listingsTool && (errors.Is(err, sources.ErrBusy) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded))
+}
+
+// scrubValue walks decoded JSON, including keys supplied by an outside service.
+func scrubValue(g Guard, v any) any {
+	switch x := v.(type) {
+	case string:
+		if g.Check(x) != nil {
+			return "[withheld]"
+		}
+	case []any:
+		for i, e := range x {
+			x[i] = scrubValue(g, e)
+		}
+	case map[string]any:
+		for k, e := range x {
+			if g.Check(k) != nil {
+				delete(x, k)
+			} else {
+				x[k] = scrubValue(g, e)
+			}
+		}
+	}
+	return v
 }

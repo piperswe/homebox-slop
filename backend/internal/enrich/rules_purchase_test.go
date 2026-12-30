@@ -161,3 +161,31 @@ func TestPurchaseRule_LineClaimedOnce(t *testing.T) {
 		require.Empty(f.T, f.item().PurchaseFrom)
 	})
 }
+
+func TestPurchaseRule_ParentAlreadyIncludesPart(t *testing.T) {
+	for label, dry := range map[string]bool{"apply": false, "preview": true} {
+		t.Run(label, func(t *testing.T) {
+			writerTest(t, StagePurchase, dry, func(f *writerFixture) {
+				id := seedReceipt(f, "invoice")
+				item := f.item()
+				parent, err := f.Repos.Entities.Create(repo.WithoutHistory(f.Context), f.GroupID, repo.EntityCreate{Name: "Camera kit", EntityTypeID: item.EntityType.ID, ParentID: item.Parent.ID})
+				require.NoError(f.T, err)
+				f.edit(func(d *repo.EntityUpdate) { d.ParentID = parent.ID })
+				ctx := repo.WithHistoryBasis(repo.WithActor(f.Context, repo.Actor{Kind: repo.ActorEnrichment, RunID: f.RunID, UserID: f.uid}), "inferred", `{"scope":"includes_children"}`)
+				update, err := parent.AsUpdate()
+				require.NoError(f.T, err)
+				update.EstimatedMarketValue = new(100.0)
+				_, err = f.Repos.Entities.UpdateByGroup(ctx, f.GroupID, update)
+				require.NoError(f.T, err)
+				f.snapshot()
+				decision := f.result(selection(id))
+				require.Len(f.T, decision.Asked, 1)
+				require.Empty(f.T, decision.Applied)
+				require.False(f.T, f.item().PurchasePriceKnown)
+				if !dry {
+					require.Contains(f.T, f.questions()[0].Prompt, parentWarning)
+				}
+			})
+		})
+	}
+}

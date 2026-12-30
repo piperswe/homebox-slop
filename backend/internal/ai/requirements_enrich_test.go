@@ -36,7 +36,7 @@ var enrichRows = map[string][]string{
 	FeatureEnrichDrivers:   {"name", maker, modelClass},
 	FeatureEnrichPurchase:  {"name", maker, modelClass, "receipts", classPurchaseDate, classPurchaseSeller, "purchasePrice"},
 	FeatureEnrichWarranty:  {"name", maker, modelClass},
-	FeatureEnrichValue:     {"name", maker, modelClass, "condition"},
+	FeatureEnrichValue:     {"name", maker, modelClass, "condition", "quantity", "relatedItems"},
 	FeatureEnrichCable:     {"name", maker, modelClass, "customFields"},
 	FeatureEnrichGarage:    {"name", maker, modelClass},
 }

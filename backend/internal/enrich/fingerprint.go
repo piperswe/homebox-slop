@@ -33,7 +33,8 @@ func Fingerprint(stage Stage, in Inputs, id *Identity, conventions string) strin
 		Identity    *Identity
 		Conventions string
 		Receipts    int64
-	}{stage, in.Text, in.Images, in.ImageIDs, in.PhotoIDs, values, id, conventions, receipts})
+		Private     string `json:",omitempty"`
+	}{stage, in.Text, in.Images, in.ImageIDs, in.PhotoIDs, values, id, conventions, receipts, in.PrivateDigest})
 	if err != nil {
 		return ""
 	}
