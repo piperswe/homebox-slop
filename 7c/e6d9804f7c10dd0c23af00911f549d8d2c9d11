@@ -1,0 +1,25 @@
+frontend/pages/collection/index/tools.vue
+  s_a0cda5135fb091::t_e3437eecffb5b1 45-46,48
+  s_a0cda5135fb091::t_fc536ea6e9ccd3 47
+frontend/pages/collection/index/members.vue
+  s_a0cda5135fb091::t_fc536ea6e9ccd3 70
+frontend/pages/collection/index/invites.vue
+  s_a0cda5135fb091::t_fc536ea6e9ccd3 235
+  s_a0cda5135fb091::t_423cd30d7e2c71 249-256,258-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ce6d9804f7c10dd0c23af00911f549d8d2c9d11",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
