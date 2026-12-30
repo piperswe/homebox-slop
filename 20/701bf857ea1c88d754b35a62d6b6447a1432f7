@@ -1,0 +1,33 @@
+backend/internal/core/garage/service_plans.go
+  s_619a3a2ca0aa5d::t_18a02220c68166 134-139,160,165-183,189
+backend/internal/core/garage/service_intervals_test.go
+  s_619a3a2ca0aa5d::t_fd955f429dfebe 515-538
+frontend/lib/garage-service-status.ts
+  s_619a3a2ca0aa5d::t_18a02220c68166 51-53,56-61
+frontend/lib/garage-service-status.test.ts
+  s_1672d6d2f39feb::t_468d54ba01b2f4 24,39-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20701bf857ea1c88d754b35a62d6b6447a1432f7",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_619a3a2ca0aa5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8361908-d299-4ff4-8ff9-d9cdae41bdab",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
