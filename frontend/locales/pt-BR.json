@@ -655,8 +655,7 @@
             "failed_to_delete": "Falha ao deletar entrada",
             "failed_to_update": "Falha ao atualizar entrada"
         },
-        "total_cost": "Custo Total",
-        "total_entries": "Total de Entradas"
+        "total_cost": "Custo Total"
     },
     "menu": {
         "collection": "Coleção",
@@ -717,12 +716,6 @@
         "url": "URL",
         "user_profile": "Perfil do usuário",
         "user_profile_sub": "Convide usuários e gerencie sua conta."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Ignorar os primeiros rótulos",
-            "title": "Gerador de Etiquetas"
-        }
     },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",

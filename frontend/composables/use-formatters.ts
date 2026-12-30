@@ -1,4 +1,4 @@
-import { formatDistance } from "date-fns";
+import { differenceInCalendarDays, formatDistance, startOfDay, type Locale } from "date-fns";
 import { reactive } from "vue";
 /* eslint import/namespace: ['error', { allowComputed: true }] */
 import * as Locales from "date-fns/locale";
@@ -93,6 +93,14 @@ function getLocaleForDate() {
 /** The API's types say Date for some fields that hold text. */
 type DateInput = string | Date | null | undefined;
 
+/** How far away a day without a time is. It is counted in calendar days: tomorrow is "tomorrow" all day long. */
+function calendarDistance(day: Date, locale: Locale): string {
+  const today = startOfDay(new Date());
+  const days = differenceInCalendarDays(day, today);
+  if (Math.abs(days) > 1) return formatDistance(day, today, { locale, addSuffix: true });
+  return new Intl.RelativeTimeFormat(locale.code, { numeric: "auto" }).format(days, "day");
+}
+
 /**
  * The only way the app writes a date. A calendar date from the API (2024-12-01,
  * or 2024-12 and 2024 when no more is known) is written as it is. Anything else is
@@ -118,8 +126,12 @@ export function fmtDate(
   }
 
   const at = partial ? { day: partial.day, hour: 0, minute: 0 } : calendarTime(dt, timeZone);
-  if (fmt === "relative") {
-    return `${formatDistance(dt, new Date(), { locale, addSuffix: true })} (${formatDateValue(at, options)})`;
+  // How far away a month or a year is depends on a day that nobody knows.
+  if (fmt === "relative" && (!partial || partial.precision === "day")) {
+    const distance = partial
+      ? calendarDistance(partial.day, locale)
+      : formatDistance(dt, new Date(), { locale, addSuffix: true });
+    return `${distance} (${formatDateValue(at, options)})`;
   }
   if (type === "time") return formatClock(at, locale);
   return formatDateValue(at, { ...options, precision: partial?.precision, withTime: type === "datetime" && !partial });

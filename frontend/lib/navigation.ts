@@ -80,12 +80,7 @@ export const navigationGroups: SectionGroup[] = [
     label: "menu.groups.tools",
     sections: [
       { id: "box-finder", label: "menu.box_finder", to: "/box-finder" },
-      {
-        id: "label-templates",
-        label: "menu.label_templates",
-        to: "/label-templates",
-        covers: ["/reports/label-generator"],
-      },
+      { id: "label-templates", label: "menu.label_templates", to: "/label-templates" },
     ],
   },
 ];

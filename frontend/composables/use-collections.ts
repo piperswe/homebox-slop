@@ -23,12 +23,17 @@ type SwitchGuard = () => boolean | Promise<boolean>;
 const switchGuards = new Set<SwitchGuard>();
 
 /**
- * Lets a page with unsaved work have a say before the collection changes.
- * Returning false keeps the current collection.
+ * Lets work that is not a page have a say before the collection changes.
+ * Returning false keeps the current collection. Call the result when the work is done.
  */
-export function onBeforeCollectionSwitch(guard: SwitchGuard) {
+export function guardCollectionSwitch(guard: SwitchGuard) {
   switchGuards.add(guard);
-  onScopeDispose(() => switchGuards.delete(guard));
+  return () => void switchGuards.delete(guard);
+}
+
+/** The same for a page with unsaved work, for as long as it is open. */
+export function onBeforeCollectionSwitch(guard: SwitchGuard) {
+  onScopeDispose(guardCollectionSwitch(guard));
 }
 
 /** Asks every open page whether the collection may change. */

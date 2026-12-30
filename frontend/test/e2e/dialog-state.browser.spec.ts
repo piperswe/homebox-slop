@@ -629,7 +629,7 @@ test("maintenance uses completed calendar months and preserves rows during a fai
   });
   await page.goto(`/item/${id}/maintenance`);
   await expect(page.getByTestId("maintenance-urgency-completed")).toContainText("3");
-  await expect(page.getByText(/create your first entry/i)).toHaveCount(0);
+  await expect(page.getByText("Add your first entry")).toHaveCount(0);
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("First January service")).toBeVisible();
   await expect(page.getByText("Monthly average", { exact: true }).locator("../..")).toContainText("90");

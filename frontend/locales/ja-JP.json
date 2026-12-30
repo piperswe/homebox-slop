@@ -494,7 +494,6 @@
           "label": "ラベル",
           "layers": "レイヤー"
         },
-        "text_toolbar_hint": "テキストエレメントを選択すると書式を編集できます",
         "title": "ラベルテンプレートを編集",
         "toast": {
           "test_print_failed": "テスト印刷できませんでした",
@@ -1085,8 +1084,7 @@
       "failed_to_delete": "メンテナンスを削除できませんでした",
       "failed_to_update": "メンテナンスを更新できませんでした"
     },
-    "total_cost": "合計金額",
-    "total_entries": "メンテナンス数"
+    "total_cost": "合計金額"
   },
   "menu": {
     "collection": "コレクション",
@@ -1104,13 +1102,10 @@
   "pages": {
     "label_templates": {
       "batch": {
-        "action_download_pdf_many": "PDFをダウンロード（{count}シート）",
-        "action_download_pdf_one": "PDFをダウンロード（1シート）",
         "action_download_png": "PNGをダウンロード",
         "action_print_browser": "{count}枚のラベルを印刷",
         "clear_selection": "選択をクリア",
         "create_template": "先にラベルテンプレートを作成",
-        "description": "ラベルテンプレートと複数のアイテムを選んで、ラベルを一括印刷します。",
         "deselect_all": "すべてを選択解除",
         "direct_print_failed": "ラベルを印刷できませんでした",
         "direct_print_success": "{count}枚のラベルをプリンターに送信しました",
@@ -1140,19 +1135,14 @@
         "select_all": "すべてを選択",
         "select_items": "2. アイテムを選択",
         "select_items_description": "ラベルに印刷するアイテムを検索して選んでください。",
-        "select_template": "1. ラベルテンプレートを選択",
         "select_template_description": "印刷に使うラベルテンプレートを選んでください。",
         "selected_count": "{count}件を選択中",
         "send_to_printer": "{count}枚をプリンターに送信",
-        "sheet_count_many": "{count}シート",
-        "sheet_count_one": "1シート",
         "sheet_preview": "最初のシート · 1シートあたり{per}枚 · {sheets}シート",
         "sheets_need_pdf": "シートはPDFが必要です",
         "show_cut_guides": "カットガイドを表示（カット済みのシートでは無効にしてください）",
         "single_image": "単一の画像",
-        "skip_first": "先頭の空きラベル数",
-        "summary": "{count}件の選択から{labels}枚のラベル · {template}",
-        "title": "ラベルの一括印刷"
+        "summary": "{count}件の選択から{labels}枚のラベル · {template}"
       },
       "empty_hint": "ラベルテンプレートは、ラベル上にテキスト、データフィールド、バーコードを配置したデザインです。アイテムやロケーションをこのテンプレートで印刷できます。",
       "import_json": "JSONをインポート",
@@ -1302,9 +1292,7 @@
       "print_tip": "印刷するときは、拡大率100%、余白なしに設定し、先にテスト印刷をしてください。",
       "range_hint": "先頭のラベル位置を指定した数だけ空けます。使いかけのシートを再利用するときに使います。",
       "range_title": "Asset ID",
-      "sheet_capacity": "このテンプレートのシートには{count}枚のラベルが入ります。",
-      "skip_first_labels": "先頭の空きラベル数",
-      "title": "ラベルジェネレーター"
+      "sheet_capacity": "このテンプレートのシートには{count}枚のラベルが入ります。"
     }
   },
   "scanner": {

@@ -725,8 +725,7 @@
             "failed_to_delete": "Impossibile eliminare la voce",
             "failed_to_update": "Impossibile aggiornare la voce"
         },
-        "total_cost": "Costo totale",
-        "total_entries": "Voci totali"
+        "total_cost": "Costo totale"
     },
     "menu": {
         "collection": "Collezione",
@@ -812,12 +811,6 @@
         "url": "URL",
         "user_profile": "Profilo Utente",
         "user_profile_sub": "Invita utenti e gestisci il tuo account."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Salta le Prime Etichette",
-            "title": "Generatore di etichette"
-        }
     },
     "scanner": {
         "barcode_detected_message": "Codice a barre del prodotto rilevato",

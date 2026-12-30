@@ -17,30 +17,27 @@
         />
         <FormTextField v-model="entry.name" autofocus :label="$t('maintenance.modal.entry_name')" />
         <DatePicker
-          v-model="entry.completedDate"
-          :label="$t('maintenance.modal.completed_date')"
+          v-model="entry.scheduledDate"
+          :label="$t('maintenance.modal.scheduled_date')"
           :describedby="dateNeeded ? dateMessageId : undefined"
         />
         <DatePicker
-          v-model="entry.scheduledDate"
-          :label="$t('maintenance.modal.scheduled_date')"
+          v-model="entry.completedDate"
+          :label="$t('maintenance.modal.completed_date')"
           :describedby="dateNeeded ? dateMessageId : undefined"
         />
         <p v-if="dateNeeded" :id="dateMessageId" role="alert" class="text-sm text-destructive">
           {{ $t("maintenance.modal.date_needed") }}
         </p>
         <FormTextArea v-model="entry.description" :label="$t('maintenance.modal.notes')" />
-        <FormTextField
-          v-model="entry.estimatedCost"
-          :label="$t('maintenance.modal.estimated_cost')"
-          @update:model-value="estimateTouched = true"
-        />
-        <FormTextField
-          v-model="entry.actualCost"
-          :label="$t('maintenance.modal.actual_cost')"
-          @update:model-value="actualTouched = true"
-        />
-        <FormTextField v-if="showLegacyCost" v-model="entry.cost" :label="$t('maintenance.modal.cost')" />
+        <FormTextField v-model="entry.estimatedCost" :label="$t('maintenance.modal.estimated_cost')" />
+        <FormTextField v-model="entry.actualCost" :label="$t('maintenance.modal.actual_cost')" />
+        <template v-if="showLegacyCost">
+          <FormTextField v-model="entry.cost" :label="$t('maintenance.modal.cost')" :aria-describedby="costHintId" />
+          <p :id="costHintId" class="text-sm text-muted-foreground">
+            {{ $t(`maintenance.modal.cost_hints.${costHint}`) }}
+          </p>
+        </template>
 
         <p v-if="validationError" role="alert" class="text-sm text-destructive">{{ validationError }}</p>
         <p v-if="unknownCount" role="alert" class="text-sm text-destructive">
@@ -84,9 +81,22 @@
   /** Either date is enough, so one message belongs to both. */
   const dateNeeded = computed(() => dateAsked.value && !entry.completedDate && !entry.scheduledDate);
   const hasRetriedTargets = ref(false);
-  const estimateTouched = ref(false);
-  const actualTouched = ref(false);
+  /**
+   * What is stored now. An amount is sent only when it is another one: to the server even an empty actual cost is an
+   * answer, which takes the place of an older amount for good.
+   */
+  const stored = reactive({ cost: "", estimatedCost: "", actualCost: "" });
   const showLegacyCost = ref(false);
+  /** The old amount is known to be money that was spent, not maybe an estimate. */
+  const costKnown = ref(false);
+  const costHintId = useId();
+  const costHint = computed(() => {
+    if (entry.actualCost.trim()) return "replaced";
+    // Taking an actual cost away does not bring the older amount back.
+    if (stored.actualCost) return "uncounted";
+    if (!sameCost(entry.cost, stored.cost)) return entry.completedDate ? "judged" : "uncounted";
+    return costKnown.value ? "counted" : "uncounted";
+  });
   /** The collection to choose an item from; null where the caller has chosen. */
   const itemCollection = ref<string | null>(null);
   let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
@@ -139,6 +149,9 @@
     return value.replace(/^\+/, "");
   }
 
+  const sameCost = (a: string, b: string) =>
+    a.trim() === b.trim() || (!!a.trim() && !!b.trim() && Number(a) === Number(b));
+
   async function dispatchFormSubmit() {
     const scope = invocation;
     if (!scope || !scopeCurrent() || busy.value || readOnly.value || !canSubmit.value) return;
@@ -175,8 +188,8 @@
       scheduledDate,
       description,
       cost,
-      ...(estimateTouched.value ? { estimatedCost } : {}),
-      ...(actualTouched.value ? { actualCost } : {}),
+      ...(sameCost(entry.estimatedCost, stored.estimatedCost) ? {} : { estimatedCost }),
+      ...(sameCost(entry.actualCost, stored.actualCost) ? {} : { actualCost }),
     };
     const ids = id ? [id] : (entry.itemIds ?? []);
     busy.value = true;
@@ -223,8 +236,7 @@
       validationError.value = "";
       dateAsked.value = false;
       hasRetriedTargets.value = false;
-      estimateTouched.value = false;
-      actualTouched.value = false;
+      Object.assign(stored, { cost: "", estimatedCost: "", actualCost: "" });
       showLegacyCost.value = false;
       itemCollection.value = params.type === "create" && params.itemId === undefined ? tenant.value : null;
       entry.estimatedCost = "";
@@ -257,8 +269,14 @@
           entry.description = params.maintenanceEntry.description;
           entry.cost = params.maintenanceEntry.cost;
           showLegacyCost.value = Number(entry.cost) !== 0;
+          costKnown.value = params.maintenanceEntry.legacyCostEligible;
           entry.estimatedCost = params.maintenanceEntry.estimatedCost?.toString() ?? "";
           entry.actualCost = params.maintenanceEntry.actualCost?.toString() ?? "";
+          Object.assign(stored, {
+            cost: entry.cost,
+            estimatedCost: entry.estimatedCost,
+            actualCost: entry.actualCost,
+          });
           entry.itemIds = null;
           break;
         case "duplicate":
@@ -269,7 +287,6 @@
           entry.description = params.maintenanceEntry.description;
           entry.cost = "";
           entry.estimatedCost = params.maintenanceEntry.estimatedCost?.toString() ?? "";
-          estimateTouched.value = entry.estimatedCost !== "";
           entry.itemIds = [params.itemId];
           break;
       }

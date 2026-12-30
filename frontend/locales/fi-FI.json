@@ -591,8 +591,7 @@
             "failed_to_delete": "Merkinnän poisto epäonnistui",
             "failed_to_update": "Merkintää ei voitu päivittää"
         },
-        "total_cost": "Kustannukset yhteensä",
-        "total_entries": "Merkintöjä yhteensä"
+        "total_cost": "Kustannukset yhteensä"
     },
     "menu": {
         "collection": "Kokoelma",
@@ -653,12 +652,6 @@
         "url": "Verkko-osoite",
         "user_profile": "Profiili",
         "user_profile_sub": "Kutsu käyttäjiä ja hallitse tiliäsi."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Ohita ensimmäiset tarrat",
-            "title": "Tarrojen luonti"
-        }
     },
     "scanner": {
         "barcode_detected_message": "Tuotteen viivakoodi tunnistettu",

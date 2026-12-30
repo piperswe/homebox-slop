@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/garagecoverageterm"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
@@ -27,23 +28,32 @@ type (
 		Insured          bool       `json:"insured"`
 		LifetimeWarranty bool       `json:"lifetimeWarranty"`
 		WarrantyExpires  types.Date `json:"warrantyExpires"`
+		// LocationID is where the item is kept, also when it is inside another item.
+		LocationID  *uuid.UUID `json:"locationId,omitempty"  extensions:"x-nullable,x-omitempty"`
+		ImageID     *uuid.UUID `json:"imageId,omitempty"     extensions:"x-nullable,x-omitempty"`
+		ThumbnailID *uuid.UUID `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
 	}
 
 	CoverageReport struct {
 		Items []CoverageItem `json:"items"`
+		// Locations are all of the collection's, so that an item's path can be told.
+		Locations []ValueLocation `json:"locations"`
 	}
 )
 
 // Coverage returns every item of a collection that is neither archived nor
-// sold, in one query.
+// sold, without a query per item.
 func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (CoverageReport, error) {
-	report := CoverageReport{Items: []CoverageItem{}}
+	report := CoverageReport{Items: []CoverageItem{}, Locations: []ValueLocation{}}
 
 	entities, err := r.db.Entity.Query().
 		Where(
 			ownedItems(gid),
 		).
 		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
+		WithAttachments(func(q *ent.AttachmentQuery) {
+			q.Where(attachment.Primary(true), attachment.TypeEQ(attachment.TypePhoto)).WithThumbnail()
+		}).
 		Select(
 			entity.FieldName,
 			entity.FieldQuantity,
@@ -59,8 +69,18 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 		return report, err
 	}
 
+	places, err := loadPlacement(ctx, r.db, gid)
+	if err != nil {
+		return report, err
+	}
+	report.Locations, err = places.locations(ctx, r.db, gid)
+	if err != nil {
+		return report, err
+	}
+
 	for _, e := range entities {
 		value, _ := entityValue(e)
+		image, thumbnail := primaryPhoto(e)
 		report.Items = append(report.Items, CoverageItem{
 			ID:               e.ID,
 			Name:             e.Name,
@@ -70,6 +90,9 @@ func (r *EntityRepository) Coverage(ctx context.Context, gid uuid.UUID) (Coverag
 			Insured:          e.Insured,
 			LifetimeWarranty: e.LifetimeWarranty,
 			WarrantyExpires:  types.DateFromDBTime(e.WarrantyExpires),
+			LocationID:       places.of(e.ID),
+			ImageID:          image,
+			ThumbnailID:      thumbnail,
 		})
 	}
 	return report, nil
@@ -87,7 +110,9 @@ type GarageWarrantyOverviewRow struct {
 }
 
 type GarageWarrantyOverview struct {
-	Today      string                      `json:"today"`
+	Today string `json:"today"`
+	// TimeZone is where Today is, so that a page left open knows when the next day begins there.
+	TimeZone   string                      `json:"timeZone"`
 	Warranties []GarageWarrantyOverviewRow `json:"warranties"`
 }
 
@@ -107,7 +132,7 @@ func (r *GarageRepository) GarageWarrantyOverview(ctx context.Context, gid uuid.
 	if err != nil {
 		return GarageWarrantyOverview{}, err
 	}
-	out := GarageWarrantyOverview{Today: now.In(local).Format(time.DateOnly), Warranties: []GarageWarrantyOverviewRow{}}
+	out := GarageWarrantyOverview{Today: now.In(local).Format(time.DateOnly), TimeZone: g.GarageTimeZone, Warranties: []GarageWarrantyOverviewRow{}}
 	rows, err := tx.GarageCoverageTerm.Query().Where(garagecoverageterm.HasEntityWith(
 		entity.HasGroupWith(group.ID(gid)), entity.Archived(false)),
 	).WithEntity().Order(ent.Desc(garagecoverageterm.FieldCreatedAt), ent.Asc(garagecoverageterm.FieldID)).All(ctx)

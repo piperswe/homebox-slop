@@ -344,8 +344,7 @@
             "failed_to_delete": "Vnosa ni bilo mogoče izbrisati",
             "failed_to_update": "Vnosa ni bilo mogoče posodobiti"
         },
-        "total_cost": "Skupni znesek",
-        "total_entries": "Vseh predmetov"
+        "total_cost": "Skupni znesek"
     },
     "menu": {
         "create_location": "Lokacija",
@@ -391,11 +390,6 @@
         "url": "URL",
         "user_profile": "Profil uporabnika",
         "user_profile_sub": "Povabite uporabnike in upravljajte svoj račun."
-    },
-    "reports": {
-        "label_generator": {
-            "title": "Generator Nalepk"
-        }
     },
     "scanner": {
         "invalid_url": "Neveljaven URL naslov v črtni kodi",

@@ -3,10 +3,12 @@ package receipts
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 )
@@ -27,6 +29,9 @@ func TestNormalize(t *testing.T) {
 		require.Equal(t, exp, h.CurrencyExponent)
 		require.Equal(t, []int64{3498, 34980}[exp-2], *l[0].LineTotal)
 		require.Zero(t, l[0].AllocatedDiscount)
+		// The line's own discount keeps the order discount from being shared,
+		// which Purchase must see as needing review.
+		require.Contains(t, h.Notes, "could not be allocated")
 		p.Currency = "ZZZ"
 		h, l, err = Normalize(p, reg, false)
 		require.NoError(t, err)
@@ -61,4 +66,12 @@ func TestParseNext_EMLWithPDFAttachment(t *testing.T) {
 	worked, err := s.ParseNext(t.Context())
 	require.NoError(t, err)
 	require.False(t, worked)
+}
+
+func TestBlockedParse_BusyConnectionKeepsTheAttempt(t *testing.T) {
+	for _, err := range []error{ai.ErrCapacity, ai.ErrBudget, ai.ErrQuota, ai.ErrPolicy, ai.ErrReservation, ai.ErrAccounting, docextract.ErrBusy} {
+		require.True(t, blockedParse(fmt.Errorf("admit: %w", err)), err)
+	}
+	require.False(t, blockedParse(docextract.ErrOutput))
+	require.False(t, blockedParse(nil))
 }

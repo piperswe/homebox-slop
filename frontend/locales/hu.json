@@ -665,8 +665,7 @@
             "failed_to_delete": "Bejegyzés törlése sikertelen",
             "failed_to_update": "Bejegyzés frissítése sikertelen"
         },
-        "total_cost": "Teljes költség",
-        "total_entries": "Összes bejegyzés"
+        "total_cost": "Teljes költség"
     },
     "menu": {
         "create_location": "Hely",
@@ -722,11 +721,6 @@
         "url": "URL",
         "user_profile": "Felhasználói profil",
         "user_profile_sub": "Hívj meg felhasználókat, és kezeld a fiókodat."
-    },
-    "reports": {
-        "label_generator": {
-            "title": "Címkegenerátor"
-        }
     },
     "scanner": {
         "barcode_detected_message": "termék vonalkód észlelve",

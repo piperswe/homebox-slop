@@ -3,7 +3,6 @@
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import MdiPlus from "~icons/mdi/plus";
   import MdiPrinter from "~icons/mdi/printer";
-  import MdiTagText from "~icons/mdi/tag-text";
   import MdiPrinterPos from "~icons/mdi/printer-pos";
   import MdiUpload from "~icons/mdi/upload";
   import { toast } from "@/components/ui/sonner";
@@ -114,22 +113,16 @@
         {{ $t("pages.label_templates.subtitle", { count: templates.length, shared: sharedCount }) }}
       </template>
       <template #actions>
-        <Button variant="outline" as-child>
-          <NuxtLink to="/label-templates/queue">
+        <Button v-if="queuedLabels" variant="outline" as-child>
+          <NuxtLink :to="{ path: '/label-templates/print', query: { tab: 'queue' } }">
             <MdiPrinterPos />
             {{ $t("pages.label_templates.queue.open", { count: queuedLabels }) }}
           </NuxtLink>
         </Button>
         <Button variant="outline" as-child>
-          <NuxtLink to="/label-templates/batch">
+          <NuxtLink to="/label-templates/print">
             <MdiPrinter />
-            {{ $t("pages.label_templates.batch.title") }}
-          </NuxtLink>
-        </Button>
-        <Button variant="outline" as-child>
-          <NuxtLink to="/reports/label-generator">
-            <MdiTagText />
-            {{ $t("reports.label_generator.title") }}
+            {{ $t("pages.label_templates.print.title") }}
           </NuxtLink>
         </Button>
         <Button v-write-guard variant="outline" :disabled="importing" @click="importInput?.click()">

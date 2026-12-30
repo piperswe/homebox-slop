@@ -41,6 +41,9 @@ type warrantyInputs struct {
 type warrantyOffer struct {
 	WarrantyProposal
 	warrantyInputs
+	// Product is the digest of the item's manufacturer and model the coverage
+	// was researched for. An answer is refused once they change.
+	Product string `json:"product,omitempty"`
 }
 
 func warrantySnapshot(x repo.EntityOut) warrantyInputs {
@@ -107,7 +110,7 @@ func SettleWarranty(rc *RunContext, r Result, p *FilePlan) {
 	w := r.Warranty
 	why := "Warranty source was not retrieved"
 	if w != nil && rc.Retrieved != nil && rc.Retrieved.HasURL(w.Source.URL) && !rc.Retrieved.deniedURL(w.Source.URL) && rc.Guard.Check(w.Source.URL) == nil && rc.Guard.Check(w.Terms) == nil {
-		_, why = (warrantyOffer{*w, rc.warranty}).derive(rc.Settings.RetiredFields)
+		_, why = (warrantyOffer{WarrantyProposal: *w, warrantyInputs: rc.warranty}).derive(rc.Settings.RetiredFields)
 	}
 	if why != "" {
 		p.State, p.Reason, p.Outcomes = StateUnresolved, why, nil
@@ -142,7 +145,7 @@ func (s *stageWrite) applyWarranty(r *Result) error {
 	if err != nil {
 		return err
 	}
-	offer := warrantyOffer{*r.Warranty, s.rc.warranty}
+	offer := warrantyOffer{*r.Warranty, s.rc.warranty, identityBasis(s.item)}
 	next, why := offer.derive(settings.RetiredFields)
 	if why != "" {
 		r.State, r.Reason = StateUnresolved, why
@@ -168,7 +171,7 @@ func (s *stageWrite) applyWarranty(r *Result) error {
 
 func approveWarranty(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion, p proposal, retired []string) error {
 	var offer warrantyOffer
-	if q.Kind != spec.QuestionOverwrite || p.Field != warrantyKey || json.Unmarshal(p.Value, &offer) != nil || offer.warrantyInputs != warrantySnapshot(item) || !bytes.Equal(writerJSON(offer.Current), q.Current) || !bytes.Equal(writerJSON(offer.Source), writerJSON(p.Source)) {
+	if q.Kind != spec.QuestionOverwrite || p.Field != warrantyKey || json.Unmarshal(p.Value, &offer) != nil || offer.warrantyInputs != warrantySnapshot(item) || offer.Product != "" && offer.Product != identityBasis(item) || !bytes.Equal(writerJSON(offer.Current), q.Current) || !bytes.Equal(writerJSON(offer.Source), writerJSON(p.Source)) {
 		return ErrProposalChanged
 	}
 	next, why := offer.derive(retired)
