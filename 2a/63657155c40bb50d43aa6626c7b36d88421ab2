@@ -1,0 +1,21 @@
+backend/internal/data/repo/repo_enrich_batches.go
+  s_9743094d19410a::t_89e7cf1f05033b 1-418
+backend/internal/data/repo/repo_enrich_batches_test.go
+  s_9743094d19410a::t_0a98eeaea1a217 1-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a63657155c40bb50d43aa6626c7b36d88421ab2",
+  "prompts": {},
+  "sessions": {
+    "s_9743094d19410a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4aa-ce1d-7050-ba61-87edd832f9df",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
