@@ -1,0 +1,105 @@
+frontend/components/Maintenance/EditModal.vue
+  s_1672d6d2f39feb::t_f3946d6e123ef1 20-21,25-26,43,45,47-48,95-98,269
+  s_1dc9b59529ed49::t_fbddd0fabfbb23 44,46
+frontend/locales/es.json
+  s_1672d6d2f39feb::t_b50df93704667c 720
+frontend/components/Maintenance/EntryCard.vue
+  s_1672d6d2f39feb::t_f3946d6e123ef1 8,55,106
+frontend/components/Maintenance/ListView.vue
+  s_1672d6d2f39feb::t_f3946d6e123ef1 15,145-151,168,197-208,269-278
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_b50df93704667c 4255-4261,4274-4278
+frontend/components/Garage/ServiceHistoryList.vue
+  s_1dc9b59529ed49::t_fbddd0fabfbb23 127
+  s_1672d6d2f39feb::t_fa6129f247e0e3 16
+frontend/components/Maintenance/EntryBadges.vue
+  s_1672d6d2f39feb::t_f3946d6e123ef1 9,42-43,53
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_b50df93704667c 1091
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_1dc9b59529ed49::t_fbddd0fabfbb23 632
+frontend/lib/overview/maintenance.ts
+  s_1dc9b59529ed49::t_fbddd0fabfbb23 27-34
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_1dc9b59529ed49::t_fbddd0fabfbb23 1875
+frontend/lib/overview/maintenance.test.ts
+  s_1672d6d2f39feb::t_6222c8bd4aa220 2,48-54
+frontend/locales/ar-AA.json
+  s_1672d6d2f39feb::t_6eb4a22688d485 608
+frontend/locales/bg-BG.json
+  s_1672d6d2f39feb::t_8b52f21dc87fac 684
+frontend/locales/ca.json
+  s_1672d6d2f39feb::t_e143c44f055525 650
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_d898b56ff25f0a 1088
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_ae2869568e767c 981
+frontend/locales/el-GR.json
+  s_1672d6d2f39feb::t_2aca541ab4a59c 673
+frontend/locales/fi-FI.json
+  s_1672d6d2f39feb::t_1c69a9d1dc5edb 594
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_ab12004953b568 979
+frontend/locales/hu.json
+  s_1672d6d2f39feb::t_b2b9e7274a8309 668
+frontend/locales/id-ID.json
+  s_1672d6d2f39feb::t_9c57e0d95f7273 378
+frontend/locales/it.json
+  s_1672d6d2f39feb::t_ed502ad3a2d31d 728
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_3c21f211803d60 1088
+frontend/locales/kmr.json
+  s_1672d6d2f39feb::t_7fd03ab7dcaed2 608
+frontend/locales/ko-KR.json
+  s_1672d6d2f39feb::t_cb3245a287ec7f 644
+frontend/locales/nl.json
+  s_1672d6d2f39feb::t_cdb820f21bc83d 793
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_ea94a7c9b80386 1052
+frontend/locales/pt-BR.json
+  s_1672d6d2f39feb::t_3e643866472d9a 658
+frontend/locales/pt-PT.json
+  s_1672d6d2f39feb::t_d5d01b589b1612 568
+frontend/locales/ro-RO.json
+  s_1672d6d2f39feb::t_7c72af20f62325 362
+frontend/locales/ru.json
+  s_1672d6d2f39feb::t_b7ec8d68a3f93a 693
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_3ca1c496b1a7a3 1087
+frontend/locales/sl.json
+  s_1672d6d2f39feb::t_58bcb2ed0372f5 347
+frontend/locales/sv.json
+  s_1672d6d2f39feb::t_4a2a063d83eba8 673
+frontend/locales/tr.json
+  s_1672d6d2f39feb::t_ea9d69d919cb76 681
+frontend/locales/uk-UA.json
+  s_1672d6d2f39feb::t_e9787233bca0cb 673
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_85ed0326235351 1088
+frontend/locales/zh-TW.json
+  s_1672d6d2f39feb::t_55bffd273935c2 643
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "32754edaba319a38ee417840053a9106b02136f1",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_1dc9b59529ed49": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7e2-fe74-7b41-ad54-f4ec04d74341",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
