@@ -1,0 +1,64 @@
+frontend/components/Base/Card.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 26
+frontend/tailwind.config.js
+  s_1672d6d2f39feb::t_8fdbf099effd18 98-105
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_1672d6d2f39feb::t_37a84480b8764a 84-85
+frontend/components/LabelTemplate/Card.vue
+  s_1672d6d2f39feb::t_de99b21652b70e 210
+frontend/components/Item/VideoUploadDialog.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 212,230
+frontend/lib/theme.test.ts
+  s_1672d6d2f39feb::t_37a84480b8764a 67-72,81
+  s_1672d6d2f39feb::t_42fce73cfd70cb 40,42,64-66,73-80,82
+  s_1672d6d2f39feb::t_f320f002dd4a77 83
+frontend/pages/collection/index/ai.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 1469
+frontend/pages/location/[id]/index/index.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 379
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 117
+frontend/components/ui/button/index.ts
+  s_1672d6d2f39feb::t_8fdbf099effd18 12,14-18
+frontend/components/Template/Selector.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 122
+frontend/components/Form/MarkdownEditor.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 59
+frontend/components/Item/PdfViewer.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 138
+frontend/lib/theme-contrast.test.ts
+  s_1672d6d2f39feb::t_8fdbf099effd18 79-93
+frontend/components/ui/dropdown-menu/DropdownMenuItem.vue
+  s_1672d6d2f39feb::t_de99b21652b70e 6-13,16,31-32
+frontend/lib/destructive-colors.test.ts
+  s_1672d6d2f39feb::t_5d5e87d1a7f707 3,6-8
+  s_1672d6d2f39feb::t_de99b21652b70e 1-2,4-5,9-33
+frontend/assets/css/main.css
+  s_1672d6d2f39feb::t_593cf5259c49cd 31,81,115,149,183,202,217,220,223,251,285,321,355,389,423,442,457,460,463,491,525,559,593,627,661,695,729,763,799,833,867,886,901,904,907,935,969,988,1003,1006,1009
+frontend/components/Detail/ItemShell.vue
+  s_1672d6d2f39feb::t_8fdbf099effd18 1549,1563,1569,1905
+  s_1672d6d2f39feb::t_de99b21652b70e 1654
+frontend/composables/use-preferences.ts
+  s_1672d6d2f39feb::t_42fce73cfd70cb 83-84
+frontend/pages/index.vue
+  s_1672d6d2f39feb::t_37a84480b8764a 698
+  s_1672d6d2f39feb::t_42fce73cfd70cb 708,770
+frontend/public/set-theme.js
+  s_1672d6d2f39feb::t_42fce73cfd70cb 36-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e4ba64e6fddb95149dd4e683a5a6e7791db51697",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
