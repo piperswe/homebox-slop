@@ -1,0 +1,33 @@
+frontend/test/e2e/first-load.browser.spec.ts
+  s_1672d6d2f39feb::t_cf8b91b18c8c72 257
+  s_1672d6d2f39feb::t_711578d2229092 240-243,246-256,258-269
+  s_1672d6d2f39feb::t_a934218d0729f1 244-245
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_cf68cda113cf22 659,664,688,693,1177-1182
+  s_1672d6d2f39feb::t_711578d2229092 357
+frontend/test/e2e/cables.browser.spec.ts
+  s_1672d6d2f39feb::t_e045211af8b4ee 177
+  s_1672d6d2f39feb::t_711578d2229092 175-176,180-181,244-245,251-260
+  s_1672d6d2f39feb::t_f6c68db5f79663 178-179
+frontend/components/Item/CableFinder.vue
+  s_1672d6d2f39feb::t_cf68cda113cf22 81,105,108-113,115-124
+  s_1672d6d2f39feb::t_711578d2229092 114
+frontend/pages/cables.vue
+  s_1672d6d2f39feb::t_cf68cda113cf22 205,208-209,255-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f2537363d551fb73d766fb43041d36185359490c",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

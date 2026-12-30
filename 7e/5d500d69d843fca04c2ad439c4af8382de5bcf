@@ -1,0 +1,157 @@
+frontend/locales/kmr.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 267
+frontend/pages/location/[id]/index/edit.vue
+  s_1672d6d2f39feb::t_aeda1103f9af51 220-222,229,421
+  s_1672d6d2f39feb::t_3e63057a31121c 77-80,88-89,151-152,157-164,166,174,178,204,206-207,398
+  s_1672d6d2f39feb::t_b23cb432d8d193 4,28,32-34,45-46,62,73-74,208,212-217,219,223,225-228,255-263,265-267,320-321,383-392,401-405,411-412,414-415,422,426-432,438,441,465,473,485,491,493-494,498,501
+frontend/pages/template/[id].vue
+  s_1672d6d2f39feb::t_372f3f284464d4 202-215,444-451
+frontend/test/e2e/account.ts
+  s_1672d6d2f39feb::t_d18d093857ab0e 1-50
+frontend/locales/ca.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 408
+frontend/components/Form/SameNameNote.vue
+  s_1672d6d2f39feb::t_4fa66d266081eb 1-13
+frontend/locales/ko-KR.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 315
+frontend/components/ui/dialog-provider/utils.ts
+  s_1672d6d2f39feb::t_361e83e3b99c3d 61,88-107,201,203,209,214,222,232,238-239,263,267,269,273,277
+  s_1672d6d2f39feb::t_372f3f284464d4 120-121
+frontend/locales/es.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 353
+frontend/lib/same-name.test.ts
+  s_1672d6d2f39feb::t_4fa66d266081eb 1-22
+frontend/locales/bg-BG.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 695
+frontend/locales/hu.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 364
+frontend/locales/uk-UA.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 695
+frontend/test/e2e/templates.browser.spec.ts
+  s_1672d6d2f39feb::t_06e25cd2709eff 1-59,61-131
+  s_1672d6d2f39feb::t_b4c4af435694e4 60
+frontend/locales/nl.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 436
+frontend/locales/ru.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 349
+frontend/locales/hr-HR.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 315
+frontend/locales/nb-NO.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 548
+frontend/locales/fi-FI.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 270
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 695
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_e62ab94511a56c 2268-2275
+  s_1672d6d2f39feb::t_9e32e0e0a25207 1225,2169
+  s_1672d6d2f39feb::t_df65d7655fa301 2264
+  s_1672d6d2f39feb::t_2c5dffbf4f2caa 2239,2276-2279,2281-2291
+  s_1672d6d2f39feb::t_1a7b903072f43d 2093,2257-2263,2265-2267
+  s_1672d6d2f39feb::t_4b4826660ff4aa 2129-2134
+  s_1672d6d2f39feb::t_135f500674702b 2280
+  s_1672d6d2f39feb::t_361e83e3b99c3d 2030,2042,2059-2060,2083,2122,2243-2256
+  s_1672d6d2f39feb::t_ec8c0f369ee168 3611-3612,4224-4225,4794-4797
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 606
+frontend/locales/it.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 371
+frontend/locales/ar-AA.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 267
+frontend/test/e2e/typed-custom-fields.browser.spec.ts
+  s_1672d6d2f39feb::t_8517e353e3d87d 60,104
+  s_1672d6d2f39feb::t_bb58d1b67f4392 58
+frontend/locales/sv.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/locales/el-GR.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/pages/locations.vue
+  s_1672d6d2f39feb::t_09277246e58ba8 198,207,211,217
+  s_1672d6d2f39feb::t_4c54fb4ae3f1c9 193,202
+  s_1672d6d2f39feb::t_3d2731905f515b 191,199,208,218
+frontend/pages/tag/[id].vue
+  s_1672d6d2f39feb::t_3d2731905f515b 25,148-151,294,346
+frontend/components/Tag/ChipList.vue
+  s_1672d6d2f39feb::t_4fa66d266081eb 1-74
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 699
+frontend/components/Tag/Tree/Node.vue
+  s_1672d6d2f39feb::t_aeda1103f9af51 77-79
+  s_1672d6d2f39feb::t_3d2731905f515b 51,67,80
+frontend/components/global/ListControls.vue
+  s_1672d6d2f39feb::t_3d2731905f515b 31
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_1672d6d2f39feb::t_8517e353e3d87d 316,318,389-390
+  s_1672d6d2f39feb::t_3426ece68cb549 4
+  s_1672d6d2f39feb::t_2492b08a0f7e94 392,407
+  s_1672d6d2f39feb::t_bccd7105f05610 52-57,79
+  s_1672d6d2f39feb::t_bb58d1b67f4392 77-78,80
+frontend/pages/location/[id]/index/index.vue
+  s_1672d6d2f39feb::t_3d2731905f515b 11,257
+  s_1672d6d2f39feb::t_aeda1103f9af51 283
+  s_1672d6d2f39feb::t_5b98ad178645d1 41-42,251-256,258-274,277-282,284,318,355,372,423-426,443-463,482-483
+frontend/locales/lt-LT.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/components/Entity/Selector.vue
+  s_1672d6d2f39feb::t_3d2731905f515b 3,30-31
+frontend/locales/cy-GB.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 323
+frontend/lib/same-name.ts
+  s_1672d6d2f39feb::t_4fa66d266081eb 1-11
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 616
+frontend/components/Tag/CreateModal.vue
+  s_1672d6d2f39feb::t_3d2731905f515b 13,49-50,85-87
+  s_1672d6d2f39feb::t_0a14f4b395b283 88
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_372f3f284464d4 413-414,752-773,789,807,809,1126-1128,1163,1174,1364,1373
+  s_1672d6d2f39feb::t_3d2731905f515b 50,53,189,319,472,611-614
+frontend/composables/use-unsaved-changes.ts
+  s_1672d6d2f39feb::t_3e63057a31121c 1-35
+frontend/locales/zh-TW.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 319
+frontend/components/Form/MarkdownEditor.vue
+  s_1672d6d2f39feb::t_3d2731905f515b 7,58-67,76
+frontend/locales/pt-BR.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/components/Entity/Path.vue
+  s_1672d6d2f39feb::t_4fa66d266081eb 1-25
+frontend/locales/tr.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 327
+frontend/test/e2e/locations-tags.browser.spec.ts
+  s_1672d6d2f39feb::t_8517e353e3d87d 44-46,50
+  s_1672d6d2f39feb::t_4c54fb4ae3f1c9 4-43,47-49,51-152,154-343
+  s_1672d6d2f39feb::t_b4c4af435694e4 153
+  s_1672d6d2f39feb::t_135f500674702b 2
+  s_1672d6d2f39feb::t_d18d093857ab0e 1,3
+frontend/components/Location/Tree/Node.vue
+  s_1672d6d2f39feb::t_3d2731905f515b 69,84,100
+  s_1672d6d2f39feb::t_aeda1103f9af51 95-97
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 684
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_9e32e0e0a25207 699
+frontend/components/Template/Card.vue
+  s_1672d6d2f39feb::t_e2d8fb2dcec21e 28,116,118
+  s_1672d6d2f39feb::t_372f3f284464d4 4,9-10,27,119-122,127,130,132,134-138,141-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e5d500d69d843fca04c2ad439c4af8382de5bcf",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

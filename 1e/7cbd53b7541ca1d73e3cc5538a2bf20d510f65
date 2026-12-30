@@ -1,0 +1,110 @@
+frontend/components/Item/CableScan.vue
+  s_1672d6d2f39feb::t_361e83e3b99c3d 7-8,61-65
+frontend/components/Item/CableTests.vue
+  s_1672d6d2f39feb::t_1a7b903072f43d 16,21,33,103-106,227,238-249,268-274,276-280,283-288,290,294,310-316
+frontend/pages/item/[id]/index/edit.vue
+  s_1672d6d2f39feb::t_2c5dffbf4f2caa 333,390-395,479,483-492,534,541
+  s_1672d6d2f39feb::t_3e63057a31121c 336-338,544
+  s_1672d6d2f39feb::t_f72b1739059e92 480-482
+frontend/components/Item/CablePanel.vue
+  s_1672d6d2f39feb::t_f72b1739059e92 16-22,92-94,118-119,395-413,415-416,418-423,425-427,430,432,435,440,443,445,448,454-455,457,459,462-465,469-498,500-501,503-504,507-508,510-511,514-561,563-640,642-701,703-718,720-758,760-769
+  s_1672d6d2f39feb::t_2c5dffbf4f2caa 64-66,79,95-117,120-126,226-239,241-248,250-259,261-267,269-276,325,329,394,770
+frontend/lib/item-detail.test.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 13,15,57-63,132-162
+frontend/components/Item/CableEvidence.vue
+  s_1672d6d2f39feb::t_82a38b5ba14778 87-89,92-95
+  s_1672d6d2f39feb::t_04cba58afef7b2 37,45-53,59,68-70,72,78,90-91
+  s_1672d6d2f39feb::t_3236db8bd6cf7d 36,54,74
+  s_1672d6d2f39feb::t_7a45d8aaccd4d8 61-66
+  s_1672d6d2f39feb::t_1a7b903072f43d 1-35,38-44,55-58,60,67,71,73,75-77,79-86
+frontend/test/e2e/form-controls.ts
+  s_1672d6d2f39feb::t_2492b08a0f7e94 57-61
+  s_1672d6d2f39feb::t_3426ece68cb549 1
+  s_1672d6d2f39feb::t_cf8a7d6f57bdc4 62
+frontend/lib/cable-search.ts
+  s_1672d6d2f39feb::t_361e83e3b99c3d 31-67,171,175-176
+frontend/components/Form/LengthField.vue
+  s_1672d6d2f39feb::t_361e83e3b99c3d 1-60
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_1672d6d2f39feb::t_bccd7105f05610 644
+  s_1672d6d2f39feb::t_3426ece68cb549 4
+  s_1672d6d2f39feb::t_2492b08a0f7e94 638,641-642,646,653-654,657,662
+frontend/composables/use-item-detail.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 9,11-12
+frontend/components/Item/WireStock.vue
+  s_1672d6d2f39feb::t_bccd7105f05610 45-46
+  s_1672d6d2f39feb::t_8517e353e3d87d 182
+  s_1672d6d2f39feb::t_2c5dffbf4f2caa 176
+  s_1672d6d2f39feb::t_e62ab94511a56c 5-16,20,65,79-81,112,114,118-120,143-175,177-181,183-208,225-228,230-240,246-250,291,311
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_1672d6d2f39feb::t_3426ece68cb549 93
+frontend/lib/cable-search.test.ts
+  s_1672d6d2f39feb::t_06e25cd2709eff 2,90-133
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_1672d6d2f39feb::t_c5bdad93f10b24 843,873,990
+  s_1672d6d2f39feb::t_3426ece68cb549 4,9,11-19,332,339,347,349,363,365,371-372,380,388,391,393,401,404,407,418,459,464-466,485,507,516,534,606,671,673-674,679,681,706,711-713,733,813-815,965-966,979,981,989,1001-1002
+  s_1672d6d2f39feb::t_bccd7105f05610 498,567,675,682
+  s_1672d6d2f39feb::t_b4c4af435694e4 579-583,592
+frontend/composables/use-keep-in-view.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 1-26
+frontend/lib/item-detail.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 18,34,48-49,59,64-67,69,82-85,142
+frontend/lib/cable-evidence.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 1-43
+frontend/composables/use-cable-display.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 32-36,95
+frontend/pages/cables.vue
+  s_1672d6d2f39feb::t_361e83e3b99c3d 18-32,62,64-81,150-157,175-193,199-200,220,223-227,234-237,257,306-311,320-326,328-358,360,363-364,366,368-369,371,373-376,378-425,427,429,432-434,437-590,592,594,596-601,604-609,611-668,670-711,715-716,718,721-748,750-759,761-805,807-809,811-818,820-831
+  s_1672d6d2f39feb::t_1a7b903072f43d 46,749,760
+frontend/lib/cable-evidence.test.ts
+  s_1672d6d2f39feb::t_1a7b903072f43d 1-48
+frontend/lib/cable-profile.ts
+  s_1672d6d2f39feb::t_361e83e3b99c3d 73-74,77-89
+  s_1672d6d2f39feb::t_c0e523bbab3382 90
+frontend/components/Detail/FileUses.vue
+  s_1672d6d2f39feb::t_1a7b903072f43d 72,83
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_1672d6d2f39feb::t_3426ece68cb549 93,114
+frontend/components/Item/CableFinder.vue
+  s_1672d6d2f39feb::t_361e83e3b99c3d 22-23,77,126-136,171-172,174-176,180,184-187,302
+  s_1672d6d2f39feb::t_4b4826660ff4aa 173,178,265
+  s_1672d6d2f39feb::t_f908bfcc3204cf 188
+frontend/components/Detail/CableFacts.vue
+  s_1672d6d2f39feb::t_df65d7655fa301 109,114-116
+  s_1672d6d2f39feb::t_1a7b903072f43d 3-4,6-7,15-16,18-26,40,44-45,48,103,107-108,110-113,117
+frontend/test/e2e/cables.browser.spec.ts
+  s_1672d6d2f39feb::t_135f500674702b 342
+  s_1672d6d2f39feb::t_b4c4af435694e4 309,311
+  s_1672d6d2f39feb::t_df65d7655fa301 231,234,319-323
+  s_1672d6d2f39feb::t_06e25cd2709eff 1-230,232-233,235-308,310,312-318,324-341,343-418
+frontend/composables/use-formatters.ts
+  s_1672d6d2f39feb::t_9eceb37d977687 203-207
+frontend/lib/cable-profile.test.ts
+  s_1672d6d2f39feb::t_06e25cd2709eff 2,40-49
+  s_1672d6d2f39feb::t_6ab259d4073bdd 50
+frontend/test/e2e/cable-forms.browser.spec.ts
+  s_1672d6d2f39feb::t_2492b08a0f7e94 118-122,154,190,282-283,323,331,340,347,397,399,497,507,567,570-572
+  s_1672d6d2f39feb::t_b4c4af435694e4 526-527
+  s_1672d6d2f39feb::t_bccd7105f05610 155,528-530
+frontend/components/Item/CablePorts.vue
+  s_1672d6d2f39feb::t_361e83e3b99c3d 187
+frontend/components/Detail/ItemShell.vue
+  s_1672d6d2f39feb::t_1a7b903072f43d 1110,1132,1210-1212,1236-1237,1263,1753-1769,1801-1839,1855
+  s_1672d6d2f39feb::t_5b98ad178645d1 75-76,1527,1533,1545
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e7cbd53b7541ca1d73e3cc5538a2bf20d510f65",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
