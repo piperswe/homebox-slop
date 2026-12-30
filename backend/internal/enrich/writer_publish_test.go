@@ -187,3 +187,25 @@ func TestWriterFiles_PolicyChangesDuringResearch(t *testing.T) {
 		require.Zero(f.T, f.db.EnrichProductCache.Query().CountX(f.Context))
 	})
 }
+
+func TestWriterFiles_ModelChangedAfterIdentify(t *testing.T) {
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		f.Identity = &Identity{Brand: "Brand", Level: exactLevel, Model: "X10", Basis: identityBasis(f.item())}
+		// The owner renames the model after Identify settled; the file stage
+		// then snapshots the new item, so its own inputs never change.
+		f.db.Entity.UpdateOneID(f.EntityID).SetModelNumber("X20").ExecX(repo.WithoutHistory(f.Context))
+		f.snapshot()
+		d := f.result(r)
+		require.Empty(f.T, d.Files)
+		require.Empty(f.T, f.item().Attachments)
+		run, err := f.Repos.Enrich.Run(f.Context, f.GroupID, f.RunID)
+		require.NoError(f.T, err)
+		for _, row := range run.Stages {
+			if row.Stage == string(StageDrivers) {
+				require.Equal(f.T, "retry", row.State)
+				require.Equal(f.T, "The item changed while its files were researched", row.Reason)
+			}
+		}
+		require.False(f.T, identityMoved(&Identity{Basis: identityBasis(f.item())}, f.item()))
+	})
+}

@@ -3,6 +3,8 @@ package enrich
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -101,6 +103,19 @@ func (s *stageWrite) queueInputRetry() error {
 		State: string(StateQueued), Reason: "inputs_changed",
 		Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision),
 	})
+}
+
+// identityBasis digests the fields a product identity is read from. A file
+// stage compares it with the item it is about to write to.
+func identityBasis(item repo.EntityOut) string {
+	sum := sha256.Sum256(writerJSON([]json.RawMessage{snapshotValue(item, brandField), snapshotValue(item, modelField)}))
+	return hex.EncodeToString(sum[:])
+}
+
+// identityMoved reports whether the item's manufacturer or model changed
+// after the run's identity settled.
+func identityMoved(id *Identity, item repo.EntityOut) bool {
+	return id != nil && id.Basis != "" && id.Basis != identityBasis(item)
 }
 
 func retried(run repo.EnrichRun, stage Stage) bool {
@@ -275,6 +290,11 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 	}
 	id := s.rc.Identity
 	if s.def.Stage == StageIdentify && out.Identity != nil {
+		item, err := s.tx.Item()
+		if err != nil {
+			return err
+		}
+		out.Identity.Basis = identityBasis(item)
 		id = out.Identity
 		if err := s.tx.SaveIdentity(writerJSON(id)); err != nil {
 			return err

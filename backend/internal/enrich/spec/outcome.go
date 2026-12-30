@@ -98,6 +98,9 @@ type Identity struct {
 	Confidence                                               float64
 	Conflicts                                                []Conflict
 	ManufacturerDomain                                       string
+	// Basis is set by the writer, never by a model: a digest of the item's
+	// manufacturer and model as they stood when the identity settled.
+	Basis string `json:"Basis,omitempty"`
 }
 
 // LineClaim assigns a quantity of one receipt line to the item.

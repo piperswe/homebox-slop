@@ -233,8 +233,9 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		// the files were researched. Both plans would agree under the old policy.
 		// A changed item is not evaluated again here: the run's product
 		// identity was settled from the old fields, and a second evaluation
-		// would research or reuse cached files for that old product.
-		reason, err := outdated(rc, tx, d.Stage, s.inputChanged(res))
+		// would research or reuse cached files for that old product. The same
+		// holds when the item changed between Identify and this stage's snapshot.
+		reason, err := outdated(rc, tx, d.Stage, s.inputChanged(res) || identityMoved(rc.Identity, s.item))
 		if err != nil {
 			return err
 		}
