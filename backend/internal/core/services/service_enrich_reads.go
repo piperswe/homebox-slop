@@ -14,9 +14,9 @@ import (
 
 // ItemStatus shows the latest run and all open questions for an item.
 type ItemStatus struct {
-	Run       *repo.EnrichRun       `json:"run"`
+	Run       *repo.EnrichRun       `json:"run"       extensions:"x-nullable"`
 	Questions []repo.EnrichQuestion `json:"questions"`
-	Attempts  []repo.EnrichAttempt  `json:"attempts"`
+	Attempts  []repo.EnrichAttempt  `json:"attempts"  extensions:"x-nullable"`
 }
 
 func projectBatch(b *repo.EnrichBatch, owner bool) {

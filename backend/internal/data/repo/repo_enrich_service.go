@@ -12,6 +12,10 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 )
 
+// ErrEnrichItemUnavailable is an invalid selection whose missing item must
+// be indistinguishable from one in another collection.
+var ErrEnrichItemUnavailable = enrichInvalid("selection contains an unavailable item")
+
 // SelectionCounts uses the same selection validation and skip rules as CreateBatch.
 func (r *EnrichRepository) SelectionCounts(ctx context.Context, gid uuid.UUID, in EnrichBatchCreate) (int, int, error) {
 	ids, err := selectionIDs(in)
@@ -23,7 +27,7 @@ func (r *EnrichRepository) SelectionCounts(ctx context.Context, gid uuid.UUID, i
 		return 0, 0, err
 	}
 	if len(items) != len(ids) {
-		return 0, 0, enrichInvalid("selection contains an unavailable item")
+		return 0, 0, ErrEnrichItemUnavailable
 	}
 	skipped := 0
 	for _, item := range items {

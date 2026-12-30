@@ -131,7 +131,11 @@ func memberContext(ctx context.Context, uid uuid.UUID) context.Context {
 	return repo.WithActor(ctx, a)
 }
 
-var errChanged = errors.New("the item or proposal changed since this question was asked")
+// ErrQuestionAction indicates an answer outside the offered choices.
+var ErrQuestionAction = errors.New("invalid question action")
+
+// ErrProposalChanged indicates a stale proposal or item revision.
+var ErrProposalChanged = errors.New("the item or proposal changed since this question was asked")
 
 // Answer serializes an approval or decline with worker writes and undos.
 func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in repo.AnswerInput) (repo.EnrichQuestion, error) {
@@ -153,7 +157,7 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 		var offered []Choice
 		matches := func(c Choice) bool { return c.ID == in.Choice }
 		if q.State != "open" || json.Unmarshal(q.Choices, &offered) != nil || !slices.ContainsFunc(actions, matches) || !slices.ContainsFunc(offered, matches) {
-			return errors.New("invalid question action")
+			return ErrQuestionAction
 		}
 		item, err := tx.Item()
 		if err != nil {
@@ -231,7 +235,7 @@ func approve(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) e
 	var p proposal
 	var ev []Evidence
 	if json.Unmarshal(q.Change, &p) != nil || json.Unmarshal(q.Evidence, &ev) != nil || !bytes.Equal(q.Proposed, p.Value) || !p.validProof(item, ev) {
-		return errChanged
+		return ErrProposalChanged
 	}
 	settings, err := tx.Settings()
 	if err != nil {
@@ -239,12 +243,12 @@ func approve(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) e
 	}
 	def := answerDefinition(Stage(q.Stage))
 	if fieldAllowed(def, settings.RetiredFields, p.Change) != "" {
-		return errChanged
+		return ErrProposalChanged
 	}
 	tx.HistoryBasis("enrich_answer", writerJSON(p.Source))
 	if q.Kind == spec.QuestionNewTag {
 		if p.Field != tagField || asText(p.Value) != q.Subject {
-			return errChanged
+			return ErrProposalChanged
 		}
 		id, err := tx.CreateTag(q.Subject)
 		if err != nil {
@@ -253,7 +257,7 @@ func approve(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) e
 		return tx.SetTag(id, true)
 	}
 	if subject(p.Change) != q.Subject || currentText(item, p.Change) != asText(q.Current) {
-		return errChanged
+		return ErrProposalChanged
 	}
 	if !p.Revision.Equal(item.UpdatedAt) {
 		latest, _, err := tx.NewestChange(p.Field, p.Ref)
@@ -261,12 +265,12 @@ func approve(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) e
 			return err
 		}
 		if latest.ID != p.Latest {
-			return errChanged
+			return ErrProposalChanged
 		}
 	}
 	if p.Move != nil {
 		if q.Kind != spec.QuestionMoveAIResearched || p.Field != aiText || item.Description != p.Move.Original || item.AIDescription != p.Move.Before {
-			return errChanged
+			return ErrProposalChanged
 		}
 		return applyMove(tx, p, "enrich_answer")
 	}
@@ -275,7 +279,7 @@ func approve(tx *repo.EnrichWrite, item repo.EntityOut, q repo.EnrichQuestion) e
 		return err
 	}
 	if reason != "" {
-		return errChanged
+		return ErrProposalChanged
 	}
 	return setValue(tx, item, p.Change, false)
 }
@@ -317,5 +321,5 @@ func settleAnswer(tx *repo.EnrichWrite, stage string) error {
 			return tx.Requeue()
 		}
 	}
-	return errChanged
+	return ErrProposalChanged
 }

@@ -15,6 +15,7 @@ var (
 	ContextUser      = &contextKeys{name: "User"}
 	ContextUserToken = &contextKeys{name: "UserToken"}
 	ContextTenant    = &contextKeys{name: "Tenant"}
+	ContextAPIKeyID  = &contextKeys{name: "APIKeyID"}
 	ContextAPIKey    = &contextKeys{name: "APIKey"}
 )
 
@@ -140,6 +141,11 @@ func SetTenantCtx(ctx context.Context, tenantID uuid.UUID) context.Context {
 func SetAPIKeyAuth(ctx context.Context) context.Context {
 	ctx = apiKeyActor(ctx)
 	return context.WithValue(ctx, ContextAPIKey, true)
+}
+
+// SetStaticAPIKeyAuth retains the durable credential for background work.
+func SetStaticAPIKeyAuth(ctx context.Context, id uuid.UUID) context.Context {
+	return context.WithValue(SetAPIKeyAuth(ctx), ContextAPIKeyID, id)
 }
 
 // IsAPIKeyAuth reports whether the current request was authenticated via a

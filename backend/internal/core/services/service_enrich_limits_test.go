@@ -17,7 +17,7 @@ func TestEnrichmentEstimateLimits(t *testing.T) {
 	}{
 		{name: "unlimited", unpriced: true, unlimited: true},
 		{name: "day", daily: 25, monthly: 100, spentDay: 25, spentMonth: 40, blocked: "ceiling:day"},
-		{name: "month", daily: 25, monthly: 100, spentDay: 10, spentMonth: 100, blocked: "ceiling:month"},
+		{name: "month exhausted", daily: 25, monthly: 100, spentDay: 10, spentMonth: 100, blocked: "ceiling:month"},
 		{name: "month remaining", daily: 25, monthly: 100, spentDay: 10, spentMonth: 90, want: 10},
 		{name: "missing price", daily: 25, unpriced: true, want: 25, blocked: "unpriced"},
 	} {

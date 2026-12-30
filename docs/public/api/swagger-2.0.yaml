@@ -1705,6 +1705,26 @@ definitions:
       symbol:
         type: string
     type: object
+  enrich.UndoReport:
+    properties:
+      removedAttachments:
+        type: integer
+      restored:
+        items:
+          type: string
+        type: array
+      skipped:
+        items:
+          $ref: '#/definitions/enrich.UndoSkip'
+        type: array
+    type: object
+  enrich.UndoSkip:
+    properties:
+      Field:
+        type: string
+      Reason:
+        type: string
+    type: object
   ent.APIKey:
     properties:
       created_at:
@@ -4585,6 +4605,13 @@ definitions:
       year:
         type: integer
     type: object
+  repo.AnswerInput:
+    properties:
+      choice:
+        type: string
+      note:
+        type: string
+    type: object
   repo.AppointmentPerformedWork:
     properties:
       expectedLink:
@@ -6668,6 +6695,195 @@ definitions:
       unit:
         type: string
     type: object
+  repo.EnrichAttempt:
+    properties:
+      CostKnown:
+        type: boolean
+      CostMicros:
+        type: integer
+      Error:
+        type: string
+      Escalated:
+        type: boolean
+      FinishedAt:
+        type: string
+        x-nullable: true
+      ID:
+        type: string
+      Input:
+        type: integer
+      Output:
+        type: integer
+      Profile:
+        type: string
+      Reason:
+        type: string
+      RunID:
+        type: string
+      Stage:
+        type: string
+      StartedAt:
+        type: string
+      State:
+        type: string
+      Turns:
+        type: integer
+    type: object
+  repo.EnrichBatch:
+    properties:
+      Agreed:
+        type: integer
+      CostMicros:
+        type: integer
+      Counts:
+        additionalProperties:
+          type: integer
+        type: object
+      CreatedAt:
+        type: string
+      CreatedBy:
+        type: string
+      Different:
+        type: integer
+      DryRun:
+        type: boolean
+      Explicit:
+        type: boolean
+      FinishedAt:
+        type: string
+        x-nullable: true
+      Force:
+        type: boolean
+      GroupID:
+        type: string
+      ID:
+        type: string
+      NotifiedAt:
+        type: string
+        x-nullable: true
+      PauseReason:
+        type: string
+      Profiles:
+        additionalProperties:
+          type: string
+        type: object
+        x-nullable: true
+      Rejected:
+        type: integer
+      Silent:
+        type: boolean
+      Stages:
+        items:
+          type: string
+        type: array
+        x-nullable: true
+      State:
+        type: string
+      Total:
+        type: integer
+      UnknownCosts:
+        type: integer
+    type: object
+  repo.EnrichQuestion:
+    properties:
+      Answer:
+        type: string
+      AnsweredAt:
+        type: string
+        x-nullable: true
+      AnsweredBy:
+        type: string
+        x-nullable: true
+      AttemptID:
+        type: string
+      Change:
+        type: object
+        x-nullable: true
+      Choices:
+        items:
+          type: object
+        type: array
+        x-nullable: true
+      CreatedAt:
+        type: string
+      Current:
+        type: object
+        x-nullable: true
+      EntityID:
+        type: string
+      EntityName:
+        type: string
+      Evidence:
+        items:
+          type: object
+        type: array
+        x-nullable: true
+      ID:
+        type: string
+      Key:
+        type: string
+      Kind:
+        $ref: '#/definitions/spec.QuestionKind'
+      Note:
+        type: string
+      Prompt:
+        type: string
+      Proposed:
+        type: object
+        x-nullable: true
+      RunID:
+        type: string
+      Stage:
+        type: string
+      State:
+        type: string
+      Subject:
+        type: string
+    type: object
+  repo.EnrichRun:
+    properties:
+      BatchID:
+        type: string
+      CostMicros:
+        type: integer
+      CreatedAt:
+        type: string
+      EntityID:
+        type: string
+        x-nullable: true
+      EntityName:
+        type: string
+      FinishedAt:
+        type: string
+        x-nullable: true
+      GroupID:
+        type: string
+      ID:
+        type: string
+      Identity:
+        type: object
+        x-nullable: true
+      Outcome:
+        type: object
+        x-nullable: true
+      Position:
+        type: integer
+      RequeuePending:
+        type: boolean
+      SkipReason:
+        type: string
+      Stages:
+        items:
+          $ref: '#/definitions/repo.EnrichStageRow'
+        type: array
+      StartedAt:
+        type: string
+        x-nullable: true
+      State:
+        type: string
+      UnknownCosts:
+        type: integer
+    type: object
   repo.EnrichSettings:
     properties:
       approvedArchives:
@@ -6738,6 +6954,45 @@ definitions:
         items:
           type: string
         type: array
+    type: object
+  repo.EnrichStageRow:
+    properties:
+      Applied:
+        type: boolean
+      Attempts:
+        type: integer
+      Decision:
+        type: object
+        x-nullable: true
+      Fingerprint:
+        type: string
+      Level:
+        type: string
+      Reason:
+        type: string
+      Result:
+        type: object
+        x-nullable: true
+      Stage:
+        type: string
+      State:
+        type: string
+    type: object
+  repo.EnrichTranscriptEvent:
+    properties:
+      CreatedAt:
+        type: string
+      Kind:
+        type: string
+      Payload:
+        type: object
+        x-nullable: true
+      Position:
+        type: integer
+      Restricted:
+        type: boolean
+      Size:
+        type: integer
     type: object
   repo.EntityCreate:
     properties:
@@ -10315,6 +10570,45 @@ definitions:
       source:
         type: string
     type: object
+  repo.PaginationResult-repo_EnrichAttempt:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.EnrichAttempt'
+        type: array
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
+  repo.PaginationResult-repo_EnrichBatch:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.EnrichBatch'
+        type: array
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
+  repo.PaginationResult-repo_EnrichRun:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.EnrichRun'
+        type: array
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
   repo.PaginationResult-repo_EntitySummary:
     properties:
       items:
@@ -13588,6 +13882,29 @@ definitions:
       task:
         type: string
     type: object
+  services.Estimate:
+    properties:
+      blocked:
+        type: string
+      ceilingMicros:
+        type: integer
+      items:
+        type: integer
+      perItemMicros:
+        type: integer
+      skipped:
+        type: integer
+      stages:
+        items:
+          $ref: '#/definitions/spec.Stage'
+        type: array
+      unlimited:
+        type: boolean
+      unpriced:
+        items:
+          $ref: '#/definitions/spec.Stage'
+        type: array
+    type: object
   services.GarageBuyerDownload:
     properties:
       attachmentIds:
@@ -13709,6 +14026,22 @@ definitions:
       id:
         type: string
     type: object
+  services.ItemStatus:
+    properties:
+      attempts:
+        items:
+          $ref: '#/definitions/repo.EnrichAttempt'
+        type: array
+        x-nullable: true
+      questions:
+        items:
+          $ref: '#/definitions/repo.EnrichQuestion'
+        type: array
+      run:
+        allOf:
+        - $ref: '#/definitions/repo.EnrichRun'
+        x-nullable: true
+    type: object
   services.Latest:
     properties:
       date:
@@ -13720,6 +14053,29 @@ definitions:
     properties:
       id:
         type: string
+    type: object
+  services.StartInput:
+    properties:
+      dryRun:
+        type: boolean
+      explicit:
+        type: boolean
+      force:
+        type: boolean
+      itemIds:
+        items:
+          type: string
+        type: array
+      profiles:
+        additionalProperties:
+          type: string
+        type: object
+      silent:
+        type: boolean
+      stages:
+        items:
+          $ref: '#/definitions/spec.Stage'
+        type: array
     type: object
   services.TagModel:
     properties:
@@ -13764,6 +14120,67 @@ definitions:
           live.
         type: integer
     type: object
+  sources.SourceInfo:
+    properties:
+      name:
+        type: string
+      needsSecret:
+        type: boolean
+      perSecond:
+        type: number
+      priceMicros:
+        type: integer
+      pricing:
+        type: string
+      receives:
+        items:
+          type: string
+        type: array
+    type: object
+  spec.QuestionKind:
+    enum:
+    - overwrite
+    - rename
+    - move_ai_researched
+    - new_tag
+    - duplicate
+    - packaging
+    - receipt_choice
+    - value_note
+    type: string
+    x-enum-varnames:
+    - QuestionOverwrite
+    - QuestionRename
+    - QuestionMoveAIResearched
+    - QuestionNewTag
+    - QuestionDuplicate
+    - QuestionPackaging
+    - QuestionReceiptChoice
+    - QuestionValueNote
+  spec.Stage:
+    enum:
+    - identify
+    - record
+    - documents
+    - drivers
+    - purchase
+    - warranty
+    - value
+    - cable
+    - garage
+    - verify
+    type: string
+    x-enum-varnames:
+    - StageIdentify
+    - StageRecord
+    - StageDocuments
+    - StageDrivers
+    - StagePurchase
+    - StageWarranty
+    - StageValue
+    - StageCable
+    - StageGarage
+    - StageVerify
   templatefield.Type:
     enum:
     - text
@@ -13981,6 +14398,18 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  v1.EnrichAnswerAll:
+    properties:
+      choice:
+        type: string
+      key:
+        type: string
+    type: object
+  v1.EnrichSecret:
+    properties:
+      value:
+        type: string
     type: object
   v1.EntityTemplateCreateItemRequest:
     properties:
@@ -15119,10 +15548,764 @@ paths:
       summary: Currency
       tags:
       - Base
+  /v1/enrichment/attempts/{id}/transcript:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.EnrichTranscriptEvent'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Read an attempt transcript
+      tags:
+      - Enrichment
+  /v1/enrichment/batches:
+    get:
+      parameters:
+      - description: Page (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page (1 to 200, default 50)
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.PaginationResult-repo_EnrichBatch'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List enrichment batches
+      tags:
+      - Enrichment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/services.StartInput'
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.EnrichBatch'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Start an enrichment batch
+      tags:
+      - Enrichment
+  /v1/enrichment/batches/{id}:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichBatch'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get batch progress
+      tags:
+      - Enrichment
+  /v1/enrichment/batches/{id}/answer-all:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EnrichAnswerAll'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: integer
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Answer matching rename questions and return the count
+      tags:
+      - Enrichment
+  /v1/enrichment/batches/{id}/cancel:
+    post:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Cancel a batch
+      tags:
+      - Enrichment
+  /v1/enrichment/batches/{id}/pause:
+    post:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Pause a batch
+      tags:
+      - Enrichment
+  /v1/enrichment/batches/{id}/resume:
+    post:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Resume a batch
+      tags:
+      - Enrichment
+  /v1/enrichment/batches/{id}/runs:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Page (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page (1 to 200, default 50)
+        in: query
+        name: pageSize
+        type: integer
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.PaginationResult-repo_EnrichRun'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List batch runs
+      tags:
+      - Enrichment
+  /v1/enrichment/estimate:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/services.StartInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.Estimate'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Estimate a selection
+      tags:
+      - Enrichment
+  /v1/enrichment/questions:
+    get:
+      parameters:
+      - description: state filter
+        in: query
+        name: state
+        type: string
+      - description: batch filter
+        in: query
+        name: batch
+        type: string
+      - description: item filter
+        in: query
+        name: item
+        type: string
+      - description: key filter
+        in: query
+        name: key
+        type: string
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.EnrichQuestion'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List enrichment questions
+      tags:
+      - Enrichment
+  /v1/enrichment/questions/{id}/answer:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.AnswerInput'
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichQuestion'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Answer one question
+      tags:
+      - Enrichment
+  /v1/enrichment/runs/{id}:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichRun'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get a run and its decisions
+      tags:
+      - Enrichment
+  /v1/enrichment/runs/{id}/attempts:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Page (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page (1 to 200, default 50)
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.PaginationResult-repo_EnrichAttempt'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List attempts for a run
+      tags:
+      - Enrichment
+  /v1/enrichment/runs/{id}/undo:
+    post:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/enrich.UndoReport'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Undo unchanged fields from a run
+      tags:
+      - Enrichment
+  /v1/enrichment/secrets/{name}:
+    delete:
+      parameters:
+      - description: Source name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Delete a source secret
+      tags:
+      - Enrichment
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EnrichSecret'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Store a source secret
+      tags:
+      - Enrichment
   /v1/enrichment/settings:
     get:
-      description: Owners only. Returns the defaults with version 0 until settings
-        are saved. Source keys are never returned, only their names.
       produces:
       - application/json
       responses:
@@ -15130,23 +16313,36 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/repo.EnrichSettings'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
         "403":
           description: Forbidden
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
-      summary: Get the collection's enrichment settings
+      summary: Get enrichment settings (owners only)
       tags:
       - Enrichment
     put:
       consumes:
       - application/json
-      description: Owners only. Send back the version that was read; a save over a
-        newer version is refused with 409. Ceilings are in micro-USD and 0 means no
-        ceiling.
       parameters:
-      - description: Settings, with the version that was read
+      - description: Request
         in: body
         name: payload
         required: true
@@ -15167,6 +16363,10 @@ paths:
           description: Forbidden
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
         "409":
           description: Conflict
           schema:
@@ -15177,7 +16377,43 @@ paths:
             $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
-      summary: Save the collection's enrichment settings
+      summary: Save enrichment settings with the last read version (owners only)
+      tags:
+      - Enrichment
+  /v1/enrichment/sources:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/sources.SourceInfo'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List research sources and prices
       tags:
       - Enrichment
   /v1/entities:
@@ -17270,6 +18506,102 @@ paths:
         link
       tags:
       - Garage
+  /v1/entities/{id}/enrichment:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.ItemStatus'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get current item enrichment status
+      tags:
+      - Enrichment
+  /v1/entities/{id}/enrichment/runs:
+    get:
+      parameters:
+      - description: Resource UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Page (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Rows per page (1 to 200, default 50)
+        in: query
+        name: pageSize
+        type: integer
+      - description: Include identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.PaginationResult-repo_EnrichRun'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List earlier runs for an item
+      tags:
+      - Enrichment
   /v1/entities/{id}/equipment-roles:
     get:
       parameters:

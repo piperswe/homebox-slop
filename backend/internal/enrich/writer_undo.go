@@ -8,7 +8,10 @@ import (
 )
 
 // UndoSkip identifies a field that is no longer owned by the run.
-type UndoSkip struct{ Field, Reason string }
+type UndoSkip struct {
+	Field  string `json:"Field"`
+	Reason string `json:"Reason"`
+}
 
 // UndoReport lists the effects of undoing one run.
 type UndoReport struct {

@@ -18,14 +18,27 @@ import (
 
 // EnrichQuestion is a proposal and the current value it was evaluated against.
 type EnrichQuestion struct {
-	ID, RunID, AttemptID, EntityID               uuid.UUID
-	EntityName, Stage, Key, Prompt, Subject      string
-	Kind                                         spec.QuestionKind
-	Current, Proposed, Change, Evidence, Choices json.RawMessage
-	State, Answer, Note                          string
-	CreatedAt                                    time.Time
-	AnsweredAt                                   *time.Time
-	AnsweredBy                                   *uuid.UUID
+	ID         uuid.UUID         `json:"ID"`
+	RunID      uuid.UUID         `json:"RunID"`
+	AttemptID  uuid.UUID         `json:"AttemptID"`
+	EntityID   uuid.UUID         `json:"EntityID"`
+	EntityName string            `json:"EntityName"`
+	Stage      string            `json:"Stage"`
+	Key        string            `json:"Key"`
+	Prompt     string            `json:"Prompt"`
+	Subject    string            `json:"Subject"`
+	Kind       spec.QuestionKind `json:"Kind"`
+	Current    json.RawMessage   `json:"Current"    extensions:"x-nullable" swaggertype:"object"`
+	Proposed   json.RawMessage   `json:"Proposed"   extensions:"x-nullable" swaggertype:"object"`
+	Change     json.RawMessage   `json:"Change"     extensions:"x-nullable" swaggertype:"object"`
+	Evidence   json.RawMessage   `json:"Evidence"   extensions:"x-nullable" swaggertype:"array,object"`
+	Choices    json.RawMessage   `json:"Choices"    extensions:"x-nullable" swaggertype:"array,object"`
+	State      string            `json:"State"`
+	Answer     string            `json:"Answer"`
+	Note       string            `json:"Note"`
+	CreatedAt  time.Time         `json:"CreatedAt"`
+	AnsweredAt *time.Time        `json:"AnsweredAt" extensions:"x-nullable"`
+	AnsweredBy *uuid.UUID        `json:"AnsweredBy" extensions:"x-nullable"`
 }
 
 // EnrichQuestionFilter narrows a collection's question list.

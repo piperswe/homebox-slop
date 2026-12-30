@@ -32,22 +32,31 @@ type EnrichAttemptFinish struct {
 
 // EnrichAttempt is a transcript-free summary of a stage attempt.
 type EnrichAttempt struct {
-	ID, RunID                            uuid.UUID
-	Stage, Profile, State, Reason, Error string
-	Escalated, CostKnown                 bool
-	Turns                                int
-	Input, Output, CostMicros            int64
-	StartedAt                            time.Time
-	FinishedAt                           *time.Time
+	ID         uuid.UUID  `json:"ID"`
+	RunID      uuid.UUID  `json:"RunID"`
+	Stage      string     `json:"Stage"`
+	Profile    string     `json:"Profile"`
+	State      string     `json:"State"`
+	Reason     string     `json:"Reason"`
+	Error      string     `json:"Error"`
+	Escalated  bool       `json:"Escalated"`
+	CostKnown  bool       `json:"CostKnown"`
+	Turns      int        `json:"Turns"`
+	Input      int64      `json:"Input"`
+	Output     int64      `json:"Output"`
+	CostMicros int64      `json:"CostMicros"`
+	StartedAt  time.Time  `json:"StartedAt"`
+	FinishedAt *time.Time `json:"FinishedAt" extensions:"x-nullable"`
 }
 
 // EnrichTranscriptEvent stores one ordered payload and the restrictions on reading it.
 type EnrichTranscriptEvent struct {
-	Kind           string
-	Payload        json.RawMessage
-	Restricted     bool
-	Size, Position int
-	CreatedAt      time.Time
+	Kind       string          `json:"Kind"`
+	Payload    json.RawMessage `json:"Payload"    extensions:"x-nullable" swaggertype:"object"`
+	Restricted bool            `json:"Restricted"`
+	Size       int             `json:"Size"`
+	Position   int             `json:"Position"`
+	CreatedAt  time.Time       `json:"CreatedAt"`
 }
 
 // EnrichMemory restores an evaluated stage. Secrets are only for building the guard.

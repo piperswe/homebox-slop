@@ -24,6 +24,30 @@ export enum TemplatefieldType {
   TypeTime = "time",
 }
 
+export enum SpecStage {
+  StageIdentify = "identify",
+  StageRecord = "record",
+  StageDocuments = "documents",
+  StageDrivers = "drivers",
+  StagePurchase = "purchase",
+  StageWarranty = "warranty",
+  StageValue = "value",
+  StageCable = "cable",
+  StageGarage = "garage",
+  StageVerify = "verify",
+}
+
+export enum SpecQuestionKind {
+  QuestionOverwrite = "overwrite",
+  QuestionRename = "rename",
+  QuestionMoveAIResearched = "move_ai_researched",
+  QuestionNewTag = "new_tag",
+  QuestionDuplicate = "duplicate",
+  QuestionPackaging = "packaging",
+  QuestionReceiptChoice = "receipt_choice",
+  QuestionValueNote = "value_note",
+}
+
 export enum MaintenanceFilterStatus {
   MaintenanceFilterStatusScheduled = "scheduled",
   MaintenanceFilterStatusCompleted = "completed",
@@ -1083,6 +1107,17 @@ export interface CurrenciesCurrency {
   local: string;
   name: string;
   symbol: string;
+}
+
+export interface EnrichUndoReport {
+  removedAttachments: number;
+  restored: string[];
+  skipped: EnrichUndoSkip[];
+}
+
+export interface EnrichUndoSkip {
+  Field: string;
+  Reason: string;
 }
 
 export interface EntAPIKey {
@@ -2632,6 +2667,11 @@ export interface AnnualOwnershipCost {
   year: number;
 }
 
+export interface AnswerInput {
+  choice: string;
+  note: string;
+}
+
 export interface AppointmentPerformedWork {
   expectedLink?: string | null;
   lineIndex: number;
@@ -3637,6 +3677,92 @@ export interface EnergyUpdate {
   unit: string;
 }
 
+export interface EnrichAttempt {
+  CostKnown: boolean;
+  CostMicros: number;
+  Error: string;
+  Escalated: boolean;
+  FinishedAt?: string | null;
+  ID: string;
+  Input: number;
+  Output: number;
+  Profile: string;
+  Reason: string;
+  RunID: string;
+  Stage: string;
+  StartedAt: string;
+  State: string;
+  Turns: number;
+}
+
+export interface EnrichBatch {
+  Agreed: number;
+  CostMicros: number;
+  Counts: Record<string, number>;
+  CreatedAt: string;
+  CreatedBy: string;
+  Different: number;
+  DryRun: boolean;
+  Explicit: boolean;
+  FinishedAt?: string | null;
+  Force: boolean;
+  GroupID: string;
+  ID: string;
+  NotifiedAt?: string | null;
+  PauseReason: string;
+  Profiles?: Record<string, string> | null;
+  Rejected: number;
+  Silent: boolean;
+  Stages?: string[] | null;
+  State: string;
+  Total: number;
+  UnknownCosts: number;
+}
+
+export interface EnrichQuestion {
+  Answer: string;
+  AnsweredAt?: string | null;
+  AnsweredBy?: string | null;
+  AttemptID: string;
+  Change?: object | null;
+  Choices?: object[] | null;
+  CreatedAt: string;
+  Current?: object | null;
+  EntityID: string;
+  EntityName: string;
+  Evidence?: object[] | null;
+  ID: string;
+  Key: string;
+  Kind: SpecQuestionKind;
+  Note: string;
+  Prompt: string;
+  Proposed?: object | null;
+  RunID: string;
+  Stage: string;
+  State: string;
+  Subject: string;
+}
+
+export interface EnrichRun {
+  BatchID: string;
+  CostMicros: number;
+  CreatedAt: string;
+  EntityID?: string | null;
+  EntityName: string;
+  FinishedAt?: string | null;
+  GroupID: string;
+  ID: string;
+  Identity?: object | null;
+  Outcome?: object | null;
+  Position: number;
+  RequeuePending: boolean;
+  SkipReason: string;
+  Stages: EnrichStageRow[];
+  StartedAt?: string | null;
+  State: string;
+  UnknownCosts: number;
+}
+
 export interface EnrichSettings {
   approvedArchives: string[];
   /** at most 8,000 characters */
@@ -3674,6 +3800,27 @@ export interface EnrichSourceConfig {
   enabled: boolean;
   options: Record<string, string>;
   stages: string[];
+}
+
+export interface EnrichStageRow {
+  Applied: boolean;
+  Attempts: number;
+  Decision?: object | null;
+  Fingerprint: string;
+  Level: string;
+  Reason: string;
+  Result?: object | null;
+  Stage: string;
+  State: string;
+}
+
+export interface EnrichTranscriptEvent {
+  CreatedAt: string;
+  Kind: string;
+  Payload?: object | null;
+  Position: number;
+  Restricted: boolean;
+  Size: number;
 }
 
 export interface EntityCreate {
@@ -5414,6 +5561,27 @@ export interface OwnershipValuationInput {
   source: string;
 }
 
+export interface PaginationResultEnrichAttempt {
+  items: EnrichAttempt[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface PaginationResultEnrichBatch {
+  items: EnrichBatch[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface PaginationResultEnrichRun {
+  items: EnrichRun[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 export interface PaginationResultEntitySummary {
   items: EntitySummary[];
   page: number;
@@ -6916,6 +7084,17 @@ export interface CaptureSelection {
   task: string;
 }
 
+export interface Estimate {
+  blocked: string;
+  ceilingMicros: number;
+  items: number;
+  perItemMicros: number;
+  skipped: number;
+  stages: SpecStage[];
+  unlimited: boolean;
+  unpriced: SpecStage[];
+}
+
 export interface GarageBuyerDownload {
   attachmentIds?: string[] | null;
   build: boolean;
@@ -6975,6 +7154,12 @@ export interface IssueWriteResult {
   id: string;
 }
 
+export interface ItemStatus {
+  attempts?: EnrichAttempt[] | null;
+  questions: EnrichQuestion[];
+  run?: EnrichRun | null;
+}
+
 export interface Latest {
   date: Date | string;
   version: string;
@@ -6982,6 +7167,16 @@ export interface Latest {
 
 export interface ScheduleWriteResult {
   id: string;
+}
+
+export interface StartInput {
+  dryRun: boolean;
+  explicit: boolean;
+  force: boolean;
+  itemIds: string[];
+  profiles: Record<string, string>;
+  silent: boolean;
+  stages: SpecStage[];
 }
 
 export interface TagModel {
@@ -7006,6 +7201,15 @@ export interface WorkloadIdentityConfigOut {
   enabled: boolean;
   /** MaxTokenLifetimeSeconds is the longest an exchanged token can live. */
   maxTokenLifetimeSeconds: number;
+}
+
+export interface SourcesSourceInfo {
+  name: string;
+  needsSecret: boolean;
+  perSecond: number;
+  priceMicros: number;
+  pricing: string;
+  receives: string[];
 }
 
 export interface AICredential {
@@ -7115,6 +7319,15 @@ export interface CopyBarcodesOptions {
 
 export interface CreateRequest {
   name: string;
+}
+
+export interface EnrichAnswerAll {
+  choice: string;
+  key: string;
+}
+
+export interface EnrichSecret {
+  value: string;
 }
 
 export interface EntityTemplateCreateItemRequest {

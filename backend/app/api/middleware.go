@@ -274,7 +274,7 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 			}
 		}
 
-		isAPIKey := false
+		var staticKeyID uuid.UUID
 		if err != nil {
 			// Session-token lookup missed. API keys are only accepted via the
 			// Authorization header — never via cookies or query params, since
@@ -324,7 +324,7 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 				return keyErr
 			}
 			usr = keyUsr
-			isAPIKey = true
+			staticKeyID = keyID
 
 			// Best-effort last_used_at update; failure must not break the
 			// request, but we want it surfaced in logs.
@@ -335,7 +335,7 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 
 		span.SetAttributes(
 			attribute.String("auth.outcome", "authenticated"),
-			attribute.String("auth.method", map[bool]string{true: "api_key", false: "session"}[isAPIKey]),
+			attribute.String("auth.method", map[bool]string{true: "api_key", false: "session"}[staticKeyID != uuid.Nil]),
 			attribute.String("user.id", usr.ID.String()),
 			attribute.String("user.default_group_id", usr.DefaultGroupID.String()),
 			attribute.Int("user.groups.count", len(usr.GroupIDs)),
@@ -343,8 +343,8 @@ func (a *app) mwAuthToken(next errchain.Handler) errchain.Handler {
 		)
 
 		ctxOut := services.SetUserCtx(r.Context(), &usr, requestToken)
-		if isAPIKey {
-			ctxOut = services.SetAPIKeyAuth(ctxOut)
+		if staticKeyID != uuid.Nil {
+			ctxOut = services.SetStaticAPIKeyAuth(ctxOut, staticKeyID)
 		}
 		r = r.WithContext(ctxOut)
 		return next.ServeHTTP(w, r)

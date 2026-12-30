@@ -50,43 +50,63 @@ type EnrichBatchCreate struct {
 
 // EnrichBatch reports the frozen selection and current progress.
 type EnrichBatch struct {
-	ID, GroupID, CreatedBy          uuid.UUID
-	Initiator                       EnrichInitiator `json:"-"`
-	State, PauseReason              string
-	Explicit, DryRun, Silent, Force bool
-	Stages                          []string
-	Profiles                        map[string]string
-	Total                           int
-	Counts                          map[string]int
-	Agreed, Different, Rejected     int
-	CostMicros                      int64
-	UnknownCosts                    int
-	CreatedAt                       time.Time
-	FinishedAt, NotifiedAt          *time.Time
+	ID           uuid.UUID         `json:"ID"`
+	GroupID      uuid.UUID         `json:"GroupID"`
+	CreatedBy    uuid.UUID         `json:"CreatedBy"`
+	Initiator    EnrichInitiator   `json:"-"`
+	State        string            `json:"State"`
+	PauseReason  string            `json:"PauseReason"`
+	Explicit     bool              `json:"Explicit"`
+	DryRun       bool              `json:"DryRun"`
+	Silent       bool              `json:"Silent"`
+	Force        bool              `json:"Force"`
+	Stages       []string          `json:"Stages"       extensions:"x-nullable"`
+	Profiles     map[string]string `json:"Profiles"     extensions:"x-nullable"`
+	Total        int               `json:"Total"`
+	Counts       map[string]int    `json:"Counts"`
+	Agreed       int               `json:"Agreed"`
+	Different    int               `json:"Different"`
+	Rejected     int               `json:"Rejected"`
+	CostMicros   int64             `json:"CostMicros"`
+	UnknownCosts int               `json:"UnknownCosts"`
+	CreatedAt    time.Time         `json:"CreatedAt"`
+	FinishedAt   *time.Time        `json:"FinishedAt"   extensions:"x-nullable"`
+	NotifiedAt   *time.Time        `json:"NotifiedAt"   extensions:"x-nullable"`
 }
 
 // EnrichStageRow holds a stage result and its separate writer decision.
 type EnrichStageRow struct {
-	Stage, State, Reason, Level, Fingerprint string
-	Attempts                                 int
-	Applied                                  bool
-	Decision, Result                         json.RawMessage
+	Stage       string          `json:"Stage"`
+	State       string          `json:"State"`
+	Reason      string          `json:"Reason"`
+	Level       string          `json:"Level"`
+	Fingerprint string          `json:"Fingerprint"`
+	Attempts    int             `json:"Attempts"`
+	Applied     bool            `json:"Applied"`
+	Decision    json.RawMessage `json:"Decision"    extensions:"x-nullable" swaggertype:"object"`
+	Result      json.RawMessage `json:"Result"      extensions:"x-nullable" swaggertype:"object"`
 }
 
 // EnrichRun is the durable record for one selected item.
 type EnrichRun struct {
-	ID, BatchID, GroupID          uuid.UUID
-	EntityID                      *uuid.UUID
-	EntityName, State, SkipReason string
-	Identity, Outcome             json.RawMessage
-	Observations                  []byte `json:"-"`
-	RequeuePending                bool
-	Position                      int
-	CostMicros                    int64
-	UnknownCosts                  int
-	Stages                        []EnrichStageRow
-	CreatedAt                     time.Time
-	StartedAt, FinishedAt         *time.Time
+	ID             uuid.UUID        `json:"ID"`
+	BatchID        uuid.UUID        `json:"BatchID"`
+	GroupID        uuid.UUID        `json:"GroupID"`
+	EntityID       *uuid.UUID       `json:"EntityID"       extensions:"x-nullable"`
+	EntityName     string           `json:"EntityName"`
+	State          string           `json:"State"`
+	SkipReason     string           `json:"SkipReason"`
+	Identity       json.RawMessage  `json:"Identity"       extensions:"x-nullable" swaggertype:"object"`
+	Outcome        json.RawMessage  `json:"Outcome"        extensions:"x-nullable" swaggertype:"object"`
+	Observations   []byte           `json:"-"`
+	RequeuePending bool             `json:"RequeuePending"`
+	Position       int              `json:"Position"`
+	CostMicros     int64            `json:"CostMicros"`
+	UnknownCosts   int              `json:"UnknownCosts"`
+	Stages         []EnrichStageRow `json:"Stages"`
+	CreatedAt      time.Time        `json:"CreatedAt"`
+	StartedAt      *time.Time       `json:"StartedAt"      extensions:"x-nullable"`
+	FinishedAt     *time.Time       `json:"FinishedAt"     extensions:"x-nullable"`
 }
 
 // Only string slices and string maps are serialized here.
@@ -155,7 +175,7 @@ func (r *EnrichRepository) CreateBatch(ctx context.Context, gid uuid.UUID, who E
 		return EnrichBatch{}, err
 	}
 	if len(items) != len(ids) {
-		return EnrichBatch{}, enrichInvalid("selection contains an unavailable item")
+		return EnrichBatch{}, ErrEnrichItemUnavailable
 	}
 	byID := map[uuid.UUID]*ent.Entity{}
 	for _, item := range items {
