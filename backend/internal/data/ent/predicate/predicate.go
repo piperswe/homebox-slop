@@ -111,6 +111,9 @@ type EnrichMemory func(*sql.Selector)
 // EnrichNotification is the predicate function for enrichnotification builders.
 type EnrichNotification func(*sql.Selector)
 
+// EnrichProductCache is the predicate function for enrichproductcache builders.
+type EnrichProductCache func(*sql.Selector)
+
 // EnrichQuestion is the predicate function for enrichquestion builders.
 type EnrichQuestion func(*sql.Selector)
 

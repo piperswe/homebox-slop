@@ -82,6 +82,8 @@ type Tx struct {
 	EnrichMemory *EnrichMemoryClient
 	// EnrichNotification is the client for interacting with the EnrichNotification builders.
 	EnrichNotification *EnrichNotificationClient
+	// EnrichProductCache is the client for interacting with the EnrichProductCache builders.
+	EnrichProductCache *EnrichProductCacheClient
 	// EnrichQuestion is the client for interacting with the EnrichQuestion builders.
 	EnrichQuestion *EnrichQuestionClient
 	// EnrichReservation is the client for interacting with the EnrichReservation builders.
@@ -438,6 +440,7 @@ func (tx *Tx) init() {
 	tx.EnrichBatch = NewEnrichBatchClient(tx.config)
 	tx.EnrichMemory = NewEnrichMemoryClient(tx.config)
 	tx.EnrichNotification = NewEnrichNotificationClient(tx.config)
+	tx.EnrichProductCache = NewEnrichProductCacheClient(tx.config)
 	tx.EnrichQuestion = NewEnrichQuestionClient(tx.config)
 	tx.EnrichReservation = NewEnrichReservationClient(tx.config)
 	tx.EnrichRun = NewEnrichRunClient(tx.config)

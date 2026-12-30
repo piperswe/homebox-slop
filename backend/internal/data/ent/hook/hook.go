@@ -429,6 +429,18 @@ func (f EnrichNotificationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichNotificationMutation", m)
 }
 
+// The EnrichProductCacheFunc type is an adapter to allow the use of ordinary
+// function as EnrichProductCache mutator.
+type EnrichProductCacheFunc func(context.Context, *ent.EnrichProductCacheMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EnrichProductCacheFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EnrichProductCacheMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EnrichProductCacheMutation", m)
+}
+
 // The EnrichQuestionFunc type is an adapter to allow the use of ordinary
 // function as EnrichQuestion mutator.
 type EnrichQuestionFunc func(context.Context, *ent.EnrichQuestionMutation) (ent.Value, error)

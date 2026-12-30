@@ -400,3 +400,25 @@ func (EnrichNotification) Indexes() []ent.Index {
 		index.Fields("state", "claimed_at").StorageKey("enrich_notifications_state_claimed_at"),
 	}
 }
+
+// EnrichProductCache stores reusable research within one collection.
+type EnrichProductCache struct{ ent.Schema }
+
+func (EnrichProductCache) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Annotation{Table: "enrich_product_cache"}}
+}
+func (EnrichProductCache) Mixin() []ent.Mixin { return []ent.Mixin{mixins.BaseMixin{}} }
+func (EnrichProductCache) Fields() []ent.Field {
+	return []ent.Field{
+		field.UUID("group_id", uuid.UUID{}).Immutable(),
+		field.String("identity_key").MaxLen(64).Immutable(),
+		field.String("stage").MaxLen(16).Immutable(),
+		field.Text("body"),
+	}
+}
+func (EnrichProductCache) Edges() []ent.Edge {
+	return []ent.Edge{enrichGroupEdge("enrich_product_cache_group")}
+}
+func (EnrichProductCache) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("group_id", "identity_key", "stage").Unique().StorageKey("enrich_product_cache_identity_stage"), index.Fields("updated_at").StorageKey("enrich_product_cache_updated_at")}
+}

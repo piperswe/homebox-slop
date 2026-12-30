@@ -228,6 +228,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		enrichDeleteMW := append(slices.Clone(aiOwnerMW), a.mwCSRFOriginCheck(false))
 		r.Get("/enrichment/sources", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSources(), aiOwnerMW...))
 		r.Put("/enrichment/secrets/{name}", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSecretPut(), aiEditMW...))
+		r.Delete("/enrichment/cache", chain.ToHandlerFunc(v1Ctrl.HandleEnrichCacheDelete(), enrichDeleteMW...))
 		r.Delete("/enrichment/secrets/{name}", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSecretDelete(), enrichDeleteMW...))
 		r.Post("/enrichment/estimate", chain.ToHandlerFunc(v1Ctrl.HandleEnrichEstimate(), enrichEditMW...))
 		r.Post("/enrichment/batches", chain.ToHandlerFunc(v1Ctrl.HandleEnrichStart(), enrichEditMW...))

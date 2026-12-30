@@ -1767,6 +1767,31 @@
                 }
             }
         },
+        "/v1/enrichment/cache": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Enrichment"
+                ],
+                "summary": "Clear the collection's product research cache (owners only)",
+                "responses": {
+                    "200": {
+                        "description": "Number of entries removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/enrichment/estimate": {
             "post": {
                 "security": [

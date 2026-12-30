@@ -326,3 +326,11 @@ func (s *EnrichService) DeleteSourceSecret(ctx context.Context, c EnrichCaller, 
 	}
 	return s.repos.Enrich.DeleteSecret(ctx, c.GroupID, name)
 }
+
+// ClearProductCache removes reusable research for the owner's collection.
+func (s *EnrichService) ClearProductCache(ctx context.Context, c EnrichCaller) (int, error) {
+	if err := s.owner(ctx, c); err != nil {
+		return 0, err
+	}
+	return s.repos.Enrich.ClearProductCache(ctx, c.GroupID)
+}
