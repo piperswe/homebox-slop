@@ -376,7 +376,7 @@ test.describe("barcode product images", () => {
     await page.goto(`/location/${fixture.locationId}`);
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
-    await page.getByRole("dialog").locator('button[data-pos="end"]').click();
+    await page.getByRole("dialog").getByRole("button", { name: "Enter barcode", exact: true }).click();
 
     const dialog = page.getByRole("dialog", { name: "Import product" });
     await dialog.getByLabel("Product's barcode").fill(barcode);
@@ -400,7 +400,7 @@ test.describe("barcode product images", () => {
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const createDialog = page.getByRole("dialog");
     await createDialog.getByLabel(/ name/).fill("Kept draft name");
-    await createDialog.locator('button[data-pos="end"]').click();
+    await createDialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
 
     const dialog = page.getByRole("dialog", { name: "Import product" });
     await dialog.getByLabel("Product's barcode").fill(barcode);
@@ -422,7 +422,7 @@ test.describe("barcode product images", () => {
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const createDialog = page.getByRole("dialog");
-    const openLookup = createDialog.locator('button[data-pos="end"]');
+    const openLookup = createDialog.getByRole("button", { name: "Enter barcode", exact: true });
 
     await openLookup.click();
     let lookup = await searchBarcode(page);
@@ -464,7 +464,7 @@ test.describe("barcode product images", () => {
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const createDialog = page.getByRole("dialog");
-    const openLookup = createDialog.locator('button[data-pos="end"]');
+    const openLookup = createDialog.getByRole("button", { name: "Enter barcode", exact: true });
 
     await openLookup.click();
     let lookup = await searchBarcode(page);
@@ -594,7 +594,7 @@ test.describe("barcode product images", () => {
       await expect(parent).toContainText(chosen.name);
       await dialog.getByLabel(/ name/).fill("Draft subitem");
 
-      await dialog.locator('button[data-pos="end"]').click();
+      await dialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
       if (importing) {
         const lookup = await searchBarcode(page);
         await select(lookup, recordName).click();
@@ -626,7 +626,7 @@ test.describe("barcode product images", () => {
 
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeVisible();
-    await expect(dialog.locator('button[data-pos="end"]')).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Enter barcode", exact: true })).toHaveCount(0);
     await expect(dialog.getByLabel("Product barcode (optional)")).toHaveCount(0);
   });
 
@@ -664,7 +664,7 @@ test.describe("barcode product images", () => {
     await openSubitem.click();
     await parentStarted;
     const subitemDialog = page.getByRole("dialog");
-    await subitemDialog.locator('button[data-pos="end"]').click();
+    await subitemDialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
 
     try {
       const lookup = await searchBarcode(page);
@@ -729,7 +729,7 @@ test.describe("barcode product images", () => {
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}`);
     await page.getByRole("button", { name: "Add subitem" }).click();
-    await page.getByRole("dialog").locator('button[data-pos="end"]').click();
+    await page.getByRole("dialog").getByRole("button", { name: "Enter barcode", exact: true }).click();
 
     try {
       const lookup = await searchBarcode(page);
@@ -767,7 +767,7 @@ test.describe("barcode product images", () => {
     await page.goto(`/location/${fixture.locationId}`);
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
-    await page.getByRole("dialog").locator('button[data-pos="end"]').click();
+    await page.getByRole("dialog").getByRole("button", { name: "Enter barcode", exact: true }).click();
 
     const lookup = await searchBarcode(page);
     await expect(card(lookup, recordName).getByRole("link", { name: "Data provided by Discogs." })).toHaveAttribute(
@@ -833,7 +833,7 @@ test.describe("barcode product images", () => {
     await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const initialDialog = page.getByRole("dialog");
     await initialDialog.getByRole("button", { name: "Clear location selection" }).click();
-    await initialDialog.locator('button[data-pos="end"]').click();
+    await initialDialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
 
     const lookup = page.waitForResponse(response => response.url().includes("/api/v1/products/search-from-barcode?"));
     const barcodeDialog = await searchBarcode(page);
