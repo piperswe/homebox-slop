@@ -1,0 +1,67 @@
+docs/public/api/swagger-2.0.yaml
+  s_a20f59525a614f::t_cbe991f0e31109 12530-12536
+backend/app/api/static/docs/docs.go
+  s_a20f59525a614f::t_cbe991f0e31109 35198-35203
+backend/app/api/static/docs/swagger.json
+  s_a20f59525a614f::t_cbe991f0e31109 35195-35200
+backend/app/api/static/docs/swagger.yaml
+  s_a20f59525a614f::t_cbe991f0e31109 12530-12536
+docs/public/api/swagger-2.0.json
+  s_a20f59525a614f::t_cbe991f0e31109 35195-35200
+backend/internal/data/repo/repo_owned_items_test.go
+  s_a20f59525a614f::t_cbe991f0e31109 271-283,298,326-357
+backend/internal/mcp/tools/locations.go
+  s_a20f59525a614f::t_cbe991f0e31109 32
+frontend/stores/stale.test.ts
+  s_a20f59525a614f::t_cbe991f0e31109 187-206
+frontend/locales/en.json
+  s_a20f59525a614f::t_cbe991f0e31109 4074-4076
+backend/internal/data/repo/repo_entities.go
+  s_a20f59525a614f::t_cbe991f0e31109 4022-4024,4169,4176-4186
+  s_a20f59525a614f::t_1f0c24ee27a3da 4187-4188
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_a20f59525a614f::t_cbe991f0e31109 278-295
+frontend/layouts/default.vue
+  s_a20f59525a614f::t_cbe991f0e31109 631,673
+docs/public/api/openapi-3.0.yaml
+  s_a20f59525a614f::t_cbe991f0e31109 24075-24083
+frontend/components/Location/Tree/live-tree.ts
+  s_a20f59525a614f::t_cbe991f0e31109 1,14-18,25,27-36,38,50-51,56-57,64,75
+frontend/test/e2e/location-index.browser.spec.ts
+  s_a20f59525a614f::t_cbe991f0e31109 1-263
+frontend/pages/locations.vue
+  s_a20f59525a614f::t_cbe991f0e31109 23,37-41,43-57,59-65,67-84,86-88,91-97,104,108,113-115,146-148,162-163,170,251-257,259
+backend/app/api/static/docs/openapi-3.json
+  s_a20f59525a614f::t_cbe991f0e31109 37131-37136
+backend/app/api/static/docs/openapi-3.yaml
+  s_a20f59525a614f::t_cbe991f0e31109 24075-24083
+docs/public/api/openapi-3.0.json
+  s_a20f59525a614f::t_cbe991f0e31109 37131-37136
+frontend/lib/api/classes/items.ts
+  s_a20f59525a614f::t_cbe991f0e31109 616-617
+frontend/stores/locations.ts
+  s_a20f59525a614f::t_cbe991f0e31109 10,19,58-59,109-112,116-127,129-133
+frontend/composables/use-location-helpers.ts
+  s_a20f59525a614f::t_cbe991f0e31109 107
+frontend/components/Location/Tree/live-tree.test.ts
+  s_a20f59525a614f::t_cbe991f0e31109 47,50,92-113
+  s_a20f59525a614f::t_0a6de375c52102 114
+frontend/components/Location/Tree/Node.vue
+  s_a20f59525a614f::t_cbe991f0e31109 2,94-95,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b6f62f26ab4298e433a39d78b863649f3035b28",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
