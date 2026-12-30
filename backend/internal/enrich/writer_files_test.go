@@ -425,6 +425,8 @@ func TestWriterFiles_CollectionCapBecomesLabeledLink(t *testing.T) {
 func TestWriterFiles_CollectionCapCountsEveryItem(t *testing.T) {
 	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0); repo.SetEnrichInstanceCeiling(0) })
 	withDriver(t, false, func(f *writerFixture, r Result) {
+		// The fixture runs once per database; start each from the defaults.
+		repo.SetEnrichInstanceCeiling(0)
 		repo.SetEnrichCollectionCeiling(1 << 20)
 		o := f.result(r).Files[0]
 		require.NotNil(f.T, o.AttachmentID)
