@@ -44,7 +44,7 @@ func TestDurableReservations(t *testing.T) {
 			r, err := a.Reserve(ctx, allowance, 1)
 			require.NoError(t, err)
 			require.NoError(t, r.Attempt(ctx, false))
-			require.ErrorIs(t, r.Attempt(ctx, true), ErrQuota)
+			require.ErrorIs(t, r.Attempt(ctx, true), ErrReservation)
 			require.NoError(t, r.Finish(ctx, time.Millisecond, false, 40, 10, priced(allowance.Price, 40, 10)))
 			require.ErrorIs(t, r.Finish(ctx, time.Millisecond, false, 0, 0, bill{}), ErrConflict)
 			spent, err := b.MonthSpend(ctx, scope.Group)
