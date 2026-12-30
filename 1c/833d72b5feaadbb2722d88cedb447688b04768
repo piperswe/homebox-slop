@@ -1,0 +1,36 @@
+frontend/test/e2e/inbox.enrich.browser.spec.ts
+  s_e2d9685f003a36::t_faed332c777275 38-39,76,82-83,86-87,89
+backend/internal/mcp/skills/inventory-enrichment/SKILL.md
+  s_e2d9685f003a36::t_078e7c91fd03f9 17-22
+frontend/lib/copy.test.ts
+  s_e2d9685f003a36::t_176f70198b592c 72-74
+docs/src/content/docs/en/user-guide/enrichment.mdx
+  s_e2d9685f003a36::t_078e7c91fd03f9 29-30,37-44,87,125-128,137-143,147-156
+  s_e2d9685f003a36::t_3fae91d6211c96 157
+backend/internal/enrich/acceptance_test.go
+  s_e2d9685f003a36::t_30a08d63dc7d9d 64-69
+docs/src/content/docs/en/user-guide/inbox.mdx
+  s_e2d9685f003a36::t_078e7c91fd03f9 22-25
+backend/internal/enrich/stages/verify.go
+  s_e2d9685f003a36::t_b1815ebb4ca07c 95,100
+frontend/test/e2e/receipts.enrich.browser.spec.ts
+  s_e2d9685f003a36::t_99513ee102acc3 27
+frontend/test/run-playwright.sh
+  s_e2d9685f003a36::t_8f685b0625d48f 19-20,22,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c833d72b5feaadbb2722d88cedb447688b04768",
+  "prompts": {},
+  "sessions": {
+    "s_e2d9685f003a36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8be-7327-7753-9d80-300c0880ccd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
