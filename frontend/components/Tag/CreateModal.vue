@@ -10,6 +10,7 @@
         :min-length="1"
         :required="true"
       />
+      <SameNameNote :name="form.name" :siblings="siblings" />
       <FormTextArea
         v-model="form.description"
         :label="$t('components.tag.create_modal.tag_description')"
@@ -45,6 +46,8 @@
   import IconSelector from "@/components/Form/IconSelector.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
+  import SameNameNote from "~/components/Form/SameNameNote.vue";
+  import { tagParentId } from "~~/lib/hierarchy-ui";
   import { Button, ButtonGroup } from "~/components/ui/button";
   import TagSingleSelector from "~/components/Tag/SingleSelector.vue";
   import TagVehicleField from "~/components/Tag/VehicleField.vue";
@@ -78,6 +81,10 @@
   const availableTags = computed(() => {
     return tagStore.tags;
   });
+
+  const siblings = computed(() =>
+    availableTags.value.filter(tag => tagParentId(tag.parentId) === (form.parentTag?.id ?? null))
+  );
 
   function reset() {
     form.name = "";

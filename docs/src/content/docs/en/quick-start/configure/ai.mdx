@@ -43,6 +43,8 @@ Choose **Local server** and enter an address reachable from Homebox, for example
 4. Under **Assignments**, turn on each desired feature and choose its default profile. Profiles that have not passed a test are offered only when **Also offer profiles that have not passed a test** is ticked. Garage accepts user-selectable alternatives. Enrichment uses an owner-selected retry profile. Grant the minimum fields needed. Text search and reranking require search queries and at least one document field. Tag decisions require the name and tag paths. Invoice capture requires documents and photos. Odometer capture requires photos. Image, crop and cross-modal capabilities have separate tests.
 5. Save the draft and choose **Review changes**. The review lists what changes since the published revision, everything that blocks publication, each with a button that opens the place to fix it, and what each provider receives. Approve each changed flow and confirm any permanent clearing, then choose **Publish**. A concurrent edit invalidates the review. Reload the saved settings and review the changes again.
 
+For [receipts](/en/user-guide/receipts/#decide-what-the-models-receive), test the vision reader and optional embedding profile separately. The reader needs receipts and documents. The index needs receipts and queries. Grant receipts to Purchase for item matching. Warranty uses product identity alone, and HomeBox computes expiry locally.
+
 Members can request **Suggest tags** in the create and edit forms. If the owner enables **Review selected tags**, members can also review existing selections. Each proposed addition or removal changes only the open draft. Saving the item is a separate action. Tag review sends only selected candidate paths. The model cannot create tags or change other fields. Garage users must preview the source and recipient and confirm the extracted draft separately. A changed recipient requires a new preview.
 
 ## Prepare enrichment profiles
@@ -65,6 +67,10 @@ HomeBox also uses the key for saved label observations. Without it, new observat
 Active catalogs refresh when stale at startup and after apply, then about every six hours with jitter. Draft connections require an explicit refresh. Failed pages leave the last complete catalog in place. Model disappearance does not change assignments.
 
 Usage is aggregated by UTC day, feature and profile. Filter by member UUID when diagnosing quotas. Reservations and network attempts are counted separately. Requests can exhaust a daily allowance even when a later step fails. Usage and administrative audit records have a 90-day retention target.
+
+A request is refused for a daily limit only when a configured limit is reached, and the message names it: the profile's own limit, or for tag suggestions and Garage capture the server's limit, the collection's share or one member's share. Search, photo, region and reranking profiles have no server limit, so a profile with a daily limit of 0 is never refused for one. Daily limits reset at midnight UTC.
+
+Homebox records every request before it is sent and records its cost when the provider answers. If the cost cannot be recorded at once, for example because the database is busy, the answer is still used and Homebox keeps trying to record it. Until it has, it sends no further requests for that collection: waiting work continues once the cost is recorded, and a search index build that waited two minutes pauses with "could not confirm the cost of an earlier request". Resume it from the AI settings page when the database responds again. A restart also lets requests through again, and that request then stays listed as unsettled in the usage report. A paused or retrying build keeps what it has indexed.
 
 ### What a request cost
 

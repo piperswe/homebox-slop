@@ -267,7 +267,10 @@ func (s *TagSuggestions) rank(ctx context.Context, auth Context, client decision
 }
 
 func managedError(err error) error {
-	if errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrCapacity) || errors.Is(err, ai.ErrBudget) || embed.IsRateLimited(err) {
+	// Usage records that could not be written stop a request before it is
+	// sent, so trying again later is right for them too.
+	if errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrCapacity) || errors.Is(err, ai.ErrBudget) || embed.IsRateLimited(err) ||
+		errors.Is(err, ai.ErrReservation) || errors.Is(err, ai.ErrAccounting) {
 		return docextract.ErrBusy
 	}
 	return docextract.ErrProvider

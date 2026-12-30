@@ -10,8 +10,9 @@ const vehicle: DetailFeatures = { ...ordinary, profile: "vehicle" };
 const cable: DetailFeatures = {
   ...ordinary,
   profile: "cable",
-  cable: { testing: true, compatibility: true, spool: false },
+  missingSections: ["stock"],
 };
+const spool: DetailFeatures = { ...cable, missingSections: ["compatibility"] };
 const id = "03c6e3c5-d064-4119-a761-92f29e066e9f";
 
 describe("adaptive sections", () => {
@@ -51,13 +52,15 @@ describe("adaptive sections", () => {
       "equipment",
       "contents",
       "specifications",
-      "testing",
-      "compatibility",
       "history",
     ]);
-    expect(
-      itemTabs({ ...cable, cable: { testing: false, compatibility: false, spool: true }, inventory: [], issues: false })
-    ).toEqual(["overview", "files", "maintenance", "specifications", "stock", "history"]);
+    expect(itemTabs({ ...spool, inventory: [], issues: false })).toEqual([
+      "overview",
+      "files",
+      "maintenance",
+      "specifications",
+      "history",
+    ]);
   });
   it("fails closed on conflicting profiles", () =>
     expect(itemTabs({ ...vehicle, profile: "conflict" })).toEqual(["overview"]));
@@ -126,7 +129,37 @@ describe("A01, A02, A14 entry points", () => {
     expect(resolveItemLink("/item/i#cable-profile", ordinary).tab).toBe("equipment");
     expect(resolveItemLink("/item/i?tab=equipment", cable).tab).toBe("equipment");
     expect(resolveItemLink("/item/i?tab=equipment", { ...cable, inventory: [] }).tab).toBe("specifications");
-    expect(resolveItemLink("/item/i?tab=stock", cable).unavailable).toBe(true);
+  });
+  it("opens the old cable tabs at their part of the tab that replaced them", () => {
+    const cases = [
+      ["testing", cable, "evidence", "#cable-evidence"],
+      ["testing", spool, "evidence", "#cable-evidence"],
+      ["compatibility", cable, "compatibility", "#cable-compatibility"],
+      ["stock", spool, "stock", "#cable-stock"],
+    ] as const;
+    for (const [old, kind, section, anchor] of cases) {
+      const link = resolveItemLink("/item/i?tab=" + old, kind);
+      expect(link).toMatchObject({ tab: "specifications", section, anchor, unavailable: false });
+      const tidy = itemPath("/item/i?tab=" + old, "i", link);
+      expect(tidy).toBe("/item/i?tab=specifications&section=" + section);
+      expect(resolveItemLink(tidy, kind)).toMatchObject({ section, anchor, unavailable: false });
+    }
+    expect(resolveItemLink("/item/i?tab=specifications", cable)).toMatchObject({
+      section: undefined,
+      anchor: undefined,
+    });
+  });
+  it("says when a cable has no stock, a spool no ports, and another item neither", () => {
+    for (const [old, kind] of [
+      ["stock", cable],
+      ["compatibility", spool],
+    ] as const)
+      expect(resolveItemLink("/item/i?tab=" + old, kind)).toMatchObject({
+        tab: "specifications",
+        section: undefined,
+        unavailable: true,
+      });
+    expect(resolveItemLink("/item/i?tab=testing", ordinary)).toMatchObject({ tab: "overview", unavailable: true });
   });
   it("keeps only one well-formed record under its own tab", () => {
     const path = "/item/i?visit=" + id;

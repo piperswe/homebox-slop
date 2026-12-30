@@ -4,6 +4,8 @@
   import { useDialog } from "~/components/ui/dialog-provider";
   import { DialogID } from "~/components/ui/dialog-provider/utils";
   import { resolveMoveLabel } from "~/lib/scan/bulk-move";
+  /** Whether it is in sight. It takes the focus when it comes into sight. */
+  const props = defineProps<{ active?: boolean }>();
   const { t } = useI18n();
   const { openDialog } = useDialog();
   const prefs = useViewPreferences();
@@ -56,6 +58,11 @@
       }
     }
   }
+  watch(
+    () => props.active,
+    active => active && scanInput.value?.focus(),
+    { flush: "post" }
+  );
   function scan() {
     const ticket = ++generation;
     openDialog(DialogID.Scanner, {

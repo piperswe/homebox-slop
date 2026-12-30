@@ -324,9 +324,7 @@
         "template": {
             "apply_template": "Εφαρμογή προτύπου",
             "card": {
-                "delete": "Διαγραφή προτύπου",
-                "duplicate": "Δημιουργία αντιγράφου προτύπου",
-                "edit": "Επεξεργασία προτύπου"
+                "delete": "Διαγραφή προτύπου"
             },
             "confirm_delete": "Διαγραφή αυτού του προτύπου;",
             "create_modal": {
@@ -479,13 +477,11 @@
     },
     "items": {
         "add": "Προσθήκη",
-        "advanced": "Για προχωρημένους",
         "archived": "Αρχειοθετήμένα",
         "asset_id": "ID Στοιχείου",
         "associated_with_multiple": "Αυτό το ID Στοιχείου σχετίζεται με πολλαπλά στοιχεία",
         "attachment": "Συνημμένο",
         "attachments": "Συνημμένα",
-        "changes_persisted_immediately": "Οι αλλαγές στα συνημμένα θα αποθηκευτούν αμέσως",
         "created_at": "Δημιουργήθηκε στις",
         "custom_fields": "Προσαρμοσμένα πεδία",
         "delete_attachment_confirm": "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το συνημμένο;",
@@ -553,7 +549,6 @@
         "select_field": "Επιλογή πεδίου",
         "select_value": "Επιλογή τιμής",
         "serial_number": "Σειριακός αριθμός",
-        "show_advanced_view_options": "Εμφάνιση σύνθετων επιλογών προβολής",
         "show_empty": "Εμφάνιση κενών",
         "sold_at": "Πουλήθηκε στις",
         "sold_details": "Λεπτομέρειες πώλησης",

@@ -48,18 +48,24 @@ func factKind(k string) string {
 	return "field"
 }
 
+// expire removes history past its retention.
+func (s *Store) expire(ctx context.Context) {
+	now := s.now().UTC()
+	cutoff := now.AddDate(0, 0, -90)
+	_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_usage WHERE day<$1", cutoff.Format(time.DateOnly))
+	_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_allowances WHERE period<$1", cutoff.Format("2006-01"))
+	_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_settlements WHERE created_at<$1", now.Add(-settleRetention).Unix())
+	_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_audit WHERE occurred_at<$1", cutoff.Unix())
+	_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_metadata WHERE version NOT IN (SELECT version FROM ai_metadata ORDER BY fetched_at DESC LIMIT 2)")
+}
+
 // Maintain expires aggregate history and old revisions.
 func (s *Store) Maintain(ctx context.Context) {
 	ticker := time.NewTicker(time.Hour)
 	defer ticker.Stop()
 	for {
-		now := s.now().UTC()
 		s.retireGenerations(ctx)
-		cutoff := now.AddDate(0, 0, -90)
-		_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_usage WHERE day<$1", cutoff.Format(time.DateOnly))
-		_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_allowances WHERE period<$1", cutoff.Format("2006-01"))
-		_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_audit WHERE occurred_at<$1", cutoff.Unix())
-		_, _ = s.db.ExecContext(ctx, "DELETE FROM ai_metadata WHERE version NOT IN (SELECT version FROM ai_metadata ORDER BY fetched_at DESC LIMIT 2)")
+		s.expire(ctx)
 		select {
 		case <-ctx.Done():
 			return

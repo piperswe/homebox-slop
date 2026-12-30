@@ -4,7 +4,18 @@ export * from "@playwright/test";
 
 export const test = base.extend({
   locale: "en-US",
-  context: async ({ context }, use, testInfo) => {
+  context: async ({ context, browserName }, use, testInfo) => {
+    // Without a graphics card WebKit takes most of a test to draw the shadows of cards.
+    // Focus rings are drawn the same way, and stay.
+    if (browserName === "webkit") {
+      await context.addInitScript(() => {
+        const style = document.createElement("style");
+        style.textContent = ".shadow { --tw-shadow: 0 0 #0000 !important }";
+        const add = () => document.documentElement.append(style);
+        if (document.documentElement) add();
+        else document.addEventListener("DOMContentLoaded", add);
+      });
+    }
     const misses = new Set<string>();
     await context.exposeBinding(
       "__homeboxReportMissingTranslation",

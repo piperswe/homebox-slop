@@ -46,3 +46,17 @@ func TestInboxValue(t *testing.T) {
 	require.Equal(t, "Few offers", e.Statement)
 	require.Equal(t, "0 USD · Limited evidence", e.Detail)
 }
+
+func TestInbox_CompareOnItem(t *testing.T) {
+	for _, q := range []repo.EnrichQuestion{{Kind: "receipt_choice"}, {Kind: "overwrite", Subject: "warranty", Stage: "warranty"}} {
+		q.EntityID = uuid.New()
+		q.Proposed = json.RawMessage(`{"terms":"private"}`)
+		q.Choices = json.RawMessage(`[{"ID":"line1","Label":"one"}]`)
+		e, err := Question(q)
+		require.NoError(t, err)
+		require.Empty(t, e.Detail)
+		require.Len(t, e.Actions, 1)
+		require.Equal(t, "open", e.Actions[0].Kind)
+		require.Contains(t, e.Actions[0].Href, q.EntityID.String())
+	}
+}

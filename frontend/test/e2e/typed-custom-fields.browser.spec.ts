@@ -55,13 +55,9 @@ async function stored(page: Page, id: string) {
 
 async function openEditor(page: Page, kind: string, id: string) {
   await page.goto(`/${kind}/${id}/edit`);
-  // An item names the section and opens it; a location still hides it behind a switch.
-  const item = kind === "item";
-  const toggle = item
-    ? page.getByRole("group", { name: "Custom fields" }).getByRole("button", { name: /Custom fields/ })
-    : page.getByRole("switch", { name: "Advanced" });
+  const toggle = page.getByRole("group", { name: "Custom fields" }).getByRole("button", { name: /Custom fields/ });
   await expect(toggle).toBeVisible();
-  if ((await toggle.getAttribute(item ? "aria-expanded" : "aria-checked")) !== "true") await toggle.click();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await expect(page.getByRole("heading", { name: "Custom fields" })).toBeVisible();
   return toggle;
 }
@@ -105,7 +101,7 @@ for (const kind of ["item", "location"] as const) {
         .locator("dd");
     // A location keeps its fields on a tab that is not open at first.
     const showDetails = async () => {
-      if (kind === "location") await page.getByRole("tab", { name: "Details" }).click();
+      if (kind === "location") await page.getByRole("tab", { name: "Custom fields" }).click();
       await expect(value("Shelf count")).toBeVisible();
     };
     await showDetails();

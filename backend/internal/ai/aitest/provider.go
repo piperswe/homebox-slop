@@ -154,6 +154,20 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 	n := p.next[stage]
 	p.next[stage]++
 	step := steps[min(n, len(steps)-1)]
+	// Use only the IDs the fixture actually received from receipt_search.
+	if stage == "purchase" && strings.Contains(step.Arguments, "{{receiptLines}}") {
+		ids := []string{}
+		for _, m := range msgs {
+			var page struct{ Lines []struct{ LineID string } }
+			if m.Role == "tool" && json.Unmarshal([]byte(m.text()), &page) == nil {
+				for _, line := range page.Lines {
+					ids = append(ids, line.LineID)
+				}
+			}
+		}
+		rawIDs, _ := json.Marshal(ids)
+		step.Arguments = strings.ReplaceAll(step.Arguments, "{{receiptLines}}", string(rawIDs))
+	}
 	// Record sends the projected item as one JSON line after "Item record".
 	if stage == "record" && len(msgs) > 1 && strings.Contains(step.Arguments, "{{itemName}}") {
 		_, rest, _ := strings.Cut(msgs[1].text(), "\n")

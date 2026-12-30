@@ -14,7 +14,10 @@ import (
 
 const fileTestRetrieved = "retrieved"
 const fileTestManual = "manual"
-const fileTestArchived = "archived"
+const (
+	fileTestArchived = "archived"
+	fileTestBuiltIn  = "built_in"
+)
 const fileTestLinux = "linux"
 const testDriverCategory = "driver"
 const exactLevel = "exact"
@@ -137,7 +140,7 @@ func TestWriterFiles_Bounds(t *testing.T) {
 	require.Equal(t, "Too many links", p.Outcomes[24].Skipped)
 	r.Platforms = make([]spec.PlatformStatus, 33)
 	require.Equal(t, StateRetry, PlanFiles(rc, d, r, nil).State)
-	r.Platforms = []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: "built_in", URL: "https://invented.org"}}
+	r.Platforms = []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: fileTestBuiltIn, URL: "https://invented.org"}}
 	for i := range r.Files {
 		r.Files[i].Source.URL += strings.Repeat("x", 3000)
 		rc.Retrieved.Linkable(r.Files[i].Source.URL)
@@ -223,7 +226,7 @@ func TestDrivers_SameBinaryForTwoPlatformsStoredOnce(t *testing.T) {
 }
 
 func TestBuildManifest_ListsEveryPlatformAndFile(t *testing.T) {
-	ps := []spec.PlatformStatus{{Platform: "windows", Architecture: "any", Version: "2", Status: fileTestArchived, SHA256: "abc", URL: testFileURL}, {Platform: fileTestLinux, Architecture: "arm64", Status: "built_in"}}
+	ps := []spec.PlatformStatus{{Platform: "windows", Architecture: "any", Version: "2", Status: fileTestArchived, SHA256: "abc", URL: testFileURL}, {Platform: fileTestLinux, Architecture: "arm64", Status: fileTestBuiltIn}}
 	fs := []spec.FileOutcome{{Filename: "file.exe", SHA256: "abc", URL: testFileURL}, {Link: true, URL: "https://example.org/x"}}
 	b := BuildManifest(Identity{}, ps, fs)
 	for _, s := range []string{"windows", fileTestLinux, "arm64", "abc", "file.exe", "example.org"} {
@@ -369,7 +372,7 @@ func TestDrivers_ManifestRefusesLicenseKey(t *testing.T) {
 	d, ok := Lookup(StageDrivers)
 	require.True(t, ok)
 	rc := &RunContext{Identity: &Identity{Brand: "Lamp", Model: "SECRET9988"}, Guard: NewGuard("", "", "", "", []string{"SECRET9988"}, nil)}
-	p := PlanFiles(rc, d, Result{State: StateVerified, Platforms: []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: "built_in"}}}, nil)
+	p := PlanFiles(rc, d, Result{State: StateVerified, Platforms: []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: fileTestBuiltIn}}}, nil)
 	require.Equal(t, StateRetry, p.State)
 	require.Empty(t, p.Manifest)
 }
@@ -379,7 +382,7 @@ func TestWriterFiles_MissingCachedCopyRollsBack(t *testing.T) {
 		f.def, _ = Lookup(StageDrivers)
 		f.Identity = &Identity{Level: exactLevel, Brand: "Fixture", Model: "X10"}
 		f.Settings.TrustedDomains = []string{fileTestHost}
-		f.FromCache = &ProductFindings{State: StateVerified, Files: []CachedFile{{Category: testDriverCategory, URL: testFileURL, SHA256: strings.Repeat("a", 64), Size: 8}}, Platforms: []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: "built_in"}}}
+		f.FromCache = &ProductFindings{State: StateVerified, Files: []CachedFile{{Category: testDriverCategory, URL: testFileURL, SHA256: strings.Repeat("a", 64), Size: 8}}, Platforms: []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: fileTestBuiltIn}}}
 		d := f.result(Result{State: StateVerified})
 		require.Empty(f.T, d.Files)
 		require.Empty(f.T, f.item().Attachments)
@@ -404,4 +407,79 @@ func TestVerify_RecategorizedThenDeleted(t *testing.T) {
 		require.NoError(f.T, err)
 		require.Equal(f.T, StateVerified, result.State)
 	})
+}
+
+func TestWriterFiles_CollectionCapBecomesLabeledLink(t *testing.T) {
+	d, rc, r := driverFixture(t, "X10.exe")
+	size := PlanFiles(rc, d, r, nil).Outcomes[0].Size
+	require.Positive(t, size)
+	left := size - 1
+	rc.collectionLeft = &left
+	f := PlanFiles(rc, d, r, nil).Outcomes[0]
+	require.True(t, f.Link)
+	require.Equal(t, "The collection's storage limit for archived files is reached", f.Blocker)
+	left = size
+	require.False(t, PlanFiles(rc, d, r, nil).Outcomes[0].Link)
+}
+
+func TestWriterFiles_CollectionCapCountsEveryItem(t *testing.T) {
+	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0); repo.SetEnrichInstanceCeiling(0) })
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		// The fixture runs once per database; start each from the defaults.
+		repo.SetEnrichInstanceCeiling(0)
+		repo.SetEnrichCollectionCeiling(1 << 20)
+		o := f.result(r).Files[0]
+		require.NotNil(f.T, o.AttachmentID)
+		left, err := f.Repos.Enrich.ArchivedLeft(f.Context, f.GroupID)
+		require.NoError(f.T, err)
+		require.Equal(f.T, int64(1<<20)-o.Size, left)
+		// Another collection has its own allowance, but never more than the
+		// instance has left.
+		other, err := f.Repos.Enrich.ArchivedLeft(f.Context, uuid.New())
+		require.NoError(f.T, err)
+		require.Equal(f.T, int64(1<<20), other)
+		repo.SetEnrichInstanceCeiling(o.Size + 5)
+		other, err = f.Repos.Enrich.ArchivedLeft(f.Context, uuid.New())
+		require.NoError(f.T, err)
+		require.Equal(f.T, int64(5), other)
+	})
+}
+
+func TestWriterFiles_FullCollectionArchivesNothing(t *testing.T) {
+	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0) })
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		repo.SetEnrichCollectionCeiling(1)
+		o := f.result(r).Files[0]
+		require.True(f.T, o.Link)
+		require.Equal(f.T, "The collection's storage limit for archived files is reached", o.Blocker)
+	})
+}
+
+func TestProductCache_FullCollectionIsNotRemembered(t *testing.T) {
+	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0) })
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		f.Identity = &Identity{Brand: "Brand", Level: exactLevel, Model: "X10"}
+		f.result(Result{State: StateSearchExhausted})
+		require.Equal(f.T, 1, f.db.EnrichProductCache.Query().CountX(f.Context))
+		repo.SetEnrichCollectionCeiling(1)
+		require.True(f.T, f.result(r).Files[0].Link)
+		require.Zero(f.T, f.db.EnrichProductCache.Query().CountX(f.Context))
+		mem, err := f.Repos.Enrich.Memory(f.Context, f.GroupID, f.EntityID)
+		require.NoError(f.T, err)
+		require.NotContains(f.T, mem, "drivers")
+	})
+}
+
+func TestDrivers_ManifestCountsAgainstTheCollection(t *testing.T) {
+	d, rc, r := driverFixture(t, "X10.exe")
+	r.Files = nil
+	r.Platforms = []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: fileTestBuiltIn}}
+	p := PlanFiles(rc, d, r, nil)
+	require.NotEmpty(t, p.Manifest)
+	left := int64(len(p.Manifest)) - 1
+	rc.collectionLeft = &left
+	p = PlanFiles(rc, d, r, nil)
+	require.Empty(t, p.Manifest)
+	require.Equal(t, StateRetry, p.State)
+	require.Equal(t, "The collection's storage limit for archived files is reached", p.Reason)
 }

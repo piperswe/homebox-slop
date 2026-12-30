@@ -209,7 +209,27 @@ func failureCode(err error) string {
 	// HomeBox's own allowances are told apart from a provider's rate limit,
 	// because only the owner can do something about the former.
 	case errors.Is(err, ErrQuota):
+		if limit := QuotaLimit(err); limit != "" {
+			return "daily_" + limit
+		}
 		return "daily"
+	// HomeBox's own records failed. No limit was reached.
+	case errors.Is(err, ErrReservation):
+		if reservationReason(err) == reservationRollover {
+			return "rollover"
+		}
+		return "reservation"
+	case errors.Is(err, ErrAccounting):
+		var failure *accountingError
+		switch {
+		case !errors.As(err, &failure):
+			return "accounting"
+		case failure.op == opPending:
+			return "unrecorded"
+		case failure.contended:
+			return "contention"
+		}
+		return "accounting"
 	// Local admission wraps ErrCapacity, so it is told apart first.
 	case errors.Is(err, errAdmission):
 		return "capacity"

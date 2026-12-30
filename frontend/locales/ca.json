@@ -405,9 +405,7 @@
         "template": {
             "apply_template": "Aplicar una plantilla",
             "card": {
-                "delete": "Eliminar plantilla",
-                "duplicate": "Duplicar plantilla",
-                "edit": "Editar plantilla"
+                "delete": "Eliminar plantilla"
             },
             "confirm_delete": "Eliminar plantilla?",
             "create_modal": {
@@ -535,12 +533,10 @@
     },
     "items": {
         "add": "Afegeix",
-        "advanced": "Mode avançat",
         "archived": "Arxivat",
         "asset_id": "ID de l'actiu",
         "attachment": "Adjunt",
         "attachments": "Documents adjunts",
-        "changes_persisted_immediately": "Els canvis als fitxers adjunts es desaran immediatament",
         "created_at": "Creat a",
         "custom_fields": "Camps personalitzats",
         "description": "Descripció",
@@ -579,7 +575,6 @@
         "reset_search": "Reinicia la cerca",
         "results": "{ total } resultats",
         "serial_number": "Número de sèrie",
-        "show_advanced_view_options": "Mostra les opcions avançades de visualització",
         "sold_at": "Venut a (lloc)",
         "sold_details": "Detalls de la venda",
         "sold_price": "Preu de venda",

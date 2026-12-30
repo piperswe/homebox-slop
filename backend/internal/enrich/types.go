@@ -145,6 +145,9 @@ type RunContext struct {
 	Currencies  *currencies.CurrencyRegistry
 	FromCache   *ProductFindings
 	settlement  *fileSettlement
+	// collectionLeft is how many more bytes enrichment may archive in the
+	// collection, read before each file plan. Nil means it was not read.
+	collectionLeft *int64
 	// filePolicy is the download policy the attempt researched under. The
 	// writer publishes no file once the stored policy differs.
 	filePolicy string

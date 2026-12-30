@@ -52,11 +52,12 @@ export function stageFiles({
     !Decision ||
     Reason === "not_selected" ||
     Reason === "stage_off" ||
-    (Stage !== "documents" && Stage !== "drivers")
+    !["documents", "drivers", "purchase", "warranty"].includes(Stage)
   )
     return;
   const decision = Decision as FileDecision;
   const additions = (decision.files ?? []).filter(file => !file.skipped);
+  if (!additions.length && (Stage === "purchase" || Stage === "warranty")) return;
   const links = additions.filter(file => file.link);
   return {
     counts: { files: additions.length - links.length, links: links.length },

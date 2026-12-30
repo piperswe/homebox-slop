@@ -13,7 +13,9 @@ export const sizeCeilings = { maxFileBytes: 2 ** 30, maxItemBytes: 8 * 2 ** 30 }
 
 export function sourceStages(name: string) {
   if (listingSources.includes(name)) return ["value"];
-  if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers", "value"];
+  if (search.includes(name) || reader.includes(name))
+    return ["identify", "record", "documents", "drivers", "warranty", "value"];
+  if (name === "download") return ["documents", "drivers", "warranty"];
   if (fileSources.includes(name)) return ["documents", "drivers"];
   return ["identify"];
 }

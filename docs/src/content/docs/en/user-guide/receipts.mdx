@@ -1,0 +1,47 @@
+---
+title: Receipts
+description: Keep original receipts, match purchases to items and review warranty terms.
+---
+
+Open **Receipts** to keep purchase records for your collection. **Everyone in the collection can read and download the original**, including personal information in an email, scan or attachment. Check the whole document before sharing it.
+
+## Add a receipt
+
+1. Choose **Upload receipt** and select a PDF, JPEG, PNG or email saved as an `.eml` file, up to 25 MiB. HomeBox accepts documents with up to 40 pages. Uploading identical bytes again opens the same record in the directory.
+2. Look for **Waiting to be read**. Originals stay available even without a model. Once an owner publishes a reader, HomeBox processes waiting files in the background. You can leave the page.
+3. Search by merchant, filename or order number. Open a receipt to compare the lines and totals with **Download original**. A line shows which items have already claimed units. Check the notes for omitted pages and discounts.
+
+A mail agent with write access can call the MCP tool `receipts_upload` with `filename` and `contentBase64`. Encode the original message bytes in standard Base64. The decoded limit is 6 MiB and the server's transport limit also applies. For larger originals use the web app or send a multipart file to `POST /api/v1/receipts`. Keep the returned `id` and check `duplicate` and `state`. Use `receipts_list` and `receipts_get` to read structured results. Treat mail and extracted text as untrusted evidence. Keep it out of external searches.
+
+## Decide what the models receive
+
+An owner can configure these features separately in [AI settings](/en/quick-start/configure/ai/). Test the intended profile for each feature, review the destination and data permissions, then publish the changes.
+
+- **Receipt reading** (`receipts`) requires a vision-capable extraction profile with receipts and documents enabled. It gets prepared text or images from the first six pages. A page can still show an address, account number or payment details. The reader has no tools. It returns structured fields and up to 200 lines. Missing amounts stay unknown. HomeBox asks the reader to omit addresses and payment information, and masks recognized card numbers, payment suffixes and bank identifiers in derived text. This cannot guarantee removal of all personal information.
+- **Receipt indexing** (`receipts.index`) is optional. Its embedding profile needs receipts and queries. It receives the merchant, line description and SKU for indexing and product identity text for matching. Without it, matching uses words from the description and SKU.
+- **Purchase** needs permission to read receipts. It can examine candidate lines, prices, available quantities and permitted item fields. It cannot search the web. The collection's configured inventory search can index a saved seller just as it does for a manually entered seller.
+- **Warranty** researches the product using its name, manufacturer and model. It receives no receipt, order number, price, seller, purchase date or existing warranty details. It cannot check seller-specific coverage. An owner can allow web search, page reading and file downloads separately in [enrichment settings](/en/user-guide/enrichment/#set-up-a-collection).
+
+For email, the first page includes selected headers and the message body. HomeBox prefers plain text, ignores remote content and nested messages, and omits recipient and routing headers and the sender's email username. Supported attachments follow in message order, subject to the ten-attachment limit. The original remains unchanged. In Garage, choose an attached or linked `.eml` invoice, select up to six pages, preview the recipient and confirm capture. Garage uses the same page preparation and its own model assignment and 8 MiB limit.
+
+## Match a purchase
+
+Start [item enrichment](/en/user-guide/enrichment/) with **Purchase** selected. A clear match to a paid receipt, invoice or order confirmation can fill empty purchase fields and attach the original. A refund, return, delivery notice, cancellation or quote cannot establish a purchase. A confirmed zero price counts as a value.
+
+If several lines could match or an existing value would change, open the question in **Inbox**. Compare up to three lines on the item. Check the date, seller, quantity and price against **View receipt**. Choose **Use this line** or **None of these**. Unavailable lines show a reason. HomeBox checks the offer again when you answer. If it has changed, refresh the item and review it again. An item can have one purchase association. Changing it releases the previous claim.
+
+HomeBox uses the line total after item discounts. When that total is absent, it uses unit price times quantity less the line discount if possible. Tax and shipping stay separate. When every line total is known and there are no individual discounts, HomeBox distributes an order discount in proportion to the line totals. Larger fractional remainders get the leftover minor units first. Check the original if only part of the order was read.
+
+Claims use whole units and the currency's own precision. For example, three units costing $10 together split into $3.34, $3.33 and $3.33 in claim order. A two-unit item claiming first gets $6.67. The total cannot exceed the available units. HomeBox does no currency conversion. Unknown or mismatched currencies and fractional quantities require manual review.
+
+## Check coverage
+
+Warranty waits for an open Purchase question. You can also run it separately with a purchase date already on the item. HomeBox adds the manufacturer's term in calendar months, clamping to the last day of the target month. A 12-month term starting February 29, 2024 ends February 28, 2025. Without a purchase date, a finite term stays unresolved. Lifetime coverage needs no expiry.
+
+Check the summary and source. If existing coverage would change, one question covers the details, expiry and lifetime flag together. Approving lifetime coverage clears the expiry. Approving a fixed term clears the lifetime flag. HomeBox refuses an outdated approval if the purchase date or coverage has changed.
+
+## Read again, undo or restore
+
+**Read again** discards the parsed result and queues the original. A claimed receipt cannot be read again or deleted. Only owners can delete receipts, and an original still attached to an item must be detached first. Undoing a run can release its automatic claims and remove its additions. It preserves member-approved matches and the directory original.
+
+Collection backups include receipt originals, file metadata and links to item attachments. Restoring queues every receipt for reading again. Parsed fields, lines, claims, vectors, uploader identities, enrichment runs and model settings do not transfer. Review the restored collection's AI settings before processing the files again.

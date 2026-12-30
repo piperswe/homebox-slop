@@ -95,3 +95,18 @@ func TestVerify_SimulatedQuestionsNeedNoWrites(t *testing.T) {
 	require.Equal(t, spec.StateVerified, result.State)
 	require.Equal(t, "2", result.Notes["openQuestions"])
 }
+
+func TestAttachmentIntact_AllowsARecategorizationByAPerson(t *testing.T) {
+	const guide, sum = "manual", "abc"
+	published := spec.FileOutcome{Category: guide, SHA256: sum}
+	require.True(t, attachmentIntact(repo.EnrichAttachment{Category: guide, SHA256: sum, Revision: 1}, published))
+	require.True(t, attachmentIntact(repo.EnrichAttachment{Category: "warranty", SHA256: sum, Revision: 2}, published))
+	require.False(t, attachmentIntact(repo.EnrichAttachment{Category: "warranty", SHA256: sum, Revision: 1}, published))
+	require.False(t, attachmentIntact(repo.EnrichAttachment{Category: guide, SHA256: "other", Revision: 2}, published))
+	require.False(t, attachmentIntact(repo.EnrichAttachment{Category: guide, Revision: 1}, published))
+
+	link := spec.FileOutcome{Category: guide, Link: true, URL: "https://example.test/m.pdf"}
+	require.True(t, attachmentIntact(repo.EnrichAttachment{Category: "driver", Link: true, Path: link.URL, Revision: 3}, link))
+	require.False(t, attachmentIntact(repo.EnrichAttachment{Category: guide, Link: true, Path: "https://example.test/other", Revision: 1}, link))
+	require.False(t, attachmentIntact(repo.EnrichAttachment{Category: guide, SHA256: sum, Revision: 1}, link))
+}
