@@ -1,0 +1,19 @@
+backend/internal/ai/sdk_test.go
+  s_7790b701f1fc35::t_20ceabe0837394 4,12-13,19,30,159,168-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29957b83e9affc2bb03f51f9f986dfd39976b115",
+  "prompts": {},
+  "sessions": {
+    "s_7790b701f1fc35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4bd-47f0-76a1-9cb0-566001b20fb1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
