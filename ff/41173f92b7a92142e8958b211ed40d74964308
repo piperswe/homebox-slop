@@ -1,0 +1,29 @@
+backend/internal/data/repo/repo_grounded_search.go
+  s_1a95c118333e5c::t_e18f1e419b9850 143,164-165
+backend/internal/data/search/generation.go
+  s_1a95c118333e5c::t_e18f1e419b9850 277-281
+backend/internal/data/search/index_workers.go
+  s_1a95c118333e5c::t_e18f1e419b9850 13-14,16-26,70-73
+backend/internal/data/search/generation_accounting_test.go
+  s_1a95c118333e5c::t_47e6690f253d15 166-171,268
+  s_1a95c118333e5c::t_a823976226ccfa 1-77,82-100,102-165,172-267,269-271
+  s_1a95c118333e5c::t_bdc73b57759e5e 78-81,101
+backend/internal/data/search/embedding.go
+  s_1a95c118333e5c::t_e18f1e419b9850 989,1014,1113,1121-1122,1125,1157-1164,1220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff41173f92b7a92142e8958b211ed40d74964308",
+  "prompts": {},
+  "sessions": {
+    "s_1a95c118333e5c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f17e778-23a6-415e-856e-f6332196e63c",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
