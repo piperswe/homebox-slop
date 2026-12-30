@@ -244,7 +244,7 @@ test("a template preview shows the typed values its item gets", async ({ page })
   await page.goto("/home");
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: /Item/ }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Add item", exact: true });
   // The dialog focuses its name field as it opens, which can close the list again.
   const option = page.getByRole("option", { name: "Typed preview" });
   await expect(async () => {

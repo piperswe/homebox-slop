@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright";
 import { pickMiddleOfMonth } from "./form-controls";
 import { setSessionCookies } from "./session";
@@ -11,6 +12,16 @@ test.beforeEach(async ({ page }) => {
   expect(response.ok()).toBeTruthy();
   await setSessionCookies(page, await response.json());
 });
+
+/** Reads the list of collections again without leaving the page: the sidebar does when it comes back. */
+async function reloadCollections(page: Page) {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 600, height: size.height });
+  await expect(page.getByRole("combobox", { name: "Select collection" })).toHaveCount(0);
+  const answered = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/groups/all");
+  await page.setViewportSize(size);
+  await answered;
+}
 
 test("cancelled password change never restores typed passwords", async ({ page }) => {
   await page.goto("/profile");
@@ -144,9 +155,12 @@ test("tag form focuses its name, validates bytes, and accepts one submit shortcu
   const description = dialog.getByLabel(/^Tag description/);
   await expect(name).toBeFocused();
   await expect(description).toHaveAttribute("maxlength", "1000");
-  await name.fill("é".repeat(26));
+  // The limit counts bytes, as the server does.
+  await name.fill("é".repeat(127) + "a");
+  expect(await name.evaluate(element => (element as HTMLInputElement).checkValidity())).toBe(true);
+  await name.fill("é".repeat(128));
   expect(await name.evaluate(element => (element as HTMLInputElement).checkValidity())).toBe(false);
-  await expect(dialog.getByText("52/50")).toBeVisible();
+  await expect(dialog.getByText("256/255")).toBeVisible();
   await name.fill("One submission");
   expect(await name.evaluate(element => (element as HTMLInputElement).checkValidity())).toBe(true);
   await description.dispatchEvent("keydown", { key: "Enter", ctrlKey: true, isComposing: true });
@@ -268,11 +282,6 @@ test("the mounted member list ignores an earlier collection's response", async (
   try {
     await page.goto("/collection/members");
     await expect.poll(() => requested).toContain(original);
-    const selector = page.getByRole("combobox", { name: "Select collection", exact: true });
-    await selector.click();
-    await page.getByRole("button", { name: "Add collection" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Collection name").fill("Reload available collections");
     await page.evaluate(tenant => {
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);
@@ -281,9 +290,8 @@ test("the mounted member list ignores an earlier collection's response", async (
         new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
       );
     }, id);
-    await dialog.getByRole("button", { name: "Add and start another" }).click();
+    await reloadCollections(page);
     await expect.poll(() => requested).toContain(id);
-    await page.keyboard.press("Escape");
     await expect(page.getByRole("row").filter({ hasText: user.email })).toBeVisible();
     release();
     await expect(page.getByText(oldMember.name, { exact: true })).toHaveCount(0);
@@ -677,10 +685,6 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
   try {
     await page.goto("/insurance");
     await expect.poll(() => calls).toContain(user.defaultGroupId);
-    await page.getByRole("combobox", { name: "Select collection", exact: true }).click();
-    await page.getByRole("button", { name: "Add collection" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Collection name").fill("Reload coverage collections");
     await page.evaluate(tenant => {
       const key = "homebox/active-collection";
       const oldValue = sessionStorage.getItem(key);
@@ -689,9 +693,8 @@ test("insurance coverage follows the mounted collection selection", async ({ pag
         new StorageEvent("storage", { key, oldValue, newValue: tenant, storageArea: sessionStorage })
       );
     }, alternate);
-    await dialog.getByRole("button", { name: "Add and start another" }).click();
+    await reloadCollections(page);
     await expect.poll(() => calls).toContain(alternate);
-    await page.keyboard.press("Escape");
     await expect(page.getByText("Current coverage fixture")).toBeVisible();
     release();
     await expect(page.getByText("Stale coverage fixture")).toHaveCount(0);

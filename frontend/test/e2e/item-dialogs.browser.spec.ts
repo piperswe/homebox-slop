@@ -1,0 +1,409 @@
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { expect, test } from "../playwright";
+import { choose } from "./form-controls";
+import { setupGarage } from "./garage-fixture";
+import { setSessionCookies } from "./session";
+
+// Answers are held back and changed here, and the service worker would give its own.
+test.use({ serviceWorkers: "block" });
+
+const APP = "/api/v1";
+
+async function setup(page: Page, request: APIRequestContext) {
+  const { session, headers } = await setupGarage(request);
+  await setSessionCookies(page, session);
+  const get = async (path: string) => {
+    const response = await request.get(APP + path, { headers });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const post = async (path: string, data: object) => {
+    const response = await request.post(APP + path, { headers, data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const types = (await get("/entity-types")) as { id: string; isLocation: boolean }[];
+  const locationType = types.find(type => type.isLocation)!.id;
+  return {
+    headers,
+    get,
+    post,
+    types,
+    item: async (name: string, facts: object = {}) =>
+      (await post("/entities", { name, quantity: 1, ...facts })).id as string,
+    location: async (name: string, parentId?: string) =>
+      (await post("/entities", { name, quantity: 1, entityTypeId: locationType, parentId })).id as string,
+  };
+}
+
+/** Holds back every answer to `url` until it is released, and says when the first one was asked for. */
+async function hold(page: Page, url: RegExp, fail = false) {
+  let release = () => {};
+  const held = new Promise<void>(resolve => (release = resolve));
+  const asked = page.waitForRequest(url);
+  asked.catch(() => {});
+  await page.route(url, async route => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await held;
+    if (fail) await route.fulfill({ status: 500, json: { error: "held back" } });
+    else await route.fallback();
+  });
+  return { release, asked };
+}
+
+/** Every request that would add something. */
+function additions(page: Page) {
+  const sent: Record<string, unknown>[] = [];
+  page.on("request", call => {
+    const path = new URL(call.url()).pathname;
+    if (call.method() === "POST" && (path === `${APP}/entities` || path.endsWith("/create-item")))
+      sent.push(call.postDataJSON());
+  });
+  return sent;
+}
+
+async function openAdd(page: Page, name: "Item" | "Location" | "Tag") {
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  return page.getByRole("dialog");
+}
+
+test("the add dialog says what it adds, has a type field, and starts at the name", async ({ page, request }) => {
+  await setup(page, request);
+  await page.goto("/profile");
+  const dialog = await openAdd(page, "Item");
+  await expect(dialog.getByRole("heading", { name: "Add item", exact: true })).toBeVisible();
+  await expect(dialog.getByLabel(/^Item name/)).toBeFocused();
+  await expect(dialog.getByText("Item type", { exact: true })).toBeVisible();
+  await choose(dialog.getByRole("combobox", { name: "Item type" }), { label: "Location" });
+  await expect(dialog.getByRole("heading", { name: "Add location", exact: true })).toBeVisible();
+});
+
+test("on a phone the add dialog opens without the keyboard", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, request);
+  await page.goto("/profile");
+  await page.keyboard.press("Shift+Digit1");
+  const name = page.getByRole("dialog").getByLabel(/^Item name/);
+  await expect(name).toBeVisible();
+  await expect(name).not.toBeFocused();
+});
+
+test.describe("adding before the form is ready", () => {
+  async function withTemplate(page: Page, request: APIRequestContext) {
+    const data = await setup(page, request);
+    const shelf = await data.location("Shelf");
+    const template = await data.post("/templates", {
+      name: "Bottle",
+      defaultName: "Template name",
+      defaultDescription: "Template description",
+      defaultQuantity: 4,
+      defaultLocationId: shelf,
+      defaultTagIds: [],
+      fields: [],
+    });
+    await page.addInitScript(id => localStorage.setItem("homebox:lastUsedTemplate", id), template.id as string);
+    await page.goto("/profile");
+    return { ...data, shelf, url: new RegExp(`/api/v1/templates/${template.id}$`) };
+  }
+
+  test("adds once, with the defaults and with what was entered meanwhile", async ({ page, request }) => {
+    const { shelf, url } = await withTemplate(page, request);
+    const sent = additions(page);
+    const template = await hold(page, url);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("My bottle");
+    await dialog.getByLabel(/^Item quantity/).fill("7");
+    await dialog.getByLabel(/^Item description/).fill("My description");
+    const add = dialog.getByRole("button", { name: "Add", exact: true });
+    await add.click();
+    await expect(dialog.getByRole("status").filter({ hasText: "Loading the defaults" })).toBeVisible();
+    await expect(add).toBeDisabled();
+    expect(sent).toEqual([]);
+    template.release();
+    await expect(page.getByRole("heading", { name: "My bottle", exact: true })).toBeVisible();
+    expect(sent).toMatchObject([{ name: "My bottle", quantity: 7, description: "My description", parentId: shelf }]);
+  });
+
+  test("“Add and start another” is remembered as that", async ({ page, request }) => {
+    const { url } = await withTemplate(page, request);
+    const sent = additions(page);
+    const template = await hold(page, url);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("First bottle");
+    await dialog.getByRole("button", { name: "Add and start another" }).click();
+    template.release();
+    await expect.poll(() => sent.length).toBe(1);
+    await expect(dialog.getByLabel(/^Item name/)).toHaveValue("");
+    await expect(dialog).toBeVisible();
+    expect(sent).toHaveLength(1);
+  });
+
+  test("a change, or closing the dialog, takes it back", async ({ page, request }) => {
+    const { url } = await withTemplate(page, request);
+    const sent = additions(page);
+    const template = await hold(page, url);
+    let dialog = await openAdd(page, "Item");
+    await template.asked;
+    const name = dialog.getByLabel(/^Item name/);
+    const add = dialog.getByRole("button", { name: "Add", exact: true });
+    await name.fill("Bottl");
+    await add.click();
+    await expect(add).toBeDisabled();
+    await name.fill("Bottle");
+    await expect(add).toBeEnabled();
+    await add.click();
+    await expect(add).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    template.release();
+    dialog = await openAdd(page, "Item");
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  test("nothing is added when a default does not load", async ({ page, request }) => {
+    const { url } = await withTemplate(page, request);
+    const sent = additions(page);
+    const template = await hold(page, url, true);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("My bottle");
+    await dialog.getByLabel(/^Item quantity/).fill("7");
+    const add = dialog.getByRole("button", { name: "Add", exact: true });
+    await add.click();
+    await expect(add).toBeDisabled();
+    template.release();
+    await expect(page.getByText("Not everything this form starts with could be loaded")).toBeVisible();
+    await expect(add).toBeEnabled();
+    await expect(dialog.getByLabel(/^Item name/)).toHaveValue("My bottle");
+    await expect(dialog.getByLabel(/^Item quantity/)).toHaveValue("7");
+    expect(sent).toEqual([]);
+  });
+});
+
+test("an item added on a tag's page has the tag, also when the tags come late", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const shelf = await data.location("Shelf");
+  const tag = await data.post("/tags", { name: "Camping", description: "", color: "" });
+  const sent = additions(page);
+  const tags = await hold(page, /\/api\/v1\/tags(\?.*)?$/);
+  await page.goto(`/tag/${tag.id}`);
+  const dialog = await openAdd(page, "Item");
+  await dialog.getByLabel(/^Item name/).fill("Tent");
+  await choosePlace(page, dialog, "Shelf");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  expect(sent).toEqual([]);
+  tags.release();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent).toMatchObject([{ name: "Tent", parentId: shelf, tagIds: [tag.id] }]);
+});
+
+async function choosePlace(page: Page, dialog: Locator, name: string) {
+  await dialog.getByRole("combobox", { name: "Parent location" }).click();
+  await page.getByPlaceholder("Search locations").fill(name);
+  await page.getByRole("option", { name: new RegExp(name) }).click();
+}
+
+test("an item type dialog opened right after loading stays open", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const groups = await hold(page, /\/api\/v1\/groups\/all$/);
+  await page.goto("/collection/entity-types");
+  await groups.asked;
+  await page.locator("main").getByRole("button", { name: "Add", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("They get a page of their own among the locations")).toBeVisible();
+  await dialog.getByLabel(/^Name/).fill("Tool");
+  const known = page.waitForResponse(/\/api\/v1\/groups\/all$/);
+  groups.release();
+  await known;
+  await expect(page.getByRole("combobox", { name: "Select collection" })).not.toHaveText(/Select/);
+  await expect(dialog.getByLabel(/^Name/)).toHaveValue("Tool");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const types = (await data.get("/entity-types")) as { name: string }[];
+  expect(types.filter(type => type.name === "Tool")).toHaveLength(1);
+});
+
+test("the item header names the item once and shows its controls", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const cellar = await data.location("Cellar");
+  const shelf = await data.location("Shelf", cellar);
+  const id = await data.item("Drill", { parentId: shelf });
+  await page.goto(`/item/${id}`);
+  const header = page.locator("[data-page-header]");
+  const crumbs = header.getByRole("navigation").first();
+  await expect(crumbs.getByRole("link")).toHaveText(["Cellar", "Shelf"]);
+  await expect(crumbs).not.toContainText("Drill");
+  await expect(header).not.toContainText(" - ");
+  const more = page.getByRole("button", { name: "Increase quantity" });
+  expect(await more.evaluate(button => getComputedStyle(button.parentElement!).opacity)).toBe("1");
+});
+
+test.describe("the edit form", () => {
+  const facts = {
+    description: "**Strong**",
+    serialNumber: "SN-1",
+    modelNumber: "M-1",
+    manufacturer: "Acme",
+    notes: "A note",
+    insured: true,
+    purchaseFrom: "Shop",
+    purchasePrice: 12.5,
+    purchaseDate: "2024-02-03",
+    warrantyExpires: "2031-04-05",
+    warrantyDetails: "Two years",
+  };
+
+  async function filled(page: Page, request: APIRequestContext) {
+    const data = await setup(page, request);
+    const shelf = await data.location("Shelf");
+    const id = await data.item("Drill", { parentId: shelf });
+    const item = await data.get(`/entities/${id}`);
+    const saved = await request.put(`${APP}/entities/${id}`, {
+      headers: data.headers,
+      data: { ...item, ...facts, parentId: shelf, tagIds: [] },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+    return { ...data, id };
+  }
+
+  test("shows what is edited and nothing of the item page", async ({ page, request }) => {
+    const { id } = await filled(page, request);
+    await page.goto(`/item/${id}`);
+    await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Edit Drill", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to Drill" })).toBeVisible();
+    await expect(page.getByRole("tab")).toHaveCount(0);
+    for (const name of ["More actions", "Add subitem", "Show QR code"])
+      await expect(page.getByRole("button", { name })).toHaveCount(0);
+    // The first field is the name.
+    const first = page.getByRole("region", { name: "Edit details" }).locator("input").first();
+    await expect(first).toHaveValue("Drill");
+  });
+
+  for (const width of [1440, 390])
+    test(`has every label above its field at ${width} px`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const { id } = await filled(page, request);
+      await page.goto(`/item/${id}/edit`);
+      await page.getByRole("button", { name: "Open all sections" }).click();
+      await expect(page.locator("#edit-purchaseDate input")).toBeVisible();
+      const wrong = await page.locator('[id^="edit-"]:has(label):not(:has([role="checkbox"]))').evaluateAll(fields =>
+        fields.flatMap(field => {
+          const label = field.querySelector("label")!.getBoundingClientRect();
+          const input = field.querySelector("input, textarea, [role=combobox]")!.getBoundingClientRect();
+          return label.bottom <= input.top + 1 && Math.abs(label.left - input.left) < 8 ? [] : [field.id];
+        })
+      );
+      expect(wrong).toEqual([]);
+      // A date looks like the other fields.
+      const look = (selector: string) =>
+        page.locator(selector).evaluate(element => {
+          const { fontFamily, fontSize, height, borderColor } = getComputedStyle(element);
+          return { fontFamily, fontSize, height, borderColor };
+        });
+      expect(await look("#edit-purchaseDate input")).toEqual(await look("#edit-purchaseFrom input"));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+
+  test("opened and saved again leaves the item as it was", async ({ page, request }) => {
+    const { id, get } = await filled(page, request);
+    const before = await get(`/entities/${id}`);
+    await page.goto(`/item/${id}/edit`);
+    await page.getByRole("button", { name: "Open all sections" }).click();
+    await expect(page.locator("#edit-purchaseDate input")).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Drill", exact: true })).toBeVisible();
+    const after = await get(`/entities/${id}`);
+    expect({ ...after, updatedAt: "" }).toEqual({ ...before, updatedAt: "" });
+  });
+});
+
+test("on a phone a message leaves the buttons of a dialog free", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, request);
+  await page.route("**/api/v1/tags", route =>
+    route.request().method() === "POST" ? route.fulfill({ status: 500, json: { error: "no" } }) : route.fallback()
+  );
+  await page.goto("/profile");
+  await page.keyboard.press("Shift+Digit3");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/^Tag name/).fill("Camping");
+  const add = dialog.getByRole("button", { name: "Add", exact: true });
+  await add.click();
+  const toast = page.locator("[data-sonner-toast]").first();
+  await expect(toast).toBeVisible();
+  await expect(add).toBeEnabled();
+  await expect(async () => {
+    const [message, button, field] = await Promise.all([
+      toast.boundingBox(),
+      add.boundingBox(),
+      dialog.getByLabel(/^Tag name/).boundingBox(),
+    ]);
+    expect(message!.y + message!.height).toBeLessThan(field!.y);
+    expect(message!.y + message!.height).toBeLessThan(button!.y);
+  }).toPass();
+  // The text of every kind of message can be read on its own background.
+  const contrast = await toast.evaluate(element => {
+    const channel = (value: number) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    const light = (color: string) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.map(value => channel(Number(value) / 255));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    return ["success", "info", "warning", "error"].map(kind => {
+      element.setAttribute("data-type", kind);
+      element.setAttribute("style", "transition: none");
+      const style = getComputedStyle(element);
+      const [a, b] = [light(style.color), light(style.backgroundColor)].sort((x, y) => y - x);
+      return (a! + 0.05) / (b! + 0.05);
+    });
+  });
+  for (const ratio of contrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test("the icons of a tag have names, and none is chosen by its label", async ({ page, request }) => {
+  await setup(page, request);
+  await page.goto("/profile");
+  const dialog = await openAdd(page, "Tag");
+  const icons = dialog.getByRole("group", { name: "Tag icon" });
+  const names = await icons
+    .getByRole("button")
+    .evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label") ?? ""));
+  expect(names.length).toBeGreaterThan(10);
+  expect(new Set(names).size).toBe(names.length);
+  expect(names.filter(name => !/^[A-Z][a-z ]+$/.test(name))).toEqual([]);
+  await dialog.getByText("Tag icon", { exact: true }).click();
+  await expect(icons.locator('[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test("the quick menu finds a page by its name", async ({ page, request }) => {
+  await setup(page, request);
+  await page.goto("/profile");
+  await page.keyboard.press("Control+Backquote");
+  const menu = page.getByRole("dialog", { name: "Quick menu" });
+  await menu.getByPlaceholder("Search pages and actions").fill("warran");
+  await expect(menu.getByRole("option")).toHaveText(["Warranties"]);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/warranties$/);
+});
+
+test("Quick add says what is missing where it is missing", async ({ page, request }) => {
+  await setup(page, request);
+  await page.goto("/quick-add");
+  const start = page.getByRole("button", { name: "Start session" });
+  await page.getByLabel("Next number").fill("1.5");
+  await start.click();
+  const name = page.getByLabel("Base name");
+  await expect(name).toBeFocused();
+  for (const field of [name, page.getByLabel("Next number"), page.getByRole("combobox", { name: "Parent location" })]) {
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAccessibleDescription(/\S/);
+  }
+  await name.fill("Box");
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+});

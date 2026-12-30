@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page, Response } from "@playwright/test";
 import { expect, test } from "../playwright";
 import { setSessionCookies } from "./session";
 
@@ -186,13 +186,14 @@ test.describe("paste image from clipboard", () => {
     await expect.poll(() => attachmentCount(request, fixture, fixture.itemId)).toBe(1);
   });
 
-  test("pasting into a subitem draft never uploads to the underlying item", async ({ page, request }) => {
+  test("pasting into the draft of a new item never uploads to the item being edited", async ({ page, request }) => {
     test.skip(!(await supportsSyntheticPaste(page)), "browser cannot carry a file in a synthetic paste");
     const fixture = await seed(request);
     await login(page, fixture);
     await page.goto(`/item/${fixture.itemId}/edit`);
     await expect(page.getByText("Attachments").first()).toBeVisible();
-    await page.getByRole("button", { name: "Add subitem" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     await expect(page.locator("input#photo-uploader")).toBeAttached();
     const writes: string[] = [];
     page.on("request", r => {
@@ -923,6 +924,12 @@ test.describe("subitem locations", () => {
         { times: 1 }
       );
 
+      const createPath = template ? `/api/v1/templates/${template.id}/create-item` : "/api/v1/entities";
+      const posts: string[] = [];
+      page.on("request", call => {
+        if (call.method() === "POST" && new URL(call.url()).pathname === createPath) posts.push(call.url());
+      });
+      let submitted: Promise<Response> | undefined;
       try {
         await parent.click();
         await page.getByPlaceholder("Type to search…").fill(newParent.name);
@@ -930,20 +937,20 @@ test.describe("subitem locations", () => {
         await started;
         await expect(parent).toContainText(newParent.name);
         await expect(location).toContainText("Paste Test Location");
-        await expect(create).toBeDisabled({ timeout: 3000 });
+        // "Add" waits for the parent, and then runs once.
+        await create.click();
+        await expect(create).toBeDisabled();
         await expect(createAnother).toBeDisabled();
+        expect(posts).toEqual([]);
+        submitted = page.waitForResponse(
+          response => response.request().method() === "POST" && new URL(response.url()).pathname === createPath
+        );
       } finally {
         release.resolve();
       }
-
-      const createPath = template ? `/api/v1/templates/${template.id}/create-item` : "/api/v1/entities";
-      const submitted = page.waitForResponse(
-        response => response.request().method() === "POST" && new URL(response.url()).pathname === createPath
-      );
-      await expect(create).toBeEnabled();
-      await create.click();
-      const response = await submitted;
+      const response = (await submitted)!;
       expect(response.status()).toBe(201);
+      expect(posts).toHaveLength(1);
       expect(response.request().postDataJSON()).toMatchObject({
         parentId: newParent.id,
         locationId: fixture.locationId,
