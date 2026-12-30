@@ -454,13 +454,22 @@ func reconcileChildLocationOverrides(ctx context.Context, c *ent.EntityClient, t
 // instead, because an index on group_entities looks selective without ANALYZE.
 // MATERIALIZED makes a query that reads the locations several times, such as
 // one count for each location, work them out once.
+// The override is a subquery in a CASE because PostgreSQL without statistics
+// otherwise checks every override against the whole collection.
 const effectiveLocationCTE = `
 WITH RECURSIVE placement(item_id, ancestor_id, depth) AS (
-	SELECT e.id, COALESCE(override.id, e.entity_children), 0
-	FROM entities e
-	LEFT JOIN entities override ON override.id = e.entity_location_entities AND override.group_entities = e.group_entities
-		AND EXISTS (SELECT 1 FROM entity_types kind WHERE kind.id = override.entity_type_entities AND kind.is_location = true)
-	WHERE e.group_entities = $1 AND COALESCE(override.id, e.entity_children) IS NOT NULL
+	SELECT seed.id, COALESCE(seed.override_id, seed.entity_children), 0
+	FROM (
+		SELECT e.id, e.entity_children, CASE WHEN e.entity_location_entities IS NOT NULL THEN (
+			SELECT override.id
+			FROM entities override
+			JOIN entity_types kind ON kind.id = override.entity_type_entities AND kind.is_location = true
+			WHERE override.id = e.entity_location_entities AND override.group_entities = e.group_entities
+		) END AS override_id
+		FROM entities e
+		WHERE e.group_entities = $1
+	) seed
+	WHERE COALESCE(seed.override_id, seed.entity_children) IS NOT NULL
 	UNION ALL
 	SELECT p.item_id, e.entity_children, p.depth + 1
 	FROM placement p

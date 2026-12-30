@@ -939,20 +939,17 @@ func (r *EntityRepository) tagPredicates(ctx context.Context, q EntityQuery) []p
 // so pages stay stable.
 func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 	return func(s *sql.Selector) {
-		const nearestLocationCTE, colLocationName = "entity_nearest_location", "location_name"
-		s.Prefix(sql.ExprFunc(func(b *sql.Builder) {
-			writeEffectiveLocationCTE(b, gid)
-			b.WriteString(`, entity_nearest_location(id, location_name) AS (
-				SELECT p.item_id, LOWER(e.name) FROM effective_location p JOIN entities e ON e.id = p.location_id
-			)`)
-		}))
-		nearestTable := sql.Dialect(s.Dialect()).Table(nearestLocationCTE)
-		s.LeftJoin(nearestTable).On(nearestTable.C(entity.FieldID), s.C(entity.FieldID))
+		s.Prefix(sql.ExprFunc(func(b *sql.Builder) { writeEffectiveLocationCTE(b, gid) }))
+		d := sql.Dialect(s.Dialect())
+		placed := d.Table("effective_location")
+		location := d.Table(entity.Table).As("sort_location")
+		s.LeftJoin(placed).On(placed.C("item_id"), s.C(entity.FieldID))
+		s.LeftJoin(location).On(location.C(entity.FieldID), placed.C("location_id"))
 
 		// Ordering is written the same way ent writes its own order terms, see
 		// (*sql.OrderFieldTerm).ToFunc.
 		s.OrderExprFunc(func(b *sql.Builder) {
-			b.Ident(nearestTable.C(colLocationName))
+			b.Ident(sql.Lower(location.C(entity.FieldName)))
 			if desc {
 				b.WriteString(" DESC")
 			}

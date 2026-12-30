@@ -920,7 +920,8 @@ func TestLocationQueryPlans(t *testing.T) {
 		return plan(query, args...)
 	}
 	order := built(orderByLocation(uuid.New(), false))
-	assert.Len(t, byID.FindAllString(order, -1), 3, "both steps of the lookup, and the name of the location:\n%s", order)
+	assert.Len(t, byID.FindAllString(order, -1), 2, "both steps of the lookup:\n%s", order)
+	assert.Regexp(t, `(?m)^SEARCH sort_location .*\(id=\?\)`, order, "the name of each location is looked up by its ID")
 	assert.Contains(t, built(inSubtree(uuid.New(), uuid.New(), false)),
 		"SEARCH child USING INDEX test_parent_group (entity_children=? AND group_entities=?)")
 }
